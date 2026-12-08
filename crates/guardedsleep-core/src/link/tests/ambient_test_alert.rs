@@ -3,6 +3,7 @@
 //! user's request, and the outcome is one word for the sheet.
 
 use super::ambient_scene::{Scene, live};
+use crate::link::ambient::{Band, StartStep};
 use crate::link::*;
 
 #[test]
@@ -83,4 +84,24 @@ fn the_word_is_never_printed() {
         format!("{:?}", StartVolumeWord::Loud),
         "StartVolumeWord(<redacted>)"
     );
+}
+
+#[test]
+// spec: parent-alerts/the-measurer-holds-nothing
+fn band_and_start_step_debug_name_no_level_band_or_step() {
+    for band in [Band::Quiet, Band::Normal, Band::Loud, Band::VeryLoud] {
+        let text = format!("{band:?}");
+        for name in ["Quiet", "Normal", "Loud", "VeryLoud"] {
+            assert!(!text.contains(name), "{text}");
+        }
+        let step = StartStep {
+            step: 3,
+            band: Some(band),
+        };
+        let text = format!("{step:?}");
+        assert!(!text.contains('3') && !text.contains("step") && !text.contains("band"));
+        for name in ["Quiet", "Normal", "Loud"] {
+            assert!(!text.contains(name), "{text}");
+        }
+    }
 }
