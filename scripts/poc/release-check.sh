@@ -77,7 +77,7 @@ manifest_text() {
 	local aapt2="${RELEASE_CHECK_AAPT2:-}"
 	if [[ -z "$aapt2" ]]; then
 		local sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
-		[[ -n "$sdk" ]] && aapt2="$(ls -d "$sdk"/build-tools/*/aapt2 2>/dev/null | sort -V | tail -1 || true)"
+		[[ -n "$sdk" ]] && aapt2="$(find "$sdk"/build-tools -mindepth 2 -maxdepth 2 -name aapt2 2>/dev/null | sort -V | tail -1 || true)"
 	fi
 	[[ -n "$aapt2" ]] || aapt2="$(command -v aapt2 || true)"
 	if [[ -n "$aapt2" ]]; then
