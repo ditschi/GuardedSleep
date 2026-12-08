@@ -13,15 +13,17 @@ use guardedsleep_core::hub::{
 use guardedsleep_core::ice::IceServer;
 use guardedsleep_core::invite::InviteMailbox;
 use guardedsleep_core::link::{
-    AlertChannel, AlertPreset, AlertSetting, ChainToneKind, ChannelPlan, LinkAction, LinkConfig,
-    LinkEvent, LinkInput, LinkState, LinkStatus, PauseEndReason, StartVolumeWord,
+    AlertChannel, AlertPreset, AlertSetting, ChainToneKind, ChannelPlan, IceStats, LinkAction,
+    LinkConfig, LinkEvent, LinkInput, LinkQuality, LinkState, LinkStatus, PauseEndReason,
+    QualityCause, StartVolumeWord,
 };
 use guardedsleep_core::mailbox::MailboxKind;
 use guardedsleep_core::output::OutputEvent;
 use guardedsleep_core::pairing::ParentSecret;
 use guardedsleep_core::protocol::{
-    DeviceStatus, Dnd, IceCandidate, OtherParent, PeerSilence, PlaybackResult, Ringer, Role,
-    SilenceStatus, TalkAudible, TalkDenyReason, TalkStatus, Talker, UnitWarning,
+    CandidateType, DeviceStatus, Dnd, IceCandidate, NetworkType, OtherParent, PeerSilence,
+    PlaybackResult, Ringer, Role, SilenceStatus, TalkAudible, TalkDenyReason, TalkStatus, Talker,
+    UnitWarning,
 };
 use guardedsleep_core::session::{Action, Input, SessionConfig, SessionEvent, SessionState};
 use guardedsleep_core::talk::{TalkEndReason, TalkLevel, TalkState};
@@ -254,6 +256,53 @@ pub struct DeviceStatus {
     pub talk_audible: Option<TalkAudible>,
     /// The other parent device as this recipient sees it (set by the hub core).
     pub other_parent: Option<OtherParent>,
+    /// Baby: the send rate in kbit/s measured while the baby was meant to send nothing.
+    pub send_leak_kbps: Option<u32>,
+    /// Baby: the kind of its local candidate (never an address).
+    pub local_candidate: Option<CandidateType>,
+    /// Baby: the type of its network.
+    pub network: Option<NetworkType>,
+    /// Baby: the microphone did not resume after a retry (set by the core).
+    pub no_sound: Option<bool>,
+}
+
+#[uniffi::remote(Enum)]
+pub enum CandidateType {
+    Host,
+    Srflx,
+    Relay,
+}
+
+#[uniffi::remote(Enum)]
+pub enum NetworkType {
+    Wifi,
+    Cellular,
+    Other,
+}
+
+/// The platform's ICE statistics of the selected candidate pair, every 5 s.
+#[uniffi::remote(Record)]
+pub struct IceStats {
+    pub rtt_ms: Option<u64>,
+    pub consent_sent: u32,
+    pub consent_received: u32,
+    pub local_candidate_type: Option<CandidateType>,
+    pub network: Option<NetworkType>,
+}
+
+/// How well the alert path works.
+#[uniffi::remote(Enum)]
+pub enum LinkQuality {
+    Good,
+    Slow { expected_delay_s: u32 },
+    Poor,
+}
+
+/// What the platform can name as the likely reason (never an address).
+#[uniffi::remote(Enum)]
+pub enum QualityCause {
+    MobileData,
+    Relayed,
 }
 
 #[uniffi::remote(Record)]
@@ -457,6 +506,21 @@ pub enum LinkInput {
     DeviceStatus {
         status: DeviceStatus,
     },
+    /// The platform's ICE statistics of the live attempt, every 5 s.
+    IceStats {
+        attempt: u32,
+        stats: IceStats,
+    },
+    /// The platform's RTP loss fraction (0..=1) of the live attempt while audio flows.
+    RtpLoss {
+        fraction: f64,
+    },
+    /// Baby: the audio sender kept sending `kbps` kbit/s while it was meant to send nothing.
+    QuietSendLeak {
+        kbps: u32,
+    },
+    /// Baby: no packets flowed within 1 s after the microphone was attached.
+    AudioResumeFailed,
     /// Baby: change the noise gate while running. Out-of-range values (threshold `MIN_NOISE_THRESHOLD..=MAX_NOISE_THRESHOLD`,
     /// `hold_ms` 1000..=15000) are ignored. A running loud state is kept (see `NoiseGate`).
     SetNoiseGate {
@@ -731,6 +795,16 @@ pub enum LinkEvent {
     PeerStopped,
     AlarmAcknowledged {
         until_ms: u64,
+    },
+    /// The quality rating of the verified link changed.
+    QualityChanged {
+        quality: LinkQuality,
+        cause: Option<QualityCause>,
+    },
+    /// Baby: the audio sender kept sending while quiet; shown once.
+    QuietSendLeak {
+        kbps: u32,
+        mb_per_night: u32,
     },
     /// Parent: noise alert from the baby.
     NoiseAlert {
