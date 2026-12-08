@@ -371,6 +371,7 @@ export function createFakeController(): FakeController {
     ...stores,
     calls,
     localMode: false,
+    localOrigin: null,
     ...appActions(stores, log),
     ...pairingActions(stores, log),
     ...settingsActions(stores, log),

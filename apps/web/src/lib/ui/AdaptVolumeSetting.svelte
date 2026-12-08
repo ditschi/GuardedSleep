@@ -40,6 +40,11 @@
   <p class="gs-hint" data-testid="adapt_volume_disclosure">
     {$t("native.ui.adaptVolume.disclosure")}
   </p>
+  {#if controller.localOrigin}
+    <p class="gs-hint" data-testid="adapt_volume_local_origin">
+      {$t("native.ui.adaptVolume.localOrigin", { origin: controller.localOrigin })}
+    </p>
+  {/if}
   <p class="gs-hint" data-testid="adapt_volume_revoke_help">
     {$t("native.ui.adaptVolume.revokeHelp")}
   </p>
