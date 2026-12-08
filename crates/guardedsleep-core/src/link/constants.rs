@@ -97,6 +97,11 @@ pub const MAX_HEARTBEAT_MS: u64 = 15_000;
 pub const ALERT_TONE_MS: u64 = 2_000;
 pub(super) const VOLUME_STEPS: u8 = 5;
 pub(super) const VOLUME_STEP_MS: u64 = 20_000;
+
+/// Notification re-alerts for the wrist and paired devices: one at the alert start and one every
+/// 20 s, at most 5 per event (`add-watch-and-assistive-alerts` D0).
+pub(super) const NOTIFICATION_REALERT_MS: u64 = 20_000;
+pub(super) const NOTIFICATION_REALERTS: u8 = 5;
 /// Full volume comes at the latest this long after the sound channel starts.
 pub(super) const FULL_VOLUME_BOUND_MS: u64 = 90_000;
 /// A channel starts only while the last loud report is at most this old: the 3 s "noise recent"

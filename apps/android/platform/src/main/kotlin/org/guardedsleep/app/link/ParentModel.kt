@@ -187,8 +187,8 @@ class ParentModel(
             on<LinkEvent.AlertChannelDue> { e, _ -> onChannelDue(e.channel) }
             // The core decides when; the platform only plays (no timer here).
             on<LinkEvent.AlertToneDue> { e, _ -> effects.alertTone(e.index.toInt()) }
-            // Slice 3 green forwards it to the sink (`notificationRealert`).
-            onIgnored<LinkEvent.NotificationRealertDue>()
+            // The core decides when; the sink posts the notification again for a watch.
+            on<LinkEvent.NotificationRealertDue> { _, _ -> sink.notificationRealert() }
             on<LinkEvent.AlertVolumeStep> { e, _ -> onVolumeStep(e.index.toInt()) }
             on<LinkEvent.PauseStarted> { e, now -> onPauseStarted(e, now) }
             on<LinkEvent.PauseChanged> { e, now -> onPauseChanged(e, now) }

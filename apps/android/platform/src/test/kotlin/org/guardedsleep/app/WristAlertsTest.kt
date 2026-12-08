@@ -7,6 +7,9 @@ import androidx.test.core.app.ApplicationProvider
 import org.guardedsleep.app.alerts.AlertController
 import org.guardedsleep.app.alerts.LinkSnapshot
 import org.guardedsleep.app.alerts.NoiseKind
+import org.guardedsleep.app.alerts.TonePlayer
+import org.guardedsleep.app.alerts.ToneVoice
+import org.guardedsleep.app.alerts.ToneVoiceFactory
 import org.guardedsleep.app.fixtures.RecordingSink
 import org.guardedsleep.app.link.ParentModel
 import org.guardedsleep.app.ui.model.LinkPhase
@@ -27,7 +30,7 @@ import uniffi.guardedsleep_core.LinkEvent
  * The notification re-alert for a watch (`add-watch-and-assistive-alerts` D0, D2, D3, requirement
  * "Notification re-alert"): the core decides when ([LinkEvent.NotificationRealertDue], timing in
  * `link/tests/notification_realert.rs`), the platform posts the notification again with alerting,
- * and local-only only when the setting is off. Red until slice 3 green.
+ * and local-only only when the setting is off.
  */
 @RunWith(RobolectricTestRunner::class)
 // API 33: before Android 14's full-screen-intent permission, so the path is open without a grant.
@@ -43,8 +46,19 @@ class WristAlertsTest {
             app,
             FakeEntryPoints,
             role = { Role.PARENT },
+            // Level 3 starts the looping alarm tone: no real AudioTrack in Robolectric.
+            tones = TonePlayer(16_000, SilentVoices),
             alertWearables = { wearables },
         )
+    }
+
+    private object SilentVoices : ToneVoiceFactory {
+        override fun create(samples: ShortArray, rate: Int): ToneVoice =
+            object : ToneVoice {
+                override fun start(loop: Boolean, onEnd: () -> Unit) {}
+
+                override fun stop() {}
+            }
     }
 
     private fun noiseNotification(): Notification =
@@ -143,7 +157,9 @@ class WristAlertsTest {
         val alerts = controller()
         alerts.noiseAlert(NoiseKind.NEW, probe = false)
         alerts.notificationRealert()
-        // The re-posted notification still carries the Pause broadcast the watch mirrors.
+        // "No Undo" after a Pause during a running alert is pinned by PauseJourneyTest (app
+        // module); here only the re-posted notification keeps the Pause broadcast the watch
+        // mirrors.
         val pause =
             noiseNotification().actions.orEmpty().firstOrNull {
                 shadowOf(it.actionIntent).savedIntent.action == AlertIntents.ACTION_PAUSE

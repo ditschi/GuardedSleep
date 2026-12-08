@@ -67,7 +67,7 @@ interface AlertSink {
     /**
      * The core's notification re-alert is due (`NotificationRealertDue`, at the alert start and
      * every 20 s, at most 5 per event): the notification is posted again with alerting so a paired
-     * watch buzzes (`add-watch-and-assistive-alerts` D0). Stub until slice 3 green.
+     * watch buzzes (`add-watch-and-assistive-alerts` D0).
      */
     fun notificationRealert() {}
 

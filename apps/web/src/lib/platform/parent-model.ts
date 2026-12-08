@@ -217,6 +217,8 @@ export class ParentModel {
       if (e.channel === "vibration") this.sink.vibrate();
     },
     alert_tone_due: () => {},
+    // The notification re-alert is for a watch paired to the phone; the browser has no such bridge.
+    notification_realert_due: () => {},
     alert_volume_step: (e) => this.onVolumeStep(e.index),
     noise_ended: (e) => this.onNoiseEnded(e),
     pause_started: (e, now) => this.onPauseStarted(e, now),

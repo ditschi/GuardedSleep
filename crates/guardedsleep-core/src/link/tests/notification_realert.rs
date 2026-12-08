@@ -1,7 +1,7 @@
 //! The notification re-alert schedule (`add-watch-and-assistive-alerts` D0, requirement
 //! "Notification re-alert"): `NotificationRealertDue` at the alert start and at 20, 40, 60 and
-//! 80 s for every preset, at most 5 per event, none after a reaction or the event end. Red until
-//! slice 3 green: the variant exists, nothing emits it.
+//! 80 s for every preset, at most 5 per event, none after a reaction or the event end.
+//! "The wrist alerted at every step" holds for each preset.
 
 use super::alert_sequence::{NOW, Run};
 use super::common::*;
@@ -96,7 +96,7 @@ fn listen_stops_the_re_alerts() {
 // spec: parent-alerts/reaction-stops-the-wrist-alerts
 fn the_event_end_stops_the_re_alerts() {
     let mut r = Run::new(NOW, NOW);
-    // The noise stops at 10 s: the event ends after the quiet time, before the 60 s step.
+    // The noise stops at 10 s: no re-alert follows once it is no longer loud.
     r.loud_until = 10_000;
     r.advance_to(200_000);
     assert!(

@@ -74,7 +74,7 @@ pub enum LinkEvent {
     /// Parent: re-alert the notification (the wrist and other paired devices) at index 0 (alert
     /// start) and 1 to 4 (every 20 s) until a reaction or the event end; at most 5 per event
     /// (`add-watch-and-assistive-alerts` D0). The platform posts the notification again with
-    /// alerting. Emitted by no code yet (red until slice 3 green).
+    /// alerting.
     NotificationRealertDue {
         event_id: u64,
         index: u8,

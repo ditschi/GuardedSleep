@@ -6,8 +6,8 @@ use serde::{Deserialize, Serialize};
 
 use super::ambient::{ANSWER_LIMIT_MS, MEASURE_WINDOW_MS, Phase, StartVolumeWord};
 use super::constants::{
-    ALERT_DELAYS_MS, ALERT_TONE_MS, SOFT_LOUD_MS, SOFT_LOUD_SPAN_MS, STILL_LOUD_MS,
-    TEST_COMPRESS_MS, VOLUME_STEP_MS, VOLUME_STEPS,
+    ALERT_DELAYS_MS, ALERT_TONE_MS, NOTIFICATION_REALERT_MS, NOTIFICATION_REALERTS, SOFT_LOUD_MS,
+    SOFT_LOUD_SPAN_MS, STILL_LOUD_MS, TEST_COMPRESS_MS, VOLUME_STEP_MS, VOLUME_STEPS,
 };
 use super::event::{LinkEvent, emit};
 use super::loud_accumulator::LoudAccumulator;
@@ -184,9 +184,16 @@ pub(super) struct AlertProgress {
     silenced: bool,
     held_tone: Option<u8>,
     held_step: Option<u8>,
+    /// Notification re-alerts emitted so far (the next index to emit).
+    realerts: u8,
 }
 
 impl AlertProgress {
+    /// A restarted alert of the same event keeps the re-alerts already used.
+    pub(super) fn carry_realerts(&mut self, earlier: &AlertProgress) {
+        self.realerts = earlier.realerts;
+    }
+
     /// Another parent device claimed the event.
     pub(super) fn silence(&mut self) {
         self.silenced = true;
@@ -419,6 +426,24 @@ impl NoiseEvent {
         }
     }
 
+    /// The notification re-alerts that came due, from the event start and whatever the preset:
+    /// each once, none while a claim silences the alert or the noise is no longer loud (a step
+    /// that came due then is skipped, not replayed; `add-watch-and-assistive-alerts` D0).
+    fn advance_realerts(&mut self, now: u64, last_loud: u64, out: &mut Vec<LinkAction>) {
+        let age = now.saturating_sub(self.started);
+        let loud = now.saturating_sub(last_loud) <= STILL_LOUD_MS;
+        while self.alert.realerts < NOTIFICATION_REALERTS
+            && age >= u64::from(self.alert.realerts) * NOTIFICATION_REALERT_MS
+        {
+            let index = self.alert.realerts;
+            self.alert.realerts += 1;
+            if loud && !self.alert.silenced {
+                let event_id = self.id;
+                emit(out, LinkEvent::NotificationRealertDue { event_id, index });
+            }
+        }
+    }
+
     /// The tones that came due: emitted, or held while a claim silences the alert.
     fn advance_tones(&mut self, elapsed: u64, out: &mut Vec<LinkAction>) {
         let (event_id, test) = (self.id, self.is_test());
@@ -491,6 +516,7 @@ impl Link {
             fixed: policy.fixed,
             off_speaker: policy.off_speaker,
         };
+        e.advance_realerts(now, last_loud, out);
         let before = e.alert.ambient;
         e.start_due_channels(poll, out);
         e.advance_sequence(poll, out);
