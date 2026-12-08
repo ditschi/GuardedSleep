@@ -79,7 +79,7 @@ Seams and values: `example-map.md`. Every acceptance test carries `spec: <capabi
 ## 12. Close
 
 - [x] 12.1 `just spec-check` (2026-12-08, green)
-- [ ] 12.2 `just mutants` (zero survivors in changed core code: boundaries 1 499 / 1 500 / 1 501, 59 999 / 60 000 ms, 9 / 10 frames, 1e-6, band edges)
+- [x] 12.2 `just mutants` (zero survivors in changed core code: boundaries 1 499 / 1 500 / 1 501, 59 999 / 60 000 ms, 9 / 10 frames, 1e-6, band edges) (2026-12-08: `just mutants origin/main` 3 of 3 caught; the change's core code came with PR #160, so `cargo mutants -p guardedsleep-core` ran on `ambient.rs` and `alert_sequence.rs`: 170 tested, 160 caught, 5 unviable, 0 survivors in this change's code. The 5 survivors are in the claim code of PR #181 (`AlertProgress::resume`, `NoiseEvent::emit_held`) and are left to a separate fix)
 - [x] 12.3 `059-design-atdd` alignment review (2026-12-08: F-1, F-2, F-4, F-5, F-7 to F-9, F-11 to F-13 fixed in the specs and tests; F-3 and F-6 are covered by tests without their own scenario (the task 8.2 JVM test, the redacted Debug test); F-10 stays open, see design.md "Close-out review")
 - [ ] 12.4 `just lint`
 - [ ] 12.5 `just test`
