@@ -19,11 +19,10 @@ import org.guardedsleep.app.ui.model.Role
  * three-device gate phase AC-13), signal_urls (comma separated), turn_url/turn_user/turn_pass,
  * relay_only, auto_listen, heartbeat_interval_ms, alarm_after_ms, noise_hold_ms, talk_volume,
  * adapt_start_volume (true|false: the parent's "Adapt start volume to surroundings", set before the
- * service starts; AC-14). With
- * only `relay_only` set (no role, psk or signal_urls) it changes that one knob and does nothing
- * else: the UI journey (AC-12) pairs through the real screens and needs relay-only media on
- * emulators. Protected by the DUMP permission (adb shell only). The PSK is read from the extras and
- * never logged.
+ * service starts; AC-14). With only `relay_only` set (no role, psk or signal_urls) it changes that
+ * one knob and does nothing else: the UI journey (AC-12) pairs through the real screens and needs
+ * relay-only media on emulators. Protected by the DUMP permission (adb shell only). The PSK is read
+ * from the extras and never logged.
  */
 // Debug-only trampoline that finishes in onCreate and never shows a window, so the splash-screen
 // advice does not apply.
@@ -73,7 +72,16 @@ class DebugLaunchActivity : Activity() {
         if (urls.isEmpty() || PairingPayload.decodePsk(psk)?.size != 32) return null
         val psk2 = e.getString("psk2_b64url")?.takeIf { role == Role.BABY && it.isNotBlank() }
         if (psk2 != null && PairingPayload.decodePsk(psk2)?.size != 32) return null
-        return Launch(role, psk, urls, psk2, parseTurn(e), parseKnobs(e), parseTalkVolume(e), parseAdapt(e))
+        return Launch(
+            role,
+            psk,
+            urls,
+            psk2,
+            parseTurn(e),
+            parseKnobs(e),
+            parseTalkVolume(e),
+            parseAdapt(e),
+        )
     }
 
     private fun parseRole(e: Bundle): Role? =
