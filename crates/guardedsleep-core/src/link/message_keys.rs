@@ -25,5 +25,11 @@ pub fn message_keys() -> &'static [&'static str] {
         // hint keys (`LinkEvent::Hint`)
         HINT_CLOCK_SKEW,
         HINT_RECOVERY,
+        // offline LAN copy (`add-offline-lan` 2.3): catalogued, but no core path emits these
+        // yet; the clients that surface a blocked or unrecoverable LAN will look them up.
+        "lan_recovery_impossible",
+        "lan_recovery_impossible_details",
+        "lan_client_isolation",
+        "lan_client_isolation_details",
     ]
 }
