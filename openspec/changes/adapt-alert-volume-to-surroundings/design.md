@@ -93,7 +93,7 @@ Phone microphones differ by device and gain, so the bands are coarse and the map
 
 ### 9. Interaction with the safety net of `rework-noise-alerting`
 
-The sibling's steps and its safety net stay as they are: full volume at the latest 90 s after the sound channel starts, and the short warning tone repeats at every step until a reaction (Pause or Listen only). The adapted start step is only the initial index of that schedule. With steps 0 to 4 every 30 s: from the minimum step the steps alone would reach full volume at 120 s, so the 90 s bound applies; from step 2 full volume comes at 60 s, from step 3 at 30 s. So an adapted start is never later than the minimum start, and the cap (maximum step minus one) leaves one step to rise. The warning tone plays at the level of the step it belongs to (it may grow with the steps) and is not measured again at its repeats, because the parent's own speaker would be measured.
+The sibling's steps and its safety net stay as they are: full volume at the latest 90 s after the sound channel starts, and the short warning tone repeats at every step until a reaction (Pause or Listen only). The adapted start step is only the initial index of that schedule. With steps 0 to 4 every 20 s (as built by `rework-noise-alerting`): from the minimum step full volume comes at 80 s, inside the 90 s bound; from step 2 at 40 s, from step 3 at 20 s. So an adapted start is never later than the minimum start, and the cap (maximum step minus one) leaves one step to rise. The warning tone plays at the level of the step it belongs to (it may grow with the steps) and is not measured again at its repeats, because the parent's own speaker would be measured.
 
 ### 10. Presets, delayed sound, output route
 
@@ -134,7 +134,7 @@ The sibling's steps and its safety net stay as they are: full volume at the late
 
 Roles applied: Product Owner (owner wish, plain copy), Technical Architect (core and platform split), UX (disclosure, off by default, test alert), Security/Privacy (below), Critical Reviewer (mandatory: security model and a prior decision change).
 
-Needs a Security Architect review before apply:
+Needed a Security Architect review before apply (done: "Security review", "Critical Review Gate" and "Close-out review" below):
 
 1. The parent foreground service gets type `microphone` while the setting is on (reverses `add-talk-back` S15 in this one case); alternatives that avoid it (measure only with the app in front) lose the locked-phone case.
 2. A new parent microphone permission and, on the web, a possible persistent grant (talk-back S5).
@@ -158,6 +158,20 @@ Verdict: approved with concerns, no CRITICAL finding. Each finding and its resol
 | M4 no external IPC, frames never logged | Requirement "The measurer holds nothing".                                                                                                                                                                                 |
 | M5 local user only for the test alert   | Requirement "Local user only for the test alert measurement".                                                                                                                                                             |
 | Q10 offer once                          | Q10 and scenario "Offered once".                                                                                                                                                                                          |
+
+## Calibration (task 11.2, owner, open)
+
+The bands (Decision 3: offset 0 below 0.01, 1 below 0.05, 2 below 0.15, 3 above; `BAND_EDGES` in `crates/guardedsleep-core/src/link/ambient.rs`) are checked on at least two real phones before alpha ships. No level is ever logged or shown as a number (guardrail 6, Gate I-5), so the check reads the band in words from the test alert sheet.
+
+How: on each phone, a debug or alpha build paired with a baby unit; parent settings "Adapt alert volume to the room" on and the microphone allowed; the phone lies on a table or bedside shelf, speaker up, nothing playing; open the test alert three times per room (wait 60 s between tests, the request limit) and note the sheet's line ("would start quietly / normally / loud / very loud", or "microphone not working").
+
+| Room                                       | Expected band | Phone 1 (model, Android) | Phone 2 (model, Android) |
+| ------------------------------------------ | ------------- | ------------------------ | ------------------------ |
+| Quiet bedroom at night, door closed        | quiet         | open                     | open                     |
+| Kitchen, tap running fully, phone 1 m away | normal        | open                     | open                     |
+| Loud room (TV or music at party level)     | loud          | open                     | open                     |
+
+Decision rule: if a room lands one band off on both phones, move the edge in `BAND_EDGES` and its band-edge vectors (`crates/guardedsleep-core/src/link/tests/ambient_start.rs`, spec scenario "Band edges") in a follow-up light-track PR; one phone off alone stays as is (device spread is expected, the bias is towards louder). A quiet bedroom that shows "microphone not working" on a phone means that phone silences capture and is noted here. Record the table, the date and the outcome here, then tick task 11.2.
 
 ## Open questions for the owner
 
