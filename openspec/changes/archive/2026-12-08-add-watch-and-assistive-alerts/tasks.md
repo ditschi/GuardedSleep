@@ -44,5 +44,5 @@ Every slice: the implementer writes the red acceptance test with the `spec: pare
 ## 7. Closing checks
 
 - [x] 7.1 `just spec-check`, `just mutants` (core step clock: zero survivors; PIT on `:platform`), `just lint`, `just test`; `just gate` with `GATE_ONLY=ui` if a Maestro flow touches the settings. Report any SKIPPED.
-- [ ] 7.2 `refactor-scout` in diff mode against `origin/main`; accepted findings to the implementer; re-run the checks.
-- [ ] 7.3 `docs/backlog.md`: Wear OS app with a "parent device lost" alarm and voice control of Pause as `IDEA`, if not yet listed.
+- [x] 7.2 `refactor-scout` in diff mode against `origin/main`; accepted findings to the implementer; re-run the checks.
+- [x] 7.3 `docs/backlog.md`: Wear OS app with a "parent device lost" alarm and voice control of Pause as `IDEA`, if not yet listed.
