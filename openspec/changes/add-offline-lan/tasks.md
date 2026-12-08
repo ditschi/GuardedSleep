@@ -14,7 +14,7 @@ Alpha (T0), after `alpha-connection-model`. Each task is a brief for the `implem
 
 - [x] 2.1 Listener on the `relay` crate: lifecycle per active session, locks, the fixed default port with a fallback, the opaque NSD token, admission, closing unauthenticated sockets within 5 s. Verify: JVM tests, `just verify-android`.
 - [x] 2.2 The private-address cleartext rule: a permissive base network security config plus one guarded connection factory with the address check, a lint or test against direct socket and HTTP client construction, and the parser test list in `design.md`. Update the release-APK assertion to check the guarded factory, not a restrictive config. Verify the permission set for the pinned target SDK and update `add-android-release` 1.4 if needed. Verify: JVM tests, `just build-android` with the release check.
-- [ ] 2.3 Parent NSD browse (holds a `MulticastLock`, `CHANGE_WIFI_MULTICAST_STATE`) and admission tries. Copy for offline use and for a blocked LAN, in `locales/*.json`, including: mDNS blocked plus an offline address change cannot be recovered (suggest a DHCP reservation or pairing again), and client isolation makes LAN impossible. Verify: JVM tests, Roborazzi in the pinned image.
+- [x] 2.3 Parent NSD browse (holds a `MulticastLock`, `CHANGE_WIFI_MULTICAST_STATE`) and admission tries. Copy for offline use and for a blocked LAN, in `locales/*.json`, including: mDNS blocked plus an offline address change cannot be recovered (suggest a DHCP reservation or pairing again), and client isolation makes LAN impossible. Verify: JVM tests, Roborazzi in the pinned image.
 
 ## 3. Server local mode and web
 

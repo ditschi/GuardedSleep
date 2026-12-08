@@ -20,7 +20,11 @@
     "unknownParentAttempt": "Un appareil qui n'est pas votre appareil parent associé a tenté de se connecter. La surveillance continue.",
     "talkAudioOutsideGrant": "L'appareil bébé a reçu du son d'un appareil parent sans conversation. Il ne l'a pas diffusé.",
     "pairAgain": "Cet appareil ne connaît plus d'appareil parent. Touchez Afficher un nouveau code et appairez à nouveau.",
-    "babyUnrecognised": "L'appareil bébé ne reconnaît pas cet appareil. Touchez Afficher un nouveau code sur l'appareil bébé et appairez à nouveau."
+    "babyUnrecognised": "L'appareil bébé ne reconnaît pas cet appareil. Touchez Afficher un nouveau code sur l'appareil bébé et appairez à nouveau.",
+    "lanRecoveryImpossible": "Les appareils ne se retrouvent plus après le changement de réseau. Associez-les à nouveau pour continuer la surveillance.",
+    "lanRecoveryImpossibleDetails": "Détails : ce réseau bloque la détection des appareils (mDNS) et l'adresse de l'appareil bébé a changé. Réservez une adresse fixe pour l'appareil bébé dans votre routeur (réservation DHCP) ou associez-les à nouveau.",
+    "lanClientIsolation": "Les appareils de ce réseau ne peuvent pas se joindre et ne se connectent pas sans internet. Utilisez les données mobiles ou votre propre réseau.",
+    "lanClientIsolationDetails": "Détails : le routeur isole les appareils (isolation des clients). Désactivez-la dans le routeur ou utilisez un point d'accès mobile."
   },
   "native": {
     "appName": "GuardedSleep",

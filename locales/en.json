@@ -18,7 +18,11 @@
     "pairAgain": "This device no longer knows a parent device. Tap Show new code and pair again.",
     "babyUnrecognised": "The baby device does not recognise this device. Tap Show new code on the baby device and pair again.",
     "clockSkew": "The clocks of the two devices differ by more than 10 minutes. Check the date and time on both.",
-    "recoveryPathUnavailable": "If the connection drops, the devices may not find each other again right now. Monitoring continues."
+    "recoveryPathUnavailable": "If the connection drops, the devices may not find each other again right now. Monitoring continues.",
+    "lanRecoveryImpossible": "The devices can't find each other again after the network changed. Pair them again to keep monitoring.",
+    "lanRecoveryImpossibleDetails": "Details: this network blocks device discovery (mDNS) and the baby device's address changed. Reserve a fixed address for the baby device in your router (DHCP reservation), or pair again.",
+    "lanClientIsolation": "Devices on this network can't reach each other, so they can't connect without internet. Use mobile data or your own network.",
+    "lanClientIsolationDetails": "Details: the router isolates its devices from each other (client isolation). Turn that off in the router, or use a phone hotspot."
   },
   "native": {
     "appName": "GuardedSleep",

@@ -20,7 +20,11 @@
     "unknownParentAttempt": "Un dispositivo che non è il tuo dispositivo genitore associato ha provato a connettersi. Il monitoraggio continua.",
     "talkAudioOutsideGrant": "Il dispositivo del bambino ha ricevuto audio da un dispositivo genitore senza una conversazione. Non l'ha riprodotto.",
     "pairAgain": "Questo dispositivo non conosce più alcun dispositivo del genitore. Tocca Mostra nuovo codice e associa di nuovo.",
-    "babyUnrecognised": "Il dispositivo del bambino non riconosce questo dispositivo. Tocca Mostra nuovo codice sul dispositivo del bambino e associa di nuovo."
+    "babyUnrecognised": "Il dispositivo del bambino non riconosce questo dispositivo. Tocca Mostra nuovo codice sul dispositivo del bambino e associa di nuovo.",
+    "lanRecoveryImpossible": "I dispositivi non si ritrovano dopo il cambio di rete. Associali di nuovo per continuare a monitorare.",
+    "lanRecoveryImpossibleDetails": "Dettagli: la rete blocca il rilevamento dei dispositivi (mDNS) e l'indirizzo del dispositivo del bambino è cambiato. Riserva un indirizzo fisso nel router (prenotazione DHCP) o associali di nuovo.",
+    "lanClientIsolation": "I dispositivi di questa rete non si raggiungono tra loro e senza internet non si collegano. Usa i dati mobili o una rete tua.",
+    "lanClientIsolationDetails": "Dettagli: il router isola i dispositivi tra loro (isolamento dei client). Disattivalo nel router o usa un hotspot del telefono."
   },
   "native": {
     "appName": "GuardedSleep",

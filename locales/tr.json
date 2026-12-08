@@ -20,7 +20,11 @@
     "unknownParentAttempt": "Eşleştirdiğiniz ebeveyn cihazı olmayan bir cihaz bağlanmaya çalıştı. İzleme sürüyor.",
     "talkAudioOutsideGrant": "Bebek cihazı, konuşma olmadan ebeveyn cihazından ses aldı. Sesi çalmadı.",
     "pairAgain": "Bu cihaz artık bir ebeveyn cihazı tanımıyor. Yeni kod göster'e dokunun ve yeniden eşleştirin.",
-    "babyUnrecognised": "Bebek cihazı bu cihazı tanımıyor. Bebek cihazında Yeni kod göster'e dokunun ve yeniden eşleştirin."
+    "babyUnrecognised": "Bebek cihazı bu cihazı tanımıyor. Bebek cihazında Yeni kod göster'e dokunun ve yeniden eşleştirin.",
+    "lanRecoveryImpossible": "Ağ değiştikten sonra cihazlar birbirini bulamıyor. İzlemeyi sürdürmek için yeniden eşleştirin.",
+    "lanRecoveryImpossibleDetails": "Ayrıntılar: bu ağ cihaz keşfini (mDNS) engelliyor ve bebek cihazının adresi değişti. Yönlendiricide bebek cihazına sabit bir adres ayırın (DHCP rezervasyonu) veya yeniden eşleştirin.",
+    "lanClientIsolation": "Bu ağdaki cihazlar birbirine ulaşamıyor, internet olmadan bağlanamaz. Mobil veri veya kendi ağınızı kullanın.",
+    "lanClientIsolationDetails": "Ayrıntılar: yönlendirici cihazları birbirinden yalıtıyor (istemci yalıtımı). Yönlendiricide kapatın veya telefon erişim noktası kullanın."
   },
   "native": {
     "appName": "GuardedSleep",

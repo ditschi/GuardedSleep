@@ -20,7 +20,11 @@
     "unknownParentAttempt": "En enhet som inte är din parkopplade föräldraenhet försökte ansluta. Övervakningen fortsätter.",
     "talkAudioOutsideGrant": "Barnenheten fick ljud från en föräldraenhet utan att någon pratade. Den spelade inte upp det.",
     "pairAgain": "Den här enheten känner inte längre till någon föräldraenhet. Tryck på Visa ny kod och parkoppla igen.",
-    "babyUnrecognised": "Babyenheten känner inte igen den här enheten. Tryck på Visa ny kod på babyenheten och parkoppla igen."
+    "babyUnrecognised": "Babyenheten känner inte igen den här enheten. Tryck på Visa ny kod på babyenheten och parkoppla igen.",
+    "lanRecoveryImpossible": "Enheterna hittar inte varandra efter nätverksbytet. Para ihop dem igen för att fortsätta övervaka.",
+    "lanRecoveryImpossibleDetails": "Detaljer: nätverket blockerar enhetssökning (mDNS) och babyenhetens adress har ändrats. Reservera en fast adress för babyenheten i routern (DHCP-reservation) eller para ihop igen.",
+    "lanClientIsolation": "Enheter i det här nätverket når inte varandra och kan inte ansluta utan internet. Använd mobildata eller ett eget nätverk.",
+    "lanClientIsolationDetails": "Detaljer: routern isolerar enheterna från varandra (klientisolering). Stäng av det i routern eller använd en mobil hotspot."
   },
   "native": {
     "appName": "GuardedSleep",

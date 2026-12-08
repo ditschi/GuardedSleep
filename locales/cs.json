@@ -20,7 +20,11 @@
     "unknownParentAttempt": "Zařízení, které není vaše spárované rodičovské zařízení, se pokusilo připojit. Sledování pokračuje.",
     "talkAudioOutsideGrant": "Dětské zařízení přijalo zvuk z rodičovského zařízení bez hovoru. Nepřehrálo ho.",
     "pairAgain": "Toto zařízení už nezná žádné zařízení rodiče. Klepněte na Zobrazit nový kód a spárujte je znovu.",
-    "babyUnrecognised": "Zařízení dítěte toto zařízení nepoznává. Na zařízení dítěte klepněte na Zobrazit nový kód a spárujte je znovu."
+    "babyUnrecognised": "Zařízení dítěte toto zařízení nepoznává. Na zařízení dítěte klepněte na Zobrazit nový kód a spárujte je znovu.",
+    "lanRecoveryImpossible": "Zařízení se po změně sítě znovu nenajdou. Spárujte je znovu, aby sledování pokračovalo.",
+    "lanRecoveryImpossibleDetails": "Podrobnosti: tato síť blokuje vyhledávání zařízení (mDNS) a adresa dětského zařízení se změnila. Vyhraďte v routeru dětskému zařízení pevnou adresu (rezervace DHCP) nebo spárujte znovu.",
+    "lanClientIsolation": "Zařízení v této síti se navzájem nedosáhnou a bez internetu se nepřipojí. Použijte mobilní data nebo vlastní síť.",
+    "lanClientIsolationDetails": "Podrobnosti: router zařízení od sebe izoluje (izolace klientů). Vypněte to v routeru nebo použijte hotspot z telefonu."
   },
   "native": {
     "appName": "GuardedSleep",

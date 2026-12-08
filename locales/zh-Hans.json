@@ -20,7 +20,11 @@
     "unknownParentAttempt": "有一台不是您已配对的家长设备的设备尝试连接。监护仍在继续。",
     "talkAudioOutsideGrant": "宝宝设备在没有通话的情况下收到了家长设备发来的声音，并未播放。",
     "pairAgain": "此设备已不再认识家长设备。请点按“显示新码”，然后重新配对。",
-    "babyUnrecognised": "宝宝设备无法识别此设备。请在宝宝设备上点按“显示新码”，然后重新配对。"
+    "babyUnrecognised": "宝宝设备无法识别此设备。请在宝宝设备上点按“显示新码”，然后重新配对。",
+    "lanRecoveryImpossible": "网络变化后，设备找不到彼此。请重新配对以继续监护。",
+    "lanRecoveryImpossibleDetails": "详情：此网络屏蔽了设备发现（mDNS），且宝宝设备的地址已改变。请在路由器中为宝宝设备保留固定地址（DHCP 保留），或重新配对。",
+    "lanClientIsolation": "此网络中的设备无法互相访问，没有互联网就无法连接。请使用移动数据或自己的网络。",
+    "lanClientIsolationDetails": "详情：路由器将设备相互隔离（客户端隔离）。请在路由器中关闭，或使用手机热点。"
   },
   "native": {
     "appName": "GuardedSleep",

@@ -20,7 +20,11 @@
     "unknownParentAttempt": "Een apparaat dat niet je gekoppelde ouderapparaat is, probeerde verbinding te maken. De bewaking gaat door.",
     "talkAudioOutsideGrant": "Het babyapparaat kreeg geluid van een ouderapparaat zonder dat er gesproken werd. Het heeft dit niet afgespeeld.",
     "pairAgain": "Dit apparaat kent geen ouderapparaat meer. Tik op Nieuwe code tonen en koppel opnieuw.",
-    "babyUnrecognised": "Het babyapparaat herkent dit apparaat niet. Tik op het babyapparaat op Nieuwe code tonen en koppel opnieuw."
+    "babyUnrecognised": "Het babyapparaat herkent dit apparaat niet. Tik op het babyapparaat op Nieuwe code tonen en koppel opnieuw.",
+    "lanRecoveryImpossible": "De apparaten vinden elkaar na de netwerkwijziging niet meer terug. Koppel ze opnieuw om te blijven bewaken.",
+    "lanRecoveryImpossibleDetails": "Details: dit netwerk blokkeert het zoeken naar apparaten (mDNS) en het adres van het babyapparaat is veranderd. Reserveer een vast adres voor het babyapparaat in uw router (DHCP-reservering) of koppel opnieuw.",
+    "lanClientIsolation": "Apparaten op dit netwerk kunnen elkaar niet bereiken en maken zonder internet geen verbinding. Gebruik mobiele data of uw eigen netwerk.",
+    "lanClientIsolationDetails": "Details: de router isoleert apparaten van elkaar (clientisolatie). Zet dit uit in de router of gebruik een hotspot van uw telefoon."
   },
   "native": {
     "appName": "GuardedSleep",

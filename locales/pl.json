@@ -20,7 +20,11 @@
     "unknownParentAttempt": "Urządzenie, które nie jest Twoim sparowanym urządzeniem rodzica, próbowało się połączyć. Monitorowanie trwa.",
     "talkAudioOutsideGrant": "Urządzenie dziecka odebrało dźwięk z urządzenia rodzica bez rozmowy. Nie odtworzyło go.",
     "pairAgain": "To urządzenie nie zna już urządzenia rodzica. Dotknij Pokaż nowy kod i sparuj ponownie.",
-    "babyUnrecognised": "Urządzenie dziecka nie rozpoznaje tego urządzenia. Dotknij Pokaż nowy kod na urządzeniu dziecka i sparuj ponownie."
+    "babyUnrecognised": "Urządzenie dziecka nie rozpoznaje tego urządzenia. Dotknij Pokaż nowy kod na urządzeniu dziecka i sparuj ponownie.",
+    "lanRecoveryImpossible": "Urządzenia nie znajdują się po zmianie sieci. Sparuj je ponownie, aby dalej monitorować.",
+    "lanRecoveryImpossibleDetails": "Szczegóły: ta sieć blokuje wykrywanie urządzeń (mDNS), a adres urządzenia dziecka się zmienił. Zarezerwuj w routerze stały adres dla urządzenia dziecka (rezerwacja DHCP) lub sparuj ponownie.",
+    "lanClientIsolation": "Urządzenia w tej sieci nie mogą się ze sobą połączyć bez internetu. Użyj danych mobilnych lub własnej sieci.",
+    "lanClientIsolationDetails": "Szczegóły: router izoluje urządzenia od siebie (izolacja klientów). Wyłącz to w routerze lub użyj hotspotu z telefonu."
   },
   "native": {
     "appName": "GuardedSleep",

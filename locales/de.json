@@ -20,7 +20,11 @@
     "unknownParentAttempt": "Ein Gerät, das nicht Ihr gekoppeltes Elterngerät ist, hat versucht, sich zu verbinden. Die Überwachung läuft weiter.",
     "talkAudioOutsideGrant": "Das Babygerät hat von einem Elterngerät Ton ohne Sprechen erhalten. Es hat ihn nicht abgespielt.",
     "pairAgain": "Dieses Gerät kennt kein Elterngerät mehr. Tippen Sie auf Neuen Code anzeigen und koppeln Sie erneut.",
-    "babyUnrecognised": "Das Babygerät erkennt dieses Gerät nicht. Tippen Sie am Babygerät auf Neuen Code anzeigen und koppeln Sie erneut."
+    "babyUnrecognised": "Das Babygerät erkennt dieses Gerät nicht. Tippen Sie am Babygerät auf Neuen Code anzeigen und koppeln Sie erneut.",
+    "lanRecoveryImpossible": "Die Geräte finden sich nach der Netzwerkänderung nicht wieder. Koppeln Sie sie erneut, um weiter zu überwachen.",
+    "lanRecoveryImpossibleDetails": "Details: Dieses Netzwerk blockiert die Gerätesuche (mDNS) und die Adresse des Babygeräts hat sich geändert. Reservieren Sie im Router eine feste Adresse für das Babygerät (DHCP-Reservierung) oder koppeln Sie erneut.",
+    "lanClientIsolation": "Geräte in diesem Netzwerk erreichen sich nicht gegenseitig und verbinden sich ohne Internet nicht. Nutzen Sie mobile Daten oder ein eigenes Netzwerk.",
+    "lanClientIsolationDetails": "Details: Der Router trennt die Geräte voneinander (Client-Isolation). Schalten Sie das im Router aus oder nutzen Sie einen Handy-Hotspot."
   },
   "native": {
     "appName": "GuardedSleep",
