@@ -36,13 +36,19 @@ class AmbientMeasurerTest {
     private class Fixture(
         var inFlight: Boolean = true,
         var speaker: Boolean = true,
+        var inCall: Boolean = false,
         val capture: FakeCapture = FakeCapture(),
     ) {
         var opens = 0
-        val factory = AmbientCaptureFactory {
-            opens++
-            capture
-        }
+        val factory =
+            object : AmbientCaptureFactory {
+                override fun inCall() = this@Fixture.inCall
+
+                override fun open(): AmbientCapture {
+                    opens++
+                    return capture
+                }
+            }
 
         fun measurer() = AmbientMeasurer(factory, { speaker }, { inFlight })
     }
@@ -54,6 +60,15 @@ class AmbientMeasurerTest {
         val r = f.measurer().measure(1_000)
         assertEquals(AmbientResult.Refused, r)
         assertEquals(0, f.opens)
+    }
+
+    @Test
+    fun noCaptureOpensDuringACall() {
+        // spec: parent-alerts/no-measurement-during-a-call
+        val f = Fixture(inCall = true)
+        assertEquals(AmbientResult.Unavailable, f.measurer().measure(1_000))
+        assertEquals(0, f.opens)
+        assertEquals(false, f.capture.started)
     }
 
     @Test

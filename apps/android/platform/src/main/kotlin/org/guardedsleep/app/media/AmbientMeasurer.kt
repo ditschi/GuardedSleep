@@ -21,6 +21,12 @@ fun interface AmbientCaptureFactory {
 
     /** Whether the microphone permission is held now; the core hears it as "allowed". */
     fun permitted(): Boolean = true
+
+    /**
+     * Whether the phone is in a call or a communication session; nothing is measured then, and
+     * nothing is requested from or changed in the audio stack (`parent-alerts`).
+     */
+    fun inCall(): Boolean = false
 }
 
 /** What one request gave. [Dropped] and [Refused] mean the request was not even started. */
@@ -44,7 +50,8 @@ sealed interface AmbientResult {
  * - only while an alert is in flight ([alertInFlight]), never for a request out of the blue;
  * - one measurement at a time, a second request is dropped;
  * - a fixed window of [FRAMES] frames of 100 ms, whatever the core asks for;
- * - the output route is the phone speaker ([routeIsSpeaker]), checked before any capture opens.
+ * - the output route is the phone speaker ([routeIsSpeaker]) and no call is going on, both checked
+ *   before any capture opens.
  *
  * Blocking: the caller runs it off the core thread.
  */
@@ -61,7 +68,7 @@ class AmbientMeasurer(
         if (!alertInFlight()) return AmbientResult.Refused
         if (!busy.compareAndSet(false, true)) return AmbientResult.Dropped
         try {
-            if (!routeIsSpeaker()) return AmbientResult.Unavailable
+            if (!routeIsSpeaker() || captures.inCall()) return AmbientResult.Unavailable
             return capture()
         } finally {
             busy.set(false)
