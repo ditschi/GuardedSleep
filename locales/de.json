@@ -959,7 +959,7 @@
         "localOrigin": "Im lokalen Modus gehört die Berechtigung zu {origin}.",
         "revokeHelp": "Um die Berechtigung zurückzunehmen, öffnen Sie die Website-Einstellungen Ihres Browsers (das Symbol neben der Adresse) und stellen Sie Mikrofon auf Blockieren.",
         "deniedHelp": "Das Mikrofon ist blockiert. Um es zu erlauben, öffnen Sie die Website-Einstellungen Ihres Browsers (das Symbol neben der Adresse), stellen Sie Mikrofon auf Zulassen und schalten Sie dies wieder ein.",
-        "androidDisclosure": "Android zeigt die Mikrofonanzeige nur für den Moment, in dem die App beim Beginn eines Alarms in den Raum hört. Um die Berechtigung zurückzunehmen, nutzen Sie die Schaltfläche unten.",
+        "androidDisclosure": "Android zeigt das Mikrofon-Symbol nur für den Moment, in dem die App beim Beginn eines Alarms in den Raum hört. Um die Berechtigung zurückzunehmen, nutzen Sie die Schaltfläche unten.",
         "refused": "Das Mikrofon wurde nicht erlaubt, daher bleibt die Alarmlautstärke fest.",
         "systemSettings": "App-Einstellungen öffnen",
         "notAllowed": "Das Mikrofon ist nicht mehr erlaubt, daher bleibt die Alarmlautstärke fest. Erlauben Sie es in den App-Einstellungen, um die Lautstärke wieder anzupassen.",
