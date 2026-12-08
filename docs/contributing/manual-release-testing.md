@@ -20,7 +20,7 @@ Use this checklist when merging a **Release Please** release PR or tagging a mil
 
 ## 1. Preconditions
 
-- [ ] A **strict emulator gate run** (`GS_STRICT=1`, including the Maestro UI journey AC-12) is green on the tagged commit, run locally with `DOZE_MINUTES=2 GS_STRICT=1 just gate` (on CI AC-12 runs only when dispatched with `ui_journey`) (`gate-ui-journeys`; automating this check belongs to `add-android-release`).
+- [x] **Automatic:** a strict emulator gate run including the Maestro UI journey (AC-12) must be green on the tagged commit. `scripts/release/tag-check.sh` (first job of `android-release.yml`) asks the GitHub API for a successful `workflow_dispatch` run of `android-native` titled `[ui_journey]` on that commit and fails with the dispatch command otherwise: `gh workflow run android-native.yml --ref main -f ui_journey=true -f doze_minutes=2`. A local `DOZE_MINUTES=2 GS_STRICT=1 just gate` does not satisfy the check (`add-android-release`).
 - [ ] CI green on the release commit (`pre-commit`, `test-and-build`, `e2e-browser`).
 - [ ] Debug or release APK built from the same commit (`just build-android`).
 - [ ] **Two physical Android devices** (or one phone + one tablet) on the same Wi‑Fi, or phone + laptop browser only for a reduced smoke (see §6).
