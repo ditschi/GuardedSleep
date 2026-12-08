@@ -51,7 +51,6 @@ export async function startedDriver(role: LinkConfig["role"], extra: Partial<Lin
       onMicLevel: () => undefined,
       onRemoteLevel: () => undefined,
       onTalkMicLevel: () => undefined,
-      onInboundStats: () => undefined,
       onTornDown: () => undefined,
     },
     entropy: 7,

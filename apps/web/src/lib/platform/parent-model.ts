@@ -28,7 +28,9 @@ import {
   otherParentOf,
   peerStatusOf,
   phaseOf,
-  qualityOf,
+  ratingOf,
+  NO_RATING,
+  type LinkRating,
   withHint,
 } from "./status-mapping";
 
@@ -86,8 +88,9 @@ function snapshotChanged(prev: LinkSnapshot | null, next: LinkSnapshot): boolean
 export class ParentModel {
   private phase: LinkPhase = "idle";
   private last: LinkStatus | null = null;
-  private quality: LinkQuality = "unknown";
-  private statsPrev: InboundAudioStats | null = null;
+  /** The core's rating; the platform keeps no loss rule of its own. */
+  private rating: LinkRating = NO_RATING;
+  private rttMs: number | null = null;
 
   private readonly quiet = new QuietSince();
   private restoredAfterMs: DurationMs | null = null;
@@ -198,6 +201,11 @@ export class ParentModel {
         ? (this.roomActiveSinceWall ?? this.clock.wallMs())
         : null;
     },
+    quality_changed: (e) => {
+      this.rating = ratingOf(e.quality, e.cause);
+    },
+    // The baby's own notice; the parent sees the leak in the diagnostics through peer_status.
+    quiet_send_leak: () => undefined,
     peer_status: (e, now) => this.onPeerStatus(e.status, now),
     low_battery: (e) => this.sink.notice({ type: "low_battery", pct: e.pct, critical: e.critical }),
     charger_unplugged: () => this.sink.notice({ type: "charger_unplugged" }),
@@ -262,8 +270,8 @@ export class ParentModel {
   reset(): void {
     this.phase = "idle";
     this.last = null;
-    this.quality = "unknown";
-    this.statsPrev = null;
+    this.rating = NO_RATING;
+    this.rttMs = null;
     this.quiet.reset();
     this.everConnected = false;
     this.peerAbsentSince = null;
@@ -346,14 +354,13 @@ export class ParentModel {
   }
 
   private onConnected(prev: LinkPhase, now: ElapsedMs): void {
-    this.statsPrev = null;
     // After an outage "quiet" must be earned: only a complete summary restores it.
     this.quiet.connected(prev === "reconnecting", this.clock.wallMs(), now);
   }
 
   private onDisconnected(): void {
     this.quiet.lost();
-    this.quality = "unknown";
+    this.rating = NO_RATING;
     // A new outage replaces the "Connected again" card and its sound result.
     this.restoredAfterMs = null;
     this.missed = null;
@@ -396,14 +403,9 @@ export class ParentModel {
     this.publish(now);
   }
 
-  onInboundStats(stats: InboundAudioStats, now: ElapsedMs): void {
-    const prev = this.statsPrev;
-    this.statsPrev = stats;
-    if (prev) {
-      const q = qualityOf(prev, stats);
-      if (q) this.quality = q;
-    }
-    this.publishLink(now);
+  /** The selected pair's round-trip time, for the diagnostics only; the rating is the core's. */
+  onIceStats(stats: { rttMs: number | null }, now: ElapsedMs): void {
+    this.rttMs = stats.rttMs;
     this.publish(now);
   }
 
@@ -709,7 +711,7 @@ export class ParentModel {
   private publishLink(now: ElapsedMs): void {
     const s = this.last;
     if (!s) return;
-    const ui = linkUiOf(s, this.quality);
+    const ui = linkUiOf(s, this.rating);
     const snapshot: LinkSnapshot = {
       phase: this.phase,
       level: ui.level,
@@ -763,7 +765,15 @@ export class ParentModel {
   private linkUi(now: ElapsedMs): ParentMonitorState["link"] {
     const s = this.last;
     if (!s) return { ...defaultLinkUi(), hints: this.hints };
-    return { ...linkUiOf(s, this.quality, this.hints), stalePairingHint: this.staleHint(now) };
+    const ui = linkUiOf(s, this.rating, this.hints);
+    // The core's last_alive is null while connected: the heartbeat is the contact that counts.
+    const heard = Number.isFinite(this.heartbeatAt) ? elapsedAt(this.heartbeatAt) : null;
+    return {
+      ...ui,
+      lastAliveElapsedMs: ui.phase === "connected" ? heard : ui.lastAliveElapsedMs,
+      rttMs: this.rttMs,
+      stalePairingHint: this.staleHint(now),
+    };
   }
 
   private build(now: ElapsedMs): ParentMonitorState {

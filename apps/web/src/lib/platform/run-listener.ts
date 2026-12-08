@@ -120,8 +120,8 @@ export function createRunListener(host: RunHost, r: Run): LinkListener {
     onTalkMicLevel: (rms, now) => {
       if (current()) host.talkModel.onMicLevel(rms, now);
     },
-    onInboundStats: (stats, now) => {
-      if (current()) host.parentModel.onInboundStats(stats, now);
+    onIceStats: (stats, now) => {
+      if (current()) host.parentModel.onIceStats({ rttMs: stats.rtt_ms }, now);
     },
     onTornDown: () => undefined,
   };

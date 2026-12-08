@@ -8,7 +8,7 @@ import {
 } from "../contract";
 import type { Clock } from "./clock";
 import type { ElapsedMs } from "../time";
-import { linkUiOf, withHint } from "./status-mapping";
+import { linkUiOf, NO_RATING, withHint } from "./status-mapping";
 
 /** The noise gate the baby device runs with: a level and how long a noise must hold. */
 export type NoiseGate = Pick<SettingsState, "threshold" | "holdSeconds">;
@@ -77,6 +77,9 @@ export class BabyModel {
         this.security = true;
         this.publish(this.clock.elapsedMs());
         break;
+      case "quiet_send_leak":
+        this.update({ quietSendMegabytes: event.mb_per_night });
+        break;
       case "hint":
         this.hints = withHint(this.hints, event.key, event.active);
         this.publish(this.clock.elapsedMs());
@@ -108,6 +111,11 @@ export class BabyModel {
     this.update({ kioskLocked: locked });
   }
 
+  /** The quiet-send notice is shown once; the core raises it again only after a restart. */
+  dismissQuietSend(): void {
+    this.update({ quietSendMegabytes: null });
+  }
+
   setSilenceRestoredNotice(show: boolean): void {
     this.update({ silenceRestoredNotice: show });
   }
@@ -128,7 +136,7 @@ export class BabyModel {
     const s = this.last;
     const silent = this.zeroSince !== null && now - this.zeroSince >= MIC_SILENT_MS;
     this.update({
-      link: s ? linkUiOf(s, "unknown", this.hints) : { ...defaultLinkUi(), hints: this.hints },
+      link: s ? linkUiOf(s, NO_RATING, this.hints) : { ...defaultLinkUi(), hints: this.hints },
       micLevel: this.micLevel,
       micSilent: silent,
       // The name belongs to the attempt that is connected right now.

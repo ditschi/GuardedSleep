@@ -22,8 +22,8 @@ Branch from `origin/main`. Commit after each task; `just test-affected` after ea
 ## 3. Web
 
 - [ ] 3.1 Mute by `sender.replaceTrack(null)` plus `track.enabled = false` through one serialised queue; quiet-send and resume checks from `packetsSent`; the analyser keeps getting samples while detached. Verify: Vitest with a fake sender; Playwright check in Chromium and Firefox that a quiet baby sends 0 RTP packets over 10 s and still detects injected noise.
-- [ ] 3.2 Stats feed into the core (same fields as 2.4 where the browser exposes them; network type from `navigator.connection` where present). Verify: Vitest, including a browser without ICE stats.
-- [ ] 3.3 Parent UI as 2.5, same test ids (coordinate with alpha 6.2). Verify: Vitest; Playwright.
+- [x] 3.2 Stats feed into the core (same fields as 2.4 where the browser exposes them; network type from `navigator.connection` where present). Verify: Vitest, including a browser without ICE stats.
+- [x] 3.3 Parent UI as 2.5, same test ids (coordinate with alpha 6.2). Verify: Vitest; Playwright.
 
 ## 4. Copy
 
