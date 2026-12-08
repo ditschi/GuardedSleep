@@ -20,7 +20,21 @@ sealed interface AddressPolicy {
         val savedLocal: Boolean,
         val encrypted: Boolean = false,
         val warningConfirmed: Boolean = false,
-    ) : AddressPolicy
+    ) : AddressPolicy {
+        companion object {
+            /**
+             * The policy of a saved destination at send time: it counts as saved-local until its
+             * [host] is among the [confirmedHosts], so an internet address is refused until the
+             * parent confirmed the warning (D3).
+             */
+            fun forDestination(host: String, encrypted: Boolean, confirmedHosts: Set<String>) =
+                AlertOutput(
+                    savedLocal = true,
+                    encrypted = encrypted,
+                    warningConfirmed = host in confirmedHosts,
+                )
+        }
+    }
 }
 
 /** Why the connection check refused a host; thrown from the resolver, so nothing was connected. */
