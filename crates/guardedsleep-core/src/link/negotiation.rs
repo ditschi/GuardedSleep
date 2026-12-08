@@ -7,7 +7,7 @@ use super::attempt::AttemptIds;
 use super::constants::BABY_OFFER_GRACE_MS;
 use super::inbound::Origin;
 use super::state::Link;
-use crate::attempt::{Description, PeerDescription};
+use crate::attempt::{Description, PeerDescription, apply_opus_profile};
 use crate::envelope::SessionId;
 use crate::protocol::{IceCandidate, Role, SignalPayload};
 
@@ -284,7 +284,8 @@ impl Link {
             out.push(LinkAction::SetRemoteDescription {
                 attempt: handle,
                 sdp_type: sdp_type.to_owned(),
-                sdp: sdp.to_owned(),
+                // The attempt checked the received text; only what the engine gets is munged.
+                sdp: apply_opus_profile(sdp),
             });
         }
         if self.cfg.role == Role::Parent {
