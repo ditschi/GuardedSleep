@@ -1,6 +1,5 @@
 package org.guardedsleep.app.acceptance
 
-import java.io.File
 import kotlin.time.Duration.Companion.seconds
 import org.guardedsleep.app.fixtures.Acceptance
 import org.guardedsleep.app.fixtures.RiskView

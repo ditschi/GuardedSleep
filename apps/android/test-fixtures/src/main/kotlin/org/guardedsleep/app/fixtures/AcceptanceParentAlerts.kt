@@ -221,5 +221,7 @@ interface ParentAlertsVerbs : DeviceContext {
     }
 }
 
-/** The risk-related view of an alert setting: warning, chip and the setting behind the state line. */
+/**
+ * The risk-related view of an alert setting: warning, chip and the setting behind the state line.
+ */
 data class RiskView(val setting: AlertSettingUi, val warningShown: Boolean, val chipShown: Boolean)

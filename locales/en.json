@@ -958,6 +958,10 @@
         "title": "Flash the screen",
         "description": "The screen flashes during alerts, also when the connection is lost"
       },
+      "wearables": {
+        "title": "Also alert on my watch and wearables",
+        "description": "Does not affect Bluetooth headphones or hearing aids"
+      },
       "softAlert": {
         "description": "When a pause ends because the room was quiet, the next noise alert starts gently for a while: screen and vibration first, tone and audio only if the noise goes on. Switch it off to be alerted in full at once.",
         "switch": "Gentle alert after a pause",

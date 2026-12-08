@@ -230,6 +230,7 @@ class SettingsRepository(
                 acknowledgedRiskyWarnings = AlertSettingCodec.decodeAll(p[ACKNOWLEDGED_WARNINGS]),
                 alertGainPct = p[GAIN] ?: defaults.alertGainPct,
                 softAlertEnabled = p[SOFT_ENABLED] ?: defaults.softAlertEnabled,
+                alertWearables = p[ALERT_WEARABLES] ?: defaults.alertWearables,
                 softAlertWindowMin = p[SOFT_WINDOW_MIN] ?: defaults.softAlertWindowMin,
                 adaptStartVolume = p[ADAPT_VOLUME] ?: defaults.adaptStartVolume,
                 adaptOfferDismissed = p[ADAPT_OFFER_DISMISSED] ?: defaults.adaptOfferDismissed,
@@ -319,6 +320,7 @@ class SettingsRepository(
         set(ACKNOWLEDGED_WARNINGS, AlertSettingCodec.encodeAll(c.acknowledgedRiskyWarnings))
         set(GAIN, c.alertGainPct)
         set(SOFT_ENABLED, c.softAlertEnabled)
+        set(ALERT_WEARABLES, c.alertWearables)
         set(SOFT_WINDOW_MIN, c.softAlertWindowMin)
         set(ADAPT_VOLUME, c.adaptStartVolume)
         set(ADAPT_OFFER_DISMISSED, c.adaptOfferDismissed)
@@ -374,6 +376,7 @@ class SettingsRepository(
         val ACKNOWLEDGED_WARNINGS = stringSetPreferencesKey("acknowledged_risky_warnings")
         val GAIN = intPreferencesKey("alert_gain_pct")
         val SOFT_ENABLED = booleanPreferencesKey("soft_alert_enabled")
+        val ALERT_WEARABLES = booleanPreferencesKey("alert_wearables")
         val SOFT_WINDOW_MIN = intPreferencesKey("soft_alert_window_min")
         // On this device only: never in the pairing material or any sealed entry.
         val ADAPT_VOLUME = booleanPreferencesKey("adapt_start_volume")

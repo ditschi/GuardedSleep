@@ -13,9 +13,9 @@ Every slice: the implementer writes the red acceptance test with the `spec: pare
 
 ## 2. Slice: Vibrate only stays risky with a watch, Watch out of range during an alert
 
-- [ ] 2.1 Red (implementer brief): Kotlin acceptance DSL over `TestPhones`: with "Also alert on my watch and wearables" on, preset "Vibrate only" shows the same one-time warning, state line and risky chip as with the setting off; with the notification bridge faked as unavailable, the alert channels start on time. Markers `vibrate-only-stays-risky-with-a-watch`, `watch-out-of-range-during-an-alert-failure`. Stop after red.
-- [ ] 2.2 Green: the setting in `SettingsRepository` and the contract model (design D2), switch in the alert settings (test id `alert_wearables_switch`) with its help line, copy. Verify: tests.
-- [ ] 2.3 Commit.
+- [x] 2.1 Red (implementer brief): Kotlin acceptance DSL over `TestPhones`: with "Also alert on my watch and wearables" on, preset "Vibrate only" shows the same one-time warning, state line and risky chip as with the setting off; with the notification bridge faked as unavailable, the alert channels start on time. Markers `vibrate-only-stays-risky-with-a-watch`, `watch-out-of-range-during-an-alert-failure`. Stop after red.
+- [x] 2.2 Green: the setting in `SettingsRepository` and the contract model (design D2), switch in the alert settings (test id `alert_wearables_switch`) with its help line, copy. Verify: tests.
+- [x] 2.3 Commit.
 
 ## 3. Slice: Wrist alerted at every step, Vibrate only alerts the wrist at the same steps, Vibrate first alerts the wrist before the sound, Reaction stops the wrist alerts, Connection alarm re-alerts per level, Pause from the watch, Paired devices off keeps alerts on the phone
 
