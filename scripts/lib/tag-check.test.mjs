@@ -46,6 +46,7 @@ test("a tag that differs from versionName fails and names both versions", () => 
   assert.match(r.stderr, /0\.1\.0-alpha\.2/);
 });
 
+// spec: distribution/tag-is-not-an-android-version-tag
 test("a tag that is not android-v<semver> fails", () => {
   for (const tag of [
     "v0.1.0-alpha.2",

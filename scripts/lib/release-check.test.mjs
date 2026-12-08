@@ -106,38 +106,6 @@ test("any file under assets/sound fails the check, whatever the extension", () =
   assert.match(r.stdout, /assets\/sound\/head\.bin/);
 });
 
-// Full run (dex scan): the listing-only switch is off.
-const dex = (cls) => `dex\n035\0L${cls};\0`;
-// The script reads permissions as UTF-16LE strings from the binary manifest; one allowed name keeps the scan non-empty.
-const manifest = Buffer.from("android.permission.ACCESS_NETWORK_STATE\0", "utf16le");
-
-for (const cls of ["DevSound", "NativeSoundEngine", "DevSoundStore"]) {
-  test(`the ${cls} class in the dex fails the check`, () => {
-    const r = check(
-      ["classes.dex", "AndroidManifest.xml"],
-      {
-        "classes.dex": dex(`org/guardedsleep/app/devsound/${cls}`),
-        "AndroidManifest.xml": manifest,
-      },
-      "",
-    );
-    assert.notEqual(r.status, 0);
-    assert.match(r.stdout, new RegExp(`Lorg/guardedsleep/app/devsound/${cls};`));
-  });
-}
-
-test("the shared DevSoundHook interface in the dex is allowed", () => {
-  const r = check(
-    ["classes.dex", "AndroidManifest.xml"],
-    {
-      "classes.dex": dex("org/guardedsleep/app/devsound/DevSoundHook"),
-      "AndroidManifest.xml": manifest,
-    },
-    "",
-  );
-  assert.equal(r.status, 0, r.stdout + r.stderr);
-});
-
 // --- Manifest and tracker rules (add-android-release 1.1) ---------------------------------------
 // The script reads the merged manifest as the text of `aapt2 dump xmltree`; RELEASE_CHECK_MANIFEST_TEXT
 // names a file with that text so the tests need no real APK and no Android SDK.
@@ -258,4 +226,17 @@ test("a permission used only as android:permission protection is not a requested
   });
   assert.notEqual(requested.status, 0);
   assert.match(requested.stdout, /BIND_FOO/);
+});
+
+for (const cls of ["DevSound", "NativeSoundEngine", "DevSoundStore"]) {
+  test(`the ${cls} class in the dex fails the check`, () => {
+    const r = fullCheck({ classes: [`org/guardedsleep/app/devsound/${cls}`] });
+    assert.notEqual(r.status, 0);
+    assert.match(r.stdout, new RegExp(`Lorg/guardedsleep/app/devsound/${cls};`));
+  });
+}
+
+test("the shared DevSoundHook interface in the dex is allowed", () => {
+  const r = fullCheck({ classes: ["org/guardedsleep/app/devsound/DevSoundHook"] });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
 });

@@ -1,0 +1,25 @@
+# Tracker and analytics SDK packages that must not appear in the release APK (scripts/poc/release-check.sh fails on a
+# dex class whose descriptor starts with one of them). One package per line, dots as in Java; add a line only with a source.
+# Source for every entry: the Exodus Privacy tracker catalogue, https://reports.exodus-privacy.eu.org/en/trackers/
+# (code signatures per tracker). A rename by R8 does not hide a library package that is not repackaged.
+com.google.firebase.analytics
+com.google.firebase.crashlytics
+com.google.android.gms.analytics
+com.google.android.gms.ads
+com.crashlytics
+io.fabric
+com.facebook.appevents
+com.facebook.ads
+com.flurry
+com.mixpanel
+com.amplitude
+io.sentry
+com.bugsnag
+com.adjust.sdk
+com.appsflyer
+com.segment.analytics
+com.microsoft.appcenter
+com.onesignal
+com.braze
+com.localytics
+com.newrelic
