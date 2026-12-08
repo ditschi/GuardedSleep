@@ -12,12 +12,21 @@ Files: [`docker/turn/compose.yaml`](../../docker/turn/compose.yaml) and [`docker
 
 ## 2. Requirements and sizing
 
-| Item      | Minimum                                                                                              |
-| --------- | ---------------------------------------------------------------------------------------------------- |
-| VM        | 1 vCPU, 1 GB RAM, any Linux with Docker Engine + Compose v2; amd64 or arm64                          |
-| Network   | a static public IPv4 address; UDP inbound allowed                                                    |
-| Traffic   | one audio session is about 50–100 kbit/s per direction; a 10-hour night is roughly 0.5–1 GB in total |
-| DNS (opt) | an `A` record such as `turn.example.org`, needed only for TLS (§7)                                   |
+| Item      | Minimum                                                                                  |
+| --------- | ---------------------------------------------------------------------------------------- |
+| VM        | 1 vCPU, 1 GB RAM, any Linux with Docker Engine + Compose v2; amd64 or arm64              |
+| Network   | a static public IPv4 address; UDP inbound allowed                                        |
+| Traffic   | audio flows only while the room is loud or a parent listens; see the traffic table below |
+| DNS (opt) | an `A` record such as `turn.example.org`, needed only for TLS (§7)                       |
+
+Traffic per relayed leg (one device relays; doubles when both do), from the Opus profile of `quiet-link-no-rtp` (24 kbit/s mono, 60 ms packets, about 26 kbit/s on the wire through TURN; no packets while the room is quiet):
+
+| Unit                | Traffic                                                                          |
+| ------------------- | -------------------------------------------------------------------------------- |
+| Per minute of audio | about 0.2 MB                                                                     |
+| Per typical night   | about 7 MB (19 minutes of audio plus about 3 MB of heartbeats and ICE checks)    |
+| Per month           | about 210 MB per pairing                                                         |
+| Per 10 TB per month | about 47,000 pairings with one relayed leg, about 23,000 when both devices relay |
 
 On OCI the **Always Free** tier is enough: `VM.Standard.A1.Flex` (Ampere, arm64; the coturn image is multi-arch) or `VM.Standard.E2.1.Micro` (amd64), with 10 TB outbound traffic per month. Oracle may reclaim Always Free instances that stay idle for a long time ([Always Free resources](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm)); a TURN server used only now and then can hit that, so check the instance before a test night.
 
