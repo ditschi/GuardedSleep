@@ -168,6 +168,8 @@ jobs:
         run: |
           set -euo pipefail
           bt="$ANDROID_HOME/build-tools/36.0.0"
+          # The key file is readable by this user only.
+          umask 077
           printf '%s' "$KEYSTORE_B64" | base64 -d > "$WORK/release.p12"
           mkdir -p "$WORK/out"
           # Passwords go through the environment, not the command line (visible in ps).
