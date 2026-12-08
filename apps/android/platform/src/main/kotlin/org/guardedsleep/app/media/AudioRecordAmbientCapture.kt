@@ -39,6 +39,8 @@ class AudioRecordAmbientCapture private constructor(private val rec: AudioRecord
                 AudioManager.MODE_COMMUNICATION_REDIRECT,
             )
 
+        internal fun isCallMode(mode: Int): Boolean = mode in CALL_MODES
+
         fun factory(context: Context) =
             object : AmbientCaptureFactory {
                 override fun permitted() =
@@ -48,7 +50,7 @@ class AudioRecordAmbientCapture private constructor(private val rec: AudioRecord
                 override fun inCall(): Boolean {
                     val mode =
                         (context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager)?.mode
-                    return mode in CALL_MODES
+                    return mode != null && isCallMode(mode)
                 }
 
                 override fun open() =
