@@ -99,6 +99,7 @@ export const LINK_EVENT_TYPES = {
   noise_alert: true,
   alert_channel_due: true,
   alert_tone_due: true,
+  notification_realert_due: true,
   alert_volume_step: true,
   noise_ended: true,
   pause_started: true,
