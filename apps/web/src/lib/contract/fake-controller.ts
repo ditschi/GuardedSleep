@@ -21,6 +21,7 @@ import {
   type WebTalkState,
   type SettingsState,
 } from "./models";
+import { SMART_HOME_UNAVAILABLE } from "./smart-home";
 import { resolveTurnSave, turnSettings, type TurnEntry } from "./turn";
 
 /** A controller whose state tests and screenshots set directly, and whose calls are recorded. */
@@ -169,6 +170,27 @@ function settingsActions({ settings }: Stores, log: Log) {
       turn = null;
       settings.update((s) => ({ ...s, ...turnSettings(null) }));
     },
+    ...smartHomeActions(log),
+  } satisfies Partial<AppController>;
+}
+
+/** Smart home outputs are Android-only (`alert-outputs`): recorded, never stored. */
+function smartHomeActions(log: Log) {
+  return {
+    saveWebhookOutput(url) {
+      log("saveWebhookOutput", url);
+      return Promise.resolve(SMART_HOME_UNAVAILABLE);
+    },
+    saveMqttOutput(entry) {
+      log("saveMqttOutput", entry.host);
+      return Promise.resolve(SMART_HOME_UNAVAILABLE);
+    },
+    clearSmartHomeOutput: stub(log, "clearSmartHomeOutput"),
+    sendSmartHomeTestEvent() {
+      log("sendSmartHomeTestEvent");
+      return Promise.resolve([]);
+    },
+    trustSmartHomeCertificate: stub(log, "trustSmartHomeCertificate"),
   } satisfies Partial<AppController>;
 }
 
@@ -241,6 +263,7 @@ function parentActions({ parent, pageGuard }: Stores, log: Log) {
       parent.update((s) => ({ ...s, riskyChipDismissed: true }));
     },
     acknowledgeAlarm: stub(log, "acknowledgeAlarm"),
+    claimNoise: stub(log, "claimNoise"),
     requestSilenceBaby: stub(log, "requestSilenceBaby"),
     tryReconnectNow: stub(log, "tryReconnectNow"),
     dismissMissedEvents() {

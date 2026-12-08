@@ -1,0 +1,7 @@
+# AC-13: the other parent's phone shows that someone else is going to the baby (its tone stopped).
+appId: org.guardedsleep.app.dev
+---
+- extendedWaitUntil:
+    visible:
+      id: "claim_elsewhere"
+    timeout: 20000

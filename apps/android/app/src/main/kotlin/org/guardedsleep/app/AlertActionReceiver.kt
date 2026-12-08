@@ -19,6 +19,7 @@ class AlertActionReceiver : BroadcastReceiver() {
             AlertIntents.ACTION_PAUSE ->
                 controller.startPause(PAUSE_MINUTES, ScreenReader.active(context))
             AlertIntents.ACTION_LISTEN -> controller.setListen(ListenMode.ON)
+            AlertIntents.ACTION_CLAIM -> controller.claimNoise()
             AlertIntents.ACTION_ACK -> controller.acknowledgeAlarm()
             AlertIntents.ACTION_KEEP_TRYING -> controller.keepTrying()
             AlertIntents.ACTION_STOP -> controller.stopMonitoring()

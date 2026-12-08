@@ -49,6 +49,10 @@ internal class ConnectionBook(
 
     fun isSaved(role: Role, id: ConnectionId): Boolean = id in pairings.savedIds(role)
 
+    /** Renames a saved connection; false when it is not saved or the name is refused. */
+    fun rename(role: Role, id: ConnectionId, name: String): Boolean =
+        isSaved(role, id) && pairings.rename(role, id, name)
+
     /** Cold start: the pre-roles pairing migrates, a stopped session forgets its choices. */
     fun startFresh() {
         // The pre-roles single pairing belongs to the role that install had chosen.

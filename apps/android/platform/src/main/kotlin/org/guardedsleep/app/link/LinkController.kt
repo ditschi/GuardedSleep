@@ -14,6 +14,7 @@ import org.guardedsleep.app.media.AmbientCaptureFactory
 import org.guardedsleep.app.media.IceConfig
 import org.guardedsleep.app.media.MediaEngine
 import org.guardedsleep.app.outputs.OutputSink
+import org.guardedsleep.app.outputs.SmartHomePort
 import org.guardedsleep.app.pairing.PairingLoad
 import org.guardedsleep.app.pairing.PairingPayload
 import org.guardedsleep.app.pairing.RolePairings
@@ -37,6 +38,7 @@ import org.guardedsleep.app.ui.model.ChannelPlanUi
 import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.DevSettings
 import org.guardedsleep.app.ui.model.ListenMode
+import org.guardedsleep.app.ui.model.MqttEntry
 import org.guardedsleep.app.ui.model.OutputUi
 import org.guardedsleep.app.ui.model.PairingError
 import org.guardedsleep.app.ui.model.PairingPhase
@@ -44,6 +46,7 @@ import org.guardedsleep.app.ui.model.PairingState
 import org.guardedsleep.app.ui.model.ParentMonitorState
 import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.model.SettingsState
+import org.guardedsleep.app.ui.model.SmartHomeTarget
 import org.guardedsleep.app.ui.model.TurnSaveResult
 import org.guardedsleep.app.ui.model.TurnServerEntry
 import uniffi.guardedsleep_core.LinkInput
@@ -105,6 +108,8 @@ class LinkController(
     private val outputs: OutputSink? = null,
     /** The offline LAN (`add-offline-lan` 2.1, 2.3); [LanHost.None] where there is none. */
     private val lan: org.guardedsleep.app.lan.LanHost = org.guardedsleep.app.lan.LanHost.None,
+    /** Parent: the saved smart home settings and the delivery health; null shows no output. */
+    private val smartHome: SmartHomePort? = null,
 ) : AppController {
     private val devSoundRelay = DevSoundRelay(devSound)
     private val lanSession = LanSession(lan, pairings) { settingsRepo.current.monitoringActive }
@@ -130,6 +135,7 @@ class LinkController(
     private val turnSettings = TurnSettings(turnStore, turnIo)
     private val _settings =
         MutableStateFlow(withTurn(settingsRepo.current.settings, turnSettings.credentials))
+    private val homeSettings = SmartHomeSettings(smartHome, _settings, pairings, ::refreshReadiness)
     private val _pairing = MutableStateFlow<PairingState?>(null)
 
     override val app: StateFlow<AppState> = _app
@@ -272,6 +278,19 @@ class LinkController(
         _settings.value = withTurn(_settings.value, turnSettings.credentials)
     }
 
+    override suspend fun saveWebhookOutput(url: String, confirmedHost: String?) =
+        homeSettings.saveWebhook(url, confirmedHost)
+
+    override suspend fun saveMqttOutput(entry: MqttEntry, confirmedHost: String?) =
+        homeSettings.saveMqtt(entry, confirmedHost)
+
+    override fun clearSmartHomeOutput(target: SmartHomeTarget) = homeSettings.clear(target)
+
+    override suspend fun sendSmartHomeTestEvent() = homeSettings.sendTests()
+
+    override fun trustSmartHomeCertificate(target: SmartHomeTarget, fingerprint: String) =
+        homeSettings.trust(target, fingerprint)
+
     override fun forgetPairing() {
         // Taken first: stopping clears the session's choice, and this deletes the one in use.
         connections.viewRole()?.let { forgetPairing(it, connections.activeId(it)) }
@@ -283,14 +302,7 @@ class LinkController(
         babySilence.deactivate()
         pairings.forget(role, id)
         lanSession.forgotten(id)
-        settingsRepo.update {
-            it.copy(
-                peerName = null,
-                pauseUntilWallMs = null,
-                pauseNoiseSeen = false,
-                pairingId = null,
-            )
-        }
+        settingsRepo.update { it.withoutPairingState() }
         parentModel.clearPause()
         deviceCheck.invalidate()
         refreshApp()
@@ -304,21 +316,15 @@ class LinkController(
         refreshApp()
     }
 
-    override fun renameConnection(role: Role, id: ConnectionId, name: String): Boolean {
-        if (!connections.isSaved(role, id)) return false
-        val ok = pairings.rename(role, id, name)
-        refreshApp()
-        return ok
-    }
+    override fun renameConnection(role: Role, id: ConnectionId, name: String): Boolean =
+        connections.rename(role, id, name).also { if (it) refreshApp() }
 
     override fun setDefaultConnection(role: Role, id: ConnectionId) {
         if (pairings.setDefault(role, id)) refreshApp()
     }
 
-    override fun chooseAnotherConnection() {
-        // A user stop; Home lists the saved connections.
-        stopMonitoring()
-    }
+    /** A user stop; Home lists the saved connections. */
+    override fun chooseAnotherConnection() = stopMonitoring()
 
     override fun clearDefaultConnection(role: Role) {
         pairings.clearDefault(role)
@@ -433,9 +439,8 @@ class LinkController(
     // One build-and-set at a time (the device-check thread calls it too): every build reads the
     // live state inside the lock, so an older snapshot never overwrites a newer one.
     private fun refreshApp() {
-        synchronized(appLock) {
-            _app.value = appStates.build(autoStarted, fgsLost = foreground.lost)
-        }
+        synchronized(appLock) { _app.value = appStates.build(autoStarted, foreground.lost) }
+        homeSettings.refreshAvailability()
     }
 
     // ---- pairing -----------------------------------------------------------------------------
@@ -730,6 +735,8 @@ class LinkController(
     override fun endPause() = parentIntents.endPause()
 
     override fun acknowledgeAlarm() = parentIntents.acknowledgeAlarm()
+
+    override fun claimNoise() = parentIntents.claimNoise()
 
     override fun requestSilenceBaby() = parentIntents.requestSilenceBaby()
 

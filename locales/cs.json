@@ -88,7 +88,8 @@
       "promptTitle": "Je čas jednat, nebo ukončit sledování",
       "promptText": "Dětské zařízení ještě není připojeno. Zkoušet dál, nebo ukončit sledování?",
       "actionKeepTrying": "Zkoušet dál",
-      "actionStopMonitoring": "Ukončit sledování"
+      "actionStopMonitoring": "Ukončit sledování",
+      "actionClaim": "Jdu já"
     },
     "ui": {
       "common": {
@@ -405,7 +406,8 @@
           "notifications": "Zapnout výstrahy",
           "dnd": "Povolit výstrahy v režimu Nerušit",
           "battery": "Povolit běh na pozadí"
-        }
+        },
+        "outputFailed": "Doručení do chytré domácnosti selhalo"
       },
       "silence": {
         "silent": "Zařízení dítěte je v tichém režimu",
@@ -588,6 +590,50 @@
           "autoHint": "Zařízení rodiče zahájí sledování vybraným připojením, jednou při každém otevření aplikace.",
           "autoNone": "Nepřipojovat automaticky",
           "defaultTitle": "Výchozí připojení"
+        },
+        "smartHome": {
+          "title": "Chytrá domácnost",
+          "intro": "Pošle událost na webhook nebo MQTT broker, když alarm začne, když zareaguješ a když skončí. Tento telefon zůstává alarmem: doručení probíhá podle možností a událost může dorazit víckrát.",
+          "help": "Pokud URL obsahuje token, použij HTTPS s důvěryhodným certifikátem. Adresy v 100.64.0.0/10 (Tailscale, někteří mobilní operátoři) se považují za místní. Název .local funguje jen tehdy, když ho tento telefon umí přeložit; jinak zadej IP adresu.",
+          "webhook": "URL webhooku",
+          "mqtt": {
+            "host": "Adresa MQTT brokeru",
+            "port": "Port",
+            "tls": "Šifrovat přes TLS",
+            "user": "Uživatelské jméno",
+            "password": "Heslo",
+            "passwordSaved": "Heslo uloženo. Nech prázdné, aby zůstalo.",
+            "prefix": "Předpona tématu",
+            "discovery": "Zjišťování Home Assistant"
+          },
+          "warning": {
+            "title": "Posílat alarmy mimo domácí síť?",
+            "body": "Alarmy opustí tvou domácí síť. Provozovatel této adresy uvidí, kdy alarmy nastanou a kdy zareaguješ.",
+            "confirm": "Posílat alarmy tam"
+          },
+          "refusal": {
+            "invalidAddress": "Tato adresa není platná.",
+            "notReachable": "Tato adresa odsud není dostupná.",
+            "internetInClear": "Adresy mimo domácí síť vyžadují HTTPS nebo TLS.",
+            "loopback": "Cílem nemůže být samotný tento telefon."
+          },
+          "failure": {
+            "notReachable": "nebyl dostupný",
+            "timeout": "neodpověděl včas",
+            "notLocalNotEncrypted": "není místní a není šifrovaný",
+            "certificateError": "má nepoužitelný certifikát",
+            "certificateUntrusted": "má certifikát, kterému tento telefon nedůvěřuje",
+            "certificateChanged": "má jiný certifikát než ten, kterému jsi důvěřoval",
+            "rejected": "událost odmítl"
+          },
+          "testEvent": "Odeslat zkušební událost",
+          "delivered": "byla doručena",
+          "fingerprint": "Otisk certifikátu (SHA-256): {fingerprint}",
+          "trust": "Důvěřovat tomuto certifikátu",
+          "lastFailure": "Poslední doručení selhalo v {time}",
+          "result": "{target}: {result}",
+          "targetWebhook": "Webhook",
+          "targetMqtt": "MQTT"
         }
       },
       "fgsMissing": {
@@ -791,6 +837,10 @@
           "bluetooth": {
             "title": "Upozornění zazní přes Bluetooth",
             "body": "Přepněte na reproduktor telefonu, pokud může být zařízení vypnuté nebo daleko."
+          },
+          "outputFailed": {
+            "title": "Doručení do chytré domácnosti selhalo",
+            "body": "Poslední událost alarmu nedorazila do tvé chytré domácnosti. Viz Nastavení, Pokročilé, Chytrá domácnost."
           }
         }
       },
@@ -802,7 +852,12 @@
         "counterA11y": "{duration}, od {time}",
         "sentenceSound": "Zvuk místnosti se přehrává v tomto zařízení.",
         "testHeadline": "Zkušební upozornění přijato",
-        "testSilent": "Dětské zařízení zůstalo ticho."
+        "testSilent": "Dětské zařízení zůstalo ticho.",
+        "claimAction": "Jdu k miminku",
+        "claimDelivered": "Druhé rodičovské zařízení ví, že jdete.",
+        "claimNotDelivered": "Druhé rodičovské zařízení se nepodařilo zastihnout. Obě zařízení dál upozorňují.",
+        "otherGoingToBaby": "{name} jde k miminku · {time}",
+        "otherParentDefaultName": "Druhé rodičovské zařízení"
       },
       "batteryAlert": {
         "label": "Baterie zařízení dítěte",

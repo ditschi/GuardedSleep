@@ -107,7 +107,9 @@ export type ReadinessIssue =
   | "alarm_volume_low"
   | "silent_mode"
   | "dnd_on"
-  | "bluetooth_output";
+  | "bluetooth_output"
+  /** Lowest priority; Android-only in practice (`alert-outputs`), the web never reports it. */
+  | "output_delivery_failed";
 
 /** Listen is a tap toggle (`redesign-calm-ui` "Listen is a tap toggle"): on until the next tap. */
 export type ListenMode = "off" | "on";
@@ -164,6 +166,15 @@ export interface SoundEventUi {
 /** The other parent device of a baby unit with more than one parent pairing. */
 export type OtherParentUi = "connected" | "absent";
 
+/** The answer to this phone's own claim (`parent-alerts` "Claim delivered", "Claim not delivered"). */
+export type ClaimResultUi = "delivered" | "not_delivered";
+
+/** The other parent claimed the event; `name` is null when the baby unit holds no pairing name. */
+export interface ClaimedElsewhereUi {
+  sinceWallMs: number;
+  name: string | null;
+}
+
 export interface ParentMonitorState {
   link: LinkUi;
   /**
@@ -184,6 +195,15 @@ export interface ParentMonitorState {
   /** Start of the baby room's current activity; null when not active or the link is down. */
   roomActiveSinceWallMs: number | null;
   noiseAlertActive: boolean;
+  /**
+   * The "I'm going to the baby" claim is offered: a real noise alert runs, a second parent device
+   * is connected and no claim waits for its answer.
+   */
+  claimOffered: boolean;
+  /** The answer to this phone's claim; null before a claim and after the event ends. */
+  claimResult: ClaimResultUi | null;
+  /** Set while another parent's claim silences this phone's tone and vibration. */
+  claimedElsewhere: ClaimedElsewhereUi | null;
   listen: ListenMode;
   /** The alert setting of this run as last handed to the core; null before the run sends one. */
   alertSetting: AlertSettingUi | null;
@@ -528,6 +548,29 @@ export interface SettingsState {
   nightToMinute: MinuteOfDay;
   /** A manual change while `nightMode` is "auto", until the next window boundary. */
   nightOverride: NightOverride | null;
+  /** Parent: Settings > Smart home status. Android-only (`alert-outputs`): never available here. */
+  smartHome: SmartHomeUi;
+}
+
+/** Mirrors `SmartHomeUi`: what is saved (the broker password never shows) and the status. */
+export interface SmartHomeUi {
+  webhookUrl: string | null;
+  mqtt: MqttEntry | null;
+  mqttPasswordSaved: boolean;
+  lastFailureWallMs: number | null;
+  /** This device holds a parent pairing; the Smart home screen shows only then. */
+  available: boolean;
+}
+
+/** Mirrors `MqttEntry`: the MQTT broker fields. */
+export interface MqttEntry {
+  host: string;
+  port: number;
+  tls: boolean;
+  user: string;
+  password: string;
+  prefix: string;
+  discovery: boolean;
 }
 
 /** Baby self-test result (ADR-010) shown on the setup checklist. */
@@ -656,6 +699,9 @@ export function defaultParentMonitor(): ParentMonitorState {
     quietSinceWallMs: null,
     roomActiveSinceWallMs: null,
     noiseAlertActive: false,
+    claimOffered: false,
+    claimResult: null,
+    claimedElsewhere: null,
     listen: "off",
     alertSetting: null,
     riskyChipDismissed: false,
@@ -741,6 +787,13 @@ export function defaultSettings(): SettingsState {
     nightFromMinute: NIGHT_DEFAULT_FROM_MINUTE,
     nightToMinute: NIGHT_DEFAULT_TO_MINUTE,
     nightOverride: null,
+    smartHome: {
+      webhookUrl: null,
+      mqtt: null,
+      mqttPasswordSaved: false,
+      lastFailureWallMs: null,
+      available: false,
+    },
   };
 }
 

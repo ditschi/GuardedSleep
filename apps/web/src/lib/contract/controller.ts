@@ -8,6 +8,7 @@ import type {
   BabyMonitorState,
   DeviceBattery,
   ListenMode,
+  MqttEntry,
   PageGuardState,
   PairingState,
   ParentMonitorState,
@@ -15,6 +16,7 @@ import type {
   SettingsState,
   WebTalkState,
 } from "./models";
+import type { SmartHomeSaveResult, SmartHomeTarget, SmartHomeTestOutcome } from "./smart-home";
 import type { TurnSaveResult } from "./turn";
 
 /**
@@ -116,6 +118,15 @@ export interface AppController {
    */
   setTurnServer(url: string, username: string, password: string): TurnSaveResult;
   clearTurnServer(): void;
+  /**
+   * Smart home outputs are Android-only (`alert-outputs`): the web implementations do nothing and
+   * store nothing; the screen is never shown here (`SmartHomeUi.available` is false).
+   */
+  saveWebhookOutput(url: string, confirmedHost?: string): Promise<SmartHomeSaveResult>;
+  saveMqttOutput(entry: MqttEntry, confirmedHost?: string): Promise<SmartHomeSaveResult>;
+  clearSmartHomeOutput(target: SmartHomeTarget): void;
+  sendSmartHomeTestEvent(): Promise<SmartHomeTestOutcome[]>;
+  trustSmartHomeCertificate(target: SmartHomeTarget, fingerprint: string): void;
 
   // Parent
   setListen(mode: ListenMode): void;
@@ -149,6 +160,8 @@ export interface AppController {
   /** Hides the risky chip for the running monitoring run only; never stored. */
   dismissRiskyChip(): void;
   acknowledgeAlarm(): void;
+  /** "I'm going to the baby": claim the running noise event (button and notification). */
+  claimNoise(): void;
   requestSilenceBaby(): void;
   tryReconnectNow(): void;
   dismissMissedEvents(): void;

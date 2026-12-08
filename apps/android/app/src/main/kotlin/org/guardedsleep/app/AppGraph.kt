@@ -8,6 +8,8 @@ import android.media.AudioManager
 import android.os.Build
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import java.io.File
+import java.security.SecureRandom
+import java.util.concurrent.Executors
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -29,6 +31,10 @@ import org.guardedsleep.app.media.OutputWatcher
 import org.guardedsleep.app.media.SpeakerRoute
 import org.guardedsleep.app.media.libwebrtc.LibWebRtcMediaEngine
 import org.guardedsleep.app.net.GuardedConnections
+import org.guardedsleep.app.outputs.OutputHealth
+import org.guardedsleep.app.outputs.OutputHealthReadiness
+import org.guardedsleep.app.outputs.OutputSettingsStore
+import org.guardedsleep.app.outputs.SmartHomeOutputs
 import org.guardedsleep.app.pairing.DefaultPairingMarker
 import org.guardedsleep.app.pairing.KeystorePairingCipher
 import org.guardedsleep.app.pairing.PairingStore
@@ -98,7 +104,12 @@ class AppGraph(context: Context) : PlatformServices {
             flashEnabled = { settings.current.settings.flashEnabled },
             language = { settings.current.settings.language },
         )
-    val readiness = ReadinessChecker(AndroidReadinessEnv(app), settings, SystemClockSource)
+    private val outputHealth = OutputHealth()
+    val readiness =
+        OutputHealthReadiness(
+            ReadinessChecker(AndroidReadinessEnv(app), settings, SystemClockSource),
+            outputHealth,
+        )
 
     init {
         // The app's alarm players (tone, chime, test alert) read the speaker preference even with
@@ -126,6 +137,23 @@ class AppGraph(context: Context) : PlatformServices {
     // The only place a socket or HTTP client is made; it refuses cleartext toward non-private
     // addresses (add-offline-lan task 2.2).
     private val connections = GuardedConnections()
+
+    // The parent's smart home outputs: sealed settings under their own key, both queues off the
+    // alert path (add-local-alert-outputs).
+    private val smartHome =
+        SmartHomeOutputs(
+            OutputSettingsStore(
+                File(app.filesDir, OutputSettingsStore.FILE_NAME),
+                KeystorePairingCipher(OutputSettingsStore.KEY_ALIAS),
+            ),
+            connections,
+            Executors.newSingleThreadScheduledExecutor { r ->
+                Thread(r, "gs-outputs").apply { isDaemon = true }
+            },
+            SystemClockSource,
+            outputHealth,
+            newInstallId = { ByteArray(INSTALL_ID_BYTES).also(SecureRandom()::nextBytes).toHex() },
+        )
 
     override val controller =
         LinkController(
@@ -157,6 +185,8 @@ class AppGraph(context: Context) : PlatformServices {
             deviceChecker = DeviceChecker(AndroidDeviceCheckEnv(app, connections)),
             devSound = devSound,
             ambientCaptures = AudioRecordAmbientCapture.factory(app),
+            outputs = smartHome,
+            smartHome = smartHome,
             // The baby's offline LAN listener; it binds only while a session is active.
             lan = AndroidLan.listener(app, connections),
         )
@@ -167,6 +197,10 @@ class AppGraph(context: Context) : PlatformServices {
             .start()
     }
 }
+
+private const val INSTALL_ID_BYTES = 8
+
+private fun ByteArray.toHex() = joinToString("") { "%02x".format(it) }
 
 /** The `app` components behind the platform notifications. */
 private object AppEntryPoints : EntryPoints {

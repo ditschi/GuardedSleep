@@ -5,6 +5,7 @@
     { "pattern": "native.notif.noiseTestTitle", "budget": 50 },
     { "pattern": "native.notif.noiseTestText", "budget": 100 },
     { "pattern": "native.notif.actionListen", "budget": 30 },
+    { "pattern": "native.notif.actionClaim", "budget": 30 },
     { "pattern": "native.notif.actionPause", "budget": 30 },
     { "pattern": "native.ui.pause.button", "budget": 60 },
     { "pattern": "native.ui.pause.bannerUntil", "budget": 80 },

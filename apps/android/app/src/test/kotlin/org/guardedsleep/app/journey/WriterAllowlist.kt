@@ -23,7 +23,7 @@ object WriterAllowlist {
             "LinkControllerTest (parent pinning)"
     private const val MULTI_PARENT =
         "needs a baby unit with two parent pairings; the journey host pairs one parent; covered at " +
-            "platform level by OtherParentStatusTest and in the UI by KioskTests and " +
+            "platform level by OtherParentStatusTest and ClaimUiTest and in the UI by KioskTests and " +
             "MonitorBannerTests"
     private const val NOT_DRIVEN = "no journey drives it yet (candidate for a later journey)"
 
@@ -44,6 +44,10 @@ object WriterAllowlist {
             "BabyMonitorState.parentDevices.connected" to MULTI_PARENT,
             "BabyMonitorState.parentDevices.total" to MULTI_PARENT,
             "ParentMonitorState.otherParent" to MULTI_PARENT,
+            "ParentMonitorState.claimOffered" to MULTI_PARENT,
+            "ParentMonitorState.claimResult" to MULTI_PARENT,
+            "ParentMonitorState.claimedElsewhere.sinceWallMs" to MULTI_PARENT,
+            "ParentMonitorState.claimedElsewhere.name" to MULTI_PARENT,
             "BabyMonitorState.lastTalk.atWallMs" to TALK,
             "BabyMonitorState.lastTalk.durationMs" to TALK,
             "BabyMonitorState.lastTalk.name" to TALK,

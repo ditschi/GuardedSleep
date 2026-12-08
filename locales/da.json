@@ -88,7 +88,8 @@
       "promptTitle": "Tid til at handle, eller afslut overvågningen",
       "promptText": "Babyenheden er endnu ikke forbundet. Fortsæt med at prøve eller stop overvågningen?",
       "actionKeepTrying": "Fortsæt med at prøve",
-      "actionStopMonitoring": "Stop overvågningen"
+      "actionStopMonitoring": "Stop overvågningen",
+      "actionClaim": "Jeg går"
     },
     "ui": {
       "common": {
@@ -405,7 +406,8 @@
           "notifications": "Slå alarmer til",
           "dnd": "Tillad alarmer under Forstyr ikke",
           "battery": "Tillad brug i baggrunden"
-        }
+        },
+        "outputFailed": "Levering til smart home mislykkedes"
       },
       "silence": {
         "silent": "Babyenheden er i stille tilstand",
@@ -588,6 +590,50 @@
           "autoHint": "Forældreenheden starter overvågningen med den valgte forbindelse, én gang hver gang appen åbnes.",
           "autoNone": "Opret ikke forbindelse automatisk",
           "defaultTitle": "Standardforbindelse"
+        },
+        "smartHome": {
+          "title": "Smart home",
+          "intro": "Sender en hændelse til en webhook eller en MQTT-broker, når en alarm starter, når du reagerer, og når den slutter. Denne telefon er stadig alarmen: leveringen sker efter bedste evne, og en hændelse kan ankomme mere end én gang.",
+          "help": "Brug HTTPS med et betroet certifikat, hvis URL'en indeholder et token. Adresser i 100.64.0.0/10 (Tailscale, nogle mobiludbydere) regnes som lokale. Et .local-navn virker kun, hvis telefonen kan slå det op; ellers skal du angive IP-adressen.",
+          "webhook": "Webhook-URL",
+          "mqtt": {
+            "host": "MQTT-brokerens adresse",
+            "port": "Port",
+            "tls": "Kryptér med TLS",
+            "user": "Brugernavn",
+            "password": "Adgangskode",
+            "passwordSaved": "Adgangskode gemt. Lad feltet stå tomt for at beholde den.",
+            "prefix": "Emnepræfiks",
+            "discovery": "Home Assistant-registrering"
+          },
+          "warning": {
+            "title": "Send alarmer uden for dit hjemmenetværk?",
+            "body": "Alarmer forlader dit hjemmenetværk. Operatøren af denne adresse kan se, hvornår alarmer opstår, og hvornår du reagerer.",
+            "confirm": "Send alarmer dertil"
+          },
+          "refusal": {
+            "invalidAddress": "Adressen er ugyldig.",
+            "notReachable": "Adressen kan ikke nås herfra.",
+            "internetInClear": "Adresser uden for dit hjemmenetværk kræver HTTPS eller TLS.",
+            "loopback": "Selve telefonen kan ikke være destinationen."
+          },
+          "failure": {
+            "notReachable": "kunne ikke nås",
+            "timeout": "svarede ikke i tide",
+            "notLocalNotEncrypted": "er ikke lokal og ikke krypteret",
+            "certificateError": "har et ubrugeligt certifikat",
+            "certificateUntrusted": "har et certifikat, som telefonen ikke stoler på",
+            "certificateChanged": "har et andet certifikat end det, du stolede på",
+            "rejected": "afviste hændelsen"
+          },
+          "testEvent": "Send testhændelse",
+          "delivered": "blev leveret",
+          "fingerprint": "Certifikatets fingeraftryk (SHA-256): {fingerprint}",
+          "trust": "Stol på dette certifikat",
+          "lastFailure": "Seneste levering mislykkedes kl. {time}",
+          "result": "{target}: {result}",
+          "targetWebhook": "Webhook",
+          "targetMqtt": "MQTT"
         }
       },
       "fgsMissing": {
@@ -791,6 +837,10 @@
           "bluetooth": {
             "title": "Alarmer afspilles via Bluetooth",
             "body": "Skift til telefonens højttaler, hvis enheden kan være slukket eller væk."
+          },
+          "outputFailed": {
+            "title": "Levering til smart home mislykkedes",
+            "body": "Den seneste alarmhændelse nåede ikke dit smart home. Se Indstillinger, Avanceret, Smart home."
           }
         }
       },
@@ -802,7 +852,12 @@
         "counterA11y": "{duration}, siden {time}",
         "sentenceSound": "Rummets lyd afspilles på denne enhed.",
         "testHeadline": "Testalarm modtaget",
-        "testSilent": "Babyenheden forblev stille."
+        "testSilent": "Babyenheden forblev stille.",
+        "claimAction": "Jeg går hen til babyen",
+        "claimDelivered": "Den anden forælderenhed ved, at du går.",
+        "claimNotDelivered": "Den anden forælderenhed kunne ikke nås. Begge enheder bliver ved med at alarmere.",
+        "otherGoingToBaby": "{name} går hen til babyen · {time}",
+        "otherParentDefaultName": "Den anden forælderenhed"
       },
       "batteryAlert": {
         "label": "Babyenhedens batteri",

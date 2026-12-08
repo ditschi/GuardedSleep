@@ -256,6 +256,17 @@ pub fn peer_silence(status_json: &str) -> Result<String, JsError> {
         .map_err(|_| JsError::new("not_our_code"))
 }
 
+/// The relay admission key of a pairing (base64url, 43 characters) from its PSK in base64url, the
+/// form the web controller holds. Local PC mode hands it to the local binary (`PUT /admission`);
+/// the PSK itself never leaves the page. Throws `not_our_code` for a PSK that is not base64url.
+#[wasm_bindgen(js_name = deriveAdmissionKey)]
+pub fn derive_admission_key(psk_b64url: &str) -> Result<String, JsError> {
+    // The key wipes itself on drop; only its base64url form leaves.
+    guardedsleep_core::pairing::derive_admission_key_from_b64url(psk_b64url)
+        .map(|key| key.to_b64url())
+        .ok_or_else(|| JsError::new("not_our_code"))
+}
+
 #[wasm_bindgen(js_name = conformanceEval)]
 pub fn conformance_eval(case_json: &str) -> String {
     guardedsleep_core::conformance::evaluate(case_json)

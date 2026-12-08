@@ -88,7 +88,8 @@
       "promptTitle": "请立即处理，或结束监控",
       "promptText": "宝宝设备尚未连接。继续尝试还是停止监护？",
       "actionKeepTrying": "继续尝试",
-      "actionStopMonitoring": "停止监护"
+      "actionStopMonitoring": "停止监护",
+      "actionClaim": "我去看看"
     },
     "ui": {
       "common": {
@@ -405,7 +406,8 @@
           "notifications": "开启提醒",
           "dnd": "允许在勿扰模式下提醒",
           "battery": "允许后台使用"
-        }
+        },
+        "outputFailed": "智能家居投递失败"
       },
       "silence": {
         "silent": "宝宝设备处于安静模式",
@@ -588,6 +590,50 @@
           "autoHint": "每次打开应用时，家长设备会用所选连接开始监护，仅一次。",
           "autoNone": "不自动连接",
           "defaultTitle": "默认连接"
+        },
+        "smartHome": {
+          "title": "智能家居",
+          "intro": "在警报开始、你做出响应以及警报结束时，向 Webhook 或 MQTT 代理发送事件。这部手机仍然是警报本身：投递尽力而为，同一事件可能到达多次。",
+          "help": "如果 URL 包含令牌，请使用带受信任证书的 HTTPS。100.64.0.0/10 内的地址（Tailscale、部分移动运营商）视为本地地址。.local 名称仅在这部手机能解析时可用；否则请输入 IP 地址。",
+          "webhook": "Webhook 网址",
+          "mqtt": {
+            "host": "MQTT 代理地址",
+            "port": "端口",
+            "tls": "使用 TLS 加密",
+            "user": "用户名",
+            "password": "密码",
+            "passwordSaved": "密码已保存。留空则保留。",
+            "prefix": "主题前缀",
+            "discovery": "Home Assistant 自动发现"
+          },
+          "warning": {
+            "title": "要将警报发送到家庭网络之外吗？",
+            "body": "警报将离开你的家庭网络。该地址的运营者能看到警报何时发生以及你何时响应。",
+            "confirm": "向该地址发送警报"
+          },
+          "refusal": {
+            "invalidAddress": "该地址无效。",
+            "notReachable": "无法从这里访问该地址。",
+            "internetInClear": "家庭网络之外的地址需要 HTTPS 或 TLS。",
+            "loopback": "这部手机本身不能作为目标。"
+          },
+          "failure": {
+            "notReachable": "无法访问",
+            "timeout": "未及时响应",
+            "notLocalNotEncrypted": "不是本地地址且未加密",
+            "certificateError": "的证书无法使用",
+            "certificateUntrusted": "的证书不被这部手机信任",
+            "certificateChanged": "的证书与你信任的证书不同",
+            "rejected": "拒绝了该事件"
+          },
+          "testEvent": "发送测试事件",
+          "delivered": "已送达",
+          "fingerprint": "证书指纹 (SHA-256)：{fingerprint}",
+          "trust": "信任此证书",
+          "lastFailure": "上次投递失败于 {time}",
+          "result": "{target}: {result}",
+          "targetWebhook": "Webhook",
+          "targetMqtt": "MQTT"
         }
       },
       "fgsMissing": {
@@ -791,6 +837,10 @@
           "bluetooth": {
             "title": "警报将通过蓝牙播放",
             "body": "如果该设备可能关机或不在附近，请改用手机扬声器。"
+          },
+          "outputFailed": {
+            "title": "智能家居投递失败",
+            "body": "最近一次警报事件未送达你的智能家居。请参阅 设置、高级、智能家居。"
           }
         }
       },
@@ -802,7 +852,12 @@
         "counterA11y": "{duration}，自 {time} 起",
         "sentenceSound": "房间声音正在此设备上播放。",
         "testHeadline": "已收到测试提醒",
-        "testSilent": "宝宝设备保持安静。"
+        "testSilent": "宝宝设备保持安静。",
+        "claimAction": "我去看宝宝",
+        "claimDelivered": "另一台家长设备已知道你要去。",
+        "claimNotDelivered": "无法联系到另一台家长设备。两台设备都会继续提醒。",
+        "otherGoingToBaby": "{name}正在去看宝宝 · {time}",
+        "otherParentDefaultName": "另一台家长设备"
       },
       "batteryAlert": {
         "label": "宝宝设备电量",

@@ -181,6 +181,10 @@ interface AcceptanceDriver {
 
     fun webhookTries(): List<SendTry> = unsupported("seesWebhookTriesAfter")
 
+    fun webhookDelivers(): Unit = unsupported("webhookAnswersAgain")
+
+    fun sendTestEvent(): Unit = unsupported("sendsTestEvent")
+
     fun turnOnMqtt(host: String, port: Int): Unit = unsupported("turnsOnMqtt")
 
     fun mqttBrokerDown(): Unit = unsupported("mqttBrokerDoesNotAnswer")
@@ -275,6 +279,14 @@ class TestPhonesDriver(private val phones: TestPhones) : AcceptanceDriver {
     }
 
     override fun webhookTries() = phones.outputSender.tries
+
+    override fun webhookDelivers() {
+        phones.outputSender.outcome = SendOutcome.Delivered
+    }
+
+    override fun sendTestEvent() {
+        phones.parentOutputs.sendTest()
+    }
 
     override fun turnOnMqtt(host: String, port: Int) {
         phones.parentMqttOutput.configure(
