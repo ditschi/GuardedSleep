@@ -19,6 +19,7 @@ The application must work on Android and iOS phones and tablets. Desktop support
 - Servers see as little as possible: by default the devices find each other through the GuardedSleep project server, which sees network addresses and usage times but never the sound, the alerts or the pairing key, and keeps no IP logs ([AGENTS.md §7.1](../../AGENTS.md))
 - The system must work without the project server: each device has an off switch for it, and an own server or the same Wi-Fi works instead
 - Users must have full control over their data at all times
+- Smart home outputs (`alert-outputs`) are the one exception the parent opts into: the parent device, never the baby device, may send copies of alert events, without media, to one MQTT broker and one webhook that the parent entered; both are off by default and no project server is involved. Local destinations (RFC 1918, 100.64.0.0/10, link-local, ULA) may be in clear; any other only over TLS after a warning, because an internet destination is a third party by the parent's own decision. The payload holds event type, time, level, step, reaction, pause end, stage or battery percent; the only identifier is a random install id in the MQTT topics, not derived from the pairing. An output is a copy, never part of the alert chain, and not telemetry ([AGENTS.md §7.1](../../AGENTS.md))
 
 ### Open Source and Community-Driven
 
