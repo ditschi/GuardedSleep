@@ -148,8 +148,7 @@ class LanListenerTest {
         assertTrue("the listener no longer answers", !answersUpgrade(address.port))
     }
 
-    // A parallel test JVM may bind the freed ephemeral port, so "nothing connects" is flaky;
-    // what must hold is that our listener no longer answers an upgrade. A loopback connect to an
+    // What must hold is that our listener no longer answers an upgrade. A loopback connect to an
     // unused ephemeral port can connect to itself (same source and target port): no listener.
     private fun answersUpgrade(port: Int): Boolean = runCatching {
         Socket().use {
