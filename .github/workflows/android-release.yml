@@ -92,10 +92,11 @@ jobs:
           # A release build reads no Gradle cache: a poisoned cache must not reach a signed artifact.
           # https://github.com/gradle/actions/blob/main/docs/setup-gradle.md#disable-caching
           cache-disabled: true
-      # `just build-android` assembles the debug and release APK and the release AAB, then runs
-      # release-check.sh (surfaces, trackers, permissions, debuggable, backup) and the size check.
+      # `just build-android` assembles the debug and release APK, runs release-check.sh (surfaces,
+      # trackers, permissions, debuggable, backup) and the size check; the extra task adds the release
+      # AAB for Play in the same Gradle run, so ordinary builds stay without it.
       - name: Build core, APK and AAB, inspect the release APK
-        run: just build-android
+        run: just build-android :app:bundleRelease
       - name: Collect the unsigned files
         run: |
           set -euo pipefail
