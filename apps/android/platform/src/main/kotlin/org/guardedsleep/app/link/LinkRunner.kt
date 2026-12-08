@@ -654,11 +654,18 @@ class LinkRunner(
 
     /** Measures off the core thread and hands the answer back on it. */
     private fun measureAmbient(windowMs: Long) {
-        val w = ambientWorker ?: return
+        // Gate evidence (debug builds): event names and the outcome kind, never a frame value.
+        PocLog.event("ambient_request")
+        val w = ambientWorker
+        if (w == null) {
+            PocLog.event("ambient_answer", "outcome" to "dropped")
+            return
+        }
         // After this batch: the alert event of the same step must have opened the flight first.
         post {
             w.measure(windowMs) { result ->
                 post {
+                    PocLog.event("ambient_answer", "outcome" to outcomeName(result))
                     when (result) {
                         is AmbientResult.Frames ->
                             dispatch(LinkInput.AmbientFrames(result.values.toList()))
@@ -670,6 +677,14 @@ class LinkRunner(
             }
         }
     }
+
+    private fun outcomeName(result: AmbientResult): String =
+        when (result) {
+            is AmbientResult.Frames -> "frames"
+            AmbientResult.Unavailable -> "unavailable"
+            AmbientResult.Dropped,
+            AmbientResult.Refused -> "dropped"
+        }
 
     private val ambientWorker = ambient?.let { AmbientWorker(it, ambientExecutor) }
 
