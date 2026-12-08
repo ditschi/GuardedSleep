@@ -56,9 +56,12 @@ jobs:
       contents: read
       actions: read
     steps:
+      # Full history and tags: the check asks git whether the commit is on origin/main and what the tag points at.
+      # https://github.com/actions/checkout#fetch-all-history-for-all-tags-and-branches
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       # A dry run reports a missing gate run as a warning so the pipeline can be rehearsed on any commit; a
       # tag push never continues past a failure.
       # https://docs.github.com/en/actions/writing-workflows/workflow-syntax-for-github-actions#jobsjob_idstepscontinue-on-error
@@ -68,6 +71,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           GITHUB_SHA_TAGGED: ${{ github.sha }}
+          # Release only what is on main; a real dispatch must also run on the commit the tag names.
+          GS_CHECK_ON_MAIN: "1"
+          GS_CHECK_TAG_COMMIT: ${{ github.event_name == 'workflow_dispatch' && !inputs.dry_run && '1' || '' }}
         run: scripts/release/tag-check.sh "$TAG" "$GITHUB_SHA_TAGGED"
 
   build:
