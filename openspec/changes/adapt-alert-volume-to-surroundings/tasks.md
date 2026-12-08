@@ -4,9 +4,9 @@ Seams and values: `example-map.md`. Every acceptance test carries `spec: <capabi
 
 ## 0. Coordination
 
-- [ ] 0.1 Apply after `rework-noise-alerting` (this change builds on its presets and Custom, safety net, warning tone, transmitted audio and volume steps; "step", "minimum step" and "maximum step" are its terms). Rebase on it first and adapt the task text to the names it built.
+- [x] 0.1 Apply after `rework-noise-alerting` (archived 2026-12-06). Names checked against what it built (`specs/parent-alerts`): the presets "Sound and vibration", "Vibrate first", "Screen and sound", "Vibrate only", "Screen only" and Custom; the 2000 ms warning tone that repeats at every step; volume steps 0 to 4 every 20 s with the 90 s safety net. "Minimum step" here means step 0 and "maximum step" step 4 (glossary "start step"); the slices below already use these values.
 - [x] 0.2 The owner confirmed (2026-12-04, all as recommended) the proposed examples and numbers of `example-map.md` (design "Open questions for the owner", including Q15 on soft starts); no slice starts before the examples of its rule are confirmed.
-- [ ] 0.3 Security Architect review of design "Review" items 1 to 5; Critical Review Gate answers recorded in design.md.
+- [x] 0.3 Security Architect review of design "Review" items 1 to 5; Critical Review Gate answers recorded in design.md (security review 2026-12-04, gate 2026-12-06, close-out check of the built code 2026-12-08).
 - [x] 0.4 Glossary entries "ambient level" and "start step" in `openspec/glossary.md`.
 
 ## 1. Slice: Silent bedroom, Party, Band edges, Very loud surroundings, Single bang (core)

@@ -31,7 +31,7 @@ Tier: T0 (alpha). Out of scope: continuous ambient sampling, adapting at the bab
 ### Modified Capabilities
 
 - `parent-alerts`: ADDED requirements for the adapted start step, the fallback, the measurement order, local-only handling, the setting and disclosure, and the test alert.
-- `web-client`: ADDED requirement for the web parent's short measurement stream.
+- `web-client`: ADDED requirements for the web parent's short measurement stream and the microphone permission asked once, at the switch.
 
 ## Impact
 
