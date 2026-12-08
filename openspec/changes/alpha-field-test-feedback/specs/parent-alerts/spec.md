@@ -34,6 +34,11 @@ The parent SHALL be able to run a test alert. The time of the last test SHALL be
 - **WHEN** the baby unit detects a real sound while a test alert is shown
 - **THEN** the parent raises the real noise alert as usual
 
+#### Scenario: Test does not count as noise
+
+- **WHEN** the parent runs a test alert in a quiet room
+- **THEN** the baby unit raises no noise event and the probe tone does not move its noise level
+
 ### Requirement: Baby battery warnings
 
 The core SHALL report a low-battery warning once when the baby unit falls below 15 % while not charging, and again only after it was charging or back at 15 % or more. Battery warnings SHALL NOT be snoozable.

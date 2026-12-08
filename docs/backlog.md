@@ -68,6 +68,10 @@ Concept and goals of ADR-013 are decided. The UX review of the ambient bar, the 
 
 `PLANNED` — target: before hardware tests (ADR-018 §5). Measured in the emulator gate and host simulation: noise → parent alert ≤ 2 s; outage ≤ 30 s → no level 2; outage ≥ 60 s → level 2 within 62 s of last contact and `link_restored` afterwards; one-tap start of a saved pairing → connected ≤ 15 s; wrong key and reflection attack rejected; automated baby-silence checks green (Android and web baby); role reviews (UX with screenshots, Security, Critical Reviewer) without open CRITICAL findings; hardware checklist written (`docs/contributing/alpha-hardware-test.md`). The first hardware round is a real-device smoke test (pairing, overnight foreground service, Wi-Fi flap, link-lost alarm).
 
+### Multi-parent emulator run
+
+`PLANNED` — target: before hardware tests (owner, 2026-12-08; from `multi-parent-pairings` task 6.1). The three-emulator AC-13 phase is built (`GATE_ONLY=multi GS_RUN_TIMEOUT=6000 just gate`; quick check with `MULTI_DROP_MINUTES=2 MULTI_ABSENT_MINUTES=2`), but both local runs stopped on host load before any product step. Run it on a quiet machine: both parents join, B drops 6 min then escalates on its own phone, A claims and B's tone stops, rejoin, canary scan with two PSKs; note battery and bytes for 30 min with one parent absent (`multi-measure.txt`) in the archived design.
+
 ## Manual tests (owner, on device)
 
 Checks that need a human and real hardware. They do not block an archive; tick or delete an entry once done.
