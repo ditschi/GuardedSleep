@@ -49,9 +49,10 @@ impl Link {
     /// The troubleshooter hint of level 2, most likely cause first.
     fn cause(&self) -> Option<String> {
         let cause = if !self.mb.relays.iter().any(|m| m.is_joined()) {
-            // With a LAN entry in the pairing the user is on a local path, so the advice differs
-            // (changed address, client isolation) from "check the internet".
-            if self.mb.relays.iter().any(|m| m.kind == MailboxKind::Lan) {
+            // Only when the pairing has no internet relay at all is the user on a purely local
+            // path, so the advice differs (changed address, client isolation) from "check the
+            // internet". Mixed pairings are the norm and keep the internet advice.
+            if self.mb.relays.iter().all(|m| m.kind == MailboxKind::Lan) {
                 "lan_unreachable"
             } else {
                 "server_unreachable"

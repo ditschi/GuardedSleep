@@ -699,7 +699,7 @@
           "serverUnreachable": {
             "line": "Denne enhed har ikke internet.",
             "step": "Tjek Wi-Fi eller mobildata på denne enhed.",
-            "more": "Slå flytilstand fra. Gå tættere på routeren."
+            "more": "Slå flytilstand fra. Gå tættere på routeren. Uden internet skal begge enheder være på det samme wifi."
           },
           "mediaBlocked": {
             "line": "Forbindelsen er blokeret på dette netværk.",

@@ -703,7 +703,7 @@
           "serverUnreachable": {
             "line": "Este dispositivo no tiene internet.",
             "step": "Compruebe el Wi-Fi o los datos móviles de este dispositivo.",
-            "more": "Desactive el modo avión. Acérquese al router."
+            "more": "Desactive el modo avión. Acérquese al router. Sin internet, ambos dispositivos deben estar en la misma Wi-Fi."
           },
           "mediaBlocked": {
             "line": "La conexión está bloqueada en esta red.",

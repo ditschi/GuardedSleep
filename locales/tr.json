@@ -699,7 +699,7 @@
           "serverUnreachable": {
             "line": "Bu cihazda internet yok.",
             "step": "Bu cihazda Wi-Fi’yi veya mobil veriyi kontrol edin.",
-            "more": "Uçak modunu kapatın. Yönlendiriciye yaklaşın."
+            "more": "Uçak modunu kapatın. Yönlendiriciye yaklaşın. İnternet yoksa iki cihaz da aynı Wi-Fi ağında olmalıdır."
           },
           "mediaBlocked": {
             "line": "Bağlantı bu ağda engelleniyor.",

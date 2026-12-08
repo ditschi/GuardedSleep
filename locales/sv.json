@@ -699,7 +699,7 @@
           "serverUnreachable": {
             "line": "Den här enheten har inget internet.",
             "step": "Kontrollera Wi-Fi eller mobildata på den här enheten.",
-            "more": "Stäng av flygläget. Gå närmare routern."
+            "more": "Stäng av flygläget. Gå närmare routern. Utan internet måste båda enheterna vara på samma wifi."
           },
           "mediaBlocked": {
             "line": "Anslutningen är blockerad i det här nätverket.",

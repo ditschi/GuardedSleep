@@ -699,7 +699,7 @@
           "serverUnreachable": {
             "line": "Acest dispozitiv nu are internet.",
             "step": "Verificați Wi-Fi sau datele mobile ale acestui dispozitiv.",
-            "more": "Dezactivați modul avion. Apropiați-vă de router."
+            "more": "Dezactivați modul avion. Apropiați-vă de router. Fără internet, ambele dispozitive trebuie să fie în același Wi-Fi."
           },
           "mediaBlocked": {
             "line": "Conexiunea este blocată în această rețea.",

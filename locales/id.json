@@ -699,7 +699,7 @@
           "serverUnreachable": {
             "line": "Perangkat ini tidak memiliki internet.",
             "step": "Periksa Wi-Fi atau data seluler di perangkat ini.",
-            "more": "Matikan mode pesawat. Dekati router."
+            "more": "Matikan mode pesawat. Dekati router. Tanpa internet, kedua perangkat harus berada di Wi-Fi yang sama."
           },
           "mediaBlocked": {
             "line": "Koneksi diblokir di jaringan ini.",

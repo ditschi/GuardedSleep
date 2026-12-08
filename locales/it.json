@@ -699,7 +699,7 @@
           "serverUnreachable": {
             "line": "Questo dispositivo non ha internet.",
             "step": "Controlli il Wi-Fi o i dati mobili di questo dispositivo.",
-            "more": "Disattivi la modalità aereo. Si avvicini al router."
+            "more": "Disattivi la modalità aereo. Si avvicini al router. Senza internet, entrambi i dispositivi devono essere sullo stesso Wi-Fi."
           },
           "mediaBlocked": {
             "line": "La connessione è bloccata su questa rete.",

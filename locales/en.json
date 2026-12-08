@@ -716,7 +716,7 @@
           "serverUnreachable": {
             "line": "This device has no internet.",
             "step": "Check Wi-Fi or mobile data on this device.",
-            "more": "Turn flight mode off. Move closer to the router."
+            "more": "Turn flight mode off. Move closer to the router. Without internet, both devices must be on the same Wi-Fi."
           },
           "mediaBlocked": {
             "line": "The connection is blocked on this network.",

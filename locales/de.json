@@ -703,7 +703,7 @@
           "serverUnreachable": {
             "line": "Dieses Gerät hat kein Internet.",
             "step": "Prüfen Sie WLAN oder mobile Daten auf diesem Gerät.",
-            "more": "Schalten Sie den Flugmodus aus. Gehen Sie näher an den Router."
+            "more": "Schalten Sie den Flugmodus aus. Gehen Sie näher an den Router. Ohne Internet müssen beide Geräte im selben WLAN sein."
           },
           "mediaBlocked": {
             "line": "Das Netzwerk blockiert die Verbindung.",

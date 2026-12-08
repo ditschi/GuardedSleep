@@ -699,7 +699,7 @@
           "serverUnreachable": {
             "line": "To urządzenie nie ma internetu.",
             "step": "Sprawdź Wi-Fi lub dane mobilne w tym urządzeniu.",
-            "more": "Wyłącz tryb samolotowy. Podejdź bliżej routera."
+            "more": "Wyłącz tryb samolotowy. Podejdź bliżej routera. Bez internetu oba urządzenia muszą być w tej samej sieci Wi-Fi."
           },
           "mediaBlocked": {
             "line": "Połączenie jest zablokowane w tej sieci.",

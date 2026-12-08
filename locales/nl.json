@@ -699,7 +699,7 @@
           "serverUnreachable": {
             "line": "Dit apparaat heeft geen internet.",
             "step": "Controleer wifi of mobiele data op dit apparaat.",
-            "more": "Zet de vliegtuigmodus uit. Ga dichter bij de router staan."
+            "more": "Zet de vliegtuigmodus uit. Ga dichter bij de router staan. Zonder internet moeten beide apparaten op hetzelfde wifi zitten."
           },
           "mediaBlocked": {
             "line": "De verbinding wordt op dit netwerk geblokkeerd.",
