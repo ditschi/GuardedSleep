@@ -249,8 +249,13 @@ class LibWebRtcMediaEngine(
         gain = playbackGainFactor(pct)
         // A track of an attempt that ended is disposed with its peer: libwebrtc throws on it, which
         // would drop the rest of the runner batch (the alert's sound start). Forget such tracks.
-        remoteTracks.forEach { t ->
-            if (runCatching { t.setVolume(gain) }.isFailure) remoteTracks.remove(t)
+        remoteTracks.removeIf { t ->
+            try {
+                t.setVolume(gain)
+                false
+            } catch (_: IllegalStateException) {
+                true
+            }
         }
     }
 
