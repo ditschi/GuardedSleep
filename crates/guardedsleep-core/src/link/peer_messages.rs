@@ -86,6 +86,7 @@ impl Link {
                 rms,
                 loud,
                 active,
+                ack,
                 ..
             } => self.on_peer_heartbeat(
                 PeerHeartbeat {
@@ -93,6 +94,7 @@ impl Link {
                     rms,
                     loud,
                     active,
+                    acked: ack.is_some(),
                 },
                 out,
             ),
@@ -229,7 +231,10 @@ impl Link {
             rms,
             loud,
             active,
+            acked,
         } = hb;
+        let rtt = if acked { self.live_rtt_ms() } else { None };
+        self.quality_heartbeat(rtt);
         self.watch.last_report = Some(self.now);
         if self.heartbeat_is_loud(rms, loud) {
             self.extend_event(out);
@@ -380,6 +385,8 @@ struct PeerHeartbeat {
     rms: Option<f64>,
     loud: bool,
     active: bool,
+    /// The heartbeat acknowledged one of ours.
+    acked: bool,
 }
 
 /// The messages an attempt may still send while its parent is not proven: the acknowledgement of
