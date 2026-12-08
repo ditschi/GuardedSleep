@@ -52,7 +52,8 @@ impl Link {
             // Only when the pairing has no internet relay at all is the user on a purely local
             // path, so the advice differs (changed address, client isolation) from "check the
             // internet". Mixed pairings are the norm and keep the internet advice.
-            if self.mb.relays.iter().all(|m| m.kind == MailboxKind::Lan) {
+            let relays = &self.mb.relays;
+            if !relays.is_empty() && relays.iter().all(|m| m.kind == MailboxKind::Lan) {
                 "lan_unreachable"
             } else {
                 "server_unreachable"
