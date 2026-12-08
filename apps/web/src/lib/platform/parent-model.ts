@@ -10,6 +10,7 @@ import {
   type AlertSettingUi,
   type ClaimResultUi,
   type ClaimedElsewhereUi,
+  type ConnectionPath,
   type ParentMonitorState,
   type PauseUi,
   type ReadinessIssue,
@@ -142,6 +143,8 @@ export class ParentModel {
   private appliedMuted: boolean | null = null;
 
   private peerStatus: DeviceStatus | null = null;
+  /** How the last verified link runs (`diag_connection_path`); kept across reconnects of a run. */
+  private connectionPath: ConnectionPath | null = null;
   private readonly silence: SilenceRequestTracker;
 
   private missed: MissedEventsUi | null = null;
@@ -292,6 +295,7 @@ export class ParentModel {
     this.listen.mode = "off";
     this.monitoringSince = null;
     this.peerStatus = null;
+    this.connectionPath = null;
     this.silence.reset();
     this.missed = null;
     this.security = false;
@@ -304,6 +308,11 @@ export class ParentModel {
   beginRun(now: ElapsedMs): void {
     this.monitoringSince = now;
     this.publish(now);
+  }
+
+  setConnectionPath(path: ConnectionPath | null): void {
+    this.connectionPath = path;
+    this.publish(this.clock.elapsedMs());
   }
 
   setReadiness(issues: ReadinessIssue[], ownBatteryPct: number | null = null): void {
@@ -764,6 +773,7 @@ export class ParentModel {
       peer: peerStatusOf(this.peerStatus, this.peerSilence),
       // Hidden while this parent's own link is not connected; "none" and a silent baby show none.
       otherParent: this.phase === "connected" ? otherParentOf(this.peerStatus) : null,
+      connectionPath: this.connectionPath,
       babyThreshold: this.peerStatus?.noise_threshold ?? null,
       level: this.phase === "connected" ? this.meter(now) : 0,
       levelKnown: this.levelKnown(now),

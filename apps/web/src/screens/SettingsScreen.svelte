@@ -40,6 +40,8 @@
   import { connectionName } from "../lib/ui/parent-view";
   import { isSignalingUrl, sensitivityOf, thresholdOf } from "../lib/ui/sensitivity";
   import ScreenHeader from "../lib/ui/ScreenHeader.svelte";
+  import OnlyLocalSetting from "../lib/ui/OnlyLocalSetting.svelte";
+  import ProjectServerSection from "../lib/ui/ProjectServerSection.svelte";
   import Switch from "../lib/ui/Switch.svelte";
   import { createTicker } from "../lib/ui/ticker";
 
@@ -275,6 +277,7 @@
       {:else}
         <p class="gs-muted" data-testid="settings_not_paired">{$t("native.ui.home.empty")}</p>
       {/if}
+      <ProjectServerSection />
     </div>
   </section>
 
@@ -480,6 +483,7 @@
       />
     {/key}
     {#if $settings.advancedEnabled}
+      <OnlyLocalSetting />
       {#if controller.localMode && $lanAddress}
         <div class="gs-stack gs-stack--tight">
           <span class="gs-group__title">{$t("webScreens.settings.lanAddressLabel")}</span>

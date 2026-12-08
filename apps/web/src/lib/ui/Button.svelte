@@ -20,6 +20,8 @@
     testid?: string;
     /** Toggle buttons: sets `aria-pressed`. */
     pressed?: boolean;
+    /** Disclosure toggles: sets `aria-expanded`. */
+    expanded?: boolean;
     /** Accessible name when the visible content is an icon only. */
     label?: string;
     onclick?: (event: MouseEvent) => void;
@@ -34,6 +36,7 @@
     type = "button",
     testid,
     pressed,
+    expanded,
     label,
     onclick,
     children,
@@ -49,6 +52,7 @@
   {type}
   {disabled}
   aria-pressed={pressed}
+  aria-expanded={expanded}
   aria-label={label}
   {onclick}
 >

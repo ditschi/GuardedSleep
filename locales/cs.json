@@ -228,7 +228,7 @@
           "allowCamera": "Povolit fotoaparát",
           "pasteInstead": "Vložit kód",
           "notOurs": "Toto není kód GuardedSleep. Naskenujte kód na zařízení dítěte.",
-          "expired": "Platnost kódu vypršela. Na zařízení dítěte klepněte na Zobrazit nový kód a naskenujte znovu.",
+          "expired": "Platnost kódu vypršela. Na zařízení dítěte klepněte na Zobrazit nový kód a naskenujte znovu. Pokud se to opakuje, zkontrolujte datum a čas na obou zařízeních.",
           "mismatch": "Kód nesedí. Naskenujte kód, který je právě na zařízení dítěte.",
           "alreadyPaired": "Toto zařízení dítěte je už spárované s jiným zařízením.",
           "unreachable": "Zařízení dítěte se zatím nepodařilo najít. Ověřte, že jsou obě zařízení online.",
@@ -988,7 +988,8 @@
       "failMicUnavailable": "Nenalezen žádný mikrofon, takže toto zařízení dítě neslyší.",
       "quietUnknown": "Tichý režim: neznámý",
       "keepAwake": "Udržujte toto zařízení vzhůru: na nabíječce, otevřené víko, tato karta viditelná.",
-      "keepSilent": "Na tomto zařízení zapněte Nerušit a snižte jas."
+      "keepSilent": "Na tomto zařízení zapněte Nerušit a snižte jas.",
+      "notMyDevice": "Není to moje zařízení"
     },
     "parent": {
       "quietUnknownWeb": "Tichý režim neznámý · zapněte ho na zařízení dítěte",
@@ -996,7 +997,12 @@
       "soundGateTitle": "Zvuk upozornění je vypnutý",
       "soundGateBody": "Prohlížeč potřebuje jedno klepnutí, než smí GuardedSleep přehrávat upozornění.",
       "keepOpenTitle": "Nechte tuto stránku otevřenou a displej zapnutý",
-      "keepOpenBody": "Upozornění fungují, jen když je tato stránka vidět."
+      "keepOpenBody": "Upozornění fungují, jen když je tato stránka vidět.",
+      "connectionPath": {
+        "lan": "Poslední spojení: přímé ve stejné síti Wi-Fi",
+        "internet": "Poslední spojení: přímé přes internet",
+        "relayed": "Poslední spojení: přes server, šifrované"
+      }
     },
     "settings": {
       "urlHint": "Zařízení dítěte tyto adresy zapíše do svého kódu, takže je používá i zařízení rodiče.",
@@ -1078,6 +1084,18 @@
       "settingsVolume": "Hlasitost hlasu: {percent} %",
       "settingsChime": "Tón před hlasem",
       "settingsPlayChime": "Přehrát tón"
+    },
+    "projectServer": {
+      "disclosure": "Vaše zařízení se najdou přes server GuardedSleep v Německu, který může také předávat šifrovaný zvuk. Vidí síťové adresy a časy používání, neukládá ani jedno a zvuk nikdy neslyší.",
+      "who": "Kdo ho provozuje?",
+      "privacy": "Zásady ochrany osobních údajů",
+      "imprint": "Impressum",
+      "off": "Server GuardedSleep je na tomto zařízení vypnutý.",
+      "onlyLocal": "Jen stejná síť Wi-Fi nebo můj server",
+      "onlyLocalHint": "Hlídání pak funguje jen ve stejné síti Wi-Fi nebo s vaším vlastním serverem.",
+      "peerHint": "Druhé zařízení stále používá server GuardedSleep. Vypněte toto nastavení i tam, jinak se hlídání nemusí přes internet znovu připojit.",
+      "babyOnlyLocalHint": "Spárování vyžaduje stejnou síť Wi-Fi nebo vlastní server. Přidejte vlastní server v pokročilém nastavení nebo vypněte „Jen stejná síť Wi-Fi nebo můj server“.",
+      "operator": "{operator}, {country}"
     }
   }
 }

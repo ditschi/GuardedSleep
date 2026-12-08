@@ -10,6 +10,7 @@ import type {
   LinkStatus,
 } from "@guardedsleep/core-wasm";
 import type { Cancel, Clock, Timers } from "./clock";
+import type { ConnectionPath } from "../contract";
 import type { ElapsedMs } from "../time";
 import type { AttemptPort, InboundAudioStats, MediaEngine } from "./media-engine";
 import {
@@ -56,6 +57,8 @@ const WALL_CLOCK_EVERY_MS = 60_000;
 const WALL_CLOCK_JUMP_MS = 2_000;
 
 export interface LinkDriverOptions {
+  /** The last verified link runs this way (`diag_connection_path`). */
+  onConnectionPath?: (path: ConnectionPath | null) => void;
   config: LinkConfig;
   core: Pick<CoreApi, "createLink">;
   signaling: SignalingFactory;
@@ -124,6 +127,7 @@ export class LinkDriver {
       isClosing: () => this.closing,
       isTornDown: () => this.tornDown,
       onLive: () => this.talkRtp.reset(),
+      onConnectionPath: (path) => this.o.onConnectionPath?.(path),
     });
     this.mailboxes = new MailboxSockets({
       signaling: options.signaling,

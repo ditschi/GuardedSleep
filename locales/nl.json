@@ -228,7 +228,7 @@
           "allowCamera": "Camera toestaan",
           "pasteInstead": "Code plakken",
           "notOurs": "Dit is geen GuardedSleep-code. Scan de code op het babyapparaat.",
-          "expired": "Deze code is verlopen. Tik op het babyapparaat op Nieuwe code tonen en scan opnieuw.",
+          "expired": "Deze code is verlopen. Tik op het babyapparaat op Nieuwe code tonen en scan opnieuw. Gebeurt dit vaker, controleer dan datum en tijd van beide apparaten.",
           "mismatch": "De code komt niet overeen. Scan de code die nu op het babyapparaat staat.",
           "alreadyPaired": "Dit babyapparaat is al gekoppeld aan een ander apparaat.",
           "unreachable": "Het babyapparaat is nog niet te vinden. Controleer of beide apparaten online zijn.",
@@ -988,7 +988,8 @@
       "failMicUnavailable": "Geen microfoon gevonden, dus dit apparaat kan het kind niet horen.",
       "quietUnknown": "Stille modus: onbekend",
       "keepAwake": "Houd dit apparaat wakker: aan de lader, klep open, dit tabblad zichtbaar.",
-      "keepSilent": "Zet op dit apparaat Niet storen aan en zet de helderheid lager."
+      "keepSilent": "Zet op dit apparaat Niet storen aan en zet de helderheid lager.",
+      "notMyDevice": "Niet mijn apparaat"
     },
     "parent": {
       "quietUnknownWeb": "Stille modus onbekend · zet hem aan op het babyapparaat",
@@ -996,7 +997,12 @@
       "soundGateTitle": "Het meldingsgeluid staat uit",
       "soundGateBody": "Uw browser heeft één tik nodig voordat GuardedSleep meldingen mag afspelen.",
       "keepOpenTitle": "Houd deze pagina open en het scherm aan",
-      "keepOpenBody": "Meldingen werken alleen zolang deze pagina zichtbaar is."
+      "keepOpenBody": "Meldingen werken alleen zolang deze pagina zichtbaar is.",
+      "connectionPath": {
+        "lan": "Laatste verbinding: direct op hetzelfde wifi",
+        "internet": "Laatste verbinding: direct via internet",
+        "relayed": "Laatste verbinding: doorgegeven via de server, versleuteld"
+      }
     },
     "settings": {
       "urlHint": "Het babyapparaat schrijft deze adressen in zijn code, dus het ouderapparaat gebruikt ze ook.",
@@ -1078,6 +1084,18 @@
       "settingsVolume": "Stemvolume: {percent}%",
       "settingsChime": "Toon voor de stem",
       "settingsPlayChime": "Toon afspelen"
+    },
+    "projectServer": {
+      "disclosure": "Je apparaten vinden elkaar via de GuardedSleep-server in Duitsland, die ook het versleutelde geluid kan doorgeven. Hij ziet netwerkadressen en gebruikstijden, bewaart geen van beide en kan het geluid nooit horen.",
+      "who": "Wie beheert hem?",
+      "privacy": "Privacybeleid",
+      "imprint": "Colofon",
+      "off": "De GuardedSleep-server staat uit op dit apparaat.",
+      "onlyLocal": "Alleen hetzelfde wifi of mijn eigen server",
+      "onlyLocalHint": "Bewaking werkt dan alleen op hetzelfde wifi of met je eigen server.",
+      "peerHint": "Het andere apparaat gebruikt nog de GuardedSleep-server. Zet de instelling daar ook uit, anders maakt de bewaking mogelijk geen verbinding meer via internet.",
+      "babyOnlyLocalHint": "Koppelen vraagt hetzelfde wifi of een eigen server. Voeg je eigen server toe in de geavanceerde instellingen of zet ‘Alleen hetzelfde wifi of mijn eigen server’ uit.",
+      "operator": "{operator}, {country}"
     }
   }
 }

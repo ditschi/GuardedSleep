@@ -6,6 +6,7 @@
   import { useRouter } from "../lib/router-context";
   import Banner from "../lib/ui/Banner.svelte";
   import Button from "../lib/ui/Button.svelte";
+  import Dialog from "../lib/ui/Dialog.svelte";
   import StopDialog from "../lib/ui/StopDialog.svelte";
   import Chip from "../lib/ui/Chip.svelte";
   import { formatClock, formatDuration, levelWordKey } from "../lib/ui/format";
@@ -100,6 +101,16 @@
     });
   });
 
+  // "Connected to {name}" with a way out for a device that is not the user's (`device-setup`).
+  const parentName = $derived($baby.parentName === "" ? null : $baby.parentName);
+  let notMineOpen = $state(false);
+
+  function forgetNotMine(): void {
+    notMineOpen = false;
+    controller.forgetPairing();
+    router.navigate("/");
+  }
+
   function openBlack(): void {
     blackOpen = true;
     // A tap is the moment to ask for notifications; nothing changes if the user declines.
@@ -159,6 +170,16 @@
       </p>
     {/if}
     <p class="gs-muted" data-testid="baby_monitoring_line">{$t("native.ui.baby.monitoring")}</p>
+    {#if $baby.parentName !== null}
+      <p class="gs-muted" data-testid="baby_connected_to">
+        {parentName === null
+          ? $t("native.ui.kiosk.connectedToDefault")
+          : $t("native.ui.kiosk.connectedTo", { name: parentName })}
+      </p>
+      <Button variant="text" testid="baby_not_my_device" onclick={() => (notMineOpen = true)}>
+        {$t("webScreens.baby.notMyDevice")}
+      </Button>
+    {/if}
     {#if $baby.parentListening}
       <p class="gs-muted" data-testid="baby_listening">{$t("native.ui.baby.parentListening")}</p>
     {/if}
@@ -199,6 +220,10 @@
 
   <AwayNotice />
   <KeepAwakeNotice />
+
+  {#if $baby.securityWarning}
+    <Banner tone="bad" message={$t("core.unknownParentAttempt")} testid="baby_security_warning" />
+  {/if}
 
   {#if $baby.micSilent}
     <Banner tone="warn" message={$t("native.ui.baby.micSilent")} testid="baby_mic_silent" />
@@ -271,6 +296,22 @@
   soundOffText={$webTalk.soundSuspended ? $t("webScreens.talk.babySoundOff") : null}
   onsoundon={() => controller.unlockSound()}
 />
+
+<Dialog
+  bind:open={notMineOpen}
+  title={$t("native.ui.forget.titleParentDefault")}
+  testid="dialog_forget"
+>
+  <p>{$t("native.ui.forget.body")}</p>
+  {#snippet actions()}
+    <Button variant="text" testid="dialog_forget_cancel" onclick={() => (notMineOpen = false)}>
+      {$t("native.ui.common.cancel")}
+    </Button>
+    <Button variant="danger" testid="dialog_forget_confirm" onclick={forgetNotMine}>
+      {$t("native.ui.forget.confirm")}
+    </Button>
+  {/snippet}
+</Dialog>
 
 <StopDialog
   bind:open={stopOpen}

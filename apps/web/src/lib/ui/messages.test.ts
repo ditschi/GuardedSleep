@@ -9,7 +9,10 @@ describe("pairErrorKey", () => {
   const table: Array<[PairingError, string]> = [
     ["camera_denied", "Camera not allowed."],
     ["not_our_code", "This isn't a GuardedSleep code. Scan the code on the baby device."],
-    ["expired", "This code has expired. Tap Show new code on the baby device, then scan again."],
+    [
+      "expired",
+      "This code has expired. Tap Show new code on the baby device, then scan again. If this keeps happening, check the date and time of both devices.",
+    ],
     ["key_mismatch", "The code doesn't match. Scan the code that is on the baby device right now."],
     ["already_paired", "This baby device is already paired with another device."],
     ["unreachable", "Can't find the baby device yet. Make sure both devices are online."],

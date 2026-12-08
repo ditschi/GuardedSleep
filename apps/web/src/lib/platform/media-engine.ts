@@ -1,4 +1,5 @@
 import type { IceCandidate, IceServer, TalkLevel } from "@guardedsleep/core-wasm";
+import type { ConnectionPath } from "../contract";
 import type { DurationMs } from "../time";
 
 export type { TalkLevel };
@@ -17,6 +18,8 @@ export interface AttemptListener {
   onConnectionState(state: string): void;
   /** SHA-256 fingerprint of the remote DTLS certificate (colon-separated hex), once connected. */
   onDtlsFingerprint(fingerprint: string): void;
+  /** How the selected candidate pair runs, once connected (`connectionPathOf`); null if unknown. */
+  onConnectionPath?(path: ConnectionPath | null): void;
 }
 
 export interface InboundAudioStats {

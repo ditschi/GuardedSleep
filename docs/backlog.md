@@ -68,6 +68,10 @@ Concept and goals of ADR-013 are decided. The UX review of the ambient bar, the 
 
 `PLANNED` — target: before hardware tests (ADR-018 §5). Measured in the emulator gate and host simulation: noise → parent alert ≤ 2 s; outage ≤ 30 s → no level 2; outage ≥ 60 s → level 2 within 62 s of last contact and `link_restored` afterwards; one-tap start of a saved pairing → connected ≤ 15 s; wrong key and reflection attack rejected; automated baby-silence checks green (Android and web baby); role reviews (UX with screenshots, Security, Critical Reviewer) without open CRITICAL findings; hardware checklist written (`docs/contributing/alpha-hardware-test.md`). The first hardware round is a real-device smoke test (pairing, overnight foreground service, Wi-Fi flap, link-lost alarm).
 
+### Multi-parent emulator run
+
+`PLANNED` — target: before hardware tests (owner, 2026-12-08; from `multi-parent-pairings` task 6.1). The three-emulator AC-13 phase is built (`GATE_ONLY=multi GS_RUN_TIMEOUT=6000 just gate`; quick check with `MULTI_DROP_MINUTES=2 MULTI_ABSENT_MINUTES=2`), but both local runs stopped on host load before any product step. Run it on a quiet machine: both parents join, B drops 6 min then escalates on its own phone, A claims and B's tone stops, rejoin, canary scan with two PSKs; note battery and bytes for 30 min with one parent absent (`multi-measure.txt`) in the archived design.
+
 ## Manual tests (owner, on device)
 
 Checks that need a human and real hardware. They do not block an archive; tick or delete an entry once done.
@@ -130,6 +134,7 @@ Checks that need a human and real hardware. They do not block an archive; tick o
 ### parent-alerts
 
 - `DEFERRED` (Phase 2) With multi-parent: failover banner and escalation to another parent when the primary parent stops acknowledging heartbeats.
+- `IDEA` Name the claiming parent in the other phone's "going to the child" line (the spec allows the pairing name; today it reads "The other parent device"). Needs a protocol field in `noise_acked_elsewhere`, which carries only the event id and time; open owner question from `multi-parent-pairings` (2026-12-07).
 - `IDEA` Configurable alert behaviour beyond the built chain (which combination of sound, vibration and screen per alert type), vibration strength or pattern, and a cool-down between repeated alerts. Built (`add-connection-alarm-tone`): the choice of the connection alarm tone; open here: a separate noise-alert sound, per-alert-type choice of sound, vibration pattern and cool-down.
 - `IDEA` Connection-context alert policy: full alert chain on unmetered Wi-Fi, a lighter chain on metered or cellular data.
 - `IDEA` Opt-out of the Do Not Disturb override with a clear warning that alerts will be silent when the phone is muted.
@@ -153,6 +158,7 @@ Checks that need a human and real hardware. They do not block an archive; tick o
 - `IDEA` OEM check: count heartbeats for about 30 minutes after battery-optimisation setup and warn if the OS seems to kill the app (ADR-018 T2 "30-minute heartbeat self-check").
 - `IDEA` Estimated remaining runtime of the baby unit on the parent; tune screen-off and CPU throttling on the baby unit.
 - `IDEA` Several baby units (one per child or room) with one parent app switching between them (use case UC-5).
+- `IDEA` A web baby unit that serves two parent devices, like the Android baby since `multi-parent-pairings` (the web baby keeps one pairing).
 - `IDEA` About/FAQ: hardware vs software baby monitors and range expectations (Wi-Fi, hotspot, internet).
 - `IDEA` Responsive layout for tablets.
 - `IDEA` First-run coach marks on the parent monitoring screen (alpha-ux-flows §3.2 step 4): designed and screenshotted, never wired (`coachPending` is never set, `dismissCoach` is an explicit no-op; found by `ui-journey-tests`, 2026-11-14). Owner to decide: build or remove.

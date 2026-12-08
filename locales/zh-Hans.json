@@ -228,7 +228,7 @@
           "allowCamera": "允许使用相机",
           "pasteInstead": "改为粘贴配对码",
           "notOurs": "这不是 GuardedSleep 的配对码。请扫描宝宝设备上的码。",
-          "expired": "此码已过期。请在宝宝设备上点按“显示新码”，然后重新扫描。",
+          "expired": "此码已过期。请在宝宝设备上点按“显示新码”，然后重新扫描。如果反复出现，请检查两台设备的日期和时间。",
           "mismatch": "配对码不匹配。请扫描宝宝设备上当前显示的码。",
           "alreadyPaired": "此宝宝设备已与另一台设备配对。",
           "unreachable": "暂时找不到宝宝设备。请确认两台设备都已联网。",
@@ -988,7 +988,8 @@
       "failMicUnavailable": "未找到麦克风，因此此设备听不到孩子的声音。",
       "quietUnknown": "安静模式：未知",
       "keepAwake": "请让此设备保持唤醒：接通电源、盖子打开、此标签页可见。",
-      "keepSilent": "请在此设备上开启勿扰模式并调低亮度。"
+      "keepSilent": "请在此设备上开启勿扰模式并调低亮度。",
+      "notMyDevice": "不是我的设备"
     },
     "parent": {
       "quietUnknownWeb": "安静模式未知 · 请在宝宝设备上开启",
@@ -996,7 +997,12 @@
       "soundGateTitle": "提醒声音已关闭",
       "soundGateBody": "浏览器需要先点按一次，GuardedSleep 才能播放提醒。",
       "keepOpenTitle": "请保持此页面打开且屏幕常亮",
-      "keepOpenBody": "只有此页面可见时，提醒才会起作用。"
+      "keepOpenBody": "只有此页面可见时，提醒才会起作用。",
+      "connectionPath": {
+        "lan": "上次连接：在同一 Wi-Fi 下直连",
+        "internet": "上次连接：通过互联网直连",
+        "relayed": "上次连接：经服务器中转，已加密"
+      }
     },
     "settings": {
       "urlHint": "宝宝设备会把这些地址写入它的配对码，家长设备也会使用它们。",
@@ -1078,6 +1084,18 @@
       "settingsVolume": "语音音量：{percent}%",
       "settingsChime": "语音前的提示音",
       "settingsPlayChime": "播放提示音"
+    },
+    "projectServer": {
+      "disclosure": "你的设备通过位于德国的 GuardedSleep 服务器互相发现，该服务器也可能转发加密后的声音。它能看到网络地址和使用时间，但两者都不保存，也永远听不到声音。",
+      "who": "由谁运营？",
+      "privacy": "隐私政策",
+      "imprint": "法律声明",
+      "off": "此设备上的 GuardedSleep 服务器已关闭。",
+      "onlyLocal": "仅限同一 Wi-Fi 或我自己的服务器",
+      "onlyLocalHint": "这样监护只能在同一 Wi-Fi 下或使用你自己的服务器时工作。",
+      "peerHint": "另一台设备仍在使用 GuardedSleep 服务器。请在那台设备上也关闭此设置，否则监护可能无法通过互联网重新连接。",
+      "babyOnlyLocalHint": "配对需要同一 Wi-Fi 或自己的服务器。请在高级设置中添加你自己的服务器，或关闭“仅限同一 Wi-Fi 或我自己的服务器”。",
+      "operator": "{operator}, {country}"
     }
   }
 }
