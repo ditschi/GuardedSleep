@@ -393,7 +393,7 @@ _build-site: _js-deps
 dev-site: _js-deps
     pnpm --filter @guardedsleep/site dev
 
-# Core for Android (cross-compiled ABIs), debug and release APKs and their checks. Extra Gradle tasks
+# Core for Android (cross-compiled ABIs), debug and release APKs, the release AAB (android-release workflow) and their checks. Extra Gradle tasks
 # join the single Gradle run, e.g. `just build-android :app:verifyRoborazziDebug`.
 build-android *gradle_tasks:
     scripts/lib/slot.sh heavy -- just _build-android {{ gradle_tasks }}
@@ -405,7 +405,7 @@ _build-android *gradle_tasks:
     source scripts/lib/require.sh
     require build-android android-sdk
     scripts/core-build.sh android
-    scripts/gradle.sh {{ gradle_tasks }} :app:assembleDebug :app:assembleRelease
+    scripts/gradle.sh {{ gradle_tasks }} :app:assembleDebug :app:assembleRelease :app:bundleRelease
     scripts/poc/test-ca-embedded-check.sh
     scripts/poc/release-check.sh
     # spike-sound-classification D27: the dev classifier build must carry exactly the library, one model and labels.
