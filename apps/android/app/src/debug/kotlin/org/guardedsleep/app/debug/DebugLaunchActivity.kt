@@ -19,10 +19,11 @@ import org.guardedsleep.app.ui.model.Role
  * three-device gate phase AC-13), signal_urls (comma separated), turn_url/turn_user/turn_pass,
  * relay_only, auto_listen, heartbeat_interval_ms, alarm_after_ms, noise_hold_ms, talk_volume,
  * adapt_start_volume (true|false: the parent's "Adapt start volume to surroundings", set before the
- * service starts; AC-14). With only `relay_only` set (no role, psk or signal_urls) it changes that
- * one knob and does nothing else: the UI journey (AC-12) pairs through the real screens and needs
- * relay-only media on emulators. Protected by the DUMP permission (adb shell only). The PSK is read
- * from the extras and never logged.
+ * service starts; AC-14), inject_fallback (default true; false: the baby's level never falls back
+ * to the injected cry, see `DebugOptions.injectFallback`). With only `relay_only` set (no role, psk
+ * or signal_urls) it changes that one knob and does nothing else: the UI journey (AC-12) pairs
+ * through the real screens and needs relay-only media on emulators. Protected by the DUMP
+ * permission (adb shell only). The PSK is read from the extras and never logged.
  */
 // Debug-only trampoline that finishes in onCreate and never shows a window, so the splash-screen
 // advice does not apply.
@@ -110,14 +111,15 @@ class DebugLaunchActivity : Activity() {
     private fun parseKnobs(e: Bundle): DebugKnobs {
         fun long(key: String) =
             e.getString(key)?.toLongOrNull() ?: e.getLong(key, 0L).takeIf { it > 0 }
-        fun bool(key: String) =
-            e.getString(key)?.toBooleanStrictOrNull() ?: e.getBoolean(key, false)
+        fun bool(key: String, default: Boolean = false) =
+            e.getString(key)?.toBooleanStrictOrNull() ?: e.getBoolean(key, default)
         return DebugKnobs(
             bool("relay_only"),
             bool("auto_listen"),
             long("heartbeat_interval_ms"),
             long("alarm_after_ms"),
             long("noise_hold_ms"),
+            bool("inject_fallback", default = true),
         )
     }
 

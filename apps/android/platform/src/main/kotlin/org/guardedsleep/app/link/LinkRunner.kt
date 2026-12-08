@@ -131,6 +131,7 @@ class LinkRunner(
     private var persistingFlag = false
     private val heldEvents = mutableListOf<Pair<LinkEvent, ElapsedMs>>()
     private val gateLog = LinkGateLog()
+    private val audioProbe = ParentAudioProbe()
     private var lastSentStatus: DeviceStatus? = null
     private var lastSentStatusAt = ElapsedMs.ZERO
     private var lastWallMs = -1L
@@ -326,7 +327,8 @@ class LinkRunner(
                 dispatch(LinkInput.AudioLevel(rms))
             }
         } else if (!isBaby) {
-            m.drainRemoteRms()?.let { listener.onRemoteLevel(it, now) }
+            val remote = m.drainRemoteRms()?.also { listener.onRemoteLevel(it, now) }
+            audioProbe.tick(remote, liveAttempt?.let { attempts[it] }, now, ::post)
             pollTalkMic(now)
         }
     }
@@ -339,9 +341,7 @@ class LinkRunner(
         attempts[attempt]?.talkMicLevel { level ->
             if (level != null) post { listener.onTalkMicLevel(level, ElapsedMs(clock.elapsedMs())) }
         }
-        if (gateLog.talkOutDue(now)) {
-            attempts[attempt]?.talkSendStats { gateLog.talkOut(it) }
-        }
+        gateLog.pollTalkOut(now, attempts[attempt])
     }
 
     /** Lease expiry, the level control and the outside-a-grant check of the talk line. */

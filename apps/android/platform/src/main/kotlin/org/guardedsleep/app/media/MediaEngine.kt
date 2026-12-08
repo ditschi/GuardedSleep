@@ -74,6 +74,9 @@ interface AttemptPort {
      */
     fun iceStats(callback: (IceCounters?) -> Unit) = callback(null)
 
+    /** Parent, gate evidence: inbound audio packets so far; null without a receiver. */
+    fun inboundPackets(callback: (Long?) -> Unit) = callback(null)
+
     /** Parent: inbound audio counters; null when no audio receiver exists yet. */
     fun inboundAudioStats(callback: (InboundAudioStats?) -> Unit)
 

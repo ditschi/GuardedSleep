@@ -3,6 +3,7 @@ package org.guardedsleep.app.media.libwebrtc
 import java.nio.ByteBuffer
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import org.guardedsleep.app.diag.PocLog
 import org.guardedsleep.app.media.AttemptListener
@@ -19,6 +20,7 @@ import org.guardedsleep.app.media.TalkReceiverStats
 import org.guardedsleep.app.media.TalkSendControl
 import org.guardedsleep.app.media.TalkSendPort
 import org.guardedsleep.app.media.TalkSendStats
+import org.guardedsleep.app.platform.BuildConfig
 import org.webrtc.AudioTrack
 import org.webrtc.DataChannel
 import org.webrtc.MediaConstraints
@@ -278,6 +280,7 @@ internal class LibWebRtcAttemptPeer(
         // Gate evidence: scripts/poc/capture-detached.sh needs to know when the sender was
         // detached.
         PocLog.event("send_gate", "sending" to enabled)
+        if (enabled && BuildConfig.DEBUG) firstOut.start(System.currentTimeMillis())
         g.setSending(enabled)
     }
 
@@ -320,9 +323,17 @@ internal class LibWebRtcAttemptPeer(
         override fun audioResumeFailed() = listener.onAudioResumeFailed()
     }
 
+    override fun inboundPackets(callback: (Long?) -> Unit) {
+        if (closed.get() || !hasAudioReceiver) return callback(null)
+        pc.getStats { report ->
+            callback(inboundAudio(report)?.members?.get("packetsReceived").asLong())
+        }
+    }
+
     override fun iceStats(callback: (IceCounters?) -> Unit) {
         if (closed.get()) return callback(null)
         pc.getStats { report ->
+            if (monitorSender != null) logRtpOut(report)
             callback(
                 IceStatsParser.parse(
                     report.statsMap.values.map { RawStat(it.id, it.type, it.members) }
@@ -442,10 +453,7 @@ internal class LibWebRtcAttemptPeer(
     override fun inboundAudioStats(callback: (InboundAudioStats?) -> Unit) {
         if (closed.get() || !hasAudioReceiver) return callback(null)
         pc.getStats { report ->
-            val audio =
-                report.statsMap.values.firstOrNull {
-                    it.type == "inbound-rtp" && it.members["kind"] == "audio"
-                }
+            val audio = inboundAudio(report)
             if (talkCapture != null) logTalkSender(report)
             callback(
                 audio?.let {
@@ -457,6 +465,34 @@ internal class LibWebRtcAttemptPeer(
             )
         }
     }
+
+    /** Gate evidence (debug builds): the baby's cumulative audio packets sent, a count only. */
+    private fun logRtpOut(report: org.webrtc.RTCStatsReport) =
+        PocLog.event("rtp_out", "packets_sent" to outboundAudioPackets(report))
+
+    private fun inboundAudio(report: org.webrtc.RTCStatsReport): org.webrtc.RTCStats? =
+        report.statsMap.values.firstOrNull {
+            it.type == "inbound-rtp" && it.members["kind"] == "audio"
+        }
+
+    private fun Any?.asLong(): Long? = (this as? Number)?.toLong()
+
+    private fun outboundAudioPackets(report: org.webrtc.RTCStatsReport): Long =
+        report.statsMap.values
+            .filter { it.type == "outbound-rtp" && it.members["kind"] == "audio" }
+            .sumOf { (it.members["packetsSent"] as? Number)?.toLong() ?: 0L }
+
+    /** After each gate opening: when does the first audio packet leave (`rtp_first_out`)? */
+    private val firstOut =
+        FirstPacketProbe(
+            readPackets = { cb -> pc.getStats { cb(outboundAudioPackets(it)) } },
+            isClosed = { closed.get() },
+            schedule = { delayMs, task ->
+                runCatching { probeExecutor.schedule(task, delayMs, TimeUnit.MILLISECONDS) }
+            },
+            now = System::currentTimeMillis,
+            onFirst = { after -> PocLog.event("rtp_first_out", "after_ms" to after) },
+        )
 
     /** Gate evidence (debug builds): does the parent's talk sender send outside a talk? */
     private fun logTalkSender(report: org.webrtc.RTCStatsReport) {
@@ -585,6 +621,11 @@ internal class LibWebRtcAttemptPeer(
     private companion object {
         const val FP_TRIES = 10
         const val FP_RETRY_MS = 300L
+        /** Debug gate probe: fine polling must not wait behind the send gate's own checks. */
+        val probeExecutor: ScheduledExecutorService =
+            Executors.newSingleThreadScheduledExecutor { r ->
+                Thread(r, "gs-first-out").apply { isDaemon = true }
+            }
         val retry: java.util.concurrent.ScheduledExecutorService =
             java.util.concurrent.Executors.newSingleThreadScheduledExecutor { r ->
                 Thread(r, "gs-fp").apply { isDaemon = true }

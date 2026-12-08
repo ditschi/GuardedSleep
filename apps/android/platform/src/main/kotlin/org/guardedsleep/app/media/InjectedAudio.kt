@@ -2,6 +2,7 @@ package org.guardedsleep.app.media
 
 import java.nio.ByteBuffer
 import kotlin.math.sqrt
+import org.guardedsleep.app.config.DebugOptions
 import org.guardedsleep.app.platform.BuildConfig
 
 /**
@@ -22,8 +23,12 @@ object InjectedAudio {
     fun active(nowMs: Long = System.currentTimeMillis()): Boolean =
         BuildConfig.DEBUG && nowMs < untilMs
 
-    /** The injected level while active, for a fallback when the record callback is not running. */
-    fun level(nowMs: Long = System.currentTimeMillis()): Double? = if (active(nowMs)) rms else null
+    /**
+     * The injected level while active, for a fallback when the record callback is not running. The
+     * gate turns the fallback off (`inject_fallback false`) so a stopped capture cannot hide.
+     */
+    fun level(nowMs: Long = System.currentTimeMillis()): Double? =
+        if (DebugOptions.injectFallback && active(nowMs)) rms else null
 
     fun mix(buffer: ByteBuffer, channels: Int) {
         if (!active()) return

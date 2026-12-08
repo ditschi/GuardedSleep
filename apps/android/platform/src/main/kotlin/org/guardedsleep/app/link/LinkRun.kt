@@ -128,6 +128,9 @@ internal class Run(
     var extras: List<Run> = emptyList()
     var autoListenDone = false
 
+    /** Parent: heartbeats received from the baby in this run (gate log only). */
+    var heartbeatsRx = 0
+
     /** The persisted hub bits this run resumes from (baby hub only; null for a user start). */
     var resume: LinkResume? = null
 
