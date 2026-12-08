@@ -45,6 +45,15 @@ impl Attempt {
     /// Nothing but `pair_proof` is trusted before the PSK binding succeeded.
     fn on_app_message(&mut self, msg: DataMessage, out: &mut Vec<AttemptEvent>) {
         if self.life.verified {
+            if let DataMessage::Heartbeat {
+                seq,
+                ack,
+                ack_hold_ms,
+                ..
+            } = &msg
+            {
+                self.on_peer_heartbeat(*seq, *ack, *ack_hold_ms);
+            }
             out.push(AttemptEvent::Message(msg));
         } else if self.is_early_parent_message(&msg) {
             // The parent sends its proof (or secret) the moment it verified, which can be before
