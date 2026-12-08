@@ -20,15 +20,19 @@ const run = (over = {}) => ({
   ...over,
 });
 
-function check(tag, { versionName = "0.1.0-alpha.2", runs = [run()] } = {}) {
+function check(
+  tag,
+  { versionName = "0.1.0-alpha.2", runs = [run()], env = {}, cwd, sha = SHA } = {},
+) {
   const dir = mkdtempSync(join(tmpdir(), "tag-check-"));
   const props = join(dir, "version.properties");
   writeFileSync(props, `# comment\nversionName=${versionName}\n`);
   const json = join(dir, "runs.json");
   writeFileSync(json, JSON.stringify({ total_count: runs.length, workflow_runs: runs }));
-  return spawnSync("bash", [script, tag, SHA], {
+  return spawnSync("bash", [script, tag, sha], {
     encoding: "utf8",
-    env: { ...process.env, VERSION_PROPERTIES: props, GS_GATE_RUNS_JSON: json },
+    cwd,
+    env: { ...process.env, VERSION_PROPERTIES: props, GS_GATE_RUNS_JSON: json, ...env },
   });
 }
 
@@ -76,4 +80,70 @@ test("without a successful UI-journey gate run on the commit it fails with the d
     assert.match(r.stderr, /gh workflow run android-native\.yml/, name);
     assert.match(r.stderr, /ui_journey=true/, name);
   }
+});
+
+// A temp repository: commit A tagged, commit B on top (origin/main points at the ref given).
+function repo({ tag = "android-v0.1.0-alpha.2", mainAt = "B" } = {}) {
+  const dir = mkdtempSync(join(tmpdir(), "tag-check-repo-"));
+  const git = (...args) =>
+    spawnSync(
+      "git",
+      [
+        "-c",
+        "user.name=t",
+        "-c",
+        "user.email=t@example.org",
+        "-c",
+        "commit.gpgsign=false",
+        ...args,
+      ],
+      { cwd: dir, encoding: "utf8" },
+    );
+  const commit = (m) => {
+    git("commit", "--allow-empty", "-q", "-m", m);
+    return git("rev-parse", "HEAD").stdout.trim();
+  };
+  git("init", "-q");
+  const a = commit("A");
+  // An annotated tag: the tag object differs from the commit it points at.
+  git("tag", "-a", "-m", "release", tag, a);
+  const b = commit("B");
+  git("update-ref", "refs/remotes/origin/main", mainAt === "A" ? a : b);
+  return { dir, a, b };
+}
+const checkAt = (sha, env, cwd, tag = "android-v0.1.0-alpha.2") => {
+  return check(tag, { runs: [run({ head_sha: sha })], env, cwd, sha });
+};
+
+// The script gets the commit as argument 2; check() passes the constant SHA unless overridden.
+test("the tag must point at the checked commit when GS_CHECK_TAG_COMMIT is set", () => {
+  const { dir, a, b } = repo();
+  const env = { GS_CHECK_TAG_COMMIT: "1" };
+  const ok = checkAt(a, env, dir);
+  assert.equal(ok.status, 0, ok.stdout + ok.stderr);
+  const bad = checkAt(b, env, dir);
+  assert.notEqual(bad.status, 0);
+  assert.match(bad.stderr, new RegExp(a));
+  assert.match(bad.stderr, new RegExp(b));
+  const missing = checkAt(a, env, dir, "android-v0.1.0-alpha.9");
+  assert.notEqual(missing.status, 0);
+});
+
+test("the tagged commit must be an ancestor of origin/main when GS_CHECK_ON_MAIN is set", () => {
+  const env = { GS_CHECK_ON_MAIN: "1" };
+  const onMain = repo({ mainAt: "B" });
+  const ok = checkAt(onMain.a, env, onMain.dir);
+  assert.equal(ok.status, 0, ok.stdout + ok.stderr);
+  const offMain = repo({ mainAt: "A" });
+  const bad = checkAt(offMain.b, env, offMain.dir);
+  assert.notEqual(bad.status, 0);
+  assert.match(bad.stderr, /origin\/main/);
+});
+
+test("a gate run title that only contains the marker in the middle does not count", () => {
+  const r = check("android-v0.1.0-alpha.2", {
+    runs: [run({ display_title: "fix: tidy [ui_journey] handling" })],
+  });
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /ui_journey=true/);
 });
