@@ -21,6 +21,7 @@ pub fn guardedsleep_wasm::build_invite(&[u8], &str, f64, bool) -> core::result::
 pub fn guardedsleep_wasm::conformance_eval(&str) -> alloc::string::String
 pub fn guardedsleep_wasm::connected_chime() -> core::result::Result<alloc::string::String, wasm_bindgen::JsError>
 pub fn guardedsleep_wasm::custom_alert_setting(&str, &str) -> core::result::Result<alloc::string::String, wasm_bindgen::JsError>
+pub fn guardedsleep_wasm::derive_admission_key(&str) -> core::result::Result<alloc::string::String, wasm_bindgen::JsError>
 pub fn guardedsleep_wasm::derive_room_id(&[u8]) -> alloc::string::String
 pub fn guardedsleep_wasm::filter_only_local(&str, &str) -> core::result::Result<alloc::string::String, wasm_bindgen::JsError>
 pub fn guardedsleep_wasm::message_keys() -> alloc::string::String

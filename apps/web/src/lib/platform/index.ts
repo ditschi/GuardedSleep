@@ -14,6 +14,7 @@ import {
 } from "./build-mode";
 import { createClock, createTimers } from "./clock";
 import { browserDeviceName } from "./device-name";
+import { createAdmissionRegistry, type AdmissionRegistry } from "./admission-registry";
 import { localLanDeps } from "./lan-candidates";
 import { connectedUrl, withLanBridge } from "./lan-bridge";
 import { createPageWatch, type WakeLockApi } from "./page-watch";
@@ -95,6 +96,40 @@ function ownMailboxUrls(): string[] {
 }
 
 /**
+ * The page's own connect policy as a predicate. A LAN mailbox in local mode is reached through the
+ * loopback bridge, so that is the socket the policy has to let through (it is 'self').
+ */
+function connectPolicy(
+  connectSources: ReturnType<typeof deploymentConnectSources>,
+): (url: string) => boolean {
+  return (url) =>
+    connectSources === null ||
+    cspAllows(connectSources, window.location, connectedUrl(url, window.location));
+}
+
+/** Local PC mode only: the LAN discovery and address deps, and the page's admission keys. */
+function localModeDeps(
+  core: CoreApi,
+  timers: ReturnType<typeof createTimers>,
+  allowDevLoopback: boolean,
+) {
+  const local = localLanDeps(window.location, allowDevLoopback);
+  return { ...local, admission: local.localMode ? localAdmission(core, timers) : undefined };
+}
+
+/** The admission keys of this page on the local binary; they also go when the page is left. */
+function localAdmission(core: CoreApi, timers: ReturnType<typeof createTimers>): AdmissionRegistry {
+  const registry = createAdmissionRegistry({
+    fetchFn: (input, init) => fetch(input, init),
+    deriveKey: (psk) => core.deriveAdmissionKey(psk),
+    randomBytes: (length) => crypto.getRandomValues(new Uint8Array(length)),
+    timers,
+  });
+  window.addEventListener("pagehide", () => registry.release());
+  return registry;
+}
+
+/**
  * Builds the real controller on the browser APIs: the WASM core, WebSocket, RTCPeerConnection and
  * Web Audio. The only place that wires the platform together; `main.ts` calls it and hands the
  * result to the UI.
@@ -165,12 +200,8 @@ export async function createWebApp(): Promise<AppController> {
       host: PROJECT_SERVER.host,
       enabled: projectServerEnabled(import.meta.env),
     },
-    // A LAN mailbox in local mode is reached through the loopback bridge, so that is the socket
-    // the policy has to let through (it is 'self').
-    connectAllowed: (url) =>
-      connectSources === null ||
-      cspAllows(connectSources, window.location, connectedUrl(url, window.location)),
-    ...localLanDeps(window.location, allowDevLoopback),
+    connectAllowed: connectPolicy(connectSources),
+    ...localModeDeps(core, timers, allowDevLoopback),
     deviceName: () => browserDeviceName(navigator),
     allowDevLoopback,
   });

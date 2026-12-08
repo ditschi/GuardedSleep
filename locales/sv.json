@@ -405,7 +405,8 @@
           "notifications": "Slå på larm",
           "dnd": "Tillåt larm vid Stör ej",
           "battery": "Tillåt användning i bakgrunden"
-        }
+        },
+        "outputFailed": "Leverans till smarta hem misslyckades"
       },
       "silence": {
         "silent": "Babyenheten är i tyst läge",
@@ -588,6 +589,50 @@
           "autoHint": "Föräldraenheten startar övervakningen med den valda anslutningen, en gång varje gång appen öppnas.",
           "autoNone": "Anslut inte automatiskt",
           "defaultTitle": "Standardanslutning"
+        },
+        "smartHome": {
+          "title": "Smarta hem",
+          "intro": "Skickar en händelse till en webhook eller en MQTT-broker när ett larm startar, när du reagerar och när det slutar. Den här telefonen är fortfarande larmet: leveransen sker efter bästa förmåga och en händelse kan komma fram mer än en gång.",
+          "help": "Använd HTTPS med ett betrott certifikat om URL:en innehåller en token. Adresser i 100.64.0.0/10 (Tailscale, vissa mobiloperatörer) räknas som lokala. Ett .local-namn fungerar bara om telefonen kan slå upp det; ange annars IP-adressen.",
+          "webhook": "Webhook-URL",
+          "mqtt": {
+            "host": "MQTT-brokerns adress",
+            "port": "Port",
+            "tls": "Kryptera med TLS",
+            "user": "Användarnamn",
+            "password": "Lösenord",
+            "passwordSaved": "Lösenordet är sparat. Lämna tomt för att behålla det.",
+            "prefix": "Ämnesprefix",
+            "discovery": "Home Assistant-upptäckt"
+          },
+          "warning": {
+            "title": "Skicka larm utanför ditt hemnät?",
+            "body": "Larm lämnar ditt hemnät. Operatören av den här adressen ser när larm sker och när du reagerar.",
+            "confirm": "Skicka larm dit"
+          },
+          "refusal": {
+            "invalidAddress": "Adressen är ogiltig.",
+            "notReachable": "Adressen kan inte nås härifrån.",
+            "internetInClear": "Adresser utanför ditt hemnät kräver HTTPS eller TLS.",
+            "loopback": "Själva telefonen kan inte vara mål."
+          },
+          "failure": {
+            "notReachable": "kunde inte nås",
+            "timeout": "svarade inte i tid",
+            "notLocalNotEncrypted": "är inte lokal och inte krypterad",
+            "certificateError": "har ett oanvändbart certifikat",
+            "certificateUntrusted": "har ett certifikat som telefonen inte litar på",
+            "certificateChanged": "har ett annat certifikat än det du litade på",
+            "rejected": "avvisade händelsen"
+          },
+          "testEvent": "Skicka testhändelse",
+          "delivered": "levererades",
+          "fingerprint": "Certifikatets fingeravtryck (SHA-256): {fingerprint}",
+          "trust": "Lita på det här certifikatet",
+          "lastFailure": "Senaste leveransen misslyckades kl. {time}",
+          "result": "{target}: {result}",
+          "targetWebhook": "Webhook",
+          "targetMqtt": "MQTT"
         }
       },
       "fgsMissing": {
@@ -786,6 +831,10 @@
           "bluetooth": {
             "title": "Larm spelas via Bluetooth",
             "body": "Byt till telefonens högtalare om enheten kan vara avstängd eller borta."
+          },
+          "outputFailed": {
+            "title": "Leverans till smarta hem misslyckades",
+            "body": "Den senaste larmhändelsen nådde inte ditt smarta hem. Se Inställningar, Avancerat, Smarta hem."
           }
         }
       },

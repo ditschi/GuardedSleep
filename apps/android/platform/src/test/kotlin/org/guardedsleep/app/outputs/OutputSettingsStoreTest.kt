@@ -47,4 +47,15 @@ class OutputSettingsStoreTest {
         assertFalse(file().exists())
         assertTrue(cipher.keyDeleted)
     }
+
+    @Test
+    fun anMqttSaveRemembersTheConfirmedHostOnceAndAnEditOfTheHostForgetsIt() {
+        val store = open()
+        val config =
+            MqttConfig(MqttEndpoint("broker.example.test", 8883, true), null, null, installId = "i")
+        store.saveMqtt(config, confirmedHost = "broker.example.test")
+        assertEquals(setOf("broker.example.test"), open().confirmedHosts)
+        store.saveMqtt(config.copy(prefix = "home"))
+        assertEquals("a prefix edit keeps it", setOf("broker.example.test"), open().confirmedHosts)
+    }
 }

@@ -1,0 +1,76 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "multi-parent-resume-with-two-parents",
+  "description": "The baby process died and resumes; parent A reconnects within 20 s while parent B is still in backoff. B keeps its link for the 5-minute grace period and reconnects when its network is back, without a rejoin.",
+  "spec": "link-supervision/resume-with-two-parents",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H",
+      "resume": {
+        "in_grace": true,
+        "trusted_in_session": true
+      }
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H",
+      "resume": {
+        "in_grace": true,
+        "trusted_in_session": true
+      }
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "network_down",
+      "peer": "parent-b"
+    },
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 200000,
+      "do": "network_up",
+      "peer": "parent-b"
+    },
+    {
+      "at": 600000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 100000
+    },
+    {
+      "peer": "baby-b",
+      "never": "hub_link_released",
+      "within_ms": [0, 290000]
+    },
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 400000
+    }
+  ]
+}

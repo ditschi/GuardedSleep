@@ -140,6 +140,12 @@ enum class ReadinessIssue {
 
     /** The alert follows the system route and a Bluetooth output is connected. */
     BLUETOOTH_OUTPUT,
+
+    /**
+     * A smart home output failed all its tries for an alert event (`alert-outputs`); the lowest
+     * priority, below every item that affects the parent's own alert.
+     */
+    OUTPUT_DELIVERY_FAILED,
 }
 
 /** Listen is a tap toggle (`audio-monitoring` "Listen mode"); there is no hold or lock state. */
@@ -651,7 +657,93 @@ data class SettingsState(
     val nightToMinute: Int = NightSchedule.DEFAULT_TO_MINUTE,
     /** A manual change while [nightMode] is Automatic, until the next window boundary. */
     val nightOverride: NightOverride? = null,
+    /** Parent: Settings › Smart home status (`alert-outputs`). */
+    val smartHome: SmartHomeUi = SmartHomeUi(),
 )
+
+/**
+ * Settings › Smart home: what is saved (the password of the broker never prints) and the status.
+ * [lastFailureWallMs] is the wall time of the first alert event that failed all its tries, until a
+ * later event or a test event is delivered (then null).
+ */
+data class SmartHomeUi(
+    val webhookUrl: String? = null,
+    val mqtt: MqttEntry? = null,
+    val mqttPasswordSaved: Boolean = false,
+    val lastFailureWallMs: Long? = null,
+    /** This device holds a parent pairing; the Smart home screen shows only then. */
+    val available: Boolean = false,
+) {
+    // The URL may carry a token and the broker a login: neither reaches a log.
+    override fun toString(): String = "SmartHomeUi(<redacted>)"
+}
+
+/** The MQTT broker fields; an empty [password] keeps the saved one while host and user stay. */
+data class MqttEntry(
+    val host: String = "",
+    val port: Int = DEFAULT_TLS_PORT,
+    val tls: Boolean = true,
+    val user: String = "",
+    val password: String = "",
+    val prefix: String = DEFAULT_PREFIX,
+    val discovery: Boolean = true,
+) {
+    override fun toString(): String = "MqttEntry(<redacted>)"
+
+    companion object {
+        const val DEFAULT_TLS_PORT = 8883
+        const val DEFAULT_CLEAR_PORT = 1883
+        const val DEFAULT_PREFIX = "guardedsleep"
+    }
+}
+
+/** One of the two smart home outputs. */
+enum class SmartHomeTarget {
+    WEBHOOK,
+    MQTT,
+}
+
+/** Why a destination was not saved; each has its own text. */
+enum class SmartHomeRefusal {
+    INVALID_ADDRESS,
+    NOT_REACHABLE,
+    INTERNET_IN_CLEAR,
+    LOOPBACK,
+}
+
+/** Outcome of saving a smart home output. */
+sealed interface SmartHomeSaveResult {
+    data object Saved : SmartHomeSaveResult
+
+    /** Saved only after the parent confirms that alerts leave the home network toward [host]. */
+    data class NeedsWarning(val host: String) : SmartHomeSaveResult
+
+    data class Refused(val reason: SmartHomeRefusal) : SmartHomeSaveResult
+}
+
+/** Why a test event failed; each has its own text. */
+enum class SmartHomeFailure {
+    NOT_REACHABLE,
+    TIMEOUT,
+    NOT_LOCAL_NOT_ENCRYPTED,
+    CERTIFICATE_ERROR,
+    CERTIFICATE_UNTRUSTED,
+    CERTIFICATE_CHANGED,
+    REJECTED,
+}
+
+/**
+ * The result of "Send test event" for one output. [fingerprint] (SHA-256, lower-case hex) is set
+ * for an untrusted or changed certificate: the screen shows it with "Trust this certificate".
+ */
+data class SmartHomeTestOutcome(
+    val target: SmartHomeTarget,
+    val failure: SmartHomeFailure? = null,
+    val fingerprint: String? = null,
+) {
+    val delivered: Boolean
+        get() = failure == null
+}
 
 /**
  * The connection alarm tones the picker offers, in picker order. The recipes and the fallback live
@@ -943,6 +1035,26 @@ interface AppController {
     fun setTurnServer(entry: TurnServerEntry): TurnSaveResult
 
     fun clearTurnServer()
+
+    /**
+     * Parent: saves the webhook URL. An internet host is saved only with [confirmedHost] equal to
+     * the host the parent was warned about.
+     */
+    suspend fun saveWebhookOutput(url: String, confirmedHost: String? = null): SmartHomeSaveResult
+
+    /** Parent: saves the MQTT broker, with the same confirmation rule as the webhook. */
+    suspend fun saveMqttOutput(entry: MqttEntry, confirmedHost: String? = null): SmartHomeSaveResult
+
+    /** Parent: turns an output off; its settings, pin and confirmation go. */
+    fun clearSmartHomeOutput(target: SmartHomeTarget)
+
+    /** Parent: one test event to every saved output, no retry; the results are shown. */
+    suspend fun sendSmartHomeTestEvent(): List<SmartHomeTestOutcome>
+
+    /**
+     * Parent: pins [fingerprint] for [target] after the parent confirmed "Trust this certificate".
+     */
+    fun trustSmartHomeCertificate(target: SmartHomeTarget, fingerprint: String)
 
     // Parent
     fun setListen(mode: ListenMode)

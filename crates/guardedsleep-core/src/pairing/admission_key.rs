@@ -64,3 +64,10 @@ pub fn derive_admission_key(psk: &[u8]) -> AdmissionKey {
         .expect("32 bytes is a valid HKDF-SHA256 output length");
     AdmissionKey(okm)
 }
+
+/// The admission key of a PSK given in base64url (the form the web client holds), or `None` when
+/// it is not base64url. The decoded PSK is wiped when it goes out of scope.
+pub fn derive_admission_key_from_b64url(psk_b64url: &str) -> Option<AdmissionKey> {
+    let psk = Zeroizing::new(super::decode_psk(psk_b64url)?);
+    Some(derive_admission_key(&psk))
+}

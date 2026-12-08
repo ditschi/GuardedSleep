@@ -15,8 +15,10 @@ class MqttOutput(
     private val client: MqttClient,
     private val executor: ScheduledExecutorService,
     private val clock: Clock,
+    health: OutputHealth? = null,
 ) : OutputSink {
-    private val delivery = OutputDelivery(Sender(), executor, clock, label = "mqtt")
+    private val delivery =
+        OutputDelivery(Sender(), executor, clock, label = "mqtt", health = health)
     private var keepAliveScheduled = false
 
     /** The retained state last published, and the pause whose end is still to be published. */
