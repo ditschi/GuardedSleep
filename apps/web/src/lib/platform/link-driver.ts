@@ -382,14 +382,15 @@ export class LinkDriver {
     );
   }
 
-  /**
-   * Both roles: the selected pair's statistics go to the core, which rates the link and watches the
-   * consent checks. A browser without them gives nothing, and the core then works without them.
-   */
+  /** A late answer must not reach the core after teardown or for an attempt that is gone. */
   private isLive(handle: number): boolean {
     return !this.tornDown && this.attempts.live === handle;
   }
 
+  /**
+   * Both roles: the selected pair's statistics go to the core, which rates the link and watches the
+   * consent checks. A browser without them gives nothing, and the core then works without them.
+   */
   private pollIceStats(): void {
     const live = this.attempts.livePort();
     if (!live) return;

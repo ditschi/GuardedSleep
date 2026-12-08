@@ -11,7 +11,7 @@ export const AUDIO_LEVEL_MS = 100;
 /** Baby: how often the device status is read; it is sent on change or after the resend time. */
 export const DEVICE_STATUS_CHECK_MS = 2_000;
 export const DEVICE_STATUS_RESEND_MS = 10_000;
-/** Parent: inbound audio counters for the link-quality hint. */
+/** Both roles: the ICE statistics poll; the parent also reads inbound audio counters with it. */
 export const STATS_MS = 5_000;
 /** Baby: how long after a mute the sender is checked for packets that should not be there. */
 export const QUIET_SEND_CHECK_MS = 10_000;
