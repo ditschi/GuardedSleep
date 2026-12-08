@@ -4,11 +4,12 @@ Every slice: the implementer writes the red acceptance test with the `spec: pare
 
 ## 0. Preconditions
 
-- [ ] 0.1 `rework-noise-alerting` and `adapt-alert-volume-to-surroundings` are applied (Pause and Listen actions, Bluetooth route naming, readiness item for a Bluetooth output, minimum start step on Bluetooth). Verify with `grep` on `origin/main`.
+- [x] 0.1 `rework-noise-alerting` and `adapt-alert-volume-to-surroundings` are applied (Pause and Listen actions, Bluetooth route naming, readiness item for a Bluetooth output, minimum start step on Bluetooth). Verify with `grep` on `origin/main`.
 
 ## 1. Spike (one day, planner with the implementer)
 
-- [ ] 1.1 Wear OS emulator paired with an Android emulator (scripts next to `scripts/poc/`, not part of CI): measure H1–H6 of the design with today's notifications, at 20 s and at the test alert's 3 s spacing, and with a debug toggle for `setOnlyAlertOnce(false)` and `setLocalOnly(true)`; Android flash notifications on the owner's phone (H6). Record the answers and the untested devices in `spike-results.md` in this change; apply the cut rule to slices 3–4 and to the help text. Commit.
+- [x] 1.1 Wear OS emulator paired with an Android emulator (scripts next to `scripts/poc/`, not part of CI): measure H1–H6 of the design with today's notifications, at 20 s and at the test alert's 3 s spacing, and with a debug toggle for `setOnlyAlertOnce(false)` and `setLocalOnly(true)`; Android flash notifications on the owner's phone (H6). Record the answers and the untested devices in `spike-results.md` in this change; apply the cut rule to slices 3–4 and to the help text. Commit. (2026-12-08: watch pairing needs a signed-in Google account, so H1–H6 stay unmeasured; see `spike-results.md`.)
+- [ ] 1.2 Owner device check (not an agent task): H6 flash notifications on the owner's phone; H1–H4 on a real watch when one is available (`spike-results.md`).
 
 ## 2. Slice: Vibrate only stays risky with a watch, Watch out of range during an alert
 

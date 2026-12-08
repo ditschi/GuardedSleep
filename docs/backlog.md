@@ -9,7 +9,7 @@ Everything that is not current behaviour: decided work not started yet, ideas, d
 
 ## In progress (WIP limit, AGENTS.md §6)
 
-Owner, 2026-12-07: `alpha-connection-model`, `speed-up-ci` (`add-offline-lan` archived 2026-12-08; the free slot is the owner's pick). Changes with only a few tasks left may be finished and archived; every other open change waits until one of the three is archived.
+Owner, 2026-12-07: `alpha-connection-model`; `add-offline-lan` and `speed-up-ci` archived 2026-12-08. Owner request, 2026-12-08: `add-watch-and-assistive-alerts` in a free slot. Changes with only a few tasks left may be finished and archived; every other open change waits until one of the three is archived.
 
 ## Planned
 
