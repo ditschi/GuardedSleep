@@ -33,6 +33,7 @@ mod pause;
 mod pause_breakthrough;
 mod pause_cap;
 mod pause_end;
+mod quality;
 mod redaction;
 mod roles;
 mod routing;

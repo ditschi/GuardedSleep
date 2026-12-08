@@ -4,8 +4,9 @@ use super::common::parse;
 use crate::invite::InviteMailbox;
 use crate::pairing::ParentSecret;
 use crate::protocol::{
-    DataMessage, DeviceStatus, Dnd, NoiseEventRef, OtherParent, Ringer, TalkAudible, TalkStatus,
-    Talker, UnitWarning, encode_data_message, parse_data_message, parse_data_message_v2_legacy,
+    CandidateType, DataMessage, DeviceStatus, Dnd, NetworkType, NoiseEventRef, OtherParent, Ringer,
+    TalkAudible, TalkStatus, Talker, UnitWarning, encode_data_message, parse_data_message,
+    parse_data_message_v2_legacy,
 };
 
 fn assert_round_trips(messages: Vec<DataMessage>) {
@@ -40,6 +41,8 @@ fn heartbeat_encoding_matches_json_stringify() {
         rms: Some(0.25),
         loud: false,
         active: false,
+        ack: None,
+        ack_hold_ms: None,
     });
     assert_eq!(
         s,
@@ -83,6 +86,8 @@ fn monitoring_messages_round_trip() {
             rms: None,
             loud: false,
             active: false,
+            ack: None,
+            ack_hold_ms: None,
         },
         DataMessage::Heartbeat {
             t: 6.0,
@@ -91,6 +96,8 @@ fn monitoring_messages_round_trip() {
             rms: Some(0.5),
             loud: true,
             active: true,
+            ack: Some(7),
+            ack_hold_ms: Some(120),
         },
         DataMessage::Listen { enabled: true },
         DataMessage::NoiseAlert {
@@ -136,6 +143,10 @@ fn device_status_messages_round_trip() {
             talk_retry_in_ms: Some(10_000),
             talk_audible: Some(TalkAudible::Ok),
             other_parent: Some(OtherParent::Absent),
+            send_leak_kbps: Some(40),
+            local_candidate: Some(CandidateType::Srflx),
+            network: Some(NetworkType::Wifi),
+            no_sound: Some(true),
         }),
         DataMessage::DeviceStatus(DeviceStatus::default()),
     ]);
@@ -174,6 +185,8 @@ fn heartbeat_active_is_encoded_only_when_true_and_absent_parses_as_false() {
         rms: None,
         loud: false,
         active,
+        ack: None,
+        ack_hold_ms: None,
     };
     assert_eq!(
         encode_data_message(&beat(true)),
@@ -242,4 +255,40 @@ fn the_status_carries_the_other_parent_for_its_recipient() {
     }
     let bad = parse(r#"{"type":"device_status","v":3,"other_parent":"x"}"#).expect("status parses");
     assert!(!encode_data_message(&bad).contains("other_parent"));
+}
+
+// spec: link-supervision/round-trip-time-without-synchronised-clocks
+#[test]
+fn heartbeat_ack_fields_are_parsed_encoded_and_optional() {
+    let with = parse(r#"{"type":"heartbeat","v":3,"t":1,"seq":4,"ack":9,"ack_hold_ms":250}"#);
+    let Some(DataMessage::Heartbeat {
+        ack, ack_hold_ms, ..
+    }) = with
+    else {
+        panic!("{with:?}");
+    };
+    assert_eq!((ack, ack_hold_ms), (Some(9), Some(250)));
+    let without = parse(r#"{"type":"heartbeat","v":3,"t":1,"seq":4}"#);
+    assert!(matches!(
+        without,
+        Some(DataMessage::Heartbeat {
+            ack: None,
+            ack_hold_ms: None,
+            ..
+        })
+    ));
+    let encoded = encode_data_message(&DataMessage::Heartbeat {
+        t: 1.0,
+        seq: 4,
+        battery: None,
+        rms: None,
+        loud: false,
+        active: false,
+        ack: Some(9),
+        ack_hold_ms: Some(250),
+    });
+    assert_eq!(
+        encoded,
+        r#"{"type":"heartbeat","v":3,"t":1,"seq":4,"ack":9,"ack_hold_ms":250}"#
+    );
 }

@@ -2,7 +2,8 @@
 
 use super::common::{parse, parse_status};
 use crate::protocol::{
-    DataMessage, DeviceStatus, TalkAudible, TalkStatus, Talker, UnitWarning, encode_data_message,
+    CandidateType, DataMessage, DeviceStatus, NetworkType, TalkAudible, TalkStatus, Talker,
+    UnitWarning, encode_data_message,
 };
 
 #[test]
@@ -184,4 +185,32 @@ fn unset_fields_stay_off_the_wire() {
         encode_data_message(&DataMessage::DeviceStatus(DeviceStatus::default())),
         r#"{"type":"device_status","v":3}"#
     );
+}
+
+// spec: link-supervision/congested-mobile-cell
+#[test]
+fn status_carries_leak_candidate_type_and_network_but_no_address() {
+    let Some(DataMessage::DeviceStatus(s)) = parse_status(
+        r#","send_leak_kbps":40,"local_candidate":"relay","network":"cellular","no_sound":true"#,
+    ) else {
+        panic!("status with the new fields did not parse");
+    };
+    assert_eq!(s.send_leak_kbps, Some(40));
+    assert_eq!(s.local_candidate, Some(CandidateType::Relay));
+    assert_eq!(s.network, Some(NetworkType::Cellular));
+    assert_eq!(s.no_sound, Some(true));
+    let wire = encode_data_message(&DataMessage::DeviceStatus(s.clone()));
+    assert!(wire.contains(r#""local_candidate":"relay""#), "{wire}");
+    assert!(wire.contains(r#""network":"cellular""#), "{wire}");
+    assert!(wire.contains(r#""send_leak_kbps":40"#), "{wire}");
+    assert_eq!(parse(&wire), Some(DataMessage::DeviceStatus(s)));
+}
+
+// spec: link-supervision/congested-mobile-cell
+#[test]
+fn a_status_without_the_new_fields_still_parses_and_a_wrong_type_rejects_it() {
+    assert!(parse_status("").is_some());
+    assert!(parse_status(r#","send_leak_kbps":"fast""#).is_none());
+    assert!(parse_status(r#","send_leak_kbps":-1"#).is_none());
+    assert!(parse_status(r#","no_sound":"yes""#).is_none());
 }

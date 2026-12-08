@@ -36,6 +36,13 @@ pub enum DataMessage {
         /// The baby's room is active (a minute with much loud time); absent on the wire means
         /// false. Only the baby sets it, the baby ignores it from a parent.
         active: bool,
+        /// The last heartbeat `seq` received from the peer; absent until one arrived
+        /// (`quiet-link-no-rtp`, round-trip time).
+        #[serde(skip_serializing_if = "Option::is_none")]
+        ack: Option<u64>,
+        /// Milliseconds between receiving that heartbeat and sending this one.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        ack_hold_ms: Option<u64>,
     },
     Listen {
         enabled: bool,

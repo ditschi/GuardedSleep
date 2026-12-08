@@ -19,6 +19,7 @@ mod noise_gate;
 mod noise_notice;
 mod outage;
 mod parent_events;
+mod quiet_link;
 mod relay_errors;
 mod room_activity;
 mod scheduling;

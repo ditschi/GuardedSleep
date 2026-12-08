@@ -111,6 +111,11 @@ pub struct Node {
     pub restarts: u32,
     /// Extra bytes of SDP, to size the offers and answers like a real browser's.
     pub sdp_pad: usize,
+    /// The fake SDPs of this node carry an Opus `rtpmap` and `fmtp` on both audio lines, like a
+    /// browser's.
+    pub opus_sdp: bool,
+    /// Every remote description the core asked this node to apply, as the core emitted it.
+    pub remote_sdps: Vec<String>,
     pub max_level: u8,
     pub baby_direction: &'static str,
     /// Direction of the parent's talk line in its answer (`sendonly`, or `inactive` for a parent
@@ -168,6 +173,8 @@ impl Node {
             sent: Vec::new(),
             restarts: 0,
             sdp_pad: 0,
+            opus_sdp: false,
+            remote_sdps: Vec::new(),
             max_level: 0,
             baby_direction: "sendonly",
             parent_talk_direction: "sendonly",
