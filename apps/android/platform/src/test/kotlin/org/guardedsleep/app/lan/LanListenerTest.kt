@@ -5,9 +5,11 @@ import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.util.Base64
+import java.util.concurrent.atomic.AtomicLong
 import org.guardedsleep.app.net.GuardedConnections
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -63,6 +65,10 @@ class LanListenerTest {
         val s = Socket()
         s.connect(InetSocketAddress("127.0.0.1", port), 1000)
         s.soTimeout = 7000
+        return upgrade(s)
+    }
+
+    private fun upgrade(s: Socket): Socket {
         s.getOutputStream()
             .write(
                 ("GET / HTTP/1.1\r\nHost: 127.0.0.1\r\nUpgrade: websocket\r\n" +
@@ -160,6 +166,14 @@ class LanListenerTest {
         assertEquals(fallback, address.port)
     }
 
+    /** Reads until the socket ends or fails. */
+    private fun awaitEnd(socket: Socket) {
+        var end = false
+        while (!end) {
+            end = runCatching { socket.getInputStream().read() < 0 }.getOrDefault(true)
+        }
+    }
+
     /** The text of the first (unmasked, short) server frame, or null when the socket ends first. */
     private fun readTextFrame(input: InputStream): String? {
         val opcode = input.read()
@@ -189,10 +203,7 @@ class LanListenerTest {
                 first?.contains("\"type\":\"challenge\"") == true,
             )
             // Then silence until the relay closes the socket.
-            var end = false
-            while (!end) {
-                end = runCatching { it.getInputStream().read() < 0 }.getOrDefault(true)
-            }
+            awaitEnd(it)
             val seconds = (System.nanoTime() - started) / 1e9
             assertTrue("closed after $seconds s", seconds < 6.0)
         }
@@ -207,5 +218,80 @@ class LanListenerTest {
             val head = runCatching { readHead(it.getInputStream()) }.getOrDefault("")
             assertTrue("no 101 for a refused peer: $head", !head.startsWith("HTTP/1.1 101"))
         }
+    }
+
+    // spec: offline-lan/unpaired-device-connects-to-the-listener
+    @Test
+    fun theFiveSecondLimitCountsFromTheAcceptNotFromTheUpgrade() {
+        val skew = AtomicLong()
+        val l =
+            LanListener(
+                    connections = GuardedConnections(),
+                    defaultPort = freePort(),
+                    fallbackPort = freePort(),
+                    peerAllowed = { true },
+                    hostAddress = { "127.0.0.1" },
+                    clock = { System.nanoTime() / 1_000_000L + skew.get() },
+                )
+                .also { opened += it }
+        val address = l.openOrFail()
+        val s = Socket()
+        s.connect(InetSocketAddress("127.0.0.1", address.port), 1000)
+        s.soTimeout = 9000
+        val started = System.nanoTime()
+        Thread.sleep(500)
+        // Three simulated seconds pass before the peer finishes its upgrade request.
+        skew.addAndGet(3000)
+        upgrade(s)
+        s.use {
+            readHead(it.getInputStream())
+            awaitEnd(it)
+            val seconds = (System.nanoTime() - started) / 1e9
+            assertTrue("closed $seconds s after the accept", seconds < 4.0)
+        }
+    }
+
+    // spec: offline-lan/unpaired-device-connects-to-the-listener
+    @Test
+    fun aFifthSocketOfOnePeerIsRefusedWhileAnotherPeerStillConnects() {
+        val l = listener(freePort(), freePort())
+        val address = l.openOrFail()
+        val first = (1..4).map { upgrade(address.port) }
+        val fifth = upgrade(address.port)
+        val other = Socket()
+        other.bind(InetSocketAddress("127.0.0.2", 0))
+        other.connect(InetSocketAddress("127.0.0.1", address.port), 1000)
+        other.soTimeout = 7000
+        upgrade(other)
+        try {
+            first.forEach { assertTrue(readHead(it.getInputStream()).startsWith("HTTP/1.1 101")) }
+            val head = runCatching { readHead(fifth.getInputStream()) }.getOrDefault("")
+            assertFalse(
+                "no 101 for the fifth socket of one peer: $head",
+                head.startsWith("HTTP/1.1 101"),
+            )
+            assertTrue(readHead(other.getInputStream()).startsWith("HTTP/1.1 101"))
+        } finally {
+            (first + fifth + other).forEach { it.close() }
+        }
+    }
+
+    // spec: offline-lan/unpaired-device-connects-to-the-listener
+    @Test
+    fun aPeerThatNeverReadsNeitherBlocksTheSenderNorLivesForever() {
+        val server = ServerSocket(0).also { squatters += it }
+        val client = Socket("127.0.0.1", server.localPort)
+        val accepted = server.accept()
+        val conn = LanConnection(accepted)
+        val sender = Thread {
+            repeat(200) { conn.send(WsCodec.TEXT, ByteArray(64 * 1024)) }
+        }
+        sender.isDaemon = true
+        sender.start()
+        sender.join(3000)
+        val blocked = sender.isAlive
+        client.close()
+        accepted.close()
+        assertFalse("sending to a peer that never reads must not block", blocked)
     }
 }

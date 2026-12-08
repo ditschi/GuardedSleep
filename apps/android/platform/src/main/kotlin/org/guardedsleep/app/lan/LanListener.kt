@@ -257,7 +257,7 @@ private class Session(
 }
 
 /** A client socket with synchronized writes (the reader and the effects share it). */
-private class LanConnection(private val socket: Socket) {
+internal class LanConnection(private val socket: Socket) {
     val input: InputStream = socket.getInputStream()
     private val output = socket.getOutputStream()
 
