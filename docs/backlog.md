@@ -9,7 +9,7 @@ Everything that is not current behaviour: decided work not started yet, ideas, d
 
 ## In progress (WIP limit, AGENTS.md §6)
 
-Owner, 2026-12-07: `alpha-connection-model`, `speed-up-ci` (`add-offline-lan` archived 2026-12-08; the free slot is the owner's pick). Changes with only a few tasks left may be finished and archived; every other open change waits until one of the three is archived.
+Owner, 2026-12-07: `alpha-connection-model` (`add-offline-lan` and `speed-up-ci` archived 2026-12-08; the two free slots are the owner's pick). Changes with only a few tasks left may be finished and archived; every other open change waits until one of the three is archived.
 
 ## Planned
 
@@ -217,6 +217,7 @@ Checks that need a human and real hardware. They do not block an archive; tick o
 - `IDEA` Backfill `spec:` markers for the non-P0 capabilities after the P0 audit changes.
 - `IDEA` `examples/` folder with PoC reproductions.
 - `IDEA` Cache the emulator AVD and boot snapshot of the gate (about 3 min gain for several GB), measured against the 10 GB repository cache budget; left out of `speed-up-ci` until the shard and probe changes have CI timings.
+- `IDEA` Rebalance the browser E2E shards: on `main` (2026-12-08) shards 1 and 2 take 8–10 min and shard 3 about 2 min, so `ci-ok` waits on the slowest shard; split by duration or move a heavy spec file.
 - `IDEA` Open minor items from the `add-core-facades` architecture review (A-F6, A-F7, A-F8, A-F10; see the archived change's design): small binding and snapshot refinements, none blocking.
 - `UNDER DISCUSSION` refactor-scout items: a shared `docker run` helper; YAML anchors for the duplicated CI path filters; whether `stack-up` prints `SKIPPED` without Docker.
 - `PLANNED` (wave 2/3) The generated Dev Container from ADR-020 §2; complete the ktfmt and uv pins once `reuse` ships a wheel.
