@@ -1,4 +1,5 @@
 //! The coarse baby-phone state shown to the parent (ADR-018): the `device_status` message.
+// aihealth: disable=primitive_obsession -- the status is a wire mirror of optional flags and counts; each field is one wire value
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -28,6 +29,27 @@ pub enum Dnd {
     Priority,
     Total,
     Unknown,
+}
+
+/// The kind of the baby's local ICE candidate of the selected pair (`quiet-link-no-rtp`): never
+/// an address.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
+pub enum CandidateType {
+    Host,
+    Srflx,
+    Relay,
+}
+
+/// The baby's network type as the platform reports it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
+pub enum NetworkType {
+    Wifi,
+    Cellular,
+    Other,
 }
 
 pub const MAX_NEXT_ALARM_MIN: u32 = 1440;
@@ -110,6 +132,20 @@ pub struct DeviceStatus {
     /// The other parent device as this recipient sees it (set by the hub core).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub other_parent: Option<OtherParent>,
+    /// Baby: the send rate in kbit/s measured while the baby was meant to send nothing
+    /// (`quiet-link-no-rtp`, set by the core).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub send_leak_kbps: Option<u32>,
+    /// Baby: the kind of its local candidate (never an address).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub local_candidate: Option<CandidateType>,
+    /// Baby: the type of its network.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub network: Option<NetworkType>,
+    /// Baby: the microphone did not resume after a retry, so no sound reaches the parent (set by
+    /// the core).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub no_sound: Option<bool>,
 }
 
 fn sort_dedup_warnings(w: &mut Vec<UnitWarning>) {
@@ -170,6 +206,28 @@ impl DeviceStatus {
         self.talk_audible = opt_word(o, "talk_audible")?;
         self.other_parent = opt_word(o, "other_parent")?;
         Some(())
+    }
+}
+
+impl WireWord for CandidateType {
+    fn from_word(word: &str) -> Option<Self> {
+        match word {
+            "host" => Some(CandidateType::Host),
+            "srflx" => Some(CandidateType::Srflx),
+            "relay" => Some(CandidateType::Relay),
+            _ => None,
+        }
+    }
+}
+
+impl WireWord for NetworkType {
+    fn from_word(word: &str) -> Option<Self> {
+        match word {
+            "wifi" => Some(NetworkType::Wifi),
+            "cellular" => Some(NetworkType::Cellular),
+            "other" => Some(NetworkType::Other),
+            _ => None,
+        }
     }
 }
 

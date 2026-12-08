@@ -105,6 +105,9 @@ fn parse_heartbeat(o: &Map<String, Value>) -> Option<DataMessage> {
         rms: opt_number_in(o, "rms", UNIT_INTERVAL)?,
         loud: opt_bool(o, "loud")?.unwrap_or(false),
         active: opt_bool(o, "active")?.unwrap_or(false),
+        // RED stub: the green phase reads `ack` and `ack_hold_ms` here.
+        ack: None,
+        ack_hold_ms: None,
     })
 }
 

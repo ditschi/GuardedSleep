@@ -20,6 +20,13 @@ impl Attempt {
         self.heartbeat.active = active;
     }
 
+    /// The latest round-trip time measured from a heartbeat `ack`, in milliseconds
+    /// (`quiet-link-no-rtp`). RED stub: always `None`.
+    #[cfg_attr(not(test), allow(dead_code))] // RED stub: the green phase reads it from the Link.
+    pub fn last_rtt_ms(&self) -> Option<u64> {
+        None
+    }
+
     pub fn tick(&mut self, now: MonoMs) -> Vec<AttemptEvent> {
         self.life.now = now;
         let mut out = Vec::new();
@@ -62,6 +69,8 @@ impl Attempt {
                 rms: self.heartbeat.rms,
                 loud: self.heartbeat.loud,
                 active: self.heartbeat.active,
+                ack: None,
+                ack_hold_ms: None,
             },
         )));
     }

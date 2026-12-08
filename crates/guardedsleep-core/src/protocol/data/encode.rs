@@ -91,6 +91,7 @@ fn monitoring_fields(m: &DataMessage) -> Option<Map<String, Value>> {
             rms,
             loud,
             active,
+            ..
         } => Some(message_with(
             "heartbeat",
             [

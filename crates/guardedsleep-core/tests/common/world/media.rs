@@ -29,8 +29,13 @@ impl World {
             0 => String::new(),
             k => format!("a=x-pad:{}\r\n", "x".repeat(k)),
         };
+        let opus = if self.nodes[n].opus_sdp {
+            "a=rtpmap:111 opus/48000/2\r\na=fmtp:111 minptime=10;useinbandfec=1\r\n"
+        } else {
+            ""
+        };
         format!(
-            "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na={monitor}\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na={talk}\r\n{pad}a=fingerprint:sha-256 {}\r\n",
+            "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na={monitor}\r\n{opus}m=audio 9 UDP/TLS/RTP/SAVPF 111\r\na={talk}\r\n{opus}{pad}a=fingerprint:sha-256 {}\r\n",
             colon_fingerprint(fp)
         )
     }
@@ -53,6 +58,7 @@ impl World {
     }
 
     pub(super) fn set_remote(&mut self, n: usize, attempt: u32, sdp: &str) {
+        self.nodes[n].remote_sdps.push(sdp.to_owned());
         let fp: String = sdp
             .lines()
             .find_map(|l| l.strip_prefix("a=fingerprint:sha-256 "))
