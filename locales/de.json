@@ -405,7 +405,8 @@
           "notifications": "Benachrichtigungen einschalten",
           "dnd": "Alarme bei „Bitte nicht stören“ erlauben",
           "battery": "Hintergrundnutzung erlauben"
-        }
+        },
+        "outputFailed": "Smart-Home-Zustellung fehlgeschlagen"
       },
       "silence": {
         "silent": "Babygerät ist im Ruhemodus",
@@ -592,6 +593,50 @@
           "autoHint": "Das Elterngerät startet die Überwachung mit der gewählten Verbindung, einmal bei jedem Öffnen der App.",
           "autoNone": "Nicht automatisch verbinden",
           "defaultTitle": "Standardverbindung"
+        },
+        "smartHome": {
+          "title": "Smart Home",
+          "intro": "Sendet ein Ereignis an einen Webhook oder MQTT-Broker, wenn ein Alarm beginnt, wenn du reagierst und wenn er endet. Dieses Handy bleibt der Alarm: Die Zustellung erfolgt nach bestem Bemühen, ein Ereignis kann mehrfach ankommen.",
+          "help": "Nutze HTTPS mit vertrauenswürdigem Zertifikat, wenn die URL ein Token enthält. Adressen in 100.64.0.0/10 (Tailscale, manche Mobilfunkanbieter) gelten als lokal. Ein .local-Name funktioniert nur, wenn dieses Handy ihn auflösen kann; sonst gib die IP-Adresse ein.",
+          "webhook": "Webhook-URL",
+          "mqtt": {
+            "host": "Adresse des MQTT-Brokers",
+            "port": "Port",
+            "tls": "Mit TLS verschlüsseln",
+            "user": "Benutzername",
+            "password": "Passwort",
+            "passwordSaved": "Passwort gespeichert. Leer lassen, um es zu behalten.",
+            "prefix": "Themen-Präfix",
+            "discovery": "Home-Assistant-Erkennung"
+          },
+          "warning": {
+            "title": "Alarme außerhalb deines Heimnetzes senden?",
+            "body": "Alarme verlassen dein Heimnetz. Der Betreiber dieser Adresse sieht, wann Alarme auftreten und wann du reagierst.",
+            "confirm": "Alarme dorthin senden"
+          },
+          "refusal": {
+            "invalidAddress": "Diese Adresse ist ungültig.",
+            "notReachable": "Diese Adresse ist von hier nicht erreichbar.",
+            "internetInClear": "Adressen außerhalb deines Heimnetzes brauchen HTTPS oder TLS.",
+            "loopback": "Dieses Handy selbst kann nicht das Ziel sein."
+          },
+          "failure": {
+            "notReachable": "war nicht erreichbar",
+            "timeout": "hat nicht rechtzeitig geantwortet",
+            "notLocalNotEncrypted": "ist nicht lokal und nicht verschlüsselt",
+            "certificateError": "hat ein unbrauchbares Zertifikat",
+            "certificateUntrusted": "hat ein Zertifikat, dem dieses Handy nicht vertraut",
+            "certificateChanged": "hat ein anderes Zertifikat als das, dem du vertraut hast",
+            "rejected": "hat das Ereignis abgelehnt"
+          },
+          "testEvent": "Testereignis senden",
+          "delivered": "wurde zugestellt",
+          "fingerprint": "Zertifikat-Fingerabdruck (SHA-256): {fingerprint}",
+          "trust": "Diesem Zertifikat vertrauen",
+          "lastFailure": "Letzte Zustellung fehlgeschlagen um {time}",
+          "result": "{target}: {result}",
+          "targetWebhook": "Webhook",
+          "targetMqtt": "MQTT"
         }
       },
       "fgsMissing": {
@@ -790,6 +835,10 @@
           "bluetooth": {
             "title": "Alarme laufen über Bluetooth",
             "body": "Wechseln Sie zum Handylautsprecher, falls das Gerät aus oder außer Reichweite sein kann."
+          },
+          "outputFailed": {
+            "title": "Smart-Home-Zustellung fehlgeschlagen",
+            "body": "Das letzte Alarmereignis hat dein Smart Home nicht erreicht. Siehe Einstellungen, Erweitert, Smart Home."
           }
         }
       },

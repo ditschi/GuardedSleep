@@ -45,6 +45,14 @@ class OutputSettingsStore(file: File, cipher: PairingCipher) {
         write(state.copy(pins = state.pins + (key to sha256.lowercase())))
     }
 
+    /** The webhook turned off: its URL and pin go, the MQTT output stays. */
+    @Synchronized
+    fun clearWebhook() {
+        val state = load() ?: return
+        if (state.mqtt == null) clear()
+        else write(state.copy(url = null).keepingOnlyPinsOfSavedDestinations())
+    }
+
     /** Output turned off: the file and the key are deleted. */
     @Synchronized fun clear() = sealed.clear()
 

@@ -58,6 +58,7 @@ internal fun AdvancedFields(controller: AppController, s: SettingsState) {
     SignalingUrlsEditor(controller, s.signalingUrls)
     TurnEditor(controller, s)
     HeartbeatSlider(controller, s.heartbeatSeconds)
+    if (s.smartHome.available) SmartHomeEditor(controller, s.smartHome)
 }
 
 @Composable

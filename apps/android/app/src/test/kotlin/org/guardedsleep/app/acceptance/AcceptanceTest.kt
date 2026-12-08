@@ -501,4 +501,55 @@ class AcceptanceTest {
         world.parent.hasStartedItsAlertOnce()
         world.parent.triesMqttDuringTheAlert()
     }
+
+    // spec: alert-outputs/first-failed-alert-event-shows-the-time
+    // spec: parent-alerts/failed-output-appears-in-the-readiness-list
+    @Test
+    fun aFailedAlertEventShowsItsTimeAndTheLowestReadinessHintWithoutExtraAlertChannels() {
+        world.parent.turnsOnWebhook("http://192.168.1.20:8123/api/webhook/gs")
+        world.parent.webhookDoesNotAnswer()
+        world.baby.hearsNoise()
+        world.parent.seesNoAlertChannelStartWhenTheDeliveryFails()
+        world.parent.seesNoiseAlert()
+        world.parent.seesLastDeliveryFailedAtTheThirdTry()
+        world.parent.seesFailedOutputAsLowestReadinessHint()
+        world.parent.hasStartedItsAlertOnce()
+    }
+
+    // spec: alert-outputs/first-failed-alert-event-shows-the-time
+    // spec: parent-alerts/failed-output-appears-in-the-readiness-list
+    @Test
+    fun aLaterDeliveredTestEventClearsTheFailedDeliveryHint() {
+        world.parent.turnsOnWebhook("http://192.168.1.20:8123/api/webhook/gs")
+        world.parent.webhookDoesNotAnswer()
+        world.baby.hearsNoise()
+        world.passes(30.seconds)
+        world.parent.seesLastDeliveryFailedAtTheThirdTry()
+        world.parent.webhookAnswersAgain()
+        world.parent.sendsTestEvent()
+        world.parent.seesNoFailedDelivery()
+    }
+
+    // spec: alert-outputs/first-failed-alert-event-shows-the-time
+    @Test
+    fun aFailingTestEventDoesNotSetTheFailedDeliveryHint() {
+        world.parent.turnsOnWebhook("http://192.168.1.20:8123/api/webhook/gs")
+        world.parent.webhookDoesNotAnswer()
+        world.parent.sendsTestEvent()
+        world.parent.seesNoFailedDelivery()
+    }
+
+    // spec: alert-outputs/first-failed-alert-event-shows-the-time
+    @Test
+    fun aLaterDeliveredAlertEventClearsTheFailedDeliveryHint() {
+        world.parent.turnsOnWebhook("http://192.168.1.20:8123/api/webhook/gs")
+        world.parent.webhookDoesNotAnswer()
+        world.baby.hearsNoise()
+        world.passes(30.seconds)
+        world.parent.seesLastDeliveryFailedAtTheThirdTry()
+        world.parent.webhookAnswersAgain()
+        world.baby.noiseStops()
+        world.passes(60.seconds)
+        world.parent.seesNoFailedDelivery()
+    }
 }

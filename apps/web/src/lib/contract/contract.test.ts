@@ -68,7 +68,7 @@ function kotlinFields(name: string): string[] {
 function kotlinFunctions(iface: string): string[] {
   const at = kotlin.indexOf(`interface ${iface} {`);
   const body = block(kotlin, kotlin.indexOf("{", at), "{", "}");
-  return [...body.matchAll(/^\s{4}fun (\w+)\(/gm)].map((m) => m[1] ?? "");
+  return [...body.matchAll(/^\s{4}(?:suspend )?fun (\w+)\(/gm)].map((m) => m[1] ?? "");
 }
 
 function kotlinStateFlows(iface: string): string[] {
@@ -121,6 +121,7 @@ const ENUMS = {
     "silent_mode",
     "dnd_on",
     "bluetooth_output",
+    "output_delivery_failed",
   ] satisfies ReadinessIssue[],
   ListenMode: ["off", "on"] satisfies ListenMode[],
   SilenceRequest: ["idle", "pending", "applied", "failed"] satisfies SilenceRequest[],

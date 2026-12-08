@@ -13,6 +13,7 @@ import org.guardedsleep.app.outputs.SendOutcome
 /** One try the fake sender saw, with the virtual time and how many noise alerts had started. */
 data class SendTry(
     val atMs: Long,
+    val wallMs: Long,
     val destination: OutputDestination,
     val body: String,
     val alertsStarted: Int,
@@ -34,7 +35,7 @@ class FakeOutputSender(
         get() = log.toList()
 
     override fun send(destination: OutputDestination, body: String): SendOutcome {
-        log += SendTry(clock.elapsedMs(), destination, body, alertsStarted())
+        log += SendTry(clock.elapsedMs(), clock.wallMs(), destination, body, alertsStarted())
         return outcome
     }
 }
