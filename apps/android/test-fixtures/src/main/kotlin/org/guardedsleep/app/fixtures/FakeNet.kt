@@ -379,6 +379,10 @@ class FakeSilence : SilenceGateway {
             null,
             null,
             null,
+            null,
+            null,
+            null,
+            null,
         )
 }
 

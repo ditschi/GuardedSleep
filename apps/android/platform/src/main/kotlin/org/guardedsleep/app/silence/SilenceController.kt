@@ -133,6 +133,11 @@ class SilenceController(
             talkAudible = null,
             // The hub fills other_parent itself; the UI comes with the claim slice.
             otherParent = null,
+            // The core fills the link-quality fields itself.
+            sendLeakKbps = null,
+            localCandidate = null,
+            network = null,
+            noSound = null,
         )
     }
 

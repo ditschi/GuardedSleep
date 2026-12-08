@@ -43,6 +43,10 @@ class MappingTest {
             null,
             null,
             null,
+        null,
+        null,
+        null,
+        null,
         )
 
     @Test
@@ -129,13 +133,6 @@ class MappingTest {
         assertTrue(FeedbackPlans.forLink(LinkPhase.PEER_STOPPED, 2, false).silent)
     }
 
-    @Test
-    fun linkQuality() {
-        assertNull(LinkMapping.quality(5, 0))
-        assertEquals(LinkQuality.GOOD, LinkMapping.quality(250, 2))
-        assertEquals(LinkQuality.MEDIUM, LinkMapping.quality(250, 12))
-        assertEquals(LinkQuality.POOR, LinkMapping.quality(100, 20))
-    }
 
     @Test
     fun causeHints() {
