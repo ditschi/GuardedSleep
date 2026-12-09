@@ -1,7 +1,6 @@
 //! Heartbeats and liveness: what a verified attempt sends and how long it waits for the peer.
 
-use super::SENT_HEARTBEATS_KEPT;
-use super::{Attempt, AttemptEvent};
+use super::{Attempt, AttemptEvent, SENT_HEARTBEATS_KEPT};
 use crate::protocol::{DataMessage, HeartbeatAck, encode_data_message};
 use crate::time::MonoMs;
 
@@ -77,9 +76,7 @@ impl Attempt {
             },
         )));
     }
-}
 
-impl Attempt {
     /// A verified peer heartbeat: remember it for our next `ack` and, when it acks one of ours,
     /// report the round-trip time (now minus our send time minus the peer's hold time, so no
     /// clock is compared).
@@ -93,10 +90,13 @@ impl Attempt {
         let Some(ack) = ack else {
             return;
         };
-        let Some(pos) = self.heartbeat.sent.iter().position(|(s, _)| *s == ack.seq) else {
-            return;
-        };
-        let Some(&(_, sent_at)) = self.heartbeat.sent.get(pos) else {
+        let Some((pos, &(_, sent_at))) = self
+            .heartbeat
+            .sent
+            .iter()
+            .enumerate()
+            .find(|(_, (s, _))| *s == ack.seq)
+        else {
             return;
         };
         // An acked heartbeat and every older one are settled; a repeat finds nothing.
