@@ -33,7 +33,9 @@ class CaptureTap(
     private val buffers = AtomicLong()
 
     /**
-     * Record callbacks seen so far: the gate's proof that capture runs while the sender is idle.
+     * Buffers seen so far: the gate's proof that capture runs while the sender is idle. A buffer
+     * comes from either source, libwebrtc's record callback or the own gate recorder that covers
+     * the time that record is off (`GateCaptureHandover`).
      */
     val buffersSeen: Long
         get() = buffers.get()

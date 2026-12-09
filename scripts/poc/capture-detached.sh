@@ -6,14 +6,15 @@
 # Run it while a baby device is connected and muted (the quiet phase of a gate run):
 #   scripts/poc/capture-detached.sh <baby-adb-serial> [seconds]      (default 60)
 # It needs the GS_POC line `send_gate sending=false` (the platform logs it when it detaches the sender),
-# waits the window, then reads logcat. Two things must hold: the baby's AudioRecord did not STOP during the
-# window, and the record buffers kept arriving: the baby logs the running count of record callbacks as
-# `GS_POC mic_buffers n=<count>` every 5 s, and the count must grow by at least half of the 10 ms callback
-# rate (100/s) over the window while `send_gate sending=false` is still the latest send_gate line. The
-# readings are up to 5 s stale at each end, so use a window of at least 10 s (the default is 60).
-# Exit 0 = capture kept running (option A holds), 1 = it stopped or the buffers stopped coming (build
-# option B), 2 = not applicable (no emulator or device, the sender was never detached or was reopened
-# during the window, so nothing was proven).
+# waits the window, then reads logcat. The record buffers must keep arriving: the baby logs the running
+# count of capture buffers as `GS_POC mic_buffers n=<count>` every 5 s, and the count must grow by at least
+# half of the 10 ms buffer rate (100/s) over the window while `send_gate sending=false` is still the latest
+# send_gate line. The source does not matter: libwebrtc's record stops while the sender is detached, and the
+# own gate recorder (option B, `GateCaptureHandover`) takes over. The readings are up to 5 s stale at each
+# end, so use a window of at least 10 s (the default is 60).
+# Exit 0 = buffers kept arriving, 1 = the buffers stopped coming (the noise gate is blind while quiet),
+# 2 = not applicable (no emulator or device, the sender was never detached or was reopened during the
+# window, so nothing was proven).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 # shellcheck source=../lib/require.sh
@@ -35,16 +36,7 @@ last_field() {
 }
 
 buffers0="$(last_field mic_buffers n)"
-start_ms="$(date +%s%3N)"
 sleep "$WINDOW"
-end_ms="$(date +%s%3N)"
-
-# libwebrtc logs doAudioRecordStateCallback START/STOP with the epoch time stamp (as the gate's AC-11 check).
-events="$(adb -s "$SERIAL" logcat -d -v epoch | grep 'doAudioRecordStateCallback' |
-	sed -E 's/^ *([0-9]+)\.([0-9]{3}).*(START|STOP).*/\1\2 \3/' || true)"
-stops="$(echo "$events" | awk -v a="$start_ms" -v b="$end_ms" '$2 == "STOP" && $1 >= a && $1 <= b { n++ } END { print n + 0 }')"
-last="$(echo "$events" | awk -v b="$end_ms" '$1 <= b { s = $2 } END { print s }')"
-echo "capture-detached: ${WINDOW} s with the sender detached on $SERIAL: ${stops} AudioRecord stop(s), last event ${last:-none}"
 
 # The sender must still have been detached at the end (the latest send_gate line), or the window proves nothing.
 if ! adb -s "$SERIAL" logcat -d -s GS_POC:I | grep ' send_gate ' | tail -1 | grep -q 'sending=false'; then
@@ -59,9 +51,9 @@ if [[ -z "$buffers0" || -z "$buffers1" ]]; then
 fi
 gain=$((buffers1 - buffers0))
 echo "capture-detached: ${gain} record buffers in ${WINDOW} s (need at least ${need}, 100/s expected)"
-if [[ "$stops" -eq 0 && "$last" == START && "$gain" -ge "$need" ]]; then
-	echo "PASS capture-detached — the record kept running and delivered ${gain} buffers while the sender was detached (option A)"
+if [[ "$gain" -ge "$need" ]]; then
+	echo "PASS capture-detached — ${gain} capture buffers arrived while the sender was detached"
 else
-	echo "FAIL capture-detached — the record stopped or delivered too few buffers while detached: build option B (own AudioRecord for the gate)"
+	echo "FAIL capture-detached — too few capture buffers while detached: the noise gate gets no level in a quiet room"
 	exit 1
 fi
