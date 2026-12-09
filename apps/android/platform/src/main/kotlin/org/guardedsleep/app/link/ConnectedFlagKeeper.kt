@@ -72,13 +72,13 @@ internal class ConnectedFlagKeeper(
      */
     fun persistResume(runs: List<Run>, bits: List<LinkResume>) {
         val owner = runs.firstOrNull() ?: return
+        // The primary run's own status says whether its link is verified; the others are verified
+        // while the hub trusts their link. Set at once: the connection lists read it.
+        runs.zip(bits).forEachIndexed { i, (r, b) -> if (i > 0) r.verified = b.trustedInSession }
         try {
             io.execute {
                 if (currentRun() !== owner) return@execute
-                runs.zip(bits).forEachIndexed { i, (r, b) ->
-                    // The primary run's own status says whether its link is verified; the others
-                    // are verified while the hub trusts their link.
-                    if (i > 0) r.verified = b.trustedInSession
+                runs.zip(bits).forEach { (r, b) ->
                     runCatching {
                         r.store.update {
                             if (

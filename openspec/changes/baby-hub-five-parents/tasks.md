@@ -136,7 +136,7 @@ The other scenarios of the MODIFIED requirement "Saved pairings and connection n
 
 Scenarios: `link-supervision/forget-b-while-a-keeps-listening`, `link-supervision/forgotten-parent-can-no-longer-connect-failure`, `link-supervision/connected-parent-is-not-dropped`, `device-setup/forget-a-parent-that-is-not-connected-during-the-night`, `device-setup/connected-parent-cannot-be-forgotten`, `device-setup/forget-a-parent-while-the-baby-device-is-not-monitoring`, `device-setup/rename-on-the-baby-device`, `device-setup/forgotten-parent-can-no-longer-connect-failure`.
 
-- [ ] 6.1 Red:
+- [x] 6.1 Red:
   - Core and sim:
     - with A trusted, `ForgetLink` on a released, a waiting and a recovering link closes it for good, its room included, and A stays trusted;
     - `ForgetLink` on a trusted link is refused;
@@ -152,8 +152,8 @@ Scenarios: `link-supervision/forget-b-while-a-keeps-listening`, `link-supervisio
 
   Verify: the planner confirms the failures.
 
-- [ ] 6.2 Green: the hub input, the tombstone with `Option<Link>`, the zeroizing `Drop` and the events (design §5), through the bindings; `pairing_id` in the sealed record, assigned at first start to records without one; the platform marker after `LinkForgotten`, the order and the completion at start; the baby sheet rules; remove `babyMonitoringLocked`; `just api-snapshot`. Verify: 6.1 green; `just api-check`.
-- [ ] 6.3 Commit with the tests green.
+- [x] 6.2 Green: the hub input, the tombstone with `Option<Link>`, the zeroizing `Drop` and the events (design §5), through the bindings; `pairing_id` in the sealed record, assigned at first start to records without one; the platform marker after `LinkForgotten`, the order and the completion at start; the baby sheet rules; remove `babyMonitoringLocked`; `just api-snapshot`. Verify: 6.1 green; `just api-check`.
+- [x] 6.3 Commit with the tests green.
 
 ## 7. Slice: who is listening; TURN cap; LAN alignment
 

@@ -664,7 +664,6 @@ private constructor(
         )
     }
 
-
     /** The device's sealed pairing record cannot be written until [failSealedWrites] is false. */
     fun failSealedWrites(role: Role, fail: Boolean) {
         phone(role).cipher.failing = fail

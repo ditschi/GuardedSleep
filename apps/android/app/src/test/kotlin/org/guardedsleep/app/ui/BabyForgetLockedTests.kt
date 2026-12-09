@@ -2,7 +2,6 @@
 
 package org.guardedsleep.app.ui
 
-import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithTag
@@ -17,8 +16,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * The baby unit's parent list while it monitors (`baby-hub-five-parents` slice 6, `device-setup`): a
- * parent that is not connected can be forgotten, a connected one shows the note instead of the
+ * The baby unit's parent list while it monitors (`baby-hub-five-parents` slice 6, `device-setup`):
+ * a parent that is not connected can be forgotten, a connected one shows the note instead of the
  * trash. Nodes are selected by test id (design §8).
  */
 class BabyForgetLockedTests : ShotBase() {

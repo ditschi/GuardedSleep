@@ -498,7 +498,6 @@
         "usedYesterday": "Använd igår",
         "usedDaysAgo": "{count, plural, one {Senast använd för # dag sedan} other {Senast använd för # dagar sedan}}",
         "forgotten": "{name} glömd",
-        "babyMonitoringLocked": "Avsluta övervakningen för att glömma en föräldraenhet.",
         "letAnotherJoin": "Låt en annan föräldraenhet ansluta"
       },
       "missed": {

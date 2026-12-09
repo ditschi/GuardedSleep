@@ -1,6 +1,7 @@
 package org.guardedsleep.app.link
 
 import org.guardedsleep.app.pairing.DefaultNames
+import org.guardedsleep.app.pairing.PairingId
 import org.guardedsleep.app.pairing.PairingPayload
 import org.guardedsleep.app.pairing.RolePairings
 import org.guardedsleep.app.pairing.StoredPairing
@@ -72,6 +73,8 @@ internal class PairingRecorder(
                 // record's own slot does not count as used (the parent saves twice).
                 connectionName = name,
                 connectedSinceStart = pending.connected,
+                // A second save of the same pairing (the parent saves twice) keeps its id.
+                pairingId = r.store.load()?.pairingId ?: PairingId.random(),
             )
         )
     }

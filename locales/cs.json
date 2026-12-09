@@ -498,7 +498,6 @@
         "usedYesterday": "Použito včera",
         "usedDaysAgo": "{count, plural, one {Naposledy použito před # dnem} few {Naposledy použito před # dny} many {Naposledy použito před # dne} other {Naposledy použito před # dny}}",
         "forgotten": "{name} zapomenuto",
-        "babyMonitoringLocked": "Zastavte sledování, abyste zapomněli zařízení rodiče.",
         "letAnotherJoin": "Nechat připojit další rodičovské zařízení"
       },
       "missed": {

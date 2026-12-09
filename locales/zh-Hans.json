@@ -498,7 +498,6 @@
         "usedYesterday": "昨天使用过",
         "usedDaysAgo": "{count, plural, other {上次使用于 # 天前}}",
         "forgotten": "已忘记{name}",
-        "babyMonitoringLocked": "停止监控后才能忘记家长设备。",
         "letAnotherJoin": "允许另一台家长设备加入"
       },
       "missed": {

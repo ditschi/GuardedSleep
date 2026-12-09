@@ -43,6 +43,9 @@ internal interface RunHost {
 
     fun refreshReadiness()
 
+    /** A parent link of the baby hub became (or stopped being) verified: the lists show it. */
+    fun connectionsChanged()
+
     /** Re-checks the parent's readiness when the last check is old enough. */
     fun recheckReadinessIfDue(at: ElapsedMs)
 
@@ -64,9 +67,13 @@ internal class RunListener(
 
     override fun onStatus(status: LinkStatus, at: ElapsedMs) {
         if (!host.isCurrent(r)) return
+        r.lastStatus = status
         if (isParent) host.parentModel.onStatus(status, at) else host.babyModel.onStatus(status, at)
         onPairingStatus(status)
-        r.verified = status.state == LinkState.CONNECTED
+        val verified = status.state == LinkState.CONNECTED
+        val changed = r.verified != verified
+        r.verified = verified
+        if (changed && r.role == Role.BABY) host.connectionsChanged()
         host.lastUsed.touch(r)
         if (r.ackStopPending) resolveAckStop(status)
         if (shouldAutoListen(status)) {

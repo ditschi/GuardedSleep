@@ -333,6 +333,16 @@ interface DefaultPairingMarker {
 value class PairingId(val value: String) {
     // Never printed: it names a pairing.
     override fun toString(): String = "PairingId(<redacted>)"
+
+    companion object {
+        private const val BYTES = 16
+
+        /** A fresh random id: 16 bytes of [random] (a CSPRNG), base64url without padding. */
+        fun random(random: java.security.SecureRandom = java.security.SecureRandom()): PairingId =
+            ByteArray(BYTES).also(random::nextBytes).let {
+                PairingId(java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(it))
+            }
+    }
 }
 
 /**
@@ -415,7 +425,7 @@ class RolePairings(
     private val defaults: DefaultPairingMarker = DefaultPairingMarker.InMemory(),
     /** The caps these slots were sized for; tests build a graph with other caps than [CAPS]. */
     val caps: RoleCaps = CAPS,
-    /** The forget marker of the baby hub's order (stub: nothing writes it yet). */
+    /** The marker of the forget order: written after the hub confirmed, cleared after deletion. */
     val forgetMarker: ForgetMarker = ForgetMarker.InMemory(),
 ) {
     init {
@@ -508,6 +518,75 @@ class RolePairings(
     fun forget(role: Role, id: ConnectionId) {
         store(role, id).clear()
         if (defaults.get(role) == id) defaults.set(role, null)
+    }
+
+    /**
+     * The random id of the pairing in [id]'s slot; a record without one gets it now. Null while the
+     * record cannot be read or written.
+     */
+    @Synchronized
+    fun pairingIdOf(role: Role, id: ConnectionId): PairingId? {
+        val store = store(role, id)
+        val stored = store.load() ?: return null
+        stored.pairingId?.let {
+            return it
+        }
+        val fresh = PairingId.random()
+        return fresh.takeIf {
+            runCatching { store.update { s -> s.copy(pairingId = fresh) } }.getOrDefault(false)
+        }
+    }
+
+    /** Gives every readable record without a pairing id one (the first start after an update). */
+    @Synchronized
+    fun assignMissingIds() {
+        Role.entries.forEach { role -> savedIds(role).forEach { pairingIdOf(role, it) } }
+    }
+
+    /**
+     * The order after the hub confirmed the forget (`baby-hub-five-parents` §5): marker, then the
+     * record and its Keystore key, then the marker goes. A crash in between is completed by
+     * [completePendingForgets]. [pairingId] null (an unreadable record) forgets without a marker.
+     */
+    @Synchronized
+    fun forgetMarked(role: Role, id: ConnectionId, pairingId: PairingId?) {
+        pairingId?.let(forgetMarker::write)
+        forget(role, id)
+        if (pairingId != null && !store(role, id).exists()) forgetMarker.clear(pairingId)
+    }
+
+    /**
+     * Completes every forget that a process death cut short, before a hub runs: the record that
+     * carries the marked pairing id is deleted (never a new pairing in the same slot), then the
+     * marker goes. Returns the slots that were deleted.
+     */
+    @Synchronized
+    fun completePendingForgets(): List<Pair<Role, ConnectionId>> {
+        val done = mutableListOf<Pair<Role, ConnectionId>>()
+        for (marked in forgetMarker.pending()) {
+            val complete = completeForget(marked, done)
+            // An unreadable record may be the marked one: keep the marker for the next start.
+            if (complete) forgetMarker.clear(marked)
+        }
+        return done
+    }
+
+    /**
+     * Deletes the record(s) of [marked] into [done]; false when one could not be read or deleted.
+     */
+    private fun completeForget(
+        marked: PairingId,
+        done: MutableList<Pair<Role, ConnectionId>>,
+    ): Boolean {
+        var complete = true
+        for ((role, id) in Role.entries.flatMap { r -> savedIds(r).map { r to it } }) {
+            val loaded = store(role, id).loadResult()
+            if (loaded is PairingLoad.Unreadable) complete = false
+            if ((loaded as? PairingLoad.Loaded)?.pairing?.pairingId != marked) continue
+            forget(role, id)
+            if (store(role, id).exists()) complete = false else done += role to id
+        }
+        return complete
     }
 
     /** Every slot id of either role (a handle of the LAN listener is per slot id). */

@@ -498,7 +498,6 @@
         "usedYesterday": "昨日使用",
         "usedDaysAgo": "{count, plural, other {最後の使用は#日前}}",
         "forgotten": "{name}を削除しました",
-        "babyMonitoringLocked": "保護者の端末を削除するには、モニタリングを停止してください。",
         "letAnotherJoin": "ほかの親機の参加を許可する"
       },
       "missed": {

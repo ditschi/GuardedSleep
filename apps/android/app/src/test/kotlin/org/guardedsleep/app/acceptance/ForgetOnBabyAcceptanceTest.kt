@@ -151,6 +151,26 @@ class ForgetOnBabyAcceptanceTest {
     }
 
     // spec: device-setup/forget-a-parent-that-is-not-connected-during-the-night
+    // spec: link-supervision/forget-b-recovering-while-a-listens
+    @Test
+    fun aParentThatIsRecoveringCanBeForgottenWhileTheOtherOneListens() {
+        val world = severalParents()
+        val (dad, mum) = world.parents
+        mum.stops()
+        world.passes(60.seconds)
+        world.baby.hasSavedConnectionsNamed("Dad's phone", "Mum's phone")
+
+        world.baby.forgetsSavedConnectionNamed("Mum's phone")
+        world.passes(30.seconds)
+
+        world.baby.seesSavedConnectionsNamed("Dad's phone")
+        world.baby.hasStoredPairings(1)
+        world.baby.hasNoForgetMarker()
+        world.baby.hasDeletedKeysOfSlots(2)
+        dad.sees(LinkPhase.CONNECTED)
+    }
+
+    // spec: device-setup/forget-a-parent-that-is-not-connected-during-the-night
     @Test
     fun aCrashAfterTheForgetMarkerIsCompletedAtTheNextStartBeforeTheHubRuns() {
         val world = monitoringBabyWithTwoParents()

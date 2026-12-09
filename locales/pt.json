@@ -498,7 +498,6 @@
         "usedYesterday": "Usado ontem",
         "usedDaysAgo": "{count, plural, one {Último uso há # dia} many {Último uso há # de dias} other {Último uso há # dias}}",
         "forgotten": "{name} esquecido",
-        "babyMonitoringLocked": "Pare a monitorização para esquecer um dispositivo dos pais.",
         "letAnotherJoin": "Deixar outro dispositivo dos pais entrar"
       },
       "missed": {

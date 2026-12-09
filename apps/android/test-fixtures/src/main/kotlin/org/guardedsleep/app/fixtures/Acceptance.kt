@@ -7,8 +7,8 @@ import org.guardedsleep.app.outputs.MqttConfig
 import org.guardedsleep.app.outputs.MqttEndpoint
 import org.guardedsleep.app.outputs.OutputDestination
 import org.guardedsleep.app.outputs.SendOutcome
-import org.guardedsleep.app.pairing.RolePairings
 import org.guardedsleep.app.pairing.PairingId
+import org.guardedsleep.app.pairing.RolePairings
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.ConnectionCap
 import org.guardedsleep.app.ui.model.ConnectionId

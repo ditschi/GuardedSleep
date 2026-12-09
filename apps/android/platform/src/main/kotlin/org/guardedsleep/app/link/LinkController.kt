@@ -133,7 +133,10 @@ class LinkController(
 
     private val foreground = ForegroundGuard(host, alerts, settingsRepo, ::refreshApp)
     private val lastUsed = LastUsedKeeper(persistIo, clock, localOffsetMs)
-    private val connections = ConnectionBook(settingsRepo, pairings, lastUsed::today)
+    private val babyModel = BabyModel(clock)
+    private val runForgetter = RunForgetter({ synchronized(this) { run } }, clock, babyModel)
+    private val connections =
+        ConnectionBook(settingsRepo, pairings, lastUsed::today, runForgetter::connectedNow)
 
     private val appStates =
         AppStateFactory(settingsRepo, pairings, connections, talkGate, deviceCheck)
@@ -161,7 +164,6 @@ class LinkController(
         ParentModel(clock, preemptingAlerts, parentEffects) {
             _settings.value.threshold.toDouble()
         }
-    private val babyModel = BabyModel(clock)
     private val babySilence = BabySilence(silence, babyModel)
 
     private val forgetter =
@@ -176,6 +178,7 @@ class LinkController(
             ::stopMonitoring,
             ::cancelPairing,
             ::refreshApp,
+            runForgetter::forget,
         )
 
     @Volatile private var lastReadinessAt = clock.elapsedMs()
@@ -188,16 +191,7 @@ class LinkController(
         babyModel.setSettings(_settings.value.threshold, _settings.value.holdSeconds)
         babySilence.publishInactive()
         babyModel.setSilenceRestoredNotice(silence.restoreLeftover())
-        showStoredParentState()
-    }
-
-    /**
-     * The pause and the soft window of an earlier run, shown again after a start or role change.
-     */
-    private fun showStoredParentState() {
-        val s = settingsRepo.current
-        parentModel.showStoredPause(s.pauseUntilWallMs, s.pauseNoiseSeen)
-        parentModel.showStoredSoftWindow(s.softWindowUntilWallMs)
+        parentModel.showStored(settingsRepo)
     }
 
     // ---- app ---------------------------------------------------------------------------------
@@ -215,7 +209,7 @@ class LinkController(
             parentModel.clearPause()
             settingsRepo.update { it.copy(role = role) }
         }
-        showStoredParentState()
+        parentModel.showStored(settingsRepo)
         deviceCheck.invalidate()
         refreshApp()
     }
@@ -845,6 +839,8 @@ class LinkController(
             }
 
             override fun refreshReadiness() = this@LinkController.refreshReadiness()
+
+            override fun connectionsChanged() = refreshApp()
 
             override fun recheckReadinessIfDue(at: ElapsedMs) {
                 if (at.value - lastReadinessAt < ReadinessChecker.RECHECK_MS) return

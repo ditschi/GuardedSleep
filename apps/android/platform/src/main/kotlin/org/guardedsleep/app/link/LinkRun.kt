@@ -12,6 +12,7 @@ import org.guardedsleep.app.pairing.storedMailboxesFor
 import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.Role
 import uniffi.guardedsleep_core.LinkResume
+import uniffi.guardedsleep_core.LinkStatus
 
 /**
  * The first-pairing state of a run: what the invite or the stored record said, and what arrived.
@@ -126,6 +127,10 @@ internal class Run(
 
     /** Baby with several parent pairings: the runs of the other pairings under the same hub. */
     var extras: List<Run> = emptyList()
+
+    /** The shared hub of this run and its seat in it; null for a run of one link. */
+    var hub: BabyHubHost? = null
+    var seatIndex = 0
     var autoListenDone = false
 
     /** The persisted hub bits this run resumes from (baby hub only; null for a user start). */
@@ -137,6 +142,9 @@ internal class Run(
 
     /** The link of this run is verified right now (last status connected; the hub's trust bit). */
     @Volatile var verified = false
+
+    /** The last status this run's link reported; the baby shows the primary's after a forget. */
+    @Volatile var lastStatus: LinkStatus? = null
 
     /**
      * `LastUsedKeeper` state: the day already in the record, a write in flight, the last failure.

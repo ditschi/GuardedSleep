@@ -498,7 +498,6 @@
         "usedYesterday": "Digunakan kemarin",
         "usedDaysAgo": "{count, plural, other {Terakhir digunakan # hari lalu}}",
         "forgotten": "{name} dilupakan",
-        "babyMonitoringLocked": "Hentikan pemantauan untuk melupakan perangkat orang tua.",
         "letAnotherJoin": "Izinkan perangkat orang tua lain bergabung"
       },
       "missed": {

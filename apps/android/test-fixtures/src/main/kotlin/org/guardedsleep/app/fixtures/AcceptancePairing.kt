@@ -114,8 +114,8 @@ interface PairingVerbs : DeviceContext {
         me.app.value.connections.map { it.id }.forEach { me.forgetConnection(role, it) }
 
     /**
-     * The user forgets the saved connection called [name]; the process dies right after the
-     * forget marker is written, before the record is deleted.
+     * The user forgets the saved connection called [name]; the process dies right after the forget
+     * marker is written, before the record is deleted.
      */
     fun forgetsSavedConnectionNamedAndDiesAfterTheForgetMarker(name: String) {
         val id = idOf(name)
