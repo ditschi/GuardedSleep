@@ -4,12 +4,17 @@
 
 ### Requirement: Navigation parity with the app
 
-The web client SHALL follow the app's navigation rules where it has the surface: the gear is the only route into Settings, the parent bar and the baby kiosk (chip and 160 x 22 bar) use the styles of `connection-status`, and Advanced lists signaling servers as rows with a default chip and a trash icon. The role screen at `/` stays the entry; the web SHALL NOT add a Home, saved pairings, a default role or a Quiet mode line.
+The web client SHALL follow the app's navigation rules: the gear is the only route into Settings; the one in-memory connection row follows the Android row rules (no Start pill, a row tap outside its buttons starts); parent bar and kiosk use the `connection-status` styles; Advanced lists signaling servers as rows, and the "Only same Wi-Fi or my own server" switch stays. The role screen at `/` stays the entry. The web SHALL persist no pairing and no default role.
 
 #### Scenario: Gear is the only route
 
 - **WHEN** a browser parent monitors and looks for ways into Settings
 - **THEN** the gear is the only control that opens it
+
+#### Scenario: Row tap starts in the browser
+
+- **WHEN** a paired browser parent that is not monitoring taps its connection row outside the pencil and the trash
+- **THEN** monitoring starts with that connection
 
 #### Scenario: Web baby chip
 
@@ -20,3 +25,12 @@ The web client SHALL follow the app's navigation rules where it has the surface:
 
 - **WHEN** the web client shows the role screen after a reload
 - **THEN** no role, default or pairing is found in browser storage
+
+### Requirement: Quiet mode explanation in the browser
+
+The browser parent's silence block SHALL show the Quiet mode explanation line (`device-setup` "Quiet mode explanation") when the baby device reports Quiet mode. A browser baby reports its silence status as unknown and SHALL show no such line.
+
+#### Scenario: Quiet mode explained in the browser
+
+- **WHEN** an Android baby device is in Quiet mode and a browser parent monitors it
+- **THEN** the silence block says the baby device is in Quiet mode and shows "Calls and messages won't ring or buzz this device."

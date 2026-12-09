@@ -113,7 +113,8 @@ Robolectric UI journey with testTags; Playwright for the web gear.
 - confirmed: baby device Settings shows Sound detection, Quiet mode, Talk-back, Open at start, Name of this device, Check setup, Language, About, Advanced.
 - confirmed: About shows version and licences and no "Limits" text (it is in SetupScreen).
 - confirmed: a release build shows no Developer entry; a debug or dev build shows it as a main entry, not inside Advanced.
-- confirmed: Settings closes when monitoring ends (`fix-field-test-audio`; referenced, not repeated here).
+- confirmed: Settings closes when monitoring ends; this change modifies that requirement (no Open-at-start link on Home, Back from Settings › Open at start shows the Settings list).
+- confirmed: Name of this device is edited in place in the list, not on its own page.
 
 ### Questions
 
@@ -166,7 +167,7 @@ Roborazzi snapshot (recorded in the pinned image only) plus a JVM token test; Vi
 - confirmed: a verified parent device is connected and listening → green chip "Parent is monitoring".
 - confirmed: the parent stopped monitoring on purpose → orange chip "Parent isn't monitoring" at once.
 - confirmed: no verified parent and the link at level 1 or above → orange chip "Parent isn't monitoring".
-- confirmed (owner, 2026-12-05): from the first second without a live, verified parent with a fresh heartbeat the chip is orange "Parent isn't monitoring"; there is no grace period.
+- confirmed (owner, 2026-12-05): from the first second without a live, verified parent with a fresh heartbeat the chip is orange "Parent isn't monitoring"; there is no grace period. Round 2 (I4) asks the owner again how this fits the bar (Q3, pending owner).
 - confirmed (owner, 2026-12-05) (failure): a verified parent whose heartbeat goes stale → the chip turns orange and never stays green on stale state.
 - confirmed: chip wording and colours are the same on the dimmed kiosk and at touch-wake brightness.
 - confirmed (owner, 2026-12-05): after unlock the baby device shows which parent device is monitoring (from `baby-hub-five-parents`); never a name in the chip.
@@ -186,7 +187,9 @@ Kotlin acceptance DSL over TestPhones (baby side status); Vitest and Playwright 
 
 - confirmed: connected with a verified parent monitoring → a green bar 160 x 22 dp in the kiosk, colour within the kiosk luminance cap, at the same brightness limit as today.
 - confirmed: level 1 → dashed top edge; level 2 → full frame with slow pulse (unchanged shapes).
-- confirmed: the parent deliberately stopped or is not live → a dimmed orange bar instead of nothing; shape: split in the middle so it differs from the green bar without colour (owner Q4).
+- confirmed: the last connected parent deliberately stopped → a dimmed orange bar instead of nothing; shape: split in the middle so it differs from the green bar without colour (owner Q4).
+- confirmed: with two parent links, the bar stays green while one of them is connected; the best link sets the mark.
+- pending owner (round 2, Q3): grey or orange before the first live parent, during grace and when the last link is lost; one state table for chip and bar (`connection-status` "Baby parent-monitoring state table", design section 6).
 - confirmed: the dimmed kiosk is never brighter than `KioskMinBrightness`.
 - confirmed: discarded sizes 160 x 14, 160 x 18 and 160 x 28 dp.
 
@@ -235,9 +238,10 @@ JVM test of the copy key use; Robolectric UI journey.
 
 ### Examples
 
-- confirmed: the web has no Home, no saved pairings and no default role, so the role screen is always `/` (nothing to change).
+- confirmed: the web persists no pairing and no default role, so the role screen is always `/`; its one in-memory connection row follows the Android row rules (a row tap starts, no Start pill).
 - confirmed: the web Settings page has the gear as its only route.
-- confirmed: the web parent bar, baby chip, kiosk bar and signaling list behave as on Android; Quiet mode does not exist on the web (no line).
+- confirmed: the web parent bar, baby chip, kiosk bar and signaling list behave as on Android; the "Only same Wi-Fi or my own server" switch stays.
+- confirmed: a browser parent monitoring an Android baby in Quiet mode shows the explanation line in its silence block; a browser baby has no Quiet mode and shows no line.
 
 ### Questions
 
