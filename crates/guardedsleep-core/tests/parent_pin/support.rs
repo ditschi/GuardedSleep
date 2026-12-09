@@ -42,7 +42,7 @@ pub fn names(w: &World, n: usize, mark: usize) -> Vec<String> {
     w.events_since(n, mark)
         .iter()
         .filter_map(|e| match e {
-            LinkEvent::ParentConnected { name } => Some(name.clone()),
+            LinkEvent::ParentConnected { name } => Some(name.as_str().to_owned()),
             _ => None,
         })
         .collect()

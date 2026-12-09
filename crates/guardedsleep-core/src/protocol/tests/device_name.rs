@@ -44,7 +44,9 @@ fn the_parent_secret_travels_only_in_parent_pin_and_never_in_debug() {
     assert!(encode_data_message(&msg).contains(&"ab".repeat(32)));
     assert!(!format!("{msg:?}").contains("abab"));
     for other in [
-        DataMessage::PinAck,
+        DataMessage::PinAck {
+            name: String::new(),
+        },
         DataMessage::StopNotice,
         DataMessage::ParentProof {
             mac: "cd".repeat(32),

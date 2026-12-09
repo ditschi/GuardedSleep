@@ -22,6 +22,24 @@ pub fn carries_parent_pin(text: &str) -> bool {
     text.contains("\"parent_pin\"")
 }
 
+/// What a `Debug` prints instead of a `pin_ack` or `baby_proof` message (they carry the baby's
+/// device name, display data that must reach no log).
+pub const BABY_NAME_REDACTED: &str = "<pairing message redacted>";
+
+/// The replacement a `Debug` prints for a DataChannel text, if it must not show it.
+fn redacted_text(text: &str) -> Option<&'static str> {
+    if carries_parent_pin(text) {
+        Some(PARENT_PIN_REDACTED)
+    } else if ["\"pin_ack\"", "\"baby_proof\""]
+        .iter()
+        .any(|t| text.contains(t))
+    {
+        Some(BABY_NAME_REDACTED)
+    } else {
+        None
+    }
+}
+
 // Prints the serialized form, with the secret-carrying text redacted: the baby receives the
 // parent secret as the text of an `AttemptDataMessage`, and the TURN credential arrives in a
 // `MailboxFrame`.
@@ -35,8 +53,8 @@ impl fmt::Debug for LinkInput {
             return f.write_str("LinkInput(<unprintable>)");
         };
         match self {
-            LinkInput::AttemptDataMessage { text, .. } => redact_parent_pin(&mut value, text),
-            LinkInput::MailboxFrame { bytes, .. } => redact_turn_credential(&mut value, bytes),
+            LinkInput::AttemptDataMessage { .. } => redact_parent_pin(&mut value, self),
+            LinkInput::MailboxFrame { .. } => redact_turn_credential(&mut value, self),
             _ => {}
         }
         write!(f, "{value}")
@@ -44,18 +62,24 @@ impl fmt::Debug for LinkInput {
 }
 
 /// Replaces the `text` of the serialized input `value` when it is a `parent_pin`.
-fn redact_parent_pin(value: &mut Value, text: &str) {
-    if !carries_parent_pin(text) {
+fn redact_parent_pin(value: &mut Value, input: &LinkInput) {
+    let LinkInput::AttemptDataMessage { text, .. } = input else {
         return;
-    }
+    };
+    let Some(shown) = redacted_text(text) else {
+        return;
+    };
     if let Some(slot) = value.get_mut("text") {
-        *slot = Value::from(PARENT_PIN_REDACTED);
+        *slot = Value::from(shown);
     }
 }
 
 /// An `ice_servers` frame carries the TURN credential (design section 7: never logged): the
 /// serialized input `value` shows the frame with user name and credential replaced.
-fn redact_turn_credential(value: &mut Value, bytes: &str) {
+fn redact_turn_credential(value: &mut Value, input: &LinkInput) {
+    let LinkInput::MailboxFrame { bytes, .. } = input else {
+        return;
+    };
     let Ok(mut frame) = serde_json::from_str::<Value>(bytes) else {
         return;
     };
@@ -156,6 +180,19 @@ fn fmt_transport(action: &LinkAction, f: &mut fmt::Formatter<'_>) -> fmt::Result
     }
 }
 
+/// `SendData`, with the text redacted when it carries the parent secret or the baby name.
+fn fmt_send_data(action: &LinkAction, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+    let LinkAction::SendData { attempt, text } = action else {
+        return Ok(());
+    };
+    let replacement = redacted_text(text);
+    let shown: &dyn fmt::Debug = match &replacement {
+        Some(replaced) => replaced,
+        None => text,
+    };
+    variant(f, "SendData", &[("attempt", attempt), ("text", shown)])
+}
+
 /// The actions of the one live attempt.
 fn fmt_attempt(action: &LinkAction, f: &mut fmt::Formatter<'_>) -> fmt::Result {
     match action {
@@ -189,14 +226,7 @@ fn fmt_attempt(action: &LinkAction, f: &mut fmt::Formatter<'_>) -> fmt::Result {
             "AddIceCandidate",
             &[("attempt", attempt), ("candidate", candidate)],
         ),
-        LinkAction::SendData { attempt, text } => {
-            let shown: &dyn fmt::Debug = if carries_parent_pin(text) {
-                &PARENT_PIN_REDACTED
-            } else {
-                text
-            };
-            variant(f, "SendData", &[("attempt", attempt), ("text", shown)])
-        }
+        LinkAction::SendData { .. } => fmt_send_data(action, f),
         _ => Ok(()),
     }
 }

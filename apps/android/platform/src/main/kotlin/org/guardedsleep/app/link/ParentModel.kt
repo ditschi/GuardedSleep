@@ -177,6 +177,8 @@ class ParentModel(
             onIgnored<LinkEvent.Status>()
             onIgnored<LinkEvent.ParentPinned>()
             onIgnored<LinkEvent.ParentConnected>()
+            // Slice 8b names the saved connection from it (`manage-saved-connections`).
+            onIgnored<LinkEvent.BabyConnected>()
             onIgnored<LinkEvent.MailboxesUpdated>()
             // The not-connected chain and the connection chime (`quiet-until-first-connection`):
             // the core decides when; the model only passes them on and keeps the prompt flag.

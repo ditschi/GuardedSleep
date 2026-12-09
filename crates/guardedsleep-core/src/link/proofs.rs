@@ -12,7 +12,7 @@ use super::state::Link;
 use crate::pairing::{
     PARENT_SECRET_LEN, ParentSecret, PinSecret, baby_proof_mac, macs_equal, parent_proof_mac,
 };
-use crate::protocol::{DataMessage, Role, clean_device_name};
+use crate::protocol::{DataMessage, DeviceName, Role, clean_device_name};
 
 /// The device name a parent introduces itself with over the verified DataChannel (at most 64
 /// characters, control characters removed): the baby shows "Connected to <name>".
@@ -162,8 +162,19 @@ impl Link {
         self.trust.pin = Some(pinned);
         self.mark_talk_trusted();
         self.sync_session_pin();
-        emit(out, LinkEvent::ParentConnected { name: name.0 });
-        self.send_app(&DataMessage::PinAck, out);
+        emit(
+            out,
+            LinkEvent::ParentConnected {
+                name: DeviceName(name.0),
+            },
+        );
+        self.send_pin_ack(out);
+    }
+
+    /// The acknowledgement carries this baby's own device name (display data, outside every proof).
+    fn send_pin_ack(&mut self, out: &mut Vec<LinkAction>) {
+        let name = clean_device_name(&self.cfg.device_name);
+        self.send_app(&DataMessage::PinAck { name }, out);
     }
 
     /// The parent repeats the secret this baby already holds (its acknowledgement was lost).
@@ -172,7 +183,7 @@ impl Link {
         if self.trust.proof_due.is_some() {
             self.trust_parent(name, out);
         }
-        self.send_app(&DataMessage::PinAck, out);
+        self.send_pin_ack(out);
     }
 
     /// Baby: the parent proved the secret; the attempt becomes a link.
@@ -185,9 +196,15 @@ impl Link {
             (self.trust.pin.as_ref(), self.parent_baby_fingerprints())
             && let Some(mac) = baby_proof_mac(&PinSecret(&pin.0), &fp_baby, &fp_parent)
         {
-            self.send_app(&DataMessage::BabyProof { mac }, out);
+            let name = clean_device_name(&self.cfg.device_name);
+            self.send_app(&DataMessage::BabyProof { mac, name }, out);
         }
-        emit(out, LinkEvent::ParentConnected { name: name.0 });
+        emit(
+            out,
+            LinkEvent::ParentConnected {
+                name: DeviceName(name.0),
+            },
+        );
         self.on_trusted(out);
     }
 

@@ -9,7 +9,7 @@ fn baby_names(w: &World, mark: usize) -> Vec<String> {
     w.events_since(PARENT, mark)
         .iter()
         .filter_map(|e| match e {
-            LinkEvent::BabyConnected { name } => Some(name.clone()),
+            LinkEvent::BabyConnected { name } => Some(name.as_str().to_owned()),
             _ => None,
         })
         .collect()

@@ -1,4 +1,6 @@
-//! The device name a parent sends, cleaned for display on the baby unit.
+//! The device name a unit sends its peer, cleaned for display on the other unit.
+
+use serde::{Deserialize, Serialize};
 
 /// Longest device name the baby shows, in characters.
 pub const MAX_DEVICE_NAME_CHARS: usize = 64;
@@ -41,4 +43,48 @@ fn is_unwanted_in_name(c: char) -> bool {
             | 0xE0001
             | 0xE0020..=0xE007F
     )
+}
+
+/// A peer's device name as an event carries it. Its `Debug` prints only the length: the name is
+/// display data that must reach no log, so a `{:?}` of an event never shows it (`pairing`,
+/// "Baby device name"). On the wire and in JSON it is the plain string.
+#[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct DeviceName(pub String);
+
+impl DeviceName {
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+impl From<String> for DeviceName {
+    fn from(name: String) -> Self {
+        Self(name)
+    }
+}
+
+impl std::fmt::Debug for DeviceName {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "DeviceName(<{} chars>)", self.0.chars().count())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::DeviceName;
+
+    #[test]
+    fn debug_shows_the_length_and_never_the_name() {
+        let shown = format!("{:?}", DeviceName("Nursery".into()));
+        assert_eq!(shown, "DeviceName(<7 chars>)");
+    }
+
+    #[test]
+    fn json_form_is_the_plain_string() {
+        let v = serde_json::to_value(DeviceName("Nursery".into())).unwrap();
+        assert_eq!(v, serde_json::json!("Nursery"));
+        let back: DeviceName = serde_json::from_value(v).unwrap();
+        assert_eq!(back.as_str(), "Nursery");
+    }
 }

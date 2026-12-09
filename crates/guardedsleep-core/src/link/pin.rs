@@ -7,7 +7,7 @@ use super::constants::{BABY_UNRECOGNISED_AFTER, PARENT_WARN_MIN_MS};
 use super::event::{LinkEvent, emit};
 use super::state::Link;
 use crate::pairing::Fingerprint;
-use crate::protocol::Role;
+use crate::protocol::{DeviceName, Role};
 
 impl Link {
     /// Hub: a device on this pairing could not show the pin and no attempt has been trusted since.
@@ -110,7 +110,7 @@ impl Link {
 
     /// Parent: the baby pinned the secret. The window is over for good: the platform stores the
     /// secret without a window, and the parent only proves from now on.
-    pub(super) fn on_pin_ack(&mut self, out: &mut Vec<LinkAction>) {
+    pub(super) fn on_pin_ack(&mut self, name: DeviceName, out: &mut Vec<LinkAction>) {
         if self.cfg.role != Role::Parent || !self.trust.pin_unacked {
             return;
         }
@@ -127,6 +127,7 @@ impl Link {
             );
         }
         self.sync_session_pin();
+        emit(out, LinkEvent::BabyConnected { name });
     }
 
     /// Parent whose secret the baby never acknowledged and whose first-pairing window is over:

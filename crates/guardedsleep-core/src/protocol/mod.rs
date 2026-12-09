@@ -67,7 +67,7 @@ pub use data::{
     DataMessage, NoiseEventRef, encode_data_message, parse_data_message,
     parse_data_message_v2_legacy,
 };
-pub use device_name::{MAX_DEVICE_NAME_CHARS, clean_device_name};
+pub use device_name::{DeviceName, MAX_DEVICE_NAME_CHARS, clean_device_name};
 pub use device_status::{
     DeviceStatus, Dnd, MAX_NEXT_ALARM_MIN, MAX_UNIT_WARNINGS, NEXT_ALARM_STEP_MIN, Ringer,
     UnitWarning,

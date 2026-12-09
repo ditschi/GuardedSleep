@@ -135,16 +135,16 @@ Scenarios: `connection-status/baby-device-forgot-this-parent`, `connection-statu
 
 Scenarios: `pairing/baby-device-with-a-name`, `pairing/baby-device-without-a-name`, `pairing/old-baby-device-without-the-field`, `pairing/baby-device-name-never-leaves-the-channel-failure-guard`.
 
-- [ ] 8b0.1 Red, in this order:
+- [x] 8b0.1 Red, in this order:
   - a vector in `crates/guardedsleep-core/vectors/conformance.json` and a trace in `vectors/traces`: the baby sends `name` "Nursery" on the first verification, and the parent core reports it as the peer name; a cleaning vector for an over-long or control-character name (stripped and cut to 64, never rejected) and a platform test that the stored default is cut to 30; a vector without the field (old baby) that still pairs;
   - a unit test in `crates/guardedsleep-core/src/protocol/tests/device_name.rs` for the optional `name` on `pin_ack` and `baby_proof` (encode, parse, clean, empty means none);
   - a simulation scenario in `crates/guardedsleep-sim` that pairs with a canary baby name, wired into `src/canary.rs`, and a test that the `Debug` output of `Config` (`crates/guardedsleep-core/src/link/config.rs`) does not print `device_name`.
 
   Verify: the planner confirms a solid red (the new field is unknown, the canary run fails on the missing field or the Debug output).
 
-- [ ] 8b0.2 Green: add the optional `name` to `pin_ack` and `baby_proof` in `protocol/data` (`encode.rs`, `parse.rs`, `mod.rs`) with the same cleaning as the parent name (`clean_device_name`); the baby `Config.device_name` is sent on the first verification; the parent core exposes the peer name as it does for the baby side today and ignores it after the pairing is saved; the name is not part of any MAC; redact `device_name` in the `Debug` impl. Bless the vectors and traces and review the diff by hand. Verify: 8b0.1 green with `scripts/cargo.sh test -p guardedsleep-core -p guardedsleep-sim`.
-- [ ] 8b0.3 Regenerate the bindings and the surface snapshots: `scripts/core-build.sh host`, `scripts/core-build.sh wasm`, then `just api-snapshot` and review `crates/guardedsleep-ffi/api.txt`, `crates/guardedsleep-wasm/api.txt` and `packages/core-wasm/api/core.d.ts`. Verify: `just api-check` is green.
-- [ ] 8b0.4 Commit with the tests green. Slice 8b and 8c start after this commit.
+- [x] 8b0.2 Green: add the optional `name` to `pin_ack` and `baby_proof` in `protocol/data` (`encode.rs`, `parse.rs`, `mod.rs`) with the same cleaning as the parent name (`clean_device_name`); the baby `Config.device_name` is sent on the first verification; the parent core exposes the peer name as it does for the baby side today and ignores it after the pairing is saved; the name is not part of any MAC; redact `device_name` in the `Debug` impl. Bless the vectors and traces and review the diff by hand. Verify: 8b0.1 green with `scripts/cargo.sh test -p guardedsleep-core -p guardedsleep-sim`.
+- [x] 8b0.3 Regenerate the bindings and the surface snapshots: `scripts/core-build.sh host`, `scripts/core-build.sh wasm`, then `just api-snapshot` and review `crates/guardedsleep-ffi/api.txt`, `crates/guardedsleep-wasm/api.txt` and `packages/core-wasm/api/core.d.ts`. Verify: `just api-check` is green.
+- [x] 8b0.4 Commit with the tests green. Slice 8b and 8c start after this commit.
 
 ## 8b. Slice: default names and the name of this device
 

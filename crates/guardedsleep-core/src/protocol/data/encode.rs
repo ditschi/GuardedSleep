@@ -50,7 +50,7 @@ fn family_of(m: &DataMessage) -> Family {
         | DataMessage::NoiseClaimEnded { .. }
         | DataMessage::ReopenJoin => Family::Hub,
         DataMessage::ParentPin { .. }
-        | DataMessage::PinAck
+        | DataMessage::PinAck { .. }
         | DataMessage::ParentProof { .. }
         | DataMessage::BabyProof { .. } => Family::Pairing,
         DataMessage::TalkRequest { .. }
@@ -204,20 +204,25 @@ fn pairing_fields(m: &DataMessage) -> Option<Map<String, Value>> {
                 ("name", Some(clean_device_name(name).into())),
             ],
         )),
-        DataMessage::PinAck => Some(message_with("pin_ack", [])),
-        DataMessage::BabyProof { mac } => Some(message_with(
-            "baby_proof",
-            [("mac", Some(mac.as_str().into()))],
+        DataMessage::PinAck { name } => Some(message_with(
+            "pin_ack",
+            [("name", Some(clean_device_name(name).into()))],
         )),
-        DataMessage::ParentProof { mac, name } => Some(message_with(
-            "parent_proof",
-            [
-                ("mac", Some(mac.as_str().into())),
-                ("name", Some(clean_device_name(name).into())),
-            ],
-        )),
+        DataMessage::BabyProof { mac, name } => Some(proof_message("baby_proof", mac, name)),
+        DataMessage::ParentProof { mac, name } => Some(proof_message("parent_proof", mac, name)),
         _ => None,
     }
+}
+
+/// A proof message: the MAC, and the sender's device name (display data, outside the MAC).
+fn proof_message(kind: &str, mac: &str, name: &str) -> Map<String, Value> {
+    message_with(
+        kind,
+        [
+            ("mac", Some(mac.into())),
+            ("name", Some(clean_device_name(name).into())),
+        ],
+    )
 }
 
 fn talk_fields(m: &DataMessage) -> Option<Map<String, Value>> {
