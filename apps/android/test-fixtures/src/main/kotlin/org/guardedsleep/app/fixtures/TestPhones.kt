@@ -299,6 +299,29 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
         }
     }
 
+    /**
+     * Saves [count] more verified pairings with made-up peers on [role]'s phone, into its free
+     * slots. Call it before the role is chosen, so the first screen already lists them.
+     */
+    fun seedSavedPairings(role: Role, count: Int) {
+        val phone = if (role == Role.BABY) babyPhone else parentPhone
+        repeat(count) {
+            val id = checkNotNull(phone.pairings.freeId(role)) { "no free slot for $role" }
+            val psk = ByteArray(PSK_BYTES).also(java.util.Random(SEEDED_PSK + id.value.hashCode())::nextBytes)
+            seededPsks += psk
+            phone.pairings
+                .store(role, id)
+                .save(
+                    StoredPairing(
+                        Base64.getUrlEncoder().withoutPadding().encodeToString(psk),
+                        listOf("wss://fake.example"),
+                        true,
+                        mailboxes = storedMailboxesFor(listOf("wss://fake.example")),
+                    )
+                )
+        }
+    }
+
     /** Noise alerts the parent phone raised (the full-screen notification would open). */
     val parentNoiseAlerts: Int
         get() = parentPhone.sink.noise.size

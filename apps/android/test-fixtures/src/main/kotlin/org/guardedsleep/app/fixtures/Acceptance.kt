@@ -46,6 +46,19 @@ class Acceptance private constructor(private val driver: AcceptanceDriver) {
             return Acceptance(driver)
         }
 
+        /**
+         * Both devices have their role chosen but are not paired with each other; each already
+         * holds the given number of saved pairings with other devices.
+         */
+        fun withSavedConnections(dir: File, babySaved: Int, parentSaved: Int): Acceptance {
+            val phones = TestPhones.create(dir)
+            phones.seedSavedPairings(Role.BABY, babySaved)
+            phones.seedSavedPairings(Role.PARENT, parentSaved)
+            val driver = TestPhonesDriver(phones)
+            driver.chooseRoles()
+            return Acceptance(driver)
+        }
+
         /** The DSL over any driver (a driver test double, or a future runner). */
         fun over(driver: AcceptanceDriver) = Acceptance(driver)
     }
@@ -96,7 +109,8 @@ internal constructor(override val driver: AcceptanceDriver, override val role: R
     ConnectionStatusVerbs,
     ParentAlertsVerbs,
     AudioMonitoringVerbs,
-    AlertOutputsVerbs {
+    AlertOutputsVerbs,
+    PairingVerbs {
     override var runStartMs = 0L
     override var chainSinceMs = 0L
     override var attemptsAtRestore = 0
@@ -307,16 +321,21 @@ class TestPhonesDriver(private val phones: TestPhones) : AcceptanceDriver {
 
     /** The headless version of the pasted-code journey. */
     fun pairAndConnect() {
-        listOf(phones.baby to Role.BABY, phones.parent to Role.PARENT).forEach { (c, r) ->
-            c.completePermissionsIntro()
-            c.chooseRole(r)
-        }
+        chooseRoles()
         phones.baby.startPairing()
         val code = checkNotNull(phones.baby.pairing.value?.codePayload) { "the baby shows no code" }
         phones.parent.submitPairingCode(code)
         advanceUntil("both sides connected", CONNECT_TIMEOUT_MS) {
             phones.baby.baby.value.link.phase == LinkPhase.CONNECTED &&
                 phones.parent.parent.value.link.phase == LinkPhase.CONNECTED
+        }
+    }
+
+    /** Both phones leave the first-start screens as their role. */
+    fun chooseRoles() {
+        listOf(phones.baby to Role.BABY, phones.parent to Role.PARENT).forEach { (c, r) ->
+            c.completePermissionsIntro()
+            c.chooseRole(r)
         }
     }
 

@@ -1,0 +1,18 @@
+# Acceptance glossary: pairing
+
+Rows of the acceptance vocabulary for this capability (see [`openspec/glossary.md`](../glossary.md) for the rules). The DSL verbs live in the matching `Acceptance*.kt` file in `apps/android/test-fixtures`; they also serve the `device-setup` scenarios about adding a device.
+
+## Actions
+
+| Term              | DSL                | Meaning                                                                      |
+| ----------------- | ------------------ | ---------------------------------------------------------------------------- |
+| set up new device | `setsUpNewDevice`  | The device asks to set up a new connection; the baby device shows an invite. |
+| scan the invite   | `scansTheInviteOf` | The parent device scans the invite the baby device shows; pairing gets time. |
+
+## Observations
+
+| Term              | DSL                    | Meaning                                               |
+| ----------------- | ---------------------- | ----------------------------------------------------- |
+| saved connections | `seesSavedConnections` | The device lists exactly this many saved connections. |
+| invite shown      | `seesInvite`           | The device shows an invite for another device.        |
+| no invite shown   | `seesNoInvite`         | The device shows no invite.                           |
