@@ -1395,6 +1395,14 @@
         }
       },
       {
+        "now": 7,
+        "input": {
+          "type": "attempt_data_message",
+          "attempt": 1,
+          "text": "{\"type\":\"pin_ack\",\"v\":3}"
+        }
+      },
+      {
         "now": 8,
         "input": {
           "type": "attempt_data_message",
@@ -1513,13 +1521,6 @@
       [],
       [
         {
-          "type": "close_mailbox",
-          "id": 0
-        },
-        {
-          "type": "persist_connected"
-        },
-        {
           "type": "emit",
           "event": {
             "type": "parent_pinned",
@@ -1536,6 +1537,30 @@
           "type": "send_data",
           "attempt": 1,
           "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":7,\"seq\":1}"
+        }
+      ],
+      [
+        {
+          "type": "emit",
+          "event": {
+            "type": "parent_pinned",
+            "secret": "b82dfde680c1964a263e95de9d92b637c82fb56107fe74a0d3679f844d9b0a20",
+            "window_until_s": null
+          }
+        },
+        {
+          "type": "emit",
+          "event": {
+            "type": "baby_connected",
+            "name": ""
+          }
+        },
+        {
+          "type": "close_mailbox",
+          "id": 0
+        },
+        {
+          "type": "persist_connected"
         },
         {
           "type": "emit",
@@ -1690,6 +1715,14 @@
         }
       },
       {
+        "now": 7,
+        "input": {
+          "type": "attempt_data_message",
+          "attempt": 1,
+          "text": "{\"type\":\"pin_ack\",\"v\":3}"
+        }
+      },
+      {
         "now": 8,
         "input": {
           "type": "attempt_data_message",
@@ -1822,13 +1855,6 @@
       [],
       [
         {
-          "type": "close_mailbox",
-          "id": 0
-        },
-        {
-          "type": "persist_connected"
-        },
-        {
           "type": "emit",
           "event": {
             "type": "parent_pinned",
@@ -1845,6 +1871,30 @@
           "type": "send_data",
           "attempt": 1,
           "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":7,\"seq\":1}"
+        }
+      ],
+      [
+        {
+          "type": "emit",
+          "event": {
+            "type": "parent_pinned",
+            "secret": "b82dfde680c1964a263e95de9d92b637c82fb56107fe74a0d3679f844d9b0a20",
+            "window_until_s": null
+          }
+        },
+        {
+          "type": "emit",
+          "event": {
+            "type": "baby_connected",
+            "name": ""
+          }
+        },
+        {
+          "type": "close_mailbox",
+          "id": 0
+        },
+        {
+          "type": "persist_connected"
         },
         {
           "type": "emit",
@@ -3091,6 +3141,14 @@
           "attempt": 1,
           "text": "{\"type\":\"pair_proof\",\"v\":3,\"mac\":\"7a2ab526d755f39f9f250a2330424aa2325be31fc5ef0b783744573ab31cf54b\"}"
         }
+      },
+      {
+        "now": 7,
+        "input": {
+          "type": "attempt_data_message",
+          "attempt": 1,
+          "text": "{\"type\":\"pin_ack\",\"v\":3}"
+        }
       }
     ],
     "expect": [
@@ -3187,13 +3245,6 @@
       [],
       [
         {
-          "type": "close_mailbox",
-          "id": 0
-        },
-        {
-          "type": "persist_connected"
-        },
-        {
           "type": "emit",
           "event": {
             "type": "parent_pinned",
@@ -3210,6 +3261,30 @@
           "type": "send_data",
           "attempt": 1,
           "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":7,\"seq\":1}"
+        }
+      ],
+      [
+        {
+          "type": "emit",
+          "event": {
+            "type": "parent_pinned",
+            "secret": "b82dfde680c1964a263e95de9d92b637c82fb56107fe74a0d3679f844d9b0a20",
+            "window_until_s": null
+          }
+        },
+        {
+          "type": "emit",
+          "event": {
+            "type": "baby_connected",
+            "name": ""
+          }
+        },
+        {
+          "type": "close_mailbox",
+          "id": 0
+        },
+        {
+          "type": "persist_connected"
         },
         {
           "type": "emit",
@@ -3595,6 +3670,14 @@
           "attempt": 1,
           "text": "{\"type\":\"pair_proof\",\"v\":3,\"mac\":\"7a2ab526d755f39f9f250a2330424aa2325be31fc5ef0b783744573ab31cf54b\"}"
         }
+      },
+      {
+        "now": 7,
+        "input": {
+          "type": "attempt_data_message",
+          "attempt": 1,
+          "text": "{\"type\":\"pin_ack\",\"v\":3}"
+        }
       }
     ],
     "expect": [
@@ -3690,13 +3773,6 @@
       ],
       [
         {
-          "type": "close_mailbox",
-          "id": 0
-        },
-        {
-          "type": "persist_connected"
-        },
-        {
           "type": "emit",
           "event": {
             "type": "parent_pinned",
@@ -3713,6 +3789,30 @@
           "type": "send_data",
           "attempt": 1,
           "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":7,\"seq\":1}"
+        }
+      ],
+      [
+        {
+          "type": "emit",
+          "event": {
+            "type": "parent_pinned",
+            "secret": "b82dfde680c1964a263e95de9d92b637c82fb56107fe74a0d3679f844d9b0a20",
+            "window_until_s": null
+          }
+        },
+        {
+          "type": "emit",
+          "event": {
+            "type": "baby_connected",
+            "name": ""
+          }
+        },
+        {
+          "type": "close_mailbox",
+          "id": 0
+        },
+        {
+          "type": "persist_connected"
         },
         {
           "type": "emit",

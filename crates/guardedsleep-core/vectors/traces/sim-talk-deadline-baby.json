@@ -148,7 +148,7 @@
     },
     {
       "n": 20,
-      "now": 726,
+      "now": 705,
       "input": {
         "type": "attempt_data_message",
         "attempt": 1,
@@ -157,7 +157,7 @@
     },
     {
       "n": 21,
-      "now": 731,
+      "now": 710,
       "input": {
         "type": "attempt_data_message",
         "attempt": 1,
@@ -191,11 +191,11 @@
     { "n": 46, "now": 10750, "input": { "type": "tick" } },
     {
       "n": 47,
-      "now": 10810,
+      "now": 10829,
       "input": {
         "type": "attempt_data_message",
         "attempt": 1,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":10750,\"seq\":2}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":10769,\"seq\":2}"
       }
     },
     { "n": 48, "now": 11250, "input": { "type": "tick" } },
@@ -315,16 +315,16 @@
     { "n": 154, "now": 20700, "input": { "type": "audio_level", "rms": 0.05 } },
     { "n": 155, "now": 20750, "input": { "type": "talk_level", "rms": 0.3 } },
     { "n": 156, "now": 20750, "input": { "type": "tick" } },
+    { "n": 157, "now": 20800, "input": { "type": "audio_level", "rms": 0.05 } },
     {
-      "n": 157,
-      "now": 20762,
+      "n": 158,
+      "now": 20811,
       "input": {
         "type": "attempt_data_message",
         "attempt": 1,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":20750,\"seq\":3}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":20799,\"seq\":3}"
       }
     },
-    { "n": 158, "now": 20800, "input": { "type": "audio_level", "rms": 0.05 } },
     { "n": 159, "now": 20850, "input": { "type": "talk_level", "rms": 0.3 } },
     { "n": 160, "now": 20900, "input": { "type": "audio_level", "rms": 0.05 } },
     { "n": 161, "now": 20950, "input": { "type": "talk_level", "rms": 0.3 } },
@@ -564,16 +564,16 @@
     { "n": 395, "now": 30700, "input": { "type": "audio_level", "rms": 0.05 } },
     { "n": 396, "now": 30750, "input": { "type": "talk_level", "rms": 0.3 } },
     { "n": 397, "now": 30750, "input": { "type": "tick" } },
+    { "n": 398, "now": 30800, "input": { "type": "audio_level", "rms": 0.05 } },
     {
-      "n": 398,
-      "now": 30790,
+      "n": 399,
+      "now": 30843,
       "input": {
         "type": "attempt_data_message",
         "attempt": 1,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":30750,\"seq\":4}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":30803,\"seq\":4}"
       }
     },
-    { "n": 399, "now": 30800, "input": { "type": "audio_level", "rms": 0.05 } },
     { "n": 400, "now": 30850, "input": { "type": "talk_level", "rms": 0.3 } },
     { "n": 401, "now": 30900, "input": { "type": "audio_level", "rms": 0.05 } },
     { "n": 402, "now": 30950, "input": { "type": "talk_level", "rms": 0.3 } },
@@ -814,20 +814,20 @@
     { "n": 637, "now": 40750, "input": { "type": "talk_level", "rms": 0.3 } },
     { "n": 638, "now": 40750, "input": { "type": "tick" } },
     { "n": 639, "now": 40800, "input": { "type": "audio_level", "rms": 0.05 } },
+    { "n": 640, "now": 40850, "input": { "type": "talk_level", "rms": 0.3 } },
+    { "n": 641, "now": 40900, "input": { "type": "audio_level", "rms": 0.05 } },
+    { "n": 642, "now": 40950, "input": { "type": "talk_level", "rms": 0.3 } },
+    { "n": 643, "now": 41000, "input": { "type": "audio_level", "rms": 0.05 } },
+    { "n": 644, "now": 41000, "input": { "type": "tick" } },
     {
-      "n": 640,
-      "now": 40833,
+      "n": 645,
+      "now": 41049,
       "input": {
         "type": "attempt_data_message",
         "attempt": 1,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":40784,\"seq\":5}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":41000,\"seq\":5}"
       }
     },
-    { "n": 641, "now": 40850, "input": { "type": "talk_level", "rms": 0.3 } },
-    { "n": 642, "now": 40900, "input": { "type": "audio_level", "rms": 0.05 } },
-    { "n": 643, "now": 40950, "input": { "type": "talk_level", "rms": 0.3 } },
-    { "n": 644, "now": 41000, "input": { "type": "audio_level", "rms": 0.05 } },
-    { "n": 645, "now": 41000, "input": { "type": "tick" } },
     { "n": 646, "now": 41050, "input": { "type": "talk_level", "rms": 0.3 } },
     { "n": 647, "now": 41100, "input": { "type": "audio_level", "rms": 0.05 } },
     { "n": 648, "now": 41150, "input": { "type": "talk_level", "rms": 0.3 } },
@@ -1558,6 +1558,23 @@
     ],
     [],
     [
+      {
+        "type": "send_data",
+        "attempt": 1,
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":652,\"seq\":1}"
+      }
+    ],
+    [
+      {
+        "type": "emit",
+        "event": {
+          "type": "parent_pinned",
+          "secret": "924fe32394ab7f231c1e9e0968706639017d47e376f4044e53e40754b3429281",
+          "window_until_s": null
+        }
+      },
+      { "type": "emit", "event": { "type": "parent_connected", "name": "" } },
+      { "type": "send_data", "attempt": 1, "text": "{\"type\":\"pin_ack\",\"v\":3,\"name\":\"\"}" },
       { "type": "close_mailbox", "id": 0 },
       {
         "type": "send_data",
@@ -1568,11 +1585,6 @@
         "type": "send_data",
         "attempt": 1,
         "text": "{\"type\":\"mailboxes\",\"v\":3,\"mailboxes\":[{\"kind\":\"relay\",\"url\":\"wss://relay-0.invalid\"}]}"
-      },
-      {
-        "type": "send_data",
-        "attempt": 1,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":652,\"seq\":1}"
       },
       {
         "type": "emit",
@@ -1590,18 +1602,6 @@
           }
         }
       }
-    ],
-    [
-      {
-        "type": "emit",
-        "event": {
-          "type": "parent_pinned",
-          "secret": "924fe32394ab7f231c1e9e0968706639017d47e376f4044e53e40754b3429281",
-          "window_until_s": null
-        }
-      },
-      { "type": "emit", "event": { "type": "parent_connected", "name": "" } },
-      { "type": "send_data", "attempt": 1, "text": "{\"type\":\"pin_ack\",\"v\":3,\"name\":\"\"}" }
     ],
     [],
     [],

@@ -153,7 +153,7 @@
     },
     {
       "n": 21,
-      "now": 726,
+      "now": 705,
       "input": {
         "type": "attempt_data_message",
         "attempt": 1,
@@ -162,7 +162,7 @@
     },
     {
       "n": 22,
-      "now": 731,
+      "now": 710,
       "input": {
         "type": "attempt_data_message",
         "attempt": 1,
@@ -196,11 +196,11 @@
     { "n": 47, "now": 10750, "input": { "type": "tick" } },
     {
       "n": 48,
-      "now": 10810,
+      "now": 10829,
       "input": {
         "type": "attempt_data_message",
         "attempt": 1,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":10750,\"seq\":2}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":10769,\"seq\":2}"
       }
     },
     { "n": 49, "now": 11250, "input": { "type": "tick" } },
@@ -317,16 +317,16 @@
     { "n": 152, "now": 20600, "input": { "type": "audio_level", "rms": 0.01 } },
     { "n": 153, "now": 20700, "input": { "type": "audio_level", "rms": 0.01 } },
     { "n": 154, "now": 20750, "input": { "type": "tick" } },
+    { "n": 155, "now": 20800, "input": { "type": "audio_level", "rms": 0.01 } },
     {
-      "n": 155,
-      "now": 20799,
+      "n": 156,
+      "now": 20811,
       "input": {
         "type": "attempt_data_message",
         "attempt": 1,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":20750,\"seq\":3}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":20799,\"seq\":3}"
       }
     },
-    { "n": 156, "now": 20800, "input": { "type": "audio_level", "rms": 0.01 } },
     { "n": 157, "now": 20900, "input": { "type": "audio_level", "rms": 0.01 } },
     { "n": 158, "now": 21000, "input": { "type": "audio_level", "rms": 0.01 } },
     { "n": 159, "now": 21000, "input": { "type": "tick" } },
@@ -458,16 +458,16 @@
     { "n": 285, "now": 30250, "input": { "type": "tick" } },
     { "n": 286, "now": 30500, "input": { "type": "tick" } },
     { "n": 287, "now": 30750, "input": { "type": "tick" } },
+    { "n": 288, "now": 31000, "input": { "type": "tick" } },
     {
-      "n": 288,
-      "now": 30849,
+      "n": 289,
+      "now": 31053,
       "input": {
         "type": "attempt_data_message",
         "attempt": 1,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":30796,\"seq\":4}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":31000,\"seq\":4}"
       }
     },
-    { "n": 289, "now": 31000, "input": { "type": "tick" } },
     { "n": 290, "now": 31250, "input": { "type": "tick" } },
     { "n": 291, "now": 31500, "input": { "type": "tick" } },
     { "n": 292, "now": 31750, "input": { "type": "tick" } },
@@ -476,20 +476,20 @@
     { "n": 295, "now": 32500, "input": { "type": "tick" } },
     { "n": 296, "now": 32750, "input": { "type": "tick" } },
     { "n": 297, "now": 33000, "input": { "type": "tick" } },
-    { "n": 298, "now": 33500, "input": { "type": "tick" } },
-    { "n": 299, "now": 34000, "input": { "type": "tick" } },
-    { "n": 300, "now": 34500, "input": { "type": "tick" } },
-    { "n": 301, "now": 35000, "input": { "type": "tick" } },
-    { "n": 302, "now": 35500, "input": { "type": "tick" } },
-    { "n": 303, "now": 36000, "input": { "type": "tick" } },
-    { "n": 304, "now": 36500, "input": { "type": "tick" } },
-    { "n": 305, "now": 37000, "input": { "type": "tick" } },
-    { "n": 306, "now": 37500, "input": { "type": "tick" } },
-    { "n": 307, "now": 38000, "input": { "type": "tick" } },
-    { "n": 308, "now": 38500, "input": { "type": "tick" } },
-    { "n": 309, "now": 39000, "input": { "type": "tick" } },
-    { "n": 310, "now": 39500, "input": { "type": "tick" } },
-    { "n": 311, "now": 40000, "input": { "type": "tick" } }
+    { "n": 298, "now": 33250, "input": { "type": "tick" } },
+    { "n": 299, "now": 33750, "input": { "type": "tick" } },
+    { "n": 300, "now": 34250, "input": { "type": "tick" } },
+    { "n": 301, "now": 34750, "input": { "type": "tick" } },
+    { "n": 302, "now": 35250, "input": { "type": "tick" } },
+    { "n": 303, "now": 35750, "input": { "type": "tick" } },
+    { "n": 304, "now": 36250, "input": { "type": "tick" } },
+    { "n": 305, "now": 36750, "input": { "type": "tick" } },
+    { "n": 306, "now": 37250, "input": { "type": "tick" } },
+    { "n": 307, "now": 37750, "input": { "type": "tick" } },
+    { "n": 308, "now": 38250, "input": { "type": "tick" } },
+    { "n": 309, "now": 38750, "input": { "type": "tick" } },
+    { "n": 310, "now": 39250, "input": { "type": "tick" } },
+    { "n": 311, "now": 39750, "input": { "type": "tick" } }
   ],
   "expect": [
     [],
@@ -588,6 +588,23 @@
     ],
     [],
     [
+      {
+        "type": "send_data",
+        "attempt": 1,
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":652,\"seq\":1}"
+      }
+    ],
+    [
+      {
+        "type": "emit",
+        "event": {
+          "type": "parent_pinned",
+          "secret": "924fe32394ab7f231c1e9e0968706639017d47e376f4044e53e40754b3429281",
+          "window_until_s": null
+        }
+      },
+      { "type": "emit", "event": { "type": "parent_connected", "name": "" } },
+      { "type": "send_data", "attempt": 1, "text": "{\"type\":\"pin_ack\",\"v\":3,\"name\":\"\"}" },
       { "type": "close_mailbox", "id": 0 },
       {
         "type": "send_data",
@@ -598,11 +615,6 @@
         "type": "send_data",
         "attempt": 1,
         "text": "{\"type\":\"mailboxes\",\"v\":3,\"mailboxes\":[{\"kind\":\"relay\",\"url\":\"wss://relay-0.invalid\"}]}"
-      },
-      {
-        "type": "send_data",
-        "attempt": 1,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":652,\"seq\":1}"
       },
       {
         "type": "emit",
@@ -620,18 +632,6 @@
           }
         }
       }
-    ],
-    [
-      {
-        "type": "emit",
-        "event": {
-          "type": "parent_pinned",
-          "secret": "924fe32394ab7f231c1e9e0968706639017d47e376f4044e53e40754b3429281",
-          "window_until_s": null
-        }
-      },
-      { "type": "emit", "event": { "type": "parent_connected", "name": "" } },
-      { "type": "send_data", "attempt": 1, "text": "{\"type\":\"pin_ack\",\"v\":3,\"name\":\"\"}" }
     ],
     [],
     [],

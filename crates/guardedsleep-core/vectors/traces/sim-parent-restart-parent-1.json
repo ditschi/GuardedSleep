@@ -219,7 +219,7 @@
       "input": {
         "type": "attempt_data_message",
         "attempt": 1,
-        "text": "{\"type\":\"missed_events\",\"v\":3,\"count\":0,\"max_rms\":0,\"complete\":false,\"down_ms\":26527}"
+        "text": "{\"type\":\"missed_events\",\"v\":3,\"count\":0,\"max_rms\":0,\"complete\":false,\"down_ms\":26508}"
       }
     },
     {
@@ -614,7 +614,7 @@
           "count": 0,
           "max_rms": 0.0,
           "complete": false,
-          "down_ms": 26527
+          "down_ms": 26508
         }
       }
     ],
