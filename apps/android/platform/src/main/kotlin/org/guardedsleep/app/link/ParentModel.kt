@@ -132,6 +132,7 @@ class ParentModel(
     private var riskyChipDismissed = false
     private var security = false
     private var hints: Set<LinkHint> = emptySet()
+    private var oversized = false
     private var readiness: List<ReadinessIssue> = emptyList()
     private var output = OutputUi()
     private var ownBatteryPct: Int? = null
@@ -252,6 +253,7 @@ class ParentModel(
         riskyChipDismissed = false
         security = false
         hints = emptySet()
+        oversized = false
         lastSnapshot = null
         publish(ElapsedMs(clock.elapsedMs()))
     }
@@ -419,6 +421,9 @@ class ParentModel(
 
     @Synchronized
     fun onEvent(event: LinkEvent, now: ElapsedMs) {
+        if (event is LinkEvent.Failed && event.reason == LinkMapping.SIGNAL_OVERSIZED) {
+            oversized = true
+        }
         eventTable.handle(event, now)
         publish(now)
     }
@@ -731,10 +736,13 @@ class ParentModel(
         _state.value =
             ParentMonitorState(
                 link =
-                    if (s == null) LinkUi(hints = hints)
-                    else
-                        LinkMapping.linkUi(s, quality, hints)
-                            .copy(stalePairingHint = staleHint(now)),
+                    LinkMapping.withOversizedCause(
+                        if (s == null) LinkUi(hints = hints)
+                        else
+                            LinkMapping.linkUi(s, quality, hints)
+                                .copy(stalePairingHint = staleHint(now)),
+                        oversized,
+                    ),
                 peer = SilenceMapping.peerStatus(peerStatus),
                 // Hidden while this parent's own link is not connected.
                 otherParent = LinkMapping.otherParent(peerStatus?.otherParent).takeIf { connected },

@@ -250,7 +250,8 @@
           "reconnecting": "Riconnessione al dispositivo del genitore…",
           "notResponding": "Il dispositivo del genitore non risponde: riprovo",
           "parentStopped": "Il dispositivo del genitore ha interrotto il monitoraggio",
-          "parentStoppedWaiting": "Questo dispositivo continua ad ascoltare e attende il dispositivo del genitore."
+          "parentStoppedWaiting": "Questo dispositivo continua ad ascoltare e attende il dispositivo del genitore.",
+          "signalTooLarge": "Impossibile connettersi: il messaggio di connessione è troppo grande"
         },
         "monitoring": "Monitoraggio",
         "parentListening": "Il genitore sta ascoltando",
@@ -762,6 +763,10 @@
             "line": "I dispositivi non riescono a raggiungersi su questa rete.",
             "step": "Se l'indirizzo del dispositivo del bambino è cambiato, assegnagli un indirizzo fisso nel router (prenotazione DHCP) o associa di nuovo.",
             "more": "Nel Wi-Fi per ospiti o d'albergo i dispositivi sono spesso isolati tra loro, quindi una connessione locale è impossibile. Usa i dati mobili o la tua rete."
+          },
+          "signalTooLarge": {
+            "line": "Il messaggio di connessione è troppo grande per essere inviato.",
+            "step": "Aggiorna GuardedSleep su entrambi i dispositivi, poi associali di nuovo se continua a fallire."
           }
         },
         "restored": {

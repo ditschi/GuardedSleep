@@ -250,7 +250,8 @@
           "reconnecting": "Reconectando con el dispositivo de los padres…",
           "notResponding": "El dispositivo de los padres no responde — sigue intentándolo",
           "parentStopped": "El dispositivo de los padres dejó de vigilar",
-          "parentStoppedWaiting": "Este dispositivo sigue escuchando y espera al dispositivo de los padres."
+          "parentStoppedWaiting": "Este dispositivo sigue escuchando y espera al dispositivo de los padres.",
+          "signalTooLarge": "No se puede conectar: el mensaje de conexión es demasiado grande"
         },
         "monitoring": "Vigilando",
         "parentListening": "Los padres están escuchando",
@@ -766,6 +767,10 @@
             "line": "Los dispositivos no pueden comunicarse entre sí en esta red.",
             "step": "Si la dirección del dispositivo del bebé cambió, asígnale una dirección fija en tu router (reserva DHCP) o vuelve a emparejar.",
             "more": "En una Wi-Fi de invitados o de hotel, los dispositivos suelen estar aislados entre sí, por lo que una conexión local es imposible. Usa datos móviles o tu propia red."
+          },
+          "signalTooLarge": {
+            "line": "El mensaje de conexión es demasiado grande para enviarlo.",
+            "step": "Actualiza GuardedSleep en ambos dispositivos y vuelve a emparejarlos si sigue fallando."
           }
         },
         "restored": {

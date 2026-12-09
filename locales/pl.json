@@ -250,7 +250,8 @@
           "reconnecting": "Ponowne łączenie z urządzeniem rodzica…",
           "notResponding": "Urządzenie rodzica nie odpowiada, próbuję dalej",
           "parentStopped": "Urządzenie rodzica przestało monitorować",
-          "parentStoppedWaiting": "To urządzenie nadal nasłuchuje i czeka na urządzenie rodzica."
+          "parentStoppedWaiting": "To urządzenie nadal nasłuchuje i czeka na urządzenie rodzica.",
+          "signalTooLarge": "Brak połączenia: wiadomość połączenia jest zbyt duża"
         },
         "monitoring": "Monitorowanie",
         "parentListening": "Rodzic słucha",
@@ -762,6 +763,10 @@
             "line": "Urządzenia nie mogą połączyć się ze sobą w tej sieci.",
             "step": "Jeśli adres urządzenia dziecka się zmienił, nadaj mu stały adres w routerze (rezerwacja DHCP) lub sparuj ponownie.",
             "more": "W sieci Wi-Fi dla gości lub w hotelu urządzenia są często odizolowane od siebie, więc połączenie lokalne jest niemożliwe. Użyj danych mobilnych lub własnej sieci."
+          },
+          "signalTooLarge": {
+            "line": "Wiadomość połączenia jest zbyt duża, aby ją wysłać.",
+            "step": "Zaktualizuj GuardedSleep na obu urządzeniach, a jeśli nadal się nie uda, sparuj je ponownie."
           }
         },
         "restored": {

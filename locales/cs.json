@@ -250,7 +250,8 @@
           "reconnecting": "Opětovné připojování k zařízení rodiče…",
           "notResponding": "Zařízení rodiče neodpovídá, zkouším dál",
           "parentStopped": "Zařízení rodiče přestalo sledovat",
-          "parentStoppedWaiting": "Toto zařízení dál poslouchá a čeká na rodičovské zařízení."
+          "parentStoppedWaiting": "Toto zařízení dál poslouchá a čeká na rodičovské zařízení.",
+          "signalTooLarge": "Nelze se připojit: zpráva o připojení je příliš velká"
         },
         "monitoring": "Sledování",
         "parentListening": "Rodič poslouchá",
@@ -762,6 +763,10 @@
             "line": "Zařízení se v této síti nemohou navzájem spojit.",
             "step": "Pokud se změnila adresa dětského zařízení, přidělte mu v routeru pevnou adresu (rezervace DHCP) nebo spárujte znovu.",
             "more": "V hostovské nebo hotelové Wi-Fi jsou zařízení často navzájem izolovaná, takže místní spojení je nemožné. Použijte mobilní data nebo vlastní síť."
+          },
+          "signalTooLarge": {
+            "line": "Zpráva o připojení je příliš velká na odeslání.",
+            "step": "Aktualizujte GuardedSleep na obou zařízeních a pokud to dál selhává, spárujte je znovu."
           }
         },
         "restored": {

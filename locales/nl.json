@@ -250,7 +250,8 @@
           "reconnecting": "Opnieuw verbinden met ouderapparaat…",
           "notResponding": "Ouderapparaat reageert niet, we blijven proberen",
           "parentStopped": "Ouderapparaat is gestopt met bewaken",
-          "parentStoppedWaiting": "Dit apparaat blijft luisteren en wacht op het ouderapparaat."
+          "parentStoppedWaiting": "Dit apparaat blijft luisteren en wacht op het ouderapparaat.",
+          "signalTooLarge": "Geen verbinding: het verbindingsbericht is te groot"
         },
         "monitoring": "Bewaken",
         "parentListening": "Ouder luistert mee",
@@ -762,6 +763,10 @@
             "line": "De apparaten kunnen elkaar op dit netwerk niet bereiken.",
             "step": "Is het adres van het babyapparaat veranderd, geef het dan een vast adres in uw router (DHCP-reservering) of koppel opnieuw.",
             "more": "Op gast- of hotel-wifi zijn apparaten vaak van elkaar afgeschermd, dus een lokale verbinding is onmogelijk. Gebruik mobiele data of uw eigen netwerk."
+          },
+          "signalTooLarge": {
+            "line": "Het verbindingsbericht is te groot om te verzenden.",
+            "step": "Werk GuardedSleep bij op beide apparaten en koppel ze opnieuw als het blijft mislukken."
           }
         },
         "restored": {

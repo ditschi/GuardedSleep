@@ -250,7 +250,8 @@
           "reconnecting": "Reconnexion à l'appareil parent…",
           "notResponding": "L'appareil parent ne répond pas — nouvelle tentative en cours",
           "parentStopped": "L'appareil parent a arrêté la surveillance",
-          "parentStoppedWaiting": "Cet appareil continue d’écouter et attend l’appareil parent."
+          "parentStoppedWaiting": "Cet appareil continue d’écouter et attend l’appareil parent.",
+          "signalTooLarge": "Connexion impossible : le message de connexion est trop volumineux"
         },
         "monitoring": "Surveillance en cours",
         "parentListening": "Un parent écoute",
@@ -766,6 +767,10 @@
             "line": "Les appareils ne peuvent pas se joindre sur ce réseau.",
             "step": "Si l'adresse de l'appareil bébé a changé, donnez-lui une adresse fixe dans votre routeur (réservation DHCP) ou appairez à nouveau.",
             "more": "Sur un Wi-Fi d'invités ou d'hôtel, les appareils sont souvent isolés : une connexion locale est impossible. Utilisez les données mobiles ou votre propre réseau."
+          },
+          "signalTooLarge": {
+            "line": "Le message de connexion est trop volumineux pour être envoyé.",
+            "step": "Mettez GuardedSleep à jour sur les deux appareils, puis associez-les de nouveau si cela échoue encore."
           }
         },
         "restored": {

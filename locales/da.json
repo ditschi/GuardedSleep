@@ -250,7 +250,8 @@
           "reconnecting": "Opretter forbindelse til forældreenheden igen…",
           "notResponding": "Forældreenheden svarer ikke, prøver stadig",
           "parentStopped": "Forældreenheden er holdt op med at overvåge",
-          "parentStoppedWaiting": "Denne enhed lytter videre og venter på forældreenheden."
+          "parentStoppedWaiting": "Denne enhed lytter videre og venter på forældreenheden.",
+          "signalTooLarge": "Kan ikke forbinde: forbindelsesbeskeden er for stor"
         },
         "monitoring": "Overvåger",
         "parentListening": "Forælderen lytter",
@@ -762,6 +763,10 @@
             "line": "Enhederne kan ikke nå hinanden på dette netværk.",
             "step": "Hvis babyenhedens adresse er ændret, så giv den en fast adresse i routeren (DHCP-reservation), eller par igen.",
             "more": "På gæste- eller hotel-wifi er enheder ofte isoleret fra hinanden, så en lokal forbindelse er umulig. Brug mobildata eller dit eget netværk."
+          },
+          "signalTooLarge": {
+            "line": "Forbindelsesbeskeden er for stor til at blive sendt.",
+            "step": "Opdater GuardedSleep på begge enheder, og par dem igen, hvis det fortsat fejler."
           }
         },
         "restored": {

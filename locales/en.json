@@ -261,7 +261,8 @@
           "reconnecting": "Reconnecting to parent device…",
           "notResponding": "Parent device not responding — still trying",
           "parentStopped": "Parent device stopped monitoring",
-          "parentStoppedWaiting": "This device keeps listening and waits for the parent device."
+          "parentStoppedWaiting": "This device keeps listening and waits for the parent device.",
+          "signalTooLarge": "Can't connect: the connection message is too large"
         },
         "monitoring": "Monitoring",
         "parentListening": "Parent is listening",
@@ -779,6 +780,10 @@
             "line": "The devices can't reach each other on this network.",
             "step": "If the baby device's address changed, give it a fixed address in your router (DHCP reservation) or pair again.",
             "more": "On guest or hotel Wi-Fi, devices are often isolated from each other, so a local connection is impossible. Use mobile data or your own network."
+          },
+          "signalTooLarge": {
+            "line": "The connection message is too large to send.",
+            "step": "Update GuardedSleep on both devices, then pair again if it keeps failing."
           }
         },
         "restored": {

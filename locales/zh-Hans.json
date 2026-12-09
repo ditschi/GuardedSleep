@@ -250,7 +250,8 @@
           "reconnecting": "正在重新连接家长设备…",
           "notResponding": "家长设备没有响应，仍在重试",
           "parentStopped": "家长设备已停止监护",
-          "parentStoppedWaiting": "此设备会继续监听，并等待家长设备。"
+          "parentStoppedWaiting": "此设备会继续监听，并等待家长设备。",
+          "signalTooLarge": "无法连接：连接消息太大"
         },
         "monitoring": "监护中",
         "parentListening": "家长正在收听",
@@ -762,6 +763,10 @@
             "line": "这些设备在此网络上无法互相连接。",
             "step": "如果宝宝设备的地址变了，请在路由器中为它设置固定地址（DHCP 保留），或重新配对。",
             "more": "访客或酒店 Wi-Fi 通常会把设备相互隔离，因此无法建立本地连接。请使用移动数据或自己的网络。"
+          },
+          "signalTooLarge": {
+            "line": "连接消息太大，无法发送。",
+            "step": "请在两台设备上更新 GuardedSleep；如果仍然失败，请重新配对。"
           }
         },
         "restored": {

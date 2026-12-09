@@ -22,6 +22,7 @@ class BabyModel(private val clock: Clock) {
     private var micLevel = 0f
     private var zeroSince: ElapsedMs? = null
     private var hints: Set<LinkHint> = emptySet()
+    private var oversized = false
     private var parentName: String? = null
     private var security = false
     private var firstContact: ElapsedMs? = null
@@ -32,6 +33,7 @@ class BabyModel(private val clock: Clock) {
         micLevel = 0f
         zeroSince = null
         hints = emptySet()
+        oversized = false
         parentName = null
         security = false
         firstContact = null
@@ -70,6 +72,10 @@ class BabyModel(private val clock: Clock) {
                 publish()
             }
             is LinkEvent.Hint -> onHint(event)
+            is LinkEvent.Failed -> {
+                if (event.reason == LinkMapping.SIGNAL_OVERSIZED) oversized = true
+                publish()
+            }
             else -> Unit
         }
     }
@@ -166,8 +172,11 @@ class BabyModel(private val clock: Clock) {
         _state.value =
             _state.value.copy(
                 link =
-                    if (s == null) LinkUi(hints = hints)
-                    else LinkMapping.linkUi(s, LinkQuality.UNKNOWN, hints),
+                    LinkMapping.withOversizedCause(
+                        if (s == null) LinkUi(hints = hints)
+                        else LinkMapping.linkUi(s, LinkQuality.UNKNOWN, hints),
+                        oversized,
+                    ),
                 micLevel = micLevel,
                 micSilent = silent,
                 // The name belongs to the attempt that is connected right now.

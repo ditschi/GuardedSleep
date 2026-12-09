@@ -250,7 +250,8 @@
           "reconnecting": "Se reconectează la dispozitivul părintelui…",
           "notResponding": "Dispozitivul părintelui nu răspunde, încerc în continuare",
           "parentStopped": "Dispozitivul părintelui a oprit monitorizarea",
-          "parentStoppedWaiting": "Acest dispozitiv continuă să asculte și așteaptă dispozitivul părintelui."
+          "parentStoppedWaiting": "Acest dispozitiv continuă să asculte și așteaptă dispozitivul părintelui.",
+          "signalTooLarge": "Nu se poate conecta: mesajul de conectare este prea mare"
         },
         "monitoring": "Monitorizare",
         "parentListening": "Părintele ascultă",
@@ -762,6 +763,10 @@
             "line": "Dispozitivele nu se pot contacta în această rețea.",
             "step": "Dacă adresa dispozitivului bebelușului s-a schimbat, dați-i o adresă fixă în router (rezervare DHCP) sau asociați din nou.",
             "more": "În Wi-Fi-ul pentru oaspeți sau din hotel, dispozitivele sunt adesea izolate între ele, deci o conexiune locală este imposibilă. Folosiți date mobile sau propria rețea."
+          },
+          "signalTooLarge": {
+            "line": "Mesajul de conectare este prea mare pentru a fi trimis.",
+            "step": "Actualizează GuardedSleep pe ambele dispozitive și asociază-le din nou dacă tot nu merge."
           }
         },
         "restored": {

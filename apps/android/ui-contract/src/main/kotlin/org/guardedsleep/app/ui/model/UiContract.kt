@@ -42,6 +42,11 @@ enum class CauseHint {
      * recovers it.
      */
     BABY_UNRECOGNISED,
+    /**
+     * The connection message outgrew its sealed envelope, so it was never sent (the core's
+     * `signal_oversized`): nothing will connect until the devices are updated or paired again.
+     */
+    SIGNAL_TOO_LARGE,
 }
 
 /**

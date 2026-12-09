@@ -41,6 +41,17 @@ object LinkMapping {
             else -> null
         }
 
+    /** The core's reason for a message it refused to send; becomes a visible cause. */
+    const val SIGNAL_OVERSIZED = "signal_oversized"
+
+    /** [ui] with the oversized-message cause while not connected; a connected link needs none. */
+    fun withOversizedCause(ui: LinkUi, oversized: Boolean): LinkUi =
+        if (oversized && ui.phase != LinkPhase.CONNECTED) {
+            ui.copy(causeHint = CauseHint.SIGNAL_TOO_LARGE)
+        } else {
+            ui
+        }
+
     fun linkHint(key: String): LinkHint? =
         when (key) {
             "clock_skew" -> LinkHint.CLOCK_SKEW

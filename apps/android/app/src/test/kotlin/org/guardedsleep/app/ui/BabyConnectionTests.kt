@@ -6,12 +6,16 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.runComposeUiTest
 import org.guardedsleep.app.ui.common.LocalUiEnv
 import org.guardedsleep.app.ui.model.BabyMonitorState
+import org.guardedsleep.app.ui.model.CauseHint
+import org.guardedsleep.app.ui.model.LinkPhase
+import org.guardedsleep.app.ui.model.LinkUi
 import org.guardedsleep.app.ui.model.Theme
 import org.guardedsleep.app.ui.screens.BabyMonitorScreen
 import org.guardedsleep.app.ui.screens.SettingsPage
@@ -76,5 +80,13 @@ class BabyConnectionTests : ShotBase() {
         onNodeWithTag("settings_connection_forget_baby_1").performScrollTo().performClick()
         onNodeWithTag("dialog_forget").assertIsDisplayed()
         onNodeWithTag("dialog_forget_note").assertDoesNotExist()
+    }
+
+    @Test
+    fun anOversizedConnectionMessageShowsAVisibleStatusOnTheBaby() = runComposeUiTest {
+        val link =
+            LinkUi(phase = LinkPhase.CONNECTING, level = 1, causeHint = CauseHint.SIGNAL_TOO_LARGE)
+        show(FakeAppController(app = BabyApp, baby = BabyMonitorState(link = link)))
+        onNodeWithTag("baby_status").assertTextContains("too large", substring = true)
     }
 }

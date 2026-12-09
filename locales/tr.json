@@ -250,7 +250,8 @@
           "reconnecting": "Ebeveyn cihazına yeniden bağlanılıyor…",
           "notResponding": "Ebeveyn cihazı yanıt vermiyor — denemeye devam ediliyor",
           "parentStopped": "Ebeveyn cihazı izlemeyi durdurdu",
-          "parentStoppedWaiting": "Bu cihaz dinlemeye devam eder ve ebeveyn cihazını bekler."
+          "parentStoppedWaiting": "Bu cihaz dinlemeye devam eder ve ebeveyn cihazını bekler.",
+          "signalTooLarge": "Bağlanılamıyor: bağlantı iletisi çok büyük"
         },
         "monitoring": "İzleniyor",
         "parentListening": "Ebeveyn dinliyor",
@@ -762,6 +763,10 @@
             "line": "Cihazlar bu ağda birbirine ulaşamıyor.",
             "step": "Bebek cihazının adresi değiştiyse yönlendiricide ona sabit bir adres verin (DHCP rezervasyonu) veya yeniden eşleştirin.",
             "more": "Misafir veya otel Wi-Fi ağlarında cihazlar çoğu zaman birbirinden yalıtılır, bu yüzden yerel bağlantı mümkün değildir. Mobil veri veya kendi ağınızı kullanın."
+          },
+          "signalTooLarge": {
+            "line": "Bağlantı iletisi gönderilemeyecek kadar büyük.",
+            "step": "GuardedSleep'i her iki cihazda güncelleyin; hâlâ başarısız olursa yeniden eşleştirin."
           }
         },
         "restored": {
