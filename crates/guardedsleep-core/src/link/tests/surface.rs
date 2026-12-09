@@ -281,7 +281,7 @@ fn new_events_round_trip_and_only_parent_pinned_carries_a_secret() {
             window_until_s: Some(1_800_000_300),
         },
         LinkEvent::ParentConnected {
-            name: "Pixel 8".into(),
+            name: "Pixel 8".to_owned().into(),
         },
         LinkEvent::MailboxesUpdated {
             mailboxes: vec![InviteMailbox {

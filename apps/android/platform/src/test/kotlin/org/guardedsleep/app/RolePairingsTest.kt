@@ -2,11 +2,13 @@ package org.guardedsleep.app
 
 import java.io.File
 import org.guardedsleep.app.fixtures.ConnectionUi
+import org.guardedsleep.app.fixtures.ENGLISH_DEFAULT_NAMES
 import org.guardedsleep.app.fixtures.FakeCipher
 import org.guardedsleep.app.pairing.ConnectionName
 import org.guardedsleep.app.pairing.PairingStore
 import org.guardedsleep.app.pairing.RolePairings
 import org.guardedsleep.app.pairing.StoredPairing
+import org.guardedsleep.app.pairing.chooseName
 import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.ConnectionUi
 import org.guardedsleep.app.ui.model.Role
@@ -18,11 +20,12 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
-/** Up to two saved pairings per role: cap, names, default, forgetting exactly one. */
+/** Up to the cap of saved pairings per role: cap, names, default, forgetting exactly one. */
 class RolePairingsTest {
     @get:Rule val tmp = TemporaryFolder()
 
-    private val ciphers = Role.entries.associateWith { listOf(FakeCipher(), FakeCipher()) }
+    private val ciphers =
+        Role.entries.associateWith { role -> List(RolePairings.capOf(role)) { FakeCipher() } }
     private val pairings by lazy {
         RolePairings(
             Role.entries.associateWith { role ->
@@ -42,14 +45,17 @@ class RolePairingsTest {
     }
 
     @Test
-    fun theCapIsTwoPerRole() {
+    fun theCapIsFiveOnAParentDeviceAndTwoOnABabyDevice() {
         assertEquals(ConnectionId("1"), pairings.freeId(Role.PARENT))
-        pairings.store(Role.PARENT, ConnectionId("1")).save(pairing("one"))
-        assertEquals(ConnectionId("2"), pairings.freeId(Role.PARENT))
-        pairings.store(Role.PARENT, ConnectionId("2")).save(pairing("two"))
-        assertNull("no third pairing", pairings.freeId(Role.PARENT))
-        assertEquals(listOf(ConnectionId("1"), ConnectionId("2")), pairings.savedIds(Role.PARENT))
+        (1..5).forEach {
+            assertEquals(ConnectionId("$it"), pairings.freeId(Role.PARENT))
+            pairings.store(Role.PARENT, ConnectionId("$it")).save(pairing("p$it"))
+        }
+        assertNull("no sixth pairing", pairings.freeId(Role.PARENT))
+        assertEquals((1..5).map { ConnectionId("$it") }, pairings.savedIds(Role.PARENT))
         assertEquals(ConnectionId("1"), pairings.freeId(Role.BABY))
+        saveTwo(Role.BABY)
+        assertNull("no third pairing", pairings.freeId(Role.BABY))
     }
 
     // spec: pairing/third-parent-device
@@ -208,7 +214,7 @@ class RolePairingsTest {
         fun build(cipher: org.guardedsleep.app.pairing.PairingCipher) =
             RolePairings(
                 Role.entries.associateWith { role ->
-                    listOf("a", "b").map {
+                    (1..RolePairings.capOf(role)).map {
                         PairingStore(File(dir, "p-${role.name.lowercase()}-$it.bin"), cipher)
                     }
                 },
@@ -253,7 +259,7 @@ class RolePairingsTest {
         val rp =
             RolePairings(
                 Role.entries.associateWith { role ->
-                    listOf("a", "b").map {
+                    (1..RolePairings.capOf(role)).map {
                         PairingStore(
                             File(tmp.root, "race-${role.name.lowercase()}-$it.bin"),
                             cipher,
@@ -288,5 +294,22 @@ class RolePairingsTest {
         pairings.rename(Role.BABY, ConnectionId("1"), "Mine")
         pairings.nameIfUnset(Role.BABY, ConnectionId("1"), "Pixel")
         assertEquals("Mine", pairings.list(Role.BABY)[0].name)
+    }
+
+    private fun chosen(role: Role, slot: String, peer: String?) =
+        pairings.chooseName(role, ConnectionId(slot), peer, ENGLISH_DEFAULT_NAMES)
+
+    @Test
+    fun aNewPairingTakesThePeerNameCutToThirtyElseTheFirstFreeDefault() {
+        assertEquals("x".repeat(30), chosen(Role.PARENT, "1", "x".repeat(40)))
+        pairings.store(Role.PARENT, ConnectionId("1")).save(pairing("one", "Nursery"))
+        // A duplicate or missing peer name falls back to the first free default.
+        assertEquals("Baby device", chosen(Role.PARENT, "2", "Nursery"))
+        assertEquals("Baby device", chosen(Role.PARENT, "2", null))
+        pairings.store(Role.PARENT, ConnectionId("2")).save(pairing("two", "Baby device"))
+        assertEquals("Baby device 2", chosen(Role.PARENT, "3", ""))
+        // The record's own slot does not count as used (the parent saves twice).
+        assertEquals("Nursery", chosen(Role.PARENT, "1", "Nursery"))
+        assertEquals("Parent device", chosen(Role.BABY, "1", null))
     }
 }

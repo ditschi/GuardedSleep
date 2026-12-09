@@ -16,6 +16,7 @@ import org.guardedsleep.app.pairing.PairingStore
 import org.guardedsleep.app.pairing.RolePairings
 import org.guardedsleep.app.pairing.StoredPairing
 import org.guardedsleep.app.settings.SettingsRepository
+import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.Role
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -138,22 +139,37 @@ class RoleStateTest {
         val pairings =
             RolePairings(
                 Role.entries.associateWith {
-                    listOf(
-                        PairingStore(
-                            File(dir, "pairing-${it.name.lowercase()}.bin"),
-                            ciphers.getValue(it),
-                        ),
-                        PairingStore(
-                            File(dir, "pairing-${it.name.lowercase()}-2.bin"),
-                            FakeCipher(),
-                        ),
-                    )
+                    slotFiles(dir, it).mapIndexed { index, file ->
+                        PairingStore(file, if (index == 0) ciphers.getValue(it) else FakeCipher())
+                    }
                 },
                 legacy,
             )
     }
 
     private fun pairing(psk: String) = StoredPairing(psk, listOf("wss://h.example"), true)
+
+    @Test
+    fun theCapsAreFiveBabyDevicesOnAParentAndTwoParentDevicesOnABaby() {
+        assertEquals(5, RolePairings.capOf(Role.PARENT))
+        assertEquals(2, RolePairings.capOf(Role.BABY))
+        val s = Slots(tmp.root)
+        assertEquals(5, s.pairings.ids(Role.PARENT).size)
+        assertEquals(2, s.pairings.ids(Role.BABY).size)
+    }
+
+    @Test
+    fun existingSlotsSurviveTheGrowthOfTheCap() {
+        // An install from before the cap grew holds two parent-role files; the new layout keeps
+        // both and gains empty slots 3 to 5.
+        val old = slotFiles(tmp.root, Role.PARENT).take(2)
+        old.forEachIndexed { i, f -> PairingStore(f, FakeCipher()).save(pairing("old-$i")) }
+        val s = Slots(tmp.root)
+        assertEquals(listOf("1", "2"), s.pairings.savedIds(Role.PARENT).map { it.value })
+        assertEquals("3", s.pairings.freeId(Role.PARENT)?.value)
+        s.pairings.store(Role.PARENT, ConnectionId("3")).save(pairing("third"))
+        assertEquals(3, s.pairings.savedIds(Role.PARENT).size)
+    }
 
     @Test
     fun theSlotsAreIndependent() {
@@ -196,16 +212,7 @@ class RoleStateTest {
         PairingStore(legacyFile, FakeCipher()).save(pairing("legacy"))
         val slots =
             Role.entries.associateWith {
-                listOf(
-                    PairingStore(
-                        File(tmp.root, "pairing-${it.name.lowercase()}.bin"),
-                        FakeCipher(),
-                    ),
-                    PairingStore(
-                        File(tmp.root, "pairing-${it.name.lowercase()}-2.bin"),
-                        FakeCipher(),
-                    ),
-                )
+                slotFiles(tmp.root, it).map { file -> PairingStore(file, FakeCipher()) }
             }
         val pairings = RolePairings(slots, PairingStore(legacyFile, flaky))
 
@@ -229,17 +236,20 @@ class RoleStateTest {
 
                 override fun decrypt(sealed: ByteArray): ByteArray = sealed
 
-                override fun deleteKey() = Unit
+                override fun deleteKey() = true
             }
         val slots =
             Role.entries.associateWith {
-                listOf(
-                    PairingStore(File(tmp.root, "pairing-${it.name.lowercase()}.bin"), failing),
-                    PairingStore(File(tmp.root, "pairing-${it.name.lowercase()}-2.bin"), failing),
-                )
+                slotFiles(tmp.root, it).map { file -> PairingStore(file, failing) }
             }
         RolePairings(slots, legacy).migrateLegacy(Role.BABY)
         assertTrue(legacyFile.exists())
         assertNull(slots.getValue(Role.BABY).first().load())
     }
 }
+
+/** One file per slot of [role], as many as its cap. */
+private fun slotFiles(dir: File, role: Role): List<File> =
+    (1..RolePairings.capOf(role)).map {
+        File(dir, "pairing-${role.name.lowercase()}${RolePairings.slotSuffix(it)}.bin")
+    }

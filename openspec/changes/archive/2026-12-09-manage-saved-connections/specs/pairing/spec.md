@@ -1,10 +1,15 @@
 # Spec Delta
 
+## RENAMED Requirements
+
+- FROM: `### Requirement: One stored pairing per role`
+- TO: `### Requirement: Saved pairings and connection names`
+
 ## MODIFIED Requirements
 
 ### Requirement: Saved pairings and connection names
 
-A device SHALL keep at most 5 saved pairings as parent unit and at most 2 as baby unit, each stored and encrypted as an independent pairing. Every saved pairing SHALL have a local connection name of 1 to 30 characters that the user can change. The name SHALL be chosen and stored with the pairing when it is saved and SHALL NOT be derived from the list position: on either unit it is the peer's device name if the peer sent a non-empty one that no saved connection of the role uses, otherwise the first free of "Baby device", "Baby device 2" … (parent unit) or "Parent device", "Parent device 2" … (baby unit). The name SHALL be stored encrypted with its pairing and SHALL NOT be sent to any peer or relay, and it SHALL NOT appear on the lock screen, in a notification, in a log or in a text form of the pairing. Forgetting SHALL delete exactly one saved pairing.
+A device SHALL keep at most 5 saved pairings as parent unit and at most 2 as baby unit, each stored and encrypted as an independent pairing. Every saved pairing SHALL have a local connection name of 1 to 30 characters that the user can change. The name SHALL be stored encrypted with its pairing and SHALL NOT be sent to any peer or relay, and it SHALL NOT appear on the lock screen, in a notification, in a log or in a text form of the pairing. Forgetting SHALL delete exactly one saved pairing.
 
 #### Scenario: Third baby device on a parent device
 
@@ -21,35 +26,15 @@ A device SHALL keep at most 5 saved pairings as parent unit and at most 2 as bab
 - **WHEN** the user forgets one of two parent pairings on the baby unit
 - **THEN** that pairing is deleted and the other parent still connects without a new scan
 
-#### Scenario: Default name on the parent unit
+#### Scenario: Both directions paired
 
-- **WHEN** a parent unit saves its first pairing, then a second one, and the baby devices sent no name
-- **THEN** the connections are stored as "Baby device" and "Baby device 2" until the user renames them
+- **WHEN** phone A paired as baby unit with phone B, and later B paired as baby unit with A
+- **THEN** each phone holds two pairings and either can start monitoring in either role without a new scan
 
-#### Scenario: Default name from the baby device
+#### Scenario: Third parent device
 
-- **WHEN** a parent unit saves a baby device that sent "Nursery", then one that sent no name
-- **THEN** the connections are stored as "Nursery" and "Baby device"
-
-#### Scenario: Baby name already used
-
-- **WHEN** a parent unit holds a baby device saved as "Nursery" and a second baby device sends "Nursery"
-- **THEN** the second connection is stored as "Baby device"
-
-#### Scenario: Default name does not follow the list
-
-- **WHEN** a parent unit holds "Baby device" and "Baby device 2", forgets "Baby device" and saves a new pairing
-- **THEN** "Baby device 2" keeps its name and the new connection is stored as "Baby device"
-
-#### Scenario: Default name on the baby unit
-
-- **WHEN** a baby unit saves a parent that sent "Dad's phone", then one that sent no name, then another that sent no name
-- **THEN** the connections are stored as "Dad's phone", "Parent device" and "Parent device 2"
-
-#### Scenario: Peer name already used
-
-- **WHEN** a baby unit already holds a parent saved as "Mum" and a second parent sends "Mum"
-- **THEN** the second connection is stored as "Parent device"
+- **WHEN** the baby unit holds two parent pairings and asks for a third invite
+- **THEN** no invite is created, the saved pairings are unchanged and monitoring can start with the two
 
 #### Scenario: Renamed connection
 
@@ -105,6 +90,40 @@ At the first verification the parent unit SHALL send a random 32-byte parent sec
 - **THEN** the baby unit pins the parent secret, accepts the empty name, and the pairing works as with a name
 
 ## ADDED Requirements
+
+### Requirement: Default connection name
+
+The connection name SHALL be chosen and stored with the pairing when it is saved and SHALL NOT be derived from the list position. On either unit it SHALL be the peer's device name, cut to its first 30 characters, if the peer sent a non-empty one that no saved connection of the role uses, otherwise the first free of "Baby device", "Baby device 2" … (parent unit) or "Parent device", "Parent device 2" … (baby unit).
+
+#### Scenario: Default name on the parent unit
+
+- **WHEN** a parent unit saves its first pairing, then a second one, and the baby devices sent no name
+- **THEN** the connections are stored as "Baby device" and "Baby device 2" until the user renames them
+
+#### Scenario: Default name from the baby device
+
+- **WHEN** a parent unit saves a baby device that sent "Nursery", then one that sent no name
+- **THEN** the connections are stored as "Nursery" and "Baby device"
+
+#### Scenario: Baby name already used
+
+- **WHEN** a parent unit holds a baby device saved as "Nursery" and a second baby device sends "Nursery"
+- **THEN** the second connection is stored as "Baby device"
+
+#### Scenario: Default name does not follow the list
+
+- **WHEN** a parent unit holds "Baby device" and "Baby device 2", forgets "Baby device" and saves a new pairing
+- **THEN** "Baby device 2" keeps its name and the new connection is stored as "Baby device"
+
+#### Scenario: Default name on the baby unit
+
+- **WHEN** a baby unit saves a parent that sent "Dad's phone", then one that sent no name, then another that sent no name
+- **THEN** the connections are stored as "Dad's phone", "Parent device" and "Parent device 2"
+
+#### Scenario: Peer name already used
+
+- **WHEN** a baby unit already holds a parent saved as "Mum" and a second parent sends "Mum"
+- **THEN** the second connection is stored as "Parent device"
 
 ### Requirement: Baby device name
 

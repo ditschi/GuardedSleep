@@ -57,6 +57,7 @@ import org.guardedsleep.app.ui.model.BabyMonitorState
 import org.guardedsleep.app.ui.model.Banner
 import org.guardedsleep.app.ui.model.BannerKind
 import org.guardedsleep.app.ui.model.LinkPhase
+import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.theme.LocalAppColors
 import org.guardedsleep.app.ui.theme.LocalSafetyColors
 import org.guardedsleep.app.ui.theme.StateColors
@@ -129,11 +130,7 @@ fun BabyMonitorScreen(controller: AppController, onSettings: () -> Unit) {
             }
             if (confirmForget) {
                 ForgetConnectionDialog(
-                    title =
-                        stringResource(
-                            R.string.native_ui_forget_title,
-                            b.parentName.orEmpty(),
-                        ),
+                    spec = ForgetSpec(b.parentName.orEmpty(), Role.BABY, isDefault = false),
                     onConfirm = {
                         confirmForget = false
                         controller.forgetPairing()

@@ -21,9 +21,9 @@ use guardedsleep_core::mailbox::MailboxKind;
 use guardedsleep_core::output::OutputEvent;
 use guardedsleep_core::pairing::ParentSecret;
 use guardedsleep_core::protocol::{
-    CandidateType, DeviceStatus, Dnd, IceCandidate, NetworkType, OtherParent, PeerSilence,
-    PlaybackResult, Ringer, Role, SilenceStatus, TalkAudible, TalkDenyReason, TalkStatus, Talker,
-    UnitWarning,
+    CandidateType, DeviceName, DeviceStatus, Dnd, IceCandidate, NetworkType, OtherParent,
+    PeerSilence, PlaybackResult, Ringer, Role, SilenceStatus, TalkAudible, TalkDenyReason,
+    TalkStatus, Talker, UnitWarning,
 };
 use guardedsleep_core::session::{Action, Input, SessionConfig, SessionEvent, SessionState};
 use guardedsleep_core::talk::{TalkEndReason, TalkLevel, TalkState};
@@ -928,7 +928,12 @@ pub enum LinkEvent {
     /// Baby: the parent device that is now trusted for this attempt, by the name it sent over the
     /// verified DataChannel. Empty if it sent none.
     ParentConnected {
-        name: String,
+        name: DeviceName,
+    },
+    /// Parent: the baby device acknowledged the secret at the first verification, by the name it
+    /// sent over the verified DataChannel. Empty if it sent none.
+    BabyConnected {
+        name: DeviceName,
     },
     /// Parent: the baby sent its current mailbox set; replace the stored one.
     MailboxesUpdated {
@@ -1110,6 +1115,14 @@ pub struct AlarmToneDemo {
     pub segments: Vec<ToneSegment>,
     pub gain: f64,
 }
+
+// A peer's device name crosses the boundary as a plain string (its `Debug` in the core redacts it).
+// `remote`: the type lives in the core, which carries no binding attributes.
+uniffi::custom_type!(DeviceName, String, {
+    remote,
+    lower: |name| name.0,
+    try_lift: |v| Ok(DeviceName(v)),
+});
 
 // ---- baby hub (`multi-parent-pairings`) -------------------------------------------------------
 

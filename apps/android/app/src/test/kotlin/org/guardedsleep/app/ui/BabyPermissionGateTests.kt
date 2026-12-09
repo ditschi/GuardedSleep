@@ -82,7 +82,7 @@ class BabyPermissionGateTests : ShotBase() {
         val c = FakeAppController(app = baby)
         screen { HomeScreen(c, {}) }
         onNodeWithTag("parent_banner_home_baby_gate_mic").performScrollTo().assertIsDisplayed()
-        onNodeWithTag("home_connection_baby_1").assertDoesNotExist()
+        onNodeWithTag("connection_row_baby_1").assertDoesNotExist()
         assertEquals(emptyList<String>(), c.calls)
     }
 
@@ -97,6 +97,6 @@ class BabyPermissionGateTests : ShotBase() {
             .assertIsDisplayed()
         onNodeWithTag("parent_banner_home_baby_gate_background_action").assertExists()
         // Not blocking: the start row is still there.
-        onNodeWithTag("home_connection_baby_1").performScrollTo().assertIsDisplayed()
+        onNodeWithTag("connection_row_baby_1").performScrollTo().assertIsDisplayed()
     }
 }

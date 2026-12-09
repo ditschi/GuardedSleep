@@ -7,6 +7,7 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -18,7 +19,7 @@ import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.LinkUi
 import org.guardedsleep.app.ui.model.Theme
 import org.guardedsleep.app.ui.screens.BabyMonitorScreen
-import org.guardedsleep.app.ui.screens.SettingsPage
+import org.guardedsleep.app.ui.screens.HomeScreen
 import org.guardedsleep.app.ui.theme.GuardedSleepTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -73,13 +74,25 @@ class BabyConnectionTests : ShotBase() {
 
     @Test
     fun forgettingOnTheParentSaysTheBabyStaysPaired() = runComposeUiTest {
-        showSettings(FakeAppController(app = bothRolesConnectionsApp), SettingsPage.CONNECTIONS)
-        onNodeWithTag("settings_connection_forget_parent_1").performScrollTo().performClick()
-        onNodeWithTag("dialog_forget_note").assertIsDisplayed()
+        setContent {
+            CompositionLocalProvider(LocalUiEnv provides TestEnv) {
+                GuardedSleepTheme(Theme.DARK, forceDark = true) {
+                    HomeScreen(FakeAppController(app = bothRolesConnectionsApp), {})
+                }
+            }
+        }
+        onNodeWithTag("connection_forget_button_parent_1").performScrollTo().performClick()
+        onNodeWithTag("dialog_forget_body")
+            .assertTextContains("forget it there too", substring = true)
         onNodeWithTag("dialog_forget_cancel").performClick()
-        onNodeWithTag("settings_connection_forget_baby_1").performScrollTo().performClick()
-        onNodeWithTag("dialog_forget").assertIsDisplayed()
-        onNodeWithTag("dialog_forget_note").assertDoesNotExist()
+        onNodeWithTag("connection_forget_button_baby_1").performScrollTo().performClick()
+        onNodeWithTag("dialog_forget_body").assertTextContains("show a new code", substring = true)
+        assertTrue(
+            "baby-side body has no parent-side note",
+            onAllNodesWithText("forget it there too", substring = true)
+                .fetchSemanticsNodes()
+                .isEmpty(),
+        )
     }
 
     @Test

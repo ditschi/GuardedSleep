@@ -236,7 +236,6 @@
         }
       },
       "home": {
-        "newPairing": "Skonfiguruj nowe urządzenia",
         "empty": "Nie sparowano jeszcze żadnych urządzeń.",
         "start": "Start",
         "startConnection": "Start {name}",
@@ -459,22 +458,49 @@
         "title": "Zapomnieć: {name}?",
         "body": "Monitorowanie zostanie zatrzymane, a aby połączyć się ponownie, trzeba będzie zeskanować nowy kod.",
         "confirm": "Zapomnij",
-        "titleBabyDefault": "Zapomnieć urządzenie dziecka?",
-        "titleParentDefault": "Zapomnieć urządzenie rodzica?",
-        "parentNote": "Urządzenie dziecka pozostaje sparowane, dopóki nie usuniesz tego połączenia także tam."
+        "titleParentDefault": "Zapomnieć urządzenie rodzica?"
+      },
+      "forgetAll": {
+        "action": "Zapomnij wszystkie połączenia",
+        "title": "Zapomnieć wszystkie połączenia?",
+        "confirm": "Zapomnij wszystkie",
+        "failed": "Nie udało się zapomnieć wszystkich połączeń. Spróbuj ponownie.",
+        "body": "To urządzenie zapomina: {babyDevices} i {parentDevices}. Aby połączyć się ponownie, zeskanuj nowe kody. Pozostałe urządzenia nadal pamiętają to urządzenie.",
+        "babyDevices": "{count, plural, one {# urządzenie dziecka} few {# urządzenia dziecka} many {# urządzeń dziecka} other {# urządzenia dziecka}}",
+        "parentDevices": "{count, plural, one {# urządzenie rodzica} few {# urządzenia rodzica} many {# urządzeń rodzica} other {# urządzenia rodzica}}"
       },
       "connections": {
         "title": "Połączenia",
-        "defaultBaby": "Urządzenie dziecka {n}",
-        "defaultParent": "Urządzenie rodzica {n}",
+        "defaultBaby": "Urządzenie dziecka",
+        "defaultBabyN": "Urządzenie dziecka {n}",
+        "defaultParent": "Urządzenie rodzica",
+        "defaultParentN": "Urządzenie rodzica {n}",
+        "nameStepTitle": "Nazwij to urządzenie",
+        "nameStepDone": "Gotowe",
         "chooseAnother": "Wybierz inne połączenie",
-        "rename": "Zmień nazwę",
-        "renameTitle": "Zmień nazwę połączenia",
-        "nameLabel": "Nazwa (1–30 znaków, zostaje na tym urządzeniu)",
+        "rename": "Zmień nazwę: {name}",
+        "renameTitle": "Zmień nazwę",
+        "nameLabel": "Nazwa",
         "nameInvalid": "Użyj od 1 do 30 znaków.",
-        "save": "Zapisz",
-        "readOnlyNote": "Zatrzymaj monitorowanie, aby zmienić połączenia.",
-        "inUse": "W użyciu"
+        "more": "Więcej dla: {name}",
+        "forget": "Zapomnij: {name}",
+        "renameSave": "Zapisz",
+        "renameCancel": "Anuluj",
+        "autoConnect": "Łącz automatycznie",
+        "lostDeviceHint": "Aby zgubione urządzenie nie mogło słuchać, zapomnij je na urządzeniu dziecka.",
+        "newBaby": "Połącz z nowym urządzeniem dziecka",
+        "newParent": "Skonfiguruj nowe połączenie z urządzeniem rodzica",
+        "capLine": "Zapisano {max} z {max}",
+        "capTitleParent": "To urządzenie ma już maksymalną liczbę urządzeń dziecka: {max}",
+        "capTitleBaby": "To urządzenie ma już maksymalną liczbę urządzeń rodzica: {max}",
+        "capBodyParent": "Zapomnij jedno, aby dodać kolejne. Aby użyć go później ponownie, zeskanuj jego kod jeszcze raz.",
+        "capBodyBaby": "Zapomnij jedno, aby dodać kolejne. Aby użyć go później ponownie, pokaż nowy kod.",
+        "neverUsed": "Nigdy nieużywane",
+        "usedToday": "Używano dzisiaj",
+        "usedYesterday": "Używano wczoraj",
+        "usedDaysAgo": "{count, plural, one {Ostatnio używano # dzień temu} few {Ostatnio używano # dni temu} many {Ostatnio używano # dni temu} other {Ostatnio używano # dnia temu}}",
+        "forgotten": "Zapomniano: {name}",
+        "babyMonitoringLocked": "Zatrzymaj monitorowanie, aby zapomnieć urządzenie rodzica."
       },
       "missed": {
         "some": "W czasie braku połączenia: {count, plural, one {1 dźwięk} few {# dźwięki} many {# dźwięków} other {# dźwięku}} między {start} a {end}. Najgłośniej: {level}.",
@@ -542,9 +568,9 @@
           "statusOn": "Teraz włączony",
           "note": "Alerty i problemy z połączeniem zawsze mają swoje zwykłe kolory."
         },
-        "forgetParent": "Zapomnij to urządzenie rodzica",
-        "forgetBaby": "Zapomnij to urządzenie dziecka",
         "checkPhone": "Sprawdź konfigurację tego urządzenia",
+        "deviceName": "Nazwa tego urządzenia",
+        "deviceNameHelp": "Pokazywana na drugim urządzeniu podczas konfigurowania nowego połączenia.",
         "lang": {
           "system": "Jak w systemie"
         },
@@ -752,7 +778,8 @@
           "peerAbsent": {
             "line": "Urządzenie dziecka nie jest online.",
             "step": "Czy urządzenie dziecka jest włączone, podłączone do ładowarki i pokazuje GuardedSleep?",
-            "more": "Czy jest w Wi-Fi? Jeśli nie, otwórz tam GuardedSleep ponownie."
+            "more": "Czy jest w Wi-Fi? Jeśli nie, otwórz tam GuardedSleep ponownie.",
+            "forgottenStep": "Jeśli drugie urządzenie zostało zresetowane lub zapomniało to połączenie, zapomnij je też tutaj i skonfiguruj od nowa."
           },
           "serverUnreachable": {
             "line": "To urządzenie nie ma internetu.",
@@ -785,6 +812,8 @@
       },
       "monitor": {
         "monitoringFor": "Monitorowanie od {duration}",
+        "monitoring": "Nasłuch: {name}",
+        "renameThis": "Zmień nazwę tego połączenia",
         "cantHear": "Nie słychać pokoju",
         "alertLine": "Dźwięk powyżej tej linii wysyła alert",
         "lastMinute": "Ostatnia minuta",

@@ -1669,7 +1669,7 @@
         }
       },
       { "type": "emit", "event": { "type": "parent_connected", "name": "" } },
-      { "type": "send_data", "attempt": 1, "text": "{\"type\":\"pin_ack\",\"v\":3}" }
+      { "type": "send_data", "attempt": 1, "text": "{\"type\":\"pin_ack\",\"v\":3,\"name\":\"\"}" }
     ],
     [],
     [],

@@ -236,7 +236,6 @@
         }
       },
       "home": {
-        "newPairing": "Configurer de nouveaux appareils",
         "empty": "Aucun appareil appairé pour l'instant.",
         "start": "Démarrer",
         "startConnection": "Démarrer {name}",
@@ -459,22 +458,49 @@
         "title": "Oublier {name} ?",
         "body": "La surveillance s'arrête et vous devrez scanner un nouveau code pour vous reconnecter.",
         "confirm": "Oublier",
-        "titleBabyDefault": "Oublier l'appareil bébé ?",
-        "titleParentDefault": "Oublier l'appareil parent ?",
-        "parentNote": "L'appareil bébé reste associé tant que vous n'oubliez pas aussi cette connexion sur celui-ci."
+        "titleParentDefault": "Oublier l'appareil parent ?"
+      },
+      "forgetAll": {
+        "action": "Oublier toutes les connexions",
+        "title": "Oublier toutes les connexions ?",
+        "confirm": "Tout oublier",
+        "failed": "Toutes les connexions n’ont pas pu être oubliées. Réessayez.",
+        "body": "Cet appareil oublie {babyDevices} et {parentDevices}. Pour se reconnecter, scannez de nouveaux codes. Les autres appareils se souviennent encore de cet appareil.",
+        "babyDevices": "{count, plural, one {# appareil bébé} many {# d’appareils bébé} other {# appareils bébé}}",
+        "parentDevices": "{count, plural, one {# appareil parent} many {# d’appareils parent} other {# appareils parent}}"
       },
       "connections": {
         "title": "Connexions",
-        "defaultBaby": "Appareil bébé {n}",
-        "defaultParent": "Appareil parent {n}",
+        "defaultBaby": "Appareil bébé",
+        "defaultBabyN": "Appareil bébé {n}",
+        "defaultParent": "Appareil parent",
+        "defaultParentN": "Appareil parent {n}",
+        "nameStepTitle": "Nommer cet appareil",
+        "nameStepDone": "Terminé",
         "chooseAnother": "Choisir une autre connexion",
-        "rename": "Renommer",
-        "renameTitle": "Renommer la connexion",
-        "nameLabel": "Nom (1 à 30 caractères, reste sur cet appareil)",
+        "rename": "Renommer {name}",
+        "renameTitle": "Renommer",
+        "nameLabel": "Nom",
         "nameInvalid": "Utilisez de 1 à 30 caractères.",
-        "save": "Enregistrer",
-        "readOnlyNote": "Arrêtez la surveillance pour modifier les connexions.",
-        "inUse": "En cours d'utilisation"
+        "more": "Plus pour {name}",
+        "forget": "Oublier {name}",
+        "renameSave": "Enregistrer",
+        "renameCancel": "Annuler",
+        "autoConnect": "Se connecter automatiquement",
+        "lostDeviceHint": "Pour empêcher un appareil perdu d'écouter, oubliez-le sur l'appareil bébé.",
+        "newBaby": "Se connecter à un nouvel appareil bébé",
+        "newParent": "Configurer une nouvelle connexion avec le parent",
+        "capLine": "{max} sur {max} enregistrés",
+        "capTitleParent": "Cet appareil a déjà {max} appareils bébé",
+        "capTitleBaby": "Cet appareil a déjà {max} appareils parent",
+        "capBodyParent": "Oubliez-en un pour en ajouter un autre. Pour le réutiliser plus tard, scannez de nouveau son code.",
+        "capBodyBaby": "Oubliez-en un pour en ajouter un autre. Pour le réutiliser plus tard, affichez un nouveau code.",
+        "neverUsed": "Jamais utilisé",
+        "usedToday": "Utilisé aujourd’hui",
+        "usedYesterday": "Utilisé hier",
+        "usedDaysAgo": "{count, plural, one {Dernière utilisation il y a # jour} many {Dernière utilisation il y a # de jours} other {Dernière utilisation il y a # jours}}",
+        "forgotten": "{name} oublié",
+        "babyMonitoringLocked": "Arrêtez la surveillance pour oublier un appareil parent."
       },
       "missed": {
         "some": "Pendant la déconnexion : {count, plural, one {1 son} many {# de sons} other {# sons}} entre {start} et {end}. Le plus fort : {level}.",
@@ -542,9 +568,9 @@
           "statusOn": "Activé pour l'instant",
           "note": "Les alertes et les problèmes de connexion gardent toujours leurs couleurs normales."
         },
-        "forgetParent": "Oublier cet appareil parent",
-        "forgetBaby": "Oublier cet appareil bébé",
         "checkPhone": "Vérifier la configuration de cet appareil",
+        "deviceName": "Nom de cet appareil",
+        "deviceNameHelp": "Affiché sur l'autre appareil lorsque vous configurez une nouvelle connexion.",
         "lang": {
           "system": "Comme le système"
         },
@@ -756,7 +782,8 @@
           "peerAbsent": {
             "line": "L'appareil bébé n'est pas en ligne.",
             "step": "L'appareil bébé est-il allumé, branché et affiche-t-il GuardedSleep ?",
-            "more": "Est-il connecté au Wi-Fi ? Sinon, rouvrez GuardedSleep dessus."
+            "more": "Est-il connecté au Wi-Fi ? Sinon, rouvrez GuardedSleep dessus.",
+            "forgottenStep": "Si l'autre appareil a été réinitialisé ou a oublié cette connexion, oubliez-la aussi ici et configurez-la à nouveau."
           },
           "serverUnreachable": {
             "line": "Cet appareil n'a pas d'internet.",
@@ -789,6 +816,8 @@
       },
       "monitor": {
         "monitoringFor": "Surveillance depuis {duration}",
+        "monitoring": "Surveillance de {name}",
+        "renameThis": "Renommer cette connexion",
         "cantHear": "Impossible d'entendre la pièce",
         "alertLine": "Un son au-dessus de cette ligne déclenche une alerte",
         "lastMinute": "Dernière minute",

@@ -236,7 +236,6 @@
         }
       },
       "home": {
-        "newPairing": "设置新设备",
         "empty": "尚未配对任何设备。",
         "start": "开始",
         "startConnection": "开始{name}",
@@ -459,22 +458,49 @@
         "title": "忘记 {name}？",
         "body": "监护将停止，您需要扫描新码才能再次连接。",
         "confirm": "忘记",
-        "titleBabyDefault": "忘记宝宝设备？",
-        "titleParentDefault": "忘记家长设备？",
-        "parentNote": "在宝宝设备上也忘记此连接之前，它仍保持配对。"
+        "titleParentDefault": "忘记家长设备？"
+      },
+      "forgetAll": {
+        "action": "忘记所有连接",
+        "title": "忘记所有连接？",
+        "confirm": "全部忘记",
+        "failed": "并非所有连接都能被忘记。请重试。",
+        "body": "此设备将忘记{babyDevices}和{parentDevices}。若要重新连接，请扫描新的二维码。其他设备仍会记住此设备。",
+        "babyDevices": "{count, plural, other {# 台宝宝设备}}",
+        "parentDevices": "{count, plural, other {# 台家长设备}}"
       },
       "connections": {
         "title": "连接",
-        "defaultBaby": "宝宝设备 {n}",
-        "defaultParent": "家长设备 {n}",
+        "defaultBaby": "宝宝设备",
+        "defaultBabyN": "宝宝设备 {n}",
+        "defaultParent": "家长设备",
+        "defaultParentN": "家长设备 {n}",
+        "nameStepTitle": "为此设备命名",
+        "nameStepDone": "完成",
         "chooseAnother": "选择其他连接",
-        "rename": "重命名",
-        "renameTitle": "重命名连接",
-        "nameLabel": "名称（1–30 个字符，仅保存在本设备）",
+        "rename": "重命名{name}",
+        "renameTitle": "重命名",
+        "nameLabel": "名称",
         "nameInvalid": "请使用 1 到 30 个字符。",
-        "save": "保存",
-        "readOnlyNote": "要更改连接，请先停止监护。",
-        "inUse": "使用中"
+        "more": "{name}的更多选项",
+        "forget": "忘记{name}",
+        "renameSave": "保存",
+        "renameCancel": "取消",
+        "autoConnect": "自动连接",
+        "lostDeviceHint": "要让丢失的设备无法再收听，请在宝宝设备上忘记它。",
+        "newBaby": "连接新的宝宝设备",
+        "newParent": "设置与家长设备的新连接",
+        "capLine": "已保存 {max}/{max}",
+        "capTitleParent": "此设备已有 {max} 台宝宝设备",
+        "capTitleBaby": "此设备已有 {max} 台家长设备",
+        "capBodyParent": "请先忘记一个，才能再添加。以后若要再次使用，请重新扫描其二维码。",
+        "capBodyBaby": "请先忘记一个，才能再添加。以后若要再次使用，请显示新的二维码。",
+        "neverUsed": "从未使用",
+        "usedToday": "今天使用过",
+        "usedYesterday": "昨天使用过",
+        "usedDaysAgo": "{count, plural, other {上次使用于 # 天前}}",
+        "forgotten": "已忘记{name}",
+        "babyMonitoringLocked": "停止监控后才能忘记家长设备。"
       },
       "missed": {
         "some": "断开期间：{start} 至 {end} 之间有 {count, plural, other {# 次声音}}。最响：{level}。",
@@ -542,9 +568,9 @@
           "statusOn": "当前开启",
           "note": "警报和连接问题始终使用其正常颜色。"
         },
-        "forgetParent": "忘记此家长设备",
-        "forgetBaby": "忘记此宝宝设备",
         "checkPhone": "检查此设备的设置",
+        "deviceName": "此设备的名称",
+        "deviceNameHelp": "设置新连接时显示在另一台设备上。",
         "lang": {
           "system": "跟随系统"
         },
@@ -752,7 +778,8 @@
           "peerAbsent": {
             "line": "宝宝设备不在线。",
             "step": "宝宝设备是否已开机、接通电源并显示 GuardedSleep？",
-            "more": "它连上 Wi-Fi 了吗？没有的话，请在上面重新打开 GuardedSleep。"
+            "more": "它连上 Wi-Fi 了吗？没有的话，请在上面重新打开 GuardedSleep。",
+            "forgottenStep": "如果另一台设备已重置或已忘记此连接，请在这里也忘记它，然后重新设置。"
           },
           "serverUnreachable": {
             "line": "此设备没有网络。",
@@ -785,6 +812,8 @@
       },
       "monitor": {
         "monitoringFor": "已监护 {duration}",
+        "monitoring": "正在监听 {name}",
+        "renameThis": "重命名此连接",
         "cantHear": "听不到房间的声音",
         "alertLine": "超过这条线的声音会发出提醒",
         "lastMinute": "最近一分钟",

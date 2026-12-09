@@ -66,7 +66,10 @@ impl std::fmt::Debug for LinkConfig {
                 &self.pinned_parent.as_ref().map(|_| "<redacted>"),
             )
             .field("pin_window_until_s", &self.pin_window_until_s)
-            .field("device_name", &self.device_name)
+            .field(
+                "device_name",
+                &format_args!("<{} chars>", self.device_name.chars().count()),
+            )
             .field("mailboxes", &self.mailboxes)
             .field("allow_dev_loopback", &self.allow_dev_loopback)
             .field("only_local", &self.only_local)

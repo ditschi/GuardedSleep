@@ -411,14 +411,14 @@ Every screen: states, primary action, at-a-glance content, test IDs, message key
 
 `STATUS: UNDER DISCUSSION` — States: `saved` (card), `empty`. Primary: the card (≥ 96 dp, full width).
 
-| Test ID            | Key                     | English                |
-| ------------------ | ----------------------- | ---------------------- |
-| `home_card`        | `home.parent.cardTitle` | Connect to {name}      |
-|                    | `home.baby.cardTitle`   | Start monitoring       |
-| `home_card_last`   | `home.lastUsed`         | Last used {time}       |
-| `home_new_pairing` | `home.newPairing`       | Set up new devices     |
-| `home_settings`    | `common.settings`       | Settings               |
-| `home_empty`       | `home.empty`            | No devices paired yet. |
+| Test ID            | Key                               | English                                                        |
+| ------------------ | --------------------------------- | -------------------------------------------------------------- |
+| `home_card`        | `home.parent.cardTitle`           | Connect to {name}                                              |
+|                    | `home.baby.cardTitle`             | Start monitoring                                               |
+| `home_card_last`   | `home.lastUsed`                   | Last used {time}                                               |
+| `home_new_pairing` | `home.newBaby` / `home.newParent` | Connect to a new baby device / Set up new connection to parent |
+| `home_settings`    | `common.settings`                 | Settings                                                       |
+| `home_empty`       | `home.empty`                      | No devices paired yet.                                         |
 
 ### 4.6 S07 `baby_monitor` (awake / unlocked)
 

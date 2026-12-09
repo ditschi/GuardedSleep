@@ -236,7 +236,6 @@
         }
       },
       "home": {
-        "newPairing": "Siapkan perangkat baru",
         "empty": "Belum ada perangkat yang dipasangkan.",
         "start": "Mulai",
         "startConnection": "Mulai {name}",
@@ -459,22 +458,49 @@
         "title": "Lupakan {name}?",
         "body": "Pemantauan berhenti dan Anda perlu memindai kode baru untuk terhubung lagi.",
         "confirm": "Lupakan",
-        "titleBabyDefault": "Lupakan perangkat bayi?",
-        "titleParentDefault": "Lupakan perangkat orang tua?",
-        "parentNote": "Perangkat bayi tetap terpasang sampai Anda juga melupakan koneksi ini di sana."
+        "titleParentDefault": "Lupakan perangkat orang tua?"
+      },
+      "forgetAll": {
+        "action": "Lupakan semua koneksi",
+        "title": "Lupakan semua koneksi?",
+        "confirm": "Lupakan semua",
+        "failed": "Tidak semua koneksi dapat dilupakan. Coba lagi.",
+        "body": "Perangkat ini melupakan {babyDevices} dan {parentDevices}. Untuk terhubung lagi, pindai kode baru. Perangkat lain masih mengingat perangkat ini.",
+        "babyDevices": "{count, plural, other {# perangkat bayi}}",
+        "parentDevices": "{count, plural, other {# perangkat orang tua}}"
       },
       "connections": {
         "title": "Koneksi",
-        "defaultBaby": "Perangkat bayi {n}",
-        "defaultParent": "Perangkat orang tua {n}",
+        "defaultBaby": "Perangkat bayi",
+        "defaultBabyN": "Perangkat bayi {n}",
+        "defaultParent": "Perangkat orang tua",
+        "defaultParentN": "Perangkat orang tua {n}",
+        "nameStepTitle": "Beri nama perangkat ini",
+        "nameStepDone": "Selesai",
         "chooseAnother": "Pilih koneksi lain",
-        "rename": "Ganti nama",
-        "renameTitle": "Ganti nama koneksi",
-        "nameLabel": "Nama (1–30 karakter, tetap di perangkat ini)",
+        "rename": "Ganti nama {name}",
+        "renameTitle": "Ganti nama",
+        "nameLabel": "Nama",
         "nameInvalid": "Gunakan 1 sampai 30 karakter.",
-        "save": "Simpan",
-        "readOnlyNote": "Hentikan pemantauan untuk mengubah koneksi.",
-        "inUse": "Sedang dipakai"
+        "more": "Lainnya untuk {name}",
+        "forget": "Lupakan {name}",
+        "renameSave": "Simpan",
+        "renameCancel": "Batal",
+        "autoConnect": "Sambungkan otomatis",
+        "lostDeviceHint": "Agar perangkat yang hilang tidak bisa mendengarkan, lupakan perangkat itu di perangkat bayi.",
+        "newBaby": "Hubungkan ke perangkat bayi baru",
+        "newParent": "Siapkan koneksi baru ke perangkat orang tua",
+        "capLine": "{max} dari {max} tersimpan",
+        "capTitleParent": "Perangkat ini sudah punya {max} perangkat bayi",
+        "capTitleBaby": "Perangkat ini sudah punya {max} perangkat orang tua",
+        "capBodyParent": "Lupakan satu untuk menambah yang lain. Untuk memakainya lagi nanti, pindai kodenya lagi.",
+        "capBodyBaby": "Lupakan satu untuk menambah yang lain. Untuk memakainya lagi nanti, tampilkan kode baru.",
+        "neverUsed": "Belum pernah digunakan",
+        "usedToday": "Digunakan hari ini",
+        "usedYesterday": "Digunakan kemarin",
+        "usedDaysAgo": "{count, plural, other {Terakhir digunakan # hari lalu}}",
+        "forgotten": "{name} dilupakan",
+        "babyMonitoringLocked": "Hentikan pemantauan untuk melupakan perangkat orang tua."
       },
       "missed": {
         "some": "Saat terputus: {count, plural, other {# suara}} antara {start} dan {end}. Terkeras: {level}.",
@@ -542,9 +568,9 @@
           "statusOn": "Sekarang menyala",
           "note": "Peringatan dan masalah koneksi selalu memakai warna normalnya."
         },
-        "forgetParent": "Lupakan perangkat orang tua ini",
-        "forgetBaby": "Lupakan perangkat bayi ini",
         "checkPhone": "Periksa pengaturan perangkat ini",
+        "deviceName": "Nama perangkat ini",
+        "deviceNameHelp": "Ditampilkan di perangkat lain saat Anda menyiapkan koneksi baru.",
         "lang": {
           "system": "Ikuti sistem"
         },
@@ -752,7 +778,8 @@
           "peerAbsent": {
             "line": "Perangkat bayi tidak online.",
             "step": "Apakah perangkat bayi menyala, terhubung ke pengisi daya, dan menampilkan GuardedSleep?",
-            "more": "Apakah terhubung ke Wi-Fi? Jika tidak, buka GuardedSleep di sana lagi."
+            "more": "Apakah terhubung ke Wi-Fi? Jika tidak, buka GuardedSleep di sana lagi.",
+            "forgottenStep": "Jika perangkat lain direset atau melupakan sambungan ini, lupakan juga di sini lalu siapkan lagi."
           },
           "serverUnreachable": {
             "line": "Perangkat ini tidak memiliki internet.",
@@ -785,6 +812,8 @@
       },
       "monitor": {
         "monitoringFor": "Memantau selama {duration}",
+        "monitoring": "Memantau {name}",
+        "renameThis": "Ganti nama koneksi ini",
         "cantHear": "Ruangan tidak terdengar",
         "alertLine": "Suara di atas garis ini mengirim peringatan",
         "lastMinute": "Semenit terakhir",

@@ -1,0 +1,33 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "baby-name-stays-in-channel",
+  "description": "Spec pairing/baby-device-with-a-name and baby-device-name-never-leaves-the-channel-failure-guard: the baby device sends its name at the first verification, only inside the DataChannel; the parent core reports it once as the peer name and not again after a restart. The log canary knows the name and fails the run if it appears in any log line, relay envelope or notification in any encoding (only the verified DataChannel text may carry it).",
+  "seed": 1,
+  "peers": [
+    { "id": "baby", "role": "baby", "device_name": "Nursery-canary-7f3a" },
+    { "id": "parent", "role": "parent" }
+  ],
+  "timeline": [
+    { "at": 0, "do": "start" },
+    { "at": 60000, "do": "restart_process", "peer": "baby" },
+    { "at": 150000, "do": "restart_process", "peer": "parent" },
+    { "at": 260000, "do": "end" }
+  ],
+  "assert": [
+    {
+      "peer": "parent",
+      "event": "baby_connected",
+      "where": { "name": "Nursery-canary-7f3a" },
+      "within_ms": [0, 30000],
+      "count": 1
+    },
+    {
+      "peer": "parent",
+      "never": "baby_connected",
+      "where": { "name": "" }
+    },
+    { "peer": "parent", "state": "connected", "at_ms": 255000 },
+    { "peer": "baby", "state": "connected", "at_ms": 255000 }
+  ],
+  "export_traces": [{ "peer": "parent", "instance": 0, "id": "sim-baby-device-name-parent" }]
+}

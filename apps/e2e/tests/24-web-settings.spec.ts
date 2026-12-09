@@ -69,16 +69,13 @@ async function checkSensitivity(page: Page): Promise<void> {
   await expect(page.getByTestId("baby_status")).toBeVisible();
 }
 
-/** Parent device, paired: the connection is read-only while monitoring; stop first to forget it. */
+/** Parent device, paired: stop monitoring first, then forget it from its role-screen row. */
 async function checkForget(page: Page): Promise<void> {
   await page.getByTestId("tool_settings").click();
   await expect(page.getByTestId("settings_sensitivity_note")).toBeVisible();
-  await expect(page.getByTestId("settings_connections_read_only")).toBeVisible();
-  await expect(page.getByTestId("settings_forget")).toHaveCount(0);
   await page.getByTestId("settings_back").click();
   await stopParent(page);
-  await page.getByTestId("home_settings").click();
-  await page.getByTestId("settings_forget").click();
+  await page.getByTestId("connection_forget_button_parent_web").click();
   await page.getByTestId("dialog_forget_confirm").click();
   await expect(page.getByTestId("role_title")).toBeVisible();
 }

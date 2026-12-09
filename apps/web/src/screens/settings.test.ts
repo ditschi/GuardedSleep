@@ -9,7 +9,6 @@ import { ENDONYMS, LOCALES } from "../lib/i18n/bundles";
 import { locale } from "../lib/i18n/store";
 import { THEME_STORAGE_KEY } from "../lib/theme";
 import { sensitivityOf } from "../lib/ui/sensitivity";
-import { confirmDialog } from "../test/screen-fixtures";
 
 function open(controller: FakeController) {
   window.history.replaceState(null, "", "/settings");
@@ -265,53 +264,6 @@ describe("S12 settings", () => {
       expect(stored).not.toContain("turn-user-test-only");
       expect(stored).not.toContain("turn.example.org");
     });
-  });
-
-  it("forgets the pairing after a confirmation and returns to the start screen", async () => {
-    c.app.update((s) => ({ ...s, role: "parent", paired: true }));
-    open(c);
-    await confirmDialog("settings_forget", "forget", [
-      "Forget the baby device?",
-      "you'll need to scan a new code",
-    ]);
-    expect(c.calls).toContainEqual(["forgetPairing"]);
-    await waitFor(() => expect(window.location.pathname).toBe("/"));
-  });
-
-  it("lists the paired device under Connections and keeps This device as the second group", async () => {
-    c.app.update((s) => ({ ...s, role: "parent", paired: true, peerName: "Nursery" }));
-    open(c);
-    expect(await screen.findByTestId("settings_group_connections")).toHaveTextContent(
-      "Connections",
-    );
-    expect(screen.getByTestId("settings_connection_row")).toHaveTextContent("Nursery");
-    expect(screen.getByTestId("settings_group_phone")).toHaveTextContent("This device");
-    expect(screen.queryByTestId("settings_connection_in_use")).toBeNull();
-    expect(screen.queryByTestId("settings_connections_read_only")).toBeNull();
-  });
-
-  it("treats a blank connection name as none in the row and in the forget dialog", async () => {
-    c.app.update((s) => ({ ...s, role: "parent", paired: true, peerName: "   " }));
-    open(c);
-    expect(await screen.findByTestId("settings_connection_row")).toHaveTextContent("Baby device");
-    await fireEvent.click(screen.getByTestId("settings_forget"));
-    expect(screen.getByTestId("dialog_forget")).toHaveTextContent("Forget the baby device?");
-  });
-
-  it("makes the connection read-only while monitoring and says why", async () => {
-    c.app.update((s) => ({ ...s, role: "parent", paired: true, monitoring: true }));
-    open(c);
-    expect(await screen.findByTestId("settings_connection_in_use")).toHaveTextContent("In use");
-    expect(screen.getByTestId("settings_connections_read_only")).toHaveTextContent(
-      "Stop monitoring to change connections.",
-    );
-    expect(screen.queryByTestId("settings_forget")).toBeNull();
-  });
-
-  it("offers no forget action without a pairing", async () => {
-    open(c);
-    await screen.findByTestId("settings_title");
-    expect(screen.queryByTestId("settings_forget")).toBeNull();
   });
 
   it("goes back to the monitoring screen while monitoring, otherwise to the start", async () => {

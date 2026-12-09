@@ -32,6 +32,7 @@ import org.guardedsleep.app.ui.model.SmartHomeTarget
 import org.guardedsleep.app.ui.model.SmartHomeTestOutcome
 import org.guardedsleep.app.ui.model.TurnSaveResult
 import org.guardedsleep.app.ui.model.TurnServerEntry
+import org.guardedsleep.app.ui.model.connectionCap
 
 /**
  * Test double: plain state flows plus a call log. Listen and kiosk changes are applied to state
@@ -117,7 +118,7 @@ class FakeAppController(
         calls += "setUpNewDevices:$role"
         appFlow.value = appFlow.value.copy(role = role, lastRole = role)
         // The parent opens the scan screen (not at the cap), as the platform does.
-        if (role == Role.PARENT && appFlow.value.canAddParentPairing)
+        if (role == Role.PARENT && appFlow.value.hasRoomFor(Role.PARENT))
             pairingFlow.value = PairingState(PairingPhase.SCANNING)
     }
 
@@ -143,7 +144,7 @@ class FakeAppController(
     override fun startPairing() {
         calls += "startPairing"
         // The parent opens the scan screen (not at the cap), as the platform does.
-        if (appFlow.value.role == Role.PARENT && appFlow.value.canAddParentPairing)
+        if (appFlow.value.role == Role.PARENT && appFlow.value.hasRoomFor(Role.PARENT))
             pairingFlow.value = PairingState(PairingPhase.SCANNING)
     }
 
@@ -221,9 +222,29 @@ class FakeAppController(
         editConnections(role) { list -> list.map { it.copy(isDefault = false) } }
     }
 
+    /** When true the fake refuses to forget (the connection is in use), as the controller does. */
+    var refuseForget = false
+
     override fun forgetConnection(role: Role, id: ConnectionId) {
         calls += "forgetConnection:$role:$id"
+        if (refuseForget) return
         editConnections(role) { list -> list.filter { it.id != id } }
+    }
+
+    /** What [forgetAll] answers (false: not every connection could be forgotten). */
+    var forgetAllResult = true
+
+    override fun forgetAll(): Boolean {
+        calls += "forgetAll"
+        if (forgetAllResult) {
+            appFlow.value =
+                appFlow.value.copy(
+                    connections = emptyList(),
+                    parentConnections = emptyList(),
+                    babyConnections = emptyList(),
+                )
+        }
+        return forgetAllResult
     }
 
     override fun updateSettings(transform: (SettingsState) -> SettingsState) {
@@ -501,3 +522,6 @@ class FakeAppController(
         playbackFlow.value = AlarmTonePlayback.Idle
     }
 }
+
+private fun AppState.hasRoomFor(role: Role): Boolean =
+    connectionsOf(role).size < connectionCap(role)

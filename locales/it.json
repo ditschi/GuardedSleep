@@ -236,7 +236,6 @@
         }
       },
       "home": {
-        "newPairing": "Configura nuovi dispositivi",
         "empty": "Ancora nessun dispositivo associato.",
         "start": "Avvia",
         "startConnection": "Avvia {name}",
@@ -459,22 +458,49 @@
         "title": "Dimenticare {name}?",
         "body": "Il monitoraggio si ferma e dovrai inquadrare un nuovo codice per connetterti di nuovo.",
         "confirm": "Dimentica",
-        "titleBabyDefault": "Dimenticare il dispositivo del bambino?",
-        "titleParentDefault": "Dimenticare il dispositivo del genitore?",
-        "parentNote": "Il dispositivo del bambino resta associato finché non dimentichi la connessione anche lì."
+        "titleParentDefault": "Dimenticare il dispositivo del genitore?"
+      },
+      "forgetAll": {
+        "action": "Dimentica tutte le connessioni",
+        "title": "Dimenticare tutte le connessioni?",
+        "confirm": "Dimentica tutto",
+        "failed": "Non è stato possibile dimenticare tutte le connessioni. Riprova.",
+        "body": "Questo dispositivo dimentica {babyDevices} e {parentDevices}. Per collegarti di nuovo, scansiona nuovi codici. Gli altri dispositivi ricordano ancora questo dispositivo.",
+        "babyDevices": "{count, plural, one {# dispositivo del bambino} many {# di dispositivi del bambino} other {# dispositivi del bambino}}",
+        "parentDevices": "{count, plural, one {# dispositivo del genitore} many {# di dispositivi del genitore} other {# dispositivi del genitore}}"
       },
       "connections": {
         "title": "Connessioni",
-        "defaultBaby": "Dispositivo del bambino {n}",
-        "defaultParent": "Dispositivo del genitore {n}",
+        "defaultBaby": "Dispositivo del bambino",
+        "defaultBabyN": "Dispositivo del bambino {n}",
+        "defaultParent": "Dispositivo del genitore",
+        "defaultParentN": "Dispositivo del genitore {n}",
+        "nameStepTitle": "Dai un nome a questo dispositivo",
+        "nameStepDone": "Fatto",
         "chooseAnother": "Scegli un'altra connessione",
-        "rename": "Rinomina",
-        "renameTitle": "Rinomina la connessione",
-        "nameLabel": "Nome (1–30 caratteri, resta su questo dispositivo)",
+        "rename": "Rinomina {name}",
+        "renameTitle": "Rinomina",
+        "nameLabel": "Nome",
         "nameInvalid": "Usa da 1 a 30 caratteri.",
-        "save": "Salva",
-        "readOnlyNote": "Interrompi il monitoraggio per modificare le connessioni.",
-        "inUse": "In uso"
+        "more": "Altro per {name}",
+        "forget": "Dimentica {name}",
+        "renameSave": "Salva",
+        "renameCancel": "Annulla",
+        "autoConnect": "Connetti automaticamente",
+        "lostDeviceHint": "Per impedire a un dispositivo smarrito di ascoltare, dimenticalo sul dispositivo del bambino.",
+        "newBaby": "Collega un nuovo dispositivo del bambino",
+        "newParent": "Imposta una nuova connessione con il genitore",
+        "capLine": "{max} di {max} salvati",
+        "capTitleParent": "Questo dispositivo ha già {max} dispositivi del bambino",
+        "capTitleBaby": "Questo dispositivo ha già {max} dispositivi del genitore",
+        "capBodyParent": "Dimentica un dispositivo per aggiungerne un altro. Per usarlo di nuovo più tardi, scansiona di nuovo il suo codice.",
+        "capBodyBaby": "Dimentica un dispositivo per aggiungerne un altro. Per usarlo di nuovo più tardi, mostra un nuovo codice.",
+        "neverUsed": "Mai usato",
+        "usedToday": "Usato oggi",
+        "usedYesterday": "Usato ieri",
+        "usedDaysAgo": "{count, plural, one {Ultimo uso # giorno fa} many {Ultimo uso # di giorni fa} other {Ultimo uso # giorni fa}}",
+        "forgotten": "{name} dimenticato",
+        "babyMonitoringLocked": "Interrompi il monitoraggio per dimenticare un dispositivo genitore."
       },
       "missed": {
         "some": "Durante la disconnessione: {count, plural, one {1 suono} many {# di suoni} other {# suoni}} tra le {start} e le {end}. Il più forte: {level}.",
@@ -542,9 +568,9 @@
           "statusOn": "Ora attiva",
           "note": "Gli avvisi e i problemi di connessione usano sempre i loro colori normali."
         },
-        "forgetParent": "Dimentica questo dispositivo del genitore",
-        "forgetBaby": "Dimentica questo dispositivo del bambino",
         "checkPhone": "Controlla la configurazione di questo dispositivo",
+        "deviceName": "Nome di questo dispositivo",
+        "deviceNameHelp": "Mostrato sull'altro dispositivo quando configuri una nuova connessione.",
         "lang": {
           "system": "Come il sistema"
         },
@@ -752,7 +778,8 @@
           "peerAbsent": {
             "line": "Il dispositivo del bambino non è online.",
             "step": "Il dispositivo del bambino è acceso, in carica e mostra GuardedSleep?",
-            "more": "È collegato al Wi-Fi? Altrimenti riapra GuardedSleep sul dispositivo."
+            "more": "È collegato al Wi-Fi? Altrimenti riapra GuardedSleep sul dispositivo.",
+            "forgottenStep": "Se l'altro dispositivo è stato ripristinato o ha dimenticato questa connessione, dimenticala anche qui e configurala di nuovo."
           },
           "serverUnreachable": {
             "line": "Questo dispositivo non ha internet.",
@@ -785,6 +812,8 @@
       },
       "monitor": {
         "monitoringFor": "Monitoraggio da {duration}",
+        "monitoring": "Monitoraggio di {name}",
+        "renameThis": "Rinomina questa connessione",
         "cantHear": "Non si sente la stanza",
         "alertLine": "Un suono sopra questa linea invia un avviso",
         "lastMinute": "Ultimo minuto",

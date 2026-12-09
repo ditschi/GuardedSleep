@@ -8,6 +8,7 @@ import {
   defaultWebTalk,
   defaultSettings,
   makePairingState,
+  MAX_NAME_LENGTH,
   snapTalkVolume,
   type AlarmTonePlayback,
   type AlertPresetUi,
@@ -17,6 +18,7 @@ import {
   type BabyMonitorState,
   type BabyTalkFields,
   type ChannelPlanUi,
+  type ConnectionUi,
   type DeviceBattery,
   type ListenMode,
   type PageGuardState,
@@ -138,11 +140,6 @@ export interface ControllerDeps {
   deviceStatus?: () => DeviceStatus;
   /** The device's battery for the baby screen; absent where the browser has no Battery API. */
   battery?: Readable<DeviceBattery | null>;
-  /**
-   * Parent: the name shown on the baby device ("Chrome on Android"), sent over the verified
-   * DataChannel only. The browser family and system, never an identifier or a fingerprint.
-   */
-  deviceName?: () => string;
   /** Development builds only: the core also accepts loopback mailboxes in a received update. */
   allowDevLoopback?: boolean;
   /** Parent: talk-back's microphone permission; absent = talk-back is "not supported" here. */
@@ -181,6 +178,26 @@ function micFailureKey(error: DOMException | null): string {
   return refused ? "mic_denied" : "mic_unavailable";
 }
 
+/** The id of the one in-memory pairing; the web has no list, so it is a constant. */
+const WEB_CONNECTION_ID = "web";
+/** The web keeps one in-memory pairing per role. */
+const WEB_CONNECTION_CAPS = { parent: 1, baby: 1 };
+
+/** Today as a local epoch day (days since 1970-01-01 on the wall clock, as Android's LocalDate). */
+function localEpochDay(): number {
+  const now = new Date();
+  return Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86_400_000);
+}
+
+/** The first app state: today's date and the cap of one in-memory pairing per role. */
+function initialApp(): AppState {
+  return {
+    ...defaultAppState(),
+    todayEpochDay: localEpochDay(),
+    connectionCaps: WEB_CONNECTION_CAPS,
+  };
+}
+
 /**
  * The platform layer's single entry point for the UI (the web `LinkController`). Owns at most one
  * `LinkDriver` (one core `Link`) per monitoring or pairing run, keeps the page's choices in
@@ -188,7 +205,7 @@ function micFailureKey(error: DOMException | null): string {
  * link itself stay in the core.
  */
 export class WebController implements AppController {
-  private readonly appStore = writable<AppState>(defaultAppState());
+  private readonly appStore = writable<AppState>(initialApp());
   private readonly settingsStore = writable<SettingsState>(defaultSettings());
   private readonly pairingStore = writable<PairingState | null>(null);
   /** Bumped by every pairing start and cancel: a late permission answer must not start a code. */
@@ -234,7 +251,7 @@ export class WebController implements AppController {
   readonly lanAddress: Readable<string | null> = this.lanAddressStore;
 
   private readonly page: PageWatch;
-  private appState: AppState = defaultAppState();
+  private appState: AppState = initialApp();
   private settingsState: SettingsState = defaultSettings();
   private readonly adaptVolume: AdaptStartVolume;
   private readonly keeper = new PairingKeeper({
@@ -245,6 +262,9 @@ export class WebController implements AppController {
   /** The TURN entry with its password: here only, never in a store, a log or browser storage. */
   private turn: TurnEntry | null = null;
   private run: Run | null = null;
+  /** The role the in-memory pairing was made for, and the day it was last used (memory only). */
+  private pairedRole: Role | null = null;
+  private lastUsedDay: number | null = null;
 
   /**
    * The link verified once since the user started monitoring. Memory only (a reload is a new page
@@ -425,12 +445,19 @@ export class WebController implements AppController {
   // "unknown" and no screen shows it.
   runDeviceCheck(_force = false): void {}
 
-  // Named connections need saved pairings; the web keeps one in-memory pairing and an empty
-  // connection list, so these are no-ops (web parity is the IDEA in docs/backlog.md).
+  // The web keeps one in-memory pairing, shown as the one connection `WEB_CONNECTION_ID` of the
+  // role that made it. There is no list to choose from, so selecting does nothing; renaming and
+  // forgetting work on that one pairing (`manage-saved-connections`, web client).
   selectConnection(_id: string): void {}
 
-  renameConnection(_role: Role, _id: string, _name: string): boolean {
-    return false;
+  /** The name lives in memory only (never in browser storage), next to the pairing it names. */
+  renameConnection(role: Role, id: string, name: string): boolean {
+    if (!this.isTheConnection(role, id)) return false;
+    const trimmed = name.trim();
+    const length = [...trimmed].length;
+    if (length < 1 || length > MAX_NAME_LENGTH) return false;
+    this.setApp({ peerName: trimmed });
+    return true;
   }
 
   setDefaultConnection(_role: Role, _id: string): void {}
@@ -441,7 +468,22 @@ export class WebController implements AppController {
   // No automatic start on the web client, so there is nothing to leave.
   chooseAnotherConnection(): void {}
 
-  forgetConnection(_role: Role, _id: string): void {}
+  /** A running session's connection is not forgotten (Android's guard); stop monitoring first. */
+  forgetConnection(role: Role, id: string): void {
+    if (this.appState.monitoring || !this.isTheConnection(role, id)) return;
+    this.forgetPairing();
+  }
+
+  private isTheConnection(role: Role, id: string): boolean {
+    return this.appState.paired && id === WEB_CONNECTION_ID && role === this.pairedRole;
+  }
+
+  // One in-memory pairing: forgetting all clears it, unless a session is running.
+  forgetAll(): boolean {
+    if (this.appState.monitoring) return false;
+    this.forgetPairing();
+    return true;
+  }
 
   completeOnboarding(): void {
     this.setApp({ onboardingDone: true });
@@ -1131,7 +1173,7 @@ export class WebController implements AppController {
       noiseGate: (settings) => this.noiseGateOf(settings),
       withOnlyLocal: (mailboxes) => this.withOnlyLocal(mailboxes),
       mailboxAllowed: this.mailboxAllowed,
-      deviceName: () => this.deps.deviceName?.() ?? "",
+      deviceName: () => this.settingsState.deviceName,
       allowDevLoopback: this.deps.allowDevLoopback ?? false,
       projectHost: this.deps.projectServer?.host ?? null,
     };
@@ -1169,9 +1211,41 @@ export class WebController implements AppController {
   // ---- state -------------------------------------------------------------------------------
 
   private setApp(patch: Partial<AppState>): void {
-    this.appState = { ...this.appState, ...patch };
+    const becamePaired = patch.paired === true && !this.appState.paired;
+    if (becamePaired) this.pairedRole = this.appState.role;
+    if (becamePaired || patch.monitoring === true) this.lastUsedDay = localEpochDay();
+    const merged = { ...this.appState, ...patch };
+    this.appState = { ...merged, ...this.connectionFields(merged) };
     this.appStore.set(this.appState);
     if (patch.monitoring !== undefined) this.page.setMonitoring(patch.monitoring);
+  }
+
+  /**
+   * What the connection row reads: the one in-memory pairing for its role, and today's date taken
+   * afresh on every change so "Used today" is right when the page stays open past midnight.
+   */
+  private connectionFields(
+    app: AppState,
+  ): Pick<AppState, "connections" | "parentConnections" | "babyConnections" | "todayEpochDay"> {
+    const role = app.paired ? this.pairedRole : null;
+    const one: ConnectionUi[] =
+      role === null
+        ? []
+        : [
+            {
+              id: WEB_CONNECTION_ID,
+              name: app.peerName,
+              isDefault: false,
+              selected: true,
+              lastUsedDay: this.lastUsedDay,
+            },
+          ];
+    return {
+      connections: role === app.role ? one : [],
+      parentConnections: role === "parent" ? one : [],
+      babyConnections: role === "baby" ? one : [],
+      todayEpochDay: localEpochDay(),
+    };
   }
 
   private updateSettingsState(patch: Partial<SettingsState>): void {

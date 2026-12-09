@@ -529,6 +529,11 @@ export interface ProjectServerInfo {
 export type ConnectionPath = "lan" | "internet" | "relayed";
 
 export interface SettingsState {
+  /**
+   * The name of this device the other device shows at the first verification. Empty by default
+   * (no name is invented); memory only on the web, like all pairing data.
+   */
+  deviceName: string;
   theme: Theme;
   /** null = follow the browser language. */
   language: Locale | null;
@@ -636,8 +641,11 @@ export interface MailboxReach {
 
 /**
  * One saved connection (pairing) of the session role (`multi-parent-pairings`). The web client
- * keeps one in-memory pairing and shows no list, so `AppState.connections` stays empty here.
+ * keeps one in-memory pairing, so its list has at most one entry (id "web").
  */
+/** The longest connection name, in code points (the Android limit); also the device name's. */
+export const MAX_NAME_LENGTH = 30;
+
 export interface ConnectionUi {
   /** The stable local id of the pairing. */
   id: string;
@@ -646,6 +654,8 @@ export interface ConnectionUi {
   isDefault: boolean;
   /** The connection monitoring uses (or will use) in this session. */
   selected: boolean;
+  /** Local epoch day of the last use; null when never used. */
+  lastUsedDay: number | null;
 }
 
 export interface AppState {
@@ -672,14 +682,17 @@ export interface AppState {
   /** The other device still uses the project server while this one is set to only local. */
   onlyLocalPeerHint: boolean;
   peerName: string | null;
-  /** The saved connections of the session role; empty on the web (one in-memory pairing). */
+  /** The saved connections of the session role; at most the one in-memory pairing on the web. */
   connections: ConnectionUi[];
-  /** Home: the saved parent connections; empty on the web. */
+  /** Home: the saved parent connections; at most one on the web. */
   parentConnections: ConnectionUi[];
-  /** Home: the saved baby connections; empty on the web. */
+  /** Home: the saved baby connections; at most one on the web. */
   babyConnections: ConnectionUi[];
+  /** The cap of saved connections by device role (the web keeps one in-memory pairing). */
+  connectionCaps: { parent: number; baby: number };
   /** Home: fewer than the cap of parent pairings are saved. */
-  canAddParentPairing: boolean;
+  /** Today as a local epoch day, from the platform clock (the core stays clockless). */
+  todayEpochDay: number;
   monitoring: boolean;
   /** Parent: the running session was started by the automatic start (never on the web). */
   autoStarted: boolean;
@@ -805,6 +818,7 @@ export function defaultBabyMonitor(): BabyMonitorState {
 
 export function defaultSettings(): SettingsState {
   return {
+    deviceName: "",
     theme: "dark",
     language: null,
     threshold: DEFAULT_THRESHOLD,
@@ -862,7 +876,8 @@ export function defaultAppState(): AppState {
     connections: [],
     parentConnections: [],
     babyConnections: [],
-    canAddParentPairing: true,
+    connectionCaps: { parent: 5, baby: 2 },
+    todayEpochDay: 0,
     monitoring: false,
     autoStarted: false,
     backgroundProtection: true,

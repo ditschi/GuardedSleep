@@ -196,7 +196,6 @@ export function setup(
     defaultMailboxUrls: () => options.defaultUrls ?? [RELAY],
     projectServer: options.projectServer,
     connectAllowed: options.connectAllowed,
-    deviceName: () => "Chrome on Android",
     talkMic: options.talkMic,
     page: options.page,
     tones: options.tones,

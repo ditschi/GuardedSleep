@@ -38,8 +38,8 @@ internal fun ComposeUiTest.showSettings(
 
 internal fun ComposeUiTest.renameConnection(rowTag: String, input: String) {
     onNodeWithTag(rowTag).performScrollTo().performClick()
-    onNodeWithTag("rename_connection_field").performTextInput(input)
-    onNodeWithTag("rename_connection_save").performClick()
+    onNodeWithTag("rename_dialog_field").performTextInput(input)
+    onNodeWithTag("rename_dialog_save").performClick()
 }
 
 internal fun ComposeUiTest.forgetConnection(rowTag: String) {
@@ -70,7 +70,6 @@ internal val twoConnectionsApp =
                 ConnectionUi("1", "Home", isDefault = true, selected = true),
                 ConnectionUi("2", "Travel", isDefault = false, selected = false),
             ),
-        canAddParentPairing = false,
     )
 
 internal val noConnectionsApp =

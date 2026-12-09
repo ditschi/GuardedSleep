@@ -41,7 +41,6 @@ class HomeSettingsShots : ShotBase() {
                         ConnectionUi("2", "Grandma's flat", isDefault = false, selected = false),
                     ),
                 babyConnections = listOf(ConnectionUi("1", "Travel cot", false, true)),
-                canAddParentPairing = false,
             )
         shot("home/returning") { HomeScreen(FakeAppController(app = returning), {}) }
         shot("home/returning", ShotLook(locale = "de")) {
@@ -60,7 +59,6 @@ class HomeSettingsShots : ShotBase() {
                     app =
                         returning.copy(
                             babyConnections = emptyList(),
-                            canAddParentPairing = true,
                             defaultRole = Role.PARENT,
                         )
                 ),
@@ -77,7 +75,6 @@ class HomeSettingsShots : ShotBase() {
                             paired = false,
                             parentConnections = emptyList(),
                             babyConnections = emptyList(),
-                            canAddParentPairing = true,
                         )
                 ),
                 {},
@@ -99,7 +96,6 @@ class HomeSettingsShots : ShotBase() {
                     ConnectionUi("1", "Home – old phone", isDefault = true, selected = true),
                     ConnectionUi("2", null, isDefault = false, selected = false),
                 ),
-            canAddParentPairing = false,
         )
 
     /** One test: the shots run in this order in one environment, which the baselines assume. */
@@ -185,13 +181,6 @@ class HomeSettingsShots : ShotBase() {
                 FakeAppController(app = twoConnections(parentApp)),
                 SettingsCallbacks({}, {}, {}),
                 initialPage = SettingsPage.OPEN_AT_START,
-            )
-        }
-        shot("settings/parent_connections") {
-            SettingsScreen(
-                FakeAppController(app = twoConnections(parentApp)),
-                SettingsCallbacks({}, {}, {}),
-                initialPage = SettingsPage.CONNECTIONS,
             )
         }
         shot("settings/parent_monitoring") {

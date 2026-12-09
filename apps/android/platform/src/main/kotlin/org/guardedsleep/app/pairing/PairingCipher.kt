@@ -16,8 +16,11 @@ interface PairingCipher {
 
     fun decrypt(sealed: ByteArray): ByteArray
 
-    /** Removes the key itself, so a copied file can never be decrypted again. */
-    fun deleteKey()
+    /**
+     * Removes the key itself, so a copied file can never be decrypted again. True when no key is
+     * left.
+     */
+    fun deleteKey(): Boolean
 }
 
 /** AES-256-GCM with a non-exportable AndroidKeyStore key (StrongBox when the device has it). */
@@ -35,9 +38,10 @@ class KeystorePairingCipher(private val alias: String = KEY_ALIAS) : PairingCiph
         return cipher.doFinal(sealed, IV_BYTES, sealed.size - IV_BYTES)
     }
 
-    override fun deleteKey() {
-        runCatching { keyStore().deleteEntry(alias) }
+    override fun deleteKey(): Boolean = runCatching {
+        keyStore().apply { deleteEntry(alias) }.containsAlias(alias).not()
     }
+        .getOrDefault(false)
 
     private fun keyStore(): KeyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
 

@@ -38,10 +38,10 @@ internal class AppStateFactory(
             onlyLocalPeerHint =
                 p.settings.onlyLocal && connections.viewedPairingNamesProjectServer(),
             connections = listed,
+            todayEpochDay = connections.today(),
             parentConnections = connections.connectionsOf(Role.PARENT),
             babyConnections = connections.connectionsOf(Role.BABY),
-            // The baby unit replaces its pairing; only the parent adds one, up to the cap.
-            canAddParentPairing = pairings.freeId(Role.PARENT) != null,
+            connectionCaps = RolePairings.CAPS,
             monitoring = p.monitoringActive,
             autoStarted = autoStarted && p.monitoringActive,
             backgroundProtection = !(p.monitoringActive && fgsLost),

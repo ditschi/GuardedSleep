@@ -6736,7 +6736,44 @@
     "kind": "parse_data_v3",
     "raw": "{\"type\": \"pin_ack\", \"v\": 3}",
     "expect": {
-      "type": "pin_ack"
+      "type": "pin_ack",
+      "name": ""
+    }
+  },
+  {
+    "name": "data v3: pin_ack with a name",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\": \"pin_ack\", \"v\": 3, \"name\": \"Nursery\"}",
+    "expect": {
+      "type": "pin_ack",
+      "name": "Nursery"
+    }
+  },
+  {
+    "name": "data v3: pin_ack name loses control characters and is cut at 64",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\": \"pin_ack\", \"v\": 3, \"name\": \"\\u0007  Baby\\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}",
+    "expect": {
+      "type": "pin_ack",
+      "name": "Babyxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    }
+  },
+  {
+    "name": "data v3: pin_ack with an empty name means none",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\": \"pin_ack\", \"v\": 3, \"name\": \"\"}",
+    "expect": {
+      "type": "pin_ack",
+      "name": ""
+    }
+  },
+  {
+    "name": "data v3: pin_ack name that is not text means none",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\": \"pin_ack\", \"v\": 3, \"name\": 7}",
+    "expect": {
+      "type": "pin_ack",
+      "name": ""
     }
   },
   {
@@ -6811,7 +6848,28 @@
     "raw": "{\"type\": \"baby_proof\", \"v\": 3, \"mac\": \"ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB\"}",
     "expect": {
       "type": "baby_proof",
-      "mac": "abababababababababababababababababababababababababababababababab"
+      "mac": "abababababababababababababababababababababababababababababababab",
+      "name": ""
+    }
+  },
+  {
+    "name": "data v3: baby_proof with a name",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\": \"baby_proof\", \"v\": 3, \"mac\": \"ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB\", \"name\": \"Nursery\"}",
+    "expect": {
+      "type": "baby_proof",
+      "mac": "abababababababababababababababababababababababababababababababab",
+      "name": "Nursery"
+    }
+  },
+  {
+    "name": "data v3: baby_proof name loses control characters and is cut at 64",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\": \"baby_proof\", \"v\": 3, \"mac\": \"ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB\", \"name\": \"\\u0007  Baby\\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}",
+    "expect": {
+      "type": "baby_proof",
+      "mac": "abababababababababababababababababababababababababababababababab",
+      "name": "Babyxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
     }
   },
   {

@@ -243,6 +243,8 @@ export class ParentModel {
     failed: () => {},
     parent_pinned: () => {},
     parent_connected: () => {},
+    // Not consumed yet: the browser parent shows the default peer name (open question, slice 8c).
+    baby_connected: () => {},
     mailboxes_updated: () => {},
     talk_active: () => {},
     noise_paused: () => {},

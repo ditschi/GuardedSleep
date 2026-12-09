@@ -46,6 +46,55 @@ class Acceptance private constructor(private val driver: AcceptanceDriver) {
             return Acceptance(driver)
         }
 
+        /**
+         * Both devices have their role chosen but are not paired with each other; each already
+         * holds the given number of saved pairings with other devices.
+         */
+        fun withSavedConnections(dir: File, babySaved: Int, parentSaved: Int): Acceptance {
+            val phones = TestPhones.create(dir)
+            phones.seedSavedPairings(Role.BABY, babySaved)
+            phones.seedSavedPairings(Role.PARENT, parentSaved)
+            val driver = TestPhonesDriver(phones)
+            driver.chooseRoles()
+            return Acceptance(driver)
+        }
+
+        /**
+         * [device] is a device given away: its role is chosen and it holds [parentDevices] saved
+         * parent devices and [babyDevices] saved baby devices (both roles in one storage). The
+         * other phone is idle.
+         */
+        fun withSavedConnectionsOfBothRoles(
+            dir: File,
+            device: Role,
+            parentDevices: Int,
+            babyDevices: Int,
+        ): Acceptance {
+            val phones = TestPhones.create(dir)
+            // The slots of the baby role hold parent devices, those of the parent role baby
+            // devices.
+            phones.seedSavedPairings(Role.BABY, parentDevices, onDeviceOf = device)
+            phones.seedSavedPairings(Role.PARENT, babyDevices, onDeviceOf = device)
+            val driver = TestPhonesDriver(phones)
+            driver.chooseRoles()
+            return Acceptance(driver)
+        }
+
+        /**
+         * The baby device holds [otherParents] saved parent pairings with made-up devices, then
+         * pairs with the parent phone as one more; both monitor, the link verified.
+         */
+        fun babyWithSavedParentsAndConnected(dir: File, otherParents: Int): Acceptance {
+            val phones = TestPhones.create(dir)
+            phones.seedSavedPairings(Role.BABY, otherParents)
+            val driver = TestPhonesDriver(phones)
+            driver.pairAndConnect()
+            return Acceptance(driver).also {
+                it.baby.beginsHere()
+                it.parent.beginsHere()
+            }
+        }
+
         /** The DSL over any driver (a driver test double, or a future runner). */
         fun over(driver: AcceptanceDriver) = Acceptance(driver)
     }
@@ -62,6 +111,9 @@ interface DeviceContext {
 
     val me: AppController
         get() = driver.controller(role)
+
+    /** What the last "forget all" answered; null before the user asked. */
+    var forgetAllResult: Boolean?
 
     val link
         get() = if (role == Role.BABY) me.baby.value.link else me.parent.value.link
@@ -96,13 +148,15 @@ internal constructor(override val driver: AcceptanceDriver, override val role: R
     ConnectionStatusVerbs,
     ParentAlertsVerbs,
     AudioMonitoringVerbs,
-    AlertOutputsVerbs {
+    AlertOutputsVerbs,
+    PairingVerbs {
     override var runStartMs = 0L
     override var chainSinceMs = 0L
     override var attemptsAtRestore = 0
     override var locked = false
     override var pendingUnlock: Runnable? = null
     override var appOpened = false
+    override var forgetAllResult: Boolean? = null
 
     internal fun beginsHere() {
         runStartMs = driver.elapsedMs()
@@ -154,6 +208,11 @@ interface AcceptanceDriver {
 
     fun removeQuietRule(): Unit = unsupported("losesQuietRule")
 
+    /** The baby phone's quiet-mode rule is on or off (as if the baby had switched it). */
+    fun quietRule(on: Boolean): Unit = unsupported("hasQuietModeOn")
+
+    fun quietRuleOn(): Boolean = unsupported("seesQuietModeRestored")
+
     fun noise(rms: Double?): Unit = unsupported("hearsNoise")
 
     fun networkDown(role: Role): Unit = unsupported("networkDown")
@@ -195,6 +254,27 @@ interface AcceptanceDriver {
 
     fun failedSealedWriteTimesMs(role: Role): List<Long> = unsupported("hasTriedTheSealedWrite")
 
+    /** The last used day (epoch day) the device's saved pairing holds, null while none. */
+    fun lastUsedDay(role: Role): Int? = unsupported("recordsTodayAsLastUsed")
+
+    /** Breaks the device's pairing storage as [damage] says. */
+    fun damageStorage(role: Role, damage: StorageDamage): Unit =
+        unsupported("hasALegacyPairingFile")
+
+    /**
+     * The pairing record files (and `.tmp` siblings, and the legacy file) in the device's storage.
+     */
+    fun pairingFiles(role: Role): List<String> = unsupported("seesPairingFiles")
+
+    /** Every Keystore key the device used for a pairing is deleted. */
+    fun allKeysDeleted(role: Role): Boolean = unsupported("seesAllKeysDeleted")
+
+    /** How many sealed pairing records the device's storage holds. */
+    fun storedPairings(role: Role): Int = unsupported("hasStoredPairings")
+
+    /** The slot numbers (1 first) of the device's pairings whose Keystore key was deleted. */
+    fun deletedKeySlots(role: Role): Set<Int> = unsupported("seesKeyDeletedAt")
+
     /** The elapsed clock of the harness; feedback verbs read times against it. */
     fun elapsedMs(): Long = unsupported("starts")
 
@@ -235,6 +315,10 @@ class TestPhonesDriver(private val phones: TestPhones) : AcceptanceDriver {
 
     override fun removeQuietRule() = phones.setBabyQuiet(false)
 
+    override fun quietRule(on: Boolean) = phones.setBabyQuiet(on)
+
+    override fun quietRuleOn() = phones.babyQuietOn
+
     override fun alertStarts(role: Role): AlertStarts {
         check(role == Role.PARENT) { "only the parent raises alerts" }
         return AlertStarts(
@@ -264,6 +348,19 @@ class TestPhonesDriver(private val phones: TestPhones) : AcceptanceDriver {
     override fun failSealedWrites(role: Role, fail: Boolean) = phones.failSealedWrites(role, fail)
 
     override fun failedSealedWriteTimesMs(role: Role) = phones.failedSealedWriteTimesMs(role)
+
+    override fun lastUsedDay(role: Role) = phones.lastUsedDayOf(role)
+
+    override fun storedPairings(role: Role) = phones.storedPairingsOf(role)
+
+    override fun damageStorage(role: Role, damage: StorageDamage) =
+        phones.damageStorage(role, damage)
+
+    override fun pairingFiles(role: Role) = phones.pairingFiles(role)
+
+    override fun allKeysDeleted(role: Role) = phones.allKeysDeleted(role)
+
+    override fun deletedKeySlots(role: Role) = phones.deletedKeySlotsOf(role)
 
     override fun elapsedMs() = phones.elapsedMs()
 
@@ -307,16 +404,21 @@ class TestPhonesDriver(private val phones: TestPhones) : AcceptanceDriver {
 
     /** The headless version of the pasted-code journey. */
     fun pairAndConnect() {
-        listOf(phones.baby to Role.BABY, phones.parent to Role.PARENT).forEach { (c, r) ->
-            c.completePermissionsIntro()
-            c.chooseRole(r)
-        }
+        chooseRoles()
         phones.baby.startPairing()
         val code = checkNotNull(phones.baby.pairing.value?.codePayload) { "the baby shows no code" }
         phones.parent.submitPairingCode(code)
         advanceUntil("both sides connected", CONNECT_TIMEOUT_MS) {
             phones.baby.baby.value.link.phase == LinkPhase.CONNECTED &&
                 phones.parent.parent.value.link.phase == LinkPhase.CONNECTED
+        }
+    }
+
+    /** Both phones leave the first-start screens as their role. */
+    fun chooseRoles() {
+        listOf(phones.baby to Role.BABY, phones.parent to Role.PARENT).forEach { (c, r) ->
+            c.completePermissionsIntro()
+            c.chooseRole(r)
         }
     }
 
@@ -328,3 +430,18 @@ class TestPhonesDriver(private val phones: TestPhones) : AcceptanceDriver {
 
 /** What the parent's alert sequence started: display alerts, vibration starts, warning tones. */
 data class AlertStarts(val screens: Int, val vibrations: Int, val tones: Int)
+
+/** What went wrong in a device's pairing storage over the years (acceptance setup only). */
+enum class StorageDamage {
+    /** The oldest layout's single `pairing.bin` was never cleaned up. */
+    LEGACY_FILE,
+
+    /** A `.tmp` file lies next to every record, from a write that was cut off. */
+    TEMP_SIBLINGS,
+
+    /** The second parent device's record cannot be read now (the Keystore is busy). */
+    UNREADABLE_PARENT_DEVICE,
+
+    /** The third baby device's file cannot be deleted. */
+    UNDELETABLE_BABY_DEVICE,
+}

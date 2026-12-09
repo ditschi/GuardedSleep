@@ -30,10 +30,12 @@ import org.guardedsleep.app.ui.common.Body
 import org.guardedsleep.app.ui.common.ControlLabel
 import org.guardedsleep.app.ui.common.PrimaryButton
 import org.guardedsleep.app.ui.common.QuietButton
+import org.guardedsleep.app.ui.common.RenameDialog
 import org.guardedsleep.app.ui.common.SecondaryButton
 import org.guardedsleep.app.ui.common.SheetOverlay
 import org.guardedsleep.app.ui.common.StopDialogKind
 import org.guardedsleep.app.ui.common.StopMonitoringDialog
+import org.guardedsleep.app.ui.common.connectionLabel
 import org.guardedsleep.app.ui.common.formatMinutes
 import org.guardedsleep.app.ui.model.AlertOutput
 import org.guardedsleep.app.ui.model.AppController
@@ -43,6 +45,7 @@ import org.guardedsleep.app.ui.model.NightSchedule
 import org.guardedsleep.app.ui.model.OutputUi
 import org.guardedsleep.app.ui.model.ParentMonitorState
 import org.guardedsleep.app.ui.model.ReadinessIssue
+import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.model.SilenceRequest
 import org.guardedsleep.app.ui.model.SilenceStatus
 import org.guardedsleep.app.ui.model.StartVolumeUi
@@ -59,6 +62,7 @@ internal fun MonitorSheets(
     when (val sheet = ui.sheet) {
         null -> Unit
         ParentSheet.MORE -> MoreSheet(frame, controller, ui, onSettings)
+        ParentSheet.RENAME -> RenameInUseDialog(frame, controller, ui)
         ParentSheet.STOP,
         ParentSheet.CHOOSE_OTHER -> StopSheet(sheet, frame, controller, ui)
         else -> InfoSheet(sheet, frame, controller, ui)
@@ -143,6 +147,14 @@ private fun MoreSheet(
             modifier = Modifier.fillMaxWidth(),
         )
         SecondaryButton(
+            ControlLabel(
+                stringResource(R.string.native_ui_monitor_rename_this),
+                "monitor_more_rename",
+            ),
+            { ui.sheet = ParentSheet.RENAME },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        SecondaryButton(
             ControlLabel(stringResource(R.string.native_ui_common_settings), "parent_settings"),
             {
                 ui.sheet = null
@@ -171,6 +183,25 @@ private fun MoreSheet(
             destructive = true,
         )
     }
+}
+
+/**
+ * Renames the connection in use, a session action: the link is not touched and the name stays on
+ * this phone. There is no forget here; that exists on Home only (`device-setup`).
+ */
+@Composable
+private fun RenameInUseDialog(frame: MonitorFrame, controller: AppController, ui: MonitorUi) {
+    val list = frame.app.connections
+    val inUse = list.firstOrNull { it.selected }
+    if (inUse == null) {
+        LaunchedEffect(Unit) { ui.sheet = null }
+        return
+    }
+    RenameDialog(
+        initial = connectionLabel(inUse, list, Role.PARENT),
+        onSave = { controller.renameConnection(Role.PARENT, inUse.id, it) },
+        onDismiss = { ui.sheet = null },
+    )
 }
 
 private fun connectionPathRes(path: ConnectionPath): Int =

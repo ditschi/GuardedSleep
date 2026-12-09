@@ -309,6 +309,30 @@
     font-size: 1rem;
   }
 
+  /* One saved connection on the role screen: name and last used line, then two icon buttons. */
+  .gs-conn-row {
+    display: flex;
+    align-items: center;
+    gap: var(--gs-space-2);
+    padding: var(--gs-space-2) var(--gs-space-2) var(--gs-space-2) var(--gs-space-4);
+    border: 0.0625rem solid var(--gs-outline);
+    border-radius: 0.875rem;
+  }
+  .gs-conn-row__text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    overflow-wrap: anywhere;
+  }
+  .gs-conn-row__name {
+    font-weight: 500;
+  }
+  .gs-conn-row__used {
+    color: var(--gs-on-surface-variant);
+    font-size: 0.875rem;
+  }
+
   /* S07 baby monitor */
   .gs-status-card {
     display: flex;
@@ -1060,19 +1084,6 @@
     color: var(--gs-on-surface-variant);
     font-size: 0.875rem;
     font-weight: 600;
-  }
-  /* "In use": a dot plus the words, never colour alone. */
-  .gs-in-use {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--gs-space-2);
-  }
-  .gs-in-use::before {
-    content: "";
-    inline-size: 0.625rem;
-    block-size: 0.625rem;
-    border-radius: 50%;
-    background: var(--safety-ok);
   }
   .gs-choice {
     display: flex;

@@ -81,7 +81,8 @@ pub struct PeerSpec {
     /// The first-pairing window (`LinkConfig::pin_window_until_s`) as seconds of simulated wall
     /// clock after the start of the run: the invite expiry of the pairing.
     pub pin_window_s: Option<u64>,
-    /// Parent: the device name it sends the baby (`LinkConfig::device_name`).
+    /// The device name this peer sends the other one at the first verification
+    /// (`LinkConfig::device_name`).
     #[serde(default)]
     pub device_name: Option<String>,
     /// This device's wall clock is this many seconds off true time.

@@ -8,7 +8,7 @@ use super::status::LinkStatus;
 use super::{AlertChannel, ChainToneKind, LinkAction, PauseEndReason};
 use crate::invite::InviteMailbox;
 use crate::pairing::ParentSecret;
-use crate::protocol::{DeviceStatus, PlaybackResult};
+use crate::protocol::{DeviceName, DeviceStatus, PlaybackResult};
 use crate::talk::TalkState;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -203,7 +203,15 @@ pub enum LinkEvent {
     /// Baby: the parent device that is now trusted for this attempt, by the name it sent over the
     /// verified DataChannel ("Connected to `<name>`"). Empty if the parent sent none.
     ParentConnected {
-        name: String,
+        #[cfg_attr(feature = "tsify", tsify(type = "string"))]
+        name: DeviceName,
+    },
+    /// Parent: the baby device acknowledged the secret at the first verification of a pairing, by
+    /// the name it sent over the verified DataChannel. Empty if it sent none (or an old baby
+    /// omitted the field). Once per pairing; later verifications report no name.
+    BabyConnected {
+        #[cfg_attr(feature = "tsify", tsify(type = "string"))]
+        name: DeviceName,
     },
     /// Parent: the baby sent its current mailbox set; the platform replaces its stored set.
     MailboxesUpdated {

@@ -102,11 +102,7 @@ class ParentModel(
      * missed alert (`parent-alerts` "Test alert"); the core decides its length and end.
      */
     private var testEventId: ULong? = null
-    private var remoteLevel = 0.0
-    private var remoteAt = ElapsedMs.NEVER
-    /** The level of the last heartbeat; null when it carried none or none arrived this run. */
-    private var heartbeatRms: Double? = null
-    private var heartbeatAt = ElapsedMs.NEVER
+    private val room = RoomLevel()
 
     /**
      * The step the sound channel of the running, unreacted event has reached; null before its first
@@ -178,6 +174,8 @@ class ParentModel(
             onIgnored<LinkEvent.Status>()
             onIgnored<LinkEvent.ParentPinned>()
             onIgnored<LinkEvent.ParentConnected>()
+            // Slice 8b names the saved connection from it (`manage-saved-connections`).
+            onIgnored<LinkEvent.BabyConnected>()
             onIgnored<LinkEvent.MailboxesUpdated>()
             // The not-connected chain and the connection chime (`quiet-until-first-connection`):
             // the core decides when; the model only passes them on and keeps the prompt flag.
@@ -237,9 +235,7 @@ class ParentModel(
         testEventId = null
         soundStep = null
         appliedMuted = null
-        remoteLevel = 0.0
-        heartbeatRms = null
-        heartbeatAt = ElapsedMs.NEVER
+        room.reset()
         listen = ListenMode.OFF
         monitoringSince = null
         peerStatus = null
@@ -398,7 +394,7 @@ class ParentModel(
             quiet.sinceWall = null
             roomActiveSinceWall = null
         }
-        if (next == LinkPhase.STOPPED) remoteLevel = 0.0
+        if (next == LinkPhase.STOPPED) room.stopped()
         publishLink(now)
         publish(now)
     }
@@ -437,8 +433,7 @@ class ParentModel(
     }
 
     private fun onHeartbeat(e: LinkEvent.PeerHeartbeat, now: ElapsedMs) {
-        heartbeatRms = e.rms
-        heartbeatAt = now
+        room.onHeartbeat(e.rms, now)
         roomActiveSinceWall = if (e.active) roomActiveSinceWall ?: clock.wallMs() else null
     }
 
@@ -458,8 +453,7 @@ class ParentModel(
 
     @Synchronized
     fun onRemoteLevel(rms: Double, now: ElapsedMs) {
-        remoteLevel = maxOf(rms, remoteLevel * DECAY)
-        remoteAt = now
+        room.onRemote(rms, now)
         if (rms >= threshold()) {
             if (eventActive) noiseLastWall = clock.wallMs()
             // Display only: the core decides what a loud report means for the pause.
@@ -492,7 +486,7 @@ class ParentModel(
 
     @Synchronized
     fun onTick(now: ElapsedMs) {
-        if (now - remoteAt > STALE_AUDIO_MS) remoteLevel *= DECAY
+        room.tick(now)
         quiet.endAwaitingIfDue(now)
         talk.tick(now)
         endListenAtLimit(now)
@@ -698,47 +692,26 @@ class ParentModel(
     private fun staleHint(now: ElapsedMs): Boolean =
         peerAbsentSince?.let { now - it > STALE_PAIRING_MS } == true
 
-    private fun meter(now: ElapsedMs): Float {
-        val hb = if (heartbeatFresh(now)) heartbeatRms ?: 0.0 else 0.0
-        return maxOf(remoteLevel, hb).coerceIn(0.0, 1.0).toFloat()
-    }
-
-    /** Whether [at] is within [ms] of [now]; NEVER never is (its difference would overflow). */
-    private fun within(at: ElapsedMs, now: ElapsedMs, ms: Long, inclusive: Boolean): Boolean {
-        if (at == ElapsedMs.NEVER) return false
-        return if (inclusive) now - at <= ms else now - at < ms
-    }
-
-    private fun heartbeatFresh(now: ElapsedMs) =
-        within(heartbeatAt, now, HEARTBEAT_VISIBLE_MS, inclusive = false)
-
-    /**
-     * False when nothing says what the room sounds like: no heartbeat with a level in the last 12 s
-     * and no audio streaming. The parent's own talk keeps it known (the baby sends no level during
-     * the noise pause). `audio-monitoring` "The parent shows an unknown level".
-     */
-    private fun levelKnown(now: ElapsedMs): Boolean {
-        val streaming = within(remoteAt, now, STALE_AUDIO_MS, inclusive = true)
-        val beat = heartbeatRms != null && heartbeatFresh(now)
-        return talk.isActive() || streaming || beat
-    }
-
     private fun publish(now: ElapsedMs) {
         val connected = phase == LinkPhase.CONNECTED
-        val s = last
         _state.value =
             ParentMonitorState(
                 link =
                     rating.applyTo(
-                        notes.linkUi(s, rating.quality, hints, stalePairingHint = staleHint(now)),
+                        notes.linkUi(
+                            last,
+                            rating.quality,
+                            hints,
+                            stalePairingHint = staleHint(now),
+                        ),
                         connected,
                     ),
                 peer = SilenceMapping.peerStatus(peerStatus),
                 // Hidden while this parent's own link is not connected.
                 otherParent = LinkMapping.otherParent(peerStatus?.otherParent).takeIf { connected },
                 babyThreshold = peerStatus?.noiseThreshold?.toFloat(),
-                level = if (connected) meter(now) else 0f,
-                levelKnown = levelKnown(now),
+                level = if (connected) room.meter(now) else 0f,
+                levelKnown = room.known(now, talk.isActive()),
                 quietSinceWallMs = quiet.sinceWall,
                 roomActiveSinceWallMs = roomActiveSinceWall,
                 noiseAlertActive = eventActive,
@@ -780,9 +753,6 @@ class ParentModel(
     }
 
     private companion object {
-        const val DECAY = 0.85
         const val STALE_PAIRING_MS = 10 * 60_000L
-        const val STALE_AUDIO_MS = 400L
-        const val HEARTBEAT_VISIBLE_MS = 12_000L
     }
 }

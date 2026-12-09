@@ -108,7 +108,7 @@ class RoleSwitchTests : ShotBase() {
         onNodeWithTag("home_connection_name_baby_1", useUnmergedTree = true)
             .performScrollTo()
             .assertTextContains("Travel cot")
-        onNodeWithTag("home_connection_baby_1").performClick()
+        onNodeWithTag("connection_row_baby_1").performClick()
         assertEquals(listOf("startConnection:BABY:1"), c.calls)
         assertEquals(Role.BABY, c.appFlow.value.role)
         assertEquals(null, c.appFlow.value.defaultRole)
@@ -116,7 +116,7 @@ class RoleSwitchTests : ShotBase() {
 
     @Test
     fun homeOffersSetUpNewDevicesPerRoleAndNoSwitchMode() = runComposeUiTest {
-        val c = FakeAppController(app = twoRoles.copy(canAddParentPairing = true))
+        val c = FakeAppController(app = twoRoles)
         show { HomeScreen(c, {}) }
         onNodeWithTag("switch_mode").assertDoesNotExist()
         onNodeWithTag("home_new_pairing_baby").performScrollTo().performClick()
@@ -165,7 +165,7 @@ class RoleSwitchTests : ShotBase() {
             )
         setContent { CompositionLocalProvider(LocalUiEnv provides TestEnv) { GuardedSleepRoot(c) } }
         onNodeWithTag("home").assertDoesNotExist()
-        onNodeWithTag("home_connection_parent_2").assertDoesNotExist()
+        onNodeWithTag("connection_row_parent_2").assertDoesNotExist()
         onNodeWithTag("switch_mode").assertDoesNotExist()
         onNodeWithTag("parent_choose_other_connection").assertDoesNotExist()
     }

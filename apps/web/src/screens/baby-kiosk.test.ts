@@ -29,7 +29,9 @@ describe("web baby: status line and shape-coded marks", () => {
   it("names the state and the connection, with a short bar while connected", async () => {
     c.app.update((s) => ({
       ...s,
-      connections: [{ id: "1", name: "Travel cot", isDefault: true, selected: true }],
+      connections: [
+        { id: "1", name: "Travel cot", isDefault: true, selected: true, lastUsedDay: null },
+      ],
     }));
     open(c);
     expect(await screen.findByTestId("baby_kiosk_status")).toHaveTextContent(

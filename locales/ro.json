@@ -236,7 +236,6 @@
         }
       },
       "home": {
-        "newPairing": "Configurează dispozitive noi",
         "empty": "Niciun dispozitiv asociat încă.",
         "start": "Pornește",
         "startConnection": "Pornește {name}",
@@ -459,22 +458,49 @@
         "title": "Ștergi {name}?",
         "body": "Monitorizarea se oprește și va trebui să scanezi un cod nou pentru a te conecta din nou.",
         "confirm": "Șterge",
-        "titleBabyDefault": "Ștergi dispozitivul bebelușului?",
-        "titleParentDefault": "Ștergi dispozitivul părintelui?",
-        "parentNote": "Dispozitivul bebelușului rămâne asociat până când uiți conexiunea și acolo."
+        "titleParentDefault": "Ștergi dispozitivul părintelui?"
+      },
+      "forgetAll": {
+        "action": "Uită toate conexiunile",
+        "title": "Uiți toate conexiunile?",
+        "confirm": "Uită tot",
+        "failed": "Nu toate conexiunile au putut fi uitate. Încearcă din nou.",
+        "body": "Acest dispozitiv uită {babyDevices} și {parentDevices}. Pentru a te conecta din nou, scanează coduri noi. Celelalte dispozitive își amintesc încă de acest dispozitiv.",
+        "babyDevices": "{count, plural, one {# dispozitiv de bebeluș} few {# dispozitive de bebeluș} other {# de dispozitive de bebeluș}}",
+        "parentDevices": "{count, plural, one {# dispozitiv de părinte} few {# dispozitive de părinte} other {# de dispozitive de părinte}}"
       },
       "connections": {
         "title": "Conexiuni",
-        "defaultBaby": "Dispozitivul bebelușului {n}",
-        "defaultParent": "Dispozitivul părintelui {n}",
+        "defaultBaby": "Dispozitivul bebelușului",
+        "defaultBabyN": "Dispozitivul bebelușului {n}",
+        "defaultParent": "Dispozitivul părintelui",
+        "defaultParentN": "Dispozitivul părintelui {n}",
+        "nameStepTitle": "Denumiți acest dispozitiv",
+        "nameStepDone": "Gata",
         "chooseAnother": "Alege altă conexiune",
-        "rename": "Redenumește",
-        "renameTitle": "Redenumește conexiunea",
-        "nameLabel": "Nume (1–30 de caractere, rămâne pe acest dispozitiv)",
+        "rename": "Redenumește {name}",
+        "renameTitle": "Redenumește",
+        "nameLabel": "Nume",
         "nameInvalid": "Folosește între 1 și 30 de caractere.",
-        "save": "Salvează",
-        "readOnlyNote": "Oprește monitorizarea ca să modifici conexiunile.",
-        "inUse": "În uz"
+        "more": "Mai multe pentru {name}",
+        "forget": "Uită {name}",
+        "renameSave": "Salvează",
+        "renameCancel": "Anulează",
+        "autoConnect": "Conectează automat",
+        "lostDeviceHint": "Ca un dispozitiv pierdut să nu mai poată asculta, uită-l pe dispozitivul bebelușului.",
+        "newBaby": "Conectează-te la un dispozitiv nou al bebelușului",
+        "newParent": "Configurează o conexiune nouă cu părintele",
+        "capLine": "{max} din {max} salvate",
+        "capTitleParent": "Acest dispozitiv are deja {max} dispozitive ale bebelușului",
+        "capTitleBaby": "Acest dispozitiv are deja {max} dispozitive ale părintelui",
+        "capBodyParent": "Uită unul ca să adaugi altul. Ca să-l folosești din nou mai târziu, scanează din nou codul lui.",
+        "capBodyBaby": "Uită unul ca să adaugi altul. Ca să-l folosești din nou mai târziu, afișează un cod nou.",
+        "neverUsed": "Niciodată folosit",
+        "usedToday": "Folosit azi",
+        "usedYesterday": "Folosit ieri",
+        "usedDaysAgo": "{count, plural, one {Folosit ultima dată acum # zi} few {Folosit ultima dată acum # zile} other {Folosit ultima dată acum # de zile}}",
+        "forgotten": "{name} uitat",
+        "babyMonitoringLocked": "Oprește monitorizarea pentru a uita un dispozitiv de părinte."
       },
       "missed": {
         "some": "În timpul deconectării: {count, plural, one {1 sunet} few {# sunete} other {# de sunete}} între {start} și {end}. Cel mai puternic: {level}.",
@@ -542,9 +568,9 @@
           "statusOn": "Acum pornit",
           "note": "Alertele și problemele de conexiune au mereu culorile lor obișnuite."
         },
-        "forgetParent": "Șterge acest dispozitiv al părintelui",
-        "forgetBaby": "Șterge acest dispozitiv al bebelușului",
         "checkPhone": "Verifică configurarea acestui dispozitiv",
+        "deviceName": "Numele acestui dispozitiv",
+        "deviceNameHelp": "Se afișează pe celălalt dispozitiv când configurați o conexiune nouă.",
         "lang": {
           "system": "Ca în sistem"
         },
@@ -752,7 +778,8 @@
           "peerAbsent": {
             "line": "Dispozitivul bebelușului nu este online.",
             "step": "Dispozitivul bebelușului este pornit, la încărcat și afișează GuardedSleep?",
-            "more": "Este pe Wi-Fi? Dacă nu, deschideți din nou GuardedSleep pe el."
+            "more": "Este pe Wi-Fi? Dacă nu, deschideți din nou GuardedSleep pe el.",
+            "forgottenStep": "Dacă celălalt dispozitiv a fost resetat sau a uitat această conexiune, uit-o și aici și configureaz-o din nou."
           },
           "serverUnreachable": {
             "line": "Acest dispozitiv nu are internet.",
@@ -785,6 +812,8 @@
       },
       "monitor": {
         "monitoringFor": "Monitorizare de {duration}",
+        "monitoring": "Se monitorizează {name}",
+        "renameThis": "Redenumește această conexiune",
         "cantHear": "Camera nu se aude",
         "alertLine": "Un sunet peste această linie trimite o alertă",
         "lastMinute": "Ultimul minut",

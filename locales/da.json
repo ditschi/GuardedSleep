@@ -236,7 +236,6 @@
         }
       },
       "home": {
-        "newPairing": "Sæt nye enheder op",
         "empty": "Ingen enheder parret endnu.",
         "start": "Start",
         "startConnection": "Start {name}",
@@ -459,22 +458,49 @@
         "title": "Glem {name}?",
         "body": "Overvågningen stopper, og du skal scanne en ny kode for at oprette forbindelse igen.",
         "confirm": "Glem",
-        "titleBabyDefault": "Glem babyenheden?",
-        "titleParentDefault": "Glem forældreenheden?",
-        "parentNote": "Babyenheden forbliver parret, indtil du også glemmer forbindelsen dér."
+        "titleParentDefault": "Glem forældreenheden?"
+      },
+      "forgetAll": {
+        "action": "Glem alle forbindelser",
+        "title": "Glem alle forbindelser?",
+        "confirm": "Glem alle",
+        "failed": "Ikke alle forbindelser kunne glemmes. Prøv igen.",
+        "body": "Denne enhed glemmer {babyDevices} og {parentDevices}. Scan nye koder for at forbinde igen. De andre enheder husker stadig denne enhed.",
+        "babyDevices": "{count, plural, one {# babyenhed} other {# babyenheder}}",
+        "parentDevices": "{count, plural, one {# forældreenhed} other {# forældreenheder}}"
       },
       "connections": {
         "title": "Forbindelser",
-        "defaultBaby": "Babyenhed {n}",
-        "defaultParent": "Forældreenhed {n}",
+        "defaultBaby": "Babyenhed",
+        "defaultBabyN": "Babyenhed {n}",
+        "defaultParent": "Forældreenhed",
+        "defaultParentN": "Forældreenhed {n}",
+        "nameStepTitle": "Giv denne enhed et navn",
+        "nameStepDone": "Færdig",
         "chooseAnother": "Vælg en anden forbindelse",
-        "rename": "Omdøb",
-        "renameTitle": "Omdøb forbindelsen",
-        "nameLabel": "Navn (1–30 tegn, bliver på denne enhed)",
+        "rename": "Omdøb {name}",
+        "renameTitle": "Omdøb",
+        "nameLabel": "Navn",
         "nameInvalid": "Brug 1 til 30 tegn.",
-        "save": "Gem",
-        "readOnlyNote": "Stop overvågningen for at ændre forbindelser.",
-        "inUse": "I brug"
+        "more": "Mere for {name}",
+        "forget": "Glem {name}",
+        "renameSave": "Gem",
+        "renameCancel": "Annuller",
+        "autoConnect": "Forbind automatisk",
+        "lostDeviceHint": "Glem en bortkommet enhed på babyenheden, så den ikke kan lytte med.",
+        "newBaby": "Opret forbindelse til en ny babyenhed",
+        "newParent": "Opsæt ny forbindelse til forælder",
+        "capLine": "{max} af {max} gemt",
+        "capTitleParent": "Denne enhed har allerede {max} babyenheder",
+        "capTitleBaby": "Denne enhed har allerede {max} forældreenheder",
+        "capBodyParent": "Glem én for at tilføje en ny. Hvis du vil bruge den igen senere, skal du scanne dens kode igen.",
+        "capBodyBaby": "Glem én for at tilføje en ny. Hvis du vil bruge den igen senere, skal du vise en ny kode.",
+        "neverUsed": "Aldrig brugt",
+        "usedToday": "Brugt i dag",
+        "usedYesterday": "Brugt i går",
+        "usedDaysAgo": "{count, plural, one {Sidst brugt for # dag siden} other {Sidst brugt for # dage siden}}",
+        "forgotten": "{name} glemt",
+        "babyMonitoringLocked": "Stop overvågningen for at glemme en forældreenhed."
       },
       "missed": {
         "some": "Under afbrydelsen: {count, plural, one {1 lyd} other {# lyde}} mellem {start} og {end}. Højeste: {level}.",
@@ -542,9 +568,9 @@
           "statusOn": "Nu slået til",
           "note": "Alarmer og forbindelsesproblemer bruger altid deres normale farver."
         },
-        "forgetParent": "Glem denne forældreenhed",
-        "forgetBaby": "Glem denne babyenhed",
         "checkPhone": "Tjek denne enheds opsætning",
+        "deviceName": "Navn på denne enhed",
+        "deviceNameHelp": "Vises på den anden enhed, når du opretter en ny forbindelse.",
         "lang": {
           "system": "Følg systemet"
         },
@@ -752,7 +778,8 @@
           "peerAbsent": {
             "line": "Babyenheden er ikke online.",
             "step": "Er babyenheden tændt, sat til opladning og viser GuardedSleep?",
-            "more": "Er den på Wi-Fi? Hvis ikke, så åbn GuardedSleep på den igen."
+            "more": "Er den på Wi-Fi? Hvis ikke, så åbn GuardedSleep på den igen.",
+            "forgottenStep": "Hvis den anden enhed er nulstillet eller har glemt denne forbindelse, så glem den også her og opsæt den igen."
           },
           "serverUnreachable": {
             "line": "Denne enhed har ikke internet.",
@@ -785,6 +812,8 @@
       },
       "monitor": {
         "monitoringFor": "Overvåger i {duration}",
+        "monitoring": "Overvåger {name}",
+        "renameThis": "Omdøb denne forbindelse",
         "cantHear": "Kan ikke høre rummet",
         "alertLine": "En lyd over denne linje sender en alarm",
         "lastMinute": "Sidste minut",

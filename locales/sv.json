@@ -236,7 +236,6 @@
         }
       },
       "home": {
-        "newPairing": "Ställ in nya enheter",
         "empty": "Inga enheter parkopplade än.",
         "start": "Starta",
         "startConnection": "Starta {name}",
@@ -459,22 +458,49 @@
         "title": "Glöm {name}?",
         "body": "Övervakningen stoppas och du måste skanna en ny kod för att ansluta igen.",
         "confirm": "Glöm",
-        "titleBabyDefault": "Glöm babyenheten?",
-        "titleParentDefault": "Glöm föräldraenheten?",
-        "parentNote": "Bebisenheten förblir ihopkopplad tills du glömmer anslutningen även där."
+        "titleParentDefault": "Glöm föräldraenheten?"
+      },
+      "forgetAll": {
+        "action": "Glöm alla anslutningar",
+        "title": "Glömma alla anslutningar?",
+        "confirm": "Glöm alla",
+        "failed": "Alla anslutningar kunde inte glömmas. Försök igen.",
+        "body": "Den här enheten glömmer {babyDevices} och {parentDevices}. Skanna nya koder för att ansluta igen. De andra enheterna minns fortfarande den här enheten.",
+        "babyDevices": "{count, plural, one {# bebisenhet} other {# bebisenheter}}",
+        "parentDevices": "{count, plural, one {# föräldraenhet} other {# föräldraenheter}}"
       },
       "connections": {
         "title": "Anslutningar",
-        "defaultBaby": "Babyenhet {n}",
-        "defaultParent": "Föräldraenhet {n}",
+        "defaultBaby": "Babyenhet",
+        "defaultBabyN": "Babyenhet {n}",
+        "defaultParent": "Föräldraenhet",
+        "defaultParentN": "Föräldraenhet {n}",
+        "nameStepTitle": "Namnge den här enheten",
+        "nameStepDone": "Klar",
         "chooseAnother": "Välj en annan anslutning",
-        "rename": "Byt namn",
-        "renameTitle": "Byt namn på anslutningen",
-        "nameLabel": "Namn (1–30 tecken, stannar på den här enheten)",
+        "rename": "Byt namn på {name}",
+        "renameTitle": "Byt namn",
+        "nameLabel": "Namn",
         "nameInvalid": "Använd 1 till 30 tecken.",
-        "save": "Spara",
-        "readOnlyNote": "Sluta övervaka för att ändra anslutningar.",
-        "inUse": "Används nu"
+        "more": "Mer för {name}",
+        "forget": "Glöm {name}",
+        "renameSave": "Spara",
+        "renameCancel": "Avbryt",
+        "autoConnect": "Anslut automatiskt",
+        "lostDeviceHint": "Glöm en borttappad enhet på bebisenheten så att den inte kan lyssna.",
+        "newBaby": "Anslut till en ny bebisenhet",
+        "newParent": "Ställ in ny anslutning till förälder",
+        "capLine": "{max} av {max} sparade",
+        "capTitleParent": "Den här enheten har redan {max} bebisenheter",
+        "capTitleBaby": "Den här enheten har redan {max} föräldraenheter",
+        "capBodyParent": "Glöm en för att lägga till en ny. Om du vill använda den igen senare skannar du dess kod på nytt.",
+        "capBodyBaby": "Glöm en för att lägga till en ny. Om du vill använda den igen senare visar du en ny kod.",
+        "neverUsed": "Aldrig använd",
+        "usedToday": "Använd idag",
+        "usedYesterday": "Använd igår",
+        "usedDaysAgo": "{count, plural, one {Senast använd för # dag sedan} other {Senast använd för # dagar sedan}}",
+        "forgotten": "{name} glömd",
+        "babyMonitoringLocked": "Avsluta övervakningen för att glömma en föräldraenhet."
       },
       "missed": {
         "some": "Under avbrottet: {count, plural, one {1 ljud} other {# ljud}} mellan {start} och {end}. Högst: {level}.",
@@ -542,9 +568,9 @@
           "statusOn": "Nu på",
           "note": "Larm och anslutningsproblem använder alltid sina vanliga färger."
         },
-        "forgetParent": "Glöm den här föräldraenheten",
-        "forgetBaby": "Glöm den här babyenheten",
         "checkPhone": "Kontrollera den här enhetens inställningar",
+        "deviceName": "Namn på den här enheten",
+        "deviceNameHelp": "Visas på den andra enheten när du ställer in en ny anslutning.",
         "lang": {
           "system": "Följ systemet"
         },
@@ -752,7 +778,8 @@
           "peerAbsent": {
             "line": "Bebisenheten är inte online.",
             "step": "Är bebisenheten på, inkopplad och visar GuardedSleep?",
-            "more": "Är den på Wi-Fi? Om inte, öppna GuardedSleep där igen."
+            "more": "Är den på Wi-Fi? Om inte, öppna GuardedSleep där igen.",
+            "forgottenStep": "Om den andra enheten har återställts eller glömt den här anslutningen, glöm den också här och ställ in den igen."
           },
           "serverUnreachable": {
             "line": "Den här enheten har inget internet.",
@@ -785,6 +812,8 @@
       },
       "monitor": {
         "monitoringFor": "Övervakar sedan {duration}",
+        "monitoring": "Övervakar {name}",
+        "renameThis": "Byt namn på den här anslutningen",
         "cantHear": "Hör inte rummet",
         "alertLine": "Ett ljud över den här linjen skickar ett larm",
         "lastMinute": "Senaste minuten",
