@@ -13,7 +13,7 @@ Branch from `origin/main`. Commit after each task; `just test-affected` after ea
 
 ## 2. Android
 
-- [ ] 2.1 **Spike (blocking): capture while detached** (design §0). Show on the emulator and one real device whether the `JavaAudioDeviceModule` record callback keeps delivering buffers after `RtpSender.setTrack(null, false)`; try option A, else build option B (own `AudioRecord` for the noise gate). Record the result and the chosen option in design §0. Verify: an instrumented or gate check that counts record buffers for 60 s with the track detached. Emulator half: passed in the CI gate (run 48352401500); real-device half open (owner).
+- [ ] 2.1 **Spike (blocking): capture while detached** (design §0). Show on the emulator and one real device whether the `JavaAudioDeviceModule` record callback keeps delivering buffers after `RtpSender.setTrack(null, false)`; try option A, else build option B (own `AudioRecord` for the noise gate). Record the result and the chosen option in design §0. Verify: an instrumented or gate check that counts record buffers for 60 s with the track detached. Emulator half: passed in the CI gate (run 48352401500); real-device half moved to backlog Manual tests, 2026-12-10 (S-capture-detached).
 - [x] 2.2 Mute by `RtpSender.setTrack(null, false)` plus `setEnabled(false)` through one serialised queue; resume by `setTrack(track, false)`; quiet-send self-check and resume check from `packetsSent`; capture keeps running (2.1). Verify: JVM tests with a fake sender and a fake capture source.
 - [x] 2.3 (moved to `alpha-field-test-feedback` group 3, together with the "Raw microphone capture" requirement) Raw capture: `setUseHardwareAcousticEchoCanceler(false)`, `setUseHardwareNoiseSuppressor(false)`, audio source `UNPROCESSED` when supported else `MIC`, software processing off with the pinned webrtc-sdk API (document the API and link its source in a comment). Verify: JVM test of the source choice; gate run.
 - [x] 2.4 Platform stats feed every 5 s (candidate pair RTT, consent counters, local candidate type, network type from `ConnectivityManager`) into the core; `LinkMapping.quality` replaced by the core rating. Verify: JVM tests.
@@ -37,9 +37,9 @@ Branch from `origin/main`. Commit after each task; `just test-affected` after ea
 
 ## 6. Hardware round
 
-- [ ] 6.1 Listening test with recordings (crying, babbling, coughing, rustling, white noise) at 16, 24 and 32 kbit/s; the owner confirms 24 kbit/s and decides on the audio quality setting (backlog `IDEA`).
-- [ ] 6.2 Re-check the default noise threshold with raw capture on at least two Android devices, including noise after an hour of quiet.
-- [ ] 6.3 Mobile-data round: NAT binding kept alive by ICE consent only; 15 s liveness without extra reconnects on a congested cell; slow-chip behaviour.
+- [ ] 6.1 Listening test with recordings (crying, babbling, coughing, rustling, white noise) at 16, 24 and 32 kbit/s; the owner confirms 24 kbit/s and decides on the audio quality setting (backlog `IDEA`). (moved to backlog Manual tests, 2026-12-10.)
+- [ ] 6.2 Re-check the default noise threshold with raw capture on at least two Android devices, including noise after an hour of quiet. (moved to backlog Manual tests, 2026-12-10.)
+- [ ] 6.3 Mobile-data round: NAT binding kept alive by ICE consent only; 15 s liveness without extra reconnects on a congested cell; slow-chip behaviour. (moved to backlog Manual tests, 2026-12-10.)
 
 ## 7. Docs
 
