@@ -176,8 +176,8 @@ Scenarios: `web-client/rename-in-the-browser`, `web-client/rename-while-monitori
 
 ## 10. Final checks
 
-- [ ] 10.1 `just spec-check` (every scenario of this change has a marked test), `just mutants` for `:platform` (PIT report), then `GS_SLOT_WAIT=60 GS_RUN_TIMEOUT=480 just lint` and `just test`; report every SKIPPED task.
-- [ ] 10.2 `refactor-scout` in diff mode against `origin/main`; hand accepted findings to the implementer; re-run 10.1.
+- [x] 10.1 `just spec-check` (every scenario of this change has a marked test), `just mutants` for `:platform` (PIT report), then `GS_SLOT_WAIT=60 GS_RUN_TIMEOUT=480 just lint` and `just test`; report every SKIPPED task.
+- [x] 10.2 `refactor-scout` in diff mode against `origin/main`; hand accepted findings to the implementer; re-run 10.1.
 
 ## Workflow follow-up
 

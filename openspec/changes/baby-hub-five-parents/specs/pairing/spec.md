@@ -4,7 +4,7 @@
 
 ### Requirement: Saved pairings and connection names
 
-A device SHALL keep at most 5 saved pairings per role, each stored and encrypted as an independent pairing. Every saved pairing SHALL have a local connection name of 1 to 30 characters, by default the peer's device name where the device learns one, that the user can change. The name SHALL be stored encrypted with its pairing and SHALL NOT be sent to any peer, relay or log. Forgetting SHALL delete exactly one saved pairing.
+A device SHALL keep at most 5 saved pairings per role, each stored and encrypted as an independent pairing. Every saved pairing SHALL have a local connection name of 1 to 30 characters that the user can change. The name SHALL be stored encrypted with its pairing and SHALL NOT be sent to any peer or relay, and it SHALL NOT appear on the lock screen, in a notification, in a log or in a text form of the pairing. Forgetting SHALL delete exactly one saved pairing.
 
 #### Scenario: Third baby device on a parent device
 
@@ -26,12 +26,22 @@ A device SHALL keep at most 5 saved pairings per role, each stored and encrypted
 - **WHEN** the user forgets one of two parent pairings on the baby unit
 - **THEN** that pairing is deleted and the other parent still connects without a new scan
 
-#### Scenario: Default name on the parent unit
+#### Scenario: Both directions paired
 
-- **WHEN** a parent unit saves a pairing, whose protocol carries no baby device name
-- **THEN** the connection shows a numbered default such as "Baby unit 1" until the user renames it
+- **WHEN** phone A paired as baby unit with phone B, and later B paired as baby unit with A
+- **THEN** each phone holds two pairings and either can start monitoring in either role without a new scan
+
+#### Scenario: Third parent device
+
+- **WHEN** the baby unit holds two parent pairings and asks for a third invite
+- **THEN** an invite is created and the third parent device is saved next to the first two
 
 #### Scenario: Renamed connection
 
 - **WHEN** the user renames a connection to "Home – old phone"
 - **THEN** the name is shown in lists and status lines on this device, and no message to the peer contains it
+
+#### Scenario: Connection names stay off the lock screen (failure guard)
+
+- **WHEN** a session runs with a connection named "Nursery" while the phone is locked
+- **THEN** no notification, lock-screen text, log line or text form of the pairing contains "Nursery"
