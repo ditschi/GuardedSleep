@@ -29,7 +29,9 @@ class AudioRecordAmbientCapture private constructor(private val rec: AudioRecord
 
     companion object {
         // In call, in communication, and the screening and redirect modes of newer API levels
-        // (29 and 34); the constants are compile-time ints, so older devices simply never see them.
+        // (30 and 33); the constants are compile-time ints inlined into the set, so older devices
+        // simply never report them (hence InlinedApi is safe here).
+        @SuppressLint("InlinedApi")
         private val CALL_MODES =
             setOf(
                 AudioManager.MODE_IN_CALL,
