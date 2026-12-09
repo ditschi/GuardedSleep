@@ -35,6 +35,7 @@ mod event;
 mod heartbeat;
 mod lifecycle;
 mod messages;
+mod opus_profile;
 mod proof;
 mod sdp;
 mod transport;
@@ -47,6 +48,7 @@ pub(crate) use config::{AttemptConfig, DEFAULT_ATTEMPT_TIMEOUT_MS};
 pub(crate) use description::SdpType;
 pub(crate) use description::{Description, PeerDescription};
 pub use event::AttemptEvent;
+pub use opus_profile::apply_opus_profile;
 pub use sdp::check_local_audio_lines;
 
 /// What outgoing heartbeats are scheduled and filled with.

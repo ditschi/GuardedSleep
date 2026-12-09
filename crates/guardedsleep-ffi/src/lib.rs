@@ -250,6 +250,12 @@ pub fn silence_request_window_ms() -> i64 {
     i64::try_from(guardedsleep_core::link::SILENCE_REQUEST_WINDOW_MS).unwrap_or(i64::MAX)
 }
 
+/// The speech-grade Opus profile written into every live audio section of an SDP.
+#[uniffi::export]
+pub fn apply_opus_profile(sdp: String) -> String {
+    guardedsleep_core::attempt::apply_opus_profile(&sdp)
+}
+
 /// The silence value and the web-client flag for a baby's status (`None`: no status yet). The
 /// mapping lives in the core so Android and the web client agree.
 #[uniffi::export]

@@ -144,6 +144,12 @@ pub fn silence_request_window_ms() -> u32 {
     u32::try_from(guardedsleep_core::link::SILENCE_REQUEST_WINDOW_MS).unwrap_or(u32::MAX)
 }
 
+/// The speech-grade Opus profile written into every live audio section of an SDP.
+#[wasm_bindgen(js_name = applyOpusProfile)]
+pub fn apply_opus_profile(sdp: &str) -> String {
+    guardedsleep_core::attempt::apply_opus_profile(sdp)
+}
+
 #[wasm_bindgen(js_name = deriveRoomId)]
 pub fn derive_room_id(psk: &[u8]) -> String {
     guardedsleep_core::pairing::derive_room_id(psk)

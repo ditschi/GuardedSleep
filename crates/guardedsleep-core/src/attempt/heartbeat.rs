@@ -96,7 +96,9 @@ impl Attempt {
         let Some(pos) = self.heartbeat.sent.iter().position(|(s, _)| *s == ack.seq) else {
             return;
         };
-        let sent_at = self.heartbeat.sent[pos].1;
+        let Some(&(_, sent_at)) = self.heartbeat.sent.get(pos) else {
+            return;
+        };
         // An acked heartbeat and every older one are settled; a repeat finds nothing.
         self.heartbeat.sent.drain(..=pos);
         let rtt_ms = self
