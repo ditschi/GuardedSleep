@@ -11,6 +11,7 @@ import org.guardedsleep.app.config.AlertPolicy
 import org.guardedsleep.app.media.InboundAudioStats
 import org.guardedsleep.app.silence.SilenceMapping
 import org.guardedsleep.app.ui.model.AlertSettingUi
+import org.guardedsleep.app.ui.model.ConnectionPath
 import org.guardedsleep.app.ui.model.LinkHint
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.LinkQuality
@@ -55,6 +56,7 @@ class ParentModel(
     private var last: LinkStatus? = null
     private var quality = LinkQuality.UNKNOWN
     private var statsPrev: InboundAudioStats? = null
+    private var path: ConnectionPath? = null
 
     private val quiet = QuietState()
 
@@ -222,6 +224,7 @@ class ParentModel(
         last = null
         quality = LinkQuality.UNKNOWN
         statsPrev = null
+        path = null
         quiet.reset()
         roomActiveSinceWall = null
         everConnected = false
@@ -410,6 +413,7 @@ class ParentModel(
         } else if (next != connected && prev == connected) {
             quiet.onOutage()
             quality = LinkQuality.UNKNOWN
+            path = null
         }
     }
 
@@ -476,6 +480,7 @@ class ParentModel(
     fun onInboundStats(stats: InboundAudioStats, now: ElapsedMs) {
         val prev = statsPrev
         statsPrev = stats
+        stats.path?.let { path = it }
         if (prev != null) {
             LinkMapping.quality(
                     stats.packetsReceived - prev.packetsReceived,
@@ -756,6 +761,7 @@ class ParentModel(
                 missed = quiet.missed,
                 restoredAfterMs = quiet.restoredAfterMs,
                 securityWarning = security,
+                connectionPath = path.takeIf { connected },
                 noiseSinceWallMs = if (eventActive) noiseSinceWall else null,
                 lastSound =
                     noiseSinceWall?.let {
