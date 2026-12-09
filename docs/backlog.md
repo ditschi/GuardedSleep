@@ -9,7 +9,7 @@ Everything that is not current behaviour: decided work not started yet, ideas, d
 
 ## In progress (WIP limit, AGENTS.md §6)
 
-Owner, 2026-12-08: `alpha-connection-model`, `quiet-link-no-rtp` and `add-android-release` (the T0 release path); `add-offline-lan` and `speed-up-ci` were archived 2026-12-08. Changes with only a few tasks left may be finished and archived; every other open change waits until one of the three is archived. `add-watch-and-assistive-alerts` was finished and archived 2026-12-08 on the owner's request. Owner request, 2026-12-08: `manage-saved-connections` (archived 2026-12-09), then `baby-hub-five-parents` and `simplify-navigation`, in series.
+Owner, 2026-12-08: `alpha-connection-model`, `quiet-link-no-rtp` and `add-android-release` (the T0 release path); `add-offline-lan` and `speed-up-ci` were archived 2026-12-08. Changes with only a few tasks left may be finished and archived; every other open change waits until one of the three is archived. `add-watch-and-assistive-alerts` was finished and archived 2026-12-08 on the owner's request. Owner request, 2026-12-08: `manage-saved-connections` (archived 2026-12-09), then `baby-hub-five-parents` (in progress) and `simplify-navigation`, in series.
 
 ## Planned
 
@@ -90,6 +90,7 @@ Checks that need a human and real hardware. They do not block an archive; tick o
 - `REJECTED` Swipe-to-delete or long press on a saved connection: invisible to TalkBack, easy to trigger by accident and a second path next to the trash button (`manage-saved-connections`, owner 2026-12-06).
 - `REJECTED` Automatic deletion of a connection after 90 days without use: it would remove seasonal connections such as the grandparents', and an unattended baby device cannot show the warning (`manage-saved-connections`).
 - `IDEA` Sealed "forgotten" notice: when one side forgets a connection it tells the other through a sealed envelope; the baby device then forgets automatically, the parent device only marks the connection as forgotten (`manage-saved-connections` "Discarded alternatives").
+- `IDEA` The baby device flags an unfamiliar or long-unused parent device that takes one of the two places, for example on the unlocked baby screen (`baby-hub-five-parents`).
 - `IDEA` A detail page per saved connection (name, last used, mailboxes, forget).
 - `IDEA` A star toggle on the row instead of the ⋮ menu item "Connect automatically".
 - `IDEA` A "Not used since …" hint on connections unused for a long time, as the gentle form of the rejected automatic deletion.
