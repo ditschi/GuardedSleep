@@ -139,3 +139,21 @@ fn an_unknown_or_repeated_ack_gives_no_rtt() {
     );
     assert!(rtts(&baby.on_data_message(at(6_600), &beat(3, Some((1, 0))))).is_empty());
 }
+
+#[test]
+fn only_the_last_eight_sent_heartbeats_can_be_acked() {
+    // spec: link-supervision/round-trip-time-without-synchronised-clocks
+    let (mut baby, _parent) = verified_pair();
+    // Seq 1 went out at verification; eight more follow, so seq 1 is the one that falls out.
+    for i in 0..8u64 {
+        let t = 5_006 + 5_000 * i;
+        baby.on_data_message(at(t - 1), &beat(100 + i, None));
+        assert_eq!(texts(&baby.tick(at(t))).len(), 1);
+    }
+    let now = 5_006 + 5_000 * 7 + 10;
+    assert!(rtts(&baby.on_data_message(at(now), &beat(200, Some((1, 0))))).is_empty());
+    assert_eq!(
+        rtts(&baby.on_data_message(at(now + 1), &beat(201, Some((2, 0))))).len(),
+        1
+    );
+}
