@@ -628,3 +628,30 @@ A restart of the hold time (for example after a talk-back pause) SHALL clear the
 
 - **WHEN** the user changes the threshold or the hold time
 - **THEN** no alert fires by that change alone
+
+### Requirement: Quiet-send self-check
+
+After muting, the baby unit SHALL check that its audio sender stops sending packets. If packets keep flowing, the baby unit SHALL show once a notice with the measured extra data per night and that Chrome, Edge or the Android app send almost nothing while it is quiet, and the parent SHALL show the same in its connection details.
+
+#### Scenario: Browser that keeps sending
+
+- **WHEN** the sender's packet count still grows 10 s after muting
+- **THEN** the baby unit shows the notice with the estimated megabytes per night
+
+### Requirement: Audio resume check
+
+After unmuting, the baby unit SHALL check that packets flow within 1 s. Otherwise the core SHALL retry the attach once and then tell the parent that no sound arrives from the baby device; noise events SHALL still reach the parent.
+
+#### Scenario: Audio does not resume
+
+- **WHEN** the sender's packet count does not grow within 1 s after unmuting, also after one retry
+- **THEN** the parent shows that no sound arrives from the baby device, and noise events still reach it
+
+### Requirement: Speech-grade audio profile
+
+Both clients SHALL negotiate Opus mono with an audio bandwidth up to 8 kHz, in-band FEC on, DTX off, 60 ms packets and an average bitrate of 24 kbit/s. The profile SHALL be written into the session description by the core for every audio m-line, and the core SHALL change only the Opus parameters and packet time.
+
+#### Scenario: Default profile
+
+- **WHEN** the devices connect
+- **THEN** the negotiated Opus parameters are mono, 16 kHz playback rate, FEC on, 60 ms packets and 24 kbit/s, and the DTLS fingerprint is unchanged
