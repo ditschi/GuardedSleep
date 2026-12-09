@@ -1,7 +1,7 @@
 {
   "schema": "gs-scenario/1",
   "id": "path-switch-parent",
-  "description": "Wi-Fi to mobile data on the parent (new address, old socket and media path silently dead); the link recovers by itself.",
+  "description": "Wi-Fi to mobile data on the parent (new address, old socket and media path silently dead); the link recovers by itself. Liveness fires 15 s after the last message and the link is back before level 1 (20 s), so nothing is reported as restored.",
   "spec": "link-supervision/wi-fi-to-mobile-data",
   "seed": 1,
   "peers": [
@@ -80,7 +80,7 @@
     {
       "peer": "baby",
       "event": "link_restored",
-      "count": 1,
+      "count": 0,
       "within_ms": [20000, 40000]
     },
     {
@@ -94,7 +94,7 @@
     {
       "peer": "parent",
       "event": "link_restored",
-      "count": 1,
+      "count": 0,
       "within_ms": [20000, 40000]
     }
   ]

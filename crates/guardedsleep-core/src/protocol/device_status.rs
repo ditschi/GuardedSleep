@@ -3,6 +3,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
+use super::link_path::{CandidateType, NetworkType};
 use super::other_parent::OtherParent;
 use super::scalars::{opt_bool, opt_number_in, opt_uint};
 use super::talk_wire::{MAX_TALK_RETRY_MS, TalkAudible, TalkStatus, Talker};
@@ -110,7 +111,20 @@ pub struct DeviceStatus {
     /// The other parent device as this recipient sees it (set by the hub core).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub other_parent: Option<OtherParent>,
+    /// While muted the sender still sent audio packets: the measured rate in kbit/s (set by the
+    /// core from the platform's self-check; `quiet-link-no-rtp`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub send_leak_kbps: Option<u32>,
+    /// The type of the baby's local ICE candidate (never an address; set by the core).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub local_candidate: Option<CandidateType>,
+    /// The network the baby is on (set by the core from the platform's stats).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub network: Option<NetworkType>,
 }
+
+/// Upper bound accepted for `send_leak_kbps` on the wire (a leak above this is no estimate).
+pub const MAX_SEND_LEAK_KBPS: u64 = 10_000;
 
 fn sort_dedup_warnings(w: &mut Vec<UnitWarning>) {
     w.sort();
@@ -169,6 +183,9 @@ impl DeviceStatus {
         self.talk_retry_in_ms = opt_uint(o, "talk_retry_in_ms", MAX_TALK_RETRY_MS)?;
         self.talk_audible = opt_word(o, "talk_audible")?;
         self.other_parent = opt_word(o, "other_parent")?;
+        self.send_leak_kbps = opt_uint(o, "send_leak_kbps", MAX_SEND_LEAK_KBPS)?.map(|n| n as u32);
+        self.local_candidate = opt_word(o, "local_candidate")?;
+        self.network = opt_word(o, "network")?;
         Some(())
     }
 }

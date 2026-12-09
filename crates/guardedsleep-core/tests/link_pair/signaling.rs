@@ -180,12 +180,14 @@ fn stale_signaling_socket_is_detected_after_35_seconds_without_traffic() {
     // The path dies silently: server messages stop arriving but no close is reported.
     let opens = w.nodes[BABY].open_signaling_calls;
     w.nodes[BABY].net_up = false;
-    w.advance(19_000);
+    // The verified attempt's 15 s liveness fires first and reopens the mailbox; before it nothing
+    // is reopened.
+    w.advance(9_000);
     assert_eq!(
         w.nodes[BABY].open_signaling_calls, opens,
-        "no pong for < 20 s is fine"
+        "no reopen before the liveness"
     );
-    w.advance(20_000);
+    w.advance(30_000);
     assert!(
         w.nodes[BABY].open_signaling_calls > opens,
         "reopened after the dead timeout"
@@ -383,7 +385,7 @@ fn a_liveness_failure_closes_the_old_attempt_before_a_new_handle_is_created() {
             first_close > 0 && !closes.is_empty(),
             "node {lost} closed its attempt"
         );
-        // The partition starts after `last_message`, so liveness fires 25 001 ms after the last
+        // The partition starts after `last_message`, so liveness fires 15 001 ms after the last
         // message that crossed before the cut.
         let peer = 1 - lost;
         let last_seen = w.nodes[peer]
@@ -394,7 +396,7 @@ fn a_liveness_failure_closes_the_old_attempt_before_a_new_handle_is_created() {
             .unwrap_or(last_message);
         assert_eq!(
             closes[0].0,
-            last_seen + 25_001,
+            last_seen + 15_001,
             "node {lost}: liveness boundary"
         );
         // Back online the pair recovers: close before create, a handle never used before.
@@ -431,7 +433,9 @@ fn membership_frames_never_touch_a_verified_attempt() {
     for (node, own, other_role) in [(PARENT, "c2", "parent"), (BABY, "c1", "baby")] {
         let handle = w.nodes[node].link.live_attempt().expect("verified attempt");
         let log_len = w.nodes[node].attempt_log.len();
-        let m = w.mark(node);
+        let quiet =
+            |w: &World| w.count_events(node, 0, |e| !matches!(e, LinkEvent::PeerHeartbeat { .. }));
+        let m = quiet(&w);
         // Without the peer, then with a new peer client id.
         let own_role = if other_role == "parent" {
             "parent"
@@ -449,7 +453,7 @@ fn membership_frames_never_touch_a_verified_attempt() {
         w.advance(500);
         assert_eq!(w.nodes[node].link.live_attempt(), Some(handle));
         assert_eq!(w.state(node), LinkState::Connected);
-        assert_eq!(w.mark(node), m, "node {node}: no event at all");
+        assert_eq!(quiet(&w), m, "node {node}: no event but heartbeats");
         assert_eq!(w.nodes[node].attempt_log.len(), log_len, "no new attempt");
     }
 }

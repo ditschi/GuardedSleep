@@ -51,7 +51,15 @@ fn a_missing_dtls_report_times_the_attempt_out() {
     assert!(!connected_within(&mut w, 5_000));
     assert_ne!(w.state(PARENT), LinkState::Connected);
     w.advance(20_000);
-    assert!(w.count_events(PARENT, 0, failed("attempt_timeout")) >= 1);
+    // The baby, verified on its side, loses the silent parent at its 15 s liveness and replaces
+    // the pair; either that close or the attempt's own 20 s timeout ends the parent's attempt.
+    assert_ne!(w.state(PARENT), LinkState::Connected);
+    let timed_out = w.count_events(PARENT, 0, failed("attempt_timeout")) >= 1;
+    let closed = w.nodes[PARENT]
+        .attempt_log
+        .iter()
+        .any(|(_, a)| matches!(a, LinkAction::CloseAttempt { .. }));
+    assert!(timed_out || closed);
 }
 
 #[test]

@@ -4,8 +4,9 @@ use super::common::parse;
 use crate::invite::InviteMailbox;
 use crate::pairing::ParentSecret;
 use crate::protocol::{
-    DataMessage, DeviceStatus, Dnd, NoiseEventRef, OtherParent, Ringer, TalkAudible, TalkStatus,
-    Talker, UnitWarning, encode_data_message, parse_data_message, parse_data_message_v2_legacy,
+    CandidateType, DataMessage, DeviceStatus, Dnd, HeartbeatAck, NetworkType, NoiseEventRef,
+    OtherParent, Ringer, TalkAudible, TalkStatus, Talker, UnitWarning, encode_data_message,
+    parse_data_message, parse_data_message_v2_legacy,
 };
 
 fn assert_round_trips(messages: Vec<DataMessage>) {
@@ -40,6 +41,7 @@ fn heartbeat_encoding_matches_json_stringify() {
         rms: Some(0.25),
         loud: false,
         active: false,
+        ack: None,
     });
     assert_eq!(
         s,
@@ -83,6 +85,7 @@ fn monitoring_messages_round_trip() {
             rms: None,
             loud: false,
             active: false,
+            ack: None,
         },
         DataMessage::Heartbeat {
             t: 6.0,
@@ -91,6 +94,7 @@ fn monitoring_messages_round_trip() {
             rms: Some(0.5),
             loud: true,
             active: true,
+            ack: None,
         },
         DataMessage::Listen { enabled: true },
         DataMessage::NoiseAlert {
@@ -136,6 +140,9 @@ fn device_status_messages_round_trip() {
             talk_retry_in_ms: Some(10_000),
             talk_audible: Some(TalkAudible::Ok),
             other_parent: Some(OtherParent::Absent),
+            send_leak_kbps: Some(12),
+            local_candidate: Some(CandidateType::Relay),
+            network: Some(NetworkType::Cellular),
         }),
         DataMessage::DeviceStatus(DeviceStatus::default()),
     ]);
@@ -174,6 +181,7 @@ fn heartbeat_active_is_encoded_only_when_true_and_absent_parses_as_false() {
         rms: None,
         loud: false,
         active,
+        ack: None,
     };
     assert_eq!(
         encode_data_message(&beat(true)),
@@ -242,4 +250,41 @@ fn the_status_carries_the_other_parent_for_its_recipient() {
     }
     let bad = parse(r#"{"type":"device_status","v":3,"other_parent":"x"}"#).expect("status parses");
     assert!(!encode_data_message(&bad).contains("other_parent"));
+}
+
+#[test]
+fn heartbeat_ack_is_encoded_with_its_hold_time_and_round_trips() {
+    // spec: link-supervision/round-trip-time-without-synchronised-clocks
+    let beat = DataMessage::Heartbeat {
+        t: 1.0,
+        seq: 4,
+        battery: None,
+        rms: None,
+        loud: false,
+        active: false,
+        ack: Some(HeartbeatAck {
+            seq: 3,
+            hold_ms: 120,
+        }),
+    };
+    assert_eq!(
+        encode_data_message(&beat),
+        r#"{"type":"heartbeat","v":3,"t":1,"seq":4,"ack":3,"ack_hold_ms":120}"#
+    );
+    assert_round_trips(vec![beat]);
+}
+
+#[test]
+fn heartbeat_ack_needs_both_fields_and_a_valid_number() {
+    for text in [
+        r#"{"type":"heartbeat","v":3,"t":1,"seq":4,"ack":3}"#,
+        r#"{"type":"heartbeat","v":3,"t":1,"seq":4,"ack_hold_ms":5}"#,
+        r#"{"type":"heartbeat","v":3,"t":1,"seq":4,"ack":-1,"ack_hold_ms":5}"#,
+        r#"{"type":"heartbeat","v":3,"t":1,"seq":4,"ack":"x","ack_hold_ms":5}"#,
+    ] {
+        match parse_data_message(text) {
+            Some(DataMessage::Heartbeat { ack, .. }) => assert_eq!(ack, None, "{text}"),
+            other => assert!(other.is_none(), "{text}: {other:?}"),
+        }
+    }
 }

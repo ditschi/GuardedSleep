@@ -2,7 +2,8 @@
 
 use super::common::{parse, parse_status};
 use crate::protocol::{
-    DataMessage, DeviceStatus, TalkAudible, TalkStatus, Talker, UnitWarning, encode_data_message,
+    CandidateType, DataMessage, DeviceStatus, NetworkType, TalkAudible, TalkStatus, Talker,
+    UnitWarning, encode_data_message,
 };
 
 #[test]
@@ -183,5 +184,40 @@ fn unset_fields_stay_off_the_wire() {
     assert_eq!(
         encode_data_message(&DataMessage::DeviceStatus(DeviceStatus::default())),
         r#"{"type":"device_status","v":3}"#
+    );
+}
+
+#[test]
+fn link_path_fields_are_validated_and_unknown_words_are_ignored() {
+    // spec: link-supervision/round-trip-time-without-synchronised-clocks
+    for (extra, valid) in [
+        (r#","send_leak_kbps":0"#, true),
+        (r#","send_leak_kbps":64"#, true),
+        (r#","send_leak_kbps":-1"#, false),
+        (r#","send_leak_kbps":"x""#, false),
+        (r#","local_candidate":"relay""#, true),
+        (r#","local_candidate":7"#, false),
+        (r#","network":"cellular""#, true),
+        (r#","network":false"#, false),
+    ] {
+        assert_eq!(parse_status(extra).is_some(), valid, "{extra}");
+    }
+    let Some(DataMessage::DeviceStatus(s)) =
+        parse_status(r#","send_leak_kbps":12,"local_candidate":"srflx","network":"wifi""#)
+    else {
+        panic!("parses");
+    };
+    assert_eq!(s.send_leak_kbps, Some(12));
+    assert_eq!(s.local_candidate, Some(CandidateType::Srflx));
+    assert_eq!(s.network, Some(NetworkType::Wifi));
+    // A word of a newer peer reads as unknown; the rest of the status stays.
+    let Some(DataMessage::DeviceStatus(s)) =
+        parse_status(r#","local_candidate":"prflx","network":"satellite","charging":true"#)
+    else {
+        panic!("parses");
+    };
+    assert_eq!(
+        (s.local_candidate, s.network, s.charging),
+        (None, None, Some(true))
     );
 }

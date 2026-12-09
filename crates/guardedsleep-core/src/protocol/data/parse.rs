@@ -3,12 +3,12 @@
 
 use serde_json::{Map, Value};
 
-use super::{DataMessage, NoiseEventRef};
+use super::{DataMessage, HeartbeatAck, NoiseEventRef};
 use crate::invite::InviteMailbox;
 use crate::protocol::device_name::clean_device_name;
 use crate::protocol::device_status::DeviceStatus;
 use crate::protocol::fields::{as_uint, mac_field, object};
-use crate::protocol::scalars::{UNIT_INTERVAL, opt_bool, opt_number_in};
+use crate::protocol::scalars::{UNIT_INTERVAL, opt_bool, opt_number_in, opt_uint};
 use crate::protocol::talk_wire::{PlaybackResult, TalkDenyReason};
 use crate::protocol::words::{WireWord, opt_word};
 use crate::protocol::{LEGACY_PROTOCOL_VERSION, PROTOCOL_VERSION};
@@ -105,7 +105,22 @@ fn parse_heartbeat(o: &Map<String, Value>) -> Option<DataMessage> {
         rms: opt_number_in(o, "rms", UNIT_INTERVAL)?,
         loud: opt_bool(o, "loud")?.unwrap_or(false),
         active: opt_bool(o, "active")?.unwrap_or(false),
+        ack: parse_heartbeat_ack(o)?,
     })
+}
+
+/// Largest whole number a JSON number carries exactly.
+const MAX_JSON_UINT: u64 = 1 << 53;
+
+/// `ack` with `ack_hold_ms`: both or neither count; a present field of the wrong type rejects the
+/// message, and a lone one is ignored (the heartbeat still keeps the link alive).
+fn parse_heartbeat_ack(o: &Map<String, Value>) -> Option<Option<HeartbeatAck>> {
+    let seq = opt_uint(o, "ack", MAX_JSON_UINT)?;
+    let hold_ms = opt_uint(o, "ack_hold_ms", MAX_JSON_UINT)?;
+    Some(
+        seq.zip(hold_ms)
+            .map(|(seq, hold_ms)| HeartbeatAck { seq, hold_ms }),
+    )
 }
 
 /// v3 kinds about the unit's state and the link.

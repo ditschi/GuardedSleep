@@ -21,6 +21,14 @@ pub struct NoiseEventRef {
     pub seq: u32,
 }
 
+/// The echo of a heartbeat: the peer's `seq` (`ack`) and the milliseconds this side held it
+/// (`ack_hold_ms`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct HeartbeatAck {
+    pub seq: u64,
+    pub hold_ms: u64,
+}
+
 /// Application messages on the DataChannel.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
@@ -36,6 +44,11 @@ pub enum DataMessage {
         /// The baby's room is active (a minute with much loud time); absent on the wire means
         /// false. Only the baby sets it, the baby ignores it from a parent.
         active: bool,
+        /// The last heartbeat of the peer this side received and how long it held it before
+        /// sending this one (`quiet-link-no-rtp`): the peer's round-trip time without clock
+        /// synchronisation. Absent until the first peer heartbeat arrived.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        ack: Option<HeartbeatAck>,
     },
     Listen {
         enabled: bool,

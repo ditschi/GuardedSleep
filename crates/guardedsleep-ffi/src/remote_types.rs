@@ -20,8 +20,9 @@ use guardedsleep_core::mailbox::MailboxKind;
 use guardedsleep_core::output::OutputEvent;
 use guardedsleep_core::pairing::ParentSecret;
 use guardedsleep_core::protocol::{
-    DeviceStatus, Dnd, IceCandidate, OtherParent, PeerSilence, PlaybackResult, Ringer, Role,
-    SilenceStatus, TalkAudible, TalkDenyReason, TalkStatus, Talker, UnitWarning,
+    CandidateType, DeviceStatus, Dnd, IceCandidate, NetworkType, OtherParent, PeerSilence,
+    PlaybackResult, Ringer, Role, SilenceStatus, TalkAudible, TalkDenyReason, TalkStatus, Talker,
+    UnitWarning,
 };
 use guardedsleep_core::session::{Action, Input, SessionConfig, SessionEvent, SessionState};
 use guardedsleep_core::talk::{TalkEndReason, TalkLevel, TalkState};
@@ -99,6 +100,22 @@ pub enum Ringer {
     Vibrate,
     Silent,
     Unknown,
+}
+
+/// The type of the local ICE candidate of the selected pair (never an address).
+#[uniffi::remote(Enum)]
+pub enum CandidateType {
+    Host,
+    Srflx,
+    Relay,
+}
+
+/// The network a device is on.
+#[uniffi::remote(Enum)]
+pub enum NetworkType {
+    Wifi,
+    Cellular,
+    Other,
 }
 
 #[uniffi::remote(Enum)]
@@ -254,6 +271,13 @@ pub struct DeviceStatus {
     pub talk_audible: Option<TalkAudible>,
     /// The other parent device as this recipient sees it (set by the hub core).
     pub other_parent: Option<OtherParent>,
+    /// While muted the sender still sent audio packets: the measured rate in kbit/s (set by the
+    /// core from the platform's self-check).
+    pub send_leak_kbps: Option<u32>,
+    /// The type of the baby's local ICE candidate (never an address; set by the core).
+    pub local_candidate: Option<CandidateType>,
+    /// The network the baby is on (set by the core from the platform's stats).
+    pub network: Option<NetworkType>,
 }
 
 #[uniffi::remote(Record)]

@@ -159,6 +159,7 @@ impl Link {
                     attempt: handle,
                     text,
                 }),
+                AttemptEvent::HeartbeatRtt { .. } => {}
                 AttemptEvent::Message(msg) => self.on_peer_message(msg, out),
                 verdict @ (AttemptEvent::Verified
                 | AttemptEvent::Mismatch
@@ -185,7 +186,10 @@ impl Link {
             AttemptEvent::LivenessLost => self.on_attempt_ended("liveness_lost", out),
             AttemptEvent::Failed(reason) => self.on_attempt_ended(&reason, out),
             // Routed by `process`, which never hands them over.
-            AttemptEvent::Signal(_) | AttemptEvent::SendData(_) | AttemptEvent::Message(_) => {}
+            AttemptEvent::Signal(_)
+            | AttemptEvent::SendData(_)
+            | AttemptEvent::HeartbeatRtt { .. }
+            | AttemptEvent::Message(_) => {}
         }
     }
 

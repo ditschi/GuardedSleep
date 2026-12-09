@@ -25,6 +25,7 @@ impl Session {
                 });
                 emit_state(out, SessionState::Verified);
             }
+            AttemptEvent::HeartbeatRtt { .. } => {}
             AttemptEvent::Message(msg) => self.on_app_message(msg, out),
             AttemptEvent::Mismatch => self.fail("pair_proof_mismatch", out),
             AttemptEvent::DtlsMismatch => self.fail("dtls_fingerprint_mismatch", out),

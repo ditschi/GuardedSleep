@@ -10,6 +10,10 @@ pub enum AttemptEvent {
     SendData(String),
     /// Pairing proof verified; heartbeats and application messages are now trusted.
     Verified,
+    /// A heartbeat of the verified peer echoed one of ours: the round-trip time of the DataChannel
+    /// in milliseconds, without synchronised clocks. Comes right before the heartbeat's own
+    /// `Message`.
+    HeartbeatRtt { rtt_ms: u64 },
     /// Application message from the verified peer (never `pair_proof`).
     Message(DataMessage),
     /// The peer's proof did not match. The attempt is finished.

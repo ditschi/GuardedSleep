@@ -1,7 +1,8 @@
 //! Heartbeats and liveness: what a verified attempt sends and how long it waits for the peer.
 
+use super::SENT_HEARTBEATS_KEPT;
 use super::{Attempt, AttemptEvent};
-use crate::protocol::{DataMessage, encode_data_message};
+use crate::protocol::{DataMessage, HeartbeatAck, encode_data_message};
 use crate::time::MonoMs;
 
 impl Attempt {
@@ -53,6 +54,16 @@ impl Attempt {
 
     pub(super) fn send_heartbeat(&mut self, out: &mut Vec<AttemptEvent>) {
         self.heartbeat.seq += 1;
+        let ack = self.heartbeat.peer_last.map(|(seq, arrived)| HeartbeatAck {
+            seq,
+            hold_ms: self.life.now.since(arrived).as_millis(),
+        });
+        self.heartbeat
+            .sent
+            .push_back((self.heartbeat.seq, self.life.now));
+        if self.heartbeat.sent.len() > SENT_HEARTBEATS_KEPT {
+            self.heartbeat.sent.pop_front();
+        }
         self.heartbeat.next_at = self.life.now.after(self.cfg.heartbeat_interval);
         out.push(AttemptEvent::SendData(encode_data_message(
             &DataMessage::Heartbeat {
@@ -62,7 +73,38 @@ impl Attempt {
                 rms: self.heartbeat.rms,
                 loud: self.heartbeat.loud,
                 active: self.heartbeat.active,
+                ack,
             },
         )));
+    }
+}
+
+impl Attempt {
+    /// A verified peer heartbeat: remember it for our next `ack` and, when it acks one of ours,
+    /// report the round-trip time (now minus our send time minus the peer's hold time, so no
+    /// clock is compared).
+    pub(super) fn on_peer_heartbeat(
+        &mut self,
+        seq: u64,
+        ack: Option<HeartbeatAck>,
+        out: &mut Vec<AttemptEvent>,
+    ) {
+        self.heartbeat.peer_last = Some((seq, self.life.now));
+        let Some(ack) = ack else {
+            return;
+        };
+        let Some(pos) = self.heartbeat.sent.iter().position(|(s, _)| *s == ack.seq) else {
+            return;
+        };
+        let sent_at = self.heartbeat.sent[pos].1;
+        // An acked heartbeat and every older one are settled; a repeat finds nothing.
+        self.heartbeat.sent.drain(..=pos);
+        let rtt_ms = self
+            .life
+            .now
+            .since(sent_at)
+            .as_millis()
+            .saturating_sub(ack.hold_ms);
+        out.push(AttemptEvent::HeartbeatRtt { rtt_ms });
     }
 }

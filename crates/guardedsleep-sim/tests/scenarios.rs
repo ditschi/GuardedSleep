@@ -253,8 +253,14 @@ fn a_path_switch_is_restored_with_down_ms_below_30_seconds() {
                             .expect("link_restored carries down_ms")
                     })
                     .collect();
-                assert_eq!(downs.len(), 1, "{id} seed {n} {}: {downs:?}", actor.name);
-                assert!(downs[0] < 30_000, "{id} seed {n} {}: {downs:?}", actor.name);
+                // With the 15 s liveness a switch that recovers within 20 s of the last message
+                // never reaches level 1, so a side that notices late reports nothing to restore.
+                assert!(downs.len() <= 1, "{id} seed {n} {}: {downs:?}", actor.name);
+                assert!(
+                    downs.iter().all(|d| *d < 30_000),
+                    "{id} seed {n} {}: {downs:?}",
+                    actor.name
+                );
             }
         }
     }

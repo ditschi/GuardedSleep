@@ -12,9 +12,9 @@ struct Loss {
     level: [u8; 2],
 }
 
-/// Steps 1 ms at a time until 25 010 ms after the later of the two last messages.
+/// Steps 1 ms at a time until 15 010 ms after the later of the two last messages.
 fn watch_for_loss(w: &mut World, last: [u64; 2]) -> Loss {
-    let end = last[0].max(last[1]) + 25_010;
+    let end = last[0].max(last[1]) + 15_010;
     let mut loss = Loss {
         at: [None, None],
         level: [0, 0],
@@ -37,7 +37,7 @@ fn last_received(w: &World) -> [u64; 2] {
 }
 
 #[test]
-fn a_peer_silent_for_25_001_ms_is_lost_on_either_device() {
+fn a_peer_silent_for_15_001_ms_is_lost_on_either_device() {
     // spec: link-supervision/peer-goes-silent
     for who in [BABY, PARENT] {
         let mut w = World::connected();
@@ -48,13 +48,14 @@ fn a_peer_silent_for_25_001_ms_is_lost_on_either_device() {
         for n in [BABY, PARENT] {
             assert_eq!(
                 loss.at[n],
-                Some(last[n] + 25_001),
-                "node {n} (offline: {who}): alive at 25 000 ms, lost at 25 001 ms"
+                Some(last[n] + 15_001),
+                "node {n} (offline: {who}): alive at 15 000 ms, lost at 15 001 ms"
             );
-            assert_eq!(loss.level[n], 1, "node {n}: level 1 on the first loss");
+            // Level 1 starts 20 s after the last message, five seconds after the 15 s liveness.
+            assert_eq!(loss.level[n], 0, "node {n}: level 0 on the first loss");
             assert!(
-                close_times(&w, n).contains(&(last[n] + 25_001)),
-                "node {n}: close_attempt at 25 001 ms, got {:?}",
+                close_times(&w, n).contains(&(last[n] + 15_001)),
+                "node {n}: close_attempt at 15 001 ms, got {:?}",
                 close_times(&w, n)
             );
         }
@@ -71,7 +72,7 @@ fn verified_parent() -> (World, u32, usize) {
 }
 
 #[test]
-fn disconnected_alone_is_not_loss_and_silence_after_it_is_lost_at_25_001_ms() {
+fn disconnected_alone_is_not_loss_and_silence_after_it_is_lost_at_15_001_ms() {
     // spec: link-supervision/disconnected-alone-is-not-loss
     let (mut w, handle, m) = verified_parent();
     w.input(
@@ -90,11 +91,11 @@ fn disconnected_alone_is_not_loss_and_silence_after_it_is_lost_at_25_001_ms() {
             .all(|(_, a)| !matches!(a, LinkAction::CloseAttempt { .. })),
         "no close_attempt while heartbeats keep arriving"
     );
-    // Silence follows the report: the loss comes only at 25 001 ms after the last message.
+    // Silence follows the report: the loss comes only at 15 001 ms after the last message.
     w.set_net(BABY, false);
     let last = last_received(&w);
     let loss = watch_for_loss(&mut w, last);
-    assert_eq!(loss.at[PARENT], Some(last[PARENT] + 25_001));
+    assert_eq!(loss.at[PARENT], Some(last[PARENT] + 15_001));
 }
 
 #[test]
@@ -180,7 +181,7 @@ fn the_heartbeat_t_is_opaque_and_keeps_the_peer_alive() {
 }
 
 #[test]
-fn a_baby_detects_a_silent_parent_at_25_001_ms_while_the_baby_direction_stays_intact() {
+fn a_baby_detects_a_silent_parent_at_15_001_ms_while_the_baby_direction_stays_intact() {
     // spec: link-supervision/baby-learns-whether-a-parent-listens
     // sim: `wifi-parent-90s.json` asserts the baby's `link_lost` 60 000..62 000 ms after the last
     // contact in the simulation.
@@ -190,13 +191,13 @@ fn a_baby_detects_a_silent_parent_at_25_001_ms_while_the_baby_direction_stays_in
     w.nodes[PARENT].drop_heartbeats = true;
     let t = last_message_from(&w, PARENT);
     let mut lost_at = None;
-    while w.now < t + 25_010 {
+    while w.now < t + 15_010 {
         w.advance_by(1, 1);
         if lost_at.is_none() && w.state(BABY) != LinkState::Connected {
             lost_at = Some(w.now);
         }
     }
-    assert_eq!(lost_at, Some(t + 25_001), "as the parent would");
+    assert_eq!(lost_at, Some(t + 15_001), "as the parent would");
     assert!(
         last_message_from(&w, BABY) > t,
         "the baby's direction stayed intact while the parent went silent"

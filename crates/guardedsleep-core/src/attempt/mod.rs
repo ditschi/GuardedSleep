@@ -57,7 +57,14 @@ struct HeartbeatState {
     rms: Option<f64>,
     loud: bool,
     active: bool,
+    /// The last heartbeat of the peer: its `seq` and when it arrived, for our next `ack`.
+    peer_last: Option<(u64, MonoMs)>,
+    /// Our recent heartbeats (`seq`, send time) still waiting for an ack; bounded.
+    sent: std::collections::VecDeque<(u64, MonoMs)>,
 }
+
+/// How many unacknowledged heartbeats are remembered for the round-trip time.
+const SENT_HEARTBEATS_KEPT: usize = 8;
 
 /// Where the attempt is in its life.
 #[derive(Debug)]
@@ -145,6 +152,8 @@ impl Attempt {
                 rms: None,
                 loud: false,
                 active: false,
+                peer_last: None,
+                sent: std::collections::VecDeque::new(),
             },
         }
     }

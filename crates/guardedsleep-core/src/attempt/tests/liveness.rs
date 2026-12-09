@@ -88,3 +88,54 @@ fn data_channel_close_and_pc_failure_finish_the_attempt() {
         vec![AttemptEvent::Failed("data_channel_closed".into())]
     );
 }
+
+fn beat(seq: u64, ack: Option<(u64, u64)>) -> String {
+    let ack = ack.map_or(String::new(), |(a, h)| {
+        format!(r#","ack":{a},"ack_hold_ms":{h}"#)
+    });
+    format!(r#"{{"type":"heartbeat","v":3,"t":1,"seq":{seq}{ack}}}"#)
+}
+
+fn rtts(ev: &[AttemptEvent]) -> Vec<u64> {
+    ev.iter()
+        .filter_map(|e| match e {
+            AttemptEvent::HeartbeatRtt { rtt_ms } => Some(*rtt_ms),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn a_heartbeat_acks_the_last_peer_heartbeat_with_its_hold_time() {
+    // spec: link-supervision/round-trip-time-without-synchronised-clocks
+    let (mut baby, _parent) = verified_pair();
+    // Nothing received yet: no ack.
+    let first = texts(&baby.tick(at(5_006))).pop().unwrap();
+    assert!(!first.contains("\"ack\""), "{first}");
+    baby.on_data_message(at(6_000), &beat(7, None));
+    baby.on_data_message(at(7_000), &beat(8, None));
+    let next = texts(&baby.tick(at(10_006))).pop().unwrap();
+    assert!(next.contains("\"ack\":8,\"ack_hold_ms\":3006"), "{next}");
+}
+
+#[test]
+fn rtt_is_now_minus_send_time_minus_hold_time() {
+    // spec: link-supervision/round-trip-time-without-synchronised-clocks
+    let (mut baby, _parent) = verified_pair();
+    // The verified attempt sent seq 1 at t = 6; the peer held it 100 ms and acks it at 456.
+    let ev = baby.on_data_message(at(456), &beat(1, Some((1, 100))));
+    assert_eq!(rtts(&ev), vec![350]);
+    assert!(matches!(ev.last(), Some(AttemptEvent::Message(_))));
+}
+
+#[test]
+fn an_unknown_or_repeated_ack_gives_no_rtt() {
+    // spec: link-supervision/opaque-t
+    let (mut baby, _parent) = verified_pair();
+    assert!(rtts(&baby.on_data_message(at(6_450), &beat(1, Some((99, 0))))).is_empty());
+    assert_eq!(
+        rtts(&baby.on_data_message(at(6_500), &beat(2, Some((1, 0))))).len(),
+        1
+    );
+    assert!(rtts(&baby.on_data_message(at(6_600), &beat(3, Some((1, 0))))).is_empty());
+}

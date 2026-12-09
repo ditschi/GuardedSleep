@@ -32,6 +32,7 @@ mod data;
 mod device_name;
 mod device_status;
 mod fields;
+mod link_path;
 mod other_parent;
 mod role;
 mod scalars;
@@ -64,7 +65,7 @@ pub use admission::{encode_challenge, parse_challenge, valid_nonce};
 pub use client_encode::{encode_admit, encode_hello, encode_ping, encode_signal, valid_room_id};
 pub use client_message::{ClientMessage, parse_client_message};
 pub use data::{
-    DataMessage, NoiseEventRef, encode_data_message, parse_data_message,
+    DataMessage, HeartbeatAck, NoiseEventRef, encode_data_message, parse_data_message,
     parse_data_message_v2_legacy,
 };
 pub use device_name::{MAX_DEVICE_NAME_CHARS, clean_device_name};
@@ -72,6 +73,7 @@ pub use device_status::{
     DeviceStatus, Dnd, MAX_NEXT_ALARM_MIN, MAX_UNIT_WARNINGS, NEXT_ALARM_STEP_MIN, Ringer,
     UnitWarning,
 };
+pub use link_path::{CandidateType, NetworkType};
 pub use other_parent::OtherParent;
 pub use server_message::{IceServersFrame, Member, ServerMessage, parse_server_message};
 pub use signal::{

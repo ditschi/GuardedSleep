@@ -157,6 +157,7 @@ pub fn quiet_heartbeat_message(now: MonoMs) -> DataMessage {
         rms: None,
         loud: false,
         active: false,
+        ack: None,
     }
 }
 
@@ -169,5 +170,6 @@ pub fn loud_heartbeat_message(now: MonoMs, shown: bool) -> DataMessage {
         rms: shown.then_some(0.5),
         loud: true,
         active: false,
+        ack: None,
     }
 }
