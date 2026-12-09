@@ -382,7 +382,7 @@ class FakeSilence : SilenceGateway {
         )
 }
 
-/** Both slots in [dir]; [cipher] seals the slot of [role], the other one uses a fake. */
+/** All slots of each role in [dir]; [cipher] seals the slot of [role], the other one uses a fake. */
 fun rolePairings(
     dir: java.io.File,
     role: Role,
@@ -392,7 +392,7 @@ fun rolePairings(
 ) =
     RolePairings(
         Role.entries.associateWith {
-            listOf("", "-2").map { suffix ->
+            (1..RolePairings.capOf(it)).map(RolePairings::slotSuffix).map { suffix ->
                 PairingStore(
                     java.io.File(dir, "pairing-${it.name.lowercase()}$suffix.bin"),
                     if (it == role && suffix.isEmpty()) cipher else FakeCipher(),

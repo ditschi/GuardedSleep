@@ -138,16 +138,9 @@ class RoleStateTest {
         val pairings =
             RolePairings(
                 Role.entries.associateWith {
-                    listOf(
-                        PairingStore(
-                            File(dir, "pairing-${it.name.lowercase()}.bin"),
-                            ciphers.getValue(it),
-                        ),
-                        PairingStore(
-                            File(dir, "pairing-${it.name.lowercase()}-2.bin"),
-                            FakeCipher(),
-                        ),
-                    )
+                    slotFiles(dir, it).mapIndexed { index, file ->
+                        PairingStore(file, if (index == 0) ciphers.getValue(it) else FakeCipher())
+                    }
                 },
                 legacy,
             )
@@ -196,16 +189,7 @@ class RoleStateTest {
         PairingStore(legacyFile, FakeCipher()).save(pairing("legacy"))
         val slots =
             Role.entries.associateWith {
-                listOf(
-                    PairingStore(
-                        File(tmp.root, "pairing-${it.name.lowercase()}.bin"),
-                        FakeCipher(),
-                    ),
-                    PairingStore(
-                        File(tmp.root, "pairing-${it.name.lowercase()}-2.bin"),
-                        FakeCipher(),
-                    ),
-                )
+                slotFiles(tmp.root, it).map { file -> PairingStore(file, FakeCipher()) }
             }
         val pairings = RolePairings(slots, PairingStore(legacyFile, flaky))
 
@@ -233,13 +217,16 @@ class RoleStateTest {
             }
         val slots =
             Role.entries.associateWith {
-                listOf(
-                    PairingStore(File(tmp.root, "pairing-${it.name.lowercase()}.bin"), failing),
-                    PairingStore(File(tmp.root, "pairing-${it.name.lowercase()}-2.bin"), failing),
-                )
+                slotFiles(tmp.root, it).map { file -> PairingStore(file, failing) }
             }
         RolePairings(slots, legacy).migrateLegacy(Role.BABY)
         assertTrue(legacyFile.exists())
         assertNull(slots.getValue(Role.BABY).first().load())
     }
 }
+
+/** One file per slot of [role], as many as its cap. */
+private fun slotFiles(dir: File, role: Role): List<File> =
+    (1..RolePairings.capOf(role)).map {
+        File(dir, "pairing-${role.name.lowercase()}${RolePairings.slotSuffix(it)}.bin")
+    }

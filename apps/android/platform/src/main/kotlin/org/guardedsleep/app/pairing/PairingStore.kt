@@ -330,7 +330,7 @@ class RolePairings(
     private val defaults: DefaultPairingMarker = DefaultPairingMarker.InMemory(),
 ) {
     init {
-        require(slots.values.all { it.size == MAX_PER_ROLE }) { "$MAX_PER_ROLE slots per role" }
+        require(slots.all { (role, list) -> list.size == capOf(role) }) { "one slot per cap" }
     }
 
     /** The store of [role]'s default pairing, or the first slot while there is none. */
@@ -445,5 +445,11 @@ class RolePairings(
     companion object {
         /** The cap of saved pairings per role (`multi-parent-pairings`). */
         const val MAX_PER_ROLE = 2
+
+        /** The cap of [role]; the same for both roles until `manage-saved-connections` 1.3. */
+        fun capOf(role: Role): Int = MAX_PER_ROLE
+
+        /** The file-name suffix of slot [n] (1-based): none for the first, "-2", "-3", ... */
+        fun slotSuffix(n: Int): String = if (n == 1) "" else "-$n"
     }
 }
