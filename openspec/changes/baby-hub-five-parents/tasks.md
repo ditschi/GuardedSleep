@@ -180,8 +180,8 @@ Scenarios: `connection-status/count-on-touch-wake`, `connection-status/one-of-tw
 
 ## 8. Docs (planner)
 
-- [ ] 8.1 AGENTS.md §9 multi-parent row: up to 5 saved parent devices per baby device, at most 2 connected; joining at the start and on request; a further one gets "places full". AGENTS.md §7.3: name the `places_full` pin tag (`gs-places-full/1`).
-- [ ] 8.2 `docs/backlog.md`: add the IDEA "notice to a forgotten parent device" if `manage-saved-connections` has not added it, and an IDEA "baby device flags an unfamiliar or long-unused parent taking a place". Verify: `just lint-text` green.
+- [x] 8.1 AGENTS.md §9 multi-parent row: up to 5 saved parent devices per baby device, at most 2 connected; joining at the start and on request; a further one gets "places full". AGENTS.md §7.3: name the `places_full` pin tag (`gs-places-full/1`).
+- [x] 8.2 `docs/backlog.md`: add the IDEA "notice to a forgotten parent device" if `manage-saved-connections` has not added it, and an IDEA "baby device flags an unfamiliar or long-unused parent taking a place". Verify: `just lint-text` green.
 
 ## 9. Final checks
 
