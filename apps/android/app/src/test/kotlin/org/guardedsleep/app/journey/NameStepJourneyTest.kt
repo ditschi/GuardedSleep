@@ -24,7 +24,7 @@ class NameStepJourneyTest : JourneyHost() {
         awaitShown(Device.PARENT, "pairing_name_step")
     }
 
-    // spec: device-setup/name-step-on-the-parent-device
+    // spec: device-setup/name-at-the-end-of-pairing
     @Test
     fun bothRolesShowTheNameStepWithTheStoredNameAndDoneKeepsIt() {
         pairBothToTheNameStep()
@@ -43,6 +43,7 @@ class NameStepJourneyTest : JourneyHost() {
     }
 
     // spec: device-setup/name-step-on-the-baby-device
+    // spec: device-setup/name-at-the-end-of-pairing
     @Test
     fun leavingTheNameStepWithoutDoneKeepsTheStoredName() {
         pairBothToTheNameStep()
@@ -56,7 +57,7 @@ class NameStepJourneyTest : JourneyHost() {
         assertEquals("Parent device", phones.baby.app.value.connections.single().name)
     }
 
-    // spec: device-setup/name-of-this-device-setting
+    // spec: device-setup/both-roles-have-the-setting
     @Test
     fun settingsOfBothRolesOfferTheNameOfThisDevice() {
         for ((role, device) in listOf(Role.PARENT to Device.PARENT, Role.BABY to Device.BABY)) {

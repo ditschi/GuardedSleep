@@ -36,7 +36,7 @@ class DeviceNamePrivacyTest {
 
     @After fun tearDown() = world?.close() ?: Unit
 
-    // spec: pairing/names-are-not-logged
+    // spec: pairing/connection-names-stay-off-the-lock-screen-failure-guard
     @Test
     fun aLockedSessionWithNamedConnectionsLeaksNoNameInLogsNotificationsOrToString() {
         ShadowLog.clear()
@@ -75,7 +75,7 @@ class DeviceNamePrivacyTest {
         }
     }
 
-    // spec: pairing/device-name-is-not-the-model
+    // spec: device-setup/phone-model-is-never-sent
     @Test
     fun noProductionSourceReadsBuildModel() {
         val roots = listOf(File("src/main/kotlin"), File("../platform/src/main/kotlin"))

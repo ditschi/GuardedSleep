@@ -54,6 +54,8 @@ class DefaultNamesAcceptanceTest {
     }
 
     // spec: pairing/default-name-on-the-parent-unit
+    // spec: pairing/default-name-from-the-baby-device
+    // spec: pairing/baby-name-already-used
     @Test
     fun aBabyDeviceThatSentANameIsSavedUnderItAndADuplicateFallsBack() {
         val world = fresh()
@@ -64,6 +66,7 @@ class DefaultNamesAcceptanceTest {
     }
 
     // spec: pairing/default-name-on-the-parent-unit
+    // spec: pairing/default-name-does-not-follow-the-list
     @Test
     fun afterForgettingTheFirstTheNextPairingTakesTheFirstFreeDefault() {
         val world = fresh()
@@ -91,7 +94,7 @@ class DefaultNamesAcceptanceTest {
         world.baby.seesSavedConnectionsNamed("Parent device 2", "Parent device")
     }
 
-    // spec: pairing/empty-device-name
+    // spec: pairing/parent-without-a-device-name
     @Test
     fun emptyDeviceNamesStillCompleteTheFirstVerification() {
         val world = fresh()
@@ -103,7 +106,9 @@ class DefaultNamesAcceptanceTest {
         world.parent.seesSavedConnections(1)
     }
 
-    // spec: pairing/name-of-this-device-reaches-the-peer
+    // spec: device-setup/name-set-by-the-user
+    // spec: device-setup/baby-unit-sends-its-name
+    // spec: device-setup/changing-the-name-later
     @Test
     fun theNameOfThisDeviceIsSavedOnThePeerAndLaterChangesRenameNothing() {
         val world = fresh()
@@ -118,7 +123,6 @@ class DefaultNamesAcceptanceTest {
         world.parent.seesSavedConnectionsNamed("Nursery")
     }
 
-    // spec: pairing/peer-name-is-cut-before-the-duplicate-check
     @Test
     fun aLongPeerNameIsCutToThirtyBeforeTheDuplicateCheck() {
         val world = fresh()
@@ -127,5 +131,15 @@ class DefaultNamesAcceptanceTest {
         world.pairOnce()
         world.pairOnce()
         world.parent.seesSavedConnectionsNamed("N".repeat(30), "Baby device")
+    }
+
+    // spec: pairing/peer-name-already-used
+    @Test
+    fun aSecondParentThatSendsTheSameNameIsSavedUnderTheDefault() {
+        val world = fresh()
+        world.parent.hasDeviceNameSetTo("Mum")
+        world.pairOnce()
+        world.pairOnce()
+        world.baby.seesSavedConnectionsNamed("Mum", "Parent device")
     }
 }
