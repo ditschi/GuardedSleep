@@ -30,6 +30,16 @@ The baby unit SHALL check its microphone level, battery, the reachability of its
 - **WHEN** the device check reaches none of the pairing's mailboxes
 - **THEN** it shows "not recommended" with the reason that the devices could not find each other again after a disconnection
 
+#### Scenario: Project server reachable
+
+- **WHEN** the device check reaches the project server
+- **THEN** the main line says the connection over the internet works, and the server's host name appears only after expanding the details
+
+#### Scenario: Fan running near the threshold
+
+- **WHEN** a fan keeps the room level 3 dB below the threshold during the check
+- **THEN** the check shows "limited" and suggests a less sensitive setting or moving the device
+
 ## ADDED Requirements
 
 ### Requirement: Advanced-only settings
