@@ -250,7 +250,8 @@
           "reconnecting": "Reconectando ao dispositivo dos pais…",
           "notResponding": "Dispositivo dos pais não responde, tentando de novo",
           "parentStopped": "Dispositivo dos pais parou de monitorar",
-          "parentStoppedWaiting": "Este dispositivo continua a ouvir e aguarda o dispositivo dos pais."
+          "parentStoppedWaiting": "Este dispositivo continua a ouvir e aguarda o dispositivo dos pais.",
+          "signalTooLarge": "Não é possível ligar: a mensagem de ligação é demasiado grande"
         },
         "monitoring": "Monitorando",
         "parentListening": "Os pais estão escutando",
@@ -454,7 +455,8 @@
         "body": "O monitoramento para e você precisará ler um novo código para se conectar de novo.",
         "confirm": "Esquecer",
         "titleBabyDefault": "Esquecer o dispositivo do bebê?",
-        "titleParentDefault": "Esquecer o dispositivo dos pais?"
+        "titleParentDefault": "Esquecer o dispositivo dos pais?",
+        "parentNote": "O dispositivo do bebé continua emparelhado até esqueceres esta ligação também lá."
       },
       "connections": {
         "title": "Conexões",
@@ -761,6 +763,10 @@
             "line": "Os dispositivos não conseguem comunicar entre si nesta rede.",
             "step": "Se o endereço do dispositivo do bebé mudou, atribua-lhe um endereço fixo no router (reserva DHCP) ou emparelhe de novo.",
             "more": "Em Wi-Fi de convidados ou de hotel, os dispositivos ficam muitas vezes isolados, por isso a ligação local é impossível. Use dados móveis ou a sua própria rede."
+          },
+          "signalTooLarge": {
+            "line": "A mensagem de ligação é demasiado grande para ser enviada.",
+            "step": "Atualiza o GuardedSleep nos dois dispositivos e emparelha-os de novo se continuar a falhar."
           }
         },
         "restored": {
@@ -969,6 +975,20 @@
         "helpFlash": "As notificações por flash do Android também podem piscar a luz da câmara ou o ecrã a cada alerta. Encontra-as nas definições de acessibilidade.",
         "helpTest": "Um alerta de teste mostra apenas se o relógio reage, não como se comporta num alerta real.",
         "helpPhoneApps": "Desativar isto mantém os alertas fora do relógio, mas as aplicações do telefone continuam a ver os alertas."
+      },
+      "connection": {
+        "projectDisclosure": "Os seus dispositivos encontram-se através do servidor GuardedSleep na Alemanha, que também pode reencaminhar o som cifrado. Vê endereços de rede e horas de utilização, não guarda nenhum deles e nunca consegue ouvir o som.",
+        "projectWho": "Quem o gere?",
+        "projectPrivacy": "Política de privacidade",
+        "projectImprint": "Aviso legal",
+        "projectOperator": "{operator}, {country}",
+        "onlyLocal": "Só a mesma rede Wi-Fi ou o meu servidor",
+        "onlyLocalHint": "A monitorização só funciona então na mesma rede Wi-Fi ou com o seu próprio servidor.",
+        "peerHint": "O outro dispositivo ainda usa o servidor GuardedSleep. Desligue a definição também lá, ou a monitorização pode não voltar a ligar-se pela internet.",
+        "pathLan": "Última ligação: direta na mesma rede Wi-Fi",
+        "pathInternet": "Última ligação: direta pela internet",
+        "pathRelayed": "Última ligação: reencaminhada pelo servidor, cifrada",
+        "notMyDevice": "Não é o meu dispositivo"
       }
     }
   },

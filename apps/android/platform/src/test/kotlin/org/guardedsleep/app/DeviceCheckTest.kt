@@ -1,6 +1,7 @@
 package org.guardedsleep.app
 
 import kotlin.time.Duration
+import org.guardedsleep.app.net.hostOf
 import org.guardedsleep.app.readiness.BatterySnapshot
 import org.guardedsleep.app.readiness.DeviceCheckEnv
 import org.guardedsleep.app.readiness.DeviceCheckRequest
@@ -240,7 +241,7 @@ class DeviceCheckTest {
                     )
                 )
         assertEquals(listOf(MailboxReach("a.example", true)), r.mailboxes)
-        assertEquals(null, DeviceChecker.hostOf("not a url"))
-        assertEquals("a.example", DeviceChecker.hostOf("wss://user@a.example:8443/p?q=1"))
+        assertEquals(null, hostOf("not a url"))
+        assertEquals("a.example", hostOf("wss://user@a.example:8443/p?q=1"))
     }
 }

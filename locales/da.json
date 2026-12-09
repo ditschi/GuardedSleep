@@ -250,7 +250,8 @@
           "reconnecting": "Opretter forbindelse til forældreenheden igen…",
           "notResponding": "Forældreenheden svarer ikke, prøver stadig",
           "parentStopped": "Forældreenheden er holdt op med at overvåge",
-          "parentStoppedWaiting": "Denne enhed lytter videre og venter på forældreenheden."
+          "parentStoppedWaiting": "Denne enhed lytter videre og venter på forældreenheden.",
+          "signalTooLarge": "Kan ikke forbinde: forbindelsesbeskeden er for stor"
         },
         "monitoring": "Overvåger",
         "parentListening": "Forælderen lytter",
@@ -454,7 +455,8 @@
         "body": "Overvågningen stopper, og du skal scanne en ny kode for at oprette forbindelse igen.",
         "confirm": "Glem",
         "titleBabyDefault": "Glem babyenheden?",
-        "titleParentDefault": "Glem forældreenheden?"
+        "titleParentDefault": "Glem forældreenheden?",
+        "parentNote": "Babyenheden forbliver parret, indtil du også glemmer forbindelsen dér."
       },
       "connections": {
         "title": "Forbindelser",
@@ -761,6 +763,10 @@
             "line": "Enhederne kan ikke nå hinanden på dette netværk.",
             "step": "Hvis babyenhedens adresse er ændret, så giv den en fast adresse i routeren (DHCP-reservation), eller par igen.",
             "more": "På gæste- eller hotel-wifi er enheder ofte isoleret fra hinanden, så en lokal forbindelse er umulig. Brug mobildata eller dit eget netværk."
+          },
+          "signalTooLarge": {
+            "line": "Forbindelsesbeskeden er for stor til at blive sendt.",
+            "step": "Opdater GuardedSleep på begge enheder, og par dem igen, hvis det fortsat fejler."
           }
         },
         "restored": {
@@ -969,6 +975,20 @@
         "helpFlash": "Androids blitznotifikationer kan også lade kameralyset eller skærmen blinke ved hver alarm. Du finder dem i indstillingerne for hjælpefunktioner.",
         "helpTest": "En testalarm viser kun, om uret overhovedet reagerer, ikke hvordan det opfører sig ved en rigtig alarm.",
         "helpPhoneApps": "Hvis du slår dette fra, holdes alarmer væk fra uret, men apps på telefonen kan stadig se alarmerne."
+      },
+      "connection": {
+        "projectDisclosure": "Dine enheder finder hinanden via GuardedSleep-serveren i Tyskland, som også kan videregive den krypterede lyd. Den ser netværksadresser og brugstider, gemmer ingen af dem og kan aldrig høre lyden.",
+        "projectWho": "Hvem driver den?",
+        "projectPrivacy": "Privatlivspolitik",
+        "projectImprint": "Impressum",
+        "projectOperator": "{operator}, {country}",
+        "onlyLocal": "Kun samme Wi-Fi eller min egen server",
+        "onlyLocalHint": "Overvågningen virker så kun på samme Wi-Fi eller med din egen server.",
+        "peerHint": "Den anden enhed bruger stadig GuardedSleep-serveren. Slå indstillingen fra dér også, ellers genopretter overvågningen måske ikke forbindelsen via internettet.",
+        "pathLan": "Sidste forbindelse: direkte på samme Wi-Fi",
+        "pathInternet": "Sidste forbindelse: direkte over internettet",
+        "pathRelayed": "Sidste forbindelse: videregivet via serveren, krypteret",
+        "notMyDevice": "Ikke min enhed"
       }
     }
   },

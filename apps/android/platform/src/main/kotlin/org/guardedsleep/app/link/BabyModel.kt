@@ -7,7 +7,6 @@ import org.guardedsleep.app.ui.model.LastTalkUi
 import org.guardedsleep.app.ui.model.LinkHint
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.LinkQuality
-import org.guardedsleep.app.ui.model.LinkUi
 import org.guardedsleep.app.ui.model.ParentDevicesUi
 import uniffi.guardedsleep_core.HubStatus
 import uniffi.guardedsleep_core.LinkEvent
@@ -22,6 +21,7 @@ class BabyModel(private val clock: Clock) {
     private var micLevel = 0f
     private var zeroSince: ElapsedMs? = null
     private var hints: Set<LinkHint> = emptySet()
+    private val notes = LinkNotes()
     private var parentName: String? = null
     private var security = false
     private var firstContact: ElapsedMs? = null
@@ -32,6 +32,7 @@ class BabyModel(private val clock: Clock) {
         micLevel = 0f
         zeroSince = null
         hints = emptySet()
+        notes.reset()
         parentName = null
         security = false
         firstContact = null
@@ -70,6 +71,10 @@ class BabyModel(private val clock: Clock) {
                 publish()
             }
             is LinkEvent.Hint -> onHint(event)
+            is LinkEvent.Failed -> {
+                notes.onEvent(event)
+                publish()
+            }
             else -> Unit
         }
     }
@@ -165,9 +170,7 @@ class BabyModel(private val clock: Clock) {
         val silent = zeroSince?.let { now - it >= MIC_SILENT_MS } == true
         _state.value =
             _state.value.copy(
-                link =
-                    if (s == null) LinkUi(hints = hints)
-                    else LinkMapping.linkUi(s, LinkQuality.UNKNOWN, hints),
+                link = notes.linkUi(s, LinkQuality.UNKNOWN, hints),
                 micLevel = micLevel,
                 micSilent = silent,
                 // The name belongs to the attempt that is connected right now.

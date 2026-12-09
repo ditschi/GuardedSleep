@@ -250,7 +250,8 @@
           "reconnecting": "Opnieuw verbinden met ouderapparaat…",
           "notResponding": "Ouderapparaat reageert niet, we blijven proberen",
           "parentStopped": "Ouderapparaat is gestopt met bewaken",
-          "parentStoppedWaiting": "Dit apparaat blijft luisteren en wacht op het ouderapparaat."
+          "parentStoppedWaiting": "Dit apparaat blijft luisteren en wacht op het ouderapparaat.",
+          "signalTooLarge": "Geen verbinding: het verbindingsbericht is te groot"
         },
         "monitoring": "Bewaken",
         "parentListening": "Ouder luistert mee",
@@ -454,7 +455,8 @@
         "body": "De bewaking stopt en je moet een nieuwe code scannen om weer te verbinden.",
         "confirm": "Vergeten",
         "titleBabyDefault": "Het babyapparaat vergeten?",
-        "titleParentDefault": "Het ouderapparaat vergeten?"
+        "titleParentDefault": "Het ouderapparaat vergeten?",
+        "parentNote": "Het babyapparaat blijft gekoppeld tot je de verbinding daar ook vergeet."
       },
       "connections": {
         "title": "Verbindingen",
@@ -761,6 +763,10 @@
             "line": "De apparaten kunnen elkaar op dit netwerk niet bereiken.",
             "step": "Is het adres van het babyapparaat veranderd, geef het dan een vast adres in uw router (DHCP-reservering) of koppel opnieuw.",
             "more": "Op gast- of hotel-wifi zijn apparaten vaak van elkaar afgeschermd, dus een lokale verbinding is onmogelijk. Gebruik mobiele data of uw eigen netwerk."
+          },
+          "signalTooLarge": {
+            "line": "Het verbindingsbericht is te groot om te verzenden.",
+            "step": "Werk GuardedSleep bij op beide apparaten en koppel ze opnieuw als het blijft mislukken."
           }
         },
         "restored": {
@@ -969,6 +975,20 @@
         "helpFlash": "De flitsmeldingen van Android kunnen bij elk alarm ook het cameralampje of het scherm laten flitsen. Je vindt ze in de toegankelijkheidsinstellingen.",
         "helpTest": "Een testalarm laat alleen zien of het horloge überhaupt reageert, niet hoe het zich bij een echt alarm gedraagt.",
         "helpPhoneApps": "Als je dit uitzet, blijven alarmen van het horloge weg, maar apps op de telefoon zien alarmen nog steeds."
+      },
+      "connection": {
+        "projectDisclosure": "Je apparaten vinden elkaar via de GuardedSleep-server in Duitsland, die ook het versleutelde geluid kan doorgeven. Hij ziet netwerkadressen en gebruikstijden, bewaart geen van beide en kan het geluid nooit horen.",
+        "projectWho": "Wie beheert hem?",
+        "projectPrivacy": "Privacybeleid",
+        "projectImprint": "Colofon",
+        "projectOperator": "{operator}, {country}",
+        "onlyLocal": "Alleen hetzelfde wifi of mijn eigen server",
+        "onlyLocalHint": "Bewaking werkt dan alleen op hetzelfde wifi of met je eigen server.",
+        "peerHint": "Het andere apparaat gebruikt nog de GuardedSleep-server. Zet de instelling daar ook uit, anders maakt de bewaking mogelijk geen verbinding meer via internet.",
+        "pathLan": "Laatste verbinding: direct op hetzelfde wifi",
+        "pathInternet": "Laatste verbinding: direct via internet",
+        "pathRelayed": "Laatste verbinding: doorgegeven via de server, versleuteld",
+        "notMyDevice": "Niet mijn apparaat"
       }
     }
   },

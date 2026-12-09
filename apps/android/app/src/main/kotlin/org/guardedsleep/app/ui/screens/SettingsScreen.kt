@@ -31,6 +31,7 @@ import org.guardedsleep.app.ui.common.ScreenRoot
 import org.guardedsleep.app.ui.common.ScrollColumn
 import org.guardedsleep.app.ui.common.connectionLabel
 import org.guardedsleep.app.ui.model.AppController
+import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.model.SettingsState
 
 internal val HoldOptions = listOf(3, 5, 10, 15)
@@ -224,6 +225,12 @@ private fun SettingsDialogHost(controller: AppController, dialogs: SettingsDialo
                 controller.forgetConnection(ref.role, ref.id)
             },
             onDismiss = { dialogs.forgetting = null },
+            note =
+                if (ref.role == Role.PARENT) {
+                    stringResource(R.string.native_ui_forget_parent_note)
+                } else {
+                    null
+                },
         )
     }
 }

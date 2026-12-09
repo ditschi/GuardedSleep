@@ -14,7 +14,6 @@ import org.guardedsleep.app.ui.model.AlertSettingUi
 import org.guardedsleep.app.ui.model.LinkHint
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.LinkQuality
-import org.guardedsleep.app.ui.model.LinkUi
 import org.guardedsleep.app.ui.model.ListenMode
 import org.guardedsleep.app.ui.model.MissedEventsUi
 import org.guardedsleep.app.ui.model.NoisePause
@@ -55,6 +54,7 @@ class ParentModel(
     private var last: LinkStatus? = null
     private var quality = LinkQuality.UNKNOWN
     private var statsPrev: InboundAudioStats? = null
+    private val notes = LinkNotes()
 
     private val quiet = QuietState()
 
@@ -249,6 +249,7 @@ class ParentModel(
         riskyChipDismissed = false
         security = false
         hints = emptySet()
+        notes.reset()
         lastSnapshot = null
         publish(ElapsedMs(clock.elapsedMs()))
     }
@@ -410,11 +411,13 @@ class ParentModel(
         } else if (next != connected && prev == connected) {
             quiet.onOutage()
             quality = LinkQuality.UNKNOWN
+            notes.clearPath()
         }
     }
 
     @Synchronized
     fun onEvent(event: LinkEvent, now: ElapsedMs) {
+        notes.onEvent(event)
         eventTable.handle(event, now)
         publish(now)
     }
@@ -476,6 +479,7 @@ class ParentModel(
     fun onInboundStats(stats: InboundAudioStats, now: ElapsedMs) {
         val prev = statsPrev
         statsPrev = stats
+        notes.onPath(stats.path)
         if (prev != null) {
             LinkMapping.quality(
                     stats.packetsReceived - prev.packetsReceived,
@@ -725,11 +729,7 @@ class ParentModel(
         val s = last
         _state.value =
             ParentMonitorState(
-                link =
-                    if (s == null) LinkUi(hints = hints)
-                    else
-                        LinkMapping.linkUi(s, quality, hints)
-                            .copy(stalePairingHint = staleHint(now)),
+                link = notes.linkUi(s, quality, hints, stalePairingHint = staleHint(now)),
                 peer = SilenceMapping.peerStatus(peerStatus),
                 // Hidden while this parent's own link is not connected.
                 otherParent = LinkMapping.otherParent(peerStatus?.otherParent).takeIf { connected },
@@ -756,6 +756,7 @@ class ParentModel(
                 missed = quiet.missed,
                 restoredAfterMs = quiet.restoredAfterMs,
                 securityWarning = security,
+                connectionPath = notes.path.takeIf { connected },
                 noiseSinceWallMs = if (eventActive) noiseSinceWall else null,
                 lastSound =
                     noiseSinceWall?.let {

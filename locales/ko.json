@@ -250,7 +250,8 @@
           "reconnecting": "부모 기기에 다시 연결하는 중…",
           "notResponding": "부모 기기가 응답하지 않아요. 계속 시도 중이에요",
           "parentStopped": "부모 기기가 지켜보기를 멈췄어요",
-          "parentStoppedWaiting": "이 기기는 계속 듣고 있으며 부모 기기를 기다립니다."
+          "parentStoppedWaiting": "이 기기는 계속 듣고 있으며 부모 기기를 기다립니다.",
+          "signalTooLarge": "연결할 수 없음: 연결 메시지가 너무 큽니다"
         },
         "monitoring": "지켜보는 중",
         "parentListening": "부모가 듣고 있어요",
@@ -454,7 +455,8 @@
         "body": "지켜보기가 멈추고, 다시 연결하려면 새 코드를 스캔해야 해요.",
         "confirm": "삭제",
         "titleBabyDefault": "아기 기기를 삭제할까요?",
-        "titleParentDefault": "부모 기기를 삭제할까요?"
+        "titleParentDefault": "부모 기기를 삭제할까요?",
+        "parentNote": "아기 기기에서도 이 연결을 삭제하기 전까지는 페어링이 유지됩니다."
       },
       "connections": {
         "title": "연결",
@@ -761,6 +763,10 @@
             "line": "이 네트워크에서는 기기끼리 서로 연결할 수 없습니다.",
             "step": "아기 기기의 주소가 바뀌었다면 공유기에서 고정 주소를 지정하거나(DHCP 예약) 다시 페어링하세요.",
             "more": "게스트 또는 호텔 Wi-Fi에서는 기기끼리 격리되는 경우가 많아 로컬 연결이 불가능합니다. 모바일 데이터나 자신의 네트워크를 사용하세요."
+          },
+          "signalTooLarge": {
+            "line": "연결 메시지가 너무 커서 보낼 수 없습니다.",
+            "step": "두 기기에서 GuardedSleep을 업데이트하고, 계속 실패하면 다시 페어링하세요."
           }
         },
         "restored": {
@@ -969,6 +975,20 @@
         "helpFlash": "Android의 플래시 알림은 경보마다 카메라 조명이나 화면을 깜박이게 할 수도 있습니다. 접근성 설정에서 찾을 수 있습니다.",
         "helpTest": "테스트 경보는 시계가 반응하는지 여부만 보여 줄 뿐, 실제 경보에서 어떻게 동작하는지는 보여 주지 않습니다.",
         "helpPhoneApps": "이 설정을 끄면 시계에는 경보가 가지 않지만, 휴대전화의 앱에서는 경보가 계속 보입니다."
+      },
+      "connection": {
+        "projectDisclosure": "기기들은 독일에 있는 GuardedSleep 서버를 통해 서로를 찾으며, 이 서버는 암호화된 소리를 전달할 수도 있습니다. 서버는 네트워크 주소와 사용 시간을 볼 수 있지만 둘 다 저장하지 않으며 소리를 절대 들을 수 없습니다.",
+        "projectWho": "누가 운영하나요?",
+        "projectPrivacy": "개인정보 처리방침",
+        "projectImprint": "운영자 정보",
+        "projectOperator": "{operator}, {country}",
+        "onlyLocal": "같은 Wi-Fi 또는 내 서버만",
+        "onlyLocalHint": "이 경우 모니터링은 같은 Wi-Fi 또는 내 서버에서만 작동합니다.",
+        "peerHint": "상대 기기는 아직 GuardedSleep 서버를 사용합니다. 그 기기에서도 설정을 끄세요. 그렇지 않으면 인터넷으로 모니터링이 다시 연결되지 않을 수 있습니다.",
+        "pathLan": "마지막 연결: 같은 Wi-Fi에서 직접",
+        "pathInternet": "마지막 연결: 인터넷으로 직접",
+        "pathRelayed": "마지막 연결: 서버를 거쳐 중계됨, 암호화됨",
+        "notMyDevice": "내 기기가 아님"
       }
     }
   },

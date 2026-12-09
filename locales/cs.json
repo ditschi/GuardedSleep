@@ -250,7 +250,8 @@
           "reconnecting": "Opětovné připojování k zařízení rodiče…",
           "notResponding": "Zařízení rodiče neodpovídá, zkouším dál",
           "parentStopped": "Zařízení rodiče přestalo sledovat",
-          "parentStoppedWaiting": "Toto zařízení dál poslouchá a čeká na rodičovské zařízení."
+          "parentStoppedWaiting": "Toto zařízení dál poslouchá a čeká na rodičovské zařízení.",
+          "signalTooLarge": "Nelze se připojit: zpráva o připojení je příliš velká"
         },
         "monitoring": "Sledování",
         "parentListening": "Rodič poslouchá",
@@ -454,7 +455,8 @@
         "body": "Sledování se zastaví a pro nové připojení budete muset naskenovat nový kód.",
         "confirm": "Zapomenout",
         "titleBabyDefault": "Zapomenout zařízení dítěte?",
-        "titleParentDefault": "Zapomenout zařízení rodiče?"
+        "titleParentDefault": "Zapomenout zařízení rodiče?",
+        "parentNote": "Dětské zařízení zůstane spárované, dokud toto spojení nezapomenete i tam."
       },
       "connections": {
         "title": "Připojení",
@@ -761,6 +763,10 @@
             "line": "Zařízení se v této síti nemohou navzájem spojit.",
             "step": "Pokud se změnila adresa dětského zařízení, přidělte mu v routeru pevnou adresu (rezervace DHCP) nebo spárujte znovu.",
             "more": "V hostovské nebo hotelové Wi-Fi jsou zařízení často navzájem izolovaná, takže místní spojení je nemožné. Použijte mobilní data nebo vlastní síť."
+          },
+          "signalTooLarge": {
+            "line": "Zpráva o připojení je příliš velká na odeslání.",
+            "step": "Aktualizujte GuardedSleep na obou zařízeních a pokud to dál selhává, spárujte je znovu."
           }
         },
         "restored": {
@@ -969,6 +975,20 @@
         "helpFlash": "Blikající oznámení systému Android mohou při každém poplachu rozblikat i světlo fotoaparátu nebo displej. Najdete je v nastavení usnadnění.",
         "helpTest": "Zkušební poplach jen ukáže, zda hodinky vůbec reagují, ne jak se chovají při skutečném poplachu.",
         "helpPhoneApps": "Po vypnutí poplachy hodinky nedostanou, ale aplikace v telefonu poplachy stále vidí."
+      },
+      "connection": {
+        "projectDisclosure": "Vaše zařízení se najdou přes server GuardedSleep v Německu, který může také předávat šifrovaný zvuk. Vidí síťové adresy a časy používání, neukládá ani jedno a zvuk nikdy neslyší.",
+        "projectWho": "Kdo ho provozuje?",
+        "projectPrivacy": "Zásady ochrany osobních údajů",
+        "projectImprint": "Impressum",
+        "projectOperator": "{operator}, {country}",
+        "onlyLocal": "Jen stejná síť Wi-Fi nebo můj server",
+        "onlyLocalHint": "Hlídání pak funguje jen ve stejné síti Wi-Fi nebo s vaším vlastním serverem.",
+        "peerHint": "Druhé zařízení stále používá server GuardedSleep. Vypněte toto nastavení i tam, jinak se hlídání nemusí přes internet znovu připojit.",
+        "pathLan": "Poslední spojení: přímé ve stejné síti Wi-Fi",
+        "pathInternet": "Poslední spojení: přímé přes internet",
+        "pathRelayed": "Poslední spojení: přes server, šifrované",
+        "notMyDevice": "Není to moje zařízení"
       }
     }
   },

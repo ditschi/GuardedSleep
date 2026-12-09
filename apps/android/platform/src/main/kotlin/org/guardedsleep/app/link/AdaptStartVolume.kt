@@ -7,6 +7,7 @@ import org.guardedsleep.app.media.AmbientCaptureFactory
 import org.guardedsleep.app.media.AmbientMeasurer
 import org.guardedsleep.app.ui.model.OutputRouteUi
 import org.guardedsleep.app.ui.model.OutputUi
+import org.guardedsleep.app.ui.model.SettingsState
 import org.guardedsleep.app.ui.model.StartVolumeUi
 import uniffi.guardedsleep_core.LinkInput
 import uniffi.guardedsleep_core.StartVolumeWord
@@ -51,6 +52,13 @@ internal class AdaptStartVolume(
         runner.input(LinkInput.SetSpeakerRoute(speakerRoute))
         runner.input(LinkInput.SetAdaptStartVolume(enabled))
         runner.input(LinkInput.SetMicrophoneAllowed(captures?.permitted() == true))
+    }
+
+    /** A parent run is told as soon as the setting changes. */
+    fun settingChanged(runner: LinkRunner?, before: SettingsState, after: SettingsState) {
+        if (runner != null && after.adaptStartVolume != before.adaptStartVolume) {
+            sendSetting(runner, after.adaptStartVolume)
+        }
     }
 
     /** Only the setting and the permission (the setting changed or the app came back). */

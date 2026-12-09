@@ -98,6 +98,7 @@ const ENUMS = {
     "media_blocked",
     "pair_again",
     "baby_unrecognised",
+    "signal_too_large",
   ] satisfies CauseHint[],
   LinkHint: ["clock_skew", "recovery_path_unavailable"] satisfies LinkHint[],
   LinkQuality: ["good", "medium", "poor", "unknown"] satisfies LinkQuality[],
@@ -214,9 +215,12 @@ describe("TalkUi mirrors the sealed interface of UiContract.kt", () => {
 
 const WEB_ONLY_FIELDS: Record<string, string[]> = {
   PairingState: ["lanInInvite"],
-  ParentMonitorState: ["connectionPath"],
   SettingsState: ["projectServer"],
-  AppState: ["onlyLocalPeerHint"],
+};
+
+// Android keeps the project server disclosure on AppState; the web keeps it on SettingsState.
+const KOTLIN_ONLY_FIELDS: Record<string, string[]> = {
+  AppState: ["projectServer"],
 };
 
 describe("data classes mirror UiContract.kt", () => {
@@ -248,12 +252,14 @@ describe("data classes mirror UiContract.kt", () => {
 
   for (const [name, sample] of Object.entries(classes)) {
     it(name, () => {
-      // Web-only fields (no Kotlin counterpart): the local PC mode invite hint (offline-lan).
-      // The three project server fields (`alpha-connection-model` 6.2) await the Android part of
-      // that task; drop them from this list once `UiContract.kt` has them.
+      // Web-only fields (no Kotlin counterpart): the local PC mode invite hint (offline-lan) and
+      // the project server disclosure, which Android holds on AppState instead.
       const webOnlyFields = WEB_ONLY_FIELDS[name] ?? [];
       const own = Object.keys(sample).filter((k) => !webOnlyFields.includes(k));
-      expect(sorted(own)).toEqual(sorted(kotlinFields(name)));
+      const kotlinOnly = KOTLIN_ONLY_FIELDS[name] ?? [];
+      expect(sorted(own)).toEqual(
+        sorted(kotlinFields(name).filter((k) => !kotlinOnly.includes(k))),
+      );
     });
   }
 });
