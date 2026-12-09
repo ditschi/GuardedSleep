@@ -162,3 +162,85 @@ fn a_forgotten_member_is_skipped_by_every_fan_out_and_never_reopened() {
         "a start never reopens a forgotten link"
     );
 }
+
+/// A steady microphone level, sampled every 200 ms for 20 s after `from`.
+struct Room {
+    from: At,
+    rms: f64,
+}
+
+/// Feeds the microphone samples of `room`; returns the time the run ends.
+fn feed_level(h: &mut BabyHub, room: Room) -> At {
+    for i in 1..=100 {
+        h.handle(
+            room.from.0 + i * 200,
+            HubInput::AudioLevel { rms: room.rms },
+        );
+    }
+    At(room.from.0 + 20_000)
+}
+
+#[test]
+fn a_started_hub_gates_the_shared_microphone_for_its_links() {
+    let mut h = hub(2);
+    h.handle(0, HubInput::Start { entropy: 1 });
+    assert_eq!(h.current_event(), None);
+    feed_level(
+        &mut h,
+        Room {
+            from: At(0),
+            rms: 1.0,
+        },
+    );
+    assert!(
+        h.current_event().is_some(),
+        "a loud microphone opens an event"
+    );
+    assert_eq!(h.link_event(LinkId(0)), h.current_event());
+}
+
+#[test]
+fn a_shared_noise_gate_setting_moves_the_hubs_gate() {
+    let mut h = hub(2);
+    h.handle(0, HubInput::Start { entropy: 1 });
+    let end = feed_level(
+        &mut h,
+        Room {
+            from: At(0),
+            rms: 0.0005,
+        },
+    );
+    assert_eq!(h.current_event(), None, "the level is below any threshold");
+    h.handle(
+        end.0,
+        HubInput::Shared {
+            input: LinkInput::SetNoiseGate {
+                threshold: crate::noise::MIN_NOISE_THRESHOLD,
+                hold_ms: 1_000,
+            },
+        },
+    );
+    feed_level(
+        &mut h,
+        Room {
+            from: end,
+            rms: 0.002,
+        },
+    );
+    assert!(
+        h.current_event().is_some(),
+        "the lowered threshold makes the same quiet room loud"
+    );
+}
+
+#[test]
+fn a_configured_link_reports_its_state_and_a_forgotten_or_unknown_one_none() {
+    let mut h = hub(2);
+    h.handle(0, HubInput::Start { entropy: 1 });
+    let state = |h: &BabyHub, id: LinkId| h.link_status(id).map(|s| s.state);
+    assert_eq!(state(&h, LinkId(0)), Some(LinkState::Connecting));
+    assert_eq!(state(&h, LinkId(1)), Some(LinkState::Connecting));
+    h.handle(1_000, HubInput::ForgetLink { link: LinkId(1) });
+    assert_eq!(state(&h, LinkId(1)), None, "a forgotten link has no status");
+    assert_eq!(state(&h, LinkId(9)), None, "an unknown id has no status");
+}
