@@ -11,6 +11,7 @@
     "updateRequired": "One of the devices needs a GuardedSleep update to keep monitoring.",
     "serverUnreachable": "This device can't reach the connection server. Check its internet connection.",
     "peerAbsent": "The baby device isn't answering. Check that it is on and showing GuardedSleep.",
+    "peerAbsentForgottenStep": "If the other device was reset or forgot this connection, forget it here too and set it up again.",
     "mediaBlocked": "The devices found each other, but sound can't get through. Try the same Wi-Fi on both.",
     "wrongKeyAttempt": "Someone tried to connect with a wrong key. Monitoring continues.",
     "unknownParentAttempt": "A device that is not your paired parent device tried to connect. Monitoring continues.",
@@ -821,6 +822,7 @@
       },
       "monitor": {
         "monitoringFor": "Monitoring for {duration}",
+        "monitoring": "Monitoring {name}",
         "renameThis": "Rename this connection",
         "cantHear": "Can't hear the room",
         "alertLine": "A sound above this line sends an alert",

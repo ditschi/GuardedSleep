@@ -15,6 +15,7 @@
     "updateRequired": "見守りを続けるには、いずれかの端末で GuardedSleep のアップデートが必要です。",
     "serverUnreachable": "この端末は接続サーバーに届きません。インターネット接続を確認してください。",
     "peerAbsent": "赤ちゃん用端末から応答がありません。電源が入り、GuardedSleep が表示されているか確認してください。",
+    "peerAbsentForgottenStep": "相手の端末がリセットされた場合や、この接続を忘れた場合は、こちらでも接続を削除して、もう一度設定してください。",
     "mediaBlocked": "端末同士は見つかりましたが、音が届きません。両方を同じ Wi-Fi につないでみてください。",
     "wrongKeyAttempt": "誰かが誤ったキーで接続しようとしました。見守りは続いています。",
     "unknownParentAttempt": "ペアリングした保護者用の端末ではない端末が接続しようとしました。見守りは続いています。",
@@ -800,6 +801,7 @@
       },
       "monitor": {
         "monitoringFor": "{duration}見守り中",
+        "monitoring": "{name} を見守り中",
         "renameThis": "この接続の名前を変更",
         "cantHear": "部屋の音が聞こえません",
         "alertLine": "この線を超える音でアラートが届きます",

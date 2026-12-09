@@ -122,14 +122,14 @@ Scenarios: `pairing/device-given-away`, `pairing/unreadable-record-deleted-too-f
 
 Scenarios: `connection-status/baby-device-forgot-this-parent`, `connection-status/two-children-one-monitored`, `connection-status/monitor-names-the-device-while-reconnecting`.
 
-- [ ] 8a.1 Red:
+- [x] 8a.1 Red:
   - DSL test: the baby device forgot this parent; the parent, monitoring again, opens the troubleshooter with `peer_absent`, and the new step is listed (web: a Vitest of the troubleshooter copy).
   - UI journey: monitoring "Nursery" with "Leo's room" saved shows `monitor_monitored_name` "Monitoring Nursery", both while connected and while reconnecting.
 
   Verify: the planner confirms the failures.
 
-- [ ] 8a.2 Green: `core.peerAbsentForgottenStep` in the troubleshooter (Android and web); the monitored name on the monitor; critical keys in `locales/critical.json` and all 20 locales. Verify: 8a.1 green.
-- [ ] 8a.3 Commit with the tests green.
+- [x] 8a.2 Green: `core.peerAbsentForgottenStep` in the troubleshooter (Android and web); the monitored name on the monitor; critical keys in `locales/critical.json` and all 20 locales. Verify: 8a.1 green.
+- [x] 8a.3 Commit with the tests green.
 
 ## 8b0. Slice: the baby device name in the core (protocol change)
 

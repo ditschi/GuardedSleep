@@ -430,6 +430,11 @@
         >
           {headlineText}
         </h1>
+        <p class="gs-hero__sub" data-testid="monitor_monitored_name">
+          {$t("native.ui.monitor.monitoring", {
+            name: connectionName($app.peerName) ?? $t("native.ui.common.babyUnitDefault"),
+          })}
+        </p>
         {#if monitoringFor !== null}
           <p class="gs-hero__sub" data-testid="parent_monitoring_for">
             {$t("native.ui.monitor.monitoringFor", { duration: monitoringFor })}

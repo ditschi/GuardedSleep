@@ -111,7 +111,11 @@ internal fun ForgetAllDialog(
             stringResource(
                 R.string.native_ui_forget_all_body,
                 pluralStringResource(R.plurals.native_ui_forget_all_baby_devices, babies, babies),
-                pluralStringResource(R.plurals.native_ui_forget_all_parent_devices, parents, parents),
+                pluralStringResource(
+                    R.plurals.native_ui_forget_all_parent_devices,
+                    parents,
+                    parents,
+                ),
             ),
             tag = "dialog_forget_all_body",
         )

@@ -15,6 +15,7 @@
     "updateRequired": "Jedno ze zařízení potřebuje aktualizaci GuardedSleep, aby sledování pokračovalo.",
     "serverUnreachable": "Toto zařízení se nemůže připojit k serveru. Zkontrolujte jeho připojení k internetu.",
     "peerAbsent": "Zařízení dítěte neodpovídá. Zkontrolujte, zda je zapnuté a zobrazuje GuardedSleep.",
+    "peerAbsentForgottenStep": "Pokud bylo druhé zařízení resetováno nebo na toto spojení zapomnělo, zapomeňte ho i tady a nastavte ho znovu.",
     "mediaBlocked": "Zařízení se našla, ale zvuk neprochází. Zkuste na obou stejnou síť Wi-Fi.",
     "wrongKeyAttempt": "Někdo se zkusil připojit s chybným klíčem. Sledování pokračuje.",
     "unknownParentAttempt": "Zařízení, které není vaše spárované rodičovské zařízení, se pokusilo připojit. Sledování pokračuje.",
@@ -800,6 +801,7 @@
       },
       "monitor": {
         "monitoringFor": "Sledování už {duration}",
+        "monitoring": "Hlídáte: {name}",
         "renameThis": "Přejmenovat toto spojení",
         "cantHear": "Místnost není slyšet",
         "alertLine": "Zvuk nad touto čarou pošle výstrahu",

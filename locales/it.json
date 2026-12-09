@@ -15,6 +15,7 @@
     "updateRequired": "Uno dei dispositivi ha bisogno di un aggiornamento di GuardedSleep per continuare a monitorare.",
     "serverUnreachable": "Questo dispositivo non raggiunge il server di connessione. Controlla la sua connessione a internet.",
     "peerAbsent": "Il dispositivo del bambino non risponde. Controlla che sia acceso e che mostri GuardedSleep.",
+    "peerAbsentForgottenStep": "Se l'altro dispositivo è stato ripristinato o ha dimenticato questa connessione, dimenticala anche qui e configurala di nuovo.",
     "mediaBlocked": "I dispositivi si sono trovati, ma l'audio non passa. Prova con lo stesso Wi-Fi su entrambi.",
     "wrongKeyAttempt": "Qualcuno ha provato a connettersi con una chiave errata. Il monitoraggio continua.",
     "unknownParentAttempt": "Un dispositivo che non è il tuo dispositivo genitore associato ha provato a connettersi. Il monitoraggio continua.",
@@ -800,6 +801,7 @@
       },
       "monitor": {
         "monitoringFor": "Monitoraggio da {duration}",
+        "monitoring": "Monitoraggio di {name}",
         "renameThis": "Rinomina questa connessione",
         "cantHear": "Non si sente la stanza",
         "alertLine": "Un suono sopra questa linea invia un avviso",

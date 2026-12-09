@@ -15,6 +15,7 @@
     "updateRequired": "L'un des appareils doit mettre à jour GuardedSleep pour continuer la surveillance.",
     "serverUnreachable": "Cet appareil ne joint pas le serveur de connexion. Vérifiez sa connexion Internet.",
     "peerAbsent": "L'appareil bébé ne répond pas. Vérifiez qu'il est allumé et affiche GuardedSleep.",
+    "peerAbsentForgottenStep": "Si l'autre appareil a été réinitialisé ou a oublié cette connexion, oubliez-la aussi ici et configurez-la à nouveau.",
     "mediaBlocked": "Les appareils se sont trouvés, mais le son ne passe pas. Essayez le même Wi-Fi sur les deux.",
     "wrongKeyAttempt": "Quelqu'un a tenté de se connecter avec une mauvaise clé. La surveillance continue.",
     "unknownParentAttempt": "Un appareil qui n'est pas votre appareil parent associé a tenté de se connecter. La surveillance continue.",
@@ -804,6 +805,7 @@
       },
       "monitor": {
         "monitoringFor": "Surveillance depuis {duration}",
+        "monitoring": "Surveillance de {name}",
         "renameThis": "Renommer cette connexion",
         "cantHear": "Impossible d'entendre la pièce",
         "alertLine": "Un son au-dessus de cette ligne déclenche une alerte",

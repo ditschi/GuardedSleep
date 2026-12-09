@@ -15,6 +15,7 @@
     "updateRequired": "Én af enhederne har brug for en GuardedSleep-opdatering for at fortsætte overvågningen.",
     "serverUnreachable": "Denne enhed kan ikke nå forbindelsesserveren. Tjek dens internetforbindelse.",
     "peerAbsent": "Babyenheden svarer ikke. Tjek, at den er tændt og viser GuardedSleep.",
+    "peerAbsentForgottenStep": "Hvis den anden enhed er nulstillet eller har glemt denne forbindelse, så glem den også her og opsæt den igen.",
     "mediaBlocked": "Enhederne fandt hinanden, men lyden kommer ikke igennem. Prøv det samme wifi på begge.",
     "wrongKeyAttempt": "Nogen forsøgte at oprette forbindelse med en forkert nøgle. Overvågningen fortsætter.",
     "unknownParentAttempt": "En enhed, der ikke er din parrede forældreenhed, forsøgte at oprette forbindelse. Overvågningen fortsætter.",
@@ -800,6 +801,7 @@
       },
       "monitor": {
         "monitoringFor": "Overvåger i {duration}",
+        "monitoring": "Overvåger {name}",
         "renameThis": "Omdøb denne forbindelse",
         "cantHear": "Kan ikke høre rummet",
         "alertLine": "En lyd over denne linje sender en alarm",

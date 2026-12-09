@@ -42,7 +42,11 @@ private fun causeCopyOf(hint: CauseHint?): CauseCopy =
             CauseCopy(
                 R.string.native_ui_conn_alert_cause_peer_absent_line,
                 R.string.native_ui_conn_alert_cause_peer_absent_step,
-                listOf(R.string.native_ui_conn_alert_cause_peer_absent_more),
+                // Last, because it is a rare cause: power and the app come first.
+                listOf(
+                    R.string.native_ui_conn_alert_cause_peer_absent_more,
+                    R.string.core_peer_absent_forgotten_step,
+                ),
             )
         CauseHint.SERVER_UNREACHABLE ->
             CauseCopy(

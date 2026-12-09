@@ -15,6 +15,7 @@
     "updateRequired": "En av enheterna behöver en GuardedSleep-uppdatering för att fortsätta övervaka.",
     "serverUnreachable": "Den här enheten når inte anslutningsservern. Kontrollera dess internetanslutning.",
     "peerAbsent": "Babyenheten svarar inte. Kontrollera att den är på och visar GuardedSleep.",
+    "peerAbsentForgottenStep": "Om den andra enheten har återställts eller glömt den här anslutningen, glöm den också här och ställ in den igen.",
     "mediaBlocked": "Enheterna hittade varandra, men ljudet kommer inte fram. Testa samma wifi på båda.",
     "wrongKeyAttempt": "Någon försökte ansluta med fel nyckel. Övervakningen fortsätter.",
     "unknownParentAttempt": "En enhet som inte är din parkopplade föräldraenhet försökte ansluta. Övervakningen fortsätter.",
@@ -800,6 +801,7 @@
       },
       "monitor": {
         "monitoringFor": "Övervakar sedan {duration}",
+        "monitoring": "Övervakar {name}",
         "renameThis": "Byt namn på den här anslutningen",
         "cantHear": "Hör inte rummet",
         "alertLine": "Ett ljud över den här linjen skickar ett larm",

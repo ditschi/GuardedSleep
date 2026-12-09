@@ -48,6 +48,7 @@ import org.guardedsleep.app.ui.common.TalkStatusView
 import org.guardedsleep.app.ui.common.TalkTile
 import org.guardedsleep.app.ui.common.formatClock
 import org.guardedsleep.app.ui.common.pauseTileLabel
+import org.guardedsleep.app.ui.common.peerDisplayName
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.ListenMode
@@ -65,6 +66,14 @@ internal fun ColumnScope.MonitorMiddle(
     ui: MonitorUi,
     bars: List<Float>,
 ) {
+    // Always names the monitored baby device, connected or not (`connection-status`).
+    Body(
+        stringResource(
+            R.string.native_ui_monitor_monitoring,
+            peerDisplayName(frame.app.peerName, parentSide = true),
+        ),
+        tag = "monitor_monitored_name",
+    )
     MiddleCards(frame, controller, ui)
     MiddleStatus(frame, ui, bars)
     ConnectionActions(frame, controller, ui)

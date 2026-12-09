@@ -15,6 +15,7 @@
     "updateRequired": "Jedno z urządzeń wymaga aktualizacji GuardedSleep, aby dalej monitorować.",
     "serverUnreachable": "To urządzenie nie może połączyć się z serwerem połączeń. Sprawdź jego dostęp do internetu.",
     "peerAbsent": "Urządzenie dziecka nie odpowiada. Sprawdź, czy jest włączone i pokazuje GuardedSleep.",
+    "peerAbsentForgottenStep": "Jeśli drugie urządzenie zostało zresetowane lub zapomniało to połączenie, zapomnij je też tutaj i skonfiguruj od nowa.",
     "mediaBlocked": "Urządzenia się znalazły, ale dźwięk nie przechodzi. Spróbuj użyć tej samej sieci Wi-Fi na obu.",
     "wrongKeyAttempt": "Ktoś próbował się połączyć z błędnym kluczem. Monitorowanie trwa.",
     "unknownParentAttempt": "Urządzenie, które nie jest Twoim sparowanym urządzeniem rodzica, próbowało się połączyć. Monitorowanie trwa.",
@@ -800,6 +801,7 @@
       },
       "monitor": {
         "monitoringFor": "Monitorowanie od {duration}",
+        "monitoring": "Nasłuch: {name}",
         "renameThis": "Zmień nazwę tego połączenia",
         "cantHear": "Nie słychać pokoju",
         "alertLine": "Dźwięk powyżej tej linii wysyła alert",
