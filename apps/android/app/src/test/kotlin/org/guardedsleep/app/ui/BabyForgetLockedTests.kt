@@ -50,10 +50,10 @@ class BabyForgetLockedTests : ShotBase() {
 
     // Home is unreachable while monitoring; `baby-hub-five-parents` reuses this dialog from the
     // baby's unlocked parent list.
-    // spec: device-setup/no-forget-while-monitoring
+    // "No forget while monitoring": unmarked, `baby-hub-five-parents` removes the scenario.
     @Test fun theTrashOfTheFirstParentOpensTheNote() = runComposeUiTest { assertNoteOnTrashOf("1") }
 
-    // spec: device-setup/no-forget-while-monitoring
+    // "No forget while monitoring": unmarked, `baby-hub-five-parents` removes the scenario.
     @Test
     fun theTrashOfTheSecondParentOpensTheNote() = runComposeUiTest { assertNoteOnTrashOf("2") }
 }
