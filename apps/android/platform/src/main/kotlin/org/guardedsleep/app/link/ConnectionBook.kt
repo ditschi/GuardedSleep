@@ -1,5 +1,6 @@
 package org.guardedsleep.app.link
 
+import org.guardedsleep.app.pairing.LastUsedDay
 import org.guardedsleep.app.pairing.PairingStore
 import org.guardedsleep.app.pairing.RolePairings
 import org.guardedsleep.app.settings.SettingsRepository
@@ -11,6 +12,8 @@ import org.guardedsleep.app.ui.model.Role
 internal class ConnectionBook(
     private val settingsRepo: SettingsRepository,
     private val pairings: RolePairings,
+    /** Today as a local epoch day. */
+    val today: () -> Int = { 0 },
 ) {
     /**
      * The pairing this session uses: the user's choice while it still exists, else the default
@@ -41,8 +44,15 @@ internal class ConnectionBook(
     /** The saved connections of [role] as the screens list them; the session's one is selected. */
     fun connectionsOf(role: Role): List<ConnectionUi> {
         val active = activeId(role)
+        val today = today()
         return pairings.list(role).map {
-            ConnectionUi(it.id, it.name, it.isDefault, it.id == active)
+            ConnectionUi(
+                it.id,
+                it.name,
+                it.isDefault,
+                it.id == active,
+                LastUsedDay.clamped(it.lastUsedDay, today),
+            )
         }
     }
 

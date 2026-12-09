@@ -477,6 +477,9 @@
         "autoConnect": "Sambungkan otomatis",
         "lostDeviceHint": "Agar perangkat yang hilang tidak bisa mendengarkan, lupakan perangkat itu di perangkat bayi.",
         "neverUsed": "Belum pernah digunakan",
+        "usedToday": "Digunakan hari ini",
+        "usedYesterday": "Digunakan kemarin",
+        "usedDaysAgo": "{count, plural, other {Terakhir digunakan # hari lalu}}",
         "forgotten": "{name} dilupakan"
       },
       "missed": {

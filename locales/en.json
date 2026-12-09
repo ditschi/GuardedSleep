@@ -489,6 +489,9 @@
         "autoConnect": "Connect automatically",
         "lostDeviceHint": "To stop a lost device from listening, forget it on the baby device.",
         "neverUsed": "Never used",
+        "usedToday": "Used today",
+        "usedYesterday": "Used yesterday",
+        "usedDaysAgo": "{count, plural, one {Last used # day ago} other {Last used # days ago}}",
         "forgotten": "{name} forgotten"
       },
       "missed": {

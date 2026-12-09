@@ -477,6 +477,9 @@
         "autoConnect": "自動的に接続",
         "lostDeviceHint": "紛失した端末に聞かれないようにするには、赤ちゃん用端末でその端末を削除してください。",
         "neverUsed": "未使用",
+        "usedToday": "今日使用",
+        "usedYesterday": "昨日使用",
+        "usedDaysAgo": "{count, plural, other {最後の使用は#日前}}",
         "forgotten": "{name}を削除しました"
       },
       "missed": {

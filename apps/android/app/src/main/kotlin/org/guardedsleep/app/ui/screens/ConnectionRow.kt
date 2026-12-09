@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -47,6 +48,7 @@ import org.guardedsleep.app.ui.common.Glyph
 import org.guardedsleep.app.ui.common.GlyphButton
 import org.guardedsleep.app.ui.common.GlyphLabel
 import org.guardedsleep.app.ui.common.MinTouch
+import org.guardedsleep.app.ui.common.lastUsedText
 import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.ConnectionUi
 import org.guardedsleep.app.ui.model.Role
@@ -73,7 +75,15 @@ internal class RowDialogs {
 }
 
 /** What a row shows: its role, the connection and the name shown for it. */
-internal class ConnectionRowSpec(val role: Role, val connection: ConnectionUi, val label: String)
+internal class ConnectionRowSpec(
+    val role: Role,
+    val connection: ConnectionUi,
+    val label: String,
+    /**
+     * Today as a local epoch day (`AppState.todayEpochDay`), what the last-used line counts from.
+     */
+    val today: Int,
+)
 
 /** What a row can do: open the dialogs, start the connection, switch its automatic start. */
 internal class ConnectionRowActions(
@@ -130,9 +140,12 @@ internal fun ConnectionRow(spec: ConnectionRowSpec, actions: ConnectionRowAction
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        // The day itself arrives with `last used`; until then every connection reads "Never used".
         Body(
-            stringResource(R.string.native_ui_connections_never_used),
+            lastUsedText(
+                LocalContext.current.resources,
+                spec.connection.lastUsedDay,
+                spec.today,
+            ),
             Modifier.semantics(mergeDescendants = true) {},
             tag = "connection_last_used_$key",
         )

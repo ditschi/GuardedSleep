@@ -477,6 +477,9 @@
         "autoConnect": "자동으로 연결",
         "lostDeviceHint": "분실한 기기가 듣지 못하게 하려면 아기 기기에서 해당 기기를 삭제하세요.",
         "neverUsed": "사용한 적 없음",
+        "usedToday": "오늘 사용함",
+        "usedYesterday": "어제 사용함",
+        "usedDaysAgo": "{count, plural, other {마지막 사용: #일 전}}",
         "forgotten": "{name} 삭제됨"
       },
       "missed": {

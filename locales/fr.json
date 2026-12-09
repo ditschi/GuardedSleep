@@ -477,6 +477,9 @@
         "autoConnect": "Se connecter automatiquement",
         "lostDeviceHint": "Pour empêcher un appareil perdu d'écouter, oubliez-le sur l'appareil bébé.",
         "neverUsed": "Jamais utilisé",
+        "usedToday": "Utilisé aujourd’hui",
+        "usedYesterday": "Utilisé hier",
+        "usedDaysAgo": "{count, plural, one {Dernière utilisation il y a # jour} many {Dernière utilisation il y a # de jours} other {Dernière utilisation il y a # jours}}",
         "forgotten": "{name} oublié"
       },
       "missed": {

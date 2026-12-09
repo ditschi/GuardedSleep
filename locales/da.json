@@ -477,6 +477,9 @@
         "autoConnect": "Forbind automatisk",
         "lostDeviceHint": "Glem en bortkommet enhed på babyenheden, så den ikke kan lytte med.",
         "neverUsed": "Aldrig brugt",
+        "usedToday": "Brugt i dag",
+        "usedYesterday": "Brugt i går",
+        "usedDaysAgo": "{count, plural, one {Sidst brugt for # dag siden} other {Sidst brugt for # dage siden}}",
         "forgotten": "{name} glemt"
       },
       "missed": {

@@ -477,6 +477,9 @@
         "autoConnect": "自动连接",
         "lostDeviceHint": "要让丢失的设备无法再收听，请在宝宝设备上忘记它。",
         "neverUsed": "从未使用",
+        "usedToday": "今天使用过",
+        "usedYesterday": "昨天使用过",
+        "usedDaysAgo": "{count, plural, other {上次使用于 # 天前}}",
         "forgotten": "已忘记{name}"
       },
       "missed": {

@@ -834,6 +834,11 @@ data class ConnectionUi(
     val isDefault: Boolean,
     /** This is the connection monitoring uses (or will use) in this session. */
     val selected: Boolean,
+    /**
+     * The local day (epoch day) of the last verified session, already clamped by the platform; null
+     * reads "Never used". Not part of [toString].
+     */
+    val lastUsedDay: Int? = null,
 ) {
     override fun toString(): String =
         "ConnectionUi(id=$id, isDefault=$isDefault, selected=$selected)"
@@ -876,6 +881,10 @@ data class AppState(
      * what Settings lists, renames and marks as default.
      */
     val connections: List<ConnectionUi> = emptyList(),
+    /**
+     * Today as a local epoch day, from the platform's clock: what the last-used lines count from.
+     */
+    val todayEpochDay: Int = 0,
     /** Home: the saved parent connections, independent of the session role. */
     val parentConnections: List<ConnectionUi> = emptyList(),
     /** Home: the saved baby connections, independent of the session role. */

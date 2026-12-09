@@ -31,6 +31,7 @@ internal class AppStateFactory(
             paired = listed.isNotEmpty(),
             peerName = listed.firstOrNull { it.selected }?.name ?: p.peerName,
             connections = listed,
+            todayEpochDay = connections.today(),
             parentConnections = connections.connectionsOf(Role.PARENT),
             babyConnections = connections.connectionsOf(Role.BABY),
             connectionCaps = RolePairings.CAPS,

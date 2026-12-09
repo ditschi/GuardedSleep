@@ -31,9 +31,9 @@ Scenarios: `device-setup/travelling`, `device-setup/rename-and-forget-are-visibl
 
 Scenarios: `pairing/last-used-updated-by-a-verified-session`, `pairing/night-across-midnight`, `pairing/last-used-day-stays-private-failure-guard`, `device-setup/last-used-wording`.
 
-- [ ] 3.1 Red: DSL test that a verified session writes today's local day into the sealed record (parent; baby with a fake hub status); a test with a fake clock crossing midnight during a verified session; a JVM test of the wording for today, yesterday, 12 days and never; a test that `toString` of the record and every decoded outgoing message of a session carry no day. Verify: the planner confirms the failures.
-- [ ] 3.2 Green: `lastUsedDay` in the sealed record (optional when reading, clamped as in design §3), written through `PairingStore.update` on the first verified link and on a local date change; `ConnectionUi.lastUsedDay`; plural keys. Verify: 3.1 green.
-- [ ] 3.3 Commit with the tests green.
+- [x] 3.1 Red: DSL test that a verified session writes today's local day into the sealed record (parent; baby with a fake hub status); a test with a fake clock crossing midnight during a verified session; a JVM test of the wording for today, yesterday, 12 days and never; a test that `toString` of the record and every decoded outgoing message of a session carry no day. Verify: the planner confirms the failures.
+- [x] 3.2 Green: `lastUsedDay` in the sealed record (optional when reading, clamped as in design §3), written through `PairingStore.update` on the first verified link and on a local date change; `ConnectionUi.lastUsedDay`; plural keys. Verify: 3.1 green.
+- [x] 3.3 Commit with the tests green.
 
 ## 4. Slice: forget confirmations
 

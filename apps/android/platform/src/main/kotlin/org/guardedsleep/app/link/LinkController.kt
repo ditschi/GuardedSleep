@@ -7,6 +7,7 @@ import java.util.concurrent.ScheduledExecutorService
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import org.guardedsleep.app.alerts.AlertSink
 import org.guardedsleep.app.devsound.DevSoundHook
 import org.guardedsleep.app.diag.PocLog
@@ -128,7 +129,8 @@ class LinkController(
     val foregrounds: StateFlow<Int> = adapt.foregrounds
 
     private val foreground = ForegroundGuard(host, alerts, settingsRepo, ::refreshApp)
-    private val connections = ConnectionBook(settingsRepo, pairings)
+    private val lastUsed = LastUsedKeeper(persistIo, clock, localOffsetMs)
+    private val connections = ConnectionBook(settingsRepo, pairings, lastUsed::today)
 
     private val appStates =
         AppStateFactory(settingsRepo, pairings, connections, talkGate, deviceCheck)
@@ -274,9 +276,7 @@ class LinkController(
         publishTurn()
     }
 
-    private fun publishTurn() {
-        _settings.value = withTurn(_settings.value, turnSettings.credentials)
-    }
+    private fun publishTurn() = _settings.update { withTurn(it, turnSettings.credentials) }
 
     override suspend fun saveWebhookOutput(url: String, confirmedHost: String?) =
         homeSettings.saveWebhook(url, confirmedHost)
@@ -809,6 +809,8 @@ class LinkController(
 
             override val devSound = devSoundRelay
 
+            override val lastUsed = this@LinkController.lastUsed
+
             override fun isCurrent(r: Run) = run === r
 
             override fun endPendingRun(r: Run) {
@@ -824,9 +826,7 @@ class LinkController(
 
             override fun stopMonitoring() = this@LinkController.stopMonitoring()
 
-            override fun publishPairing(state: PairingState) {
-                _pairing.value = state
-            }
+            override fun publishPairing(state: PairingState) = _pairing.update { state }
 
             override fun pairingCompleted(slot: ConnectionId) {
                 settingsRepo.update { it.copy(monitoringActive = true, pairingId = slot.value) }

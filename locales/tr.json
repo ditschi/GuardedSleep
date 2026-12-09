@@ -477,6 +477,9 @@
         "autoConnect": "Otomatik bağlan",
         "lostDeviceHint": "Kayıp bir cihazın dinlemesini engellemek için onu bebek cihazında unutun.",
         "neverUsed": "Hiç kullanılmadı",
+        "usedToday": "Bugün kullanıldı",
+        "usedYesterday": "Dün kullanıldı",
+        "usedDaysAgo": "{count, plural, one {Son kullanım # gün önce} other {Son kullanım # gün önce}}",
         "forgotten": "{name} unutuldu"
       },
       "missed": {

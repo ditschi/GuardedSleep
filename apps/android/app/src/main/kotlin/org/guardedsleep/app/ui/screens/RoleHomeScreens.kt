@@ -299,13 +299,14 @@ private fun RoleConnections(
     val role = spec.role
     val key = role.tagKey()
     val connections = spec.connections
+    val today = controller.app.collectAsState().value.todayEpochDay
     if (connections.isEmpty()) {
         Body(stringResource(R.string.native_ui_home_empty), tag = "home_empty_$key")
     } else if (!micBlocked) {
         AppCard(Modifier.testTag("home_connections_$key")) {
             connections.forEach { c ->
                 ConnectionRow(
-                    ConnectionRowSpec(role, c, connectionLabel(c, connections, role)),
+                    ConnectionRowSpec(role, c, connectionLabel(c, connections, role), today),
                     ConnectionRowActions(
                         dialogs,
                         onStart = { controller.startConnection(role, c.id) },

@@ -477,6 +477,9 @@
         "autoConnect": "Připojit automaticky",
         "lostDeviceHint": "Aby ztracené zařízení nemohlo poslouchat, zapomeňte ho na dětském zařízení.",
         "neverUsed": "Nikdy nepoužito",
+        "usedToday": "Použito dnes",
+        "usedYesterday": "Použito včera",
+        "usedDaysAgo": "{count, plural, one {Naposledy použito před # dnem} few {Naposledy použito před # dny} many {Naposledy použito před # dne} other {Naposledy použito před # dny}}",
         "forgotten": "{name} zapomenuto"
       },
       "missed": {

@@ -626,6 +626,8 @@ export interface ConnectionUi {
   isDefault: boolean;
   /** The connection monitoring uses (or will use) in this session. */
   selected: boolean;
+  /** Local epoch day of the last verified session; absent when never used (Android only). */
+  lastUsedDay?: number | null;
 }
 
 export interface AppState {

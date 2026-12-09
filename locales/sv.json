@@ -477,6 +477,9 @@
         "autoConnect": "Anslut automatiskt",
         "lostDeviceHint": "Glöm en borttappad enhet på bebisenheten så att den inte kan lyssna.",
         "neverUsed": "Aldrig använd",
+        "usedToday": "Använd idag",
+        "usedYesterday": "Använd igår",
+        "usedDaysAgo": "{count, plural, one {Senast använd för # dag sedan} other {Senast använd för # dagar sedan}}",
         "forgotten": "{name} glömd"
       },
       "missed": {

@@ -477,6 +477,9 @@
         "autoConnect": "Automatisch verbinden",
         "lostDeviceHint": "Om te voorkomen dat een kwijtgeraakt apparaat meeluistert, vergeet je het op het babyapparaat.",
         "neverUsed": "Nooit gebruikt",
+        "usedToday": "Vandaag gebruikt",
+        "usedYesterday": "Gisteren gebruikt",
+        "usedDaysAgo": "{count, plural, one {Laatst # dag geleden gebruikt} other {Laatst # dagen geleden gebruikt}}",
         "forgotten": "{name} vergeten"
       },
       "missed": {

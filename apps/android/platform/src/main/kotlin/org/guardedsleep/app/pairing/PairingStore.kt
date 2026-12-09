@@ -193,6 +193,11 @@ class PairingStore(file: File, cipher: PairingCipher) {
                         o.optBoolean("cs", false),
                         o.optBoolean("rg", false),
                         o.optBoolean("ts", false),
+                        // Optional: an older record has none. A value no calendar could hold reads
+                        // as none (the upper bound needs today and is applied by the lists).
+                        o.optLong("lu", -1L)
+                            .takeIf { it in LastUsedDay.MIN..Int.MAX_VALUE }
+                            ?.toInt(),
                     )
                 )
             }
@@ -216,6 +221,7 @@ class PairingStore(file: File, cipher: PairingCipher) {
         if (pairing.connectedSinceStart) o.put("cs", true)
         if (pairing.resumeInGrace) o.put("rg", true)
         if (pairing.trustedInSession) o.put("ts", true)
+        pairing.lastUsedDay?.let { o.put("lu", it) }
         if (pairing.mailboxes.isNotEmpty()) {
             o.put(
                 "m",
@@ -320,6 +326,8 @@ class SavedPairing(
     /** The connection name, null while there is none (the UI shows a numbered default). */
     val name: String?,
     val isDefault: Boolean,
+    /** The local day (epoch day) of the last verified session; never part of [toString]. */
+    val lastUsedDay: Int? = null,
 ) {
     override fun toString(): String = "SavedPairing(id=$id, isDefault=$isDefault)"
 }
@@ -368,7 +376,8 @@ class RolePairings(
         // using the first saved pairing when none is marked.
         val default = if (role == Role.PARENT) markedDefaultId(role) else defaultId(role)
         return savedIds(role).map {
-            SavedPairing(it, store(role, it).load()?.connectionName, it == default)
+            val stored = store(role, it).load()
+            SavedPairing(it, stored?.connectionName, it == default, stored?.lastUsedDay)
         }
     }
 
@@ -462,4 +471,18 @@ class RolePairings(
         /** The file-name suffix of slot [n] (1-based): none for the first, "-2", "-3", ... */
         fun slotSuffix(n: Int): String = if (n == 1) "" else "-$n"
     }
+}
+
+/** The local calendar day a connection was last used, as an epoch day (`last-used-day`). */
+object LastUsedDay {
+    /** 2020-01-01: an earlier day is no real use of this app. */
+    const val MIN = 18_262L
+
+    private const val DAY_MS = 86_400_000L
+
+    /** The local epoch day at [wallMs], with the zone's offset at that instant. */
+    fun of(wallMs: Long, offsetMs: Long): Int = Math.floorDiv(wallMs + offsetMs, DAY_MS).toInt()
+
+    /** [day] if it lies between 2020-01-01 and tomorrow (a clock set a day ahead), else null. */
+    fun clamped(day: Int?, today: Int): Int? = day?.takeIf { it in MIN..(today + 1L) }
 }

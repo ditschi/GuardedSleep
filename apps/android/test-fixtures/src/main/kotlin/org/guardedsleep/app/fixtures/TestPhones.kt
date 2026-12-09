@@ -154,6 +154,8 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
             c =
                 LinkController(
                     settingsRepo = testSettings(dir, scope = scope),
+                    // A fixed zone (UTC), so no test depends on the machine's time zone.
+                    localOffsetMs = { 0L },
                     // The default marker is a file, so it survives an app restart like on the
                     // phone.
                     pairings = pairings,

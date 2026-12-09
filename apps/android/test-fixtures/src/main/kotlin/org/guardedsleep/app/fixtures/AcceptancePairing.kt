@@ -1,7 +1,7 @@
 package org.guardedsleep.app.fixtures
 
 import java.time.Instant
-import java.time.ZoneId
+import java.time.ZoneOffset
 import org.guardedsleep.app.ui.model.PairingPhase
 
 private const val PAIRING_WINDOW_MS = 30_000L
@@ -40,7 +40,7 @@ interface PairingVerbs : DeviceContext {
 
     /** Time passes until one hour after the next local midnight (a night across midnight). */
     fun timePassesPastMidnight() {
-        val zone = ZoneId.systemDefault()
+        val zone = ZoneOffset.UTC
         val now = Instant.ofEpochMilli(driver.wallMs()).atZone(zone)
         val past = now.toLocalDate().plusDays(1).atStartOfDay(zone).plusHours(1)
         driver.advance(past.toInstant().toEpochMilli() - driver.wallMs())
@@ -48,8 +48,7 @@ interface PairingVerbs : DeviceContext {
 
     /** The saved pairing records today (local calendar day) as its last used day. */
     fun recordsTodayAsLastUsed() {
-        val today =
-            Instant.ofEpochMilli(driver.wallMs()).atZone(ZoneId.systemDefault()).toLocalDate()
+        val today = Instant.ofEpochMilli(driver.wallMs()).atZone(ZoneOffset.UTC).toLocalDate()
         val recorded = driver.lastUsedDay(role)
         check(recorded == today.toEpochDay().toInt()) {
             "$role records last used day $recorded, not today (${today.toEpochDay()})"
