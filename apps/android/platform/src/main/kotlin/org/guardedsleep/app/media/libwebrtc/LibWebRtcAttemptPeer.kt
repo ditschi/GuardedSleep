@@ -284,6 +284,7 @@ internal class LibWebRtcAttemptPeer(
     }
 
     @Volatile private var gate: SendGate? = null
+    @Volatile private var sendingWanted = false
 
     override fun setSending(enabled: Boolean, ownsTrack: Boolean) {
         if (monitorSender == null || closed.get()) return
@@ -297,6 +298,7 @@ internal class LibWebRtcAttemptPeer(
                 }
         // Gate evidence: scripts/poc/capture-detached.sh needs to know when the sender was
         // detached.
+        sendingWanted = enabled
         PocLog.event("send_gate", "sending" to enabled)
         if (enabled && BuildConfig.DEBUG) firstOut.start(System.currentTimeMillis())
         g.setSending(enabled)
@@ -479,8 +481,14 @@ internal class LibWebRtcAttemptPeer(
     }
 
     /** Gate evidence (debug builds): the baby's cumulative audio packets sent, a count only. */
+    // `sending` repeats the gate state every 5 s: the one `send_gate` line is long gone from a busy
+    // logcat ring by the time scripts/poc/capture-detached.sh reads it.
     private fun logRtpOut(report: org.webrtc.RTCStatsReport) =
-        PocLog.event("rtp_out", "packets_sent" to outboundAudioPackets(report))
+        PocLog.event(
+            "rtp_out",
+            "packets_sent" to outboundAudioPackets(report),
+            "sending" to sendingWanted,
+        )
 
     /** After each gate opening: when does the first audio packet leave (`rtp_first_out`)? */
     private val firstOut =
