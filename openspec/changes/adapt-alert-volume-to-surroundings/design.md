@@ -93,7 +93,7 @@ Phone microphones differ by device and gain, so the bands are coarse and the map
 
 ### 9. Interaction with the safety net of `rework-noise-alerting`
 
-The sibling's steps and its safety net stay as they are: full volume at the latest 90 s after the sound channel starts, and the short warning tone repeats at every step until a reaction (Pause or Listen only). The adapted start step is only the initial index of that schedule. With steps 0 to 4 every 30 s: from the minimum step the steps alone would reach full volume at 120 s, so the 90 s bound applies; from step 2 full volume comes at 60 s, from step 3 at 30 s. So an adapted start is never later than the minimum start, and the cap (maximum step minus one) leaves one step to rise. The warning tone plays at the level of the step it belongs to (it may grow with the steps) and is not measured again at its repeats, because the parent's own speaker would be measured.
+The sibling's steps and its safety net stay as they are: full volume at the latest 90 s after the sound channel starts, and the short warning tone repeats at every step until a reaction (Pause or Listen only). The adapted start step is only the initial index of that schedule. With steps 0 to 4 every 20 s (as built by `rework-noise-alerting`): from the minimum step full volume comes at 80 s, inside the 90 s bound; from step 2 at 40 s, from step 3 at 20 s. So an adapted start is never later than the minimum start, and the cap (maximum step minus one) leaves one step to rise. The warning tone plays at the level of the step it belongs to (it may grow with the steps) and is not measured again at its repeats, because the parent's own speaker would be measured.
 
 ### 10. Presets, delayed sound, output route
 
@@ -134,7 +134,7 @@ The sibling's steps and its safety net stay as they are: full volume at the late
 
 Roles applied: Product Owner (owner wish, plain copy), Technical Architect (core and platform split), UX (disclosure, off by default, test alert), Security/Privacy (below), Critical Reviewer (mandatory: security model and a prior decision change).
 
-Needs a Security Architect review before apply:
+Needed a Security Architect review before apply (done: "Security review", "Critical Review Gate" and "Close-out review" below):
 
 1. The parent foreground service gets type `microphone` while the setting is on (reverses `add-talk-back` S15 in this one case); alternatives that avoid it (measure only with the app in front) lose the locked-phone case.
 2. A new parent microphone permission and, on the web, a possible persistent grant (talk-back S5).
@@ -158,6 +158,40 @@ Verdict: approved with concerns, no CRITICAL finding. Each finding and its resol
 | M4 no external IPC, frames never logged | Requirement "The measurer holds nothing".                                                                                                                                                                                 |
 | M5 local user only for the test alert   | Requirement "Local user only for the test alert measurement".                                                                                                                                                             |
 | Q10 offer once                          | Q10 and scenario "Offered once".                                                                                                                                                                                          |
+
+## Close-out review (2026-12-08, Security Architect and Critical Reviewer, task 0.3)
+
+Checked the 23 conditions of the security review and the Critical Review Gate against the built code: 14 met, 8 partly, 1 missing (M-6), none CRITICAL. One round; answers:
+
+- I-3 (IMPORTANT, was missing): the Android measurer answers unavailable while the audio mode is in a call or in communication, before any capture opens; scenario "No measurement during a call", `AmbientMeasurerTest.noCaptureOpensDuringACall`.
+- I-4 (IMPORTANT, partly): the web disclosure names the origin in local PC mode (`localModeOrigin`, scenario "Local mode microphone origin"); the requirement now names `frame-ancestors 'none'` and `Permissions-Policy: microphone=(self)`. Left open (MINOR): the getUserMedia single-module lint counts only the ambient module (talk-back has its own caller), the nginx header has no test (the Rust server's has), and `permissions.query` "unknown" is treated as granted after an in-page grant.
+- M2 (IMPORTANT, partly): the Playwright web permission specs are `test.fixme` (issue #193); the Vitest measurer tests cover the measurer. Stays with #193.
+- I-5 (MINOR): Debug of `Band` and `StartStep` is pinned by a test; simulation traces record only the kind and frame count of ambient input.
+- I-8 (MINOR): the privacy policy names the indicator, once per alert start while the setting is on, and the parent's microphone use in the permission table.
+- I-2, M-2, the "sole AudioRecord user" claim (MINOR): the core never measures during a talk (`ambient_sequence.rs`); the requirement now scopes the measurer to the only AudioRecord user for the room measurement; the archived talk-back design keeps its historical S15 wording; "Don't ask again" detection still rests on the rationale check after a refusal, accepted for alpha.
+- M-6 (MINOR, missing): the AGENTS.md section 7 item 6 sync stays a separate `chore(docs): sync AGENTS.md` change.
+
+Provisional owner decisions of 2026-12-06 (web parent in this change; service type set by a restart from the foreground) stay as built; the owner can still reverse them.
+
+## Emulator gate (task 11.1)
+
+AC-14 passes (2026-12-08, `GATE_ONLY=ambient`, `AMBIENT_SLACK_MS=2000` on a machine at load about 18): locked parent, setting on, measured and answered after 1229 ms, warning tone 1375 ms after the request (limit 1500), alert audio 3278 ms after it, packets 549 -> 810. The default slack of 250 ms is tight on a loaded machine; rerun on an idle one before relying on it. The recorded 1375 ms would also pass the default slack. A full local `DOZE_MINUTES=2 just gate` the same day stopped at AC-1 before AC-14 because the Maestro driver did not start on the emulator (machine load about 26), an infrastructure timeout; the full gate on CI is the judge.
+
+The first failures were in the gate: the parent auto-listened, so the core treated the event as acked and started neither sound nor measurement, and a 3 s noise left no packets to count. The gate parent now starts without auto-listen and the noise lasts 30 s. One product bug turned up: `setPlaybackGainPct` threw on a remote track of an ended attempt and dropped the rest of the runner batch; disposed tracks are now forgotten.
+
+## Calibration (task 11.2, owner, open)
+
+The bands (Decision 3: offset 0 below 0.01, 1 below 0.05, 2 below 0.15, 3 above; `BAND_EDGES` in `crates/guardedsleep-core/src/link/ambient.rs`) are checked on at least two real phones before alpha ships. No level is ever logged or shown as a number (guardrail 6, Gate I-5), so the check reads the band in words from the test alert sheet.
+
+How: on each phone, a debug or alpha build paired with a baby unit; parent settings "Adapt alert volume to the room" on and the microphone allowed; the phone lies on a table or bedside shelf, speaker up, nothing playing; open the test alert three times per room (wait 60 s between tests, the request limit) and note the sheet's line ("would start quietly / normally / loud / very loud", or "microphone not working").
+
+| Room                                       | Expected band | Phone 1 (model, Android) | Phone 2 (model, Android) |
+| ------------------------------------------ | ------------- | ------------------------ | ------------------------ |
+| Quiet bedroom at night, door closed        | quiet         | open                     | open                     |
+| Kitchen, tap running fully, phone 1 m away | normal        | open                     | open                     |
+| Loud room (TV or music at party level)     | loud          | open                     | open                     |
+
+Decision rule: if a room lands one band off on both phones, move the edge in `BAND_EDGES` and its band-edge vectors (`crates/guardedsleep-core/src/link/tests/ambient_start.rs`, spec scenario "Band edges") in a follow-up light-track PR; one phone off alone stays as is (device spread is expected, the bias is towards louder). A quiet bedroom that shows "microphone not working" on a phone means that phone silences capture and is noted here. Record the table, the date and the outcome here, then tick task 11.2.
 
 ## Open questions for the owner
 

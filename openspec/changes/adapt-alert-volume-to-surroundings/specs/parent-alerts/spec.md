@@ -4,7 +4,7 @@
 
 ### Requirement: Alert start step follows the surroundings
 
-When the sound channel of a new full noise alert starts on the phone speaker with the setting "Adapt start volume to surroundings" on, the parent core SHALL derive an ambient level from one measurement and start the alert audio at a step from it: the minimum step for a quiet room, higher steps for louder surroundings, never below the minimum step and never at the maximum step. Escalation SHALL continue from that step.
+When the sound channel of a new full noise alert starts on the phone speaker with the setting "Adapt start volume to surroundings" on, the parent core SHALL derive an ambient level from one measurement (the 20th percentile by nearest rank of its ten 100 ms frames) and start the alert audio at a step from it: the minimum step for a quiet room, higher steps for louder surroundings, never below the minimum step and never at the maximum step. Escalation SHALL continue from that step.
 
 #### Scenario: Silent bedroom
 
@@ -33,7 +33,7 @@ When the sound channel of a new full noise alert starts on the phone speaker wit
 
 ### Requirement: Fixed start level without a usable measurement
 
-When the measurement is off, not allowed, silent (all frames below 1e-6, or all frames equal), invalid or not answered within 1 500 ms of the alert start, the parent core SHALL start the alert audio at the fixed start level, a setting that defaults to the minimum step and is never below it. The alert SHALL NOT wait longer than 1 500 ms for a measurement, and a later answer SHALL be ignored.
+When the measurement is off, not allowed, silent (all frames below 1e-6, or all frames equal), invalid or not answered within 1 500 ms of the measure request (sent when the sound channel is due), the parent core SHALL start the alert audio at the fixed start level, a setting that defaults to the minimum step, is never below it and at most the maximum step. The alert SHALL NOT wait longer than 1 500 ms for a measurement, and a later answer SHALL be ignored.
 
 #### Scenario: Microphone permission denied (failure)
 
@@ -139,7 +139,7 @@ The ambient level and the raw frame values SHALL be held only in memory until th
 
 ### Requirement: The measurer holds nothing
 
-The platform measurer SHALL hold only the ten frame values, SHALL use no log, file or MediaRecorder, SHALL be the only user of `AudioRecord` on the parent, and SHALL be reachable only from the core's measure request: no exported component, intent or other IPC SHALL start it. The band SHALL reach the contract model only for the test alert sheet, SHALL NOT enter saved state and SHALL be cleared when the sheet closes.
+The platform measurer SHALL hold only the ten frame values, SHALL use no log, file or MediaRecorder, SHALL be the only `AudioRecord` user for the room measurement (talk-back keeps its own; no measurement while a talk holds the microphone), and SHALL be reachable only from the core's measure request: no exported component, intent or IPC SHALL start it. The band SHALL reach the contract model only for the test alert sheet, SHALL NOT enter saved state and SHALL be cleared when the sheet closes.
 
 #### Scenario: Measurer holds ten values
 
@@ -182,7 +182,7 @@ The setting "Adapt start volume to surroundings" SHALL be off by default and sto
 
 ### Requirement: Test alert names the start volume
 
-The test alert SHALL run the measurement when the setting is on and the sheet SHALL name the start volume it chose in words (quiet, normal, loud, very loud), say that the start volume is fixed when the setting is off, or say that the microphone is not working when capture was silent or constant, never "quiet".
+The test alert SHALL run the measurement when the setting is on and the sheet SHALL name the start volume it chose in words, one per band of the ambient level (below 0.01 quiet, below 0.05 normal, below 0.15 loud, otherwise very loud), say that the start volume is fixed when the setting is off, or say that the microphone is not working when capture was silent or constant, never "quiet".
 
 #### Scenario: Test shows the start volume
 
@@ -202,6 +202,11 @@ The test alert SHALL run the measurement when the setting is on and the sheet SH
 ### Requirement: Measurement requests are limited
 
 The core SHALL emit `measure_ambient` at most once per alert event and at most once per 60 s overall, SHALL NOT emit it for a duplicate or replayed noise message (the replay state of `signaling-mailboxes` "Replay state per run" drops those) or for a soft start, and a test alert SHALL count against the 60 s.
+
+#### Scenario: Test alert counts against the limit
+
+- **WHEN** the parent runs a test alert that measures and runs a second one within 60 s
+- **THEN** the second test emits no request
 
 #### Scenario: One request per event
 
@@ -225,7 +230,12 @@ The core SHALL emit `measure_ambient` at most once per alert event and at most o
 
 ### Requirement: Platform accepts only a bounded measure request
 
-The platform SHALL accept a measure request only while the core's alert-in-flight state is set, SHALL use a fixed window of 1 000 ms and ignore `window_ms`, SHALL drop a request while one is open, and SHALL check the audio route before opening the microphone so a Bluetooth headset is not switched to the call profile.
+The platform SHALL accept a measure request only while the core's alert-in-flight state is set, SHALL use a fixed window of 1 000 ms and ignore `window_ms`, SHALL drop a request while one is open, and SHALL check the audio route before opening the microphone so a Bluetooth headset is not switched to the call profile. While the audio mode is in a call or in communication it SHALL answer unavailable without opening the microphone, request no audio focus and change no mode.
+
+#### Scenario: No measurement during a call
+
+- **WHEN** a measure request arrives while the phone is in a call
+- **THEN** the platform opens no microphone and answers unavailable, so the alert starts at the fixed start level
 
 #### Scenario: Request without an alert (failure)
 

@@ -12,3 +12,14 @@ export function isLocalMode(
 ): boolean {
   return onLoopbackOrigin(location) && !allowDevLoopback;
 }
+
+/**
+ * The origin that owns the browser's microphone permission in local PC mode (`http://localhost:8787`
+ * and the like), so the disclosure can name it; null outside local mode.
+ */
+export function localModeOrigin(
+  location: { protocol: string; hostname: string; host: string },
+  allowDevLoopback: boolean,
+): string | null {
+  return isLocalMode(location, allowDevLoopback) ? `${location.protocol}//${location.host}` : null;
+}

@@ -247,7 +247,16 @@ class LibWebRtcMediaEngine(
 
     override fun setPlaybackGainPct(pct: Int) {
         gain = playbackGainFactor(pct)
-        remoteTracks.forEach { it.setVolume(gain) }
+        // A track of an attempt that ended is disposed with its peer: libwebrtc throws on it, which
+        // would drop the rest of the runner batch (the alert's sound start). Forget such tracks.
+        remoteTracks.removeIf { t ->
+            try {
+                t.setVolume(gain)
+                false
+            } catch (_: IllegalStateException) {
+                true
+            }
+        }
     }
 
     override fun setSpeakerOnly(speakerOnly: Boolean) {

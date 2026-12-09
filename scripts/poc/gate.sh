@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ADR-015/018 alpha gate, device part (AC-1 … AC-4, AC-10, AC-11 talk-back, AC-12 UI journey) on two Android emulators.
+# ADR-015/018 alpha gate, device part (AC-1 … AC-4, AC-10, AC-11 talk-back, AC-12 UI journey, AC-14 adaptive start volume) on two Android emulators.
 #
 # Prerequisites (see scripts/poc/README.md; the CI workflow android-native.yml sets these up):
 #   - two booted emulators (BABY_SERIAL, PARENT_SERIAL), debug APK at APK
@@ -10,7 +10,8 @@
 #     GS_STRICT=1 (CI) a missing Maestro fails the gate.
 #
 # Env: DOZE_MINUTES (30), ALERT_MAX_MS (5000), HB_INTERVAL_MS (5000), ALARM_AFTER_MS (60000),
-#      GATE_ONLY (ac1 | talk | ui | multi: stop after that phase; ui = install + the AC-12 journey only;
+#      GATE_ONLY (ac1 | talk | ui | ambient | multi: stop after that phase; ui = install + the AC-12 journey only;
+#      ambient = install + the AC-14 adaptive start volume phase only (it pairs the two emulators itself);
 #      multi = install + the opt-in AC-13 multi-parent phase only, see below),
 #      AC-13 multi-parent (opt-in, three emulators; the default gate and CI never run it): GATE_ONLY=multi,
 #      or GATE_MULTI=1 to run it after the other phases. Needs a third emulator (PARENT_B_SERIAL,
@@ -207,15 +208,24 @@ maestro_assert() {
 launch() { # serial role psk [psk2: the baby's second parent pairing, AC-13]
 	local serial=$1 role=$2 psk=$3 more=()
 	if [[ -n "${4:-}" ]]; then more=(--es psk2_b64url "$4"); fi
+	# LAUNCH_LISTEN=false starts a parent that does not listen: a listening parent has reacted to the event, so
+	# the core starts no alert sound for it (AC-14 needs the sound path).
+	# LAUNCH_ADAPT=true|false sets the parent's "Adapt start volume to surroundings" (AC-14), before the service starts.
+	if [[ -n "${LAUNCH_ADAPT:-}" ]]; then more+=(--es adapt_start_volume "$LAUNCH_ADAPT"); fi
 	adb -s "$serial" shell am start -n "$PKG/$DEBUG_LAUNCH" \
 		--es role "$role" --es psk_b64url "$psk" "${more[@]}" --es signal_urls "$SIGNAL" \
 		--es turn_url "$TURN_URL" --es turn_user poc --es turn_pass poc --es relay_only true \
-		--es auto_listen true --es talk_volume high --es heartbeat_interval_ms "$HB_INTERVAL_MS" --es alarm_after_ms "$ALARM_AFTER_MS" --es noise_hold_ms "${NOISE_HOLD_MS:-500}" >/dev/null
+		--es auto_listen "${LAUNCH_LISTEN:-true}" --es talk_volume high --es heartbeat_interval_ms "$HB_INTERVAL_MS" --es alarm_after_ms "$ALARM_AFTER_MS" --es noise_hold_ms "${NOISE_HOLD_MS:-500}" >/dev/null
 }
 
 # First event time (epoch ms) matching a pattern with t > $3, or empty.
 event_after() {
 	adb -s "$1" logcat -d -s GS_POC:I | grep -E "$2" | grep -oE 't=[0-9]+' | cut -d= -f2 | awk -v t="$3" '$1 > t { print; exit }' || true
+}
+
+# The first matching event line with t > $3 (the line itself, not only its time), or empty.
+event_line_after() {
+	adb -s "$1" logcat -d -s GS_POC:I | grep -E "$2" | awk -v t="$3" '{ if (match($0, /t=[0-9]+/) && substr($0, RSTART + 2, RLENGTH - 2) + 0 > t) { print; exit } }' || true
 }
 
 wait_event_after() {
@@ -346,6 +356,65 @@ ac12() {
 	pass AC-12 "two emulators paired through the UI (own relay and TURN from Settings, pasted code), test alert and stop"
 }
 
+# --- AC-14: adaptive start volume on a locked parent (adapt-alert-volume-to-surroundings task 11.1) ---
+# The parent runs with "Adapt start volume to surroundings" on and RECORD_AUDIO granted (so the service starts
+# with the microphone type, design Decision 1), its screen locked. An injected cry raises the alert; the core
+# asks the platform to measure the room (GS_POC `ambient_request`), the platform answers (`ambient_answer
+# outcome=frames|unavailable|dropped`) and the warning tone (`alert_tone`) and the alert audio (`alert_audio`)
+# follow: with an answer at once, without one at the core's 1 500 ms timer. Emulators usually deliver silence
+# on the microphone, so the fallback path (tone at the timer, fixed start level) is the expected result.
+# Only event names and the outcome kind are logged, never a frame value, the level or the step (guardrail 6).
+# Every time below is from the parent's clock, so no clock-skew slack applies; AMBIENT_SLACK_MS covers the
+# hop from the core's timer to the tone call on the main thread.
+AMBIENT_WINDOW_MS=1500
+AMBIENT_SLACK_MS="${AMBIENT_SLACK_MS:-250}"
+ac14() {
+	local t_alert t_req t_ans t_tone t_audio path outcome p0 p1 delay
+	log "AC-14 parent with the adaptive start volume on, screen locked"
+	for s in "$BABY" "$PARENT"; do reset_app "$s"; done
+	grant_all "$PARENT" # RECORD_AUDIO before the launch: the service picks its type at start
+	launch "$BABY" baby "$GATE_PSK"
+	LAUNCH_ADAPT=true LAUNCH_LISTEN=false launch "$PARENT" parent "$GATE_PSK"
+	wait_event "$BABY" 'pairing_verified' 90 || fail AC-14 "baby did not verify pairing"
+	wait_event "$PARENT" 'pairing_verified' 30 || fail AC-14 "parent did not verify pairing"
+	adb -s "$PARENT" shell input keyevent KEYCODE_SLEEP
+	sleep 3
+	adb -s "$BABY" shell am broadcast -a "$INJECT_ACTION" \
+		-n "$PKG/$DEBUG_INJECT" --ef rms 0.6 --el duration_ms 30000 >/dev/null
+	wait_event "$PARENT" 'alert .*kind=noise' 30 || fail AC-14 "no noise alert on the locked parent"
+	wait_event "$PARENT" 'ambient_request' 10 || fail AC-14 "no ambient_request after the alert (setting on, mic granted)"
+	wait_event "$PARENT" 'alert_tone' 10 || fail AC-14 "warning tone did not start after the alert"
+	wait_event "$PARENT" 'alert_audio' 10 || fail AC-14 "alert audio did not start after the alert"
+	t_alert="$(event_time "$PARENT" 'alert .*kind=noise')"
+	t_req="$(event_time "$PARENT" 'ambient_request')"
+	t_tone="$(event_after "$PARENT" 'alert_tone' $((t_req - 200)))"
+	t_audio="$(event_after "$PARENT" 'alert_audio' $((t_req - 200)))"
+	t_ans="$(event_after "$PARENT" 'ambient_answer' $((t_req - 200)))"
+	[[ -n "$t_tone" && -n "$t_audio" ]] || fail AC-14 "tone or audio start not logged after the request"
+	[[ $t_req -ge $((t_alert - 200)) ]] || fail AC-14 "ambient_request came before the alert"
+	delay=$((t_tone - t_req))
+	[[ $delay -le $((AMBIENT_WINDOW_MS + AMBIENT_SLACK_MS)) ]] || fail AC-14 "warning tone ${delay} ms after the request (limit ${AMBIENT_WINDOW_MS})"
+	path="fallback at the timer, no answer"
+	if [[ -n "$t_ans" ]]; then
+		outcome="$(event_line_after "$PARENT" 'ambient_answer' $((t_req - 200)) | grep -oE 'outcome=[a-z]+' | cut -d= -f2)"
+		path="fallback, answer outcome=${outcome} after $((t_ans - t_req)) ms"
+		[[ "$outcome" == frames && $((t_ans - t_req)) -le $AMBIENT_WINDOW_MS ]] && path="measured, answered after $((t_ans - t_req)) ms"
+	fi
+	# The audio plays: the parent keeps receiving the baby's packets after the audio started.
+	# The parent logs `stats` every 5 s, so wait longer than one period for a fresh line.
+	p0="$(last_value "$PARENT" 'stats ' packets_received)"
+	sleep 6
+	p1="$(last_value "$PARENT" 'stats ' packets_received)"
+	[[ -n "$p0" && -n "$p1" && "$p1" -gt "$p0" ]] || fail AC-14 "no audio packets after the alert audio started ($p0 -> $p1)"
+	pass AC-14 "locked parent, adaptive start volume on: ${path}; warning tone ${delay} ms after the request (limit ${AMBIENT_WINDOW_MS}), alert audio started $((t_audio - t_req)) ms after it, packets ${p0} -> ${p1}"
+	# Back to a plain parent for the following phases (the force-stop below ends the baby's 30 s noise).
+	adb -s "$PARENT" shell input keyevent KEYCODE_WAKEUP
+	adb -s "$PARENT" shell wm dismiss-keyguard >/dev/null 2>&1 || true
+	LAUNCH_ADAPT=false launch "$PARENT" parent "$GATE_PSK"
+	sleep 2
+	for s in "$BABY" "$PARENT"; do reset_app "$s"; done
+}
+
 log "installing $APK"
 for s in "${DEVICES[@]}"; do
 	# A reused emulator (KEEP_ENV=1) may hold a build signed with another debug key.
@@ -366,6 +435,12 @@ done
 
 if [[ "${GATE_ONLY:-}" == ui ]]; then
 	ac12
+	cat "$OUT/summary.txt"
+	exit 0
+fi
+
+if [[ "${GATE_ONLY:-}" == ambient ]]; then
+	ac14
 	cat "$OUT/summary.txt"
 	exit 0
 fi
@@ -777,6 +852,9 @@ log "AC-4 kill→link_lost $((T_LOST - T_KILL)) ms (limit ${LIMIT})"
 [[ $((T_LOST - T_KILL)) -le $LIMIT ]] || fail AC-4 "link_lost after $((T_LOST - T_KILL)) ms"
 maestro_assert "$PARENT" assert-link-lost.yaml || fail AC-4 "link_lost not visible on parent"
 pass AC-4 "parent alarmed $((T_LOST - T_KILL)) ms after the baby process was killed"
+
+# --- AC-14: adaptive start volume on a locked parent, see ac14 above ---
+ac14
 
 # --- AC-12: the UI journey runs last, with pm clear before and after (design §5) ---
 if [[ "${GATE_UI_JOURNEY:-1}" == 1 ]]; then

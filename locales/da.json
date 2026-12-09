@@ -952,6 +952,7 @@
         "description": "Når en alarm starter, lytter enheden til rummet i ét sekund og starter lavere i et stille rum og højere i et støjende. Lyden optages eller gemmes aldrig.",
         "switch": "Tilpas alarmens lydstyrke til rummet",
         "disclosure": "Din browser spørger én gang om mikrofonen og husker dit svar for dette websted. Siden bruger den kun i det ene sekund, hvor en alarm starter.",
+        "localOrigin": "I lokal tilstand tilhører tilladelsen {origin}.",
         "revokeHelp": "For at trække tilladelsen tilbage skal du åbne webstedsindstillingerne i browseren (ikonet ved siden af adressen) og sætte Mikrofon til Bloker.",
         "deniedHelp": "Mikrofonen er blokeret. For at tillade den skal du åbne webstedsindstillingerne i browseren (ikonet ved siden af adressen), sætte Mikrofon til Tillad og slå dette til igen.",
         "androidDisclosure": "Android viser mikrofonindikatoren kun i det øjeblik, hvor appen lytter til rummet, når en alarm starter. For at trække tilladelsen tilbage skal du bruge knappen nedenfor.",

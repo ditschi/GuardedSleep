@@ -952,6 +952,7 @@
         "description": "Gdy zaczyna się alarm, urządzenie przez sekundę słucha pokoju i startuje ciszej w cichym pokoju, a głośniej w hałaśliwym. Dźwięk nigdy nie jest nagrywany ani przechowywany.",
         "switch": "Dopasuj głośność alarmu do pokoju",
         "disclosure": "Przeglądarka jednorazowo zapyta o mikrofon i zapamięta Twoją odpowiedź dla tej witryny. Ta strona używa go tylko przez tę jedną sekundę, gdy zaczyna się alarm.",
+        "localOrigin": "W trybie lokalnym uprawnienie należy do {origin}.",
         "revokeHelp": "Aby cofnąć zgodę, otwórz ustawienia witryny w przeglądarce (ikona obok adresu) i ustaw Mikrofon na Blokuj.",
         "deniedHelp": "Mikrofon jest zablokowany. Aby go zezwolić, otwórz ustawienia witryny w przeglądarce (ikona obok adresu), ustaw Mikrofon na Zezwalaj i włącz to ponownie.",
         "androidDisclosure": "Android pokazuje wskaźnik mikrofonu tylko w chwili, gdy aplikacja słucha pokoju na początku alarmu. Aby cofnąć zgodę, użyj przycisku poniżej.",

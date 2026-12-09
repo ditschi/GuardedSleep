@@ -952,6 +952,7 @@
         "description": "När ett larm börjar lyssnar enheten på rummet i en sekund och startar tystare i ett tyst rum och högre i ett bullrigt. Ljudet spelas aldrig in och sparas aldrig.",
         "switch": "Anpassa larmvolymen efter rummet",
         "disclosure": "Din webbläsare frågar en gång efter mikrofonen och minns ditt svar för den här webbplatsen. Sidan använder den bara under den enda sekund när ett larm börjar.",
+        "localOrigin": "I lokalt läge tillhör behörigheten {origin}.",
         "revokeHelp": "Om du vill ta tillbaka behörigheten öppnar du webbplatsinställningarna i webbläsaren (ikonen bredvid adressen) och sätter Mikrofon till Blockera.",
         "deniedHelp": "Mikrofonen är blockerad. För att tillåta den öppnar du webbplatsinställningarna i webbläsaren (ikonen bredvid adressen), sätter Mikrofon till Tillåt och slår på det här igen.",
         "androidDisclosure": "Android visar mikrofonindikatorn bara under det ögonblick då appen lyssnar på rummet när ett larm börjar. Om du vill ta tillbaka behörigheten använder du knappen nedan.",

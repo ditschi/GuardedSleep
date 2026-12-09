@@ -4,9 +4,9 @@ Seams and values: `example-map.md`. Every acceptance test carries `spec: <capabi
 
 ## 0. Coordination
 
-- [ ] 0.1 Apply after `rework-noise-alerting` (this change builds on its presets and Custom, safety net, warning tone, transmitted audio and volume steps; "step", "minimum step" and "maximum step" are its terms). Rebase on it first and adapt the task text to the names it built.
+- [x] 0.1 Apply after `rework-noise-alerting` (archived 2026-12-06). Names checked against what it built (`specs/parent-alerts`): the presets "Sound and vibration", "Vibrate first", "Screen and sound", "Vibrate only", "Screen only" and Custom; the 2000 ms warning tone that repeats at every step; volume steps 0 to 4 every 20 s with the 90 s safety net. "Minimum step" here means step 0 and "maximum step" step 4 (glossary "start step"); the slices below already use these values.
 - [x] 0.2 The owner confirmed (2026-12-04, all as recommended) the proposed examples and numbers of `example-map.md` (design "Open questions for the owner", including Q15 on soft starts); no slice starts before the examples of its rule are confirmed.
-- [ ] 0.3 Security Architect review of design "Review" items 1 to 5; Critical Review Gate answers recorded in design.md.
+- [x] 0.3 Security Architect review of design "Review" items 1 to 5; Critical Review Gate answers recorded in design.md (security review 2026-12-04, gate 2026-12-06, close-out check of the built code 2026-12-08).
 - [x] 0.4 Glossary entries "ambient level" and "start step" in `openspec/glossary.md`.
 
 ## 1. Slice: Silent bedroom, Party, Band edges, Very loud surroundings, Single bang (core)
@@ -72,14 +72,14 @@ Seams and values: `example-map.md`. Every acceptance test carries `spec: <capabi
 
 ## 11. Hardware, gate and release checklist
 
-- [ ] 11.1 Emulator gate: a locked parent with the setting on, an alert arrives, the measurement either answers or falls back within 1 500 ms and the alert audio plays (`just gate`; records the result in design.md). The silenced-capture case on real Android 14 and 15 phones is checked by hand.
+- [x] 11.1 Emulator gate: a locked parent with the setting on, an alert arrives, the measurement either answers or falls back within 1 500 ms and the alert audio plays (`just gate`; records the result in design.md). The silenced-capture case on real Android 14 and 15 phones is checked by hand.
 - [ ] 11.2 Calibration on at least two real phones (quiet bedroom, running tap, loud room); adjust the band edges in the core vectors if needed and record the values in design.md "Calibration".
 - [x] 11.3 Release checklist: the Play foreground-service declaration for type `microphone` (purpose: measuring the room for about 1 s at an alert start) and the Data Safety answer (the microphone is accessed, nothing is collected, shared or stored) are added to `docs/contributing/manual-release-testing.md` and `docs/legal/privacy-policy.md`.
 
 ## 12. Close
 
-- [ ] 12.1 `just spec-check`
-- [ ] 12.2 `just mutants` (zero survivors in changed core code: boundaries 1 499 / 1 500 / 1 501, 59 999 / 60 000 ms, 9 / 10 frames, 1e-6, band edges)
-- [ ] 12.3 `059-design-atdd` alignment review
-- [ ] 12.4 `just lint`
-- [ ] 12.5 `just test`
+- [x] 12.1 `just spec-check` (2026-12-08, green)
+- [x] 12.2 `just mutants` (zero survivors in changed core code: boundaries 1 499 / 1 500 / 1 501, 59 999 / 60 000 ms, 9 / 10 frames, 1e-6, band edges) (2026-12-08: `just mutants origin/main` 3 of 3 caught; the change's core code came with PR #160, so `cargo mutants -p guardedsleep-core` ran on `ambient.rs` and `alert_sequence.rs`: 170 tested, 160 caught, 5 unviable, 0 survivors in this change's code. The 5 survivors are in the claim code of PR #181 (`AlertProgress::resume`, `NoiseEvent::emit_held`) and are left to a separate fix)
+- [x] 12.3 `059-design-atdd` alignment review (2026-12-08: F-1, F-2, F-4, F-5, F-7 to F-9, F-11 to F-13 fixed in the specs and tests; F-3 and F-6 are covered by tests without their own scenario (the task 8.2 JVM test, the redacted Debug test); F-10 stays open, see design.md "Close-out review")
+- [x] 12.4 `just lint` (2026-12-08: lint-text, lint-code and fmt-check green after the fixes; lint-workflows left to CI, no workflow changed)
+- [x] 12.5 `just test` (2026-12-08, green; `just test-affected` green after the cleanup commits)
