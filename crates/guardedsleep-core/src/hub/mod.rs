@@ -46,7 +46,7 @@ mod probe;
 use gate::HubGate;
 use grace::{At, Grace, Step, View};
 pub use grace::{
-    JOIN_WINDOW_MS, PARENT_GRACE_MS, REJOIN_WINDOW_MS, RELEASED_PROBE_EVERY_MS,
+    JOIN_WINDOW_MS, MAX_PARENT_REJOINS, PARENT_GRACE_MS, REJOIN_WINDOW_MS, RELEASED_PROBE_EVERY_MS,
     RELEASED_PROBE_OPEN_MS,
 };
 use log::AlertLog;
@@ -268,6 +268,8 @@ pub struct BabyHub {
     restarts: u64,
     /// The persisted bits for the start that resumes a session.
     resume: Option<Vec<LinkResume>>,
+    /// Rejoin windows the parent links opened in this session (at most [`MAX_PARENT_REJOINS`]).
+    parent_rejoins: u8,
 }
 
 /// A parent's claim for the current noise event, on the hub's clock.
@@ -311,6 +313,7 @@ impl BabyHub {
             entropy: 0,
             restarts: 0,
             resume: None,
+            parent_rejoins: 0,
             links,
             talk: TalkArbiter::default(),
             running: false,
@@ -402,6 +405,7 @@ impl BabyHub {
         self.grace.clear(At(now_ms));
         self.alerts.clear();
         self.released_since.fill(None);
+        self.parent_rejoins = 0;
         if let Some(resume) = self.resume.take() {
             self.grace.resume(At(now_ms), &resume);
         }
@@ -419,6 +423,8 @@ impl BabyHub {
         self.running = false;
         self.claim = None;
         self.reset_probe();
+        // A user stop ends the session: nothing is left to resume (`trusted_in_session` included).
+        self.grace.clear(At(now_ms));
     }
 
     /// Releases and reopens links by the rules of [`Grace`].
@@ -450,6 +456,21 @@ impl BabyHub {
         for step in self.grace.reopen_join(At(now)) {
             self.run_step(step, now, out);
         }
+    }
+
+    /// A rejoin a parent link asked for: ignored once [`MAX_PARENT_REJOINS`] windows were opened
+    /// this session; a request that is ignored (window open, nothing released) does not count.
+    fn parent_reopen_join(&mut self, now: u64, out: &mut Vec<HubAction>) {
+        if !self.may_rejoin_for_parent(At(now)) {
+            return;
+        }
+        self.parent_rejoins += 1;
+        self.reopen_join(now, out);
+    }
+
+    fn may_rejoin_for_parent(&self, now: At) -> bool {
+        let under_limit = self.parent_rejoins < MAX_PARENT_REJOINS;
+        self.running && under_limit && self.grace.can_rejoin(now)
     }
 
     fn run_step(&mut self, step: Step, now: u64, out: &mut Vec<HubAction>) {
@@ -626,7 +647,7 @@ impl BabyHub {
             self.on_claim(id, ack, now, out);
         }
         if rejoin {
-            self.reopen_join(now, out);
+            self.parent_reopen_join(now, out);
         }
     }
 

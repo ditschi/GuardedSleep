@@ -19,6 +19,10 @@ pub const RELEASED_PROBE_OPEN_MS: u64 = 60_000;
 /// ... every this long (start to start), so its parent can come back alone.
 pub const RELEASED_PROBE_EVERY_MS: u64 = 600_000;
 
+/// How many rejoins the parent links may ask for per session; the unlocked baby UI is not limited
+/// (`baby-hub-five-parents`, design section 3, "Limits").
+pub const MAX_PARENT_REJOINS: u8 = 6;
+
 /// A moment on the hub's monotonic millisecond clock.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) struct At(pub u64);
@@ -200,6 +204,11 @@ impl Grace {
         self.join_until = Some(self.join_until.map_or(end, |u| u.max(end)));
     }
 
+    /// Whether `reopen_join` would open a window now (none open, something released).
+    pub fn can_rejoin(&self, now: At) -> bool {
+        now >= self.rejoin_until && self.slots.iter().any(|s| s.released)
+    }
+
     /// `reopen_join`: the released links open for [`REJOIN_WINDOW_MS`], unless a rejoin window is
     /// open already or nothing is released.
     pub fn reopen_join(&mut self, now: At) -> Vec<Step> {
@@ -286,13 +295,14 @@ impl Grace {
         }
     }
 
-    /// No link is trusted: running grace timers are cancelled, nothing is released and the links
-    /// released before reopen.
+    /// No link is trusted: running grace timers are cancelled and the links released before that
+    /// were trusted tonight reopen at once. A link never trusted in this session stays closed, so a
+    /// parent who never joined cannot take a place during a baby Wi-Fi blip.
     fn last_parent_gone(&mut self) -> Vec<Step> {
         let mut steps = Vec::new();
         for (i, slot) in self.slots.iter_mut().enumerate() {
             slot.down_at = None;
-            if slot.released {
+            if slot.released && slot.trusted {
                 slot.released = false;
                 slot.next_probe = None;
                 // A link inside its window runs already.
@@ -365,7 +375,7 @@ mod tests {
     proptest! {
         /// Whatever the order of drops and returns, no link is released at a moment when no link
         /// is trusted, a released link is never released twice without a reopen between, and no
-        /// link stays released while no link is trusted.
+        /// link trusted tonight stays released while no link is trusted.
         #[test]
         fn no_link_is_released_while_no_link_is_trusted(
             steps in proptest::collection::vec(
@@ -407,11 +417,14 @@ mod tests {
                         if open { released[i] = false; }
                     }
                 } else {
-                    prop_assert!(
-                        !g.is_released(LinkId(0)) && !g.is_released(LinkId(1)),
-                        "released links stay closed with no parent"
-                    );
-                    released = [false; 2];
+                    // Only a link never trusted in this session stays released.
+                    for (i, slot) in g.slots.iter().enumerate() {
+                        prop_assert!(
+                            !(slot.released && slot.trusted),
+                            "a link trusted tonight stays closed with no parent"
+                        );
+                        released[i] = slot.released;
+                    }
                 }
             }
         }
@@ -456,14 +469,24 @@ mod tests {
     }
 
     #[test]
-    fn a_closed_released_link_starts_again_when_no_link_is_trusted_any_more() {
+    fn a_never_trusted_released_link_stays_closed_when_no_link_is_trusted_any_more() {
         let mut g = b_never_trusted_and_released();
+        assert!(g.is_released(LinkId(1)));
+        assert!(g.observe(At(200_000), &[DOWN, DOWN]).is_empty());
+        assert!(g.is_released(LinkId(1)));
+    }
+
+    #[test]
+    fn a_link_trusted_tonight_and_released_starts_again_when_no_link_is_trusted_any_more() {
+        let mut g = both_trusted();
+        g.observe(At(5), &[UP, STOPPED]);
+        // Its probe window ran out; the link is closed.
+        g.observe(At(5).plus(RELEASED_PROBE_OPEN_MS), &[UP, DOWN]);
         assert!(g.is_released(LinkId(1)));
         assert_eq!(
             g.observe(At(200_000), &[DOWN, DOWN]),
             vec![Step::Reopen(LinkId(1))]
         );
-        assert!(!g.is_released(LinkId(1)));
     }
 
     #[test]

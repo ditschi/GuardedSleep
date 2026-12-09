@@ -110,7 +110,7 @@ export interface IceServer {
 }
 
 /**
- * One baby [`LinkConfig`] per saved parent pairing (1 to 2, distinct PSKs, each with its own
+ * One baby [`LinkConfig`] per saved parent pairing (1 to 5, distinct PSKs, each with its own
  * seed).
  */
 export interface HubConfig {
