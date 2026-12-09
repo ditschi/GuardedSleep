@@ -2,17 +2,17 @@
 
 ### Requirement: Test alert
 
-The parent SHALL be able to run a test alert. The time of the last test SHALL be stored.
+The parent SHALL be able to run a test alert. The baby unit SHALL inject a digital test event into its alert pipeline and SHALL open the asking parent's link microphone only for a 3-second probe tone written into that audio stream, playing nothing on the baby phone. The parent SHALL run the active setting's noise alert labelled as a test, name that setting, compress every delay and volume step interval to 3 seconds, ask whether the user heard and felt it, and store the time of the last test.
 
 #### Scenario: Test before going to bed
 
 - **WHEN** the parent runs a test alert while connected
-- **THEN** the parent phone runs the full alert chain, shows "Test alert received" and the baby phone stays silent
+- **THEN** the parent phone runs the full alert marked as a test and shows "Test alert received", the parent hears 3 seconds of room audio together with the probe tone, and the baby phone stays silent
 
 #### Scenario: Test with a vibrate-only setting
 
-- **WHEN** the parent runs a test alert while the alert style is "Vibrate only"
-- **THEN** the test sheet says the style is "Vibrate only", the phone vibrates and shows the test confirmation, and no audio plays
+- **WHEN** the parent runs a test alert while the active setting is "Vibrate only"
+- **THEN** the test sheet names "Vibrate only", the phone vibrates and shows the test confirmation, and no alert tone plays
 
 #### Scenario: Test compresses the delays
 
@@ -75,18 +75,18 @@ The parent unit SHALL check at start, on resume, every 5 minutes and at once whe
 #### Scenario: Headphones item fixed
 
 - **WHEN** headphones are connected and the parent taps the fix on "Alerts will play in your headphones"
-- **THEN** the alert output switches to "Speaker only" and the item disappears at once
+- **THEN** the alert output switches to "Always on the phone speaker" and the item disappears at once
 
 ## ADDED Requirements
 
 ### Requirement: Test alert chain
 
-The baby unit SHALL inject a digital test event into its alert pipeline without playing anything on the baby phone, and the parent SHALL run the noise-alert chain of the active alert style through the same notification channel, full-screen path and audio route as a real alert, name that style, then ask whether the user heard and felt it.
+The baby unit SHALL inject a digital test event into its alert pipeline without playing anything on the baby phone (apart from the probe tone in the asking parent's link audio), and the parent SHALL run the noise alert of the active setting through the same notification channel, full-screen path and audio route as a real alert, name that setting, then ask whether the user heard and felt it.
 
 #### Scenario: Test chain through the real path
 
 - **WHEN** the parent runs a test alert
-- **THEN** the baby unit injects a digital test event without playing anything, and the parent runs the noise-alert chain of the active alert style through the real notification channel, full-screen path and audio route, names that style and asks whether the user heard and felt it
+- **THEN** the baby unit injects a digital test event without playing anything, and the parent runs the noise alert of the active setting through the real notification channel, full-screen path and audio route, names that setting and asks whether the user heard and felt it
 
 ### Requirement: Test alert is not a detected sound
 
@@ -117,14 +117,14 @@ The parent SHALL show the baby unit's battery as one indicator (the level, with 
 
 ### Requirement: Speaker only reaches the speaker
 
-With the alert output "Speaker only", the platform SHALL play the alert sounds it plays itself (alert tones, the connection alarm, the test alert) on the phone's built-in speaker while headphones are connected, and SHALL route the room sound of a noise alert there as far as the platform allows.
+With the alert output "Always on the phone speaker", the platform SHALL play the alert sounds it plays itself (alert tones, the connection alarm, the test alert) on the phone's built-in speaker while headphones are connected. Where the media engine offers no output choice for the room sound (the pinned Android webrtc-sdk does not), the room sound of a noise alert MAY follow the system routing; the alert tones of the noise alert SHALL still play on the speaker.
 
 #### Scenario: Headphones connected with "Speaker only"
 
-- **WHEN** headphones are connected and the output is "Speaker only"
+- **WHEN** headphones are connected and the output is "Always on the phone speaker"
 - **THEN** the alert tones play on the phone speaker
 
 #### Scenario: Bluetooth headphones left connected at night (failure guard)
 
-- **WHEN** Bluetooth headphones are still connected to the parent phone, the output is "Speaker only" and the connection alarm starts
+- **WHEN** Bluetooth headphones are still connected to the parent phone, the output is "Always on the phone speaker" and the connection alarm starts
 - **THEN** the alarm is heard from the phone's speaker in the room

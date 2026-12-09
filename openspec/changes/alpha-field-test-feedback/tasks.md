@@ -55,4 +55,4 @@ Briefs for the `implementer` sub-agent. Each group names the goal, the files, th
 
 - [x] 8.1 Check that every new or changed critical key exists in all 20 locales (the generator's critical-key completeness). Run `just lint` and `just test` (with `GS_SLOT_WAIT`/`GS_RUN_TIMEOUT`); report every SKIPPED task. `openspec validate --all --strict` green.
 - [x] 8.2 Run `refactor-scout` in diff mode against `origin/main`; hand accepted findings to the implementer; re-run 8.1.
-- [ ] 8.3 Second round (6.8–6.10): Critical Review round 2 of the new requirements and the changed stop confirmation (prior decision of `redesign-calm-ui`), answers in design "Review history"; then re-run 8.1 and, for the new diff, 8.2.
+- [x] 8.3 Second round (6.8–6.10): Critical Review round 2 of the new requirements and the changed stop confirmation (prior decision of `redesign-calm-ui`), answers in design "Review history"; then re-run 8.1 and, for the new diff, 8.2. (done 2026-12-09: APPROVED WITH CONCERNS, no CRITICAL; see design "Review history")
