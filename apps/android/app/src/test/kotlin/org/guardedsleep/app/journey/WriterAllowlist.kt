@@ -46,6 +46,7 @@ object WriterAllowlist {
             "AppState.onlyLocalPeerHint" to
                 "needs the only-local switch on and a pairing that names the project server; " +
                     "LinkConnectionDisclosureTest covers it, ConnectionDisclosureTests the screen",
+            "ParentMonitorState.connectionPath" to NO_STATS,
             "AppState.microphoneNeeded" to
                 "a baby start refused for the microphone needs a denied permission; " +
                     "LinkControllerTest covers it",
