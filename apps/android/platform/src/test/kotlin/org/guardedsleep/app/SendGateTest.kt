@@ -156,4 +156,51 @@ class SendGateTest {
         scheduler.runUntilIdle()
         assertEquals(listOf("track:false"), calls)
     }
+
+    // spec: audio-monitoring/quiet-night
+    @Test
+    fun aMuteTakenBeforeNegotiationHoldsOnceTheSenderExists() {
+        // Before the local description the sender has no encoding: a detach is silently lost.
+        var negotiated = false
+        var live = true
+        val early =
+            object : SendPort {
+                override fun setTrack(attached: Boolean): Boolean {
+                    if (negotiated || attached) live = attached
+                    return true
+                }
+
+                override fun setTrackEnabled(enabled: Boolean) = Unit
+
+                override fun counters(callback: (SendCounters?) -> Unit) = callback(null)
+            }
+        val g = SendGate(early, scheduler.executor(), report)
+        g.setSending(false)
+        scheduler.runUntilIdle()
+        negotiated = true
+        g.senderNegotiated()
+        scheduler.runUntilIdle()
+        assertEquals(false, live)
+    }
+
+    @Test
+    fun aResumeBeforeNegotiationIsNotUndoneByTheNegotiation() {
+        val seen = mutableListOf<Boolean>()
+        val p =
+            object : SendPort {
+                override fun setTrack(attached: Boolean): Boolean = true.also { seen += attached }
+
+                override fun setTrackEnabled(enabled: Boolean) = Unit
+
+                override fun counters(callback: (SendCounters?) -> Unit) = callback(null)
+            }
+        val g = SendGate(p, scheduler.executor(), report)
+        g.setSending(false)
+        g.setSending(true)
+        scheduler.runUntilIdle()
+        seen.clear()
+        g.senderNegotiated()
+        scheduler.runUntilIdle()
+        assertTrue(seen.isEmpty())
+    }
 }
