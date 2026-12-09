@@ -13,7 +13,7 @@ Branch from `origin/main`. Commit after each task; `just test-affected` after ea
 
 ## 2. Android
 
-- [ ] 2.1 **Spike (blocking): capture while detached** (design §0). Show on the emulator and one real device whether the `JavaAudioDeviceModule` record callback keeps delivering buffers after `RtpSender.setTrack(null, false)`; try option A, else build option B (own `AudioRecord` for the noise gate). Record the result and the chosen option in design §0. Verify: an instrumented or gate check that counts record buffers for 60 s with the track detached.
+- [ ] 2.1 **Spike (blocking): capture while detached** (design §0). Show on the emulator and one real device whether the `JavaAudioDeviceModule` record callback keeps delivering buffers after `RtpSender.setTrack(null, false)`; try option A, else build option B (own `AudioRecord` for the noise gate). Record the result and the chosen option in design §0. Verify: an instrumented or gate check that counts record buffers for 60 s with the track detached. Emulator half: passed in the CI gate (run 48352401500); real-device half open (owner).
 - [x] 2.2 Mute by `RtpSender.setTrack(null, false)` plus `setEnabled(false)` through one serialised queue; resume by `setTrack(track, false)`; quiet-send self-check and resume check from `packetsSent`; capture keeps running (2.1). Verify: JVM tests with a fake sender and a fake capture source.
 - [x] 2.3 (moved to `alpha-field-test-feedback` group 3, together with the "Raw microphone capture" requirement) Raw capture: `setUseHardwareAcousticEchoCanceler(false)`, `setUseHardwareNoiseSuppressor(false)`, audio source `UNPROCESSED` when supported else `MIC`, software processing off with the pinned webrtc-sdk API (document the API and link its source in a comment). Verify: JVM test of the source choice; gate run.
 - [x] 2.4 Platform stats feed every 5 s (candidate pair RTT, consent counters, local candidate type, network type from `ConnectivityManager`) into the core; `LinkMapping.quality` replaced by the core rating. Verify: JVM tests.
@@ -31,9 +31,9 @@ Branch from `origin/main`. Commit after each task; `just test-affected` after ea
 
 ## 5. Gate
 
-- [ ] 5.1 AC-2: prove Doze liveness by heartbeats received at the parent (not audio packets), assert a quiet baby sends no RTP packets, and assert the baby receives real record buffers during the quiet phase; turn the `InjectedAudio.level()` fallback off for AC-2 and AC-3b.
-- [ ] 5.2 AC-3b: noise → first audio packet at the parent and → playback start, also after a quiet phase of at least 10 minutes with the track detached; limit 250 ms at the baby from the gate change (report the measured values).
-- [ ] 5.3 Update `docs/ci-gates.md` for the changed and new gate steps (coordinate with alpha 5.4). Verify: `just gate` (report `SKIPPED` without KVM).
+- [x] 5.1 AC-2: prove Doze liveness by heartbeats received at the parent (not audio packets), assert a quiet baby sends no RTP packets, and assert the baby receives real record buffers during the quiet phase; turn the `InjectedAudio.level()` fallback off for AC-2 and AC-3b.
+- [x] 5.2 AC-3b: noise → first audio packet at the parent and → playback start, also after a quiet phase of at least 10 minutes with the track detached; limit 250 ms at the baby from the gate change (report the measured values).
+- [x] 5.3 Update `docs/ci-gates.md` for the changed and new gate steps (coordinate with alpha 5.4). Verify: `just gate` (report `SKIPPED` without KVM).
 
 ## 6. Hardware round
 
