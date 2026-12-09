@@ -189,6 +189,12 @@ Scenarios: `connection-status/count-on-touch-wake`, `connection-status/one-of-tw
 - [ ] 9.2 `just gate` with a baby device holding 5 saved parent pairings and 2 connected for 30 minutes:
   - record battery and bytes against thresholds the planner writes down before the run;
   - a third parent joins in a rejoin window, receives `places_full` over a real DataChannel within the 2 s linger and shows the notice on the emulator.
+  - Thresholds (planner, 2026-12-09, written before the run):
+    - Baby device: at most 4 MB rx + tx (device interfaces) over the 30 min. Expected about 0.9 MB: heartbeats and ICE consent of about 1 kbit/s per direction per connected link, over TURN, plus signaling keepalives for the 3 absent pairings. A quiet link that kept RTP (about 26 kbit/s per link) would need about 12 MB and fail.
+    - Parent A: at most 2 MB.
+    - Neither A nor B raises `link_lost` in the window.
+    - Battery: recorded in `multi-measure.txt`, not gated (the emulator's battery model is an approximation).
+    - Places full with 3 emulators: force-stop B's app (no goodbye, so B holds its place for the 300 s grace), relaunch it as parent C with a third saved PSK, and tap `baby_let_another_join` on the baby. C shows `parent_places_full_screen` within 30 s of the tap, and A raises no `link_lost`.
 
   Verify: gate log and recorded numbers.
 
