@@ -101,3 +101,35 @@ pub fn web_dir(name: &str) -> PathBuf {
     std::fs::write(dir.join("app.js"), "console.log('asset-marker')").unwrap();
     dir
 }
+
+/// A TCP port for the LAN listener of local mode, claimed for as long as the value lives.
+///
+/// The LAN port binds lazily at the first registration, so a test must name the port before the
+/// server binds it (`--port 0` would give every later bind a new number). Probing port 0 and
+/// dropping the probe raced with parallel tests that took the same number in between (a
+/// registration then failed with 503). The port comes from below the kernel's ephemeral range,
+/// where neither `bind(0)` nor an outgoing connection lands, and a UDP socket on the same number
+/// claims it against the other test processes; the TCP port stays free for the server.
+pub struct LanPort {
+    pub port: u16,
+    _claim: std::net::UdpSocket,
+}
+
+/// Claims a free [`LanPort`].
+pub fn lan_port() -> LanPort {
+    use std::hash::{BuildHasher, RandomState};
+    const FIRST: u16 = 20_000;
+    const COUNT: u16 = 12_000;
+    let start = (RandomState::new().hash_one(std::process::id()) % u64::from(COUNT)) as u16;
+    (0..COUNT)
+        .map(|i| FIRST + (start + i) % COUNT)
+        .find_map(|port| {
+            let claim = std::net::UdpSocket::bind(("127.0.0.1", port)).ok()?;
+            std::net::TcpListener::bind(("127.0.0.1", port)).ok()?;
+            Some(LanPort {
+                port,
+                _claim: claim,
+            })
+        })
+        .expect("a free port below the ephemeral range")
+}

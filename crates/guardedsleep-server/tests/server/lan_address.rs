@@ -20,11 +20,6 @@ async fn local_with(address: Option<IpAddr>, port: u16) -> RunningServer {
     .unwrap()
 }
 
-fn free_port() -> u16 {
-    let probe = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
-    probe.local_addr().unwrap().port()
-}
-
 async fn get_lan(srv: &RunningServer, headers: &[(&str, &str)]) -> (u16, String) {
     let ui = srv.ui_addrs[0];
     let host = format!("localhost:{}", ui.port());
@@ -36,7 +31,8 @@ async fn get_lan(srv: &RunningServer, headers: &[(&str, &str)]) -> (u16, String)
 
 #[tokio::test]
 async fn lan_reports_the_private_address_and_the_signaling_port() {
-    let port = free_port();
+    let lan = lan_port();
+    let port = lan.port;
     let srv = local_with(Some("192.168.1.20".parse().unwrap()), port).await;
     let (status, body) = get_lan(&srv, &[]).await;
     assert_eq!(status, 200);
@@ -48,7 +44,7 @@ async fn lan_reports_the_private_address_and_the_signaling_port() {
 #[tokio::test]
 async fn lan_reports_a_unique_local_ipv6_address_without_brackets() {
     // The core adds the brackets when it builds the `ws://` URL (`LinkInput::LanListener`).
-    let srv = local_with(Some("fd12:3456:789a::7".parse().unwrap()), free_port()).await;
+    let srv = local_with(Some("fd12:3456:789a::7".parse().unwrap()), lan_port().port).await;
     let (_, body) = get_lan(&srv, &[]).await;
     let json: serde_json::Value = serde_json::from_str(&body).unwrap();
     assert_eq!(json["host"], "fd12:3456:789a::7");
@@ -58,7 +54,7 @@ async fn lan_reports_a_unique_local_ipv6_address_without_brackets() {
 /// Decision: no suitable address is a 404 (the page then shows no LAN address).
 #[tokio::test]
 async fn lan_is_404_when_there_is_no_private_address() {
-    let srv = local_with(None, free_port()).await;
+    let srv = local_with(None, lan_port().port).await;
     assert_eq!(get_lan(&srv, &[]).await.0, 404);
     srv.shutdown().await;
 }
@@ -72,7 +68,7 @@ async fn lan_never_reports_a_public_loopback_or_link_local_address() {
         "fe80::1",
         "2001:db8::1",
     ] {
-        let srv = local_with(Some(ip.parse().unwrap()), free_port()).await;
+        let srv = local_with(Some(ip.parse().unwrap()), lan_port().port).await;
         assert_eq!(get_lan(&srv, &[]).await.0, 404, "{ip}");
         srv.shutdown().await;
     }
@@ -80,7 +76,7 @@ async fn lan_never_reports_a_public_loopback_or_link_local_address() {
 
 #[tokio::test]
 async fn lan_answers_only_the_guarded_loopback_origin() {
-    let srv = local_with(Some("10.0.0.5".parse().unwrap()), free_port()).await;
+    let srv = local_with(Some("10.0.0.5".parse().unwrap()), lan_port().port).await;
     let ui = srv.ui_addrs[0];
     let (status, _, _) = http_get(ui, "/lan", &[("Host", "evil.example:80")]).await;
     assert_eq!(status, 403, "foreign Host");
