@@ -129,7 +129,7 @@ While monitoring, the baby unit SHALL show a dark kiosk at minimum brightness th
 
 ### Requirement: Settings structure
 
-Settings SHALL be one flat list with at most 2 levels: the rows of the device's role (the saved connections are managed from Home and the monitor, not in Settings). A row SHALL either open one page that opens no further page or be edited in place, as the field "Name of this device" is. Settings that can break monitoring SHALL stay in Advanced. While monitoring, the status bar SHALL stay on top of every settings page.
+Settings SHALL be one flat list with at most 2 levels: a Connection block with the project server disclosure, then the rows of the device's role (connections are managed on Home). A row SHALL either open one page that opens no further page or be edited in place, as the field "Name of this device" is. Settings that can break monitoring SHALL stay in Advanced. While monitoring, the status bar SHALL stay on top of every settings page.
 
 #### Scenario: Rows depend on the role
 
@@ -138,23 +138,24 @@ Settings SHALL be one flat list with at most 2 levels: the rows of the device's 
 - **WHEN** a baby device opens Settings
 - **THEN** the list shows Sound detection, Quiet mode, Talk-back, Open at start, Name of this device, Check setup, Language, About and Advanced, and no Display row because the baby device is always dark
 
-<!-- OWNER Q2 pending: where the project server disclosure (Connection section, "Who runs it?") sits in the flat list, and whether the trash on the project-server row sets the "Only same Wi-Fi or my own server" switch or the row cannot be removed (review I3). -->
+#### Scenario: Connection block on top
+
+- **WHEN** a device opens Settings with the project server in use
+- **THEN** a Connection block above the rows names the project server with "Who runs it?" and points to the "Only same Wi-Fi or my own server" switch in Advanced
 
 #### Scenario: Finding the alarm tone
 
 - **WHEN** the parent opens Settings
-- **THEN** the connection alarm tone is under Alerts and the server addresses are under Advanced
+- **THEN** the connection alarm tone is an inline list on the Alerts page and the server addresses are under Advanced
 
 #### Scenario: Depth limit
 
 - **WHEN** a test opens every Settings row and every link on its page
 - **THEN** no page lies more than 2 levels below the Settings list
 
-<!-- OWNER Q1 pending: where the alarm tone picker lives (an inline list on Alerts, a sheet that is not a level, or an exception in "Depth limit"), the same on Android and the web (review I2). -->
-
 ### Requirement: Settings closes when monitoring ends
 
-Ending monitoring SHALL close the Settings overlay and show Home, whichever Settings page was open. The next opening of Settings SHALL show the list. Home SHALL have no Open-at-start link; Back from Settings › Open at start SHALL return to the Settings list. Back inside Settings SHALL stay one level up, and Back from the alarm tone picker SHALL return to the Settings page it was opened from. The same SHALL hold in the browser client for the settings route.
+Ending monitoring SHALL close the Settings overlay and show Home, whichever Settings page was open. The next opening of Settings SHALL show the list. Home SHALL have no Open-at-start link; Back from Settings › Open at start SHALL return to the Settings list. Back inside Settings SHALL stay one level up, and the alarm tone SHALL be an inline list on the Alerts page. The same SHALL hold in the browser client for the settings route.
 
 #### Scenario: Monitoring ends under Settings
 
@@ -173,10 +174,8 @@ Ending monitoring SHALL close the Settings overlay and show Home, whichever Sett
 
 #### Scenario: Alarm tone picker returns to Settings
 
-- **WHEN** the parent opens the alarm tone picker from Settings › Alerts and presses Back
-- **THEN** Settings › Alerts is shown, not Home
-
-<!-- OWNER Q1 pending: if the picker becomes an inline list, this scenario goes with the answer to review I2. -->
+- **WHEN** the parent picks a tone in the inline list on Settings › Alerts and presses Back
+- **THEN** the tone is kept and the Settings list is shown, not Home
 
 #### Scenario: Web monitoring ends under Settings
 
@@ -286,19 +285,17 @@ Opening Advanced SHALL show one warning ("Change advanced settings?") with Conti
 
 ### Requirement: Signaling servers as a list
 
-Advanced SHALL list the signaling servers as rows titled with the server name, a "Default" chip on the project server and a trash icon with a touch target of at least 48 dp. The trash icon SHALL ask for confirmation before removing the row. "Restore default" SHALL add the project server back without changing other entries. New entries SHALL keep today's URL check ("Settings in Basic and Advanced", later "Advanced-only settings").
+Advanced SHALL list the signaling servers as rows titled with the server name, a "Default" chip on the project server and a trash icon of at least 48 dp that asks for confirmation before removing the row. The project server row SHALL have no trash icon and SHALL point to the "Only same Wi-Fi or my own server" switch, the one control that turns it off. New entries SHALL keep today's URL check ("Advanced-only settings").
 
 #### Scenario: Removing a server
 
 - **WHEN** the user taps the trash icon of "relay.example.org" and confirms
 - **THEN** the row is gone and the other rows are unchanged
 
-#### Scenario: Restore default
+#### Scenario: Project server row cannot be removed
 
-- **WHEN** the project server was removed and the user taps "Restore default"
-- **THEN** the project server row with the "Default" chip is back and a server the user added stays
-
-<!-- OWNER Q2 pending: the trash and "Restore default" on the project-server row versus the "Only same Wi-Fi or my own server" switch (review I3). -->
+- **WHEN** the user looks at the project server row in the server list
+- **THEN** it shows the "Default" chip and no trash icon, and it points to the "Only same Wi-Fi or my own server" switch
 
 ### Requirement: Developer entry in dev builds
 

@@ -82,7 +82,7 @@ While monitoring, the baby kiosk SHALL always show one dim status line (at least
 
 ### Requirement: Baby parent-monitoring chip
 
-While monitoring, the baby kiosk SHALL show one chip driven only by the core link states of its parent links, with no platform timer: "Parent is monitoring" in fixed safety green while at least one parent link is `connected` with a verified parent device, otherwise "Parent isn't monitoring" in fixed safety orange from the first second. A parent link in grace SHALL NOT change the chip while another link is `connected`. Wording and colours SHALL stay the same when dimmed.
+While monitoring, the baby kiosk SHALL show one chip driven only by the core link states of its parent links, with no platform timer, as the state table says: green "Parent is monitoring", neutral grey "Waiting for a parent device" or orange "Parent isn't monitoring", all from the fixed safety colours. A parent link in grace SHALL NOT change the chip while another link is `connected`. Wording and colours SHALL stay the same when dimmed.
 
 #### Scenario: Parent listening
 
@@ -112,17 +112,17 @@ While monitoring, the baby kiosk SHALL show one chip driven only by the core lin
 #### Scenario: Last parent link lost
 
 - **WHEN** the last connected parent device loses the network
-- **THEN** the chip turns orange when the core reports that link as no longer `connected`, with no grace period
+- **THEN** the chip turns grey "Waiting for a parent device" when the core leaves `connected`, and orange when that link reaches level 2 with `link_lost`
 
 #### Scenario: Start without a verified parent
 
 - **WHEN** monitoring started on the baby device 1 second ago and no parent device has connected
-- **THEN** the kiosk already shows the orange chip "Parent isn't monitoring"
+- **THEN** the kiosk shows the grey chip "Waiting for a parent device", not orange
 
 #### Scenario: Stale heartbeat
 
 - **WHEN** the only verified parent device stops sending DataChannel messages at time T while the transport still looks open
-- **THEN** the chip turns orange when the core leaves `connected`, at the latest `liveness_ms` after T (25 s by default, 35 s at most, `link-supervision` "Loss detection"), and the platform runs no timer of its own
+- **THEN** the chip leaves green when the core leaves `connected`, at the latest `liveness_ms` after T (25 s by default, 35 s at most, `link-supervision` "Loss detection"), and the platform runs no timer of its own
 
 #### Scenario: Same wording dimmed
 
@@ -150,7 +150,7 @@ When the last connected parent device deliberately stopped monitoring, the dimme
 
 ### Requirement: Baby parent-monitoring state table
 
-The baby chip and the kiosk bar SHALL follow one state table, derived from the core link states of all parent links of the baby hub. Decided rows: a `connected` and verified parent link gives the green chip and the green solid bar, also when a second link is down; needs attention leaves both unchanged and adds the needs-attention square beside the bar; a granted talk hides both. The full table is in the change's design.md, section 6.
+The baby chip and the kiosk bar SHALL follow one table over the core states of all parent links. Green chip and solid bar while a verified link is `connected`. Otherwise, with the last link that was connected: grey chip if none was connected in this run or it is `reconnecting` below level 2; orange chip if it is `peer_stopped` (orange bar) or at level 2 or more. Needs attention adds its square; talk hides both. Design section 6 has the table.
 
 #### Scenario: Two parents listening
 
@@ -167,4 +167,17 @@ The baby chip and the kiosk bar SHALL follow one state table, derived from the c
 - **WHEN** a verified parent device is connected and a talk is granted
 - **THEN** the chip and the bar are hidden and only the talk indicator shows
 
-<!-- OWNER Q3 pending: grey vs orange before first live parent. The rows for joining, the last parent in grace or lost, a deliberate stop of the last parent and a stale link wait on this answer (review I4); the chip and bar requirements above keep the owner's decided cases. -->
+#### Scenario: Parent never arrives
+
+- **WHEN** the baby device has monitored for 10 minutes and no saved parent device has connected
+- **THEN** the chip stays grey "Waiting for a parent device" and the kiosk shows at most the dashed top edge of level 1
+
+#### Scenario: Last parent reconnecting
+
+- **WHEN** the only connected parent device has been unreachable for 40 seconds
+- **THEN** the chip is grey "Waiting for a parent device" and the kiosk shows the dashed top edge
+
+#### Scenario: Last parent lost
+
+- **WHEN** the only connected parent device has been unreachable for 60 seconds and the core raised `link_lost`
+- **THEN** the chip is orange "Parent isn't monitoring" and the kiosk shows the dim full frame

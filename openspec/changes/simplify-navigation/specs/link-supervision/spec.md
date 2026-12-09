@@ -18,7 +18,7 @@ The parent SHALL render level 0 blue and silent and level 1 orange, visual only,
 
 ### Requirement: Deliberate stop is not an outage
 
-`stop` SHALL send a stop notice over the DataChannel and every open mailbox before closing. On an authenticated stop notice for the current session the peer link SHALL close the verified attempt and go to `peer_stopped`: the parent raises one non-repeating alert, the baby shows "Parent isn't monitoring" silently, and no escalation runs. The link SHALL then reopen its mailboxes, create no attempt toward the stopped peer, and wait until the peer announces a new session that confirms.
+`stop` SHALL send a stop notice over the DataChannel and every open mailbox before closing. On an authenticated stop notice for the current session the peer link SHALL close the verified attempt and go to `peer_stopped`: the parent raises one non-repeating alert, the baby shows its `connection-status` state silently, and no escalation runs. The link SHALL then reopen its mailboxes, create no attempt toward the stopped peer, until the peer announces a new session that confirms.
 
 #### Scenario: Baby is stopped on purpose
 
