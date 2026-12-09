@@ -53,6 +53,22 @@ Kotlin UI journey (Robolectric) over saved pairings.
 
 Kotlin UI journey; the stored start mode through the policy store in a DSL test.
 
+## Rule: A Home connection row starts on a tap and has no Start pill
+
+### Examples
+
+- confirmed: the parent has the saved connection "Grandma's" → its row shows the name, the last-used line, a pencil, a trash and ⋮, and no Start pill (owner, 2026-12-09).
+- confirmed: the parent taps the row "Grandma's" outside its buttons → monitoring of "Grandma's" starts.
+- confirmed: the parent taps the pencil or the trash in the row → the rename or forget dialog opens and nothing starts.
+
+### Questions
+
+- [x] Keep the Start pill from `manage-saved-connections`? No: the whole row starts; pencil and trash stay inline (owner, 2026-12-09).
+
+### Seam
+
+Robolectric UI journey over saved pairings (`ConnectionRowJourneyTest`, `ConnectionRowNarrowJourneyTest`).
+
 ## Rule: "Ask every time" does not exist
 
 ### Examples

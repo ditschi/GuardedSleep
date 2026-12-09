@@ -95,6 +95,30 @@ Settings SHALL be one flat list with at most 2 levels: the rows of the device's 
 - **WHEN** a test opens every Settings row and every link on its page
 - **THEN** no page lies more than 2 levels below the Settings list
 
+### Requirement: Buttons in the connection row
+
+Every Home row SHALL show a Rename (pencil) button and a Forget (trash) button directly in the row, each a separate button of at least 48 × 48 dp with a label that names the connection; neither SHALL be hidden in a menu. On the parent role every row SHALL also have a "More" button (⋮) whose menu holds only "Connect automatically"; baby rows SHALL have no such button. A row SHALL have no separate Start button or pill: tapping the row outside its buttons starts the connection.
+
+#### Scenario: Rename and forget are visible in the row
+
+- **WHEN** the parent role has 3 saved connections and Home is shown
+- **THEN** each row shows its name, a last-used line, a pencil, a trash and a ⋮ button and no Start pill, and nothing is started
+
+#### Scenario: Menu holds only the automatic start
+
+- **WHEN** the parent taps ⋮ on "Grandma's"
+- **THEN** a menu with only "Connect automatically" opens, and it contains neither Rename nor Forget
+
+#### Scenario: Row on the baby device
+
+- **WHEN** the baby device lists its saved parent devices
+- **THEN** each row has a pencil and a trash and no ⋮ button and no "Connect automatically"
+
+#### Scenario: Row fits a narrow screen
+
+- **WHEN** a row is shown at 360 dp width and 200 % font scale
+- **THEN** the name wraps and no button is clipped or smaller than 48 × 48 dp
+
 ## ADDED Requirements
 
 ### Requirement: Default role star
