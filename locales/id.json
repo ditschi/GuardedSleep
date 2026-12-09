@@ -787,6 +787,7 @@
       },
       "monitor": {
         "monitoringFor": "Memantau selama {duration}",
+        "renameThis": "Ganti nama koneksi ini",
         "cantHear": "Ruangan tidak terdengar",
         "alertLine": "Suara di atas garis ini mengirim peringatan",
         "lastMinute": "Semenit terakhir",

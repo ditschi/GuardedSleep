@@ -787,6 +787,7 @@
       },
       "monitor": {
         "monitoringFor": "Övervakar sedan {duration}",
+        "renameThis": "Byt namn på den här anslutningen",
         "cantHear": "Hör inte rummet",
         "alertLine": "Ett ljud över den här linjen skickar ett larm",
         "lastMinute": "Senaste minuten",

@@ -787,6 +787,7 @@
       },
       "monitor": {
         "monitoringFor": "{duration} süredir izleniyor",
+        "renameThis": "Bu bağlantıyı yeniden adlandır",
         "cantHear": "Oda duyulmuyor",
         "alertLine": "Bu çizginin üstündeki ses uyarı gönderir",
         "lastMinute": "Son dakika",

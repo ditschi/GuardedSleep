@@ -787,6 +787,7 @@
       },
       "monitor": {
         "monitoringFor": "已监护 {duration}",
+        "renameThis": "重命名此连接",
         "cantHear": "听不到房间的声音",
         "alertLine": "超过这条线的声音会发出提醒",
         "lastMinute": "最近一分钟",

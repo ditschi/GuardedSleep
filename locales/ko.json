@@ -787,6 +787,7 @@
       },
       "monitor": {
         "monitoringFor": "{duration} 동안 지켜보는 중",
+        "renameThis": "이 연결 이름 바꾸기",
         "cantHear": "방 소리가 들리지 않아요",
         "alertLine": "이 선을 넘는 소리가 나면 알림을 보내요",
         "lastMinute": "최근 1분",

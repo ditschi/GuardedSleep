@@ -372,8 +372,15 @@ private fun HomeDialogs(controller: AppController, dialogs: RowDialogs) {
                 // The controller re-checks: in use or no longer saved, nothing is deleted.
                 controller.forgetConnection(ref.role, ref.id)
                 dialogs.focusHeaderOf = ref.role
-                // TalkBack hears what happened; the row it was on is gone.
-                view.announceForAccessibility(forgotten)
+                // TalkBack hears "forgotten" only when the connection has really left the list; a
+                // refusal (in use, already gone) stays silent. The controller updates the contract
+                // before it returns, so the list read here is the settled one.
+                // View.announceForAccessibility is kept: a Compose live region needs a node that
+                // is on screen, and the forgotten row is not, so there is no equivalent that is
+                // known to speak the same way under TalkBack.
+                if (controller.app.value.connectionsOf(ref.role).none { it.id == ref.id }) {
+                    view.announceForAccessibility(forgotten)
+                }
             },
             onDismiss = { dialogs.forgetting = null },
         )

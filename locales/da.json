@@ -787,6 +787,7 @@
       },
       "monitor": {
         "monitoringFor": "Overvåger i {duration}",
+        "renameThis": "Omdøb denne forbindelse",
         "cantHear": "Kan ikke høre rummet",
         "alertLine": "En lyd over denne linje sender en alarm",
         "lastMinute": "Sidste minut",

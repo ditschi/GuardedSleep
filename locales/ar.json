@@ -787,6 +787,7 @@
       },
       "monitor": {
         "monitoringFor": "المراقبة منذ {duration}",
+        "renameThis": "إعادة تسمية هذا الاتصال",
         "cantHear": "لا يمكن سماع الغرفة",
         "alertLine": "أي صوت فوق هذا الخط يُرسل تنبيهًا",
         "lastMinute": "آخر دقيقة",

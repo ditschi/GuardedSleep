@@ -791,6 +791,7 @@
       },
       "monitor": {
         "monitoringFor": "Überwachung seit {duration}",
+        "renameThis": "Diese Verbindung umbenennen",
         "cantHear": "Der Raum ist nicht zu hören",
         "alertLine": "Ein Geräusch über dieser Linie löst einen Alarm aus",
         "lastMinute": "Letzte Minute",

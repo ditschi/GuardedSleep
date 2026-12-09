@@ -1,5 +1,7 @@
 package org.guardedsleep.app.journey
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.Role
 import org.junit.Assert.assertEquals
@@ -63,7 +65,8 @@ class ConnectionInUseJourneyTest : JourneyHost() {
         )
         tap(Device.PARENT, "monitor_more_rename")
         awaitShown(Device.PARENT, "rename_dialog")
-        assertEquals(NURSERY, text(Device.PARENT, "rename_dialog_field"))
+        val field = node(Device.PARENT, "rename_dialog_field").fetchSemanticsNode().config
+        assertEquals(NURSERY, field.getOrNull(SemanticsProperties.EditableText)?.text)
     }
 
     private companion object {

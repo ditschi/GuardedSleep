@@ -59,7 +59,7 @@ Starts after task 0.5 (rebase onto the merged More sheet changes).
 
 Scenarios: `pairing/forgetting-one-connection-leaves-the-others`, `device-setup/no-forget-offered-in-the-monitor`, `device-setup/rename-entry-is-only-for-the-connection-in-use`, `device-setup/controller-refuses-to-forget-the-connection-in-use-failure-guard`.
 
-- [ ] 5.1 Red:
+- [x] 5.1 Red:
   - DSL test: a parent with "Nursery" and "Grandma's" stops monitoring and forgets "Grandma's", and "Nursery" still connects without a scan.
   - UI journey:
     - the monitor's More sheet shows `monitor_more_rename` for "Nursery" and no forget entry, and the rename keeps the link up;
@@ -67,8 +67,8 @@ Scenarios: `pairing/forgetting-one-connection-leaves-the-others`, `device-setup/
 
   Verify: the planner confirms the failures.
 
-- [ ] 5.2 Green: "Rename this connection" in `ParentMonitorSheets.kt` MoreSheet (`monitor_more_rename`, `native.ui.monitor.renameThis`) opening the shared `RenameDialog`, with `ui-contract` carrying the rename action; the controller guard that refuses to forget the pairing of an active session. Verify: 5.1 green.
-- [ ] 5.3 Commit with the tests green.
+- [x] 5.2 Green: "Rename this connection" in `ParentMonitorSheets.kt` MoreSheet (`monitor_more_rename`, `native.ui.monitor.renameThis`) opening the shared `RenameDialog`, with `ui-contract` carrying the rename action; the controller guard that refuses to forget the pairing of an active session. Verify: 5.1 green.
+- [x] 5.3 Commit with the tests green.
 
 ## 6. Slice: a full role is explained
 

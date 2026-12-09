@@ -787,6 +787,7 @@
       },
       "monitor": {
         "monitoringFor": "Monitorizare de {duration}",
+        "renameThis": "Redenumește această conexiune",
         "cantHear": "Camera nu se aude",
         "alertLine": "Un sunet peste această linie trimite o alertă",
         "lastMinute": "Ultimul minut",

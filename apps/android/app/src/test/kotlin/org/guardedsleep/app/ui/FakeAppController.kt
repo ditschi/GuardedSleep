@@ -221,8 +221,12 @@ class FakeAppController(
         editConnections(role) { list -> list.map { it.copy(isDefault = false) } }
     }
 
+    /** When true the fake refuses to forget (the connection is in use), as the controller does. */
+    var refuseForget = false
+
     override fun forgetConnection(role: Role, id: ConnectionId) {
         calls += "forgetConnection:$role:$id"
+        if (refuseForget) return
         editConnections(role) { list -> list.filter { it.id != id } }
     }
 

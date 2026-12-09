@@ -787,6 +787,7 @@
       },
       "monitor": {
         "monitoringFor": "Monitorowanie od {duration}",
+        "renameThis": "Zmień nazwę tego połączenia",
         "cantHear": "Nie słychać pokoju",
         "alertLine": "Dźwięk powyżej tej linii wysyła alert",
         "lastMinute": "Ostatnia minuta",

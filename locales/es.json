@@ -791,6 +791,7 @@
       },
       "monitor": {
         "monitoringFor": "Vigilando desde hace {duration}",
+        "renameThis": "Cambiar el nombre de esta conexión",
         "cantHear": "No se oye la habitación",
         "alertLine": "Un sonido por encima de esta línea envía una alerta",
         "lastMinute": "Último minuto",

@@ -2,6 +2,8 @@
 
 package org.guardedsleep.app.ui
 
+import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityManager
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
@@ -17,6 +19,7 @@ import org.guardedsleep.app.ui.screens.HomeScreen
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 
 /**
  * The forget confirmations (`manage-saved-connections` slice 4, `device-setup`): what the trash
@@ -135,5 +138,50 @@ class ForgetConfirmationTests : ShotBase() {
         val hint = "To stop a lost device from listening, forget it on the baby device."
         onNodeWithTag("home_lost_device_hint_parent").performScrollTo().assertTextEquals(hint)
         onNodeWithTag("home_lost_device_hint_baby").performScrollTo().assertTextEquals(hint)
+    }
+
+    private fun announcements(): List<String> =
+        shadowOf(
+                RuntimeEnvironment.getApplication()
+                    .getSystemService(AccessibilityManager::class.java)
+            )
+            .sentAccessibilityEvents
+            .filter { it.eventType == AccessibilityEvent.TYPE_ANNOUNCEMENT }
+            .map { it.text.joinToString() }
+
+    // spec: device-setup/dialog-outdated-at-confirm-failure
+    @Test
+    fun aRefusedForgetIsNotAnnouncedAndClosesTheDialog() = runComposeUiTest {
+        shadowOf(
+                RuntimeEnvironment.getApplication()
+                    .getSystemService(AccessibilityManager::class.java)
+            )
+            .setEnabled(true)
+        val c = FakeAppController(app = grandmas).also { it.refuseForget = true }
+        show { HomeScreen(c, {}) }
+        onNodeWithTag("connection_forget_button_parent_1").performScrollTo().performClick()
+
+        onNodeWithTag("dialog_forget_confirm").performClick()
+
+        onNodeWithTag("dialog_forget").assertDoesNotExist()
+        assertEquals(1, c.calls.count { it.startsWith("forgetConnection") })
+        assertEquals(emptyList<String>(), announcements())
+    }
+
+    // spec: device-setup/trash-never-forgets-on-the-first-tap
+    @Test
+    fun aForgetThatWorksIsAnnounced() = runComposeUiTest {
+        shadowOf(
+                RuntimeEnvironment.getApplication()
+                    .getSystemService(AccessibilityManager::class.java)
+            )
+            .setEnabled(true)
+        val c = FakeAppController(app = grandmas)
+        show { HomeScreen(c, {}) }
+        onNodeWithTag("connection_forget_button_parent_1").performScrollTo().performClick()
+
+        onNodeWithTag("dialog_forget_confirm").performClick()
+
+        assertEquals(listOf("Grandma's forgotten"), announcements())
     }
 }

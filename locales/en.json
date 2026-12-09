@@ -808,6 +808,7 @@
       },
       "monitor": {
         "monitoringFor": "Monitoring for {duration}",
+        "renameThis": "Rename this connection",
         "cantHear": "Can't hear the room",
         "alertLine": "A sound above this line sends an alert",
         "lastMinute": "Last minute",

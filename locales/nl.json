@@ -787,6 +787,7 @@
       },
       "monitor": {
         "monitoringFor": "Bewaking al {duration}",
+        "renameThis": "Deze verbinding hernoemen",
         "cantHear": "Kan de kamer niet horen",
         "alertLine": "Een geluid boven deze lijn stuurt een melding",
         "lastMinute": "Laatste minuut",

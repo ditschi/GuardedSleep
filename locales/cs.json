@@ -787,6 +787,7 @@
       },
       "monitor": {
         "monitoringFor": "Sledování už {duration}",
+        "renameThis": "Přejmenovat toto spojení",
         "cantHear": "Místnost není slyšet",
         "alertLine": "Zvuk nad touto čarou pošle výstrahu",
         "lastMinute": "Poslední minuta",

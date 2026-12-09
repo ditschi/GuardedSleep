@@ -791,6 +791,7 @@
       },
       "monitor": {
         "monitoringFor": "Surveillance depuis {duration}",
+        "renameThis": "Renommer cette connexion",
         "cantHear": "Impossible d'entendre la pièce",
         "alertLine": "Un son au-dessus de cette ligne déclenche une alerte",
         "lastMinute": "Dernière minute",

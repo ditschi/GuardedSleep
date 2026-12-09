@@ -787,6 +787,7 @@
       },
       "monitor": {
         "monitoringFor": "Monitoraggio da {duration}",
+        "renameThis": "Rinomina questa connessione",
         "cantHear": "Non si sente la stanza",
         "alertLine": "Un suono sopra questa linea invia un avviso",
         "lastMinute": "Ultimo minuto",

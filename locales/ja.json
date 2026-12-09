@@ -787,6 +787,7 @@
       },
       "monitor": {
         "monitoringFor": "{duration}見守り中",
+        "renameThis": "この接続の名前を変更",
         "cantHear": "部屋の音が聞こえません",
         "alertLine": "この線を超える音でアラートが届きます",
         "lastMinute": "直近1分",

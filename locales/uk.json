@@ -787,6 +787,7 @@
       },
       "monitor": {
         "monitoringFor": "Нагляд уже {duration}",
+        "renameThis": "Перейменувати це з’єднання",
         "cantHear": "Кімнату не чути",
         "alertLine": "Звук вище цієї лінії надішле сповіщення",
         "lastMinute": "Остання хвилина",
