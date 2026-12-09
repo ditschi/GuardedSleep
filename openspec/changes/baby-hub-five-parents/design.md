@@ -153,11 +153,12 @@ See proposal.md, Why. The behaviour is in the specs; the examples are in example
 | `native.ui.parent.placesFullNotification` | Not listening: two other parent devices are using the baby device.                                                     | yes      |
 | `native.ui.troubleshoot.askToJoin`        | If the baby device is on and other parent devices are connected, ask one of them, or the baby device, to let you join. | yes      |
 | `native.ui.parent.placesTakenCause`       | Two other parent devices are using the baby device.                                                                    | yes      |
-| `native.ui.baby.status.listeningCount`    | {connected} of 2 parent devices connected                                                                              | yes      |
 | `native.ui.connections.connectedLocked`   | Connected now. You can forget it when it is not connected.                                                             |          |
 | `native.ui.connections.letAnotherJoin`    | Let another parent device join                                                                                         |          |
 
 `native.ui.connections.babyMonitoringLocked` from `manage-saved-connections` is removed: forgetting a parent that is not connected is allowed while monitoring. The "Let another parent device join" action exists in `multi-parent-pairings`; the key is listed only if that change named it differently.
+
+The count reuses the existing row "Parent devices" with `native.ui.kiosk.parentDevicesValue` ("{connected} of {total} connected", total 2), which reads the same as "1 of 2 parent devices connected"; no new key (planner, 2026-12-09).
 
 ### Privacy and layers
 
