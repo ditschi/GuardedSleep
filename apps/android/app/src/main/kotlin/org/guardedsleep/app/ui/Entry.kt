@@ -34,6 +34,7 @@ import org.guardedsleep.app.ui.common.systemReduceMotion
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.AppState
 import org.guardedsleep.app.ui.model.BabyMonitorState
+import org.guardedsleep.app.ui.model.PairingPhase
 import org.guardedsleep.app.ui.model.PairingState
 import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.model.Theme
@@ -43,6 +44,7 @@ import org.guardedsleep.app.ui.screens.BabyMonitorScreen
 import org.guardedsleep.app.ui.screens.BuildInfo
 import org.guardedsleep.app.ui.screens.HomeScreen
 import org.guardedsleep.app.ui.screens.LinkAlarmContent
+import org.guardedsleep.app.ui.screens.NameStepScreen
 import org.guardedsleep.app.ui.screens.NoiseAlertContent
 import org.guardedsleep.app.ui.screens.PairBabyScreen
 import org.guardedsleep.app.ui.screens.PairParentScreen
@@ -182,7 +184,11 @@ private fun AppNavigator(controller: AppController) {
     BabyInviteEffect(controller, app, pairing)
     CloseSettingsWhenMonitoringEnds(app.monitoring, nav)
     val gate = gateOf(app, baby)
+    val nameStep = rememberNameStep(app, pairing)
     when {
+        // First: the baby's step comes before its kiosk lock, and a fresh pairing may already
+        // be monitoring.
+        nameStep.showing -> NameStepScreen(controller, app, onDone = nameStep.done)
         gate != null -> GateScreen(gate, controller)
         nav.overlay != Overlay.NONE -> OverlayScreen(controller, nav, app.viewRole)
         app.monitoring -> MonitoringScreen(controller, nav, app.role)
@@ -197,6 +203,21 @@ private fun AppNavigator(controller: AppController) {
                 onAutoScanned = { autoScanned.value = true },
             )
     }
+}
+
+/** Whether the name step shows, and how it ends. */
+private class NameStep(val showing: Boolean, val done: () -> Unit)
+
+/**
+ * The name step shows while the pairing reads PAIRED and ends only with Done; the flag resets when
+ * the phase leaves PAIRED so the next pairing asks again.
+ */
+@Composable
+private fun rememberNameStep(app: AppState, pairing: PairingState?): NameStep {
+    val paired = pairing?.phase == PairingPhase.PAIRED
+    var done by remember { mutableStateOf(false) }
+    LaunchedEffect(paired) { if (!paired) done = false }
+    return NameStep(paired && !done && app.connections.any { it.selected }) { done = true }
 }
 
 /**

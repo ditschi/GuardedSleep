@@ -466,8 +466,12 @@
       },
       "connections": {
         "title": "连接",
-        "defaultBaby": "宝宝设备 {n}",
-        "defaultParent": "家长设备 {n}",
+        "defaultBaby": "宝宝设备",
+        "defaultBabyN": "宝宝设备 {n}",
+        "defaultParent": "家长设备",
+        "defaultParentN": "家长设备 {n}",
+        "nameStepTitle": "为此设备命名",
+        "nameStepDone": "完成",
         "chooseAnother": "选择其他连接",
         "rename": "重命名{name}",
         "renameTitle": "重命名",
@@ -564,6 +568,8 @@
         "forgetParent": "忘记此家长设备",
         "forgetBaby": "忘记此宝宝设备",
         "checkPhone": "检查此设备的设置",
+        "deviceName": "此设备的名称",
+        "deviceNameHelp": "设置新连接时显示在另一台设备上。",
         "lang": {
           "system": "跟随系统"
         },

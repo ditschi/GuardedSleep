@@ -466,8 +466,12 @@
       },
       "connections": {
         "title": "Connexions",
-        "defaultBaby": "Appareil bébé {n}",
-        "defaultParent": "Appareil parent {n}",
+        "defaultBaby": "Appareil bébé",
+        "defaultBabyN": "Appareil bébé {n}",
+        "defaultParent": "Appareil parent",
+        "defaultParentN": "Appareil parent {n}",
+        "nameStepTitle": "Nommer cet appareil",
+        "nameStepDone": "Terminé",
         "chooseAnother": "Choisir une autre connexion",
         "rename": "Renommer {name}",
         "renameTitle": "Renommer",
@@ -564,6 +568,8 @@
         "forgetParent": "Oublier cet appareil parent",
         "forgetBaby": "Oublier cet appareil bébé",
         "checkPhone": "Vérifier la configuration de cet appareil",
+        "deviceName": "Nom de cet appareil",
+        "deviceNameHelp": "Affiché sur l'autre appareil lorsque vous configurez une nouvelle connexion.",
         "lang": {
           "system": "Comme le système"
         },

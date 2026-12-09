@@ -466,8 +466,12 @@
       },
       "connections": {
         "title": "Conexiuni",
-        "defaultBaby": "Dispozitivul bebelușului {n}",
-        "defaultParent": "Dispozitivul părintelui {n}",
+        "defaultBaby": "Dispozitivul bebelușului",
+        "defaultBabyN": "Dispozitivul bebelușului {n}",
+        "defaultParent": "Dispozitivul părintelui",
+        "defaultParentN": "Dispozitivul părintelui {n}",
+        "nameStepTitle": "Denumiți acest dispozitiv",
+        "nameStepDone": "Gata",
         "chooseAnother": "Alege altă conexiune",
         "rename": "Redenumește {name}",
         "renameTitle": "Redenumește",
@@ -564,6 +568,8 @@
         "forgetParent": "Șterge acest dispozitiv al părintelui",
         "forgetBaby": "Șterge acest dispozitiv al bebelușului",
         "checkPhone": "Verifică configurarea acestui dispozitiv",
+        "deviceName": "Numele acestui dispozitiv",
+        "deviceNameHelp": "Se afișează pe celălalt dispozitiv când configurați o conexiune nouă.",
         "lang": {
           "system": "Ca în sistem"
         },

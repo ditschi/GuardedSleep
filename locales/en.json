@@ -482,8 +482,12 @@
       },
       "connections": {
         "title": "Connections",
-        "defaultBaby": "Baby device {n}",
-        "defaultParent": "Parent device {n}",
+        "defaultBaby": "Baby device",
+        "defaultBabyN": "Baby device {n}",
+        "defaultParent": "Parent device",
+        "defaultParentN": "Parent device {n}",
+        "nameStepTitle": "Name this device",
+        "nameStepDone": "Done",
         "chooseAnother": "Choose another connection",
         "rename": "Rename {name}",
         "renameTitle": "Rename",
@@ -580,6 +584,8 @@
         "forgetParent": "Forget this parent device",
         "forgetBaby": "Forget this baby device",
         "checkPhone": "Check this device's setup",
+        "deviceName": "Name of this device",
+        "deviceNameHelp": "Shown on the other device when you set up a new connection.",
         "lang": {
           "system": "Match system"
         },

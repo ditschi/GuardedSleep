@@ -466,8 +466,12 @@
       },
       "connections": {
         "title": "Připojení",
-        "defaultBaby": "Zařízení dítěte {n}",
-        "defaultParent": "Zařízení rodiče {n}",
+        "defaultBaby": "Zařízení dítěte",
+        "defaultBabyN": "Zařízení dítěte {n}",
+        "defaultParent": "Zařízení rodiče",
+        "defaultParentN": "Zařízení rodiče {n}",
+        "nameStepTitle": "Pojmenujte toto zařízení",
+        "nameStepDone": "Hotovo",
         "chooseAnother": "Vybrat jiné připojení",
         "rename": "Přejmenovat {name}",
         "renameTitle": "Přejmenovat",
@@ -564,6 +568,8 @@
         "forgetParent": "Zapomenout toto zařízení rodiče",
         "forgetBaby": "Zapomenout toto zařízení dítěte",
         "checkPhone": "Zkontrolovat nastavení tohoto zařízení",
+        "deviceName": "Název tohoto zařízení",
+        "deviceNameHelp": "Zobrazí se na druhém zařízení při nastavování nového spojení.",
         "lang": {
           "system": "Podle systému"
         },

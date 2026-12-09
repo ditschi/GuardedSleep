@@ -147,7 +147,13 @@ private fun SettingsPageContent(page: SettingsPage, env: SettingsEnv) {
     val s = controller.settings.collectAsState().value
     when (page) {
         SettingsPage.ROOT ->
-            SettingsOverview(app, s, OverviewNav(env.callbacks.onOpenSetup, env.goTo))
+            SettingsOverview(
+                app,
+                s,
+                OverviewNav(env.callbacks.onOpenSetup, env.goTo) { name ->
+                    env.controller.updateSettings { it.copy(deviceName = name) }
+                },
+            )
         SettingsPage.OPEN_AT_START -> OpenAtStartPage(controller, app)
         SettingsPage.ALERTS ->
             AlertsPage(

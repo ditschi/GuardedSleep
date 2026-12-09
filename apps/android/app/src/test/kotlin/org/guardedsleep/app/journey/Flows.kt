@@ -37,6 +37,11 @@ fun JourneyHost.pairWithPastedCode() {
     val code = text(Device.BABY, "baby_pair_code_text")
     type(Device.PARENT, "parent_pair_paste_field", code)
     tap(Device.PARENT, "parent_pair_paste_submit")
+    // The name step follows the pairing on both roles; Done keeps the stored name.
+    for (device in listOf(Device.BABY, Device.PARENT)) {
+        awaitShown(device, "pairing_name_step")
+        tap(device, "pairing_name_done")
+    }
     awaitShown(Device.BABY, "baby_monitor")
     awaitShown(Device.PARENT, "parent_monitor")
 }

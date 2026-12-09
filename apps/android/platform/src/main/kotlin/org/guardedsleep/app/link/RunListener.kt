@@ -108,6 +108,7 @@ internal class RunListener(
                 }
             is LinkEvent.MailboxesUpdated -> recorder.persistMailboxes(r, event.mailboxes)
             is LinkEvent.ParentConnected -> recorder.nameFromPeer(r, event.name)
+            is LinkEvent.BabyConnected -> recorder.nameFromPeer(r, event.name)
             else -> Unit
         }
     }

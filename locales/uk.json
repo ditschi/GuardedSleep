@@ -466,8 +466,12 @@
       },
       "connections": {
         "title": "З’єднання",
-        "defaultBaby": "Пристрій дитини {n}",
-        "defaultParent": "Пристрій батьків {n}",
+        "defaultBaby": "Пристрій дитини",
+        "defaultBabyN": "Пристрій дитини {n}",
+        "defaultParent": "Пристрій батьків",
+        "defaultParentN": "Пристрій батьків {n}",
+        "nameStepTitle": "Назвіть цей пристрій",
+        "nameStepDone": "Готово",
         "chooseAnother": "Обрати інше підключення",
         "rename": "Перейменувати {name}",
         "renameTitle": "Перейменувати",
@@ -564,6 +568,8 @@
         "forgetParent": "Забути цей пристрій батьків",
         "forgetBaby": "Забути цей пристрій дитини",
         "checkPhone": "Перевірити налаштування цього пристрою",
+        "deviceName": "Назва цього пристрою",
+        "deviceNameHelp": "Показується на іншому пристрої, коли ви налаштовуєте нове з’єднання.",
         "lang": {
           "system": "Як у системі"
         },

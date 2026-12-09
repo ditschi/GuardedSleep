@@ -5,7 +5,6 @@ import android.app.KeyguardManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.media.AudioManager
-import android.os.Build
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import java.io.File
 import java.security.SecureRandom
@@ -25,6 +24,7 @@ import org.guardedsleep.app.lan.AndroidLan
 import org.guardedsleep.app.link.LinkController
 import org.guardedsleep.app.link.SystemClockSource
 import org.guardedsleep.app.link.TalkGate
+import org.guardedsleep.app.locale.localizedContext
 import org.guardedsleep.app.media.AndroidTalkChimePreview
 import org.guardedsleep.app.media.AudioRecordAmbientCapture
 import org.guardedsleep.app.media.OutputWatcher
@@ -171,8 +171,38 @@ class AppGraph(context: Context) : PlatformServices {
             readiness = readiness,
             host = ServiceLauncher(app),
             network = AndroidNetworkWatcher(app),
-            // The model name the user knows the phone by, shown on the baby device; no identifier.
-            deviceName = { Build.MODEL.orEmpty() },
+            // The name the user typed in Settings (empty by default), shown on the other device.
+            // Never the phone model (`pairing` "Names are not logged"), never an identifier.
+            deviceName = { settings.current.settings.deviceName },
+            defaultNames = { role, n ->
+                // The app language at pairing time; the stored name keeps it afterwards.
+                val ctx = localizedContext(app, settings.current.settings.language)
+                if (role == Role.PARENT) {
+                    if (n == 1)
+                        ctx.getString(
+                            org.guardedsleep.app.contract.R.string
+                                .native_ui_connections_default_baby
+                        )
+                    else
+                        ctx.getString(
+                            org.guardedsleep.app.contract.R.string
+                                .native_ui_connections_default_baby_n,
+                            n,
+                        )
+                } else {
+                    if (n == 1)
+                        ctx.getString(
+                            org.guardedsleep.app.contract.R.string
+                                .native_ui_connections_default_parent
+                        )
+                    else
+                        ctx.getString(
+                            org.guardedsleep.app.contract.R.string
+                                .native_ui_connections_default_parent_n,
+                            n,
+                        )
+                }
+            },
             talkGate =
                 object : TalkGate {
                     override fun micPermission() =

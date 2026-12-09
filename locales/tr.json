@@ -466,8 +466,12 @@
       },
       "connections": {
         "title": "Bağlantılar",
-        "defaultBaby": "Bebek cihazı {n}",
-        "defaultParent": "Ebeveyn cihazı {n}",
+        "defaultBaby": "Bebek cihazı",
+        "defaultBabyN": "Bebek cihazı {n}",
+        "defaultParent": "Ebeveyn cihazı",
+        "defaultParentN": "Ebeveyn cihazı {n}",
+        "nameStepTitle": "Bu cihaza ad verin",
+        "nameStepDone": "Bitti",
         "chooseAnother": "Başka bir bağlantı seç",
         "rename": "{name} adını değiştir",
         "renameTitle": "Adı değiştir",
@@ -564,6 +568,8 @@
         "forgetParent": "Bu ebeveyn cihazını unut",
         "forgetBaby": "Bu bebek cihazını unut",
         "checkPhone": "Bu cihazın kurulumunu kontrol et",
+        "deviceName": "Bu cihazın adı",
+        "deviceNameHelp": "Yeni bir bağlantı kurarken diğer cihazda gösterilir.",
         "lang": {
           "system": "Sistemle aynı"
         },

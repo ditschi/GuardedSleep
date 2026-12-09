@@ -466,8 +466,12 @@
       },
       "connections": {
         "title": "Forbindelser",
-        "defaultBaby": "Babyenhed {n}",
-        "defaultParent": "Forældreenhed {n}",
+        "defaultBaby": "Babyenhed",
+        "defaultBabyN": "Babyenhed {n}",
+        "defaultParent": "Forældreenhed",
+        "defaultParentN": "Forældreenhed {n}",
+        "nameStepTitle": "Giv denne enhed et navn",
+        "nameStepDone": "Færdig",
         "chooseAnother": "Vælg en anden forbindelse",
         "rename": "Omdøb {name}",
         "renameTitle": "Omdøb",
@@ -564,6 +568,8 @@
         "forgetParent": "Glem denne forældreenhed",
         "forgetBaby": "Glem denne babyenhed",
         "checkPhone": "Tjek denne enheds opsætning",
+        "deviceName": "Navn på denne enhed",
+        "deviceNameHelp": "Vises på den anden enhed, når du opretter en ny forbindelse.",
         "lang": {
           "system": "Følg systemet"
         },

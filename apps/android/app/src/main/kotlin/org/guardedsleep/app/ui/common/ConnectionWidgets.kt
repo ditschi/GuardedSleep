@@ -30,15 +30,30 @@ internal fun peerDisplayName(peerName: String?, parentSide: Boolean): String =
             else R.string.native_ui_common_parent_unit_default
         )
 
-/** The name the user chose, else a numbered default so two unnamed connections differ. */
+/**
+ * The stored name. Only a record saved before default names existed has none; it reads like a
+ * default, numbered by its place so two such records differ.
+ */
 @Composable
-internal fun connectionLabel(c: ConnectionUi, all: List<ConnectionUi>, role: Role?): String =
-    c.name
-        ?: stringResource(
-            if (role == Role.BABY) R.string.native_ui_connections_default_parent
-            else R.string.native_ui_connections_default_baby,
-            all.indexOfFirst { it.id == c.id } + 1,
+internal fun connectionLabel(c: ConnectionUi, all: List<ConnectionUi>, role: Role?): String {
+    c.name?.let {
+        return it
+    }
+    val n = all.indexOfFirst { it.id == c.id } + 1
+    val baby = role != Role.BABY
+    return if (n <= 1) {
+        stringResource(
+            if (baby) R.string.native_ui_connections_default_baby
+            else R.string.native_ui_connections_default_parent
         )
+    } else {
+        stringResource(
+            if (baby) R.string.native_ui_connections_default_baby_n
+            else R.string.native_ui_connections_default_parent_n,
+            n,
+        )
+    }
+}
 
 /** [text] cut to [ConnectionUi.MAX_NAME_LENGTH] code points (never inside a surrogate pair). */
 internal fun limitName(text: String): String =

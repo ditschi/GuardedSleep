@@ -314,13 +314,14 @@ abstract class JourneyHost {
     }
 
     /** The text a node shows (all its text pieces joined). */
-    fun text(device: Device, tag: String): String =
-        node(device, tag)
-            .fetchSemanticsNode()
-            .config
-            .getOrNull(SemanticsProperties.Text)
-            .orEmpty()
-            .joinToString("") { it.text }
+    fun text(device: Device, tag: String): String {
+        val config = node(device, tag).fetchSemanticsNode().config
+        // A text field keeps its value in EditableText; its Text is the label.
+        config.getOrNull(SemanticsProperties.EditableText)?.let {
+            return it.text
+        }
+        return config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString("") { it.text }
+    }
 
     /** True when the node has a click action and is not disabled, i.e. an enabled button. */
     fun isEnabled(device: Device, tag: String) =

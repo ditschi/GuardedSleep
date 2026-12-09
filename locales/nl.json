@@ -466,8 +466,12 @@
       },
       "connections": {
         "title": "Verbindingen",
-        "defaultBaby": "Babyapparaat {n}",
-        "defaultParent": "Ouderapparaat {n}",
+        "defaultBaby": "Babyapparaat",
+        "defaultBabyN": "Babyapparaat {n}",
+        "defaultParent": "Ouderapparaat",
+        "defaultParentN": "Ouderapparaat {n}",
+        "nameStepTitle": "Dit apparaat een naam geven",
+        "nameStepDone": "Klaar",
         "chooseAnother": "Andere verbinding kiezen",
         "rename": "{name} hernoemen",
         "renameTitle": "Hernoemen",
@@ -564,6 +568,8 @@
         "forgetParent": "Dit ouderapparaat vergeten",
         "forgetBaby": "Dit babyapparaat vergeten",
         "checkPhone": "De instelling van dit apparaat controleren",
+        "deviceName": "Naam van dit apparaat",
+        "deviceNameHelp": "Wordt op het andere apparaat getoond wanneer je een nieuwe verbinding instelt.",
         "lang": {
           "system": "Systeem volgen"
         },

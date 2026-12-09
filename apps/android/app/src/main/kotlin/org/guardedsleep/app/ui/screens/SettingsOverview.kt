@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -27,6 +29,7 @@ import org.guardedsleep.app.ui.common.ControlLabel
 import org.guardedsleep.app.ui.common.Glyph
 import org.guardedsleep.app.ui.common.GlyphIcon
 import org.guardedsleep.app.ui.common.connectionLabel
+import org.guardedsleep.app.ui.common.limitName
 import org.guardedsleep.app.ui.common.rememberLanguageChoices
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.AppState
@@ -50,7 +53,11 @@ private fun GroupHeading(text: String, tag: String) {
 internal class NavItem(val title: String, val summary: String?, val tag: String)
 
 /** What the overview can open: the set-up check and the page behind a row. */
-internal class OverviewNav(val onOpenSetup: () -> Unit, val onPage: (SettingsPage) -> Unit)
+internal class OverviewNav(
+    val onOpenSetup: () -> Unit,
+    val onPage: (SettingsPage) -> Unit,
+    val onDeviceName: (String) -> Unit,
+)
 
 /** One row of the overview: title, optional summary, chevron; the whole row is the target. */
 @Composable
@@ -89,6 +96,22 @@ internal fun SettingsOverview(app: AppState, s: SettingsState, nav: OverviewNav)
         if (app.viewRole == Role.BABY) BabyDeviceRows(nav.onPage)
         else ParentDeviceRows(s, nav.onPage)
         CommonDeviceRows(app, s, nav)
+        DeviceNameRow(s.deviceName, nav.onDeviceName)
+    }
+}
+
+/** The name the other device shows for this one when a connection is set up (30 characters). */
+@Composable
+private fun DeviceNameRow(name: String, onChange: (String) -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+        OutlinedTextField(
+            value = name,
+            onValueChange = { onChange(limitName(it)) },
+            label = { Text(stringResource(R.string.native_ui_settings_device_name)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().testTag("settings_device_name"),
+        )
+        Body(stringResource(R.string.native_ui_settings_device_name_help))
     }
 }
 

@@ -466,8 +466,12 @@
       },
       "connections": {
         "title": "कनेक्शन",
-        "defaultBaby": "बच्चे का डिवाइस {n}",
-        "defaultParent": "माता-पिता का डिवाइस {n}",
+        "defaultBaby": "बच्चे का डिवाइस",
+        "defaultBabyN": "बच्चे का डिवाइस {n}",
+        "defaultParent": "माता-पिता का डिवाइस",
+        "defaultParentN": "माता-पिता का डिवाइस {n}",
+        "nameStepTitle": "इस डिवाइस को नाम दें",
+        "nameStepDone": "हो गया",
         "chooseAnother": "दूसरा कनेक्शन चुनें",
         "rename": "{name} का नाम बदलें",
         "renameTitle": "नाम बदलें",
@@ -564,6 +568,8 @@
         "forgetParent": "इस माता-पिता के डिवाइस को भूल जाएँ",
         "forgetBaby": "इस बच्चे के डिवाइस को भूल जाएँ",
         "checkPhone": "इस डिवाइस का सेटअप जाँचें",
+        "deviceName": "इस डिवाइस का नाम",
+        "deviceNameHelp": "नया कनेक्शन सेट करते समय दूसरे डिवाइस पर दिखाया जाता है।",
         "lang": {
           "system": "सिस्टम के अनुसार"
         },

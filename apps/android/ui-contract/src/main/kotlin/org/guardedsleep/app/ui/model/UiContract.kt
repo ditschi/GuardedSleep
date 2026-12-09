@@ -674,7 +674,11 @@ data class SettingsState(
      * in app settings, empty by default (`pairing` "Default name", `device-setup`).
      */
     val deviceName: String = "",
-)
+) {
+    // The device name is personal text that the other device shows: it never reaches a log. The
+    // rest of this state is settings, so the name's presence is all that prints.
+    override fun toString(): String = "SettingsState(deviceNameSet=${deviceName.isNotEmpty()})"
+}
 
 /**
  * Settings › Smart home: what is saved (the password of the broker never prints) and the status.
@@ -912,6 +916,12 @@ data class AppState(
     /** The device check's mailbox probes (host only); empty while unknown or none to probe. */
     val deviceCheckMailboxes: List<MailboxReach> = emptyList(),
 ) {
+    // The peer's name is personal text from the other device: it never reaches a log. Connections
+    // print without names already ([ConnectionUi.toString]).
+    override fun toString(): String =
+        "AppState(role=$role, paired=$paired, monitoring=$monitoring, " +
+            "peerNameSet=${peerName != null}, connections=$connections)"
+
     /**
      * The role Settings, setup and pairing act for: the session role, else the one used last, else
      * the parent (a device before its first choice).

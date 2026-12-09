@@ -23,6 +23,7 @@ import org.guardedsleep.app.outputs.OutputFanOut
 import org.guardedsleep.app.outputs.OutputHealth
 import org.guardedsleep.app.outputs.OutputHealthReadiness
 import org.guardedsleep.app.outputs.SmartHomePort
+import org.guardedsleep.app.pairing.DefaultNames
 import org.guardedsleep.app.pairing.DefaultPairingMarker
 import org.guardedsleep.app.pairing.PairingCipher
 import org.guardedsleep.app.pairing.PairingStore
@@ -216,6 +217,7 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
                         ),
                     devSound = babyDevSound.takeIf { role == Role.BABY },
                     deviceName = { controller.settings.value.deviceName },
+                    defaultNames = ENGLISH_DEFAULT_NAMES,
                     host =
                         object : MonitorHost {
                             override fun start() {
@@ -636,4 +638,10 @@ private class RecordingRandom(seed: Long) : SecureRandom() {
     }
 
     override fun nextLong() = inner.nextLong()
+}
+
+/** The English default names of the catalogue, for tests that have no string resources. */
+val ENGLISH_DEFAULT_NAMES = DefaultNames { role, n ->
+    val base = if (role == Role.PARENT) "Baby device" else "Parent device"
+    if (n == 1) base else "$base $n"
 }

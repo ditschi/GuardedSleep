@@ -2,11 +2,13 @@ package org.guardedsleep.app
 
 import java.io.File
 import org.guardedsleep.app.fixtures.ConnectionUi
+import org.guardedsleep.app.fixtures.ENGLISH_DEFAULT_NAMES
 import org.guardedsleep.app.fixtures.FakeCipher
 import org.guardedsleep.app.pairing.ConnectionName
 import org.guardedsleep.app.pairing.PairingStore
 import org.guardedsleep.app.pairing.RolePairings
 import org.guardedsleep.app.pairing.StoredPairing
+import org.guardedsleep.app.pairing.chooseName
 import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.ConnectionUi
 import org.guardedsleep.app.ui.model.Role
@@ -292,5 +294,22 @@ class RolePairingsTest {
         pairings.rename(Role.BABY, ConnectionId("1"), "Mine")
         pairings.nameIfUnset(Role.BABY, ConnectionId("1"), "Pixel")
         assertEquals("Mine", pairings.list(Role.BABY)[0].name)
+    }
+
+    private fun chosen(role: Role, slot: String, peer: String?) =
+        pairings.chooseName(role, ConnectionId(slot), peer, ENGLISH_DEFAULT_NAMES)
+
+    @Test
+    fun aNewPairingTakesThePeerNameCutToThirtyElseTheFirstFreeDefault() {
+        assertEquals("x".repeat(30), chosen(Role.PARENT, "1", "x".repeat(40)))
+        pairings.store(Role.PARENT, ConnectionId("1")).save(pairing("one", "Nursery"))
+        // A duplicate or missing peer name falls back to the first free default.
+        assertEquals("Baby device", chosen(Role.PARENT, "2", "Nursery"))
+        assertEquals("Baby device", chosen(Role.PARENT, "2", null))
+        pairings.store(Role.PARENT, ConnectionId("2")).save(pairing("two", "Baby device"))
+        assertEquals("Baby device 2", chosen(Role.PARENT, "3", ""))
+        // The record's own slot does not count as used (the parent saves twice).
+        assertEquals("Nursery", chosen(Role.PARENT, "1", "Nursery"))
+        assertEquals("Parent device", chosen(Role.BABY, "1", null))
     }
 }

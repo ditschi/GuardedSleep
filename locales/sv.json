@@ -466,8 +466,12 @@
       },
       "connections": {
         "title": "Anslutningar",
-        "defaultBaby": "Babyenhet {n}",
-        "defaultParent": "Föräldraenhet {n}",
+        "defaultBaby": "Babyenhet",
+        "defaultBabyN": "Babyenhet {n}",
+        "defaultParent": "Föräldraenhet",
+        "defaultParentN": "Föräldraenhet {n}",
+        "nameStepTitle": "Namnge den här enheten",
+        "nameStepDone": "Klar",
         "chooseAnother": "Välj en annan anslutning",
         "rename": "Byt namn på {name}",
         "renameTitle": "Byt namn",
@@ -564,6 +568,8 @@
         "forgetParent": "Glöm den här föräldraenheten",
         "forgetBaby": "Glöm den här babyenheten",
         "checkPhone": "Kontrollera den här enhetens inställningar",
+        "deviceName": "Namn på den här enheten",
+        "deviceNameHelp": "Visas på den andra enheten när du ställer in en ny anslutning.",
         "lang": {
           "system": "Följ systemet"
         },

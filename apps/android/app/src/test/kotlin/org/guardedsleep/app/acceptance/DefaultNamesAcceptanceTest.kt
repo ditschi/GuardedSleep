@@ -70,8 +70,10 @@ class DefaultNamesAcceptanceTest {
         world.pairOnce()
         world.pairOnce()
         world.parent.forgetsSavedConnectionNamed("Baby device")
+        // The baby holds at most two parent devices (cap 2): it frees a place too.
+        world.baby.forgetsSavedConnectionNamed("Parent device")
         world.pairOnce()
-        world.parent.seesSavedConnectionsNamed("Baby device 2", "Baby device")
+        world.parent.seesSavedConnectionsNamed("Baby device", "Baby device 2")
     }
 
     // spec: pairing/default-name-on-the-baby-unit
@@ -82,10 +84,11 @@ class DefaultNamesAcceptanceTest {
         world.pairOnce()
         world.parent.hasDeviceNameSetTo("")
         world.pairOnce()
-        // The baby holds at most two parent devices: forget one, then the next is the second free.
+        // The baby holds at most two parent devices (cap 2): forget one, then the next one finds
+        // "Parent device" taken. The list runs in slot order, and the new one took the freed slot.
         world.baby.forgetsSavedConnectionNamed("Dad's phone")
         world.pairOnce()
-        world.baby.seesSavedConnectionsNamed("Parent device", "Parent device 2")
+        world.baby.seesSavedConnectionsNamed("Parent device 2", "Parent device")
     }
 
     // spec: pairing/empty-device-name

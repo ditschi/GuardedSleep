@@ -466,8 +466,12 @@
       },
       "connections": {
         "title": "الاتصالات",
-        "defaultBaby": "جهاز الطفل {n}",
-        "defaultParent": "جهاز الأهل {n}",
+        "defaultBaby": "جهاز الطفل",
+        "defaultBabyN": "جهاز الطفل {n}",
+        "defaultParent": "جهاز الأهل",
+        "defaultParentN": "جهاز الأهل {n}",
+        "nameStepTitle": "سمِّ هذا الجهاز",
+        "nameStepDone": "تم",
         "chooseAnother": "اختيار اتصال آخر",
         "rename": "إعادة تسمية {name}",
         "renameTitle": "إعادة التسمية",
@@ -564,6 +568,8 @@
         "forgetParent": "إزالة جهاز الأهل هذا",
         "forgetBaby": "إزالة جهاز الطفل هذا",
         "checkPhone": "افحص إعداد هذا الجهاز",
+        "deviceName": "اسم هذا الجهاز",
+        "deviceNameHelp": "يظهر على الجهاز الآخر عند إعداد اتصال جديد.",
         "lang": {
           "system": "مطابق للنظام"
         },

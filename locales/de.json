@@ -466,8 +466,12 @@
       },
       "connections": {
         "title": "Verbindungen",
-        "defaultBaby": "Babygerät {n}",
-        "defaultParent": "Elterngerät {n}",
+        "defaultBaby": "Babygerät",
+        "defaultBabyN": "Babygerät {n}",
+        "defaultParent": "Elterngerät",
+        "defaultParentN": "Elterngerät {n}",
+        "nameStepTitle": "Dieses Gerät benennen",
+        "nameStepDone": "Fertig",
         "chooseAnother": "Andere Verbindung wählen",
         "rename": "{name} umbenennen",
         "renameTitle": "Umbenennen",
@@ -564,6 +568,8 @@
         "forgetParent": "Dieses Elterngerät vergessen",
         "forgetBaby": "Dieses Babygerät vergessen",
         "checkPhone": "Einrichtung dieses Geräts prüfen",
+        "deviceName": "Name dieses Geräts",
+        "deviceNameHelp": "Wird auf dem anderen Gerät angezeigt, wenn Sie eine neue Verbindung einrichten.",
         "lang": {
           "system": "Wie System"
         },

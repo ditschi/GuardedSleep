@@ -219,6 +219,7 @@ abstract class LinkHarness {
                     if (options.deviceChecker == null) scheduler.executor() else deviceCheckWorker,
                 random = SecureRandom(),
                 deviceName = { options.deviceName },
+                defaultNames = org.guardedsleep.app.fixtures.ENGLISH_DEFAULT_NAMES,
                 talkGate = options.talkGate,
                 deviceChecker = options.deviceChecker,
             )

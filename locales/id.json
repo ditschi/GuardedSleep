@@ -466,8 +466,12 @@
       },
       "connections": {
         "title": "Koneksi",
-        "defaultBaby": "Perangkat bayi {n}",
-        "defaultParent": "Perangkat orang tua {n}",
+        "defaultBaby": "Perangkat bayi",
+        "defaultBabyN": "Perangkat bayi {n}",
+        "defaultParent": "Perangkat orang tua",
+        "defaultParentN": "Perangkat orang tua {n}",
+        "nameStepTitle": "Beri nama perangkat ini",
+        "nameStepDone": "Selesai",
         "chooseAnother": "Pilih koneksi lain",
         "rename": "Ganti nama {name}",
         "renameTitle": "Ganti nama",
@@ -564,6 +568,8 @@
         "forgetParent": "Lupakan perangkat orang tua ini",
         "forgetBaby": "Lupakan perangkat bayi ini",
         "checkPhone": "Periksa pengaturan perangkat ini",
+        "deviceName": "Nama perangkat ini",
+        "deviceNameHelp": "Ditampilkan di perangkat lain saat Anda menyiapkan koneksi baru.",
         "lang": {
           "system": "Ikuti sistem"
         },

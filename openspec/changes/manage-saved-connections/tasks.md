@@ -150,7 +150,7 @@ Scenarios: `pairing/baby-device-with-a-name`, `pairing/baby-device-without-a-nam
 
 Scenarios: `pairing/default-name-on-the-parent-unit`, `pairing/default-name-from-the-baby-device`, `pairing/baby-name-already-used`, `pairing/default-name-does-not-follow-the-list`, `pairing/default-name-on-the-baby-unit`, `pairing/peer-name-already-used`, `pairing/connection-names-stay-off-the-lock-screen-failure-guard`, `pairing/parent-without-a-device-name`, `device-setup/name-at-the-end-of-pairing`, `device-setup/name-step-on-the-baby-device`, `device-setup/phone-model-is-never-sent`, `device-setup/name-set-by-the-user`, `device-setup/baby-unit-sends-its-name`, `device-setup/changing-the-name-later`, `device-setup/both-roles-have-the-setting`.
 
-- [ ] 8b.1 Red:
+- [x] 8b.1 Red:
   - DSL test over TestPhones: a parent pairs two baby devices that sent no name and gets "Baby device" and "Baby device 2"; a baby device that sent "Nursery" is saved as "Nursery" and a duplicate falls back to the numbered default; after forgetting the first, the next pairing is "Baby device" and the second keeps its name; a baby saves "Dad's phone", then "Parent device" and "Parent device 2";
   - a parent or baby with an empty "Name of this device" completes the first verification and the peer accepts it; a JVM test that `Build.MODEL` is not read;
   - a parent that set "Mum" is saved as "Mum" on the baby, a baby that set "Nursery" is saved as "Nursery" on the parent, and a later change to "Anna" does not rename either;
@@ -159,8 +159,8 @@ Scenarios: `pairing/default-name-on-the-parent-unit`, `pairing/default-name-from
 
   Verify: the planner confirms the failures.
 
-- [ ] 8b.2 Green: the default-name chooser in `PairingStore` (name written in the same save as the pairing; the peer name comes from the core binding), the peer-name fallback on both roles, `AppGraph.kt` takes `deviceName` from the new setting for both roles (empty default, never `Build.MODEL`), the setting row `settings_device_name` with its help text, the name step (`pairing_name_*`) on both roles, copy keys in all locales. Verify: 8b.1 green.
-- [ ] 8b.3 Commit with the tests green.
+- [x] 8b.2 Green: the default-name chooser in `PairingStore` (name written in the same save as the pairing; the peer name comes from the core binding), the peer-name fallback on both roles, `AppGraph.kt` takes `deviceName` from the new setting for both roles (empty default, never `Build.MODEL`), the setting row `settings_device_name` with its help text, the name step (`pairing_name_*`) on both roles, copy keys in all locales. Verify: 8b.1 green.
+- [x] 8b.3 Commit with the tests green.
 
 ## 8c. Slice: the same row in the browser
 

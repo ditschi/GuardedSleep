@@ -466,8 +466,12 @@
       },
       "connections": {
         "title": "Połączenia",
-        "defaultBaby": "Urządzenie dziecka {n}",
-        "defaultParent": "Urządzenie rodzica {n}",
+        "defaultBaby": "Urządzenie dziecka",
+        "defaultBabyN": "Urządzenie dziecka {n}",
+        "defaultParent": "Urządzenie rodzica",
+        "defaultParentN": "Urządzenie rodzica {n}",
+        "nameStepTitle": "Nazwij to urządzenie",
+        "nameStepDone": "Gotowe",
         "chooseAnother": "Wybierz inne połączenie",
         "rename": "Zmień nazwę: {name}",
         "renameTitle": "Zmień nazwę",
@@ -564,6 +568,8 @@
         "forgetParent": "Zapomnij to urządzenie rodzica",
         "forgetBaby": "Zapomnij to urządzenie dziecka",
         "checkPhone": "Sprawdź konfigurację tego urządzenia",
+        "deviceName": "Nazwa tego urządzenia",
+        "deviceNameHelp": "Pokazywana na drugim urządzeniu podczas konfigurowania nowego połączenia.",
         "lang": {
           "system": "Jak w systemie"
         },

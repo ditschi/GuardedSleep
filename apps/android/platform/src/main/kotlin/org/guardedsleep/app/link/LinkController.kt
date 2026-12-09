@@ -16,6 +16,7 @@ import org.guardedsleep.app.media.IceConfig
 import org.guardedsleep.app.media.MediaEngine
 import org.guardedsleep.app.outputs.OutputSink
 import org.guardedsleep.app.outputs.SmartHomePort
+import org.guardedsleep.app.pairing.DefaultNames
 import org.guardedsleep.app.pairing.PairingLoad
 import org.guardedsleep.app.pairing.PairingPayload
 import org.guardedsleep.app.pairing.RolePairings
@@ -75,11 +76,13 @@ class LinkController(
     },
     private val random: SecureRandom = SecureRandom(),
     /**
-     * Parent: the name this device shows on the baby device ("Connected to {name}"), sent over the
-     * verified DataChannel only. The wiring passes a model-based display name; never an identifier
-     * or a fingerprint.
+     * The name this device shows on the other device ("Connected to {name}"), sent over the
+     * verified DataChannel only, by both roles. The wiring passes the user's setting (empty by
+     * default); never the phone model, an identifier or a fingerprint.
      */
     private val deviceName: () -> String = { "" },
+    /** The numbered default name of a saved connection, in the app language (`pairing`). */
+    private val defaultNames: DefaultNames,
     /** Parent: microphone permission and unlocked device, asked before every `set_talk`. */
     private val talkGate: TalkGate = TalkGate.Open,
     /** Parent: opens the microphone for the start-volume measurement; null measures nothing. */
@@ -632,8 +635,7 @@ class LinkController(
         // The run takes the microphone: a running device check stops sampling and is dropped.
         deviceCheck.invalidate()
         val s = _settings.value
-        val config =
-            buildLinkConfig(spec, s, if (role == Role.PARENT) deviceName() else "", newSeed())
+        val config = buildLinkConfig(spec, s, deviceName(), newSeed())
         devSoundRelay.runStarting(role, config)
         val r =
             Run(
@@ -791,7 +793,7 @@ class LinkController(
 
     // ---- core thread -------------------------------------------------------------------------
 
-    private val recorder = PairingRecorder(pairings, onNamed = ::refreshApp)
+    private val recorder = PairingRecorder(pairings, defaultNames, onNamed = ::refreshApp)
 
     private val runHost =
         object : RunHost {
