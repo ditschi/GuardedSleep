@@ -60,6 +60,27 @@ class Acceptance private constructor(private val driver: AcceptanceDriver) {
         }
 
         /**
+         * [device] is a device given away: its role is chosen and it holds [parentDevices] saved
+         * parent devices and [babyDevices] saved baby devices (both roles in one storage). The
+         * other phone is idle.
+         */
+        fun withSavedConnectionsOfBothRoles(
+            dir: File,
+            device: Role,
+            parentDevices: Int,
+            babyDevices: Int,
+        ): Acceptance {
+            val phones = TestPhones.create(dir)
+            // The slots of the baby role hold parent devices, those of the parent role baby
+            // devices.
+            phones.seedSavedPairings(Role.BABY, parentDevices, onDeviceOf = device)
+            phones.seedSavedPairings(Role.PARENT, babyDevices, onDeviceOf = device)
+            val driver = TestPhonesDriver(phones)
+            driver.chooseRoles()
+            return Acceptance(driver)
+        }
+
+        /**
          * The baby device holds [otherParents] saved parent pairings with made-up devices, then
          * pairs with the parent phone as one more; both monitor, the link verified.
          */
@@ -90,6 +111,9 @@ interface DeviceContext {
 
     val me: AppController
         get() = driver.controller(role)
+
+    /** What the last "forget all" answered; null before the user asked. */
+    var forgetAllResult: Boolean?
 
     val link
         get() = if (role == Role.BABY) me.baby.value.link else me.parent.value.link
@@ -132,6 +156,7 @@ internal constructor(override val driver: AcceptanceDriver, override val role: R
     override var locked = false
     override var pendingUnlock: Runnable? = null
     override var appOpened = false
+    override var forgetAllResult: Boolean? = null
 
     internal fun beginsHere() {
         runStartMs = driver.elapsedMs()
@@ -232,6 +257,18 @@ interface AcceptanceDriver {
     /** The last used day (epoch day) the device's saved pairing holds, null while none. */
     fun lastUsedDay(role: Role): Int? = unsupported("recordsTodayAsLastUsed")
 
+    /** Breaks the device's pairing storage as [damage] says. */
+    fun damageStorage(role: Role, damage: StorageDamage): Unit =
+        unsupported("hasALegacyPairingFile")
+
+    /**
+     * The pairing record files (and `.tmp` siblings, and the legacy file) in the device's storage.
+     */
+    fun pairingFiles(role: Role): List<String> = unsupported("seesPairingFiles")
+
+    /** Every Keystore key the device used for a pairing is deleted. */
+    fun allKeysDeleted(role: Role): Boolean = unsupported("seesAllKeysDeleted")
+
     /** How many sealed pairing records the device's storage holds. */
     fun storedPairings(role: Role): Int = unsupported("hasStoredPairings")
 
@@ -316,6 +353,13 @@ class TestPhonesDriver(private val phones: TestPhones) : AcceptanceDriver {
 
     override fun storedPairings(role: Role) = phones.storedPairingsOf(role)
 
+    override fun damageStorage(role: Role, damage: StorageDamage) =
+        phones.damageStorage(role, damage)
+
+    override fun pairingFiles(role: Role) = phones.pairingFiles(role)
+
+    override fun allKeysDeleted(role: Role) = phones.allKeysDeleted(role)
+
     override fun deletedKeySlots(role: Role) = phones.deletedKeySlotsOf(role)
 
     override fun elapsedMs() = phones.elapsedMs()
@@ -386,3 +430,18 @@ class TestPhonesDriver(private val phones: TestPhones) : AcceptanceDriver {
 
 /** What the parent's alert sequence started: display alerts, vibration starts, warning tones. */
 data class AlertStarts(val screens: Int, val vibrations: Int, val tones: Int)
+
+/** What went wrong in a device's pairing storage over the years (acceptance setup only). */
+enum class StorageDamage {
+    /** The oldest layout's single `pairing.bin` was never cleaned up. */
+    LEGACY_FILE,
+
+    /** A `.tmp` file lies next to every record, from a write that was cut off. */
+    TEMP_SIBLINGS,
+
+    /** The second parent device's record cannot be read now (the Keystore is busy). */
+    UNREADABLE_PARENT_DEVICE,
+
+    /** The third baby device's file cannot be deleted. */
+    UNDELETABLE_BABY_DEVICE,
+}

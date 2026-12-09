@@ -231,6 +231,22 @@ class FakeAppController(
         editConnections(role) { list -> list.filter { it.id != id } }
     }
 
+    /** What [forgetAll] answers (false: not every connection could be forgotten). */
+    var forgetAllResult = true
+
+    override fun forgetAll(): Boolean {
+        calls += "forgetAll"
+        if (forgetAllResult) {
+            appFlow.value =
+                appFlow.value.copy(
+                    connections = emptyList(),
+                    parentConnections = emptyList(),
+                    babyConnections = emptyList(),
+                )
+        }
+        return forgetAllResult
+    }
+
     override fun updateSettings(transform: (SettingsState) -> SettingsState) {
         calls += "updateSettings"
         settingsFlow.value = transform(settingsFlow.value)

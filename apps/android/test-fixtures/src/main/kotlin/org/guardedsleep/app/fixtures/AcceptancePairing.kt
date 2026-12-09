@@ -5,6 +5,8 @@ import java.time.ZoneOffset
 import kotlin.time.Duration
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.PairingPhase
+import org.guardedsleep.app.ui.model.TurnSaveResult
+import org.guardedsleep.app.ui.model.TurnServerEntry
 
 private const val PAIRING_WINDOW_MS = 30_000L
 
@@ -117,6 +119,59 @@ interface PairingVerbs : DeviceContext {
             "$role deleted keys of slots $deleted, not ${slots.toSet()}"
         }
     }
+
+    /** The oldest layout's single pairing file was never cleaned up. */
+    fun hasALegacyPairingFile() = driver.damageStorage(role, StorageDamage.LEGACY_FILE)
+
+    /** A write that was cut off left a `.tmp` file next to every record. */
+    fun hasInterruptedWrites() = driver.damageStorage(role, StorageDamage.TEMP_SIBLINGS)
+
+    /** The second saved parent device's record cannot be read at the moment. */
+    fun hasARecordThatCannotBeRead() =
+        driver.damageStorage(role, StorageDamage.UNREADABLE_PARENT_DEVICE)
+
+    /** The third saved baby device's file cannot be deleted. */
+    fun hasAFileThatCannotBeDeleted() =
+        driver.damageStorage(role, StorageDamage.UNDELETABLE_BABY_DEVICE)
+
+    /** The user confirms "Forget all connections"; the device does what it may. */
+    fun forgetsAllConnections() {
+        forgetAllResult = me.forgetAll()
+    }
+
+    /** The device reported that every connection was forgotten. */
+    fun seesForgetAllSucceeded() =
+        check(forgetAllResult == true) { "$role did not report that everything was forgotten" }
+
+    /** The device said that not every connection could be forgotten. */
+    fun seesForgetAllFailed() =
+        check(forgetAllResult == false) { "$role reported success though a file remained" }
+
+    /** No pairing record, `.tmp` file or legacy file is left in the device's storage. */
+    fun seesNoPairingFilesLeft() {
+        val left = driver.pairingFiles(role)
+        check(left.isEmpty()) { "$role still holds $left" }
+    }
+
+    /** The device's storage holds exactly [count] pairing record files and nothing else. */
+    fun seesPairingRecordFiles(count: Int) {
+        val files = driver.pairingFiles(role)
+        check(files.size == count) { "$role holds $files, not $count record files" }
+    }
+
+    /** Every Keystore key the device used for a pairing is deleted. */
+    fun seesAllKeysDeleted() =
+        check(driver.allKeysDeleted(role)) { "$role still holds a pairing key" }
+
+    /** The user saved a TURN server of their own. */
+    fun hasATurnServer() {
+        val saved = me.setTurnServer(TurnServerEntry("turn:turn.example.org:3478", "user", "pw"))
+        check(saved == TurnSaveResult.SAVED) { "$role did not save the TURN server: $saved" }
+    }
+
+    /** The TURN server the user saved is still there. */
+    fun keepsItsTurnServer() =
+        check(me.settings.value.turnUrl != null) { "$role lost its TURN server" }
 
     /** The device never shows "Connected" while [duration] passes. */
     fun staysNotConnectedFor(duration: Duration) {

@@ -1029,6 +1029,14 @@ interface AppController {
     /** Forgets exactly one connection of [role]; the other role keeps its pairings. */
     fun forgetConnection(role: Role, id: ConnectionId)
 
+    /**
+     * Forgets every saved connection of both roles (`manage-saved-connections`, "Forget all"):
+     * records, keys, the open invite and the pause; app settings stay. True only when no record and
+     * no key is left; false when something remains or while a session is active (nothing is deleted
+     * then).
+     */
+    fun forgetAll(): Boolean
+
     fun updateSettings(transform: (SettingsState) -> SettingsState)
 
     /** The core's setting for [preset] (the UI never rebuilds the presets). */

@@ -326,10 +326,8 @@ class LinkController(
     /** A user stop; Home lists the saved connections. */
     override fun chooseAnotherConnection() = stopMonitoring()
 
-    override fun clearDefaultConnection(role: Role) {
-        pairings.clearDefault(role)
-        refreshApp()
-    }
+    override fun clearDefaultConnection(role: Role) =
+        pairings.clearDefault(role).also { refreshApp() }
 
     override fun forgetConnection(role: Role, id: ConnectionId) {
         // Re-checked at confirm: a connection that is gone or in use is left alone.
@@ -341,6 +339,8 @@ class LinkController(
         roleHasNoPairing(role)
         refreshApp()
     }
+
+    override fun forgetAll(): Boolean = false // RED stub, slice 8
 
     /** Quiet mode and a pause end with the role's last pairing; true when none is left. */
     private fun roleHasNoPairing(role: Role) =

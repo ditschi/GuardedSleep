@@ -25,6 +25,7 @@ import org.guardedsleep.app.outputs.OutputHealthReadiness
 import org.guardedsleep.app.outputs.SmartHomePort
 import org.guardedsleep.app.pairing.DefaultPairingMarker
 import org.guardedsleep.app.pairing.PairingCipher
+import org.guardedsleep.app.pairing.PairingStore
 import org.guardedsleep.app.pairing.RolePairings
 import org.guardedsleep.app.pairing.StoredPairing
 import org.guardedsleep.app.pairing.TurnStore
@@ -129,6 +130,11 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
         lateinit var pairings: RolePairings
             private set
 
+        /** The single-role file of the oldest layout, under its own (fake) key. */
+        val legacyCipher = FakeCipher()
+        val legacy by lazy { PairingStore(File(dir, LEGACY_FILE), legacyCipher) }
+        var legacySeeded = false
+
         /**
          * The process dies: no clean stop, nothing told to the peer. The run's executor is gone,
          * its sockets and attempts are closed, and the saved files stay as they were.
@@ -159,6 +165,7 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
                     dir,
                     role,
                     cipher,
+                    legacy = legacy,
                     defaults = DefaultPairingMarker.Files(dir),
                     ciphers = ciphers,
                 )
@@ -318,8 +325,13 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
      * [lastUsedDays] gives the epoch day of each pairing's last session, in slot order (null or
      * missing: never used).
      */
-    fun seedSavedPairings(role: Role, count: Int, lastUsedDays: List<Int?> = emptyList()) {
-        val phone = if (role == Role.BABY) babyPhone else parentPhone
+    fun seedSavedPairings(
+        role: Role,
+        count: Int,
+        lastUsedDays: List<Int?> = emptyList(),
+        onDeviceOf: Role = role,
+    ) {
+        val phone = phone(onDeviceOf)
         repeat(count) { index ->
             val id = checkNotNull(phone.pairings.freeId(role)) { "no free slot for $role" }
             val psk =
@@ -338,6 +350,54 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
                     )
                 )
         }
+    }
+
+    /**
+     * Breaks the storage of [device]'s phone the way [damage] says (a phone given away has seen
+     * years of crashes, restores and busy Keystores).
+     */
+    fun damageStorage(device: Role, damage: StorageDamage) {
+        val phone = phone(device)
+        when (damage) {
+            StorageDamage.LEGACY_FILE -> {
+                phone.legacy.save(legacyRecord())
+                phone.legacySeeded = true
+            }
+            StorageDamage.TEMP_SIBLINGS ->
+                pairingFiles(device)
+                    .filter { it.endsWith(".bin") }
+                    .forEach {
+                        File(phone.dir, "$it.tmp").writeText("interrupted")
+                    }
+            StorageDamage.UNREADABLE_PARENT_DEVICE ->
+                (phone.ciphers.getValue("pairing-baby-2.bin") as FakeCipher).unreadable = true
+            StorageDamage.UNDELETABLE_BABY_DEVICE ->
+                File(phone.dir, "pairing-parent-3.bin").apply {
+                    // A non-empty directory cannot be deleted by any user, root included.
+                    delete()
+                    mkdirs()
+                    File(this, "stuck").writeText("x")
+                }
+        }
+    }
+
+    private fun legacyRecord() =
+        StoredPairing(
+            Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(PSK_BYTES)),
+            listOf("wss://fake.example"),
+            true,
+        )
+
+    /** The names of the pairing record files in [device]'s storage, with their `.tmp` siblings. */
+    fun pairingFiles(device: Role): List<String> =
+        checkNotNull(phone(device).dir.list()).filter { PAIRING_FILE.matches(it) }.sorted()
+
+    /** True when every Keystore key the phone ever used for a pairing is deleted. */
+    fun allKeysDeleted(device: Role): Boolean {
+        val phone = phone(device)
+        val used =
+            phone.ciphers.values + listOfNotNull(phone.legacyCipher.takeIf { phone.legacySeeded })
+        return used.all { it.deleted() }
     }
 
     /** Noise alerts the parent phone raised (the full-screen notification would open). */
@@ -551,6 +611,10 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
             TestPhones(dir, babyDevSound)
 
         private const val PSK_BYTES = 32
+        private const val LEGACY_FILE = "pairing.bin"
+
+        /** A record file of any slot or role, the legacy file, or an interrupted write of one. */
+        private val PAIRING_FILE = Regex("""pairing(-(baby|parent)(-\d+)?)?\.bin(\.tmp)?""")
         private const val FULL_SCALE = 32768.0
         private const val BABY_SEED = 0x6275_6279L
         private const val SEEDED_PSK = 0x7365_6564L

@@ -29,10 +29,16 @@ fun testSettings(
 class FakeCipher : PairingCipher {
     var keyDeleted = false
 
+    /** The Keystore is busy: reading fails with a passing condition, not a lost key. */
+    @Volatile var unreadable = false
+
     override fun encrypt(plain: ByteArray) =
         plain.map { (it.toInt() xor 0x5a).toByte() }.toByteArray()
 
-    override fun decrypt(sealed: ByteArray) = encrypt(sealed)
+    override fun decrypt(sealed: ByteArray): ByteArray {
+        check(!unreadable) { "keystore busy" }
+        return encrypt(sealed)
+    }
 
     override fun deleteKey() {
         keyDeleted = true
