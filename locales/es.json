@@ -15,7 +15,6 @@
     "updateRequired": "Uno de los dispositivos necesita actualizar GuardedSleep para seguir vigilando.",
     "serverUnreachable": "Este dispositivo no llega al servidor de conexión. Compruebe su conexión a Internet.",
     "peerAbsent": "El dispositivo del bebé no responde. Compruebe que está encendido y muestra GuardedSleep.",
-    "peerAbsentForgottenStep": "Si el otro dispositivo se restableció o olvidó esta conexión, olvídala también aquí y vuelve a configurarla.",
     "mediaBlocked": "Los dispositivos se encontraron, pero el sonido no pasa. Pruebe la misma Wi-Fi en ambos.",
     "wrongKeyAttempt": "Alguien intentó conectarse con una clave incorrecta. La vigilancia continúa.",
     "unknownParentAttempt": "Un dispositivo que no es su dispositivo de los padres emparejado intentó conectarse. La vigilancia continúa.",
@@ -776,7 +775,8 @@
           "peerAbsent": {
             "line": "El dispositivo del bebé no está en línea.",
             "step": "¿Está encendido el dispositivo del bebé, enchufado y mostrando GuardedSleep?",
-            "more": "¿Está en el Wi-Fi? Si no, abra GuardedSleep de nuevo en él."
+            "more": "¿Está en el Wi-Fi? Si no, abra GuardedSleep de nuevo en él.",
+            "forgottenStep": "Si el otro dispositivo se restableció o olvidó esta conexión, olvídala también aquí y vuelve a configurarla."
           },
           "serverUnreachable": {
             "line": "Este dispositivo no tiene internet.",

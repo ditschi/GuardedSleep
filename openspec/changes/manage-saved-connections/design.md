@@ -175,7 +175,7 @@ New keys follow `native.ui.connections.*`, `native.ui.forget.*` and `native.ui.f
 | `native.ui.forget.keep`                                             | Keep                                                                                                                            |          |
 | `native.ui.forgetAll.action` / `title` / `confirm` / `failed`       | Forget all connections / Forget all connections? / Forget all / Not every connection could be forgotten. Try again.             |          |
 | `native.ui.forgetAll.body` (plurals)                                | This device forgets {babies} and {parents}. To connect again, scan new codes. The other devices still remember this device.     |          |
-| `core.peerAbsentForgottenStep`                                      | If the other device was reset or forgot this connection, forget it here too and set it up again.                                | yes      |
+| `native.ui.connAlert.cause.peerAbsent.forgottenStep`                | If the other device was reset or forgot this connection, forget it here too and set it up again.                                | yes      |
 
 `native.ui.connections.readOnlyNote` is removed. The keys behind "Set up new devices" (`newPairing`) and the baby's "Add parent device" are replaced by `newBaby` and `newParent`. User copy says "device"; the setting label is "Name of this device" (owner, 2026-12-05, M4).
 

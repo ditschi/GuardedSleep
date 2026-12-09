@@ -48,7 +48,7 @@
     { "pattern": "core.updateRequired", "budget": 120 },
     { "pattern": "core.serverUnreachable", "budget": 150 },
     { "pattern": "core.peerAbsent", "budget": 150 },
-    { "pattern": "core.peerAbsentForgottenStep", "budget": 170 },
+    { "pattern": "native.ui.connAlert.cause.peerAbsent.forgottenStep", "budget": 170 },
     { "pattern": "native.ui.monitor.monitoring", "budget": 60 },
     { "pattern": "core.mediaBlocked", "budget": 150 },
     { "pattern": "core.wrongKeyAttempt", "budget": 130 },

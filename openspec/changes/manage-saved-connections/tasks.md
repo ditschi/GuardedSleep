@@ -128,7 +128,7 @@ Scenarios: `connection-status/baby-device-forgot-this-parent`, `connection-statu
 
   Verify: the planner confirms the failures.
 
-- [x] 8a.2 Green: `core.peerAbsentForgottenStep` in the troubleshooter (Android and web); the monitored name on the monitor; critical keys in `locales/critical.json` and all 20 locales. Verify: 8a.1 green.
+- [x] 8a.2 Green: `native.ui.connAlert.cause.peerAbsent.forgottenStep` in the troubleshooter (Android and web); the monitored name on the monitor; critical keys in `locales/critical.json` and all 20 locales. Verify: 8a.1 green.
 - [x] 8a.3 Commit with the tests green.
 
 ## 8b0. Slice: the baby device name in the core (protocol change)

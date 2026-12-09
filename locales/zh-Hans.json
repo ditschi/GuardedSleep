@@ -15,7 +15,6 @@
     "updateRequired": "其中一台设备需要更新 GuardedSleep 才能继续监护。",
     "serverUnreachable": "此设备无法连接到连接服务器。请检查它的网络连接。",
     "peerAbsent": "宝宝设备没有响应。请确认它已开机并显示 GuardedSleep。",
-    "peerAbsentForgottenStep": "如果另一台设备已重置或已忘记此连接，请在这里也忘记它，然后重新设置。",
     "mediaBlocked": "设备已互相找到，但声音无法传送。请让两台设备使用同一个 Wi-Fi。",
     "wrongKeyAttempt": "有人用错误的密钥尝试连接。监护继续进行。",
     "unknownParentAttempt": "有一台不是您已配对的家长设备的设备尝试连接。监护仍在继续。",
@@ -772,7 +771,8 @@
           "peerAbsent": {
             "line": "宝宝设备不在线。",
             "step": "宝宝设备是否已开机、接通电源并显示 GuardedSleep？",
-            "more": "它连上 Wi-Fi 了吗？没有的话，请在上面重新打开 GuardedSleep。"
+            "more": "它连上 Wi-Fi 了吗？没有的话，请在上面重新打开 GuardedSleep。",
+            "forgottenStep": "如果另一台设备已重置或已忘记此连接，请在这里也忘记它，然后重新设置。"
           },
           "serverUnreachable": {
             "line": "此设备没有网络。",

@@ -15,7 +15,6 @@
     "updateRequired": "İzlemeye devam etmek için cihazlardan birinin GuardedSleep'i güncellemesi gerekiyor.",
     "serverUnreachable": "Bu cihaz bağlantı sunucusuna ulaşamıyor. İnternet bağlantısını kontrol edin.",
     "peerAbsent": "Bebek cihazı yanıt vermiyor. Açık olduğundan ve GuardedSleep'in göründüğünden emin olun.",
-    "peerAbsentForgottenStep": "Diğer cihaz sıfırlandıysa veya bu bağlantıyı unuttuysa, bağlantıyı burada da unutun ve yeniden kurun.",
     "mediaBlocked": "Cihazlar birbirini buldu ama ses geçemiyor. İkisini de aynı Wi-Fi'ye bağlamayı deneyin.",
     "wrongKeyAttempt": "Biri yanlış anahtarla bağlanmaya çalıştı. İzleme sürüyor.",
     "unknownParentAttempt": "Eşleştirdiğiniz ebeveyn cihazı olmayan bir cihaz bağlanmaya çalıştı. İzleme sürüyor.",
@@ -772,7 +771,8 @@
           "peerAbsent": {
             "line": "Bebek cihazı çevrimiçi değil.",
             "step": "Bebek cihazı açık, şarjda ve GuardedSleep’i gösteriyor mu?",
-            "more": "Wi-Fi’ye bağlı mı? Değilse GuardedSleep’i orada yeniden açın."
+            "more": "Wi-Fi’ye bağlı mı? Değilse GuardedSleep’i orada yeniden açın.",
+            "forgottenStep": "Diğer cihaz sıfırlandıysa veya bu bağlantıyı unuttuysa, bağlantıyı burada da unutun ve yeniden kurun."
           },
           "serverUnreachable": {
             "line": "Bu cihazda internet yok.",

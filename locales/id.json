@@ -15,7 +15,6 @@
     "updateRequired": "Salah satu perangkat perlu memperbarui GuardedSleep agar pemantauan berlanjut.",
     "serverUnreachable": "Perangkat ini tidak dapat menjangkau server koneksi. Periksa koneksi internetnya.",
     "peerAbsent": "Perangkat bayi tidak menjawab. Pastikan perangkat menyala dan menampilkan GuardedSleep.",
-    "peerAbsentForgottenStep": "Jika perangkat lain direset atau melupakan sambungan ini, lupakan juga di sini lalu siapkan lagi.",
     "mediaBlocked": "Kedua perangkat saling menemukan, tetapi suara tidak sampai. Coba gunakan Wi-Fi yang sama di keduanya.",
     "wrongKeyAttempt": "Seseorang mencoba terhubung dengan kunci yang salah. Pemantauan terus berjalan.",
     "unknownParentAttempt": "Perangkat yang bukan perangkat orang tua yang Anda pasangkan mencoba terhubung. Pemantauan tetap berjalan.",
@@ -772,7 +771,8 @@
           "peerAbsent": {
             "line": "Perangkat bayi tidak online.",
             "step": "Apakah perangkat bayi menyala, terhubung ke pengisi daya, dan menampilkan GuardedSleep?",
-            "more": "Apakah terhubung ke Wi-Fi? Jika tidak, buka GuardedSleep di sana lagi."
+            "more": "Apakah terhubung ke Wi-Fi? Jika tidak, buka GuardedSleep di sana lagi.",
+            "forgottenStep": "Jika perangkat lain direset atau melupakan sambungan ini, lupakan juga di sini lalu siapkan lagi."
           },
           "serverUnreachable": {
             "line": "Perangkat ini tidak memiliki internet.",

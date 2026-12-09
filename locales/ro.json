@@ -15,7 +15,6 @@
     "updateRequired": "Unul dintre dispozitive are nevoie de o actualizare GuardedSleep pentru a continua monitorizarea.",
     "serverUnreachable": "Acest dispozitiv nu poate ajunge la serverul de conectare. Verifică conexiunea lui la internet.",
     "peerAbsent": "Dispozitivul bebelușului nu răspunde. Verifică dacă este pornit și afișează GuardedSleep.",
-    "peerAbsentForgottenStep": "Dacă celălalt dispozitiv a fost resetat sau a uitat această conexiune, uit-o și aici și configureaz-o din nou.",
     "mediaBlocked": "Dispozitivele s-au găsit, dar sunetul nu trece. Încearcă aceeași rețea Wi-Fi pe ambele.",
     "wrongKeyAttempt": "Cineva a încercat să se conecteze cu o cheie greșită. Monitorizarea continuă.",
     "unknownParentAttempt": "Un dispozitiv care nu este dispozitivul părintelui asociat a încercat să se conecteze. Monitorizarea continuă.",
@@ -772,7 +771,8 @@
           "peerAbsent": {
             "line": "Dispozitivul bebelușului nu este online.",
             "step": "Dispozitivul bebelușului este pornit, la încărcat și afișează GuardedSleep?",
-            "more": "Este pe Wi-Fi? Dacă nu, deschideți din nou GuardedSleep pe el."
+            "more": "Este pe Wi-Fi? Dacă nu, deschideți din nou GuardedSleep pe el.",
+            "forgottenStep": "Dacă celălalt dispozitiv a fost resetat sau a uitat această conexiune, uit-o și aici și configureaz-o din nou."
           },
           "serverUnreachable": {
             "line": "Acest dispozitiv nu are internet.",

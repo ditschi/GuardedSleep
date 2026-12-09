@@ -31,7 +31,10 @@
       line: "native.ui.connAlert.cause.peerAbsent.line",
       step: "native.ui.connAlert.cause.peerAbsent.step",
       // Last, because it is a rare cause: power and the app come first.
-      more: ["native.ui.connAlert.cause.peerAbsent.more", "core.peerAbsentForgottenStep"],
+      more: [
+        "native.ui.connAlert.cause.peerAbsent.more",
+        "native.ui.connAlert.cause.peerAbsent.forgottenStep",
+      ],
     },
     server_unreachable: {
       line: "native.ui.connAlert.cause.serverUnreachable.line",

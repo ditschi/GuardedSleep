@@ -15,7 +15,6 @@
     "updateRequired": "Een van de apparaten heeft een GuardedSleep-update nodig om te blijven bewaken.",
     "serverUnreachable": "Dit apparaat kan de verbindingsserver niet bereiken. Controleer de internetverbinding.",
     "peerAbsent": "Het babyapparaat reageert niet. Controleer of het aan staat en GuardedSleep toont.",
-    "peerAbsentForgottenStep": "Als het andere apparaat is gereset of deze verbinding is vergeten, vergeet haar hier ook en stel haar opnieuw in.",
     "mediaBlocked": "De apparaten hebben elkaar gevonden, maar het geluid komt niet door. Probeer hetzelfde wifi-netwerk op beide.",
     "wrongKeyAttempt": "Iemand probeerde verbinding te maken met een verkeerde sleutel. De bewaking gaat door.",
     "unknownParentAttempt": "Een apparaat dat niet je gekoppelde ouderapparaat is, probeerde verbinding te maken. De bewaking gaat door.",
@@ -772,7 +771,8 @@
           "peerAbsent": {
             "line": "Het babyapparaat is niet online.",
             "step": "Staat het babyapparaat aan, aan de lader en toont het GuardedSleep?",
-            "more": "Zit het op wifi? Zo niet, open GuardedSleep daar opnieuw."
+            "more": "Zit het op wifi? Zo niet, open GuardedSleep daar opnieuw.",
+            "forgottenStep": "Als het andere apparaat is gereset of deze verbinding is vergeten, vergeet haar hier ook en stel haar opnieuw in."
           },
           "serverUnreachable": {
             "line": "Dit apparaat heeft geen internet.",

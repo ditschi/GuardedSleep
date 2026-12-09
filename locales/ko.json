@@ -15,7 +15,6 @@
     "updateRequired": "계속 지켜보려면 기기 중 하나에서 GuardedSleep을 업데이트해야 해요.",
     "serverUnreachable": "이 기기가 연결 서버에 닿지 않아요. 인터넷 연결을 확인하세요.",
     "peerAbsent": "아기 기기가 응답하지 않아요. 전원이 켜져 있고 GuardedSleep이 표시되는지 확인하세요.",
-    "peerAbsentForgottenStep": "다른 기기가 초기화되었거나 이 연결을 잊었다면, 여기에서도 이 연결을 삭제하고 다시 설정하세요.",
     "mediaBlocked": "기기끼리는 찾았지만 소리가 전달되지 않아요. 두 기기를 같은 Wi-Fi에 연결해 보세요.",
     "wrongKeyAttempt": "누군가 잘못된 키로 연결을 시도했어요. 지켜보기는 계속돼요.",
     "unknownParentAttempt": "페어링한 보호자 기기가 아닌 기기가 연결을 시도했습니다. 모니터링은 계속됩니다.",
@@ -772,7 +771,8 @@
           "peerAbsent": {
             "line": "아기 기기가 온라인이 아닙니다.",
             "step": "아기 기기가 켜져 있고 충전 중이며 GuardedSleep이 표시되고 있나요?",
-            "more": "Wi-Fi에 연결되어 있나요? 아니라면 그 기기에서 GuardedSleep을 다시 여세요."
+            "more": "Wi-Fi에 연결되어 있나요? 아니라면 그 기기에서 GuardedSleep을 다시 여세요.",
+            "forgottenStep": "다른 기기가 초기화되었거나 이 연결을 잊었다면, 여기에서도 이 연결을 삭제하고 다시 설정하세요."
           },
           "serverUnreachable": {
             "line": "이 기기에 인터넷이 없습니다.",
