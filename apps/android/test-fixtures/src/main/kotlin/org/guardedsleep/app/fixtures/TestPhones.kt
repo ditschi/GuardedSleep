@@ -364,6 +364,10 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
         babyPhone.silence.active = on
     }
 
+    /** True while the baby phone's quiet-mode (Do Not Disturb) rule is on. */
+    val babyQuietOn: Boolean
+        get() = babyPhone.silence.active
+
     /** The parent phone's audio output changes, as its route watcher reports it. */
     fun parentOutputChanged(output: OutputUi) = parentPhone.controller.onOutputChanged(output)
 

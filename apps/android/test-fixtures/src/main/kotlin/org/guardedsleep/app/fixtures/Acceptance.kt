@@ -168,6 +168,11 @@ interface AcceptanceDriver {
 
     fun removeQuietRule(): Unit = unsupported("losesQuietRule")
 
+    /** The baby phone's quiet-mode rule is on or off (as if the baby had switched it). */
+    fun quietRule(on: Boolean): Unit = unsupported("hasQuietModeOn")
+
+    fun quietRuleOn(): Boolean = unsupported("seesQuietModeRestored")
+
     fun noise(rms: Double?): Unit = unsupported("hearsNoise")
 
     fun networkDown(role: Role): Unit = unsupported("networkDown")
@@ -251,6 +256,10 @@ class TestPhonesDriver(private val phones: TestPhones) : AcceptanceDriver {
     override fun doNotDisturbAccess(granted: Boolean) = phones.setBabyDoNotDisturbAccess(granted)
 
     override fun removeQuietRule() = phones.setBabyQuiet(false)
+
+    override fun quietRule(on: Boolean) = phones.setBabyQuiet(on)
+
+    override fun quietRuleOn() = phones.babyQuietOn
 
     override fun alertStarts(role: Role): AlertStarts {
         check(role == Role.PARENT) { "only the parent raises alerts" }

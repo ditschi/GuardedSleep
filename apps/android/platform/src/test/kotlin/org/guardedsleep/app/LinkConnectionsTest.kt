@@ -145,6 +145,7 @@ class LinkConnectionsTest : LinkHarness() {
         assertNull(c.app.value.role)
     }
 
+    // spec: pairing/other-role-kept
     @Test
     fun forgettingARowKeepsTheOtherRolesPairings() {
         val u = homeUnit("row-forget")
@@ -553,6 +554,35 @@ class LinkConnectionsTest : LinkHarness() {
         c.startMonitoring()
         c.forgetConnection(Role.PARENT, TWO)
         assertFalse(c.app.value.monitoring)
+        assertEquals(listOf("1"), c.app.value.connections.map { it.id.value })
+        assertEquals("one", u.pairings.store(Role.PARENT, ONE).load()?.pskB64url)
+    }
+
+    // spec: device-setup/dialog-outdated-at-confirm-failure
+    @Test
+    fun theControllerRefusesToForgetAConnectionASessionUses() {
+        val u = twoParentPairings("forget-refused")
+        val c = u.controller
+        // The dialog was opened while "2" was idle; then "2" started monitoring.
+        c.selectConnection(TWO)
+        c.startMonitoring()
+
+        c.forgetConnection(Role.PARENT, TWO)
+
+        assertTrue(c.app.value.monitoring)
+        assertEquals(listOf("1", "2"), c.app.value.connections.map { it.id.value })
+        assertEquals("two", u.pairings.store(Role.PARENT, TWO).load()?.pskB64url)
+    }
+
+    // spec: device-setup/dialog-outdated-at-confirm-failure
+    @Test
+    fun theControllerIgnoresAConnectionThatIsNoLongerSaved() {
+        val u = twoParentPairings("forget-gone")
+        val c = u.controller
+        c.forgetConnection(Role.PARENT, TWO)
+
+        c.forgetConnection(Role.PARENT, TWO)
+
         assertEquals(listOf("1"), c.app.value.connections.map { it.id.value })
         assertEquals("one", u.pairings.store(Role.PARENT, ONE).load()?.pskB64url)
     }

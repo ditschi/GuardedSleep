@@ -62,4 +62,28 @@ class SavedConnectionsAcceptanceTest {
         world.parent.scansTheInviteOf(world.baby)
         world.baby.seesSavedConnections(2)
     }
+
+    // spec: pairing/forget-on-the-baby-unit
+    @Test
+    fun forgettingTheOnlyBabyPairingRestoresQuietMode() {
+        val world = worldWith(babySaved = 1, parentSaved = 0)
+        world.baby.hasQuietModeOn()
+
+        world.baby.forgetsSavedConnection(0)
+
+        world.baby.seesSavedConnections(0)
+        world.baby.seesQuietModeRestored()
+    }
+
+    // spec: pairing/forget-one-parent-device
+    @Test
+    fun forgettingOneOfTwoParentPairingsKeepsTheOtherAndQuietMode() {
+        val world = worldWith(babySaved = 2, parentSaved = 0)
+        world.baby.hasQuietModeOn()
+
+        world.baby.forgetsSavedConnection(0)
+
+        world.baby.seesSavedConnections(1)
+        world.baby.seesQuietModeStillOn()
+    }
 }

@@ -17,6 +17,7 @@ import org.junit.runners.Suite
     OutputRouteJourneyTest::class,
     ConnectionRowJourneyTest::class,
     ConnectionRowNarrowJourneyTest::class,
+    ForgetConfirmationJourneyTest::class,
     WriterCheckTest::class,
 )
 class JourneySuite {

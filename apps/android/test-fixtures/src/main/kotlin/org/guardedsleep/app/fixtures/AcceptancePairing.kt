@@ -54,4 +54,21 @@ interface PairingVerbs : DeviceContext {
             "$role records last used day $recorded, not today (${today.toEpochDay()})"
         }
     }
+
+    /** The baby phone has silenced itself with its quiet-mode (Do Not Disturb) rule. */
+    fun hasQuietModeOn() = driver.quietRule(true)
+
+    /** The user forgets the saved connection at [position] (0 first) of this device's list. */
+    fun forgetsSavedConnection(position: Int) {
+        val list = me.app.value.connections
+        me.forgetConnection(role, list[position].id)
+    }
+
+    /** The phone's quiet mode (Do Not Disturb) is back to what it was before the app. */
+    fun seesQuietModeRestored() =
+        check(!driver.quietRuleOn()) { "$role still holds the quiet-mode rule" }
+
+    /** The phone's quiet mode (Do Not Disturb) is still the app's. */
+    fun seesQuietModeStillOn() =
+        check(driver.quietRuleOn()) { "$role lost the quiet-mode rule though a pairing is left" }
 }
