@@ -215,7 +215,7 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
                             outputHealth,
                         ),
                     devSound = babyDevSound.takeIf { role == Role.BABY },
-                    deviceName = { "Test ${role.name.lowercase()} phone" },
+                    deviceName = { controller.settings.value.deviceName },
                     host =
                         object : MonitorHost {
                             override fun start() {

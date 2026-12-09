@@ -44,3 +44,5 @@ Rows of the acceptance vocabulary for this capability (see [`openspec/glossary.m
 | all keys deleted    | `seesAllKeysDeleted`          | Every Keystore alias of the pairing slots is gone.                |
 | TURN entry          | `hasATurnServer`              | The device has a saved TURN server.                               |
 | TURN kept           | `keepsItsTurnServer`          | The saved TURN server is still there.                             |
+| device name set     | `hasDeviceNameSetTo`          | The device name in Settings is this text (empty means none).      |
+| connected           | `seesConnected`               | The device shows the link as connected (first verification done). |

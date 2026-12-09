@@ -1,0 +1,128 @@
+package org.guardedsleep.app.acceptance
+
+import org.guardedsleep.app.fixtures.Acceptance
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/**
+ * Default names of a saved connection and the name of this device (`pairing` "Default name on the
+ * parent unit" and "on the baby unit", `device-setup`), over TestPhones with real pairings.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class DefaultNamesAcceptanceTest {
+    @get:Rule val tmp = TemporaryFolder()
+    private var world: Acceptance? = null
+
+    @Before
+    fun grantMicrophone() {
+        org.robolectric.Shadows.shadowOf(
+                androidx.test.core.app.ApplicationProvider.getApplicationContext<
+                    android.app.Application
+                >()
+            )
+            .grantPermissions(android.Manifest.permission.RECORD_AUDIO)
+    }
+
+    @After fun tearDown() = world?.close() ?: Unit
+
+    private fun fresh() =
+        Acceptance.withSavedConnections(tmp.newFolder("phones"), babySaved = 0, parentSaved = 0)
+            .also { world = it }
+
+    /** One more pairing: the baby shows an invite, the parent scans it, then both stand down. */
+    private fun Acceptance.pairOnce() {
+        baby.setsUpNewDevice()
+        parent.scansTheInviteOf(baby)
+        baby.stops()
+        parent.stops()
+    }
+
+    // spec: pairing/default-name-on-the-parent-unit
+    @Test
+    fun aParentNamesTwoNamelessBabyDevicesByNumber() {
+        val world = fresh()
+        world.pairOnce()
+        world.pairOnce()
+        world.parent.seesSavedConnectionsNamed("Baby device", "Baby device 2")
+    }
+
+    // spec: pairing/default-name-on-the-parent-unit
+    @Test
+    fun aBabyDeviceThatSentANameIsSavedUnderItAndADuplicateFallsBack() {
+        val world = fresh()
+        world.baby.hasDeviceNameSetTo("Nursery")
+        world.pairOnce()
+        world.pairOnce()
+        world.parent.seesSavedConnectionsNamed("Nursery", "Baby device")
+    }
+
+    // spec: pairing/default-name-on-the-parent-unit
+    @Test
+    fun afterForgettingTheFirstTheNextPairingTakesTheFirstFreeDefault() {
+        val world = fresh()
+        world.pairOnce()
+        world.pairOnce()
+        world.parent.forgetsSavedConnectionNamed("Baby device")
+        world.pairOnce()
+        world.parent.seesSavedConnectionsNamed("Baby device 2", "Baby device")
+    }
+
+    // spec: pairing/default-name-on-the-baby-unit
+    @Test
+    fun aBabyDeviceNamesItsParentsByTheNameTheyChoseOrByNumber() {
+        val world = fresh()
+        world.parent.hasDeviceNameSetTo("Dad's phone")
+        world.pairOnce()
+        world.parent.hasDeviceNameSetTo("")
+        world.pairOnce()
+        // The baby holds at most two parent devices: forget one, then the next is the second free.
+        world.baby.forgetsSavedConnectionNamed("Dad's phone")
+        world.pairOnce()
+        world.baby.seesSavedConnectionsNamed("Parent device", "Parent device 2")
+    }
+
+    // spec: pairing/empty-device-name
+    @Test
+    fun emptyDeviceNamesStillCompleteTheFirstVerification() {
+        val world = fresh()
+        world.baby.setsUpNewDevice()
+        world.parent.scansTheInviteOf(world.baby)
+        world.baby.seesConnected()
+        world.parent.seesConnected()
+        world.baby.seesSavedConnections(1)
+        world.parent.seesSavedConnections(1)
+    }
+
+    // spec: pairing/name-of-this-device-reaches-the-peer
+    @Test
+    fun theNameOfThisDeviceIsSavedOnThePeerAndLaterChangesRenameNothing() {
+        val world = fresh()
+        world.parent.hasDeviceNameSetTo("Mum")
+        world.baby.hasDeviceNameSetTo("Nursery")
+        world.pairOnce()
+        world.baby.seesSavedConnectionsNamed("Mum")
+        world.parent.seesSavedConnectionsNamed("Nursery")
+        world.parent.hasDeviceNameSetTo("Anna")
+        world.baby.hasDeviceNameSetTo("Anna")
+        world.baby.seesSavedConnectionsNamed("Mum")
+        world.parent.seesSavedConnectionsNamed("Nursery")
+    }
+
+    // spec: pairing/peer-name-is-cut-before-the-duplicate-check
+    @Test
+    fun aLongPeerNameIsCutToThirtyBeforeTheDuplicateCheck() {
+        val world = fresh()
+        val long = "N".repeat(40)
+        world.baby.hasDeviceNameSetTo(long)
+        world.pairOnce()
+        world.pairOnce()
+        world.parent.seesSavedConnectionsNamed("N".repeat(30), "Baby device")
+    }
+}

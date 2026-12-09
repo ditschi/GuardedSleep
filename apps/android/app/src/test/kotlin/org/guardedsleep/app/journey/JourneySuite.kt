@@ -20,6 +20,7 @@ import org.junit.runners.Suite
     ConnectionInUseJourneyTest::class,
     ForgetConfirmationJourneyTest::class,
     FullRoleJourneyTest::class,
+    NameStepJourneyTest::class,
     WriterCheckTest::class,
 )
 class JourneySuite {

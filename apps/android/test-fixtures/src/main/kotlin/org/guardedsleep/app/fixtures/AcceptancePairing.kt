@@ -26,6 +26,13 @@ interface PairingVerbs : DeviceContext {
         driver.advance(PAIRING_WINDOW_MS)
     }
 
+    /** The user set the name of this device in Settings to [name] (empty = none). */
+    fun hasDeviceNameSetTo(name: String) = me.updateSettings { it.copy(deviceName = name) }
+
+    /** The baby and the parent device both show the link as connected (the first verification). */
+    fun seesConnected() =
+        check(link.phase == LinkPhase.CONNECTED) { "$role shows ${link.phase}, not Connected" }
+
     /** The device lists exactly [count] saved connections. */
     fun seesSavedConnections(count: Int) =
         check(me.app.value.connections.size == count) {

@@ -669,6 +669,11 @@ data class SettingsState(
     val nightOverride: NightOverride? = null,
     /** Parent: Settings › Smart home status (`alert-outputs`). */
     val smartHome: SmartHomeUi = SmartHomeUi(),
+    /**
+     * Name of this device that the other device shows when you set up a new connection. Plain text
+     * in app settings, empty by default (`pairing` "Default name", `device-setup`).
+     */
+    val deviceName: String = "",
 )
 
 /**
