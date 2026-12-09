@@ -52,6 +52,11 @@ export interface AppController {
    */
   readonly localMode: boolean;
   /**
+   * Web only: the page's origin in local PC mode (the origin the browser's microphone permission
+   * belongs to), null elsewhere.
+   */
+  readonly localOrigin: string | null;
+  /**
    * Web only: the PC's own LAN address as `host:port` (what the local binary reports), for the
    * hidden Advanced diagnostic row; null outside local mode or while there is none. The invite
    * carries the address itself; this is only a readout for a human.

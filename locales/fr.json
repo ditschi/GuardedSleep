@@ -969,6 +969,7 @@
         "description": "Au début d'une alerte, l'appareil écoute la pièce pendant une seconde et démarre plus bas dans une pièce calme et plus fort dans une pièce bruyante. Le son n'est jamais enregistré ni conservé.",
         "switch": "Adapter le volume de l'alerte à la pièce",
         "disclosure": "Votre navigateur demande une fois le micro et mémorise votre réponse pour ce site. Cette page ne l'utilise que pendant la seconde où une alerte démarre.",
+        "localOrigin": "En mode local, l'autorisation appartient à {origin}.",
         "revokeHelp": "Pour retirer l'autorisation, ouvrez les paramètres du site dans votre navigateur (l'icône à côté de l'adresse) et réglez Microphone sur Bloquer.",
         "deniedHelp": "Le micro est bloqué. Pour l'autoriser, ouvrez les paramètres du site dans votre navigateur (l'icône à côté de l'adresse), réglez Microphone sur Autoriser et réactivez cette option.",
         "androidDisclosure": "Android n'affiche l'indicateur du micro que le temps où l'application écoute la pièce au début d'une alerte. Pour retirer l'autorisation, utilisez le bouton ci-dessous.",

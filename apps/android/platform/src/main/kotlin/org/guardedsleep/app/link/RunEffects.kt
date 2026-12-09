@@ -3,6 +3,7 @@ package org.guardedsleep.app.link
 import org.guardedsleep.app.alerts.AlertSink
 import org.guardedsleep.app.alerts.LinkSnapshot
 import org.guardedsleep.app.alerts.NoiseKind
+import org.guardedsleep.app.diag.PocLog
 import org.guardedsleep.app.settings.SettingsRepository
 import org.guardedsleep.app.ui.model.Role
 import uniffi.guardedsleep_core.LinkInput
@@ -40,11 +41,17 @@ internal class ParentRunEffects(
 
     // The tone belongs to a run: a stopped link plays nothing.
     override fun alertTone(index: Int) {
-        if (currentRun() != null) alerts.warningTone()
+        if (currentRun() != null) {
+            // Gate evidence only: the event name, never the step (guardrail 6).
+            PocLog.event("alert_tone")
+            alerts.warningTone()
+        }
     }
 
     // The user's gain scales the highest step; the lower steps are fixed fractions of it.
     override fun alertGain(pct: Int) {
+        // Gate evidence only: the event name, never the level or the step (guardrail 6).
+        PocLog.event("alert_audio")
         val gain = settingsRepo.flow.value.settings.alertGainPct * pct / 100
         currentRun()?.runner?.media { it.setPlaybackGainPct(gain) }
     }

@@ -965,6 +965,7 @@
         "description": "Quando um alerta começa, o dispositivo ouve o quarto durante um segundo e começa mais baixo num quarto silencioso e mais alto num barulhento. O som nunca é gravado nem guardado.",
         "switch": "Adaptar o volume do alerta ao quarto",
         "disclosure": "O seu navegador pede o microfone uma vez e lembra-se da resposta para este site. Esta página só o usa durante esse segundo em que um alerta começa.",
+        "localOrigin": "No modo local, a permissão pertence a {origin}.",
         "revokeHelp": "Para retirar a permissão, abra as definições do site no navegador (o ícone junto ao endereço) e defina Microfone como Bloquear.",
         "deniedHelp": "O microfone está bloqueado. Para o permitir, abra as definições do site no navegador (o ícone junto ao endereço), defina Microfone como Permitir e ative isto de novo.",
         "androidDisclosure": "O Android mostra o indicador do microfone só no momento em que a app ouve o quarto no início de um alerta. Para retirar a permissão, use o botão abaixo.",

@@ -965,6 +965,7 @@
         "description": "Když začne poplach, zařízení jednu vteřinu poslouchá místnost a začne tišeji v tiché místnosti a hlasitěji v hlučné. Zvuk se nikdy nenahrává ani neukládá.",
         "switch": "Přizpůsobit hlasitost poplachu místnosti",
         "disclosure": "Prohlížeč se na mikrofon zeptá jednou a vaši odpověď si pro tento web zapamatuje. Stránka ho používá jen po tu jednu vteřinu, kdy poplach začíná.",
+        "localOrigin": "V místním režimu patří oprávnění k {origin}.",
         "revokeHelp": "Chcete-li oprávnění odebrat, otevřete nastavení webu v prohlížeči (ikona vedle adresy) a nastavte Mikrofon na Blokovat.",
         "deniedHelp": "Mikrofon je zablokovaný. Chcete-li ho povolit, otevřete nastavení webu v prohlížeči (ikona vedle adresy), nastavte Mikrofon na Povolit a tuto volbu znovu zapněte.",
         "androidDisclosure": "Android zobrazuje indikátor mikrofonu jen ve chvíli, kdy aplikace při začátku poplachu poslouchá místnost. Chcete-li oprávnění odebrat, použijte tlačítko níže.",

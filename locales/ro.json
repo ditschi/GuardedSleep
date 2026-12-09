@@ -965,6 +965,7 @@
         "description": "Când începe o alertă, dispozitivul ascultă camera o secundă și pornește mai încet într-o cameră liniștită și mai tare într-una zgomotoasă. Sunetul nu este niciodată înregistrat sau păstrat.",
         "switch": "Adaptează volumul alertei la cameră",
         "disclosure": "Browserul îți cere o dată microfonul și își amintește răspunsul pentru acest site. Pagina îl folosește doar în acea secundă în care începe o alertă.",
+        "localOrigin": "În modul local, permisiunea aparține {origin}.",
         "revokeHelp": "Ca să retragi permisiunea, deschide setările site-ului în browser (pictograma de lângă adresă) și setează Microfon pe Blocare.",
         "deniedHelp": "Microfonul este blocat. Ca să îl permiți, deschide setările site-ului în browser (pictograma de lângă adresă), setează Microfon pe Permite și pornește din nou această opțiune.",
         "androidDisclosure": "Android arată indicatorul microfonului doar în momentul în care aplicația ascultă camera la începutul unei alerte. Ca să retragi permisiunea, folosește butonul de mai jos.",

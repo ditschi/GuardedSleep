@@ -965,6 +965,7 @@
         "description": "Bir alarm başladığında cihaz odayı bir saniye dinler; sessiz bir odada daha kısık, gürültülü bir odada daha yüksek sesle başlar. Ses hiçbir zaman kaydedilmez veya saklanmaz.",
         "switch": "Alarm sesini odaya göre ayarla",
         "disclosure": "Tarayıcınız mikrofonu bir kez sorar ve yanıtınızı bu site için hatırlar. Bu sayfa onu yalnızca bir alarmın başladığı o bir saniye için kullanır.",
+        "localOrigin": "Yerel modda izin {origin} adresine aittir.",
         "revokeHelp": "İzni geri almak için tarayıcınızın site ayarlarını açın (adresin yanındaki simge) ve Mikrofon'u Engelle olarak ayarlayın.",
         "deniedHelp": "Mikrofon engellendi. İzin vermek için tarayıcınızın site ayarlarını açın (adresin yanındaki simge), Mikrofon'u İzin ver olarak ayarlayın ve bunu yeniden açın.",
         "androidDisclosure": "Android, mikrofon göstergesini yalnızca uygulamanın bir alarm başlarken odayı dinlediği an için gösterir. İzni geri almak için aşağıdaki düğmeyi kullanın.",
