@@ -15,7 +15,7 @@ Refined 2026-12-08 into vertical slices (red test first, then green). The derive
 
 - [x] 3.1 `.github/workflows/android-release.yml` on `android-v*` tags: `tag-check` job → `build` job (pinned build image, unsigned R8 APK + AAB, release-check, size check, no secrets, `permissions: {}`) → `sign` job (environment `release`, `apksigner`/`jarsigner`, verify, key file removed in an `always()` step) → `github-release` job (`contents: write`, pre-release for alpha, APK + SHA-256, notes from `## [Unreleased]`). SHA-pinned actions. Verify: `just lint-workflows` (actionlint, zizmor if configured); a dry run with `workflow_dispatch` and `dry_run: true` that skips signing and publishing.
 - [x] 3.2 `docs/contributing/release-and-changelog.md`: how to cut an alpha release, the `release` environment secrets, the offline direct-distribution key, offline backup and the v3 rotation-lineage plan. Verify: `just lint-text`.
-- [ ] 3.3 **(owner)** Create the `release` environment (required reviewer: owner, tag rule `android-v*`) with `GS_RELEASE_KEYSTORE_B64`, `GS_RELEASE_KEYSTORE_PASSWORD`, `GS_RELEASE_KEY_ALIAS`; generate the direct-distribution key offline and store its backup.
+- [x] 3.3 **(owner)** Create the `release` environment (required reviewer: owner, tag rule `android-v*`) with `GS_RELEASE_KEYSTORE_B64`, `GS_RELEASE_KEYSTORE_PASSWORD`, `GS_RELEASE_KEY_ALIAS`; generate the direct-distribution key offline and store its backup. Done 2026-12-09: release environment (required reviewer ditschi, tag rule android-v*) with the three secrets; key generated offline, two offline copies; certificate SHA-256 FD:6F:E8:64:43:74:95:43:B0:BA:36:80:B4:8C:C0:8F:57:DE:35:56:1F:BB:2A:C3:97:2D:DD:B6:23:45:D7:17.
 
 ## 4. Play channel
 
