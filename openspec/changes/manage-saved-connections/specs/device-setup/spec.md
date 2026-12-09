@@ -2,48 +2,48 @@
 
 ## MODIFIED Requirements
 
-### Requirement: Connection choice per role
+### Requirement: Settings structure
 
-Home SHALL list the saved connections of each role. Tapping a row outside its buttons SHALL start that connection. Every Home row SHALL show a Rename (pencil) button and a Forget (trash) button directly in the row, each a separate button of at least 48 × 48 dp with a label that names the connection; neither SHALL be hidden in a menu. On the parent role every row SHALL also have a "More" button (⋮) whose menu holds only "Connect automatically"; baby rows SHALL have no such button. These buttons SHALL NOT start monitoring. There SHALL be no sheet, swipe or long-press action on a row. Settings SHALL have no Connections page.
+Settings SHALL have one group, "This device", whose rows depend on the device's role; saved connections are managed on Home, not in Settings. Settings that can break monitoring SHALL stay in Advanced. While monitoring, the status bar SHALL stay on top of every settings page.
 
-#### Scenario: Travelling
+#### Scenario: Rows depend on the role
 
-- **WHEN** a parent whose default is "Home – old phone" taps the row "Travel – partner's phone"
-- **THEN** monitoring uses that pairing for this session and the next start uses the default again
+- **WHEN** a parent device opens Settings
+- **THEN** This device lists Alerts, Display, Open at start, Name of this device, Check setup, Language, About and Advanced, and there is no Connections group
+- **WHEN** a baby device opens Settings
+- **THEN** This device lists Sound detection, Quiet mode, Talk-back, Open at start, Name of this device, Check setup, Language, About and Advanced, and no Display row because the baby device is always dark
 
-#### Scenario: Rename and forget are visible in the row
+#### Scenario: Finding the alarm tone
 
-- **WHEN** the parent role has 3 saved connections and Home is shown
-- **THEN** each row shows its name, a last-used line, a Start pill, a pencil, a trash and a ⋮ button, and nothing is started
+- **WHEN** the parent opens Settings
+- **THEN** the connection alarm tone is under This device › Alerts and the server addresses are under This device › Advanced
 
-#### Scenario: Row starts the connection
+## REMOVED Requirements
 
-- **WHEN** the parent taps the row "Grandma's" outside its buttons
-- **THEN** monitoring of "Grandma's" starts as before
+### Requirement: Connections read-only while monitoring
 
-#### Scenario: Home list ends with the hint and Forget all
+**Reason**: Superseded by "Managing connections while monitoring": connections that are not in use can be managed during a night, and only the connection in use is locked (owner, 2026-12-02).
+**Migration**: Settings › Connections is removed. Home is shown only while not monitoring; the monitor offers no way to switch the connection and none to forget one.
 
-- **WHEN** the parent opens Home with 3 saved baby devices
-- **THEN** the list ends with the lost-device hint and "Forget all connections", and Settings has no Connections page
+## ADDED Requirements
 
-#### Scenario: Menu holds only the automatic start
+### Requirement: Adding a second parent device
 
-- **WHEN** the parent taps ⋮ on "Grandma's"
-- **THEN** a menu with only "Connect automatically" opens, and it contains neither Rename nor Forget
+While not monitoring, the Android baby unit SHALL offer "Set up new connection to parent" in every state; below its cap of saved parent pairings it SHALL show a new invite, and at the cap it SHALL explain the full role instead. While monitoring it SHALL NOT be offered.
 
-#### Scenario: Row on the baby device
+#### Scenario: Add the partner's phone
 
-- **WHEN** the baby device lists its saved parent devices
-- **THEN** each row has a pencil and a trash and no ⋮ button and no "Connect automatically"
+- **WHEN** a baby unit with one saved parent pairing selects "Set up new connection to parent"
+- **THEN** it shows a new invite, and after the second parent verified both pairings are saved
 
-#### Scenario: Row fits a narrow screen
+#### Scenario: Baby device full
 
-- **WHEN** a row is shown at 360 dp width and 200 % font scale
-- **THEN** the name wraps and no button is clipped or smaller than 48 × 48 dp
+- **WHEN** a baby unit with 2 saved parent pairings selects "Set up new connection to parent"
+- **THEN** it shows no invite, shows "2 of 2 saved" and opens the cap sheet for parent devices
 
 ### Requirement: Rename a connection
 
-The Rename button SHALL open a dialog with the current name, a name of 1 to 30 characters after trimming, and "Cancel" and "Save" at equal size. Saving SHALL change only the local name of that saved connection. While monitoring, the monitor's More sheet SHALL offer "Rename this connection", which opens the same dialog for the connection in use. The pairing flow SHALL end, after the pairing is saved and on both roles, with a step "Name this device" that shows the stored name and offers "Done"; leaving it unchanged SHALL keep the stored name.
+The Rename button SHALL open a dialog with the current name, a name of 1 to 30 characters after trimming, and "Cancel" and "Save" at equal size. Saving SHALL change only the local name of that saved connection. While monitoring, the monitor's More sheet SHALL offer "Rename this connection", which opens the same dialog for the connection in use.
 
 #### Scenario: Rename from the row
 
@@ -60,6 +60,15 @@ The Rename button SHALL open a dialog with the current name, a name of 1 to 30 c
 - **WHEN** the parent monitors "Nursery", opens the More sheet and taps "Rename this connection", enters "Leo's room" and taps Save
 - **THEN** the monitor shows "Leo's room" and monitoring continues without interruption
 
+#### Scenario: Rename entry is only for the connection in use
+
+- **WHEN** the parent opens the More sheet while monitoring "Nursery"
+- **THEN** it offers "Rename this connection" for "Nursery" only, and no entry to rename or forget another connection
+
+### Requirement: Name step at the end of pairing
+
+The pairing flow SHALL end, after the pairing is saved and on both roles, with a step "Name this device" that shows the stored name and offers "Done"; leaving it unchanged or leaving the screen SHALL keep the stored name.
+
 #### Scenario: Name at the end of pairing
 
 - **WHEN** a pairing has just been saved with the default name "Baby device 2"
@@ -70,33 +79,48 @@ The Rename button SHALL open a dialog with the current name, a name of 1 to 30 c
 - **WHEN** a baby device has just saved a parent device
 - **THEN** the step "Name this device" is shown before the kiosk lock and keeps the stored name if left unchanged
 
-#### Scenario: Rename entry is only for the connection in use
+### Requirement: Connection choice per role
 
-- **WHEN** the parent opens the More sheet while monitoring "Nursery"
-- **THEN** it offers "Rename this connection" for "Nursery" only, and no entry to rename or forget another connection
+Home SHALL list the saved connections of each role. Tapping a row outside its buttons SHALL start that connection. The row buttons SHALL NOT start monitoring. There SHALL be no sheet, swipe or long-press action on a row. Settings SHALL have no Connections page.
 
-### Requirement: Adding a second parent device
+#### Scenario: Travelling
 
-While not monitoring, the Android baby unit SHALL offer "Set up new connection to parent" in every state; below its cap of saved parent pairings it SHALL show a new invite, and at the cap it SHALL explain the full role instead. While monitoring it SHALL NOT be offered.
+- **WHEN** a parent whose default is "Home – old phone" taps the row "Travel – partner's phone"
+- **THEN** monitoring uses that pairing for this session and the next start uses the default again
 
-#### Scenario: Add the partner's phone
+#### Scenario: Row starts the connection
 
-- **WHEN** a baby unit with one saved parent pairing selects "Set up new connection to parent"
-- **THEN** it shows a new invite, and after the second parent verified both pairings are saved
+- **WHEN** the parent taps the row "Grandma's" outside its buttons
+- **THEN** monitoring of "Grandma's" starts as before
 
-#### Scenario: Baby device full
+#### Scenario: Home list ends with the hint and Forget all
 
-- **WHEN** a baby unit with 2 saved parent pairings selects "Set up new connection to parent"
-- **THEN** it shows no invite, shows "2 of 2 saved" and opens the cap sheet for parent devices
+- **WHEN** the parent opens Home with 3 saved baby devices
+- **THEN** the list ends with the lost-device hint and "Forget all connections", and Settings has no Connections page
 
-## REMOVED Requirements
+### Requirement: Buttons in the connection row
 
-### Requirement: Connections read-only while monitoring
+Every Home row SHALL show a Rename (pencil) button and a Forget (trash) button directly in the row, each a separate button of at least 48 × 48 dp with a label that names the connection; neither SHALL be hidden in a menu. On the parent role every row SHALL also have a "More" button (⋮) whose menu holds only "Connect automatically"; baby rows SHALL have no such button.
 
-**Reason**: Superseded by "Managing connections while monitoring": connections that are not in use can be managed during a night, and only the connection in use is locked (owner, 2026-12-02).
-**Migration**: Settings › Connections is removed. Home is shown only while not monitoring; the monitor offers no way to switch the connection and none to forget one.
+#### Scenario: Rename and forget are visible in the row
 
-## ADDED Requirements
+- **WHEN** the parent role has 3 saved connections and Home is shown
+- **THEN** each row shows its name, a last-used line, a Start pill, a pencil, a trash and a ⋮ button, and nothing is started
+
+#### Scenario: Menu holds only the automatic start
+
+- **WHEN** the parent taps ⋮ on "Grandma's"
+- **THEN** a menu with only "Connect automatically" opens, and it contains neither Rename nor Forget
+
+#### Scenario: Row on the baby device
+
+- **WHEN** the baby device lists its saved parent devices
+- **THEN** each row has a pencil and a trash and no ⋮ button and no "Connect automatically"
+
+#### Scenario: Row fits a narrow screen
+
+- **WHEN** a row is shown at 360 dp width and 200 % font scale
+- **THEN** the name wraps and no button is clipped or smaller than 48 × 48 dp
 
 ### Requirement: Last used on every connection
 

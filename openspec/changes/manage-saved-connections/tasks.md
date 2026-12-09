@@ -4,11 +4,11 @@ Briefs for the `implementer` sub-agent. Every slice starts with a red acceptance
 
 ## 0. Prerequisites (planner)
 
-- [ ] 0.1 `multi-parent-pairings` is merged to `main` and archived, `redesign-calm-ui` is archived, and `alpha-field-test-feedback` 6.9 (equal-weight stop dialog) is merged. Rebase this branch onto `origin/main`. Verify: `openspec validate --all --strict --no-interactive` shows no "Archive would refuse" for this change.
-- [ ] 0.2 The Critical Reviewer runs round 2 on the revised artifacts (the review additions were confirmed by the owner on 2026-12-02). Verify: answers recorded in design.md "Review history"; no open `CRITICAL`.
+- [x] 0.1 `multi-parent-pairings` is merged to `main` and archived, `redesign-calm-ui` is archived, and `alpha-field-test-feedback` 6.9 (equal-weight stop dialog) is merged. Rebase this branch onto `origin/main`. Verify: `openspec validate --all --strict --no-interactive` shows no "Archive would refuse" for this change.
+- [x] 0.2 The Critical Reviewer runs round 2 on the revised artifacts (the review additions were confirmed by the owner on 2026-12-02). Verify: answers recorded in design.md "Review history"; no open `CRITICAL`.
 - [x] 0.3 The owner answered the open questions of round 5 on 2026-12-05 (M1 to M8); the examples are confirmed in the example map. Verify: no `proposed` example about Settings, names or the device name remains; the questions marked "default taken" in design "Owner decisions pending" are still open for the owner.
-- [ ] 0.4 Coordinate with `simplify-navigation` (branch `docs/simplify-navigation`): it removed the Connections page, and its More sheet holds end, test alarm and rename this connection ("Rename this connection" is its third entry); its Settings list also gets the row "Name of this device" on both roles. Verify: both changes name the entry in their overlap tables, with the test id `monitor_more_rename`.
-- [ ] 0.5 `rework-noise-alerting` (PR #152) owns `ParentMonitorSheets.kt` (the More sheet) and `simplify-navigation` edits it too. Slice 5 starts only after both are merged: rebase onto `origin/main` first and re-read `ParentMonitorSheets.kt`. Verify: `git log origin/main -- apps/android/app/src/main/kotlin/org/guardedsleep/app/ui/screens/ParentMonitorSheets.kt` shows the PR #152 commit before work on 5.2 begins.
+- [x] 0.4 Coordinate with `simplify-navigation` (branch `docs/simplify-navigation`): it removed the Connections page, and its More sheet holds end, test alarm and rename this connection ("Rename this connection" is its third entry); its Settings list also gets the row "Name of this device" on both roles. Verify: both changes name the entry in their overlap tables, with the test id `monitor_more_rename`.
+- [x] 0.5 `rework-noise-alerting` (PR #152) owns `ParentMonitorSheets.kt` (the More sheet) and `simplify-navigation` edits it too. Slice 5 starts only after PR #152 is merged (done 2026-12-06); `simplify-navigation` is built after this change (round 9 I1): rebase onto `origin/main` first and re-read `ParentMonitorSheets.kt`. Verify: `git log origin/main -- apps/android/app/src/main/kotlin/org/guardedsleep/app/ui/screens/ParentMonitorSheets.kt` shows the PR #152 commit before work on 5.2 begins.
 
 ## 1. Slice: cap per role, no overwrite
 
@@ -136,7 +136,7 @@ Scenarios: `connection-status/baby-device-forgot-this-parent`, `connection-statu
 Scenarios: `pairing/baby-device-with-a-name`, `pairing/baby-device-without-a-name`, `pairing/old-baby-device-without-the-field`, `pairing/baby-device-name-never-leaves-the-channel-failure-guard`.
 
 - [ ] 8b0.1 Red, in this order:
-  - a vector in `crates/guardedsleep-core/vectors/conformance.json` and a trace in `vectors/traces`: the baby sends `name` "Nursery" on the first verification, and the parent core reports it as the peer name; a negative vector for an over-long or control-character name; a vector without the field (old baby) that still pairs;
+  - a vector in `crates/guardedsleep-core/vectors/conformance.json` and a trace in `vectors/traces`: the baby sends `name` "Nursery" on the first verification, and the parent core reports it as the peer name; a cleaning vector for an over-long or control-character name (stripped and cut to 64, never rejected) and a platform test that the stored default is cut to 30; a vector without the field (old baby) that still pairs;
   - a unit test in `crates/guardedsleep-core/src/protocol/tests/device_name.rs` for the optional `name` on `pin_ack` and `baby_proof` (encode, parse, clean, empty means none);
   - a simulation scenario in `crates/guardedsleep-sim` that pairs with a canary baby name, wired into `src/canary.rs`, and a test that the `Debug` output of `Config` (`crates/guardedsleep-core/src/link/config.rs`) does not print `device_name`.
 

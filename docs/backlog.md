@@ -9,7 +9,7 @@ Everything that is not current behaviour: decided work not started yet, ideas, d
 
 ## In progress (WIP limit, AGENTS.md §6)
 
-Owner, 2026-12-08: `alpha-connection-model`, `quiet-link-no-rtp` and `add-android-release` (the T0 release path); `add-offline-lan` and `speed-up-ci` were archived 2026-12-08. Changes with only a few tasks left may be finished and archived; every other open change waits until one of the three is archived. `add-watch-and-assistive-alerts` was finished and archived 2026-12-08 on the owner's request.
+Owner, 2026-12-08: `alpha-connection-model`, `quiet-link-no-rtp` and `add-android-release` (the T0 release path); `add-offline-lan` and `speed-up-ci` were archived 2026-12-08. Changes with only a few tasks left may be finished and archived; every other open change waits until one of the three is archived. `add-watch-and-assistive-alerts` was finished and archived 2026-12-08 on the owner's request. Owner request, 2026-12-08: `manage-saved-connections`, then `baby-hub-five-parents` and `simplify-navigation`, in series.
 
 ## Planned
 
