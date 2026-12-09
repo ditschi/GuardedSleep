@@ -456,18 +456,28 @@
         "titleBabyDefault": "아기 기기를 삭제할까요?",
         "titleParentDefault": "부모 기기를 삭제할까요?"
       },
+      "forgetAll": {
+        "action": "모든 연결 삭제"
+      },
       "connections": {
         "title": "연결",
         "defaultBaby": "아기 기기 {n}",
         "defaultParent": "부모 기기 {n}",
         "chooseAnother": "다른 연결 선택",
-        "rename": "이름 변경",
-        "renameTitle": "연결 이름 변경",
-        "nameLabel": "이름(1~30자, 이 기기에만 저장됨)",
+        "rename": "{name} 이름 변경",
+        "renameTitle": "이름 변경",
+        "nameLabel": "이름",
         "nameInvalid": "1~30자로 입력하세요.",
-        "save": "저장",
         "readOnlyNote": "연결을 바꾸려면 지켜보기를 중지하세요.",
-        "inUse": "사용 중"
+        "inUse": "사용 중",
+        "more": "{name} 더보기",
+        "forget": "{name} 삭제",
+        "renameSave": "저장",
+        "renameCancel": "취소",
+        "autoConnect": "자동으로 연결",
+        "lostDeviceHint": "분실한 기기가 듣지 못하게 하려면 아기 기기에서 해당 기기를 삭제하세요.",
+        "neverUsed": "사용한 적 없음",
+        "forgotten": "{name} 삭제됨"
       },
       "missed": {
         "some": "연결이 끊긴 동안: {start}~{end} 사이에 소리 {count, plural, other {#번}}. 가장 큰 소리: {level}.",

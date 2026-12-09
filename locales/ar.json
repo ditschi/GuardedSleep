@@ -456,18 +456,28 @@
         "titleBabyDefault": "إزالة جهاز الطفل؟",
         "titleParentDefault": "إزالة جهاز الأهل؟"
       },
+      "forgetAll": {
+        "action": "نسيان كل الاتصالات"
+      },
       "connections": {
         "title": "الاتصالات",
         "defaultBaby": "جهاز الطفل {n}",
         "defaultParent": "جهاز الأهل {n}",
         "chooseAnother": "اختيار اتصال آخر",
-        "rename": "إعادة تسمية",
-        "renameTitle": "إعادة تسمية الاتصال",
-        "nameLabel": "الاسم (من 1 إلى 30 حرفًا، يبقى على هذا الجهاز)",
+        "rename": "إعادة تسمية {name}",
+        "renameTitle": "إعادة التسمية",
+        "nameLabel": "الاسم",
         "nameInvalid": "استخدم من 1 إلى 30 حرفًا.",
-        "save": "حفظ",
         "readOnlyNote": "أوقف المراقبة لتغيير الاتصالات.",
-        "inUse": "قيد الاستخدام"
+        "inUse": "قيد الاستخدام",
+        "more": "المزيد لـ {name}",
+        "forget": "نسيان {name}",
+        "renameSave": "حفظ",
+        "renameCancel": "إلغاء",
+        "autoConnect": "الاتصال تلقائيًا",
+        "lostDeviceHint": "لمنع جهاز مفقود من الاستماع، انسَه على جهاز الطفل.",
+        "neverUsed": "لم يُستخدم أبدًا",
+        "forgotten": "تم نسيان {name}"
       },
       "missed": {
         "some": "أثناء انقطاع الاتصال: {count, plural, zero {لا أصوات} one {صوت واحد} two {صوتان} few {# أصوات} many {# صوتًا} other {# صوت}} بين {start} و{end}. الأعلى: {level}.",

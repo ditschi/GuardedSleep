@@ -456,18 +456,28 @@
         "titleBabyDefault": "Dimenticare il dispositivo del bambino?",
         "titleParentDefault": "Dimenticare il dispositivo del genitore?"
       },
+      "forgetAll": {
+        "action": "Dimentica tutte le connessioni"
+      },
       "connections": {
         "title": "Connessioni",
         "defaultBaby": "Dispositivo del bambino {n}",
         "defaultParent": "Dispositivo del genitore {n}",
         "chooseAnother": "Scegli un'altra connessione",
-        "rename": "Rinomina",
-        "renameTitle": "Rinomina la connessione",
-        "nameLabel": "Nome (1–30 caratteri, resta su questo dispositivo)",
+        "rename": "Rinomina {name}",
+        "renameTitle": "Rinomina",
+        "nameLabel": "Nome",
         "nameInvalid": "Usa da 1 a 30 caratteri.",
-        "save": "Salva",
         "readOnlyNote": "Interrompi il monitoraggio per modificare le connessioni.",
-        "inUse": "In uso"
+        "inUse": "In uso",
+        "more": "Altro per {name}",
+        "forget": "Dimentica {name}",
+        "renameSave": "Salva",
+        "renameCancel": "Annulla",
+        "autoConnect": "Connetti automaticamente",
+        "lostDeviceHint": "Per impedire a un dispositivo smarrito di ascoltare, dimenticalo sul dispositivo del bambino.",
+        "neverUsed": "Mai usato",
+        "forgotten": "{name} dimenticato"
       },
       "missed": {
         "some": "Durante la disconnessione: {count, plural, one {1 suono} many {# di suoni} other {# suoni}} tra le {start} e le {end}. Il più forte: {level}.",

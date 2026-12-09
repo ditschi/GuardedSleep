@@ -21,7 +21,7 @@ class ConnectionHomeTests : ShotBase() {
     @Test
     fun withOneSavedPairingTheHomeShowsItsRowAndSetUpNewDevices() = runComposeUiTest {
         show { HomeScreen(FakeAppController(app = oneConnectionApp), {}) }
-        onNodeWithTag("home_connection_parent_1").assertIsDisplayed()
+        onNodeWithTag("connection_row_parent_1").assertIsDisplayed()
         onNodeWithTag("home_new_pairing_parent").performScrollTo().assertIsDisplayed()
     }
 
@@ -33,11 +33,36 @@ class ConnectionHomeTests : ShotBase() {
             .assertTextContains("Home")
         onNodeWithTag("home_connection_name_parent_2", useUnmergedTree = true)
             .assertTextContains("Travel")
-        onNodeWithTag("home_connection_parent_2").performClick()
+        onNodeWithTag("connection_row_parent_2").performClick()
         assertEquals(listOf("startConnection:PARENT:2"), c.calls)
         // At the cap no further parent pairing is offered.
         onNodeWithTag("home_new_pairing_parent").assertDoesNotExist()
         onNodeWithTag("home_new_pairing_baby").assertExists()
+    }
+
+    @Test
+    fun renameAndForgetOnTheRowActOnItsOwnRole() = runComposeUiTest {
+        val c = FakeAppController(app = bothRolesConnectionsApp)
+        show { HomeScreen(c, {}) }
+        renameConnection("connection_rename_button_baby_1", "!")
+        assertEquals("renameConnection:BABY:1", c.calls.last())
+        assertEquals("!Travel cot", c.appFlow.value.babyConnections.single().name)
+        assertEquals("Home", c.appFlow.value.parentConnections.first().name)
+
+        forgetConnection("connection_forget_button_baby_1")
+        assertEquals("forgetConnection:BABY:1", c.calls.last())
+        assertEquals(emptyList<String>(), c.appFlow.value.babyConnections.map { it.id.value })
+        assertEquals(listOf("1", "2"), c.appFlow.value.parentConnections.map { it.id.value })
+    }
+
+    @Test
+    fun anEmptyNameIsRejectedInTheRenameDialog() = runComposeUiTest {
+        val c = FakeAppController(app = oneConnectionApp)
+        show { HomeScreen(c, {}) }
+        onNodeWithTag("connection_rename_button_parent_1").performScrollTo().performClick()
+        onNodeWithTag("rename_dialog_save").performClick()
+        onNodeWithTag("rename_dialog").assertIsDisplayed()
+        assertEquals(emptyList<String>(), c.calls)
     }
 
     @Test

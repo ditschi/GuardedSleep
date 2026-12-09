@@ -187,13 +187,6 @@ class HomeSettingsShots : ShotBase() {
                 initialPage = SettingsPage.OPEN_AT_START,
             )
         }
-        shot("settings/parent_connections") {
-            SettingsScreen(
-                FakeAppController(app = twoConnections(parentApp)),
-                SettingsCallbacks({}, {}, {}),
-                initialPage = SettingsPage.CONNECTIONS,
-            )
-        }
         shot("settings/parent_monitoring") {
             SettingsScreen(
                 FakeAppController(app = twoConnections(parentApp).copy(monitoring = true)),

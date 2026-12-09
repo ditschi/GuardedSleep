@@ -24,7 +24,9 @@ class HubResumeBitsTest {
     private val pairings by lazy {
         RolePairings(
             Role.entries.associateWith { role ->
-                (0 until RolePairings.capOf(role)).map { PairingStore(File(tmp.root, "p-${role.name}-$it.bin"), FakeCipher()) }
+                (0 until RolePairings.capOf(role)).map {
+                    PairingStore(File(tmp.root, "p-${role.name}-$it.bin"), FakeCipher())
+                }
             }
         )
     }

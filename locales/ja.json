@@ -456,18 +456,28 @@
         "titleBabyDefault": "赤ちゃん用端末を削除しますか？",
         "titleParentDefault": "保護者用端末を削除しますか？"
       },
+      "forgetAll": {
+        "action": "すべての接続を削除"
+      },
       "connections": {
         "title": "接続",
         "defaultBaby": "赤ちゃん用端末 {n}",
         "defaultParent": "保護者用端末 {n}",
         "chooseAnother": "別の接続を選ぶ",
-        "rename": "名前を変更",
-        "renameTitle": "接続の名前を変更",
-        "nameLabel": "名前（1～30文字、この端末内だけに保存されます）",
+        "rename": "{name}の名前を変更",
+        "renameTitle": "名前を変更",
+        "nameLabel": "名前",
         "nameInvalid": "1～30文字で入力してください。",
-        "save": "保存",
         "readOnlyNote": "接続を変更するには、見守りを停止してください。",
-        "inUse": "使用中"
+        "inUse": "使用中",
+        "more": "{name}のその他",
+        "forget": "{name}を削除",
+        "renameSave": "保存",
+        "renameCancel": "キャンセル",
+        "autoConnect": "自動的に接続",
+        "lostDeviceHint": "紛失した端末に聞かれないようにするには、赤ちゃん用端末でその端末を削除してください。",
+        "neverUsed": "未使用",
+        "forgotten": "{name}を削除しました"
       },
       "missed": {
         "some": "接続が切れていた間：{start}から{end}の間に{count, plural, other {#回の音}}。最も大きい音：{level}。",

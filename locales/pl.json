@@ -456,18 +456,28 @@
         "titleBabyDefault": "Zapomnieć urządzenie dziecka?",
         "titleParentDefault": "Zapomnieć urządzenie rodzica?"
       },
+      "forgetAll": {
+        "action": "Zapomnij wszystkie połączenia"
+      },
       "connections": {
         "title": "Połączenia",
         "defaultBaby": "Urządzenie dziecka {n}",
         "defaultParent": "Urządzenie rodzica {n}",
         "chooseAnother": "Wybierz inne połączenie",
-        "rename": "Zmień nazwę",
-        "renameTitle": "Zmień nazwę połączenia",
-        "nameLabel": "Nazwa (1–30 znaków, zostaje na tym urządzeniu)",
+        "rename": "Zmień nazwę: {name}",
+        "renameTitle": "Zmień nazwę",
+        "nameLabel": "Nazwa",
         "nameInvalid": "Użyj od 1 do 30 znaków.",
-        "save": "Zapisz",
         "readOnlyNote": "Zatrzymaj monitorowanie, aby zmienić połączenia.",
-        "inUse": "W użyciu"
+        "inUse": "W użyciu",
+        "more": "Więcej dla: {name}",
+        "forget": "Zapomnij: {name}",
+        "renameSave": "Zapisz",
+        "renameCancel": "Anuluj",
+        "autoConnect": "Łącz automatycznie",
+        "lostDeviceHint": "Aby zgubione urządzenie nie mogło słuchać, zapomnij je na urządzeniu dziecka.",
+        "neverUsed": "Nigdy nieużywane",
+        "forgotten": "Zapomniano: {name}"
       },
       "missed": {
         "some": "W czasie braku połączenia: {count, plural, one {1 dźwięk} few {# dźwięki} many {# dźwięków} other {# dźwięku}} między {start} a {end}. Najgłośniej: {level}.",

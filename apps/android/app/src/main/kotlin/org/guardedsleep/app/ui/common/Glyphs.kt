@@ -52,6 +52,8 @@ enum class Glyph {
     BOLT,
     CHEVRON,
     SHIELD,
+    PENCIL,
+    TRASH,
 }
 
 @Composable
@@ -89,6 +91,8 @@ private val GlyphDrawers: Map<Glyph, GlyphPen.() -> Unit> =
         Glyph.BOLT to GlyphPen::bolt,
         Glyph.CHEVRON to GlyphPen::chevron,
         Glyph.SHIELD to GlyphPen::shield,
+        Glyph.PENCIL to GlyphPen::pencil,
+        Glyph.TRASH to GlyphPen::trash,
     )
 
 /** Parsed path data per SVG path string, so a draw does not parse again. */
@@ -251,6 +255,14 @@ private class GlyphPen(scope: DrawScope, private val c: Color) : DrawScope by sc
     fun bolt() = outline("M13 2.5 L5.5 13.5 L11.5 13.5 L10.5 21.5 L18.5 10 L12.5 10 Z", Fill)
 
     fun shield() = outline("M12 3 L19 6 L19 12 C19 16 16 19.5 12 21 C8 19.5 5 16 5 12 L5 6 Z", st)
+
+    fun pencil() = outline("M5 19 L6 15 L16 5 L19 8 L9 18 Z M14 7 L17 10", st)
+
+    fun trash() {
+        outline("M5 7 L19 7 M9 7 L9 4 L15 4 L15 7 M7 7 L8 20 L16 20 L17 7", st)
+        line(Offset(10f, 11f), Offset(10f, 16f), 1.6f)
+        line(Offset(14f, 11f), Offset(14f, 16f), 1.6f)
+    }
 
     fun stop() = round(Offset(5f, 5f), Size(14f, 14f), 2.5f)
 

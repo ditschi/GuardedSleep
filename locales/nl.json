@@ -456,18 +456,28 @@
         "titleBabyDefault": "Het babyapparaat vergeten?",
         "titleParentDefault": "Het ouderapparaat vergeten?"
       },
+      "forgetAll": {
+        "action": "Alle verbindingen vergeten"
+      },
       "connections": {
         "title": "Verbindingen",
         "defaultBaby": "Babyapparaat {n}",
         "defaultParent": "Ouderapparaat {n}",
         "chooseAnother": "Andere verbinding kiezen",
-        "rename": "Hernoemen",
-        "renameTitle": "Verbinding hernoemen",
-        "nameLabel": "Naam (1–30 tekens, blijft op dit apparaat)",
+        "rename": "{name} hernoemen",
+        "renameTitle": "Hernoemen",
+        "nameLabel": "Naam",
         "nameInvalid": "Gebruik 1 tot 30 tekens.",
-        "save": "Opslaan",
         "readOnlyNote": "Stop met bewaken om verbindingen te wijzigen.",
-        "inUse": "In gebruik"
+        "inUse": "In gebruik",
+        "more": "Meer voor {name}",
+        "forget": "{name} vergeten",
+        "renameSave": "Opslaan",
+        "renameCancel": "Annuleren",
+        "autoConnect": "Automatisch verbinden",
+        "lostDeviceHint": "Om te voorkomen dat een kwijtgeraakt apparaat meeluistert, vergeet je het op het babyapparaat.",
+        "neverUsed": "Nooit gebruikt",
+        "forgotten": "{name} vergeten"
       },
       "missed": {
         "some": "Tijdens de onderbreking: {count, plural, one {1 geluid} other {# geluiden}} tussen {start} en {end}. Luidst: {level}.",

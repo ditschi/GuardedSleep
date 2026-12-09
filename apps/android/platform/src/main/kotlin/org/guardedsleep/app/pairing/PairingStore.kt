@@ -320,10 +320,10 @@ class SavedPairing(
 }
 
 /**
- * The saved pairings of this phone: up to [capOf] per role, each in its own sealed file
- * under its own Keystore key, so forgetting one never touches another. The slot index is the stable
- * local id ("1", "2"). The first slot is the file of the one-pairing layout, so an update keeps it
- * as the first entry. Only the pairings of the session role are used.
+ * The saved pairings of this phone: up to [capOf] per role, each in its own sealed file under its
+ * own Keystore key, so forgetting one never touches another. The slot index is the stable local id
+ * ("1", "2"). The first slot is the file of the one-pairing layout, so an update keeps it as the
+ * first entry. Only the pairings of the session role are used.
  */
 class RolePairings(
     private val slots: Map<Role, List<PairingStore>>,

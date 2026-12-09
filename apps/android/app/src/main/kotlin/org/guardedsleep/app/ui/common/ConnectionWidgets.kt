@@ -1,6 +1,9 @@
 package org.guardedsleep.app.ui.common
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -11,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.ui.model.ConnectionUi
 import org.guardedsleep.app.ui.model.Role
@@ -41,17 +45,21 @@ internal fun limitName(text: String): String =
     if (text.codePointCount(0, text.length) <= ConnectionUi.MAX_NAME_LENGTH) text
     else text.substring(0, text.offsetByCodePoints(0, ConnectionUi.MAX_NAME_LENGTH))
 
-/** Asks for a new local connection name; the name never leaves this phone. */
+/**
+ * Asks for a new local connection name; the name never leaves this phone. Save is off for an empty
+ * or unchanged name (trimmed); the controller can still refuse, which shows the hint.
+ */
 @Composable
-internal fun RenameConnectionDialog(
+internal fun RenameDialog(
     initial: String,
     onSave: (String) -> Boolean,
     onDismiss: () -> Unit,
 ) {
     var text by remember { mutableStateOf(initial) }
     var invalid by remember { mutableStateOf(false) }
+    val trimmed = text.trim()
     val title = stringResource(R.string.native_ui_connections_rename_title)
-    DialogFrame("dialog_rename_connection", title, onDismiss) {
+    DialogFrame("rename_dialog", title, onDismiss) {
         OutlinedTextField(
             value = text,
             onValueChange = {
@@ -66,23 +74,27 @@ internal fun RenameConnectionDialog(
                     { Text(stringResource(R.string.native_ui_connections_name_invalid)) }
                 } else null,
             singleLine = true,
-            modifier = Modifier.fillMaxWidth().testTag("rename_connection_field"),
+            modifier = Modifier.fillMaxWidth().testTag("rename_dialog_field"),
         )
-        PrimaryButton(
-            ControlLabel(
-                stringResource(R.string.native_ui_connections_save),
-                "rename_connection_save",
-            ),
-            { if (onSave(text)) onDismiss() else invalid = true },
-        )
-        SecondaryButton(
-            ControlLabel(
-                stringResource(R.string.native_ui_common_cancel),
-                "rename_connection_cancel",
-            ),
-            onDismiss,
-            modifier = Modifier.fillMaxWidth(),
-            destructive = false,
-        )
+        // Equal size, side by side; nothing is pre-selected.
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            SecondaryButton(
+                ControlLabel(
+                    stringResource(R.string.native_ui_connections_rename_cancel),
+                    "rename_dialog_cancel",
+                ),
+                onDismiss,
+                modifier = Modifier.weight(1f).heightIn(min = PrimaryHeight),
+            )
+            PrimaryButton(
+                ControlLabel(
+                    stringResource(R.string.native_ui_connections_rename_save),
+                    "rename_dialog_save",
+                ),
+                { if (onSave(trimmed)) onDismiss() else invalid = true },
+                modifier = Modifier.weight(1f),
+                enabled = trimmed.isNotEmpty() && trimmed != initial.trim(),
+            )
+        }
     }
 }

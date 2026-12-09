@@ -67,7 +67,7 @@ class ConnectionEntryTests : ShotBase() {
         assertEquals("chooseAnotherConnection", c.calls.last())
         waitForIdle()
         onNodeWithTag("home_connections_parent").performScrollTo().assertIsDisplayed()
-        onNodeWithTag("home_connection_parent_2").assertExists()
+        onNodeWithTag("connection_row_parent_2").assertExists()
     }
 
     @Test
@@ -83,6 +83,6 @@ class ConnectionEntryTests : ShotBase() {
         assertEquals("chooseAnotherConnection", c.calls.last())
         waitForIdle()
         onNodeWithTag("home_connections_parent").performScrollTo().assertIsDisplayed()
-        onNodeWithTag("home_connection_parent_2").assertExists()
+        onNodeWithTag("connection_row_parent_2").assertExists()
     }
 }

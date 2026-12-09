@@ -456,18 +456,28 @@
         "titleBabyDefault": "Glöm babyenheten?",
         "titleParentDefault": "Glöm föräldraenheten?"
       },
+      "forgetAll": {
+        "action": "Glöm alla anslutningar"
+      },
       "connections": {
         "title": "Anslutningar",
         "defaultBaby": "Babyenhet {n}",
         "defaultParent": "Föräldraenhet {n}",
         "chooseAnother": "Välj en annan anslutning",
-        "rename": "Byt namn",
-        "renameTitle": "Byt namn på anslutningen",
-        "nameLabel": "Namn (1–30 tecken, stannar på den här enheten)",
+        "rename": "Byt namn på {name}",
+        "renameTitle": "Byt namn",
+        "nameLabel": "Namn",
         "nameInvalid": "Använd 1 till 30 tecken.",
-        "save": "Spara",
         "readOnlyNote": "Sluta övervaka för att ändra anslutningar.",
-        "inUse": "Används nu"
+        "inUse": "Används nu",
+        "more": "Mer för {name}",
+        "forget": "Glöm {name}",
+        "renameSave": "Spara",
+        "renameCancel": "Avbryt",
+        "autoConnect": "Anslut automatiskt",
+        "lostDeviceHint": "Glöm en borttappad enhet på bebisenheten så att den inte kan lyssna.",
+        "neverUsed": "Aldrig använd",
+        "forgotten": "{name} glömd"
       },
       "missed": {
         "some": "Under avbrottet: {count, plural, one {1 ljud} other {# ljud}} mellan {start} och {end}. Högst: {level}.",

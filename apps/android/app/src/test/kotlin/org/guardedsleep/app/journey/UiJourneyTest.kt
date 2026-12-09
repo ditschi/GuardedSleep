@@ -89,7 +89,7 @@ class UiJourneyTest : JourneyHost() {
         // Two saved connections: Home lists both, each with its own Start.
         awaitShown(Device.PARENT, "home_connections_parent")
         val chosen = phones.parent.app.value.connections.first { !it.selected }.id
-        awaitShown(Device.PARENT, "home_connection_parent_$chosen")
+        awaitShown(Device.PARENT, "connection_row_parent_$chosen")
 
         // Settings > Open at start: the parent role opens at start, and the chosen connection is
         // the default. Neither sits on Home any more.

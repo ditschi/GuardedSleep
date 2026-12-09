@@ -117,6 +117,8 @@ class FakeNet(private val scheduler: ManualScheduler, seed: Long = DEFAULT_SEED)
 
     /** Sees every DataChannel text before it is delivered (on the sender's thread). */
     @Volatile var onSend: ((text: String) -> Unit)? = null
+    /** Every frame the network carried, signaling and data channel, in order (privacy checks). */
+    val carried = CopyOnWriteArrayList<String>()
     val attemptsCreated = AtomicInteger()
     /** The ICE list of every attempt the cores asked the media engine for. */
     val attemptIce = CopyOnWriteArrayList<List<IceServerEntry>>()
@@ -187,6 +189,7 @@ class FakeTransport(val net: FakeNet, val listener: SignalingListener) : Signali
     override fun open() = net.later { if (!closed) listener.onOpened() }
 
     override fun send(frame: SignalingFrame): Boolean {
+        net.carried += frame.text
         net.later { if (!closed) net.relay.handle(this, frame.text) }
         return true
     }
@@ -235,6 +238,7 @@ class FakeAttempt(val net: FakeNet, val listener: AttemptListener, val baby: Boo
     override fun addRemoteIce(candidate: IceCandidate) = Unit
 
     override fun sendData(text: String): Boolean {
+        net.carried += text
         net.onSend?.invoke(text)
         val p = peer ?: return false
         if (closed) return false
@@ -382,7 +386,9 @@ class FakeSilence : SilenceGateway {
         )
 }
 
-/** All slots of each role in [dir]; [cipher] seals the slot of [role], the other one uses a fake. */
+/**
+ * All slots of each role in [dir]; [cipher] seals the slot of [role], the other one uses a fake.
+ */
 fun rolePairings(
     dir: java.io.File,
     role: Role,

@@ -22,7 +22,8 @@ import org.junit.rules.TemporaryFolder
 class RolePairingsTest {
     @get:Rule val tmp = TemporaryFolder()
 
-    private val ciphers = Role.entries.associateWith { role -> List(RolePairings.capOf(role)) { FakeCipher() } }
+    private val ciphers =
+        Role.entries.associateWith { role -> List(RolePairings.capOf(role)) { FakeCipher() } }
     private val pairings by lazy {
         RolePairings(
             Role.entries.associateWith { role ->

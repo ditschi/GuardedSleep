@@ -468,18 +468,28 @@
         "titleBabyDefault": "Forget the baby device?",
         "titleParentDefault": "Forget the parent device?"
       },
+      "forgetAll": {
+        "action": "Forget all connections"
+      },
       "connections": {
         "title": "Connections",
         "defaultBaby": "Baby device {n}",
         "defaultParent": "Parent device {n}",
         "chooseAnother": "Choose another connection",
-        "rename": "Rename",
-        "renameTitle": "Rename connection",
-        "nameLabel": "Name (1–30 characters, stays on this device)",
+        "rename": "Rename {name}",
+        "renameTitle": "Rename",
+        "nameLabel": "Name",
         "nameInvalid": "Use 1 to 30 characters.",
-        "save": "Save",
         "readOnlyNote": "Stop monitoring to change connections.",
-        "inUse": "In use"
+        "inUse": "In use",
+        "more": "More for {name}",
+        "forget": "Forget {name}",
+        "renameSave": "Save",
+        "renameCancel": "Cancel",
+        "autoConnect": "Connect automatically",
+        "lostDeviceHint": "To stop a lost device from listening, forget it on the baby device.",
+        "neverUsed": "Never used",
+        "forgotten": "{name} forgotten"
       },
       "missed": {
         "some": "While disconnected: {count, plural, one {1 sound} other {# sounds}} between {start} and {end}. Loudest: {level}.",

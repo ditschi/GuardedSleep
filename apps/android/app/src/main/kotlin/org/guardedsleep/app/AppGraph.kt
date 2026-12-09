@@ -74,7 +74,8 @@ class AppGraph(context: Context) : PlatformServices {
             ioScope,
             turnStore,
         )
-    // One sealed file and one Keystore key per saved pairing (slots per role by the cap), so forgetting
+    // One sealed file and one Keystore key per saved pairing (slots per role by the cap), so
+    // forgetting
     // one never deletes another. Slot 1 keeps the file and key of the one-pairing layout. The
     // legacy single file (pairing.bin) moves into slot 1 of the persisted role on start.
     val pairings =

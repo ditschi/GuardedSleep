@@ -64,7 +64,7 @@ fun JourneyHost.stopMonitoring(device: Device) {
 
 /** Starts monitoring with the saved connection [id] of [device]'s own role, from Home. */
 fun JourneyHost.startFromHome(device: Device, id: String = "1") {
-    val row = "home_connection_" + (if (device == Device.BABY) "baby_" else "parent_") + id
+    val row = "connection_row_" + (if (device == Device.BABY) "baby_" else "parent_") + id
     awaitShown(device, row)
     tap(device, row)
     awaitShown(device, if (device == Device.BABY) "baby_monitor" else "parent_monitor")

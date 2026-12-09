@@ -456,18 +456,28 @@
         "titleBabyDefault": "Esquecer o dispositivo do bebê?",
         "titleParentDefault": "Esquecer o dispositivo dos pais?"
       },
+      "forgetAll": {
+        "action": "Esquecer todas as ligações"
+      },
       "connections": {
         "title": "Conexões",
         "defaultBaby": "Dispositivo do bebê {n}",
         "defaultParent": "Dispositivo dos pais {n}",
         "chooseAnother": "Escolher outra ligação",
-        "rename": "Renomear",
-        "renameTitle": "Renomear conexão",
-        "nameLabel": "Nome (1 a 30 caracteres, fica neste dispositivo)",
+        "rename": "Renomear {name}",
+        "renameTitle": "Renomear",
+        "nameLabel": "Nome",
         "nameInvalid": "Use de 1 a 30 caracteres.",
-        "save": "Salvar",
         "readOnlyNote": "Pare o monitoramento para alterar as conexões.",
-        "inUse": "Em uso"
+        "inUse": "Em uso",
+        "more": "Mais para {name}",
+        "forget": "Esquecer {name}",
+        "renameSave": "Guardar",
+        "renameCancel": "Cancelar",
+        "autoConnect": "Ligar automaticamente",
+        "lostDeviceHint": "Para impedir que um dispositivo perdido escute, esqueça-o no dispositivo do bebé.",
+        "neverUsed": "Nunca usado",
+        "forgotten": "{name} esquecido"
       },
       "missed": {
         "some": "Durante a desconexão: {count, plural, one {1 som} many {# de sons} other {# sons}} entre {start} e {end}. Mais alto: {level}.",

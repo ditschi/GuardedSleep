@@ -456,18 +456,28 @@
         "titleBabyDefault": "Lupakan perangkat bayi?",
         "titleParentDefault": "Lupakan perangkat orang tua?"
       },
+      "forgetAll": {
+        "action": "Lupakan semua koneksi"
+      },
       "connections": {
         "title": "Koneksi",
         "defaultBaby": "Perangkat bayi {n}",
         "defaultParent": "Perangkat orang tua {n}",
         "chooseAnother": "Pilih koneksi lain",
-        "rename": "Ganti nama",
-        "renameTitle": "Ganti nama koneksi",
-        "nameLabel": "Nama (1–30 karakter, tetap di perangkat ini)",
+        "rename": "Ganti nama {name}",
+        "renameTitle": "Ganti nama",
+        "nameLabel": "Nama",
         "nameInvalid": "Gunakan 1 sampai 30 karakter.",
-        "save": "Simpan",
         "readOnlyNote": "Hentikan pemantauan untuk mengubah koneksi.",
-        "inUse": "Sedang dipakai"
+        "inUse": "Sedang dipakai",
+        "more": "Lainnya untuk {name}",
+        "forget": "Lupakan {name}",
+        "renameSave": "Simpan",
+        "renameCancel": "Batal",
+        "autoConnect": "Sambungkan otomatis",
+        "lostDeviceHint": "Agar perangkat yang hilang tidak bisa mendengarkan, lupakan perangkat itu di perangkat bayi.",
+        "neverUsed": "Belum pernah digunakan",
+        "forgotten": "{name} dilupakan"
       },
       "missed": {
         "some": "Saat terputus: {count, plural, other {# suara}} antara {start} dan {end}. Terkeras: {level}.",

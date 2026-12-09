@@ -456,18 +456,28 @@
         "titleBabyDefault": "Glem babyenheden?",
         "titleParentDefault": "Glem forældreenheden?"
       },
+      "forgetAll": {
+        "action": "Glem alle forbindelser"
+      },
       "connections": {
         "title": "Forbindelser",
         "defaultBaby": "Babyenhed {n}",
         "defaultParent": "Forældreenhed {n}",
         "chooseAnother": "Vælg en anden forbindelse",
-        "rename": "Omdøb",
-        "renameTitle": "Omdøb forbindelsen",
-        "nameLabel": "Navn (1–30 tegn, bliver på denne enhed)",
+        "rename": "Omdøb {name}",
+        "renameTitle": "Omdøb",
+        "nameLabel": "Navn",
         "nameInvalid": "Brug 1 til 30 tegn.",
-        "save": "Gem",
         "readOnlyNote": "Stop overvågningen for at ændre forbindelser.",
-        "inUse": "I brug"
+        "inUse": "I brug",
+        "more": "Mere for {name}",
+        "forget": "Glem {name}",
+        "renameSave": "Gem",
+        "renameCancel": "Annuller",
+        "autoConnect": "Forbind automatisk",
+        "lostDeviceHint": "Glem en bortkommet enhed på babyenheden, så den ikke kan lytte med.",
+        "neverUsed": "Aldrig brugt",
+        "forgotten": "{name} glemt"
       },
       "missed": {
         "some": "Under afbrydelsen: {count, plural, one {1 lyd} other {# lyde}} mellem {start} og {end}. Højeste: {level}.",

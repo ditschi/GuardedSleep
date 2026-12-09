@@ -456,18 +456,28 @@
         "titleBabyDefault": "Bebek cihazı unutulsun mu?",
         "titleParentDefault": "Ebeveyn cihazı unutulsun mu?"
       },
+      "forgetAll": {
+        "action": "Tüm bağlantıları unut"
+      },
       "connections": {
         "title": "Bağlantılar",
         "defaultBaby": "Bebek cihazı {n}",
         "defaultParent": "Ebeveyn cihazı {n}",
         "chooseAnother": "Başka bir bağlantı seç",
-        "rename": "Yeniden adlandır",
-        "renameTitle": "Bağlantıyı yeniden adlandır",
-        "nameLabel": "Ad (1–30 karakter, bu cihazda kalır)",
+        "rename": "{name} adını değiştir",
+        "renameTitle": "Adı değiştir",
+        "nameLabel": "Ad",
         "nameInvalid": "1 ile 30 karakter kullanın.",
-        "save": "Kaydet",
         "readOnlyNote": "Bağlantıları değiştirmek için izlemeyi durdurun.",
-        "inUse": "Kullanımda"
+        "inUse": "Kullanımda",
+        "more": "{name} için daha fazlası",
+        "forget": "{name} cihazını unut",
+        "renameSave": "Kaydet",
+        "renameCancel": "İptal",
+        "autoConnect": "Otomatik bağlan",
+        "lostDeviceHint": "Kayıp bir cihazın dinlemesini engellemek için onu bebek cihazında unutun.",
+        "neverUsed": "Hiç kullanılmadı",
+        "forgotten": "{name} unutuldu"
       },
       "missed": {
         "some": "Bağlantı yokken: {start} ile {end} arasında {count, plural, one {1 ses} other {# ses}}. En yüksek: {level}.",

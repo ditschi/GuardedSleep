@@ -307,7 +307,9 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
         val phone = if (role == Role.BABY) babyPhone else parentPhone
         repeat(count) {
             val id = checkNotNull(phone.pairings.freeId(role)) { "no free slot for $role" }
-            val psk = ByteArray(PSK_BYTES).also(java.util.Random(SEEDED_PSK + id.value.hashCode())::nextBytes)
+            val psk =
+                ByteArray(PSK_BYTES)
+                    .also(java.util.Random(SEEDED_PSK + id.value.hashCode())::nextBytes)
             seededPsks += psk
             phone.pairings
                 .store(role, id)
@@ -381,6 +383,10 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
     /** Every address a mailbox socket was opened at (for failure messages). */
     val openedUrls: List<String>
         get() = net.openedUrls.toList()
+
+    /** Every frame the fake network carried so far: signaling frames and data-channel sends. */
+    val carriedFrames: List<String>
+        get() = net.carried.toList()
 
     /** The virtual monotonic clock (what the contract's elapsed timestamps are measured on). */
     fun elapsedMs(): Long = scheduler.elapsedMs()

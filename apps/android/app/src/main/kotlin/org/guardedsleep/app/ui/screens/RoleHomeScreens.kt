@@ -1,26 +1,25 @@
 package org.guardedsleep.app.ui.screens
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role as SemanticsRole
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -35,6 +34,7 @@ import org.guardedsleep.app.ui.common.GlyphButton
 import org.guardedsleep.app.ui.common.GlyphIcon
 import org.guardedsleep.app.ui.common.GlyphLabel
 import org.guardedsleep.app.ui.common.QuietButton
+import org.guardedsleep.app.ui.common.RenameDialog
 import org.guardedsleep.app.ui.common.ScreenRoot
 import org.guardedsleep.app.ui.common.ScrollColumn
 import org.guardedsleep.app.ui.common.SecondaryButton
@@ -155,6 +155,7 @@ fun HomeScreen(
         }
     }
     val settingsLabel = stringResource(R.string.native_ui_common_settings)
+    val dialogs = remember { RowDialogs() }
     ScreenRoot("home") {
         ScrollColumn(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -174,6 +175,7 @@ fun HomeScreen(
                     canAdd = app.canAddParentPairing,
                     riskyDefault = controller.alertSettingRisky(settings.defaultAlertSetting),
                 ),
+                dialogs,
             )
             HomeRole(
                 controller,
@@ -183,6 +185,7 @@ fun HomeScreen(
                     canAdd = true,
                     micNeeded = app.microphoneNeeded,
                 ),
+                dialogs,
             )
             QuietButton(
                 ControlLabel(
@@ -197,6 +200,7 @@ fun HomeScreen(
             )
             PrivacyLine("home_privacy")
         }
+        HomeDialogs(controller, dialogs)
     }
 }
 
@@ -224,15 +228,15 @@ private class HomeRoleSpec(
 
 /** A role as a section header, its connections on one card, then its "Set up new devices". */
 @Composable
-private fun HomeRole(controller: AppController, spec: HomeRoleSpec) {
+private fun HomeRole(controller: AppController, spec: HomeRoleSpec, dialogs: RowDialogs) {
     val role = spec.role
     val key = role.name.lowercase()
     val isParent = role == Role.PARENT
-    RoleHeader(role, key)
+    RoleHeader(role, key, dialogs)
     // The baby unit's permission cards before it starts: the microphone one blocks the start rows.
     val micBlocked = !isParent && spec.micNeeded && !rememberMicrophoneGranted()
     if (!isParent) BabyPermissionCards(tag = "home_baby_gate")
-    RoleConnections(controller, spec, micBlocked)
+    RoleConnections(controller, spec, micBlocked, dialogs)
     if (spec.riskyDefault && spec.connections.isNotEmpty()) {
         Body(
             stringResource(R.string.native_ui_alert_setting_risky_title),
@@ -253,15 +257,25 @@ private fun HomeRole(controller: AppController, spec: HomeRoleSpec) {
 }
 
 @Composable
-private fun RoleHeader(role: Role, key: String) {
+private fun RoleHeader(role: Role, key: String, dialogs: RowDialogs) {
     val isParent = role == Role.PARENT
+    val focus = remember { FocusRequester() }
+    // After a forget the focus lands here: the row it was on is gone.
+    LaunchedEffect(dialogs.focusHeaderOf) {
+        if (dialogs.focusHeaderOf == role) {
+            dialogs.focusHeaderOf = null
+            focus.requestFocus()
+        }
+    }
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
             stringResource(
                 if (isParent) R.string.native_ui_role_parent_title
                 else R.string.native_ui_role_baby_title
             ),
-            Modifier.testTag("home_role_header_$key").semantics { heading() },
+            Modifier.focusRequester(focus).focusable().testTag("home_role_header_$key").semantics {
+                heading()
+            },
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onBackground,
@@ -276,67 +290,85 @@ private fun RoleHeader(role: Role, key: String) {
 }
 
 @Composable
-private fun RoleConnections(controller: AppController, spec: HomeRoleSpec, micBlocked: Boolean) {
+private fun RoleConnections(
+    controller: AppController,
+    spec: HomeRoleSpec,
+    micBlocked: Boolean,
+    dialogs: RowDialogs,
+) {
     val role = spec.role
-    val key = role.name.lowercase()
+    val key = role.tagKey()
     val connections = spec.connections
     if (connections.isEmpty()) {
         Body(stringResource(R.string.native_ui_home_empty), tag = "home_empty_$key")
     } else if (!micBlocked) {
         AppCard(Modifier.testTag("home_connections_$key")) {
             connections.forEach { c ->
-                ConnectionRow(role, c, connectionLabel(c, connections, role)) {
-                    controller.startConnection(role, c.id)
-                }
+                ConnectionRow(
+                    ConnectionRowSpec(role, c, connectionLabel(c, connections, role)),
+                    ConnectionRowActions(
+                        dialogs,
+                        onStart = { controller.startConnection(role, c.id) },
+                        onAutoConnect = { on ->
+                            if (on) controller.setDefaultConnection(role, c.id)
+                            else controller.clearDefaultConnection(role)
+                        },
+                    ),
+                )
             }
         }
+        LostDeviceEnd(key)
     }
 }
 
-/** One saved connection: its name and a Start, one verb everywhere; the whole row starts it. */
+/** The end of the list: how to cut off a lost device, and "Forget all connections". */
 @Composable
-private fun ConnectionRow(
-    role: Role,
-    c: ConnectionUi,
-    label: String,
-    onStart: () -> Unit,
-) {
-    val key = role.name.lowercase()
-    val startLabel = stringResource(R.string.native_ui_home_start_connection, label)
-    Row(
-        Modifier.fillMaxWidth()
-            .heightIn(min = 64.dp)
-            .clickable(role = SemanticsRole.Button, onClick = onStart)
-            .semantics(mergeDescendants = true) { contentDescription = startLabel }
-            .testTag("home_connection_${key}_${c.id}"),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(
-                label,
-                Modifier.testTag("home_connection_name_${key}_${c.id}"),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        // The pill names what a tap does; the selected connection is the filled one.
-        Surface(
-            Modifier.testTag("home_start_${key}_${c.id}"),
-            shape = RoundedCornerShape(50),
-            color =
-                if (c.selected) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.secondaryContainer,
-        ) {
-            Text(
-                stringResource(R.string.native_ui_home_start),
-                Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
-                style = MaterialTheme.typography.titleMedium,
-                color =
-                    if (c.selected) MaterialTheme.colorScheme.onPrimary
-                    else MaterialTheme.colorScheme.onSecondaryContainer,
-            )
-        }
+private fun LostDeviceEnd(key: String) {
+    Body(
+        stringResource(R.string.native_ui_connections_lost_device_hint),
+        tag = "home_lost_device_hint_$key",
+    )
+    // Nothing is forgotten here yet: the confirmation and `RolePairings.forgetAll()` come with the
+    // forget-all slice (tasks 8), which gives this row its action.
+    QuietButton(
+        ControlLabel(stringResource(R.string.native_ui_forget_all_action), "home_forget_all_$key"),
+        {},
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+/** The dialogs of Home: rename and forget act on the connection's own role. */
+@Composable
+private fun HomeDialogs(controller: AppController, dialogs: RowDialogs) {
+    val app = controller.app.collectAsState().value
+    val view = LocalView.current
+    dialogs.renaming?.let { ref ->
+        val list = app.connectionsOf(ref.role)
+        val c = list.firstOrNull { it.id == ref.id }
+        RenameDialog(
+            initial = c?.let { connectionLabel(it, list, ref.role) }.orEmpty(),
+            onSave = { controller.renameConnection(ref.role, ref.id, it) },
+            onDismiss = {
+                dialogs.renaming = null
+                dialogs.focusPencilOf = ref
+            },
+        )
+    }
+    dialogs.forgetting?.let { ref ->
+        val list = app.connectionsOf(ref.role)
+        val label =
+            list.firstOrNull { it.id == ref.id }?.let { connectionLabel(it, list, ref.role) }
+        val forgotten = label?.let { stringResource(R.string.native_ui_connections_forgotten, it) }
+        ForgetConnectionDialog(
+            title = stringResource(R.string.native_ui_forget_title, label.orEmpty()),
+            onConfirm = {
+                dialogs.forgetting = null
+                controller.forgetConnection(ref.role, ref.id)
+                dialogs.focusHeaderOf = ref.role
+                // TalkBack hears what happened; the row it was on is gone.
+                forgotten?.let { view.announceForAccessibility(it) }
+            },
+            onDismiss = { dialogs.forgetting = null },
+        )
     }
 }

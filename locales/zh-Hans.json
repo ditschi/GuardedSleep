@@ -456,18 +456,28 @@
         "titleBabyDefault": "忘记宝宝设备？",
         "titleParentDefault": "忘记家长设备？"
       },
+      "forgetAll": {
+        "action": "忘记所有连接"
+      },
       "connections": {
         "title": "连接",
         "defaultBaby": "宝宝设备 {n}",
         "defaultParent": "家长设备 {n}",
         "chooseAnother": "选择其他连接",
-        "rename": "重命名",
-        "renameTitle": "重命名连接",
-        "nameLabel": "名称（1–30 个字符，仅保存在本设备）",
+        "rename": "重命名{name}",
+        "renameTitle": "重命名",
+        "nameLabel": "名称",
         "nameInvalid": "请使用 1 到 30 个字符。",
-        "save": "保存",
         "readOnlyNote": "要更改连接，请先停止监护。",
-        "inUse": "使用中"
+        "inUse": "使用中",
+        "more": "{name}的更多选项",
+        "forget": "忘记{name}",
+        "renameSave": "保存",
+        "renameCancel": "取消",
+        "autoConnect": "自动连接",
+        "lostDeviceHint": "要让丢失的设备无法再收听，请在宝宝设备上忘记它。",
+        "neverUsed": "从未使用",
+        "forgotten": "已忘记{name}"
       },
       "missed": {
         "some": "断开期间：{start} 至 {end} 之间有 {count, plural, other {# 次声音}}。最响：{level}。",

@@ -456,18 +456,28 @@
         "titleBabyDefault": "Zapomenout zařízení dítěte?",
         "titleParentDefault": "Zapomenout zařízení rodiče?"
       },
+      "forgetAll": {
+        "action": "Zapomenout všechna připojení"
+      },
       "connections": {
         "title": "Připojení",
         "defaultBaby": "Zařízení dítěte {n}",
         "defaultParent": "Zařízení rodiče {n}",
         "chooseAnother": "Vybrat jiné připojení",
-        "rename": "Přejmenovat",
-        "renameTitle": "Přejmenovat připojení",
-        "nameLabel": "Název (1–30 znaků, zůstává v tomto zařízení)",
+        "rename": "Přejmenovat {name}",
+        "renameTitle": "Přejmenovat",
+        "nameLabel": "Název",
         "nameInvalid": "Použijte 1 až 30 znaků.",
-        "save": "Uložit",
         "readOnlyNote": "Pro změnu připojení nejdřív ukončete sledování.",
-        "inUse": "Právě používané"
+        "inUse": "Právě používané",
+        "more": "Více pro {name}",
+        "forget": "Zapomenout {name}",
+        "renameSave": "Uložit",
+        "renameCancel": "Zrušit",
+        "autoConnect": "Připojit automaticky",
+        "lostDeviceHint": "Aby ztracené zařízení nemohlo poslouchat, zapomeňte ho na dětském zařízení.",
+        "neverUsed": "Nikdy nepoužito",
+        "forgotten": "{name} zapomenuto"
       },
       "missed": {
         "some": "Během výpadku: {count, plural, one {1 zvuk} few {# zvuky} many {# zvuku} other {# zvuků}} mezi {start} a {end}. Nejhlasitější: {level}.",

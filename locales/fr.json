@@ -456,18 +456,28 @@
         "titleBabyDefault": "Oublier l'appareil bébé ?",
         "titleParentDefault": "Oublier l'appareil parent ?"
       },
+      "forgetAll": {
+        "action": "Oublier toutes les connexions"
+      },
       "connections": {
         "title": "Connexions",
         "defaultBaby": "Appareil bébé {n}",
         "defaultParent": "Appareil parent {n}",
         "chooseAnother": "Choisir une autre connexion",
-        "rename": "Renommer",
-        "renameTitle": "Renommer la connexion",
-        "nameLabel": "Nom (1 à 30 caractères, reste sur cet appareil)",
+        "rename": "Renommer {name}",
+        "renameTitle": "Renommer",
+        "nameLabel": "Nom",
         "nameInvalid": "Utilisez de 1 à 30 caractères.",
-        "save": "Enregistrer",
         "readOnlyNote": "Arrêtez la surveillance pour modifier les connexions.",
-        "inUse": "En cours d'utilisation"
+        "inUse": "En cours d'utilisation",
+        "more": "Plus pour {name}",
+        "forget": "Oublier {name}",
+        "renameSave": "Enregistrer",
+        "renameCancel": "Annuler",
+        "autoConnect": "Se connecter automatiquement",
+        "lostDeviceHint": "Pour empêcher un appareil perdu d'écouter, oubliez-le sur l'appareil bébé.",
+        "neverUsed": "Jamais utilisé",
+        "forgotten": "{name} oublié"
       },
       "missed": {
         "some": "Pendant la déconnexion : {count, plural, one {1 son} many {# de sons} other {# sons}} entre {start} et {end}. Le plus fort : {level}.",

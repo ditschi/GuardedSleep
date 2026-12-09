@@ -456,18 +456,28 @@
         "titleBabyDefault": "बच्चे के डिवाइस को भूल जाएँ?",
         "titleParentDefault": "माता-पिता के डिवाइस को भूल जाएँ?"
       },
+      "forgetAll": {
+        "action": "सभी कनेक्शन भूलें"
+      },
       "connections": {
         "title": "कनेक्शन",
         "defaultBaby": "बच्चे का डिवाइस {n}",
         "defaultParent": "माता-पिता का डिवाइस {n}",
         "chooseAnother": "दूसरा कनेक्शन चुनें",
-        "rename": "नाम बदलें",
-        "renameTitle": "कनेक्शन का नाम बदलें",
-        "nameLabel": "नाम (1–30 अक्षर, इसी डिवाइस पर रहता है)",
+        "rename": "{name} का नाम बदलें",
+        "renameTitle": "नाम बदलें",
+        "nameLabel": "नाम",
         "nameInvalid": "1 से 30 अक्षर इस्तेमाल करें।",
-        "save": "सहेजें",
         "readOnlyNote": "कनेक्शन बदलने के लिए निगरानी रोकें।",
-        "inUse": "उपयोग में"
+        "inUse": "उपयोग में",
+        "more": "{name} के लिए और विकल्प",
+        "forget": "{name} को भूलें",
+        "renameSave": "सहेजें",
+        "renameCancel": "रद्द करें",
+        "autoConnect": "अपने आप कनेक्ट करें",
+        "lostDeviceHint": "खोए हुए डिवाइस को सुनने से रोकने के लिए, उसे बेबी डिवाइस पर भूल जाएँ।",
+        "neverUsed": "कभी उपयोग नहीं किया",
+        "forgotten": "{name} को भुला दिया गया"
       },
       "missed": {
         "some": "कनेक्शन टूटने के दौरान: {start} और {end} के बीच {count, plural, one {# आवाज़} other {# आवाज़ें}}। सबसे तेज़: {level}।",
