@@ -29,6 +29,17 @@ interface LinkSupervisionVerbs : DeviceContext {
     /** From now on the device's sealed pairing record cannot be written. */
     fun sealedWriteFails() = driver.failSealedWrites(role, fail = true)
 
+    /** Time passes; the device shows no connected link at any moment of it. */
+    fun staysAwayFor(duration: Duration) {
+        var left = duration.inWholeMilliseconds
+        while (left > 0) {
+            val step = minOf(left, AWAY_STEP_MS)
+            driver.advance(step)
+            left -= step
+            check(link.phase != LinkPhase.CONNECTED) { "$role connected after all" }
+        }
+    }
+
     fun sees(phase: LinkPhase) =
         check(link.phase == phase) { "$role sees ${link.phase}, not $phase" }
 
@@ -97,3 +108,5 @@ interface LinkSupervisionVerbs : DeviceContext {
         }
     }
 }
+
+private const val AWAY_STEP_MS = 5_000L

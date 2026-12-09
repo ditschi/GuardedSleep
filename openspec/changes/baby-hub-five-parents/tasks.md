@@ -75,8 +75,8 @@ Scenarios: `link-supervision/second-parent-stays-away`, `link-supervision/nobody
 
   Verify: the planner confirms the failures.
 
-- [ ] 3.2 Green: a separate `trusted_in_session` bit per member, seeded from `HubConfig` and persisted by the platform next to the resume flags (Android; the web baby keeps it in memory); `start()` for a seeded resume; `reopen_released_when_alone` limited to that subset; no `next_probe_at` for never-trusted released links; the total-outage rule and the rejoin limits (design §3); `just api-snapshot`. Verify: 3.1 green; `just api-check`; a DSL test kills and resumes the baby process.
-- [ ] 3.3 Commit with the tests green.
+- [x] 3.2 Green: a separate `trusted_in_session` bit per member, seeded from `HubConfig` and persisted by the platform next to the resume flags (Android; the web baby keeps it in memory); `start()` for a seeded resume; `reopen_released_when_alone` limited to that subset; no `next_probe_at` for never-trusted released links; the total-outage rule and the rejoin limits (design §3); `just api-snapshot`. Verify: 3.1 green; `just api-check`; a DSL test kills and resumes the baby process.
+- [x] 3.3 Commit with the tests green.
 
 ## 4. Slice: "places full" (core, then Android, then web)
 

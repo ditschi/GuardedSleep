@@ -18,6 +18,7 @@ Rows of the acceptance vocabulary for this capability (see [`openspec/glossary.m
 | ------------------ | ----------------------------- | --------------------------------------------------------------------------------- |
 | link phase         | `sees`                        | The device shows the given link phase (connecting, reconnecting, connected, ...). |
 | link phase, later  | `eventuallySees`              | The device shows the given phase within a time limit.                             |
+| stays away         | `staysAwayFor`                | Time passes and the device shows no connected link at any moment of it.           |
 | link level         | `seesLevel`                   | The device shows the given escalation level (0 to 3).                             |
 | link-lost alarm    | `hasLinkLostAlarm`            | The parent raised the link-lost alarm.                                            |
 | no alarm           | `hasNoAlarm`                  | The parent raised no link-lost alarm.                                             |

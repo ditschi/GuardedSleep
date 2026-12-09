@@ -7,9 +7,12 @@ import org.guardedsleep.app.outputs.MqttConfig
 import org.guardedsleep.app.outputs.MqttEndpoint
 import org.guardedsleep.app.outputs.OutputDestination
 import org.guardedsleep.app.outputs.SendOutcome
+import org.guardedsleep.app.pairing.RolePairings
 import org.guardedsleep.app.ui.model.AppController
+import org.guardedsleep.app.ui.model.ConnectionCap
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.Role
+import org.guardedsleep.app.ui.model.RoleCaps
 
 /**
  * Layer 2 of the acceptance tests (`dev-toolchain` "Acceptance tests at agreed seams"): domain
@@ -19,6 +22,18 @@ import org.guardedsleep.app.ui.model.Role
 class Acceptance private constructor(private val driver: AcceptanceDriver) {
     val baby = AcceptanceDevice(driver, Role.BABY)
     val parent = AcceptanceDevice(driver, Role.PARENT)
+
+    /**
+     * Every parent phone, in pairing order; [parent] is the first. Each is its own device over its
+     * own view of the same harness (`baby-hub-five-parents`).
+     */
+    val parents: List<AcceptanceDevice> =
+        listOf(parent) +
+            (driver as? TestPhonesDriver)?.let { d ->
+                List(d.otherParentCount) { i ->
+                    AcceptanceDevice(TestPhonesDriver(d.phones, i + 1), Role.PARENT)
+                }
+            }.orEmpty()
 
     /** Time passes on both devices. */
     fun passes(duration: Duration) = driver.advance(duration.inWholeMilliseconds)
@@ -92,6 +107,25 @@ class Acceptance private constructor(private val driver: AcceptanceDriver) {
             return Acceptance(driver).also {
                 it.baby.beginsHere()
                 it.parent.beginsHere()
+            }
+        }
+
+        /**
+         * One baby phone paired with [count] parent phones (under a raised cap); nobody is connected
+         * yet. Parent phones are [Acceptance.parents], in pairing order.
+         */
+        fun withSeveralParents(dir: File, count: Int): Acceptance {
+            val phones =
+                TestPhones.create(
+                    dir,
+                    parentCount = count,
+                    caps = RoleCaps(RolePairings.CAPS.parent, ConnectionCap(count)),
+                )
+            val driver = TestPhonesDriver(phones)
+            driver.pairAndConnectAll()
+            return Acceptance(driver).also { a ->
+                a.baby.beginsHere()
+                a.parents.forEach { it.beginsHere() }
             }
         }
 
@@ -283,8 +317,14 @@ interface AcceptanceDriver {
 }
 
 /** [AcceptanceDriver] over the two-device harness. */
-class TestPhonesDriver(private val phones: TestPhones) : AcceptanceDriver {
-    override fun controller(role: Role) = if (role == Role.BABY) phones.baby else phones.parent
+class TestPhonesDriver(internal val phones: TestPhones, private val parentIndex: Int = 0) :
+    AcceptanceDriver {
+    /** How many parent phones the harness has besides the first (for [Acceptance.parents]). */
+    internal val otherParentCount: Int
+        get() = phones.parents.size - 1
+
+    override fun controller(role: Role) =
+        if (role == Role.BABY) phones.baby else phones.parents[parentIndex]
 
     override fun advance(ms: Long) = phones.advance(ms)
 
@@ -343,7 +383,7 @@ class TestPhonesDriver(private val phones: TestPhones) : AcceptanceDriver {
 
     override fun liveAttempts(role: Role) = phones.liveAttempts(role)
 
-    override fun kill(role: Role) = phones.killDevice(role)
+    override fun kill(role: Role) = phones.killDevice(role, parentIndex)
 
     override fun failSealedWrites(role: Role, fail: Boolean) = phones.failSealedWrites(role, fail)
 
@@ -367,7 +407,7 @@ class TestPhonesDriver(private val phones: TestPhones) : AcceptanceDriver {
     override fun feedback(role: Role) = phones.feedbackOf(role)
 
     override fun restart(role: Role) =
-        if (role == Role.BABY) phones.restartBaby() else phones.restartParent()
+        if (role == Role.BABY) phones.restartBaby() else phones.restartParent(parentIndex)
 
     override fun turnOnWebhook(url: String) = phones.parentOutputs.configure(OutputDestination(url))
 
@@ -414,6 +454,26 @@ class TestPhonesDriver(private val phones: TestPhones) : AcceptanceDriver {
         }
     }
 
+    /**
+     * As [pairAndConnect] for every parent phone, one after the other, without waiting for a
+     * connection: each new invite ended the baby's session, and the baby serves only two parents at
+     * once, so what is connected afterwards is the test's story.
+     */
+    fun pairAndConnectAll() {
+        chooseRoles()
+        phones.parents.drop(1).forEach {
+            it.completePermissionsIntro()
+            it.chooseRole(Role.PARENT)
+        }
+        phones.parents.forEach { parent ->
+            phones.baby.startPairing()
+            val code =
+                checkNotNull(phones.baby.pairing.value?.codePayload) { "the baby shows no code" }
+            parent.submitPairingCode(code)
+            phones.advance(PAIRING_WINDOW_MS)
+        }
+    }
+
     /** Both phones leave the first-start screens as their role. */
     fun chooseRoles() {
         listOf(phones.baby to Role.BABY, phones.parent to Role.PARENT).forEach { (c, r) ->
@@ -425,6 +485,7 @@ class TestPhonesDriver(private val phones: TestPhones) : AcceptanceDriver {
     private companion object {
         const val STEP_MS = 500L
         const val CONNECT_TIMEOUT_MS = 30_000L
+        const val PAIRING_WINDOW_MS = 30_000L
     }
 }
 

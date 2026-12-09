@@ -601,8 +601,12 @@ private constructor(
      */
     fun restartBaby() = babyPhone.boot(first = false)
 
-    /** The device's process dies without a clean stop; [restartBaby] or [restartParent] resumes. */
-    fun killDevice(role: Role) = phone(role).kill()
+    /**
+     * The device's process dies without a clean stop; [restartBaby] or [restartParent] resumes.
+     * [parentIndex] picks the parent phone (0, the default, is "the" parent of older fixtures).
+     */
+    fun killDevice(role: Role, parentIndex: Int = 0) =
+        (if (role == Role.BABY) babyPhone else parentPhones[parentIndex]).kill()
 
     /** The device's sealed pairing record cannot be written until [failSealedWrites] is false. */
     fun failSealedWrites(role: Role, fail: Boolean) {
@@ -613,7 +617,7 @@ private constructor(
     fun failedSealedWriteTimesMs(role: Role): List<Long> = phone(role).cipher.failedAtMs
 
     /** As [restartBaby], for the parent app. */
-    fun restartParent() = parentPhone.boot(first = false)
+    fun restartParent(parentIndex: Int = 0) = parentPhones[parentIndex].boot(first = false)
 
     fun close() {
         (listOf(babyPhone) + parentPhones).forEach {
