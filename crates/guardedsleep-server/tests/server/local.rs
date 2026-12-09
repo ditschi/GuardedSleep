@@ -19,6 +19,7 @@ struct Local {
     lan: SocketAddr,
     ui: SocketAddr,
     dir: std::path::PathBuf,
+    _port: LanPort,
 }
 
 /// The admit frame of a joiner: it names no room.
@@ -32,13 +33,6 @@ fn answer(key: &AdmissionKey, nonce: &str, role: Role) -> String {
     admission_mac(key, &challenge).unwrap()
 }
 
-/// A port nothing listens on right now. The LAN port binds lazily, so a test must know the port
-/// before the server does (`--port 0` would give every later bind a new number).
-fn free_port() -> u16 {
-    let probe = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
-    probe.local_addr().unwrap().port()
-}
-
 /// Local mode with the loopback seam: tests have no private LAN address to connect from.
 async fn local(name: &str) -> Local {
     start_local(name, true).await
@@ -50,7 +44,8 @@ async fn start_local(name: &str, allow_loopback_peers: bool) -> Local {
 
 async fn start_with(name: &str, allow_loopback_peers: bool, lease: LeaseConfig) -> Local {
     let dir = web_dir(name);
-    let port = free_port();
+    let claim = lan_port();
+    let port = claim.port;
     let srv = try_run_with(
         &[
             "--no-stun",
@@ -73,7 +68,13 @@ async fn start_with(name: &str, allow_loopback_peers: bool, lease: LeaseConfig) 
     .unwrap();
     let lan = SocketAddr::from(([127, 0, 0, 1], port));
     let ui = srv.ui_addrs[0];
-    Local { srv, lan, ui, dir }
+    Local {
+        srv,
+        lan,
+        ui,
+        dir,
+        _port: claim,
+    }
 }
 
 /// Whether something accepts TCP connections on the LAN port.
