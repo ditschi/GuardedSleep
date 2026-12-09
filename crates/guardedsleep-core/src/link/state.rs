@@ -446,3 +446,14 @@ pub struct Link {
     /// Parent: maps alert events to the copies for the user's outputs (`handle.rs`).
     pub(super) outputs: crate::output::OutputMapper,
 }
+
+// The PSK and the seed live on in this object as plain bytes and text (the seal key and the
+// parent secret wipe themselves): a forgotten pairing's link leaves no copy behind
+// (`baby-hub-five-parents`, design section 5; zeroize: https://docs.rs/zeroize).
+impl Drop for Link {
+    fn drop(&mut self) {
+        self.psk.zeroize();
+        self.cfg.psk_b64url.zeroize();
+        self.cfg.seed.zeroize();
+    }
+}

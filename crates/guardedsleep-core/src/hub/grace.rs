@@ -71,10 +71,19 @@ struct Slot {
     /// The grace period of a trusted link that went down, from when the hub saw it down.
     down_at: Option<At>,
     released: bool,
+    /// The member was forgotten: a tombstone that no rule looks at again.
+    forgotten: bool,
     /// A released link whose mailboxes are open until then (probe or rejoin window).
     open_until: Option<At>,
     /// When a released link that was trusted opens its mailboxes next.
     next_probe: Option<At>,
+}
+
+impl Slot {
+    /// Not trusted yet, not released and not forgotten: the join window's end releases it.
+    fn never_trusted_and_live(&self) -> bool {
+        !self.trusted && !self.released && !self.forgotten
+    }
 }
 
 #[derive(Default)]
@@ -100,7 +109,12 @@ impl Grace {
 
     /// A fresh start: everything forgotten, the join window opens.
     pub fn clear(&mut self, now: At) {
-        self.slots.fill(Slot::default());
+        for slot in &mut self.slots {
+            *slot = Slot {
+                forgotten: slot.forgotten,
+                ..Slot::default()
+            };
+        }
         self.join_until = Some(now.plus(JOIN_WINDOW_MS));
         self.had_open = false;
         self.hold = false;
@@ -118,7 +132,12 @@ impl Grace {
             return;
         }
         self.join_until = None;
-        for (slot, r) in self.slots.iter_mut().zip(resume) {
+        for (slot, r) in self
+            .slots
+            .iter_mut()
+            .zip(resume)
+            .filter(|(s, _)| !s.forgotten)
+        {
             slot.trusted = r.in_grace || r.trusted_in_session;
             if r.in_grace {
                 slot.down_at = Some(now);
@@ -139,6 +158,16 @@ impl Grace {
                 trusted_in_session: s.trusted,
             })
             .collect()
+    }
+
+    /// The member is forgotten for good: no rule releases, opens or counts it again.
+    pub fn forget(&mut self, link: LinkId) {
+        if let Some(slot) = self.slots.get_mut(usize::from(link.0)) {
+            *slot = Slot {
+                forgotten: true,
+                ..Slot::default()
+            };
+        }
     }
 
     pub fn is_released(&self, link: LinkId) -> bool {
@@ -186,7 +215,12 @@ impl Grace {
 
     /// An open link is trusted from now on; one that was open and is not any more starts down.
     fn track(&mut self, now: At, views: &[View]) {
-        for (slot, view) in self.slots.iter_mut().zip(views) {
+        for (slot, view) in self
+            .slots
+            .iter_mut()
+            .zip(views)
+            .filter(|(s, _)| !s.forgotten)
+        {
             if view.open {
                 *slot = Slot {
                     was_open: true,
@@ -281,7 +315,7 @@ impl Grace {
             return;
         }
         for (i, slot) in self.slots.iter_mut().enumerate() {
-            if !slot.trusted && !slot.released {
+            if slot.never_trusted_and_live() {
                 slot.released = true;
                 steps.extend(link_at(i).map(Step::Release));
             }

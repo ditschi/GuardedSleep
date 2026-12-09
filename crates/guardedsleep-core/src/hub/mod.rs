@@ -265,7 +265,9 @@ fn is_valid_hub_shape(cfg: &HubConfig) -> bool {
 }
 
 pub struct BabyHub {
-    links: Vec<Link>,
+    /// One member per saved pairing; a forgotten member is the tombstone `None` (it holds no key
+    /// material) and keeps its index, so link ids stay stable.
+    links: Vec<Option<Link>>,
     /// The one talk arbitration of the hub (one talker, cooldown, budget, noise pause), lent to
     /// the link that is driven.
     talk: TalkArbiter,
@@ -339,7 +341,7 @@ impl BabyHub {
             restarts: 0,
             resume: None,
             parent_rejoins: 0,
-            links,
+            links: links.into_iter().map(Some).collect(),
             talk: TalkArbiter::default(),
             running: false,
             last_status: None,
@@ -359,24 +361,35 @@ impl BabyHub {
         self.running
     }
 
-    /// Whether member `link` still holds a `Link` (red stub: a forgotten member must not).
+    /// Whether member `link` still holds a `Link` (a forgotten member must not).
     #[cfg(test)]
     pub(crate) fn holds_link(&self, link: LinkId) -> bool {
-        self.links.get(usize::from(link.0)).is_some()
+        self.link(link).is_some()
     }
 
+    /// The saved pairings the hub still holds (forgotten ones are not counted).
     pub fn link_count(&self) -> usize {
-        self.links.len()
+        self.links.iter().flatten().count()
+    }
+
+    fn link(&self, id: LinkId) -> Option<&Link> {
+        self.links.get(usize::from(id.0)).and_then(Option::as_ref)
+    }
+
+    fn link_mut(&mut self, id: LinkId) -> Option<&mut Link> {
+        self.links
+            .get_mut(usize::from(id.0))
+            .and_then(Option::as_mut)
     }
 
     /// The PSK-derived room id of one link.
     pub fn room_id(&self, link: LinkId) -> Option<&str> {
-        self.links.get(usize::from(link.0)).map(Link::room_id)
+        self.link(link).map(Link::room_id)
     }
 
     /// The status of one link's own state machine.
     pub fn link_status(&self, link: LinkId) -> Option<&LinkStatus> {
-        self.links.get(usize::from(link.0)).and_then(Link::status)
+        self.link(link).and_then(Link::status)
     }
 
     /// The id of the latest noise event of this run, the same on every link (`None` before the
@@ -387,9 +400,7 @@ impl BabyHub {
 
     /// The id of the noise event one link holds (`None` before its first event of a run).
     pub fn link_event(&self, link: LinkId) -> Option<NoiseEventRef> {
-        self.links
-            .get(usize::from(link.0))
-            .and_then(Link::current_event)
+        self.link(link).and_then(Link::current_event)
     }
 
     pub fn status(&self) -> Option<&HubStatus> {
@@ -407,8 +418,7 @@ impl BabyHub {
                 self.on_hub_wide(now_ms, input, &mut out);
             }
             HubInput::Link { link, input } => self.drive(link, now_ms, input, &mut out),
-            // Red stub (task 6.1): the green slice implements it.
-            HubInput::ForgetLink { .. } => {}
+            HubInput::ForgetLink { link } => self.forget_link(link, now_ms, &mut out),
         }
         if self.running {
             self.apply_grace(now_ms, &mut out);
@@ -476,8 +486,10 @@ impl BabyHub {
             .links
             .iter()
             .map(|l| View {
-                open: l.peer_open(),
-                peer_stopped: link_state(l) == HubLinkState::PeerStopped,
+                open: l.as_ref().is_some_and(Link::peer_open),
+                peer_stopped: l
+                    .as_ref()
+                    .is_some_and(|l| link_state(l) == HubLinkState::PeerStopped),
             })
             .collect();
         for step in self.grace.observe(At(now), &views) {
@@ -489,6 +501,40 @@ impl BabyHub {
                 *since = None;
             }
         }
+    }
+
+    /// Forgets a parent link that is not connected: the attempt, the mailboxes and the room close
+    /// for good without a stop notice, the member is dropped (its key material is wiped by
+    /// `Link`'s `Drop`) and keeps only its index. A trusted link is refused. Nothing happens for
+    /// an id that is unknown or forgotten already.
+    fn forget_link(&mut self, id: LinkId, now: u64, out: &mut Vec<HubAction>) {
+        if self.link(id).is_none() {
+            return;
+        }
+        if self.is_open(id) {
+            out.push(HubAction::Emit {
+                event: HubEvent::ForgetRefused { link: id },
+            });
+            return;
+        }
+        self.close_link(id, now, out);
+        let i = usize::from(id.0);
+        if let Some(member) = self.links.get_mut(i) {
+            drop(member.take());
+        }
+        self.grace.forget(id);
+        if let Some(since) = self.released_since.get_mut(i) {
+            *since = None;
+        }
+        if let Some(held) = self.held.get_mut(i) {
+            *held = false;
+        }
+        if let Some(other) = self.other_parent.get_mut(i) {
+            *other = None;
+        }
+        out.push(HubAction::Emit {
+            event: HubEvent::LinkForgotten { link: id },
+        });
     }
 
     /// `reopen_join`: the released links open for a rejoin window (a running hub only).
@@ -555,7 +601,7 @@ impl BabyHub {
     fn run_gate(&mut self, now: u64, out: &mut Vec<HubAction>) {
         let mut sample = None;
         let mut restart = false;
-        for link in &mut self.links {
+        for link in self.links.iter_mut().flatten() {
             restart |= link.take_gate_restart();
             sample = sample.or(link.take_gate_sample());
         }
@@ -582,7 +628,7 @@ impl BabyHub {
     }
 
     fn apply_gate(&mut self, id: LinkId, outcome: GateOutcome, out: &mut Vec<HubAction>) {
-        let now = self.links.get(usize::from(id.0)).map_or(0, Link::now_ms);
+        let now = self.link(id).map_or(0, Link::now_ms);
         let Some(actions) = self.run_link(id, |link| {
             link.is_active().then(|| link.apply_hub_gate(outcome))
         }) else {
@@ -598,7 +644,7 @@ impl BabyHub {
         if !matches!(input, LinkInput::SetNoiseGate { .. }) {
             return;
         }
-        if let Some(link) = self.links.iter().find(|l| l.is_active()) {
+        if let Some(link) = self.links.iter().flatten().find(|l| l.is_active()) {
             self.gate.set_params(link.gate_params());
         }
     }
@@ -615,7 +661,7 @@ impl BabyHub {
             return;
         };
         let missed = self.alerts.since(since, now);
-        if let Some(link) = self.links.get_mut(usize::from(id.0)) {
+        if let Some(link) = self.link_mut(id) {
             link.seed_missed(missed.since, &missed.events, missed.complete);
         }
     }
@@ -636,7 +682,7 @@ impl BabyHub {
         let nonce = hub_nonce(entropy);
         for i in 0..self.links.len() {
             let Ok(n) = u8::try_from(i) else { continue };
-            if let Some(link) = self.links.get_mut(i) {
+            if let Some(link) = self.link_mut(LinkId(n)) {
                 link.join_hub(nonce);
             }
             // A link released before a restart stays closed until its probe or a rejoin opens it.
@@ -658,7 +704,7 @@ impl BabyHub {
 
     /// Runs `f` on link `id` with the hub's talk arbiter lent to it.
     fn run_link<R>(&mut self, id: LinkId, f: impl FnOnce(&mut Link) -> R) -> Option<R> {
-        let link = self.links.get_mut(usize::from(id.0))?;
+        let link = self.links.get_mut(usize::from(id.0))?.as_mut()?;
         link.swap_talk_arbiter(&mut self.talk, id.0);
         let result = f(link);
         link.swap_talk_arbiter(&mut self.talk, id.0);
@@ -672,7 +718,7 @@ impl BabyHub {
             .iter()
             .enumerate()
             .map(|(i, l)| SlotView {
-                trusted: l.peer_open(),
+                trusted: l.as_ref().is_some_and(Link::peer_open),
                 down_since: u8::try_from(i)
                     .ok()
                     .and_then(|n| self.grace.down_since(LinkId(n))),
@@ -682,8 +728,12 @@ impl BabyHub {
     }
 
     fn drive(&mut self, id: LinkId, now: u64, input: LinkInput, out: &mut Vec<HubAction>) {
+        // A forgotten member is a tombstone: nothing reaches it.
+        if self.link(id).is_none() {
+            return;
+        }
         let full = self.places_full_for(id, now);
-        if let Some(link) = self.links.get_mut(usize::from(id.0)) {
+        if let Some(link) = self.link_mut(id) {
             link.set_places_full(full);
         }
         let Some((actions, ack, rejoin, refused)) = self.run_link(id, |link| {
@@ -757,7 +807,7 @@ impl BabyHub {
         for i in 0..self.links.len() {
             let Ok(n) = u8::try_from(i) else { continue };
             let other = LinkId(n);
-            let open = self.links.get(i).is_some_and(Link::mic_wanted);
+            let open = self.link(LinkId(n)).is_some_and(Link::mic_wanted);
             if other != id && open {
                 self.mark_held(other);
                 out.push(HubAction::SetMic {
@@ -776,7 +826,7 @@ impl BabyHub {
         for i in 0..self.links.len() {
             let Ok(n) = u8::try_from(i) else { continue };
             let held = self.held.get_mut(i).map(std::mem::take).unwrap_or(false);
-            if held && self.links.get(i).is_some_and(Link::mic_wanted) {
+            if held && self.link(LinkId(n)).is_some_and(Link::mic_wanted) {
                 out.push(HubAction::SetMic {
                     link: LinkId(n),
                     enabled: true,
@@ -799,14 +849,12 @@ impl BabyHub {
     }
 
     fn is_open(&self, id: LinkId) -> bool {
-        self.links
-            .get(usize::from(id.0))
-            .is_some_and(Link::peer_open)
+        self.link(id).is_some_and(Link::peer_open)
     }
 
     /// Sends `msg` to the parent of `id` (nothing if its connection is not open).
     fn send_to(&self, id: LinkId, msg: &DataMessage, out: &mut Vec<HubAction>) {
-        let actions = (self.links.get(usize::from(id.0))).map(|l| l.message_to_parent(msg));
+        let actions = (self.link(id)).map(|l| l.message_to_parent(msg));
         for action in actions.into_iter().flatten() {
             out.push(HubAction::Link { link: id, action });
         }
@@ -841,8 +889,7 @@ impl BabyHub {
     fn claim_is_over(&self, claim: &Claim, now: u64) -> bool {
         let expired = now.saturating_sub(claim.since) >= CLAIM_TTL_MS;
         let newer = self
-            .links
-            .get(usize::from(claim.claimer.0))
+            .link(claim.claimer)
             .is_none_or(|l| l.current_event() != Some(claim.event));
         expired || newer || !self.is_open(claim.claimer)
     }
@@ -869,7 +916,7 @@ impl BabyHub {
         for i in 0..self.links.len() {
             let Ok(n) = u8::try_from(i) else { continue };
             let id = LinkId(n);
-            let state = if self.links.len() < 2 {
+            let state = if self.link_count() < 2 {
                 OtherParent::None
             } else if self.open_others(id).is_empty() {
                 OtherParent::Absent
@@ -902,6 +949,7 @@ impl BabyHub {
             .links
             .iter()
             .enumerate()
+            .filter_map(|(i, l)| l.as_ref().map(|l| (i, l)))
             .map(|(i, l)| HubLinkStatus {
                 link: LinkId(u8::try_from(i).unwrap_or(u8::MAX)),
                 state: if self

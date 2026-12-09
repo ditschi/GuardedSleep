@@ -167,7 +167,7 @@ export type HubAction = { type: "link"; link: LinkId; action: LinkAction } | { t
 /**
  * The hub's inputs. Link-local ids (mailbox, attempt) only travel inside [`HubInput::Link`].
  */
-export type HubInput = { type: "start"; entropy: number } | { type: "stop" } | { type: "tick" } | { type: "reopen_join" } | { type: "audio_level"; rms: number } | { type: "shared"; input: LinkInput } | { type: "link"; link: LinkId; input: LinkInput };
+export type HubInput = { type: "start"; entropy: number } | { type: "stop" } | { type: "tick" } | { type: "reopen_join" } | { type: "audio_level"; rms: number } | { type: "shared"; input: LinkInput } | { type: "forget_link"; link: LinkId } | { type: "link"; link: LinkId; input: LinkInput };
 
 /**
  * The other parent device of a baby hub, from this recipient's point of view
@@ -484,7 +484,7 @@ export type Action = { type: "send_signaling"; text: string } | { type: "create_
 
 export type Dnd = "off" | "alarms_only" | "priority" | "total" | "unknown";
 
-export type HubEvent = { type: "status"; status: HubStatus } | { type: "link_released"; link: LinkId; reason?: ReleaseReason } | { type: "resume"; links: LinkResume[] };
+export type HubEvent = { type: "status"; status: HubStatus } | { type: "link_released"; link: LinkId; reason?: ReleaseReason } | { type: "link_forgotten"; link: LinkId } | { type: "forget_refused"; link: LinkId } | { type: "resume"; links: LinkResume[] };
 
 export type Input = { type: "signaling_open" } | { type: "signaling_message"; text: string } | { type: "signaling_closed" } | { type: "local_description"; sdp_type: string; sdp: string } | { type: "local_ice_candidate"; candidate: IceCandidate } | { type: "data_channel_open" } | { type: "data_channel_message"; text: string } | { type: "data_channel_closed" } | { type: "peer_connection_state"; state: string } | { type: "audio_level"; rms: number } | { type: "set_listen"; enabled: boolean } | { type: "request_probe" } | { type: "tick" } | { type: "close" };
 
