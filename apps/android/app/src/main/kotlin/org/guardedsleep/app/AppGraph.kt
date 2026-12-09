@@ -187,7 +187,7 @@ class AppGraph(context: Context) : PlatformServices {
                         ctx.getString(
                             org.guardedsleep.app.contract.R.string
                                 .native_ui_connections_default_baby_n,
-                            n,
+                            n.toString(),
                         )
                 } else {
                     if (n == 1)
@@ -199,7 +199,7 @@ class AppGraph(context: Context) : PlatformServices {
                         ctx.getString(
                             org.guardedsleep.app.contract.R.string
                                 .native_ui_connections_default_parent_n,
-                            n,
+                            n.toString(),
                         )
                 }
             },
