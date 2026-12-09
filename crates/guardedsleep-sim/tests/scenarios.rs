@@ -135,6 +135,16 @@ fn the_canary_list_of_a_run_has_the_run_time_parent_secret() {
     set.self_check().expect("scanner self check");
 }
 
+/// The baby device name is a canary of the run; it may travel only inside the DataChannel.
+// spec: pairing/baby-device-name-never-leaves-the-channel-failure-guard
+#[test]
+fn the_baby_device_name_is_a_canary_of_the_run() {
+    let world = canary_world_after_run(&scenario("baby-name-stays-in-channel"));
+    let set = world.canary_set().unwrap();
+    assert!(set.has("baby_device_name_baby"), "{:?}", set.names());
+    set.self_check().expect("scanner self check");
+}
+
 /// A planted leak goes through the same path as the core's own output and fails the run, whatever
 /// the encoding; the message names the canary and never the value.
 #[test]

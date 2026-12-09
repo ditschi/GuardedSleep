@@ -54,3 +54,80 @@ fn the_parent_secret_travels_only_in_parent_pin_and_never_in_debug() {
         assert!(!encode_data_message(&other).contains(&"ab".repeat(32)));
     }
 }
+
+// spec: pairing/baby-device-with-a-name
+#[test]
+fn pin_ack_and_baby_proof_carry_the_cleaned_name() {
+    let ack = encode_data_message(&DataMessage::PinAck {
+        name: "Nursery".into(),
+    });
+    assert!(ack.contains(r#""name":"Nursery""#), "{ack}");
+    assert_eq!(
+        parse_data_message(&ack),
+        Some(DataMessage::PinAck {
+            name: "Nursery".into()
+        })
+    );
+    let proof = encode_data_message(&DataMessage::BabyProof {
+        mac: "ab".repeat(32),
+        name: "Nursery".into(),
+    });
+    assert!(proof.contains(r#""name":"Nursery""#), "{proof}");
+    assert!(matches!(
+        parse_data_message(&proof),
+        Some(DataMessage::BabyProof { name, .. }) if name == "Nursery"
+    ));
+}
+
+#[test]
+fn a_baby_name_is_cleaned_on_both_sides_and_never_rejects_the_message() {
+    let dirty = format!("\u{7}\u{202E}  Baby\n{}", "x".repeat(200));
+    let want = format!("Baby{}", "x".repeat(60));
+    let ack = encode_data_message(&DataMessage::PinAck {
+        name: dirty.clone(),
+    });
+    assert!(matches!(
+        parse_data_message(&ack),
+        Some(DataMessage::PinAck { name }) if name == want
+    ));
+    let raw = serde_json::json!({
+        "type": "baby_proof", "v": 3, "mac": "ab".repeat(32), "name": dirty,
+    })
+    .to_string();
+    assert!(matches!(
+        parse_data_message(&raw),
+        Some(DataMessage::BabyProof { name, .. }) if name == want
+    ));
+}
+
+// spec: pairing/baby-device-without-a-name
+// spec: pairing/old-baby-device-without-the-field
+#[test]
+fn an_absent_empty_or_non_text_name_means_none() {
+    assert_eq!(
+        parse_data_message(r#"{"type":"pin_ack","v":3}"#),
+        Some(DataMessage::PinAck {
+            name: String::new()
+        })
+    );
+    assert_eq!(
+        parse_data_message(r#"{"type":"pin_ack","v":3,"name":""}"#),
+        Some(DataMessage::PinAck {
+            name: String::new()
+        })
+    );
+    assert_eq!(
+        parse_data_message(r#"{"type":"pin_ack","v":3,"name":7}"#),
+        Some(DataMessage::PinAck {
+            name: String::new()
+        })
+    );
+    let raw = format!(
+        r#"{{"type":"baby_proof","v":3,"mac":"{}"}}"#,
+        "ab".repeat(32)
+    );
+    assert!(matches!(
+        parse_data_message(&raw),
+        Some(DataMessage::BabyProof { name, .. }) if name.is_empty()
+    ));
+}

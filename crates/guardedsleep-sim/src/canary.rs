@@ -303,6 +303,17 @@ impl CanarySet {
         }
     }
 
+    /// The device name a baby unit sends its parent. It is display data that may travel only
+    /// inside the verified DataChannel (`pairing`, "Baby device name"): a mailbox frame, a log line
+    /// or a notification must never show it.
+    pub fn add_baby_device_name(&mut self, actor: &str, name: &str) {
+        self.add(Canary::searched(
+            &format!("baby_device_name_{actor}"),
+            Scope::Wire,
+            name.as_bytes(),
+        ));
+    }
+
     /// The seed of one `Link` run (it predicts every nonce and secret the core draws).
     pub fn add_seed(&mut self, name: &str, seed: &[u8]) {
         self.add(Canary::secret(name, seed));
