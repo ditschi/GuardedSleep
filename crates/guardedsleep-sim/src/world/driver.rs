@@ -141,8 +141,11 @@ impl World {
             | LinkAction::ProbeTone { .. }
             | LinkAction::MeasureAmbient { .. }
             | LinkAction::ApplyQuiet
-            | LinkAction::PersistConnected
             | LinkAction::Output { .. } => {}
+            LinkAction::PersistConnected => {
+                self.record_json(a, json!({"type": "persist_connected"}))
+            }
+            LinkAction::ClearResume => self.record_json(a, json!({"type": "clear_resume"})),
         }
     }
 
@@ -172,7 +175,10 @@ impl World {
                 ice_servers,
                 ..
             } => self.create_attempt(PcRef::new(a, attempt.into()), ice_servers),
-            LinkAction::CloseAttempt { attempt } => self.close_attempt(a, attempt.into()),
+            LinkAction::CloseAttempt { attempt } => {
+                self.record_json(a, json!({"type": "close_attempt"}));
+                self.close_attempt(a, attempt.into());
+            }
             LinkAction::CreateOffer { attempt } => {
                 self.schedule_local_desc(PcRef::new(a, attempt.into()), SdpKind::Offer);
             }

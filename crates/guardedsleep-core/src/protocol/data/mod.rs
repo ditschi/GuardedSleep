@@ -108,6 +108,11 @@ pub enum DataMessage {
         mac: String,
         name: String,
     },
+    /// RED-STUB (slice 4.1): baby to parent, the "places full" outcome with its attempt-bound tag
+    /// (`PinPurpose::PlacesFull`). Neither parsed nor encoded until 4.2.
+    PlacesFull {
+        mac: String,
+    },
     /// Baby to a pinned parent, right after the parent proof checked out: the baby's own proof of
     /// the secret, bound to both DTLS fingerprints (`pairing::baby_proof_mac`), and the baby's
     /// current device name (display data, outside the MAC).

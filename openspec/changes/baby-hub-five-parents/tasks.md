@@ -82,7 +82,7 @@ Scenarios: `link-supervision/second-parent-stays-away`, `link-supervision/nobody
 
 Scenarios: `link-supervision/grandma-joins-while-mum-and-dad-listen`, `link-supervision/new-parent-paired-a-minute-ago-failure`, `link-supervision/forged-places-full-from-an-old-pairing-attack`, `link-supervision/replayed-places-full-attack`, `link-supervision/stranger-probes-a-full-baby-device-attack`, `link-supervision/grandma-stays-on-home`, `link-supervision/mum-after-a-restart-failure-guard`, `link-supervision/grandma-s-app-killed-on-the-notice-failure-guard`, `connection-status/grandma-is-told-she-is-not-listening`, `connection-status/screen-off-at-the-start`, `connection-status/after-ok`, `connection-status/never-looks-monitored-failure`, `connection-status/mum-learns-why`, `connection-status/grandma-missed-the-start`, `connection-status/mum-missed-the-window-after-a-baby-restart`.
 
-- [ ] 4.1 Red (core):
+- [x] 4.1 Red (core):
   - Protocol vectors: round-trip and negative vectors for `places_full { mac }`, including the vector that an unknown type before the proof is ignored without closing and without resetting the proof timer; a vector for `ReleaseReason::PlacesFull`.
   - Pin vectors for `PinPurpose::PlacesFull` (`gs-places-full/1`), golden and negative, through every binding.
   - Sim scenarios:

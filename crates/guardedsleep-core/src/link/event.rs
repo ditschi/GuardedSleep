@@ -168,6 +168,11 @@ pub enum LinkEvent {
     ListenChanged {
         enabled: bool,
     },
+    /// RED-STUB (slice 4.1): parent, never connected since its start: a verified `places_full`
+    /// ended the session.
+    PlacesFull,
+    /// RED-STUB (slice 4.1): baby: this link was refused with `places_full`.
+    RefusedPlacesFull,
     /// Diagnostic reason of a failed or ended attempt; not a UI key.
     Failed {
         reason: String,

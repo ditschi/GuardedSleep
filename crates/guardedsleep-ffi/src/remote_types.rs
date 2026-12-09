@@ -668,6 +668,7 @@ pub enum LinkAction {
         until_ms: u64,
     },
     PersistConnected,
+    ClearResume,
     Emit {
         event: LinkEvent,
     },
@@ -715,6 +716,8 @@ pub enum LinkEvent {
     },
     ChainPrompt,
     ConnectedChime,
+    PlacesFull,
+    RefusedPlacesFull,
     /// Escalation reached level 2: this must reach the user as an alarm. Once per outage.
     LinkLost {
         down_ms: u64,

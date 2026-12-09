@@ -52,6 +52,7 @@ fn family_of(m: &DataMessage) -> Family {
         DataMessage::ParentPin { .. }
         | DataMessage::PinAck { .. }
         | DataMessage::ParentProof { .. }
+        | DataMessage::PlacesFull { .. }
         | DataMessage::BabyProof { .. } => Family::Pairing,
         DataMessage::TalkRequest { .. }
         | DataMessage::TalkGrant { .. }

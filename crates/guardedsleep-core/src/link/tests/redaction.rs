@@ -154,6 +154,7 @@ fn device_actions() -> Vec<(&'static str, LinkAction)> {
         ),
         ("ApplyQuiet", LinkAction::ApplyQuiet),
         ("PersistConnected", LinkAction::PersistConnected),
+        ("ClearResume", LinkAction::ClearResume),
         (
             "MeasureAmbient",
             LinkAction::MeasureAmbient { window_ms: 1_000 },

@@ -20,6 +20,9 @@ pub enum PinPurpose {
     ParentProof,
     /// The baby's proof over the DataChannel (`gs-baby-proof/1`).
     BabyProof,
+    /// RED-STUB (slice 4.1): the baby's "places full" tag over the attempt's fingerprints
+    /// (`gs-places-full/1`). The info string and the name are wrong on purpose until 4.2.
+    PlacesFull,
 }
 
 impl PinPurpose {
@@ -29,6 +32,7 @@ impl PinPurpose {
             PinPurpose::BabyTag => b"gs-baby-tag/1",
             PinPurpose::ParentProof => b"gs-parent-proof/1",
             PinPurpose::BabyProof => b"gs-baby-proof/1",
+            PinPurpose::PlacesFull => b"RED-STUB",
         }
     }
 
@@ -125,4 +129,16 @@ pub(crate) fn baby_proof_mac(
     fp_parent: &Fingerprint,
 ) -> Option<String> {
     Prover::Baby.mac(secret, fp_baby, fp_parent)
+}
+
+/// RED-STUB (slice 4.1): the `places_full` tag of an attempt, `HMAC-SHA256(HKDF(parent_secret,
+/// "gs-places-full/1"), "gs-places-full/1|" || fp_baby || fp_parent)` as lowercase hex. Returns
+/// nothing until 4.2, so every vector that expects a tag fails on behaviour.
+#[allow(dead_code)]
+pub(crate) fn places_full_mac(
+    _secret: &PinSecret<'_>,
+    _fp_baby: &Fingerprint,
+    _fp_parent: &Fingerprint,
+) -> Option<String> {
+    None
 }

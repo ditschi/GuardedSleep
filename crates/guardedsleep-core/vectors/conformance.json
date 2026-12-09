@@ -6907,6 +6907,84 @@
     "expect": "516333a7f329853a7bdd8edd73454e4b76b4632b4f93b57267c7e25d81418fe8"
   },
   {
+    "name": "places full: direction-bound over both fingerprints",
+    "kind": "places_full",
+    "secret": "1111111111111111111111111111111111111111111111111111111111111111",
+    "fp_baby": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+    "fp_parent": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "expect": "1396df8becec2c09dcca890242173eb20bfe4562a0a21d6ab304f16929845c18"
+  },
+  {
+    "name": "places full: swapped fingerprints give another MAC",
+    "kind": "places_full",
+    "secret": "1111111111111111111111111111111111111111111111111111111111111111",
+    "fp_baby": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "fp_parent": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+    "expect": "d196db237ff6c15066e30585d26c56f19f363b34bde1daab9e7017b5e54e4cd2"
+  },
+  {
+    "name": "places full: a secret of the wrong length",
+    "kind": "places_full",
+    "secret": "11111111111111111111111111111111111111111111111111111111111111",
+    "fp_baby": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+    "fp_parent": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "expect": null
+  },
+  {
+    "name": "places full: a fingerprint that is not 64 hex digits",
+    "kind": "places_full",
+    "secret": "1111111111111111111111111111111111111111111111111111111111111111",
+    "fp_baby": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e",
+    "fp_parent": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "expect": null
+  },
+  {
+    "name": "pin subkey: places_full",
+    "kind": "pin_subkey",
+    "secret": "1111111111111111111111111111111111111111111111111111111111111111",
+    "purpose": "places_full",
+    "expect": "89a2ec9f793efa7902fd2f2c975dd87563c47d545dfcebea77dba1e6f0ac4cf6"
+  },
+  {
+    "name": "data v3: places_full",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\": \"places_full\", \"v\": 3, \"mac\": \"ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB\"}",
+    "expect": {
+      "type": "places_full",
+      "mac": "abababababababababababababababababababababababababababababababab"
+    }
+  },
+  {
+    "name": "data v3: places_full mac too short",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\": \"places_full\", \"v\": 3, \"mac\": \"ababababababababababababababababababababababababababababababab\"}",
+    "expect": null
+  },
+  {
+    "name": "data v3: places_full without a mac",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\": \"places_full\", \"v\": 3}",
+    "expect": null
+  },
+  {
+    "name": "data v3: places_full mac not hex",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\": \"places_full\", \"v\": 3, \"mac\": \"zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz\"}",
+    "expect": null
+  },
+  {
+    "name": "data v3: places_full on the wrong version",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\": \"places_full\", \"v\": 2, \"mac\": \"abababababababababababababababababababababababababababababababab\"}",
+    "expect": null
+  },
+  {
+    "name": "data v3: an unknown type is not a message",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\": \"places_nearly_full\", \"v\": 3, \"mac\": \"abababababababababababababababababababababababababababababababab\"}",
+    "expect": null
+  },
+  {
     "name": "pin subkey: a secret of the wrong length",
     "kind": "pin_subkey",
     "secret": "11111111111111111111111111111111111111111111111111111111111111",
