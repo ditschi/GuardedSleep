@@ -20,11 +20,12 @@ import {
 } from "../../test/controller-fixtures";
 
 describe("WebController: the parent pin", () => {
-  it("parent: the config carries the device name; both configs carry the relay mailboxes", async () => {
+  it("parent: the config carries the (empty) device name; both configs carry the relay mailboxes", async () => {
     const parent = setup();
     await pairedParent(parent);
     expect(parent.core.configs[0]).toMatchObject({
-      device_name: "Chrome on Android",
+      // The browser sends the user's own name only: empty until the user sets one (8c).
+      device_name: "",
       allow_dev_loopback: false,
     });
     expect(parent.core.configs[0]?.mailboxes).toEqual([RELAY_MAILBOX]);
@@ -33,7 +34,7 @@ describe("WebController: the parent pin", () => {
     const baby = setup();
     await startBabyPairing(baby);
     expect(baby.core.configs[0]?.mailboxes).toEqual([RELAY_MAILBOX]);
-    expect(baby.core.configs[0]?.device_name).toBeUndefined();
+    expect(baby.core.configs[0]?.device_name).toBe("");
   });
 
   it("the pinned secret is kept in memory and handed back to the next run", async () => {
