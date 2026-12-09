@@ -10,3 +10,9 @@
 # Each entry becomes a cargo-mutants `--exclude-re`. It must match exactly one mutant of the last run;
 # the gate fails when an entry matches more, and `--lint` fails on a missing field or a short reason.
 # Prefer killing the mutant with a new test over listing it here.
+
+[[equivalent]]
+file = "crates/guardedsleep-core/src/hub/grace.rs"
+function = "Grace::track"
+mutation = "delete field was_open from struct Slot expression"
+reason = "was_open only stamps down_at one step early; release_due stamps it in the same observe, and the hold state (resume) cannot coexist with an open link"
