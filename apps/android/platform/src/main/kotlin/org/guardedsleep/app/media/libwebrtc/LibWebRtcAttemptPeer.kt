@@ -69,6 +69,17 @@ internal class LibWebRtcAttemptPeer(
     private var answerRequested = false
     private var dataOpenSent = false
     private val fingerprintSent = AtomicBoolean(false)
+
+    /**
+     * True once the connection reached `connected`: libwebrtc caches the certificate stats of a
+     * transport, and a getStats before the DTLS handshake freezes that cache without the remote
+     * certificate, so the fingerprint never shows and the parent never verifies (PR 233, AC-1/14).
+     */
+    @Volatile private var dtlsUp = false
+
+    private val statsOpen: Boolean
+        get() = dtlsUp && !closed.get()
+
     @Volatile private var channel: DataChannel? = null
     @Volatile private var hasAudioReceiver = false
 
@@ -129,8 +140,10 @@ internal class LibWebRtcAttemptPeer(
 
             override fun onConnectionChange(newState: PeerConnection.PeerConnectionState) {
                 if (closed.get()) return
+                PocLog.event("pc_state", "state" to newState.name.lowercase())
                 listener.onConnectionState(newState.name.lowercase())
                 if (newState == PeerConnection.PeerConnectionState.CONNECTED) {
+                    dtlsUp = true
                     reportFingerprint(tries = FP_TRIES)
                     // Belt and braces: the line must be idle when the media starts to flow.
                     if (!talkMicAttached) idleTalkLine(report = true)
@@ -305,7 +318,7 @@ internal class LibWebRtcAttemptPeer(
         }
 
         override fun counters(callback: (SendCounters?) -> Unit) {
-            if (closed.get() || monitorSender == null) return callback(null)
+            if (!statsOpen || monitorSender == null) return callback(null)
             pc.getStats { report ->
                 val out = outboundAudio(report)
                 callback(
@@ -325,14 +338,14 @@ internal class LibWebRtcAttemptPeer(
     }
 
     override fun inboundPackets(callback: (Long?) -> Unit) {
-        if (closed.get() || !hasAudioReceiver) return callback(null)
+        if (!statsOpen || !hasAudioReceiver) return callback(null)
         pc.getStats { report ->
             callback(inboundAudio(report)?.members?.get("packetsReceived").asLong())
         }
     }
 
     override fun iceStats(callback: (IceCounters?) -> Unit) {
-        if (closed.get()) return callback(null)
+        if (!statsOpen) return callback(null)
         pc.getStats { report ->
             if (monitorSender != null) logRtpOut(report)
             callback(
@@ -377,7 +390,7 @@ internal class LibWebRtcAttemptPeer(
     }
 
     override fun talkMicLevel(callback: (Double?) -> Unit) {
-        if (closed.get() || talkTransceiver?.sender?.track() == null) return callback(null)
+        if (!statsOpen || talkTransceiver?.sender?.track() == null) return callback(null)
         pc.getStats { report ->
             val source =
                 report.statsMap.values.firstOrNull {
@@ -388,7 +401,7 @@ internal class LibWebRtcAttemptPeer(
     }
 
     override fun talkSendStats(callback: (TalkSendStats?) -> Unit) {
-        if (closed.get() || talkTransceiver?.sender?.track() == null) return callback(null)
+        if (!statsOpen || talkTransceiver?.sender?.track() == null) return callback(null)
         pc.getStats { report ->
             val out = outboundAudio(report)
             val source =
@@ -407,7 +420,7 @@ internal class LibWebRtcAttemptPeer(
     }
 
     override fun talkReceiverStats(callback: (TalkReceiverStats?) -> Unit) {
-        if (closed.get() || talkReceiver == null) return callback(null)
+        if (!statsOpen || talkReceiver == null) return callback(null)
         pc.getStats { report ->
             val audio = inboundAudio(report)
             callback(
@@ -446,7 +459,7 @@ internal class LibWebRtcAttemptPeer(
     }
 
     override fun inboundAudioStats(callback: (InboundAudioStats?) -> Unit) {
-        if (closed.get() || !hasAudioReceiver) return callback(null)
+        if (!statsOpen || !hasAudioReceiver) return callback(null)
         pc.getStats { report ->
             val audio = inboundAudio(report)
             if (talkCapture != null) logTalkSender(report)
@@ -496,6 +509,7 @@ internal class LibWebRtcAttemptPeer(
     override fun close() {
         if (!closed.compareAndSet(false, true)) return
         if (gate != null) gateExecutor.shutdownNow()
+        if (dataOpenSent && !fingerprintSent.get()) PocLog.event("dtls_fp_missing_at_close")
         runCatching { if (talkCapture != null) setTalkMicClosed() }
         runCatching {
             channel?.let {
@@ -517,7 +531,10 @@ internal class LibWebRtcAttemptPeer(
         pc.getStats { report ->
             val fp = remoteSha256Fingerprint(report)
             when {
-                fp != null -> sendFingerprint(fp)
+                fp != null -> {
+                    PocLog.event("dtls_fp", "tries" to FP_TRIES - tries + 1)
+                    sendFingerprint(fp)
+                }
                 tries > 1 ->
                     retry.schedule(
                         { reportFingerprint(tries - 1) },
@@ -597,7 +614,10 @@ internal class LibWebRtcAttemptPeer(
 
     private fun signalOpen() {
         val first = synchronized(lock) { !dataOpenSent.also { dataOpenSent = true } }
-        if (first && !closed.get()) listener.onDataOpen()
+        if (first && !closed.get()) {
+            PocLog.event("data_open")
+            listener.onDataOpen()
+        }
     }
 
     private abstract inner class SdpAdapter(private val op: String) : SdpObserver {
@@ -617,8 +637,8 @@ internal class LibWebRtcAttemptPeer(
 
     private companion object {
         /**
-         * About the core's 20 s attempt timeout: under stats load the certificate can take longer
-         * than a few seconds to show, and an attempt without it never verifies (PR 233, AC-1).
+         * About the core's 20 s attempt timeout: an attempt without the certificate never verifies,
+         * so keep asking for as long as the attempt can live.
          */
         const val FP_TRIES = 60
         const val FP_RETRY_MS = 300L
