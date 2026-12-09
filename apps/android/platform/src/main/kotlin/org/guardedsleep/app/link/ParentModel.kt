@@ -11,11 +11,9 @@ import org.guardedsleep.app.config.AlertPolicy
 import org.guardedsleep.app.media.InboundAudioStats
 import org.guardedsleep.app.silence.SilenceMapping
 import org.guardedsleep.app.ui.model.AlertSettingUi
-import org.guardedsleep.app.ui.model.ConnectionPath
 import org.guardedsleep.app.ui.model.LinkHint
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.LinkQuality
-import org.guardedsleep.app.ui.model.LinkUi
 import org.guardedsleep.app.ui.model.ListenMode
 import org.guardedsleep.app.ui.model.MissedEventsUi
 import org.guardedsleep.app.ui.model.NoisePause
@@ -56,7 +54,7 @@ class ParentModel(
     private var last: LinkStatus? = null
     private var quality = LinkQuality.UNKNOWN
     private var statsPrev: InboundAudioStats? = null
-    private var path: ConnectionPath? = null
+    private val notes = LinkNotes()
 
     private val quiet = QuietState()
 
@@ -132,7 +130,6 @@ class ParentModel(
     private var riskyChipDismissed = false
     private var security = false
     private var hints: Set<LinkHint> = emptySet()
-    private var oversized = false
     private var readiness: List<ReadinessIssue> = emptyList()
     private var output = OutputUi()
     private var ownBatteryPct: Int? = null
@@ -225,7 +222,6 @@ class ParentModel(
         last = null
         quality = LinkQuality.UNKNOWN
         statsPrev = null
-        path = null
         quiet.reset()
         roomActiveSinceWall = null
         everConnected = false
@@ -253,7 +249,7 @@ class ParentModel(
         riskyChipDismissed = false
         security = false
         hints = emptySet()
-        oversized = false
+        notes.reset()
         lastSnapshot = null
         publish(ElapsedMs(clock.elapsedMs()))
     }
@@ -415,15 +411,13 @@ class ParentModel(
         } else if (next != connected && prev == connected) {
             quiet.onOutage()
             quality = LinkQuality.UNKNOWN
-            path = null
+            notes.clearPath()
         }
     }
 
     @Synchronized
     fun onEvent(event: LinkEvent, now: ElapsedMs) {
-        if (event is LinkEvent.Failed && event.reason == LinkMapping.SIGNAL_OVERSIZED) {
-            oversized = true
-        }
+        notes.onEvent(event)
         eventTable.handle(event, now)
         publish(now)
     }
@@ -485,7 +479,7 @@ class ParentModel(
     fun onInboundStats(stats: InboundAudioStats, now: ElapsedMs) {
         val prev = statsPrev
         statsPrev = stats
-        stats.path?.let { path = it }
+        notes.onPath(stats.path)
         if (prev != null) {
             LinkMapping.quality(
                     stats.packetsReceived - prev.packetsReceived,
@@ -735,14 +729,7 @@ class ParentModel(
         val s = last
         _state.value =
             ParentMonitorState(
-                link =
-                    LinkMapping.withOversizedCause(
-                        if (s == null) LinkUi(hints = hints)
-                        else
-                            LinkMapping.linkUi(s, quality, hints)
-                                .copy(stalePairingHint = staleHint(now)),
-                        oversized,
-                    ),
+                link = notes.linkUi(s, quality, hints, stalePairingHint = staleHint(now)),
                 peer = SilenceMapping.peerStatus(peerStatus),
                 // Hidden while this parent's own link is not connected.
                 otherParent = LinkMapping.otherParent(peerStatus?.otherParent).takeIf { connected },
@@ -769,7 +756,7 @@ class ParentModel(
                 missed = quiet.missed,
                 restoredAfterMs = quiet.restoredAfterMs,
                 securityWarning = security,
-                connectionPath = path.takeIf { connected },
+                connectionPath = notes.path.takeIf { connected },
                 noiseSinceWallMs = if (eventActive) noiseSinceWall else null,
                 lastSound =
                     noiseSinceWall?.let {

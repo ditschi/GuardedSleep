@@ -237,10 +237,7 @@ class LinkController(
         if (after == before) return
         settingsRepo.update { it.copy(settings = after) }
         _settings.value = after
-        // The Connection section and its hint read these two (`projectServer`,
-        // `onlyLocalPeerHint`).
-        if (after.onlyLocal != before.onlyLocal || after.signalingUrls != before.signalingUrls)
-            refreshApp()
+        refreshApp()
         babyModel.setSettings(after.threshold, after.holdSeconds)
         if (after.connectionAlarmTone != before.connectionAlarmTone) alerts.alarmToneChanged()
         // The headphones item depends on the output setting: re-check now, not in five minutes.
@@ -249,8 +246,7 @@ class LinkController(
         if (after.onlyLocal != before.onlyLocal) restartForOnlyLocal(r)
         settingsSync.apply(r, before, after)
         parentIntents.softAlertChanged(r, before, after)
-        if (r.role == Role.PARENT && after.adaptStartVolume != before.adaptStartVolume)
-            adapt.sendSetting(r.runner, after.adaptStartVolume)
+        adapt.settingChanged(r.takeIf { it.role == Role.PARENT }?.runner, before, after)
     }
 
     /**

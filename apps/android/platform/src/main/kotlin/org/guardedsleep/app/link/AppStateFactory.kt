@@ -59,10 +59,9 @@ internal class AppStateFactory(
     private fun projectServerUi(p: SettingsState): ProjectServerUi? {
         val server = PublicLists.projectServer
         val inUse = !p.onlyLocal && p.signalingUrls.any { mailboxHost(it) == PROJECT_HOST }
-        val privacy = server.privacyPolicy
-        val imprint = server.imprint
-        return if (inUse && privacy != null && imprint != null) {
-            ProjectServerUi(server.operator, server.country, privacy, imprint)
-        } else null
+        if (!inUse) return null
+        val privacy = server.privacyPolicy ?: return null
+        val imprint = server.imprint ?: return null
+        return ProjectServerUi(server.operator, server.country, privacy, imprint)
     }
 }
