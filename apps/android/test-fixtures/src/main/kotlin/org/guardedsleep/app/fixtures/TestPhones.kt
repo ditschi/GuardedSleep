@@ -25,7 +25,9 @@ import org.guardedsleep.app.outputs.OutputHealthReadiness
 import org.guardedsleep.app.outputs.SmartHomePort
 import org.guardedsleep.app.pairing.DefaultNames
 import org.guardedsleep.app.pairing.DefaultPairingMarker
+import org.guardedsleep.app.pairing.ForgetMarker
 import org.guardedsleep.app.pairing.PairingCipher
+import org.guardedsleep.app.pairing.PairingId
 import org.guardedsleep.app.pairing.PairingStore
 import org.guardedsleep.app.pairing.RolePairings
 import org.guardedsleep.app.pairing.StoredPairing
@@ -35,6 +37,7 @@ import org.guardedsleep.app.readiness.DeviceChecker
 import org.guardedsleep.app.signaling.SignalingFactory
 import org.guardedsleep.app.ui.model.AlertSettingUi
 import org.guardedsleep.app.ui.model.AppController
+import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.OutputUi
 import org.guardedsleep.app.ui.model.ReadinessIssue
 import org.guardedsleep.app.ui.model.Role
@@ -138,6 +141,9 @@ private constructor(
         lateinit var pairings: RolePairings
             private set
 
+        /** The forget marker files; can end the process right after a marker is written. */
+        val forgetMarker = CrashingForgetMarker(ForgetMarker.Files(dir)) { kill() }
+
         /** The single-role file of the oldest layout, under its own (fake) key. */
         val legacyCipher = FakeCipher()
         val legacy by lazy { PairingStore(File(dir, LEGACY_FILE), legacyCipher) }
@@ -175,6 +181,7 @@ private constructor(
                     legacy = legacy,
                     defaults = DefaultPairingMarker.Files(dir),
                     ciphers = ciphers,
+                    forgetMarker = forgetMarker,
                 )
             c =
                 LinkController(
@@ -366,6 +373,7 @@ private constructor(
                         true,
                         mailboxes = storedMailboxesFor(listOf("wss://fake.example")),
                         lastUsedDay = lastUsedDays.getOrNull(index),
+                        pairingId = PairingId("seeded-${role.name.lowercase()}-${id.value}"),
                         parentSecretB64url =
                             if (pinned) {
                                 Base64.getUrlEncoder()
@@ -636,6 +644,27 @@ private constructor(
     fun killDevice(role: Role, parentIndex: Int = 0) =
         (if (role == Role.BABY) babyPhone else parentPhones[parentIndex]).kill()
 
+    /** The next forget marker [role]'s phone writes ends its process right after the write. */
+    fun crashAfterForgetMarker(role: Role) {
+        phone(role).forgetMarker.armed = true
+    }
+
+    /** The pairing ids whose forget marker is on [role]'s phone (forgetting not finished). */
+    fun pendingForgetMarkers(role: Role): Set<PairingId> = phone(role).forgetMarker.pending()
+
+    /**
+     * The saved pairing in [id]'s slot is replaced by a new one with another pairing id, as if its
+     * deletion had finished and a new pairing took the free slot before the marker was cleared.
+     */
+    fun replaceSlotWithNewPairing(role: Role, id: ConnectionId) {
+        val store = phone(role).pairings.store(role, id)
+        val old = checkNotNull(store.load()) { "slot ${id.value} holds no pairing" }
+        store.save(
+            old.copy(pairingId = PairingId("replacement-${role.name.lowercase()}-${id.value}"))
+        )
+    }
+
+
     /** The device's sealed pairing record cannot be written until [failSealedWrites] is false. */
     fun failSealedWrites(role: Role, fail: Boolean) {
         phone(role).cipher.failing = fail
@@ -701,4 +730,21 @@ private class RecordingRandom(seed: Long) : SecureRandom() {
 val ENGLISH_DEFAULT_NAMES = DefaultNames { role, n ->
     val base = if (role == Role.PARENT) "Baby device" else "Parent device"
     if (n == 1) base else "$base $n"
+}
+
+/** The process died: thrown by [CrashingForgetMarker] to cut the forget short. */
+class ProcessDied : RuntimeException("simulated process death")
+
+/** A [ForgetMarker] that, when armed, ends the process right after the next write. */
+class CrashingForgetMarker(private val inner: ForgetMarker, private val die: () -> Unit) :
+    ForgetMarker by inner {
+    @Volatile var armed = false
+
+    override fun write(pairingId: PairingId) {
+        inner.write(pairingId)
+        if (!armed) return
+        armed = false
+        die()
+        throw ProcessDied()
+    }
 }

@@ -5,7 +5,6 @@ package org.guardedsleep.app.ui
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -18,8 +17,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * The baby unit's trash while it monitors (`manage-saved-connections` slice 7, `device-setup`): the
- * note dialog replaces the forget confirmation. Nodes are selected by test id (design §8).
+ * The baby unit's parent list while it monitors (`baby-hub-five-parents` slice 6, `device-setup`): a
+ * parent that is not connected can be forgotten, a connected one shows the note instead of the
+ * trash. Nodes are selected by test id (design §8).
  */
 class BabyForgetLockedTests : ShotBase() {
     private val monitoringBaby =
@@ -28,32 +28,42 @@ class BabyForgetLockedTests : ShotBase() {
             monitoring = true,
             babyConnections =
                 listOf(
-                    ConnectionUi("1", "Dad's phone", isDefault = true, selected = true),
+                    ConnectionUi("1", "Dad's phone", isDefault = true, selected = true)
+                        .copy(connected = true),
                     ConnectionUi("2", "Mum's phone", isDefault = false, selected = false),
                 ),
         )
 
-    private fun ComposeUiTest.assertNoteOnTrashOf(id: String) {
+    // Home is unreachable while monitoring; the unlocked parent list of the kiosk screen reuses
+    // these rows.
+    // spec: device-setup/connected-parent-cannot-be-forgotten
+    @Test
+    fun aConnectedParentShowsTheNoteInsteadOfTheTrash() = runComposeUiTest {
         val c = FakeAppController(app = monitoringBaby)
         show { HomeScreen(c, {}) }
 
-        onNodeWithTag("connection_forget_button_baby_$id").performScrollTo().performClick()
-
-        onNodeWithTag("connection_baby_monitoring_dialog").assertIsDisplayed()
-        onNodeWithText("Stop monitoring to forget a parent device.").assertIsDisplayed()
-        onNodeWithTag("dialog_forget").assertDoesNotExist()
-        onNodeWithTag("connection_baby_monitoring_close").assertTextEquals("Close")
-        onNodeWithTag("connection_baby_monitoring_close").performClick()
+        onNodeWithTag("connection_connected_note_baby_1").performScrollTo().assertIsDisplayed()
+        onNodeWithTag("connection_forget_button_baby_1").assertDoesNotExist()
         onNodeWithTag("connection_baby_monitoring_dialog").assertDoesNotExist()
-        assertEquals(emptyList<String>(), c.calls.filter { it.startsWith("forgetConnection") })
     }
 
-    // Home is unreachable while monitoring; `baby-hub-five-parents` reuses this dialog from the
-    // baby's unlocked parent list.
-    // "No forget while monitoring": unmarked, `baby-hub-five-parents` removes the scenario.
-    @Test fun theTrashOfTheFirstParentOpensTheNote() = runComposeUiTest { assertNoteOnTrashOf("1") }
-
-    // "No forget while monitoring": unmarked, `baby-hub-five-parents` removes the scenario.
+    // spec: device-setup/forget-a-parent-that-is-not-connected-during-the-night
     @Test
-    fun theTrashOfTheSecondParentOpensTheNote() = runComposeUiTest { assertNoteOnTrashOf("2") }
+    fun aParentThatIsNotConnectedOpensTheForgetConfirmationAndForgetsOnConfirm() =
+        runComposeUiTest {
+            val c = FakeAppController(app = monitoringBaby)
+            show { HomeScreen(c, {}) }
+
+            onNodeWithTag("connection_forget_button_baby_2").performScrollTo().performClick()
+
+            onNodeWithTag("connection_baby_monitoring_dialog").assertDoesNotExist()
+            onNodeWithTag("dialog_forget").assertIsDisplayed()
+            onNodeWithText("Forget Mum's phone?").assertIsDisplayed()
+            onNodeWithTag("dialog_forget_confirm").performClick()
+            assertEquals(
+                1,
+                c.calls.count { it == "forgetConnection:BABY:2" },
+            )
+            onNodeWithTag("connection_connected_note_baby_2").assertDoesNotExist()
+        }
 }

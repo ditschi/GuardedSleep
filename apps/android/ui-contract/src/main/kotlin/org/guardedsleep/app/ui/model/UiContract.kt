@@ -781,6 +781,11 @@ data class ConnectionUi(
      * reads "Never used". Not part of [toString].
      */
     val lastUsedDay: Int? = null,
+    /**
+     * The baby hub has a verified link to this parent device right now; it cannot be forgotten
+     * then (`baby-hub-five-parents` §5). False on the parent side.
+     */
+    val connected: Boolean = false,
 ) {
     override fun toString(): String =
         "ConnectionUi(id=$id, isDefault=$isDefault, selected=$selected)"

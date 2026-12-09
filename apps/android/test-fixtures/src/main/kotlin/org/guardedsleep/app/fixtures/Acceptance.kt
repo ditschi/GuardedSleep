@@ -8,8 +8,10 @@ import org.guardedsleep.app.outputs.MqttEndpoint
 import org.guardedsleep.app.outputs.OutputDestination
 import org.guardedsleep.app.outputs.SendOutcome
 import org.guardedsleep.app.pairing.RolePairings
+import org.guardedsleep.app.pairing.PairingId
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.ConnectionCap
+import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.model.RoleCaps
@@ -316,6 +318,13 @@ interface AcceptanceDriver {
     /** How many sealed pairing records the device's storage holds. */
     fun storedPairings(role: Role): Int = unsupported("hasStoredPairings")
 
+    fun crashAfterForgetMarker(role: Role): Unit = unsupported("diesAfterTheForgetMarker")
+
+    fun pendingForgetMarkers(role: Role): Set<PairingId> = unsupported("hasAForgetMarker")
+
+    fun replaceSlotWithNewPairing(role: Role, id: ConnectionId): Unit =
+        unsupported("getsANewPairingInTheSlotOf")
+
     /** The slot numbers (1 first) of the device's pairings whose Keystore key was deleted. */
     fun deletedKeySlots(role: Role): Set<Int> = unsupported("seesKeyDeletedAt")
 
@@ -402,6 +411,13 @@ class TestPhonesDriver(internal val phones: TestPhones, private val parentIndex:
     override fun lastUsedDay(role: Role) = phones.lastUsedDayOf(role)
 
     override fun storedPairings(role: Role) = phones.storedPairingsOf(role)
+
+    override fun crashAfterForgetMarker(role: Role) = phones.crashAfterForgetMarker(role)
+
+    override fun pendingForgetMarkers(role: Role) = phones.pendingForgetMarkers(role)
+
+    override fun replaceSlotWithNewPairing(role: Role, id: ConnectionId) =
+        phones.replaceSlotWithNewPairing(role, id)
 
     override fun savedSecrets(role: Role) = phones.savedSecretsOf(role)
 

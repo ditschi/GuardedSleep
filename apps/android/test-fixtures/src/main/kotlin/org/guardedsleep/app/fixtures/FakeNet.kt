@@ -9,6 +9,7 @@ import org.guardedsleep.app.media.IceServerEntry
 import org.guardedsleep.app.media.InboundAudioStats
 import org.guardedsleep.app.media.MediaEngine
 import org.guardedsleep.app.pairing.DefaultPairingMarker
+import org.guardedsleep.app.pairing.ForgetMarker
 import org.guardedsleep.app.pairing.PairingCipher
 import org.guardedsleep.app.pairing.PairingStore
 import org.guardedsleep.app.pairing.RolePairings
@@ -402,6 +403,7 @@ fun rolePairings(
     legacy: PairingStore? = null,
     defaults: DefaultPairingMarker = DefaultPairingMarker.InMemory(),
     ciphers: MutableMap<String, PairingCipher>? = null,
+    forgetMarker: ForgetMarker = ForgetMarker.InMemory(),
 ): RolePairings {
     val (dir, role, caps) = at
     return RolePairings(
@@ -416,6 +418,7 @@ fun rolePairings(
         legacy,
         defaults,
         caps,
+        forgetMarker,
     )
 }
 

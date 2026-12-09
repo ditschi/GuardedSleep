@@ -99,6 +99,12 @@ data class StoredPairing(
      * (`last-used-day`). Sealed with the record only; never sent, never logged.
      */
     val lastUsedDay: Int? = null,
+    /**
+     * The random id of this pairing (16 bytes, base64url), the key of the forget marker
+     * (`baby-hub-five-parents` §5); null on a record that has none yet. Sealed with the record,
+     * never sent, never logged.
+     */
+    val pairingId: PairingId? = null,
 ) {
     /** Something that only a user start, a user stop or forgetting ends. */
     val hasSessionState: Boolean
@@ -199,6 +205,7 @@ class PairingStore(file: File, cipher: PairingCipher) {
                         o.optLong("lu", -1L)
                             .takeIf { it in LastUsedDay.MIN..Int.MAX_VALUE }
                             ?.toInt(),
+                        o.optString("pi").ifEmpty { null }?.let(::PairingId),
                     )
                 )
             }
@@ -223,6 +230,7 @@ class PairingStore(file: File, cipher: PairingCipher) {
         if (pairing.resumeInGrace) o.put("rg", true)
         if (pairing.trustedInSession) o.put("ts", true)
         pairing.lastUsedDay?.let { o.put("lu", it) }
+        pairing.pairingId?.let { o.put("pi", it.value) }
         if (pairing.mailboxes.isNotEmpty()) {
             o.put(
                 "m",
@@ -320,6 +328,67 @@ interface DefaultPairingMarker {
     }
 }
 
+/** The random id of one pairing, base64url of 16 bytes: the key of the forget marker. */
+@JvmInline
+value class PairingId(val value: String) {
+    // Never printed: it names a pairing.
+    override fun toString(): String = "PairingId(<redacted>)"
+}
+
+/**
+ * "Forgetting <pairing_id>": written after the hub confirmed the forget and before the record is
+ * deleted, so a crash in between is completed at the next start (`baby-hub-five-parents` §5). It
+ * names the pairing by its random id, never by slot, because slots are reused. Plain files hold no
+ * secret.
+ */
+interface ForgetMarker {
+    /** The pairing ids whose forgetting started and has not finished. */
+    fun pending(): Set<PairingId>
+
+    fun write(pairingId: PairingId)
+
+    fun clear(pairingId: PairingId)
+
+    /** Kept in memory only (tests). */
+    class InMemory : ForgetMarker {
+        private val ids = linkedSetOf<PairingId>()
+
+        override fun pending(): Set<PairingId> = ids.toSet()
+
+        override fun write(pairingId: PairingId) {
+            ids += pairingId
+        }
+
+        override fun clear(pairingId: PairingId) {
+            ids -= pairingId
+        }
+    }
+
+    /** One small plain file per pairing id under [dir]. */
+    class Files(private val dir: File) : ForgetMarker {
+        private fun file(id: PairingId) = File(dir, "$PREFIX${id.value}")
+
+        override fun pending(): Set<PairingId> =
+            dir.list()
+                .orEmpty()
+                .filter { it.startsWith(PREFIX) }
+                .map { PairingId(it.removePrefix(PREFIX)) }
+                .toSet()
+
+        override fun write(pairingId: PairingId) {
+            file(pairingId).writeText("")
+        }
+
+        override fun clear(pairingId: PairingId) {
+            file(pairingId).delete()
+        }
+
+        private companion object {
+            const val PREFIX = "pairing-forgetting-"
+        }
+    }
+}
+
 /** One saved pairing of a role as the lists show it. The name is never part of [toString]. */
 class SavedPairing(
     /** The stable local id: the slot the record lives in. */
@@ -346,6 +415,8 @@ class RolePairings(
     private val defaults: DefaultPairingMarker = DefaultPairingMarker.InMemory(),
     /** The caps these slots were sized for; tests build a graph with other caps than [CAPS]. */
     val caps: RoleCaps = CAPS,
+    /** The forget marker of the baby hub's order (stub: nothing writes it yet). */
+    val forgetMarker: ForgetMarker = ForgetMarker.InMemory(),
 ) {
     init {
         require(slots.all { (role, list) -> list.size == caps[role].count }) { "one slot per cap" }
