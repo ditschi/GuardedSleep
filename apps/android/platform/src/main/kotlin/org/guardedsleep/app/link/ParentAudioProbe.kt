@@ -15,13 +15,14 @@ internal class ParentAudioProbe(private val emit: (String) -> Unit = { PocLog.ev
     private val inbound = OnsetProbe(GAP_MS)
     private var lastPackets = -1L
     private var polling = false
+    private var lastPollMs: Long? = null
 
     /** One audio tick: the decoded level (if any) and the inbound packet counter of [port]. */
     fun tick(rms: Double?, port: AttemptPort?, now: ElapsedMs, post: (() -> Unit) -> Unit) {
         // The one debug check: release builds read and emit nothing.
         if (!BuildConfig.DEBUG) return
         rms?.let { onLevel(it, now.value) }
-        poll(port, now.value, post)
+        poll(port?.let { it::inboundPackets }, now.value, post)
     }
 
     /** The decoded audio's level of this tick; [nowMs] is the runner clock. */
@@ -29,12 +30,25 @@ internal class ParentAudioProbe(private val emit: (String) -> Unit = { PocLog.ev
         if (playback.onSample(rms > LEVEL, nowMs)) emit("playback_start")
     }
 
-    /** Reads the inbound packet counter of [port] once per call unless a read is still running. */
-    private fun poll(port: AttemptPort?, nowMs: Long, post: (() -> Unit) -> Unit) {
-        if (polling || port == null) return
+    /**
+     * Reads the inbound packet counter through [read] at most every [POLL_MS] and never while a
+     * read is still running: each read is a full getStats on the WebRTC thread that also delivers
+     * the DTLS fingerprint the parent needs to verify.
+     */
+    internal fun poll(
+        read: (((Long?) -> Unit) -> Unit)?,
+        nowMs: Long,
+        post: (() -> Unit) -> Unit,
+    ) {
+        if (read == null || !due(nowMs)) return
         polling = true
-        port.inboundPackets { n -> post { onPackets(n, nowMs) } }
+        lastPollMs = nowMs
+        read { n -> post { onPackets(n, nowMs) } }
     }
+
+    /** No read is running and the last one started at least [POLL_MS] ago. */
+    private fun due(nowMs: Long) =
+        !polling && lastPollMs.let { it == null || nowMs - it >= POLL_MS }
 
     internal fun onPackets(n: Long?, nowMs: Long) {
         polling = false
@@ -47,6 +61,11 @@ internal class ParentAudioProbe(private val emit: (String) -> Unit = { PocLog.ev
     private companion object {
         /** A pause that counts as "after a quiet phase". */
         const val GAP_MS = 1_500L
+
+        /**
+         * Fine enough for the gate's latency report, coarse enough to leave the stats path free.
+         */
+        const val POLL_MS = 250L
 
         /** Above digital silence and the noise of an idle decoder. */
         const val LEVEL = 0.002

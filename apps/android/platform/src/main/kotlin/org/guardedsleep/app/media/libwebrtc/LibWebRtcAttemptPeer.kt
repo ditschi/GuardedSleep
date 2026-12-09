@@ -29,6 +29,7 @@ import org.webrtc.MediaStream
 import org.webrtc.MediaStreamTrack
 import org.webrtc.PeerConnection
 import org.webrtc.PeerConnectionFactory
+import org.webrtc.RTCStatsReport
 import org.webrtc.RtpReceiver
 import org.webrtc.RtpSender
 import org.webrtc.RtpTransceiver
@@ -509,25 +510,36 @@ internal class LibWebRtcAttemptPeer(
     private fun reportFingerprint(tries: Int) {
         if (closed.get() || fingerprintSent.get()) return
         pc.getStats { report ->
-            val stats = report.statsMap
-            val certId =
-                stats.values.firstNotNullOfOrNull { s ->
-                    if (s.type == "transport") s.members["remoteCertificateId"] as? String else null
-                }
-            val cert = certId?.let { stats[it] }
-            val fp = cert?.members?.get("fingerprint") as? String
-            val algo = (cert?.members?.get("fingerprintAlgorithm") as? String)?.lowercase()
-            if (fp != null && algo == "sha-256") {
-                if (fingerprintSent.compareAndSet(false, true) && !closed.get())
-                    listener.onDtlsFingerprint(fp)
-            } else if (tries > 1) {
-                retry.schedule(
-                    { reportFingerprint(tries - 1) },
-                    FP_RETRY_MS,
-                    java.util.concurrent.TimeUnit.MILLISECONDS,
-                )
+            val fp = remoteSha256Fingerprint(report)
+            when {
+                fp != null -> sendFingerprint(fp)
+                tries > 1 ->
+                    retry.schedule(
+                        { reportFingerprint(tries - 1) },
+                        FP_RETRY_MS,
+                        java.util.concurrent.TimeUnit.MILLISECONDS,
+                    )
+                !closed.get() -> PocLog.event("failed", "reason" to "fingerprint_unreported")
             }
         }
+    }
+
+    private fun sendFingerprint(fp: String) {
+        if (fingerprintSent.compareAndSet(false, true) && !closed.get()) {
+            listener.onDtlsFingerprint(fp)
+        }
+    }
+
+    /** The remote certificate's SHA-256 fingerprint, once the transport stats name it. */
+    private fun remoteSha256Fingerprint(report: RTCStatsReport): String? {
+        val stats = report.statsMap
+        val certId =
+            stats.values.firstNotNullOfOrNull { s ->
+                if (s.type == "transport") s.members["remoteCertificateId"] as? String else null
+            }
+        val cert = certId?.let { stats[it] } ?: return null
+        val algo = (cert.members["fingerprintAlgorithm"] as? String)?.lowercase()
+        return (cert.members["fingerprint"] as? String)?.takeIf { algo == "sha-256" }
     }
 
     private fun setTalkMicClosed() {
@@ -599,7 +611,11 @@ internal class LibWebRtcAttemptPeer(
     }
 
     private companion object {
-        const val FP_TRIES = 10
+        /**
+         * About the core's 20 s attempt timeout: under stats load the certificate can take longer
+         * than a few seconds to show, and an attempt without it never verifies (PR 233, AC-1).
+         */
+        const val FP_TRIES = 60
         const val FP_RETRY_MS = 300L
         /** Debug gate probe: fine polling must not wait behind the send gate's own checks. */
         val probeExecutor: ScheduledExecutorService =
