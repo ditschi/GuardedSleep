@@ -135,7 +135,7 @@ class WhoIsListeningAcceptanceTest {
         mum.seesNoOtherParentLine()
     }
 
-    // spec: link-supervision/forget-b-recovering-while-a-listens
+    // spec: link-supervision/forget-b-while-a-keeps-listening
     // Q2: the first seat is the one the shared state follows; its forgotten runner must not drag
     // the baby's status down, whatever it reports later.
     @Test

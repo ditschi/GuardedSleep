@@ -151,7 +151,7 @@ class ForgetOnBabyAcceptanceTest {
     }
 
     // spec: device-setup/forget-a-parent-that-is-not-connected-during-the-night
-    // spec: link-supervision/forget-b-recovering-while-a-listens
+    // spec: link-supervision/forget-b-while-a-keeps-listening
     @Test
     fun aParentThatIsRecoveringCanBeForgottenWhileTheOtherOneListens() {
         val world = severalParents()
