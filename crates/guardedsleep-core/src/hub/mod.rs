@@ -376,12 +376,6 @@ impl BabyHub {
         self.links.get(usize::from(id.0)).and_then(Option::as_ref)
     }
 
-    fn link_mut(&mut self, id: LinkId) -> Option<&mut Link> {
-        self.links
-            .get_mut(usize::from(id.0))
-            .and_then(Option::as_mut)
-    }
-
     /// The PSK-derived room id of one link.
     pub fn room_id(&self, link: LinkId) -> Option<&str> {
         self.link(link).map(Link::room_id)
@@ -661,9 +655,9 @@ impl BabyHub {
             return;
         };
         let missed = self.alerts.since(since, now);
-        if let Some(link) = self.link_mut(id) {
+        self.run_link(id, |link| {
             link.seed_missed(missed.since, &missed.events, missed.complete);
-        }
+        });
     }
 
     /// Closes the attempt and the mailboxes of a link without a stop notice.
@@ -682,9 +676,7 @@ impl BabyHub {
         let nonce = hub_nonce(entropy);
         for i in 0..self.links.len() {
             let Ok(n) = u8::try_from(i) else { continue };
-            if let Some(link) = self.link_mut(LinkId(n)) {
-                link.join_hub(nonce);
-            }
+            self.run_link(LinkId(n), |link| link.join_hub(nonce));
             // A link released before a restart stays closed until its probe or a rejoin opens it.
             if self.grace.is_parked(LinkId(n)) {
                 continue;
@@ -733,10 +725,8 @@ impl BabyHub {
             return;
         }
         let full = self.places_full_for(id, now);
-        if let Some(link) = self.link_mut(id) {
-            link.set_places_full(full);
-        }
         let Some((actions, ack, rejoin, refused)) = self.run_link(id, |link| {
+            link.set_places_full(full);
             (
                 link.handle(now, input),
                 link.take_noise_ack(),
