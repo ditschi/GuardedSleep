@@ -67,7 +67,7 @@ class ForgetOnBabyAcceptanceTest {
         world.baby.hasDeletedKeysOfSlots(2)
     }
 
-    // spec: device-setup/no-forget-while-monitoring
+    // "No forget while monitoring": unmarked, `baby-hub-five-parents` removes the scenario.
     @Test
     fun aBabyThatMonitorsForgetsNoParent() {
         val world = monitoringBabyWithTwoParents()
@@ -76,7 +76,7 @@ class ForgetOnBabyAcceptanceTest {
         assertNothingForgotten(world)
     }
 
-    // spec: device-setup/no-forget-while-monitoring
+    // "No forget while monitoring": unmarked, `baby-hub-five-parents` removes the scenario.
     @Test
     fun aBabyThatIsStartingForgetsNoParent() {
         val world = idleBabyWithTwoParents()
@@ -85,7 +85,7 @@ class ForgetOnBabyAcceptanceTest {
         assertNothingForgotten(world)
     }
 
-    // spec: device-setup/no-forget-while-monitoring
+    // "No forget while monitoring": unmarked, `baby-hub-five-parents` removes the scenario.
     @Test
     fun aBabyThatIsRecoveringForgetsNoParent() {
         val world = monitoringBabyWithTwoParents()
@@ -95,7 +95,7 @@ class ForgetOnBabyAcceptanceTest {
         assertNothingForgotten(world)
     }
 
-    // spec: device-setup/no-forget-while-monitoring
+    // "No forget while monitoring": unmarked, `baby-hub-five-parents` removes the scenario.
     @Test
     fun aBabyWhoseParentPausedAlertsForgetsNoParent() {
         val world = monitoringBabyWithTwoParents()
