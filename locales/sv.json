@@ -249,7 +249,8 @@
           "reconnecting": "Ansluter till föräldraenheten igen…",
           "notResponding": "Föräldraenheten svarar inte, försöker fortfarande",
           "parentStopped": "Föräldraenheten slutade övervaka",
-          "parentStoppedWaiting": "Den här enheten lyssnar vidare och väntar på förälderns enhet."
+          "parentStoppedWaiting": "Den här enheten lyssnar vidare och väntar på förälderns enhet.",
+          "signalTooLarge": "Kan inte ansluta: anslutningsmeddelandet är för stort"
         },
         "monitoring": "Övervakar",
         "parentListening": "Föräldern lyssnar",
@@ -789,6 +790,10 @@
             "line": "Enheterna kan inte nå varandra i det här nätverket.",
             "step": "Om babyenhetens adress har ändrats, ge den en fast adress i routern (DHCP-reservation) eller para ihop igen.",
             "more": "På gäst- eller hotell-wifi är enheter ofta isolerade från varandra, så en lokal anslutning är omöjlig. Använd mobildata eller ditt eget nätverk."
+          },
+          "signalTooLarge": {
+            "line": "Anslutningsmeddelandet är för stort för att skickas.",
+            "step": "Uppdatera GuardedSleep på båda enheterna och para ihop dem igen om det fortsätter misslyckas."
           }
         },
         "restored": {
@@ -999,6 +1004,20 @@
         "helpFlash": "Androids blixtaviseringar kan också låta kameralampan eller skärmen blinka vid varje larm. Du hittar dem i inställningarna för tillgänglighet.",
         "helpTest": "Ett testlarm visar bara om klockan över huvud taget reagerar, inte hur den beter sig vid ett riktigt larm.",
         "helpPhoneApps": "Om du stänger av detta hålls larmen borta från klockan, men appar på telefonen ser fortfarande larmen."
+      },
+      "connection": {
+        "projectDisclosure": "Dina enheter hittar varandra via GuardedSleep-servern i Tyskland, som också kan vidarebefordra det krypterade ljudet. Den ser nätverksadresser och användningstider, lagrar ingen av dem och kan aldrig höra ljudet.",
+        "projectWho": "Vem driver den?",
+        "projectPrivacy": "Integritetspolicy",
+        "projectImprint": "Impressum",
+        "projectOperator": "{operator}, {country}",
+        "onlyLocal": "Bara samma Wi-Fi eller min egen server",
+        "onlyLocalHint": "Övervakningen fungerar då bara på samma Wi-Fi eller med din egen server.",
+        "peerHint": "Den andra enheten använder fortfarande GuardedSleep-servern. Stäng av inställningen där också, annars kanske övervakningen inte ansluter igen via internet.",
+        "pathLan": "Senaste anslutning: direkt på samma Wi-Fi",
+        "pathInternet": "Senaste anslutning: direkt via internet",
+        "pathRelayed": "Senaste anslutning: vidarebefordrad via servern, krypterad",
+        "notMyDevice": "Inte min enhet"
       }
     }
   },

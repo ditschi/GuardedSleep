@@ -249,7 +249,8 @@
           "reconnecting": "Riconnessione al dispositivo del genitore…",
           "notResponding": "Il dispositivo del genitore non risponde: riprovo",
           "parentStopped": "Il dispositivo del genitore ha interrotto il monitoraggio",
-          "parentStoppedWaiting": "Questo dispositivo continua ad ascoltare e attende il dispositivo del genitore."
+          "parentStoppedWaiting": "Questo dispositivo continua ad ascoltare e attende il dispositivo del genitore.",
+          "signalTooLarge": "Impossibile connettersi: il messaggio di connessione è troppo grande"
         },
         "monitoring": "Monitoraggio",
         "parentListening": "Il genitore sta ascoltando",
@@ -789,6 +790,10 @@
             "line": "I dispositivi non riescono a raggiungersi su questa rete.",
             "step": "Se l'indirizzo del dispositivo del bambino è cambiato, assegnagli un indirizzo fisso nel router (prenotazione DHCP) o associa di nuovo.",
             "more": "Nel Wi-Fi per ospiti o d'albergo i dispositivi sono spesso isolati tra loro, quindi una connessione locale è impossibile. Usa i dati mobili o la tua rete."
+          },
+          "signalTooLarge": {
+            "line": "Il messaggio di connessione è troppo grande per essere inviato.",
+            "step": "Aggiorna GuardedSleep su entrambi i dispositivi, poi associali di nuovo se continua a fallire."
           }
         },
         "restored": {
@@ -999,6 +1004,20 @@
         "helpFlash": "Le notifiche con flash di Android possono far lampeggiare anche la luce della fotocamera o lo schermo a ogni avviso. Le trovi nelle impostazioni di accessibilità.",
         "helpTest": "Un avviso di prova mostra soltanto se lo smartwatch reagisce, non come si comporta in un avviso reale.",
         "helpPhoneApps": "Disattivandola, gli avvisi non arrivano allo smartwatch, ma le app sul telefono vedono comunque gli avvisi."
+      },
+      "connection": {
+        "projectDisclosure": "I tuoi dispositivi si trovano tramite il server GuardedSleep in Germania, che può anche inoltrare l’audio cifrato. Vede indirizzi di rete e orari di utilizzo, non conserva né gli uni né gli altri e non può mai sentire l’audio.",
+        "projectWho": "Chi lo gestisce?",
+        "projectPrivacy": "Informativa sulla privacy",
+        "projectImprint": "Note legali",
+        "projectOperator": "{operator}, {country}",
+        "onlyLocal": "Solo la stessa rete Wi-Fi o il mio server",
+        "onlyLocalHint": "Il monitoraggio funziona allora solo sulla stessa rete Wi-Fi o con il tuo server.",
+        "peerHint": "L’altro dispositivo usa ancora il server GuardedSleep. Disattiva l’impostazione anche lì, altrimenti il monitoraggio potrebbe non riconnettersi via internet.",
+        "pathLan": "Ultima connessione: diretta sulla stessa rete Wi-Fi",
+        "pathInternet": "Ultima connessione: diretta via internet",
+        "pathRelayed": "Ultima connessione: inoltrata dal server, cifrata",
+        "notMyDevice": "Non è il mio dispositivo"
       }
     }
   },

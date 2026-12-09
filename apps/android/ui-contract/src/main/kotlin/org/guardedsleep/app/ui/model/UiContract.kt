@@ -44,6 +44,11 @@ enum class CauseHint {
      * recovers it.
      */
     BABY_UNRECOGNISED,
+    /**
+     * The connection message outgrew its sealed envelope, so it was never sent (the core's
+     * `signal_oversized`): nothing will connect until the devices are updated or paired again.
+     */
+    SIGNAL_TOO_LARGE,
 }
 
 /**
@@ -345,6 +350,8 @@ data class ClaimedElsewhereUi(val sinceWallMs: Long, val name: String? = null)
 
 data class ParentMonitorState(
     val link: LinkUi = LinkUi(),
+    /** The path of the live link; null until a link is up. */
+    val connectionPath: ConnectionPath? = null,
     /**
      * Whether the other parent device is connected (`connection-status` "Other parent status");
      * null with one parent pairing, before the baby says, and while this link is not connected.
@@ -885,6 +892,16 @@ data class AppState(
     /** A saved pairing exists (home screen shows one-tap start). */
     val paired: Boolean = false,
     val peerName: String? = null,
+    /**
+     * The project server this build uses as a mailbox; null when it is not (release builds until
+     * the owner switches it on, or the user turned it off): Settings then shows no disclosure.
+     */
+    val projectServer: ProjectServerUi? = null,
+    /**
+     * The only-local switch is on while the saved pairing names the project server (the peer could
+     * not reach it): the UI says the peer must use the same setting.
+     */
+    val onlyLocalPeerHint: Boolean = false,
     /**
      * The saved pairings of the session role (the last role while there is none), in slot order:
      * what Settings lists, renames and marks as default.

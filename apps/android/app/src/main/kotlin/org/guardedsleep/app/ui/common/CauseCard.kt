@@ -66,6 +66,12 @@ private fun causeCopyOf(hint: CauseHint?): CauseCopy =
                 R.string.native_ui_conn_alert_cause_media_blocked_step,
                 listOf(R.string.native_ui_conn_alert_cause_media_blocked_more),
             )
+        CauseHint.SIGNAL_TOO_LARGE ->
+            CauseCopy(
+                R.string.native_ui_conn_alert_cause_signal_too_large_line,
+                R.string.native_ui_conn_alert_cause_signal_too_large_step,
+                emptyList(),
+            )
         // Pairing causes name the fix in the core's own message; there is nothing to fold.
         CauseHint.PAIR_AGAIN -> CauseCopy(null, R.string.core_pair_again, emptyList())
         CauseHint.BABY_UNRECOGNISED -> CauseCopy(null, R.string.core_baby_unrecognised, emptyList())

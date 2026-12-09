@@ -293,6 +293,20 @@ class StatusAndAlertTests : ShotBase() {
     }
 
     @Test
+    fun anOversizedConnectionMessageIsNamedAndNeverASilentOutage() = runComposeUiTest {
+        show {
+            LinkAlarmScreen(
+                alarmController(
+                    outage(LinkPhase.CONNECTING, 2, 70_000, CauseHint.SIGNAL_TOO_LARGE)
+                ),
+                {},
+            )
+        }
+        onNodeWithTag("link_alarm_cause").assertTextContains("too large to send", substring = true)
+        onNodeWithTag("link_alarm_step").assertTextContains("Update", substring = true)
+    }
+
+    @Test
     fun aBlockedPathNamesItsCauseAndKeepsTryNowWithoutReplacingTheAlarm() = runComposeUiTest {
         // spec: signaling-relay/no-direct-path-between-the-networks
         val c = alarmController(outage(LinkPhase.RECONNECTING, 2, 70_000, CauseHint.MEDIA_BLOCKED))

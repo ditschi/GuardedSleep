@@ -98,6 +98,9 @@ internal fun SettingsOverview(app: AppState, s: SettingsState, nav: OverviewNav)
         CommonDeviceRows(app, s, nav)
         DeviceNameRow(s.deviceName, nav.onDeviceName)
     }
+    // The Connection section of the basic settings (`alpha-connection-model`); the saved
+    // connections themselves live on Home (`manage-saved-connections`).
+    app.projectServer?.let { ProjectServerSection(it) }
 }
 
 /** The name the other device shows for this one when a connection is set up (30 characters). */

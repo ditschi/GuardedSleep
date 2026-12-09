@@ -249,7 +249,8 @@
           "reconnecting": "正在重新连接家长设备…",
           "notResponding": "家长设备没有响应，仍在重试",
           "parentStopped": "家长设备已停止监护",
-          "parentStoppedWaiting": "此设备会继续监听，并等待家长设备。"
+          "parentStoppedWaiting": "此设备会继续监听，并等待家长设备。",
+          "signalTooLarge": "无法连接：连接消息太大"
         },
         "monitoring": "监护中",
         "parentListening": "家长正在收听",
@@ -789,6 +790,10 @@
             "line": "这些设备在此网络上无法互相连接。",
             "step": "如果宝宝设备的地址变了，请在路由器中为它设置固定地址（DHCP 保留），或重新配对。",
             "more": "访客或酒店 Wi-Fi 通常会把设备相互隔离，因此无法建立本地连接。请使用移动数据或自己的网络。"
+          },
+          "signalTooLarge": {
+            "line": "连接消息太大，无法发送。",
+            "step": "请在两台设备上更新 GuardedSleep；如果仍然失败，请重新配对。"
           }
         },
         "restored": {
@@ -999,6 +1004,20 @@
         "helpFlash": "Android 的闪光通知也可以在每次警报时让相机闪光灯或屏幕闪烁。可在无障碍设置中找到。",
         "helpTest": "测试警报只能显示手表是否有反应，不能显示它在真实警报中的表现。",
         "helpPhoneApps": "关闭此项后警报不会发送到手表，但手机上的应用仍然能看到警报。"
+      },
+      "connection": {
+        "projectDisclosure": "你的设备通过位于德国的 GuardedSleep 服务器互相发现，该服务器也可能转发加密后的声音。它能看到网络地址和使用时间，但两者都不保存，也永远听不到声音。",
+        "projectWho": "由谁运营？",
+        "projectPrivacy": "隐私政策",
+        "projectImprint": "法律声明",
+        "projectOperator": "{operator}, {country}",
+        "onlyLocal": "仅限同一 Wi-Fi 或我自己的服务器",
+        "onlyLocalHint": "这样监护只能在同一 Wi-Fi 下或使用你自己的服务器时工作。",
+        "peerHint": "另一台设备仍在使用 GuardedSleep 服务器。请在那台设备上也关闭此设置，否则监护可能无法通过互联网重新连接。",
+        "pathLan": "上次连接：在同一 Wi-Fi 下直连",
+        "pathInternet": "上次连接：通过互联网直连",
+        "pathRelayed": "上次连接：经服务器中转，已加密",
+        "notMyDevice": "不是我的设备"
       }
     }
   },

@@ -1,10 +1,13 @@
 package org.guardedsleep.app.link
 
+import org.guardedsleep.app.config.PublicLists
 import org.guardedsleep.app.pairing.RolePairings
 import org.guardedsleep.app.settings.SettingsRepository
 import org.guardedsleep.app.ui.model.AppState
 import org.guardedsleep.app.ui.model.DeviceCheck
+import org.guardedsleep.app.ui.model.ProjectServerUi
 import org.guardedsleep.app.ui.model.Role
+import org.guardedsleep.app.ui.model.SettingsState
 
 /** Builds the UI's [AppState] from the persisted choices, the saved connections and the check. */
 internal class AppStateFactory(
@@ -30,6 +33,10 @@ internal class AppStateFactory(
             microphoneNeeded = p.role == Role.BABY && !talkGate.micPermission(),
             paired = listed.isNotEmpty(),
             peerName = listed.firstOrNull { it.selected }?.name ?: p.peerName,
+            projectServer = projectServerUi(p.settings),
+            // Read the record only when the switch is on: it is a sealed (Keystore) read.
+            onlyLocalPeerHint =
+                p.settings.onlyLocal && connections.viewedPairingNamesProjectServer(),
             connections = listed,
             todayEpochDay = connections.today(),
             parentConnections = connections.connectionsOf(Role.PARENT),
@@ -42,5 +49,19 @@ internal class AppStateFactory(
             deviceCheckReasons = check?.reasons ?: emptyList(),
             deviceCheckMailboxes = check?.mailboxes ?: emptyList(),
         )
+    }
+
+    /**
+     * The operator line is shown only while this device actually uses the project server: it is in
+     * the settings list (release builds start with an empty list until the owner switches it on,
+     * `alpha-connection-model` 10.3) and the only-local switch is off.
+     */
+    private fun projectServerUi(p: SettingsState): ProjectServerUi? {
+        val server = PublicLists.projectServer
+        val inUse = !p.onlyLocal && p.signalingUrls.any(::isProjectHost)
+        if (!inUse) return null
+        val privacy = server.privacyPolicy ?: return null
+        val imprint = server.imprint ?: return null
+        return ProjectServerUi(server.operator, server.country, privacy, imprint)
     }
 }

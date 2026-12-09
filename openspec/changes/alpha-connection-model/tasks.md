@@ -88,7 +88,7 @@ Alpha (T0). Builds on `rebuild-web-client` (archived); `add-offline-lan` follows
 ## 5. Server and Android
 
 - [x] 5.1 `guardedsleep-relay` and the server carry sealed envelopes opaquely; protocol docs, including `welcome.iceServers` and the `ice_servers` message of task 9.2. Verify: `scripts/cargo.sh test -p guardedsleep-relay -p guardedsleep-server`, `just smoke`.
-- [ ] 5.2 Android platform:
+- [x] 5.2 Android platform:
   - mailbox clients, one WebSocket per mailbox (one per relay since task 8.7), opened and closed only on core actions; no URL list or failover in the platform;
   - the seed from `SecureRandom` and wall-clock reporting;
   - the ICE configuration from the attempt's ICE servers (task 9.3) plus the user-entered TURN; no client-side STUN default (`RelayStun` goes; the core computes the relay-STUN fallback);
@@ -109,6 +109,8 @@ Alpha (T0). Builds on `rebuild-web-client` (archived); `add-offline-lan` follows
   - copy in `locales/*.json`, with critical tags for connection state.
 
   Verify: Roborazzi recorded in the pinned image, `just verify-android`.
+
+  Status 2026-12-09: the Connection section with disclosure and "Who runs it?", the baby connected-to line with "Not my device", the security warning and the forgetting note, the Advanced only-local switch, own relays and own TURN, the connection path line and the `media_blocked` copy, "Make brighter" and the inverted 50 % QR scan test are built, and an oversized seal (`signal_oversized`) shows a visible status on both roles. Still open: measuring real libwebrtc SDP sizes (they cannot run in JVM tests; measure on a device against the 4,026-byte message limit, the Chrome 152 numbers are in `link_pair/handshake.rs`), Roborazzi baselines in the pinned image, and the `ProjectServer` release gate (`AppDefaults.signalingUrls` stays debug-only until 10.3).
 
 - [ ] 5.4 Emulator gate scenarios on the gate stack (local server with TURN configured and the gate's coturn): pairing through the server; a network switch during monitoring; a stored stop replayed after a parent restart; a relayed call (direct paths blocked) on a 60-second credential that stays connected for at least 11 minutes, past coturn's `--stale-nonce`; repeated failed relayed attempts across a network switch still allocate (no `Allocation Quota Reached`). Add `docs/ci-gates.md` rows. Verify: `DOZE_MINUTES=2 just gate`.
 

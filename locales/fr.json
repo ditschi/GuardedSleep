@@ -249,7 +249,8 @@
           "reconnecting": "Reconnexion à l'appareil parent…",
           "notResponding": "L'appareil parent ne répond pas — nouvelle tentative en cours",
           "parentStopped": "L'appareil parent a arrêté la surveillance",
-          "parentStoppedWaiting": "Cet appareil continue d’écouter et attend l’appareil parent."
+          "parentStoppedWaiting": "Cet appareil continue d’écouter et attend l’appareil parent.",
+          "signalTooLarge": "Connexion impossible : le message de connexion est trop volumineux"
         },
         "monitoring": "Surveillance en cours",
         "parentListening": "Un parent écoute",
@@ -793,6 +794,10 @@
             "line": "Les appareils ne peuvent pas se joindre sur ce réseau.",
             "step": "Si l'adresse de l'appareil bébé a changé, donnez-lui une adresse fixe dans votre routeur (réservation DHCP) ou appairez à nouveau.",
             "more": "Sur un Wi-Fi d'invités ou d'hôtel, les appareils sont souvent isolés : une connexion locale est impossible. Utilisez les données mobiles ou votre propre réseau."
+          },
+          "signalTooLarge": {
+            "line": "Le message de connexion est trop volumineux pour être envoyé.",
+            "step": "Mettez GuardedSleep à jour sur les deux appareils, puis associez-les de nouveau si cela échoue encore."
           }
         },
         "restored": {
@@ -1003,6 +1008,20 @@
         "helpFlash": "Les notifications par flash d'Android peuvent aussi faire clignoter la lampe de l'appareil photo ou l'écran à chaque alerte. Vous les trouvez dans les paramètres d'accessibilité.",
         "helpTest": "Une alerte de test montre seulement si la montre réagit, pas comment elle se comporte lors d'une vraie alerte.",
         "helpPhoneApps": "Désactiver cette option garde les alertes hors de la montre, mais les applications du téléphone voient toujours les alertes."
+      },
+      "connection": {
+        "projectDisclosure": "Vos appareils se trouvent via le serveur GuardedSleep en Allemagne, qui peut aussi relayer le son chiffré. Il voit les adresses réseau et les heures d’utilisation, ne conserve ni les unes ni les autres, et ne peut jamais entendre le son.",
+        "projectWho": "Qui l’exploite ?",
+        "projectPrivacy": "Politique de confidentialité",
+        "projectImprint": "Mentions légales",
+        "projectOperator": "{operator}, {country}",
+        "onlyLocal": "Uniquement le même Wi-Fi ou mon propre serveur",
+        "onlyLocalHint": "La surveillance ne fonctionne alors que sur le même Wi-Fi ou avec votre propre serveur.",
+        "peerHint": "L’autre appareil utilise encore le serveur GuardedSleep. Désactivez aussi ce réglage là-bas, sinon la surveillance risque de ne pas se reconnecter par Internet.",
+        "pathLan": "Dernière connexion : directe sur le même Wi-Fi",
+        "pathInternet": "Dernière connexion : directe via Internet",
+        "pathRelayed": "Dernière connexion : relayée par le serveur, chiffrée",
+        "notMyDevice": "Ce n’est pas mon appareil"
       }
     }
   },

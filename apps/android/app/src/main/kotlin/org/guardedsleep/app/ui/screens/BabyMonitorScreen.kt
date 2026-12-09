@@ -32,6 +32,8 @@ import org.guardedsleep.app.ui.common.AmbientBar
 import org.guardedsleep.app.ui.common.AmbientSpec
 import org.guardedsleep.app.ui.common.AppCard
 import org.guardedsleep.app.ui.common.BabyQuiet
+import org.guardedsleep.app.ui.common.BannerCard
+import org.guardedsleep.app.ui.common.BannerSpec
 import org.guardedsleep.app.ui.common.Body
 import org.guardedsleep.app.ui.common.ControlLabel
 import org.guardedsleep.app.ui.common.Glyph
@@ -48,7 +50,10 @@ import org.guardedsleep.app.ui.common.rememberElapsedNow
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.AppState
 import org.guardedsleep.app.ui.model.BabyMonitorState
+import org.guardedsleep.app.ui.model.Banner
+import org.guardedsleep.app.ui.model.BannerKind
 import org.guardedsleep.app.ui.model.LinkPhase
+import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.theme.LocalAppColors
 import org.guardedsleep.app.ui.theme.StateColors
 
@@ -86,6 +91,7 @@ fun BabyMonitorScreen(controller: AppController, onSettings: () -> Unit) {
     val now by rememberElapsedNow()
     val timer = remember { IdleTimer { env.elapsedNow() } }
     var confirmStop by remember { mutableStateOf(false) }
+    var confirmForget by remember { mutableStateOf(false) }
     val left = timer.secondsLeft(now)
     LaunchedEffect(left, env.ticking) {
         if (env.ticking && left == 0) controller.setKioskLocked(true)
@@ -94,6 +100,8 @@ fun BabyMonitorScreen(controller: AppController, onSettings: () -> Unit) {
         ScreenRoot("baby_monitor", Modifier.pointerInput(Unit) { watchTouches(timer) }) {
             ScrollColumn(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 BabyHeader(b)
+                BabyConnectedTo(b) { confirmForget = true }
+                BabySecurityWarning(b)
                 if (!app.backgroundProtection) FgsMissing(controller)
                 if (b.link.phase == LinkPhase.FAILED_NEEDS_USER) {
                     PrimaryButton(
@@ -114,6 +122,16 @@ fun BabyMonitorScreen(controller: AppController, onSettings: () -> Unit) {
                     tag = "baby_unlocked_hint",
                 )
             }
+            if (confirmForget) {
+                ForgetConnectionDialog(
+                    spec = ForgetSpec(b.parentName.orEmpty(), Role.BABY, isDefault = false),
+                    onConfirm = {
+                        confirmForget = false
+                        controller.forgetPairing()
+                    },
+                    onDismiss = { confirmForget = false },
+                )
+            }
             if (confirmStop) {
                 StopBabyDialog(
                     onConfirm = {
@@ -124,6 +142,40 @@ fun BabyMonitorScreen(controller: AppController, onSettings: () -> Unit) {
                 )
             }
         }
+    }
+}
+
+/** Who the baby is connected to, with the way out when it is not the owner's device. */
+@Composable
+private fun BabyConnectedTo(b: BabyMonitorState, onNotMine: () -> Unit) {
+    val name = b.parentName?.takeIf { it.isNotEmpty() } ?: return
+    Body(
+        stringResource(R.string.native_ui_kiosk_connected_to, name),
+        tag = "baby_connected_to",
+        color = MaterialTheme.colorScheme.onSurface,
+    )
+    QuietButton(
+        ControlLabel(
+            stringResource(R.string.native_ui_connection_not_my_device),
+            "baby_not_my_device",
+        ),
+        onNotMine,
+    )
+}
+
+/** A refused parent attempt; safety colours only, like the parent's banner. */
+@Composable
+private fun BabySecurityWarning(b: BabyMonitorState) {
+    if (!b.securityWarning) return
+    Column(Modifier.testTag("baby_security_warning")) {
+        BannerCard(
+            BannerSpec(
+                Banner(BannerKind.SECURITY),
+                stringResource(R.string.native_ui_parent_security_title),
+                stringResource(R.string.native_ui_parent_security_body),
+                Glyph.EXCLAIM,
+            )
+        )
     }
 }
 

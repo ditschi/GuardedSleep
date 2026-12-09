@@ -52,6 +52,13 @@ internal class ConnectionBook(
     fun activeStoreOrNull(): PairingStore? =
         settingsRepo.current.role?.let { pairings.store(it, activeId(it)) }
 
+    /** Whether the pairing Settings shows names the project server among its mailboxes. */
+    fun viewedPairingNamesProjectServer(): Boolean {
+        val role = viewRole() ?: return false
+        val mailboxes = pairings.store(role, activeId(role)).load()?.mailboxes ?: return false
+        return mailboxes.any { isProjectHost(it.url) }
+    }
+
     /** The saved connections of [role] as the screens list them; the session's one is selected. */
     fun connectionsOf(role: Role): List<ConnectionUi> {
         val active = activeId(role)

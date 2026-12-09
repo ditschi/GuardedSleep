@@ -39,6 +39,7 @@ import org.guardedsleep.app.ui.common.connectionLabel
 import org.guardedsleep.app.ui.common.formatMinutes
 import org.guardedsleep.app.ui.model.AlertOutput
 import org.guardedsleep.app.ui.model.AppController
+import org.guardedsleep.app.ui.model.ConnectionPath
 import org.guardedsleep.app.ui.model.NightMode
 import org.guardedsleep.app.ui.model.NightSchedule
 import org.guardedsleep.app.ui.model.OutputUi
@@ -133,6 +134,12 @@ private fun MoreSheet(
         { ui.sheet = null },
     ) {
         NightChoices(frame.settings.nightMode, controller)
+        frame.p.connectionPath?.let { path ->
+            Body(
+                stringResource(connectionPathRes(path)),
+                tag = "diag_connection_path",
+            )
+        }
         Spacer(Modifier.height(8.dp))
         SecondaryButton(
             ControlLabel(stringResource(R.string.native_ui_probe_button), "parent_probe"),
@@ -196,6 +203,13 @@ private fun RenameInUseDialog(frame: MonitorFrame, controller: AppController, ui
         onDismiss = { ui.sheet = null },
     )
 }
+
+private fun connectionPathRes(path: ConnectionPath): Int =
+    when (path) {
+        ConnectionPath.LAN -> R.string.native_ui_connection_path_lan
+        ConnectionPath.INTERNET -> R.string.native_ui_connection_path_internet
+        ConnectionPath.RELAYED -> R.string.native_ui_connection_path_relayed
+    }
 
 /** The same Off, On, Automatic choice as Settings › Display. */
 @Composable
