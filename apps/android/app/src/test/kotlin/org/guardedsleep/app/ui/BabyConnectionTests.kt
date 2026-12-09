@@ -1,0 +1,80 @@
+@file:OptIn(ExperimentalTestApi::class)
+
+package org.guardedsleep.app.ui
+
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.runComposeUiTest
+import org.guardedsleep.app.ui.common.LocalUiEnv
+import org.guardedsleep.app.ui.model.BabyMonitorState
+import org.guardedsleep.app.ui.model.Theme
+import org.guardedsleep.app.ui.screens.BabyMonitorScreen
+import org.guardedsleep.app.ui.screens.SettingsPage
+import org.guardedsleep.app.ui.theme.GuardedSleepTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * `alpha-connection-model` 5.3, baby side (web reference: `baby_connected_to`,
+ * `baby_not_my_device`, `baby_security_warning`) and the parent's forget note.
+ */
+class BabyConnectionTests : ShotBase() {
+    private fun ComposeUiTest.show(c: FakeAppController) = setContent {
+        CompositionLocalProvider(LocalUiEnv provides TestEnv) {
+            GuardedSleepTheme(Theme.DARK, forceDark = true) {
+                BabyMonitorScreen(c, onSettings = {})
+            }
+        }
+    }
+
+    @Test
+    fun theBabyNamesTheParentAndNotMyDeviceForgetsThePairingAfterConfirmation() = runComposeUiTest {
+        val c =
+            FakeAppController(
+                app = BabyApp,
+                baby = BabyMonitorState(link = Connected, parentName = "Lena"),
+            )
+        show(c)
+        onNodeWithTag("baby_connected_to").performScrollTo().assertIsDisplayed()
+        onNodeWithTag("baby_not_my_device").performScrollTo().performClick()
+        onNodeWithTag("dialog_forget").assertIsDisplayed()
+        onNodeWithTag("dialog_forget_cancel").performClick()
+        assertTrue("nothing forgotten on cancel", "forgetPairing" !in c.calls)
+        onNodeWithTag("baby_not_my_device").performScrollTo().performClick()
+        onNodeWithTag("dialog_forget_confirm").performClick()
+        assertEquals("forgetPairing", c.calls.last())
+    }
+
+    @Test
+    fun noConnectedLineWithoutAParent() = runComposeUiTest {
+        show(FakeAppController(app = BabyApp, baby = BabyMonitorState(link = Connected)))
+        onNodeWithTag("baby_connected_to").assertDoesNotExist()
+        onNodeWithTag("baby_not_my_device").assertDoesNotExist()
+    }
+
+    @Test
+    fun theSecurityWarningShowsForARefusedParentOnly() = runComposeUiTest {
+        val c = FakeAppController(app = BabyApp, baby = BabyMonitorState(link = Connected))
+        show(c)
+        onNodeWithTag("baby_security_warning").assertDoesNotExist()
+        c.babyFlow.value = BabyMonitorState(link = Connected, securityWarning = true)
+        onNodeWithTag("baby_security_warning").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun forgettingOnTheParentSaysTheBabyStaysPaired() = runComposeUiTest {
+        showSettings(FakeAppController(app = bothRolesConnectionsApp), SettingsPage.CONNECTIONS)
+        onNodeWithTag("settings_connection_forget_parent_1").performScrollTo().performClick()
+        onNodeWithTag("dialog_forget_note").assertIsDisplayed()
+        onNodeWithTag("dialog_forget_cancel").performClick()
+        onNodeWithTag("settings_connection_forget_baby_1").performScrollTo().performClick()
+        onNodeWithTag("dialog_forget").assertIsDisplayed()
+        onNodeWithTag("dialog_forget_note").assertDoesNotExist()
+    }
+}

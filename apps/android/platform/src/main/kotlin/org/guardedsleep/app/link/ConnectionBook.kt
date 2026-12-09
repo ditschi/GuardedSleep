@@ -81,4 +81,5 @@ internal class ConnectionBook(
 /** The lower-case host of a mailbox URL; null when it is not a URL. */
 internal fun mailboxHost(url: String): String? = runCatching {
     java.net.URI(url).host?.lowercase()
-}.getOrNull()
+}
+    .getOrNull()
