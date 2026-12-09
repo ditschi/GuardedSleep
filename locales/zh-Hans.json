@@ -486,7 +486,8 @@
         "usedToday": "今天使用过",
         "usedYesterday": "昨天使用过",
         "usedDaysAgo": "{count, plural, other {上次使用于 # 天前}}",
-        "forgotten": "已忘记{name}"
+        "forgotten": "已忘记{name}",
+        "babyMonitoringLocked": "停止监控后才能忘记家长设备。"
       },
       "missed": {
         "some": "断开期间：{start} 至 {end} 之间有 {count, plural, other {# 次声音}}。最响：{level}。",

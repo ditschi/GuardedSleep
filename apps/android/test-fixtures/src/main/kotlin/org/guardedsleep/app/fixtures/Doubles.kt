@@ -59,6 +59,9 @@ class FlakyCipher(private val nowMs: () -> Long) : PairingCipher {
     override fun decrypt(sealed: ByteArray) = inner.decrypt(sealed)
 
     override fun deleteKey() = inner.deleteKey()
+
+    val keyDeleted: Boolean
+        get() = inner.keyDeleted
 }
 
 /** Everything an [AlertSink] was told, in the order it happened. */

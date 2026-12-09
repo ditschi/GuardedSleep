@@ -486,7 +486,8 @@
         "usedToday": "Digunakan hari ini",
         "usedYesterday": "Digunakan kemarin",
         "usedDaysAgo": "{count, plural, other {Terakhir digunakan # hari lalu}}",
-        "forgotten": "{name} dilupakan"
+        "forgotten": "{name} dilupakan",
+        "babyMonitoringLocked": "Hentikan pemantauan untuk melupakan perangkat orang tua."
       },
       "missed": {
         "some": "Saat terputus: {count, plural, other {# suara}} antara {start} dan {end}. Terkeras: {level}.",

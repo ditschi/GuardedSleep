@@ -2,10 +2,12 @@
 
 package org.guardedsleep.app.ui
 
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.runComposeUiTest
@@ -31,23 +33,27 @@ class BabyForgetLockedTests : ShotBase() {
                 ),
         )
 
+    private fun ComposeUiTest.assertNoteOnTrashOf(id: String) {
+        val c = FakeAppController(app = monitoringBaby)
+        show { HomeScreen(c, {}) }
+
+        onNodeWithTag("connection_forget_button_baby_$id").performScrollTo().performClick()
+
+        onNodeWithTag("connection_baby_monitoring_dialog").assertIsDisplayed()
+        onNodeWithText("Stop monitoring to forget a parent device.").assertIsDisplayed()
+        onNodeWithTag("dialog_forget").assertDoesNotExist()
+        onNodeWithTag("connection_baby_monitoring_close").assertTextEquals("Close")
+        onNodeWithTag("connection_baby_monitoring_close").performClick()
+        onNodeWithTag("connection_baby_monitoring_dialog").assertDoesNotExist()
+        assertEquals(emptyList<String>(), c.calls.filter { it.startsWith("forgetConnection") })
+    }
+
+    // Home is unreachable while monitoring; `baby-hub-five-parents` reuses this dialog from the
+    // baby's unlocked parent list.
+    // spec: device-setup/no-forget-while-monitoring
+    @Test fun theTrashOfTheFirstParentOpensTheNote() = runComposeUiTest { assertNoteOnTrashOf("1") }
+
     // spec: device-setup/no-forget-while-monitoring
     @Test
-    fun theTrashOfEveryParentOpensTheNoteAndForgetsNothing() = runComposeUiTest {
-        listOf("1", "2").forEach { id ->
-            val c = FakeAppController(app = monitoringBaby)
-            show { HomeScreen(c, {}) }
-
-            onNodeWithTag("connection_forget_button_baby_$id").performScrollTo().performClick()
-
-            onNodeWithTag("connection_baby_monitoring_dialog").assertIsDisplayed()
-            onNodeWithTag("connection_baby_monitoring_dialog")
-                .assertTextEquals("Stop monitoring to forget a parent device.")
-            onNodeWithTag("dialog_forget").assertDoesNotExist()
-            onNodeWithTag("connection_baby_monitoring_close").assertTextEquals("Close")
-            onNodeWithTag("connection_baby_monitoring_close").performClick()
-            onNodeWithTag("connection_baby_monitoring_dialog").assertDoesNotExist()
-            assertEquals(emptyList<String>(), c.calls.filter { it.startsWith("forgetConnection") })
-        }
-    }
+    fun theTrashOfTheSecondParentOpensTheNote() = runComposeUiTest { assertNoteOnTrashOf("2") }
 }

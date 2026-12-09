@@ -110,6 +110,14 @@ interface PairingVerbs : DeviceContext {
         check(stored == count) { "$role keeps $stored pairing records, not $count" }
     }
 
+    /** Exactly the Keystore keys of these saved positions (1 first, by slot) are deleted. */
+    fun hasDeletedKeysOfSlots(vararg slots: Int) {
+        val deleted = driver.deletedKeySlots(role)
+        check(deleted == slots.toSet()) {
+            "$role deleted keys of slots $deleted, not ${slots.toSet()}"
+        }
+    }
+
     /** The device never shows "Connected" while [duration] passes. */
     fun staysNotConnectedFor(duration: Duration) {
         val end = driver.elapsedMs() + duration.inWholeMilliseconds

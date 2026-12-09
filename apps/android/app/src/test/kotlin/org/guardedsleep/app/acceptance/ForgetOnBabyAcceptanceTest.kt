@@ -63,6 +63,7 @@ class ForgetOnBabyAcceptanceTest {
 
         world.baby.seesSavedConnectionsNamed("Dad's phone")
         world.baby.hasStoredPairings(1)
+        world.baby.hasDeletedKeysOfSlots(2)
     }
 
     // spec: device-setup/no-forget-while-monitoring

@@ -24,6 +24,7 @@ import org.guardedsleep.app.outputs.OutputHealth
 import org.guardedsleep.app.outputs.OutputHealthReadiness
 import org.guardedsleep.app.outputs.SmartHomePort
 import org.guardedsleep.app.pairing.DefaultPairingMarker
+import org.guardedsleep.app.pairing.PairingCipher
 import org.guardedsleep.app.pairing.RolePairings
 import org.guardedsleep.app.pairing.StoredPairing
 import org.guardedsleep.app.pairing.TurnStore
@@ -122,6 +123,9 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
             onAvailable?.invoke()
         }
 
+        /** The cipher of every pairing file by name, to see which Keystore keys were deleted. */
+        val ciphers = java.util.concurrent.ConcurrentHashMap<String, PairingCipher>()
+
         lateinit var pairings: RolePairings
             private set
 
@@ -150,7 +154,14 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
 
         private fun build(): LinkController {
             lateinit var c: LinkController
-            pairings = rolePairings(dir, role, cipher, defaults = DefaultPairingMarker.Files(dir))
+            pairings =
+                rolePairings(
+                    dir,
+                    role,
+                    cipher,
+                    defaults = DefaultPairingMarker.Files(dir),
+                    ciphers = ciphers,
+                )
             c =
                 LinkController(
                     settingsRepo = testSettings(dir, scope = scope),
@@ -409,6 +420,25 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
         val phone = phone(role)
         return phone.pairings.ids(role).count { phone.pairings.store(role, it).load() != null }
     }
+
+    /**
+     * The pairing files of [role]'s phone whose Keystore key was deleted, as slot numbers (1
+     * first).
+     */
+    fun deletedKeySlotsOf(role: Role): Set<Int> =
+        phone(role)
+            .ciphers
+            .entries
+            .filter { (file, c) ->
+                file.startsWith("pairing-${role.name.lowercase()}") && c.deleted()
+            }
+            .map { (file, _) ->
+                file.substringAfterLast('-').removeSuffix(".bin").toIntOrNull() ?: 1
+            }
+            .toSet()
+
+    private fun PairingCipher.deleted() =
+        (this as? FakeCipher)?.keyDeleted ?: (this as? FlakyCipher)?.keyDeleted ?: false
 
     /** The virtual monotonic clock (what the contract's elapsed timestamps are measured on). */
     fun elapsedMs(): Long = scheduler.elapsedMs()

@@ -486,7 +486,8 @@
         "usedToday": "Usado hoje",
         "usedYesterday": "Usado ontem",
         "usedDaysAgo": "{count, plural, one {Último uso há # dia} many {Último uso há # de dias} other {Último uso há # dias}}",
-        "forgotten": "{name} esquecido"
+        "forgotten": "{name} esquecido",
+        "babyMonitoringLocked": "Pare a monitorização para esquecer um dispositivo dos pais."
       },
       "missed": {
         "some": "Durante a desconexão: {count, plural, one {1 som} many {# de sons} other {# sons}} entre {start} e {end}. Mais alto: {level}.",

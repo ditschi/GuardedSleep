@@ -90,7 +90,7 @@ Scenarios: `device-setup/button-labels`, `device-setup/four-saved`, `device-setu
 
 Scenarios: `device-setup/forget-a-parent-while-the-baby-device-is-not-monitoring`, `device-setup/no-forget-while-monitoring`, `device-setup/rename-on-the-baby-device`, `device-setup/forgotten-parent-can-no-longer-connect-failure`.
 
-- [ ] 7.1 Red: DSL test over TestPhones:
+- [x] 7.1 Red: DSL test over TestPhones:
   - the baby is not monitoring: forget B deletes B's record and key, and A stays saved;
   - the baby monitors (including while starting, recovering and with paused alerts): the trash of every parent opens "Stop monitoring to forget a parent device." with Close and forgets nothing;
   - renaming A while monitoring keeps A listening;
@@ -98,8 +98,8 @@ Scenarios: `device-setup/forget-a-parent-while-the-baby-device-is-not-monitoring
 
   Verify: the planner confirms the failures.
 
-- [ ] 7.2 Green: the baby trash opens the note dialog while monitoring (`connection_baby_monitoring_dialog`); forget on a stopped baby uses the existing `forgetConnection` path. No core change. Verify: 7.1 green.
-- [ ] 7.3 Commit with the tests green.
+- [x] 7.2 Green: the baby trash opens the note dialog while monitoring (`connection_baby_monitoring_dialog`); forget on a stopped baby uses the existing `forgetConnection` path. No core change. Verify: 7.1 green.
+- [x] 7.3 Commit with the tests green.
 
 ## 8. Slice: forget all
 

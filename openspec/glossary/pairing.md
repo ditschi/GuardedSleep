@@ -30,4 +30,5 @@ Rows of the acceptance vocabulary for this capability (see [`openspec/glossary.m
 | connection named at | `seesSavedConnectionNamedAt` | The saved connection at a position of the list carries this name. |
 | connections named   | `seesSavedConnectionsNamed`  | The saved connections carry exactly these names, in list order.   |
 | records on disk     | `hasStoredPairings`          | The device keeps exactly this many sealed pairing records.        |
+| keys deleted        | `hasDeletedKeysOfSlots`      | Exactly the Keystore keys of these saved slots are deleted.       |
 | never connected     | `staysNotConnectedFor`       | The device never shows "Connected" while the time passes.         |

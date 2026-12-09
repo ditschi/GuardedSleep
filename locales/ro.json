@@ -486,7 +486,8 @@
         "usedToday": "Folosit azi",
         "usedYesterday": "Folosit ieri",
         "usedDaysAgo": "{count, plural, one {Folosit ultima dată acum # zi} few {Folosit ultima dată acum # zile} other {Folosit ultima dată acum # de zile}}",
-        "forgotten": "{name} uitat"
+        "forgotten": "{name} uitat",
+        "babyMonitoringLocked": "Oprește monitorizarea pentru a uita un dispozitiv de părinte."
       },
       "missed": {
         "some": "În timpul deconectării: {count, plural, one {1 sunet} few {# sunete} other {# de sunete}} între {start} și {end}. Cel mai puternic: {level}.",

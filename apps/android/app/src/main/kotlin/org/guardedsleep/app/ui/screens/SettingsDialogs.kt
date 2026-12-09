@@ -83,3 +83,27 @@ internal fun ForgetConnectionDialog(
         }
     }
 }
+
+/**
+ * Shown instead of the forget confirmation while the baby unit monitors (`device-setup`): its
+ * running session serves every saved parent, so none can be forgotten until Stop. Shared by every
+ * list that offers a baby parent's trash.
+ */
+@Composable
+internal fun BabyMonitoringLockedDialog(onClose: () -> Unit) {
+    DialogFrame(
+        "connection_baby_monitoring_dialog",
+        stringResource(R.string.native_ui_connections_baby_monitoring_locked),
+        onClose,
+    ) {
+        EqualButtons {
+            SecondaryButton(
+                ControlLabel(
+                    stringResource(R.string.native_ui_common_close),
+                    "connection_baby_monitoring_close",
+                ),
+                onClose,
+            )
+        }
+    }
+}

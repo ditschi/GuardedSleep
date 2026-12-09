@@ -235,6 +235,9 @@ interface AcceptanceDriver {
     /** How many sealed pairing records the device's storage holds. */
     fun storedPairings(role: Role): Int = unsupported("hasStoredPairings")
 
+    /** The slot numbers (1 first) of the device's pairings whose Keystore key was deleted. */
+    fun deletedKeySlots(role: Role): Set<Int> = unsupported("seesKeyDeletedAt")
+
     /** The elapsed clock of the harness; feedback verbs read times against it. */
     fun elapsedMs(): Long = unsupported("starts")
 
@@ -312,6 +315,8 @@ class TestPhonesDriver(private val phones: TestPhones) : AcceptanceDriver {
     override fun lastUsedDay(role: Role) = phones.lastUsedDayOf(role)
 
     override fun storedPairings(role: Role) = phones.storedPairingsOf(role)
+
+    override fun deletedKeySlots(role: Role) = phones.deletedKeySlotsOf(role)
 
     override fun elapsedMs() = phones.elapsedMs()
 

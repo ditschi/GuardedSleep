@@ -486,7 +486,8 @@
         "usedToday": "今日使用",
         "usedYesterday": "昨日使用",
         "usedDaysAgo": "{count, plural, other {最後の使用は#日前}}",
-        "forgotten": "{name}を削除しました"
+        "forgotten": "{name}を削除しました",
+        "babyMonitoringLocked": "保護者の端末を削除するには、モニタリングを停止してください。"
       },
       "missed": {
         "some": "接続が切れていた間：{start}から{end}の間に{count, plural, other {#回の音}}。最も大きい音：{level}。",

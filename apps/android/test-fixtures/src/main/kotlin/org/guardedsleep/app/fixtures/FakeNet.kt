@@ -395,14 +395,15 @@ fun rolePairings(
     cipher: PairingCipher = FakeCipher(),
     legacy: PairingStore? = null,
     defaults: DefaultPairingMarker = DefaultPairingMarker.InMemory(),
+    ciphers: MutableMap<String, PairingCipher>? = null,
 ) =
     RolePairings(
         Role.entries.associateWith {
             (1..RolePairings.capOf(it)).map(RolePairings::slotSuffix).map { suffix ->
-                PairingStore(
-                    java.io.File(dir, "pairing-${it.name.lowercase()}$suffix.bin"),
-                    if (it == role && suffix.isEmpty()) cipher else FakeCipher(),
-                )
+                val file = "pairing-${it.name.lowercase()}$suffix.bin"
+                val sealing = if (it == role && suffix.isEmpty()) cipher else FakeCipher()
+                ciphers?.put(file, sealing)
+                PairingStore(java.io.File(dir, file), sealing)
             }
         },
         legacy,
