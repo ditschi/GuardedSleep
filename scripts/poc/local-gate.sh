@@ -185,7 +185,7 @@ if [[ $REUSE == 0 ]]; then
 docker run -d --name gs-gate-turn --network host "$COTURN_IMAGE" \
 	-n --log-file=stdout --no-cli --fingerprint --lt-cred-mech --user=poc:poc --realm=guardedsleep.poc \
 	--listening-port=3478 --listening-ip=0.0.0.0 --relay-ip=127.0.0.1 --allow-loopback-peers \
-	--min-port=49160 --max-port=49260 >/dev/null
+	--min-port=49160 --max-port=49260 ${GATE_TURN_EXTRA:-} >/dev/null
 fi
 
 APK_IN="/workspace/${APK#"$ROOT"/}"
