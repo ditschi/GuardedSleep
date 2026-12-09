@@ -4,24 +4,30 @@ Rows of the acceptance vocabulary for this capability (see [`openspec/glossary.m
 
 ## Actions
 
-| Term                 | DSL                           | Meaning                                                                      |
-| -------------------- | ----------------------------- | ---------------------------------------------------------------------------- |
-| set up new device    | `setsUpNewDevice`             | The device asks to set up a new connection; the baby device shows an invite. |
-| scan the invite      | `scansTheInviteOf`            | The parent device scans the invite the baby device shows; pairing gets time. |
-| night passes         | `timePassesPastMidnight`      | Time passes until one hour after the next local midnight.                    |
-| quiet mode on        | `hasQuietModeOn`              | The baby phone has silenced itself with its quiet-mode rule.                 |
-| forget connection    | `forgetsSavedConnection`      | The user forgets the saved connection at a position of the device's list.    |
-| name connections     | `hasSavedConnectionsNamed`    | The saved connections carry these names, in list order.                      |
-| forget by name       | `forgetsSavedConnectionNamed` | The user forgets the saved connection with this name.                        |
-| connect without scan | `connectsWithoutScan`         | The named saved connection starts monitoring with no scan and no invite.     |
+| Term                 | DSL                                 | Meaning                                                                         |
+| -------------------- | ----------------------------------- | ------------------------------------------------------------------------------- |
+| set up new device    | `setsUpNewDevice`                   | The device asks to set up a new connection; the baby device shows an invite.    |
+| scan the invite      | `scansTheInviteOf`                  | The parent device scans the invite the baby device shows; pairing gets time.    |
+| night passes         | `timePassesPastMidnight`            | Time passes until one hour after the next local midnight.                       |
+| quiet mode on        | `hasQuietModeOn`                    | The baby phone has silenced itself with its quiet-mode rule.                    |
+| forget connection    | `forgetsSavedConnection`            | The user forgets the saved connection at a position of the device's list.       |
+| name connections     | `hasSavedConnectionsNamed`          | The saved connections carry these names, in list order.                         |
+| forget by name       | `forgetsSavedConnectionNamed`       | The user forgets the saved connection with this name.                           |
+| connect without scan | `connectsWithoutScan`               | The named saved connection starts monitoring with no scan and no invite.        |
+| rename at position   | `renamesSavedConnectionAt`          | The user renames the saved connection at a position of the list.                |
+| try to forget all    | `triesToForgetEverySavedConnection` | The user taps the trash of every saved connection; the device does what it may. |
 
 ## Observations
 
-| Term                | DSL                      | Meaning                                                           |
-| ------------------- | ------------------------ | ----------------------------------------------------------------- |
-| saved connections   | `seesSavedConnections`   | The device lists exactly this many saved connections.             |
-| invite shown        | `seesInvite`             | The device shows an invite for another device.                    |
-| no invite shown     | `seesNoInvite`           | The device shows no invite.                                       |
-| last used today     | `recordsTodayAsLastUsed` | The saved pairing records today's local day as its last used day. |
-| quiet mode restored | `seesQuietModeRestored`  | The phone's quiet mode is back to what it was before the app.     |
-| quiet mode still on | `seesQuietModeStillOn`   | The phone's quiet mode is still the app's.                        |
+| Term                | DSL                          | Meaning                                                           |
+| ------------------- | ---------------------------- | ----------------------------------------------------------------- |
+| saved connections   | `seesSavedConnections`       | The device lists exactly this many saved connections.             |
+| invite shown        | `seesInvite`                 | The device shows an invite for another device.                    |
+| no invite shown     | `seesNoInvite`               | The device shows no invite.                                       |
+| last used today     | `recordsTodayAsLastUsed`     | The saved pairing records today's local day as its last used day. |
+| quiet mode restored | `seesQuietModeRestored`      | The phone's quiet mode is back to what it was before the app.     |
+| quiet mode still on | `seesQuietModeStillOn`       | The phone's quiet mode is still the app's.                        |
+| connection named at | `seesSavedConnectionNamedAt` | The saved connection at a position of the list carries this name. |
+| connections named   | `seesSavedConnectionsNamed`  | The saved connections carry exactly these names, in list order.   |
+| records on disk     | `hasStoredPairings`          | The device keeps exactly this many sealed pairing records.        |
+| never connected     | `staysNotConnectedFor`       | The device never shows "Connected" while the time passes.         |

@@ -59,6 +59,21 @@ class Acceptance private constructor(private val driver: AcceptanceDriver) {
             return Acceptance(driver)
         }
 
+        /**
+         * The baby device holds [otherParents] saved parent pairings with made-up devices, then
+         * pairs with the parent phone as one more; both monitor, the link verified.
+         */
+        fun babyWithSavedParentsAndConnected(dir: File, otherParents: Int): Acceptance {
+            val phones = TestPhones.create(dir)
+            phones.seedSavedPairings(Role.BABY, otherParents)
+            val driver = TestPhonesDriver(phones)
+            driver.pairAndConnect()
+            return Acceptance(driver).also {
+                it.baby.beginsHere()
+                it.parent.beginsHere()
+            }
+        }
+
         /** The DSL over any driver (a driver test double, or a future runner). */
         fun over(driver: AcceptanceDriver) = Acceptance(driver)
     }
@@ -217,6 +232,9 @@ interface AcceptanceDriver {
     /** The last used day (epoch day) the device's saved pairing holds, null while none. */
     fun lastUsedDay(role: Role): Int? = unsupported("recordsTodayAsLastUsed")
 
+    /** How many sealed pairing records the device's storage holds. */
+    fun storedPairings(role: Role): Int = unsupported("hasStoredPairings")
+
     /** The elapsed clock of the harness; feedback verbs read times against it. */
     fun elapsedMs(): Long = unsupported("starts")
 
@@ -292,6 +310,8 @@ class TestPhonesDriver(private val phones: TestPhones) : AcceptanceDriver {
     override fun failedSealedWriteTimesMs(role: Role) = phones.failedSealedWriteTimesMs(role)
 
     override fun lastUsedDay(role: Role) = phones.lastUsedDayOf(role)
+
+    override fun storedPairings(role: Role) = phones.storedPairingsOf(role)
 
     override fun elapsedMs() = phones.elapsedMs()
 

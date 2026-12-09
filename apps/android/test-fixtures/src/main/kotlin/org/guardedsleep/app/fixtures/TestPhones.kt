@@ -404,6 +404,12 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
         return phone.pairings.store(role, id).load()?.lastUsedDay
     }
 
+    /** How many pairing slots of [role] hold a readable record. */
+    fun storedPairingsOf(role: Role): Int {
+        val phone = phone(role)
+        return phone.pairings.ids(role).count { phone.pairings.store(role, it).load() != null }
+    }
+
     /** The virtual monotonic clock (what the contract's elapsed timestamps are measured on). */
     fun elapsedMs(): Long = scheduler.elapsedMs()
 

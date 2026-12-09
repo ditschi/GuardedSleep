@@ -1,0 +1,53 @@
+@file:OptIn(ExperimentalTestApi::class)
+
+package org.guardedsleep.app.ui
+
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.runComposeUiTest
+import org.guardedsleep.app.fixtures.ConnectionUi
+import org.guardedsleep.app.ui.model.Role
+import org.guardedsleep.app.ui.screens.HomeScreen
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+/**
+ * The baby unit's trash while it monitors (`manage-saved-connections` slice 7, `device-setup`): the
+ * note dialog replaces the forget confirmation. Nodes are selected by test id (design §8).
+ */
+class BabyForgetLockedTests : ShotBase() {
+    private val monitoringBaby =
+        bothRolesConnectionsApp.copy(
+            role = Role.BABY,
+            monitoring = true,
+            babyConnections =
+                listOf(
+                    ConnectionUi("1", "Dad's phone", isDefault = true, selected = true),
+                    ConnectionUi("2", "Mum's phone", isDefault = false, selected = false),
+                ),
+        )
+
+    // spec: device-setup/no-forget-while-monitoring
+    @Test
+    fun theTrashOfEveryParentOpensTheNoteAndForgetsNothing() = runComposeUiTest {
+        listOf("1", "2").forEach { id ->
+            val c = FakeAppController(app = monitoringBaby)
+            show { HomeScreen(c, {}) }
+
+            onNodeWithTag("connection_forget_button_baby_$id").performScrollTo().performClick()
+
+            onNodeWithTag("connection_baby_monitoring_dialog").assertIsDisplayed()
+            onNodeWithTag("connection_baby_monitoring_dialog")
+                .assertTextEquals("Stop monitoring to forget a parent device.")
+            onNodeWithTag("dialog_forget").assertDoesNotExist()
+            onNodeWithTag("connection_baby_monitoring_close").assertTextEquals("Close")
+            onNodeWithTag("connection_baby_monitoring_close").performClick()
+            onNodeWithTag("connection_baby_monitoring_dialog").assertDoesNotExist()
+            assertEquals(emptyList<String>(), c.calls.filter { it.startsWith("forgetConnection") })
+        }
+    }
+}

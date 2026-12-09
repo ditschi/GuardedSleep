@@ -2,6 +2,8 @@ package org.guardedsleep.app.fixtures
 
 import java.time.Instant
 import java.time.ZoneOffset
+import kotlin.time.Duration
+import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.PairingPhase
 
 private const val PAIRING_WINDOW_MS = 30_000L
@@ -80,6 +82,41 @@ interface PairingVerbs : DeviceContext {
         driver.advance(PAIRING_WINDOW_MS)
         check(me.app.value.monitoring) { "$role did not start monitoring $name" }
         check(me.pairing.value?.phase != PairingPhase.SCANNING) { "$role asked for a scan" }
+    }
+
+    /** The user renames the saved connection at [position] (0 first) to [name]. */
+    fun renamesSavedConnectionAt(position: Int, name: String) =
+        me.renameConnection(role, me.app.value.connections[position].id, name)
+
+    /** The user taps the trash of every saved connection and the device carries out what it may. */
+    fun triesToForgetEverySavedConnection() =
+        me.app.value.connections.map { it.id }.forEach { me.forgetConnection(role, it) }
+
+    /** The saved connections are named exactly [names], in list order. */
+    fun seesSavedConnectionsNamed(vararg names: String) {
+        val shown = me.app.value.connections.map { it.name }
+        check(shown == names.toList()) { "$role lists $shown, not ${names.toList()}" }
+    }
+
+    /** The saved connection at [position] (0 first) is named [name]. */
+    fun seesSavedConnectionNamedAt(position: Int, name: String) {
+        val shown = me.app.value.connections.getOrNull(position)?.name
+        check(shown == name) { "$role names position $position $shown, not $name" }
+    }
+
+    /** The device keeps exactly [count] sealed pairing records (and keys) on disk. */
+    fun hasStoredPairings(count: Int) {
+        val stored = driver.storedPairings(role)
+        check(stored == count) { "$role keeps $stored pairing records, not $count" }
+    }
+
+    /** The device never shows "Connected" while [duration] passes. */
+    fun staysNotConnectedFor(duration: Duration) {
+        val end = driver.elapsedMs() + duration.inWholeMilliseconds
+        while (driver.elapsedMs() < end) {
+            driver.advance(POLL_MS)
+            check(link.phase != LinkPhase.CONNECTED) { "$role showed Connected" }
+        }
     }
 
     private fun idOf(name: String) =
