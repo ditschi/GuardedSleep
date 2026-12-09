@@ -347,7 +347,10 @@
           "wakeLockOff": "Dispozitivul bebelușului poate adormi: ecranul nu este ținut aprins",
           "resumedFromSleep": "Dispozitivul bebelușului s-a trezit din repaus: unele sunete pot fi ratate",
           "micPermissionLost": "Dispozitivul bebelușului a pierdut accesul la microfon"
-        }
+        },
+        "placesFull": "Alte două dispozitive de părinte folosesc dispozitivul bebelușului.",
+        "placesFullNotification": "Fără monitorizare: alte două dispozitive de părinte folosesc dispozitivul bebelușului.",
+        "placesTakenCause": "Alte două dispozitive de părinte folosesc dispozitivul bebelușului."
       },
       "battery": {
         "babyLow": "Bateria dispozitivului bebelușului: {percent}%. Pune-l la încărcat",
@@ -1018,6 +1021,9 @@
         "pathInternet": "Ultima conexiune: directă prin internet",
         "pathRelayed": "Ultima conexiune: retransmisă prin server, criptată",
         "notMyDevice": "Nu este dispozitivul meu"
+      },
+      "troubleshoot": {
+        "askToJoin": "Dacă dispozitivul bebelușului este pornit și alte dispozitive de părinte sunt conectate, cere unuia dintre ele, sau dispozitivului bebelușului, să te lase să te alături."
       }
     }
   },

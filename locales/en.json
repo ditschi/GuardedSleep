@@ -358,7 +358,10 @@
           "wakeLockOff": "Baby device may fall asleep — its screen isn't kept on",
           "resumedFromSleep": "Baby device woke from sleep — sounds may have been missed",
           "micPermissionLost": "Baby device lost microphone access"
-        }
+        },
+        "placesFull": "Two other parent devices are using the baby device.",
+        "placesFullNotification": "Not monitoring: two other parent devices are using the baby device.",
+        "placesTakenCause": "Two other parent devices are using the baby device."
       },
       "battery": {
         "babyLow": "Baby device battery {percent}% — plug it in",
@@ -1043,6 +1046,9 @@
         "pathInternet": "Last connection: direct over the internet",
         "pathRelayed": "Last connection: relayed through the server, encrypted",
         "notMyDevice": "Not my device"
+      },
+      "troubleshoot": {
+        "askToJoin": "If the baby device is on and other parent devices are connected, ask one of them, or the baby device, to let you join."
       }
     }
   },

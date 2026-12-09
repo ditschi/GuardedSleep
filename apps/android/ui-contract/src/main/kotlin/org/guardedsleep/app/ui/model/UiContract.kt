@@ -81,9 +81,8 @@ data class LinkUi(
     val acknowledgedUntilElapsedMs: Long? = null,
     val causeHint: CauseHint? = null,
     /**
-     * Stub (`baby-hub-five-parents` 4.4, unwired): a connected-since-start parent learns that two
-     * other parent devices hold the baby device (core cause `places_full`); the alarm shows that
-     * cause line without any connection name.
+     * A connected-since-start parent learns that two other parent devices hold the baby device
+     * (core cause `places_full`); the alarm shows that cause line without any connection name.
      */
     val placesTaken: Boolean = false,
     /** Message key of a terminal failure, e.g. `pairing_key_mismatch`, `update_required`. */
@@ -357,8 +356,8 @@ data class ClaimedElsewhereUi(val sinceWallMs: Long, val name: String? = null)
 data class ParentMonitorState(
     val link: LinkUi = LinkUi(),
     /**
-     * Stub (`baby-hub-five-parents` 4.4, unwired): the baby device refused this parent because two
-     * other parent devices are using it; the notice screen shows until OK.
+     * The baby device refused this parent because two other parent devices are using it; the
+     * notice screen shows until OK.
      */
     val placesFull: Boolean = false,
     /** The path of the live link; null until a link is up. */
@@ -1106,8 +1105,8 @@ interface AppController {
      */
     fun acknowledgePeerStopped()
 
-    /** Stub (4.4, unwired): OK on the "places full" notice; returns to Home. */
-    fun acknowledgePlacesFull() {}
+    /** OK on the "places full" notice: it and its notification end, Home shows. */
+    fun acknowledgePlacesFull()
 
     // Baby
     fun setKioskLocked(locked: Boolean)

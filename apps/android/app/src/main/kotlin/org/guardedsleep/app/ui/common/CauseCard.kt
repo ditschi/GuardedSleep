@@ -97,6 +97,7 @@ fun CauseCard(
     palette: AlertPalette,
     onTryNow: () -> Unit,
     modifier: Modifier = Modifier,
+    placesTaken: Boolean = false,
 ) {
     val copy = causeCopyOf(hint)
     var open by remember { mutableStateOf(false) }
@@ -108,13 +109,22 @@ fun CauseCard(
             .testTag("link_alarm_cause_card"),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        if (copy.line != null) CauseLine(copy.line, palette)
+        if (placesTaken) PlacesTakenLine(palette)
+        else if (copy.line != null) CauseLine(copy.line, palette)
         Text(
             stringResource(copy.step),
             Modifier.testTag("link_alarm_step"),
             style = MaterialTheme.typography.bodyLarge,
             color = palette.onVariant,
         )
+        if (placesTaken || hint == CauseHint.PEER_ABSENT) {
+            Text(
+                stringResource(R.string.native_ui_troubleshoot_ask_to_join),
+                Modifier.testTag("link_alarm_ask_to_join"),
+                style = MaterialTheme.typography.bodyLarge,
+                color = palette.onVariant,
+            )
+        }
         if (open) MoreSteps(copy.more, palette)
         SecondaryButton(
             ControlLabel(stringResource(R.string.native_ui_link_try_now), "link_alarm_try_now"),
@@ -123,6 +133,22 @@ fun CauseCard(
         )
         if (copy.more.isNotEmpty()) MoreStepsToggle(open) { open = !open }
     }
+}
+
+/** The places of the baby device are taken: the cause line names no connection. */
+@Composable
+private fun PlacesTakenLine(palette: AlertPalette) {
+    Text(
+        stringResource(R.string.native_ui_conn_alert_cause_label).uppercase(),
+        style = MaterialTheme.typography.labelMedium,
+        color = palette.accent,
+    )
+    Text(
+        stringResource(R.string.native_ui_parent_places_taken_cause),
+        Modifier.testTag("link_alarm_places_taken_line"),
+        style = MaterialTheme.typography.titleMedium,
+        color = palette.onBackground,
+    )
 }
 
 @Composable

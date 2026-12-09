@@ -69,6 +69,7 @@ object LinkMapping {
                 else status.cause.takeIf { it == "update_required" },
             quality = if (phase == LinkPhase.CONNECTED) quality else LinkQuality.UNKNOWN,
             hints = hints,
+            placesTaken = status.cause == "places_full",
         )
     }
 

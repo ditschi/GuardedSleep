@@ -347,7 +347,10 @@
           "wakeLockOff": "Babygerät kann einschlafen – Bildschirm wird nicht wachgehalten",
           "resumedFromSleep": "Babygerät war im Ruhezustand – Geräusche könnten verpasst worden sein",
           "micPermissionLost": "Babygerät hat den Mikrofonzugriff verloren"
-        }
+        },
+        "placesFull": "Zwei andere Elterngeräte nutzen das Babygerät.",
+        "placesFullNotification": "Keine Überwachung: Zwei andere Elterngeräte nutzen das Babygerät.",
+        "placesTakenCause": "Zwei andere Elterngeräte nutzen das Babygerät."
       },
       "battery": {
         "babyLow": "Babygerät-Akku {percent} % — bitte anschließen",
@@ -1022,6 +1025,9 @@
         "pathInternet": "Letzte Verbindung: direkt über das Internet",
         "pathRelayed": "Letzte Verbindung: über den Server weitergeleitet, verschlüsselt",
         "notMyDevice": "Nicht mein Gerät"
+      },
+      "troubleshoot": {
+        "askToJoin": "Wenn das Babygerät an ist und andere Elterngeräte verbunden sind, bitten Sie eines davon oder das Babygerät, Sie beitreten zu lassen."
       }
     }
   },

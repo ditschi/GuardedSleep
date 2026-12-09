@@ -347,7 +347,10 @@
           "wakeLockOff": "Bebek cihazı uykuya geçebilir — ekranı açık tutulmuyor",
           "resumedFromSleep": "Bebek cihazı uykudan uyandı — sesler kaçırılmış olabilir",
           "micPermissionLost": "Bebek cihazı mikrofon erişimini kaybetti"
-        }
+        },
+        "placesFull": "Başka iki ebeveyn cihazı bebek cihazını kullanıyor.",
+        "placesFullNotification": "İzleme yok: başka iki ebeveyn cihazı bebek cihazını kullanıyor.",
+        "placesTakenCause": "Başka iki ebeveyn cihazı bebek cihazını kullanıyor."
       },
       "battery": {
         "babyLow": "Bebek cihazının pili %{percent} — şarja takın",
@@ -1018,6 +1021,9 @@
         "pathInternet": "Son bağlantı: internet üzerinden doğrudan",
         "pathRelayed": "Son bağlantı: sunucu üzerinden aktarıldı, şifreli",
         "notMyDevice": "Benim cihazım değil"
+      },
+      "troubleshoot": {
+        "askToJoin": "Bebek cihazı açıksa ve başka ebeveyn cihazları bağlıysa, bunlardan birinden veya bebek cihazından katılmanıza izin vermesini isteyin."
       }
     }
   },

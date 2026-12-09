@@ -30,6 +30,12 @@ internal interface RunHost {
 
     fun stopMonitoring()
 
+    /**
+     * The core ended the session without a user stop (`places_full`): monitoring is off and no
+     * resume state is left, but the run stays until its notice is acknowledged.
+     */
+    fun clearResume()
+
     fun publishPairing(state: PairingState)
 
     /** The pairing link became the monitoring run of [slot]. */
@@ -162,6 +168,10 @@ internal class RunListener(
     }
 
     override fun onTornDown() = Unit
+
+    override fun onClearResume() {
+        if (host.isCurrent(r)) host.clearResume()
+    }
 
     private fun onPairingStatus(status: LinkStatus) {
         val pending = r.pending ?: return

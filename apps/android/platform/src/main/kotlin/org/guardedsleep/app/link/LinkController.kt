@@ -598,6 +598,16 @@ class LinkController(
         foreground.stop()
     }
 
+    /** The core refused this parent (`places_full`): nothing to resume; the notice keeps the run. */
+    private fun clearResume() {
+        settingsRepo.update { it.copy(monitoringActive = false, pairingId = null) }
+        refreshApp()
+    }
+
+    /** OK on the notice: the run it kept is released, then the notice and its notification end. */
+    override fun acknowledgePlacesFull() =
+        stopMonitoring().also { parentModel.acknowledgePlacesFull() }
+
     private fun resumeRun(
         role: Role,
         slot: ConnectionId,
@@ -692,9 +702,7 @@ class LinkController(
         for (x in r.extras + r) if (userStop) x.runner.stop() else x.runner.abort()
         parentModel.reset()
         babyModel.reset()
-        if (r.role == Role.BABY) {
-            babySilence.deactivate()
-        }
+        if (r.role == Role.BABY) babySilence.deactivate()
         alerts.clear()
         outputs?.stop()
     }
@@ -821,6 +829,8 @@ class LinkController(
             }
 
             override fun stopMonitoring() = this@LinkController.stopMonitoring()
+
+            override fun clearResume() = this@LinkController.clearResume()
 
             override fun publishPairing(state: PairingState) = _pairing.update { state }
 

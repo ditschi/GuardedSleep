@@ -111,7 +111,10 @@ interface AlertSink {
     /** The persistent "Not monitoring: no connection to the baby device" notification. */
     fun notConnectedNotification(shown: Boolean) {}
 
-    /** Stub (`baby-hub-five-parents` 4.4, unwired): the one soft "places full" notification. */
+    /**
+     * The one "places full" notification of a refused parent (`baby-hub-five-parents`): the soft
+     * stage-1 tone once, a normal channel, kept until [shown] is false (OK on the notice).
+     */
     fun placesFullNotification(shown: Boolean) {}
 
     // Connection alarm tone (`add-connection-alarm-tone`); defaults keep other sinks compiling.

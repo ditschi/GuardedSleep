@@ -347,7 +347,10 @@
           "wakeLockOff": "宝宝设备可能进入睡眠，其屏幕没有保持常亮",
           "resumedFromSleep": "宝宝设备刚从睡眠中唤醒，可能漏掉了声音",
           "micPermissionLost": "宝宝设备失去了麦克风权限"
-        }
+        },
+        "placesFull": "另外两台家长设备正在使用宝宝设备。",
+        "placesFullNotification": "未在监护：另外两台家长设备正在使用宝宝设备。",
+        "placesTakenCause": "另外两台家长设备正在使用宝宝设备。"
       },
       "battery": {
         "babyLow": "宝宝设备电量 {percent}%，请接上电源",
@@ -1018,6 +1021,9 @@
         "pathInternet": "上次连接：通过互联网直连",
         "pathRelayed": "上次连接：经服务器中转，已加密",
         "notMyDevice": "不是我的设备"
+      },
+      "troubleshoot": {
+        "askToJoin": "如果宝宝设备已开机且其他家长设备已连接，请让其中一台或宝宝设备允许你加入。"
       }
     }
   },

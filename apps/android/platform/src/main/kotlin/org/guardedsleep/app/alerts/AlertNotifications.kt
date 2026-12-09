@@ -28,6 +28,7 @@ internal object NotificationIds {
     const val MISSED_ALERT = 2011
     const val NOT_CONNECTED = 2012
     const val CHAIN_PROMPT = 2013
+    const val PLACES_FULL = 2014
 }
 
 /** A noise alert: its texts and whether it may take the screen. */
@@ -165,6 +166,18 @@ internal class AlertNotifications(
             .setContentText(context.getString(R.string.native_notif_not_connected_text))
             .setOngoing(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
+            .build()
+
+    /**
+     * "Places full" (`baby-hub-five-parents`): one text that names no connection, on the normal
+     * notice channel (no Do Not Disturb bypass), kept until OK.
+     */
+    fun placesFull(): Notification =
+        chainBuilder(AlertChannels.NOTICE)
+            .setContentTitle(context.getString(R.string.native_notif_public_title))
+            .setContentText(context.getString(R.string.native_ui_parent_places_full_notification))
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setAutoCancel(false)
             .build()
 
     /** The 5-minute question: a heads-up with two actions, no full-screen, no alarm category. */

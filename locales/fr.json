@@ -347,7 +347,10 @@
           "wakeLockOff": "L'appareil bébé peut s'endormir — son écran n'est pas maintenu allumé",
           "resumedFromSleep": "L'appareil bébé sort de veille — des sons ont pu être manqués",
           "micPermissionLost": "L'appareil bébé a perdu l'accès au microphone"
-        }
+        },
+        "placesFull": "Deux autres appareils parents utilisent l'appareil bébé.",
+        "placesFullNotification": "Pas de surveillance : deux autres appareils parents utilisent l'appareil bébé.",
+        "placesTakenCause": "Deux autres appareils parents utilisent l'appareil bébé."
       },
       "battery": {
         "babyLow": "Batterie de l'appareil bébé {percent} % — branchez-le",
@@ -1022,6 +1025,9 @@
         "pathInternet": "Dernière connexion : directe via Internet",
         "pathRelayed": "Dernière connexion : relayée par le serveur, chiffrée",
         "notMyDevice": "Ce n’est pas mon appareil"
+      },
+      "troubleshoot": {
+        "askToJoin": "Si l'appareil bébé est allumé et que d'autres appareils parents sont connectés, demandez à l'un d'eux, ou à l'appareil bébé, de vous laisser rejoindre."
       }
     }
   },

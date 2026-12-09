@@ -347,7 +347,10 @@
           "wakeLockOff": "Perangkat bayi mungkin tertidur — layarnya tidak dijaga tetap menyala",
           "resumedFromSleep": "Perangkat bayi bangun dari tidur — mungkin ada suara yang terlewat",
           "micPermissionLost": "Perangkat bayi kehilangan akses mikrofon"
-        }
+        },
+        "placesFull": "Dua perangkat orang tua lain sedang memakai perangkat bayi.",
+        "placesFullNotification": "Tidak memantau: dua perangkat orang tua lain sedang memakai perangkat bayi.",
+        "placesTakenCause": "Dua perangkat orang tua lain sedang memakai perangkat bayi."
       },
       "battery": {
         "babyLow": "Baterai perangkat bayi {percent}% — colokkan ke pengisi daya",
@@ -1018,6 +1021,9 @@
         "pathInternet": "Koneksi terakhir: langsung lewat internet",
         "pathRelayed": "Koneksi terakhir: diteruskan lewat server, terenkripsi",
         "notMyDevice": "Bukan perangkat saya"
+      },
+      "troubleshoot": {
+        "askToJoin": "Jika perangkat bayi menyala dan perangkat orang tua lain terhubung, minta salah satunya, atau perangkat bayi, untuk mengizinkan Anda bergabung."
       }
     }
   },

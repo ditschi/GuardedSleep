@@ -61,6 +61,9 @@ interface LinkListener {
 
     /** The run is fully torn down. */
     fun onTornDown()
+
+    /** Parent: the core cleared the resume state (`ClearResume`), so a restart never resumes. */
+    fun onClearResume() {}
 }
 
 /**
@@ -445,6 +448,7 @@ class LinkRunner(
                 else emit(a.event, now)
             }
             on<LinkAction.PersistConnected> { _, _ -> persistConnectedFlag() }
+            on<LinkAction.ClearResume> { _, _ -> listener.onClearResume() }
             // After the alert effects of the same input (the core orders them); never awaited.
             on<LinkAction.Output> { a, _ ->
                 outputs?.offer(renderOutputJson(a.event, clock.wallMs().toULong()))

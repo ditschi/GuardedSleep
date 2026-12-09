@@ -104,11 +104,7 @@ class ParentModel(
      * missed alert (`parent-alerts` "Test alert"); the core decides its length and end.
      */
     private var testEventId: ULong? = null
-    private var remoteLevel = 0.0
-    private var remoteAt = ElapsedMs.NEVER
-    /** The level of the last heartbeat; null when it carried none or none arrived this run. */
-    private var heartbeatRms: Double? = null
-    private var heartbeatAt = ElapsedMs.NEVER
+    private val room = RoomLevel()
 
     /**
      * The step the sound channel of the running, unreacted event has reached; null before its first
@@ -138,6 +134,9 @@ class ParentModel(
     private var peerAbsentSince: ElapsedMs? = null
 
     private val chain = NotConnectedChain(sink)
+
+    /** The baby device refused this start: two other parents use it. Until OK. */
+    private var placesFull = false
 
     /** One handler per core event; a test compares the keys with the core's variants. */
     internal val eventTable =
@@ -182,8 +181,15 @@ class ParentModel(
             onIgnored<LinkEvent.MailboxesUpdated>()
             // The not-connected chain and the connection chime (`quiet-until-first-connection`):
             // the core decides when; the model only passes them on and keeps the prompt flag.
-            on<LinkEvent.ChainTone> { e, _ -> chain.onTone(e.tone == ChainToneKind.URGENT) }
-            on<LinkEvent.ChainPrompt> { _, _ -> chain.onPrompt() }
+            on<LinkEvent.ChainTone> { e, _ ->
+                if (!placesFull) chain.onTone(e.tone == ChainToneKind.URGENT)
+            }
+            on<LinkEvent.ChainPrompt> { _, _ -> if (!placesFull) chain.onPrompt() }
+            // `baby-hub-five-parents`: the refusal replaces the chain with one notice. The core
+            // stops the session itself and clears the resume state (`LinkAction.ClearResume`).
+            on<LinkEvent.PlacesFull> { _, _ -> onPlacesFull() }
+            // Baby-side only.
+            onIgnored<LinkEvent.RefusedPlacesFull>()
             on<LinkEvent.ConnectedChime> { _, _ -> chain.onChime() }
             onIgnored<LinkEvent.Failed>()
             on<LinkEvent.AlertChannelDue> { e, _ -> onChannelDue(e.channel) }
@@ -229,6 +235,7 @@ class ParentModel(
         everConnected = false
         peerAbsentSince = null
         chain.reset()
+        placesFull = false
         eventActive = false
         claim.clear()
         raisedEventId = null
@@ -239,9 +246,7 @@ class ParentModel(
         testEventId = null
         soundStep = null
         appliedMuted = null
-        remoteLevel = 0.0
-        heartbeatRms = null
-        heartbeatAt = ElapsedMs.NEVER
+        room.reset()
         listen = ListenMode.OFF
         monitoringSince = null
         peerStatus = null
@@ -400,7 +405,7 @@ class ParentModel(
             quiet.sinceWall = null
             roomActiveSinceWall = null
         }
-        if (next == LinkPhase.STOPPED) remoteLevel = 0.0
+        if (next == LinkPhase.STOPPED) room.silence()
         publishLink(now)
         publish(now)
     }
@@ -424,6 +429,22 @@ class ParentModel(
         publish(now)
     }
 
+    private fun onPlacesFull() {
+        chain.end()
+        if (placesFull) return
+        placesFull = true
+        sink.placesFullNotification(true)
+    }
+
+    /** OK on the notice: it and its notification end; the controller returns to Home. */
+    @Synchronized
+    fun acknowledgePlacesFull() {
+        if (!placesFull) return
+        placesFull = false
+        sink.placesFullNotification(false)
+        publish(ElapsedMs(clock.elapsedMs()))
+    }
+
     private fun onRestored(e: LinkEvent.LinkRestored) {
         quiet.restoredAfterMs = e.downMs.toLong()
         sink.notice(Notice.LinkRestored(e.downMs.toLong()))
@@ -440,8 +461,7 @@ class ParentModel(
     }
 
     private fun onHeartbeat(e: LinkEvent.PeerHeartbeat, now: ElapsedMs) {
-        heartbeatRms = e.rms
-        heartbeatAt = now
+        room.onHeartbeat(e.rms, now)
         roomActiveSinceWall = if (e.active) roomActiveSinceWall ?: clock.wallMs() else null
     }
 
@@ -461,8 +481,7 @@ class ParentModel(
 
     @Synchronized
     fun onRemoteLevel(rms: Double, now: ElapsedMs) {
-        remoteLevel = maxOf(rms, remoteLevel * DECAY)
-        remoteAt = now
+        room.onRemote(rms, now)
         if (rms >= threshold()) {
             if (eventActive) noiseLastWall = clock.wallMs()
             // Display only: the core decides what a loud report means for the pause.
@@ -495,7 +514,7 @@ class ParentModel(
 
     @Synchronized
     fun onTick(now: ElapsedMs) {
-        if (now - remoteAt > STALE_AUDIO_MS) remoteLevel *= DECAY
+        room.onTick(now)
         quiet.endAwaitingIfDue(now)
         talk.tick(now)
         endListenAtLimit(now)
@@ -701,31 +720,6 @@ class ParentModel(
     private fun staleHint(now: ElapsedMs): Boolean =
         peerAbsentSince?.let { now - it > STALE_PAIRING_MS } == true
 
-    private fun meter(now: ElapsedMs): Float {
-        val hb = if (heartbeatFresh(now)) heartbeatRms ?: 0.0 else 0.0
-        return maxOf(remoteLevel, hb).coerceIn(0.0, 1.0).toFloat()
-    }
-
-    /** Whether [at] is within [ms] of [now]; NEVER never is (its difference would overflow). */
-    private fun within(at: ElapsedMs, now: ElapsedMs, ms: Long, inclusive: Boolean): Boolean {
-        if (at == ElapsedMs.NEVER) return false
-        return if (inclusive) now - at <= ms else now - at < ms
-    }
-
-    private fun heartbeatFresh(now: ElapsedMs) =
-        within(heartbeatAt, now, HEARTBEAT_VISIBLE_MS, inclusive = false)
-
-    /**
-     * False when nothing says what the room sounds like: no heartbeat with a level in the last 12 s
-     * and no audio streaming. The parent's own talk keeps it known (the baby sends no level during
-     * the noise pause). `audio-monitoring` "The parent shows an unknown level".
-     */
-    private fun levelKnown(now: ElapsedMs): Boolean {
-        val streaming = within(remoteAt, now, STALE_AUDIO_MS, inclusive = true)
-        val beat = heartbeatRms != null && heartbeatFresh(now)
-        return talk.isActive() || streaming || beat
-    }
-
     private fun publish(now: ElapsedMs) {
         val connected = phase == LinkPhase.CONNECTED
         _state.value =
@@ -735,8 +729,8 @@ class ParentModel(
                 // Hidden while this parent's own link is not connected.
                 otherParent = LinkMapping.otherParent(peerStatus?.otherParent).takeIf { connected },
                 babyThreshold = peerStatus?.noiseThreshold?.toFloat(),
-                level = if (connected) meter(now) else 0f,
-                levelKnown = levelKnown(now),
+                level = if (connected) room.meter(now) else 0f,
+                levelKnown = room.known(now, talk.isActive()),
                 quietSinceWallMs = quiet.sinceWall,
                 roomActiveSinceWallMs = roomActiveSinceWall,
                 noiseAlertActive = eventActive,
@@ -745,6 +739,7 @@ class ParentModel(
                 claimedElsewhere = claim.elsewhere,
                 alertSetting = alertSetting,
                 connectionPrompt = chain.prompt,
+                placesFull = placesFull,
                 riskyChipDismissed = riskyChipDismissed,
                 listen = listen,
                 monitoringSinceElapsedMs = monitoringSince?.value,
@@ -778,9 +773,6 @@ class ParentModel(
     }
 
     private companion object {
-        const val DECAY = 0.85
         const val STALE_PAIRING_MS = 10 * 60_000L
-        const val STALE_AUDIO_MS = 400L
-        const val HEARTBEAT_VISIBLE_MS = 12_000L
     }
 }
