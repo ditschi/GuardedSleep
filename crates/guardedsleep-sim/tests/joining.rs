@@ -33,6 +33,8 @@ macro_rules! scenario_test {
 }
 
 // spec: link-supervision/never-trusted-link-stays-closed
+// spec: link-supervision/grandma-after-the-window
+// spec: link-supervision/no-search-for-parents-who-never-joined-failure
 scenario_test!(
     never_trusted_stays_closed,
     "joining-never-trusted-stays-closed"
