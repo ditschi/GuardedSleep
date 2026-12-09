@@ -4,6 +4,7 @@ import org.guardedsleep.app.config.AppDefaults
 import org.guardedsleep.app.config.DebugOptions
 import org.guardedsleep.app.config.PublicLists
 import org.guardedsleep.app.media.IceConfig
+import org.guardedsleep.app.net.hostOf
 import org.guardedsleep.app.pairing.PairingPayload
 import org.guardedsleep.app.pairing.TurnCredentials
 import org.guardedsleep.app.platform.BuildConfig
@@ -17,6 +18,9 @@ import uniffi.guardedsleep_core.filterOnlyLocal
 
 /** The project server's host as the core's `only_local` rule compares it. */
 internal val PROJECT_HOST: String = PublicLists.projectServer.host.lowercase()
+
+/** Whether a mailbox URL names the project server. */
+internal fun isProjectHost(url: String): Boolean = hostOf(url)?.lowercase() == PROJECT_HOST
 
 /** Length of the core CSPRNG seed (`LinkConfig.seed`). */
 internal const val CORE_SEED_BYTES = 32

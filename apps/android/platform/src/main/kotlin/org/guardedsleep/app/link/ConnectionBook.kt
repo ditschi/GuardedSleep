@@ -43,7 +43,7 @@ internal class ConnectionBook(
     fun viewedPairingNamesProjectServer(): Boolean {
         val role = viewRole() ?: return false
         val mailboxes = pairings.store(role, activeId(role)).load()?.mailboxes ?: return false
-        return mailboxes.any { mailboxHost(it.url) == PROJECT_HOST }
+        return mailboxes.any { isProjectHost(it.url) }
     }
 
     /** The saved connections of [role] as the screens list them; the session's one is selected. */
@@ -77,9 +77,3 @@ internal class ConnectionBook(
         }
     }
 }
-
-/** The lower-case host of a mailbox URL; null when it is not a URL. */
-internal fun mailboxHost(url: String): String? = runCatching {
-    java.net.URI(url).host?.lowercase()
-}
-    .getOrNull()
