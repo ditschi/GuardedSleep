@@ -24,15 +24,15 @@ These are briefs for the `implementer` sub-agent.
 
 ## 1. Fixture: several parent phones and caps per test graph
 
-- [ ] 1.1 Extend `TestPhones` (`apps/android/test-fixtures`):
+- [x] 1.1 Extend `TestPhones` (`apps/android/test-fixtures`):
   - a list of parent phones with their own seeds;
   - a baby seeded with N pairings, with a `FakeNet` room for each;
   - a test graph whose role caps can be set per test, so the Android tests of slices 2–4 can run with 5 saved before task 5 changes the production cap.
 
   Existing two-phone tests keep passing unchanged. Verify: a smoke test with three parent phones pairs all three; `just test-affected`.
 
-- [ ] 1.1a Extend the `guardedsleep-sim` fixtures to N parent devices per baby device (own seeds, rooms, resume flags). Verify: a sim smoke scenario with 5 parents; the log canary passes.
-- [ ] 1.2 Commit with the tests green.
+- [x] 1.1a Extend the `guardedsleep-sim` fixtures to N parent devices per baby device (own seeds, rooms, resume flags). Verify: a sim smoke scenario with 5 parents; the log canary passes.
+- [x] 1.2 Commit with the tests green.
 
 ## 2. Slice: five links, two places
 

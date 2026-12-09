@@ -38,16 +38,23 @@ import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.OutputUi
 import org.guardedsleep.app.ui.model.ReadinessIssue
 import org.guardedsleep.app.ui.model.Role
+import org.guardedsleep.app.ui.model.RoleCaps
 
 /**
- * A baby phone and a parent phone, each a real [LinkController] with its real core, joined by an
- * in-memory relay and fake media on one [ManualScheduler]. Only signaling, media, audio, time and
- * system services are replaced. The public surface is contract types only, so UI tests built on it
- * never see a UniFFI type.
+ * A baby phone and one or more parent phones (each with its own seed, storage and pairings). Every
+ * phone is a real [LinkController] with its real core, joined by an in-memory relay and fake media
+ * on one [ManualScheduler]. Only signaling, media, audio, time and system services are replaced.
+ * The public surface is contract types only, so UI tests built on it never see a UniFFI type.
  *
  * Nothing moves until the test thread calls [advance].
  */
-class TestPhones private constructor(dir: File, private val babyDevSound: DevSoundHook?) {
+class TestPhones
+private constructor(
+    dir: File,
+    private val babyDevSound: DevSoundHook?,
+    parentCount: Int,
+    private val caps: RoleCaps,
+) {
     private val scheduler = ManualScheduler()
     private val net = FakeNet(scheduler)
     private val babyMedia = CopyOnWriteArrayList<FakeMedia>()
@@ -163,8 +170,7 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
             lateinit var c: LinkController
             pairings =
                 rolePairings(
-                    dir,
-                    role,
+                    PairingSlotsAt(dir, role, caps),
                     cipher,
                     legacy = legacy,
                     defaults = DefaultPairingMarker.Files(dir),
@@ -258,13 +264,23 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
     }
 
     private val babyPhone = Phone(Role.BABY, File(dir, "baby").apply { mkdirs() }, BABY_SEED)
-    private val parentPhone =
-        Phone(Role.PARENT, File(dir, "parent").apply { mkdirs() }, PARENT_SEED)
+
+    /** The parent phones: the first one is "the" parent of every older fixture. */
+    private val parentPhones =
+        List(parentCount) { i ->
+            val name = if (i == 0) "parent" else "parent${i + 1}"
+            Phone(Role.PARENT, File(dir, name).apply { mkdirs() }, PARENT_SEED + i)
+        }
+    private val parentPhone = parentPhones.first()
 
     init {
         babyPhone.boot(first = true)
-        parentPhone.boot(first = true)
+        parentPhones.forEach { it.boot(first = true) }
     }
+
+    /** The controllers of all parent phones, in the order they were created. */
+    val parents: List<AppController>
+        get() = parentPhones.map { it.controller }
 
     val baby: AppController
         get() = babyPhone.controller
@@ -576,7 +592,7 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
     /** The network is back: the cores' next attempts connect again. */
     fun restoreNetwork() {
         net.outage = false
-        listOf(babyPhone, parentPhone).forEach { it.signalNetworkAvailable() }
+        (listOf(babyPhone) + parentPhones).forEach { it.signalNetworkAvailable() }
     }
 
     /**
@@ -600,7 +616,9 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
     fun restartParent() = parentPhone.boot(first = false)
 
     fun close() {
-        listOf(babyPhone, parentPhone).forEach { runCatching { it.controller.stopMonitoring() } }
+        (listOf(babyPhone) + parentPhones).forEach {
+            runCatching { it.controller.stopMonitoring() }
+        }
         scheduler.runUntilIdle()
     }
 
@@ -609,8 +627,15 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
          * [babyDevSound]: the dev-only sound collector hook of the baby (null: none, as in
          * release).
          */
-        fun create(dir: File, babyDevSound: DevSoundHook? = null): TestPhones =
-            TestPhones(dir, babyDevSound)
+        fun create(
+            dir: File,
+            babyDevSound: DevSoundHook? = null,
+            parentCount: Int = 1,
+            caps: RoleCaps = RolePairings.CAPS,
+        ): TestPhones {
+            require(parentCount >= 1) { "at least one parent phone" }
+            return TestPhones(dir, babyDevSound, parentCount, caps)
+        }
 
         private const val PSK_BYTES = 32
         private const val LEGACY_FILE = "pairing.bin"

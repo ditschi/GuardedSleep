@@ -386,20 +386,27 @@ class FakeSilence : SilenceGateway {
         )
 }
 
+/** Where the pairing slots live, for which role, and how many slots each role has ([caps]). */
+data class PairingSlotsAt(
+    val dir: java.io.File,
+    val role: Role,
+    val caps: org.guardedsleep.app.ui.model.RoleCaps = RolePairings.CAPS,
+)
+
 /**
- * All slots of each role in [dir]; [cipher] seals the slot of [role], the other one uses a fake.
+ * All slots of each role in [at]; [cipher] seals the slot of its role, the other one uses a fake.
  */
 fun rolePairings(
-    dir: java.io.File,
-    role: Role,
+    at: PairingSlotsAt,
     cipher: PairingCipher = FakeCipher(),
     legacy: PairingStore? = null,
     defaults: DefaultPairingMarker = DefaultPairingMarker.InMemory(),
     ciphers: MutableMap<String, PairingCipher>? = null,
-) =
-    RolePairings(
+): RolePairings {
+    val (dir, role, caps) = at
+    return RolePairings(
         Role.entries.associateWith {
-            (1..RolePairings.capOf(it)).map(RolePairings::slotSuffix).map { suffix ->
+            (1..caps[it].count).map(RolePairings::slotSuffix).map { suffix ->
                 val file = "pairing-${it.name.lowercase()}$suffix.bin"
                 val sealing = if (it == role && suffix.isEmpty()) cipher else FakeCipher()
                 ciphers?.put(file, sealing)
@@ -408,6 +415,8 @@ fun rolePairings(
         },
         legacy,
         defaults,
+        caps,
     )
+}
 
 private const val DEFAULT_SEED = 0x6e65_7400L

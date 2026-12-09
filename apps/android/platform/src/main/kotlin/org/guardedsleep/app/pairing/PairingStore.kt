@@ -343,9 +343,11 @@ class RolePairings(
     /** The single-role file of the oldest layout; null when there is none to migrate. */
     private val legacy: PairingStore? = null,
     private val defaults: DefaultPairingMarker = DefaultPairingMarker.InMemory(),
+    /** The caps these slots were sized for; tests build a graph with other caps than [CAPS]. */
+    val caps: RoleCaps = CAPS,
 ) {
     init {
-        require(slots.all { (role, list) -> list.size == capOf(role) }) { "one slot per cap" }
+        require(slots.all { (role, list) -> list.size == caps[role].count }) { "one slot per cap" }
     }
 
     /** The store of [role]'s default pairing, or the first slot while there is none. */
