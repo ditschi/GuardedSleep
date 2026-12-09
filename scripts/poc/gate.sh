@@ -401,8 +401,9 @@ ac14() {
 		[[ "$outcome" == frames && $((t_ans - t_req)) -le $AMBIENT_WINDOW_MS ]] && path="measured, answered after $((t_ans - t_req)) ms"
 	fi
 	# The audio plays: the parent keeps receiving the baby's packets after the audio started.
+	# The parent logs `stats` every 5 s, so wait longer than one period for a fresh line.
 	p0="$(last_value "$PARENT" 'stats ' packets_received)"
-	sleep 4
+	sleep 6
 	p1="$(last_value "$PARENT" 'stats ' packets_received)"
 	[[ -n "$p0" && -n "$p1" && "$p1" -gt "$p0" ]] || fail AC-14 "no audio packets after the alert audio started ($p0 -> $p1)"
 	pass AC-14 "locked parent, adaptive start volume on: ${path}; warning tone ${delay} ms after the request (limit ${AMBIENT_WINDOW_MS}), alert audio started $((t_audio - t_req)) ms after it, packets ${p0} -> ${p1}"
