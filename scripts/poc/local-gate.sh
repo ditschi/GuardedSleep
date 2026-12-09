@@ -15,6 +15,7 @@
 # Audio stays enabled in the emulators: AC-2 measures received audio packets.
 # Maestro (UI assertions and the AC-12 journey): the mise-pinned install is mounted read-only into the
 # runner; without it the gate prints "SKIPPED: gate-ui needs maestro", and under GS_STRICT=1 it fails.
+# GATE_ONLY=release runs the R8 release APK (throwaway key, system-CA test trust) through the AC-12 journey only (add-android-release D4),
 # GATE_ONLY=ui runs the install and the AC-12 journey only, GATE_ONLY=ambient the install and the AC-14 adaptive start volume phase only, GATE_ONLY=ac1 stops after AC-1.
 # Opt-in AC-13 multi-parent phase (three emulators; the default gate never starts the third): GATE_ONLY=multi,
 # or GATE_MULTI=1 to run it after the other phases. The third emulator is gs-gate-parent-b (5558/8558); it
@@ -28,6 +29,15 @@ EMU_IMAGE="${EMULATOR_IMAGE:-guardedsleep-android-emulator:local}"
 SIG_IMAGE="${SIGNALING_IMAGE:-guardedsleep-signaling:local}"
 OUT="${OUT:-$ROOT/target/poc-gate}"
 APK="${APK:-$ROOT/apps/android/app/build/outputs/apk/debug/guardedsleep-debug.apk}"
+# GATE_ONLY=release (add-android-release D4): the R8 release APK from `just build-android`, re-signed with a
+# throwaway key that scripts/poc/release-gate-sign.sh generates and removes inside this run. It embeds no test
+# CA, so gate.sh installs the CA as a system CA of the emulators; the debug-APK checks below do not apply.
+RELEASE_MODE=0
+if [[ "${GATE_ONLY:-}" == release ]]; then
+	RELEASE_MODE=1
+	"$ROOT/scripts/poc/release-gate-sign.sh" "${RELEASE_UNSIGNED_APK:-$ROOT/apps/android/app/build/outputs/apk/release/guardedsleep-release-unsigned.apk}" "$ROOT/target/release-gate/guardedsleep-release-gate.apk"
+	APK="$ROOT/target/release-gate/guardedsleep-release-gate.apk"
+fi
 # Not 8787: a dev stack (docker/stack) may already own that port, and a stale server answers every hello.
 SIGNAL_PORT="${SIGNAL_PORT:-18787}"
 # The apps reach the signaling server through a TLS front on this port (wss, like release): an own relay
@@ -83,7 +93,7 @@ esac
 # The apps dial wss to a test CA leaf: a debug APK built without the CA fails every connection.
 # Capture the listing: `unzip | grep -q` under pipefail fails on SIGPIPE once grep has matched and
 # closed the pipe (a 37 MB APK lists far more than a pipe buffer), which reported a present CA as missing.
-if command -v unzip >/dev/null 2>&1; then
+if [[ $RELEASE_MODE == 0 ]] && command -v unzip >/dev/null 2>&1; then
 	apk_listing="$(unzip -Z1 "$APK")"
 	if ! grep -q '^res/raw/gs_test_ca' <<<"$apk_listing"; then
 		echo "local-gate: the APK does not embed the test CA; build it with GS_TEST_CA=1 just build-android" >&2
