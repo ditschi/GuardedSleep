@@ -147,6 +147,7 @@ internal class LibWebRtcAttemptPeer(
                     reportFingerprint(tries = FP_TRIES)
                     // Belt and braces: the line must be idle when the media starts to flow.
                     if (!talkMicAttached) idleTalkLine(report = true)
+                    gate?.senderNegotiated()
                 }
             }
         }
@@ -579,6 +580,7 @@ internal class LibWebRtcAttemptPeer(
                     // the first point where the line can be made idle, and it precedes the
                     // transport becoming writable (which starts the send stream and the recording).
                     if (!talkMicAttached) idleTalkLine(report = true)
+                    gate?.senderNegotiated()
                     val local = pc.localDescription ?: desc
                     listener.onLocalDescription(local.type.canonicalForm(), local.description)
                 }
