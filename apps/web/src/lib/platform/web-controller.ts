@@ -180,6 +180,8 @@ function micFailureKey(error: DOMException | null): string {
 
 /** The id of the one in-memory pairing; the web has no list, so it is a constant. */
 const WEB_CONNECTION_ID = "web";
+/** The web keeps one in-memory pairing per role. */
+const WEB_CONNECTION_CAPS = { parent: 1, baby: 1 };
 
 /** Today as a local epoch day (days since 1970-01-01 on the wall clock, as Android's LocalDate). */
 function localEpochDay(): number {
@@ -192,7 +194,7 @@ function initialApp(): AppState {
   return {
     ...defaultAppState(),
     todayEpochDay: localEpochDay(),
-    connectionCaps: { parent: 1, baby: 1 },
+    connectionCaps: WEB_CONNECTION_CAPS,
   };
 }
 
@@ -1220,10 +1222,7 @@ export class WebController implements AppController {
    */
   private connectionFields(
     app: AppState,
-  ): Pick<
-    AppState,
-    "connections" | "parentConnections" | "babyConnections" | "connectionCaps" | "todayEpochDay"
-  > {
+  ): Pick<AppState, "connections" | "parentConnections" | "babyConnections" | "todayEpochDay"> {
     const role = app.paired ? this.pairedRole : null;
     const one: ConnectionUi[] =
       role === null
@@ -1241,7 +1240,6 @@ export class WebController implements AppController {
       connections: role === app.role ? one : [],
       parentConnections: role === "parent" ? one : [],
       babyConnections: role === "baby" ? one : [],
-      connectionCaps: { parent: 1, baby: 1 },
       todayEpochDay: localEpochDay(),
     };
   }
