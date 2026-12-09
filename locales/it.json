@@ -452,7 +452,6 @@
         "title": "Dimenticare {name}?",
         "body": "Il monitoraggio si ferma e dovrai inquadrare un nuovo codice per connetterti di nuovo.",
         "confirm": "Dimentica",
-        "titleBabyDefault": "Dimenticare il dispositivo del bambino?",
         "titleParentDefault": "Dimenticare il dispositivo del genitore?"
       },
       "forgetAll": {
@@ -477,8 +476,6 @@
         "renameTitle": "Rinomina",
         "nameLabel": "Nome",
         "nameInvalid": "Usa da 1 a 30 caratteri.",
-        "readOnlyNote": "Interrompi il monitoraggio per modificare le connessioni.",
-        "inUse": "In uso",
         "more": "Altro per {name}",
         "forget": "Dimentica {name}",
         "renameSave": "Salva",
@@ -565,8 +562,6 @@
           "statusOn": "Ora attiva",
           "note": "Gli avvisi e i problemi di connessione usano sempre i loro colori normali."
         },
-        "forgetParent": "Dimentica questo dispositivo del genitore",
-        "forgetBaby": "Dimentica questo dispositivo del bambino",
         "checkPhone": "Controlla la configurazione di questo dispositivo",
         "deviceName": "Nome di questo dispositivo",
         "deviceNameHelp": "Mostrato sull'altro dispositivo quando configuri una nuova connessione.",

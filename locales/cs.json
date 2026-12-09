@@ -452,7 +452,6 @@
         "title": "Zapomenout: {name}?",
         "body": "Sledování se zastaví a pro nové připojení budete muset naskenovat nový kód.",
         "confirm": "Zapomenout",
-        "titleBabyDefault": "Zapomenout zařízení dítěte?",
         "titleParentDefault": "Zapomenout zařízení rodiče?"
       },
       "forgetAll": {
@@ -477,8 +476,6 @@
         "renameTitle": "Přejmenovat",
         "nameLabel": "Název",
         "nameInvalid": "Použijte 1 až 30 znaků.",
-        "readOnlyNote": "Pro změnu připojení nejdřív ukončete sledování.",
-        "inUse": "Právě používané",
         "more": "Více pro {name}",
         "forget": "Zapomenout {name}",
         "renameSave": "Uložit",
@@ -565,8 +562,6 @@
           "statusOn": "Nyní zapnuto",
           "note": "Upozornění a potíže s připojením mají vždy své běžné barvy."
         },
-        "forgetParent": "Zapomenout toto zařízení rodiče",
-        "forgetBaby": "Zapomenout toto zařízení dítěte",
         "checkPhone": "Zkontrolovat nastavení tohoto zařízení",
         "deviceName": "Název tohoto zařízení",
         "deviceNameHelp": "Zobrazí se na druhém zařízení při nastavování nového spojení.",

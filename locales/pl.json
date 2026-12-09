@@ -452,7 +452,6 @@
         "title": "Zapomnieć: {name}?",
         "body": "Monitorowanie zostanie zatrzymane, a aby połączyć się ponownie, trzeba będzie zeskanować nowy kod.",
         "confirm": "Zapomnij",
-        "titleBabyDefault": "Zapomnieć urządzenie dziecka?",
         "titleParentDefault": "Zapomnieć urządzenie rodzica?"
       },
       "forgetAll": {
@@ -477,8 +476,6 @@
         "renameTitle": "Zmień nazwę",
         "nameLabel": "Nazwa",
         "nameInvalid": "Użyj od 1 do 30 znaków.",
-        "readOnlyNote": "Zatrzymaj monitorowanie, aby zmienić połączenia.",
-        "inUse": "W użyciu",
         "more": "Więcej dla: {name}",
         "forget": "Zapomnij: {name}",
         "renameSave": "Zapisz",
@@ -565,8 +562,6 @@
           "statusOn": "Teraz włączony",
           "note": "Alerty i problemy z połączeniem zawsze mają swoje zwykłe kolory."
         },
-        "forgetParent": "Zapomnij to urządzenie rodzica",
-        "forgetBaby": "Zapomnij to urządzenie dziecka",
         "checkPhone": "Sprawdź konfigurację tego urządzenia",
         "deviceName": "Nazwa tego urządzenia",
         "deviceNameHelp": "Pokazywana na drugim urządzeniu podczas konfigurowania nowego połączenia.",

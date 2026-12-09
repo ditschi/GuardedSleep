@@ -452,7 +452,6 @@
         "title": "忘记 {name}？",
         "body": "监护将停止，您需要扫描新码才能再次连接。",
         "confirm": "忘记",
-        "titleBabyDefault": "忘记宝宝设备？",
         "titleParentDefault": "忘记家长设备？"
       },
       "forgetAll": {
@@ -477,8 +476,6 @@
         "renameTitle": "重命名",
         "nameLabel": "名称",
         "nameInvalid": "请使用 1 到 30 个字符。",
-        "readOnlyNote": "要更改连接，请先停止监护。",
-        "inUse": "使用中",
         "more": "{name}的更多选项",
         "forget": "忘记{name}",
         "renameSave": "保存",
@@ -565,8 +562,6 @@
           "statusOn": "当前开启",
           "note": "警报和连接问题始终使用其正常颜色。"
         },
-        "forgetParent": "忘记此家长设备",
-        "forgetBaby": "忘记此宝宝设备",
         "checkPhone": "检查此设备的设置",
         "deviceName": "此设备的名称",
         "deviceNameHelp": "设置新连接时显示在另一台设备上。",

@@ -452,7 +452,6 @@
         "title": "Glöm {name}?",
         "body": "Övervakningen stoppas och du måste skanna en ny kod för att ansluta igen.",
         "confirm": "Glöm",
-        "titleBabyDefault": "Glöm babyenheten?",
         "titleParentDefault": "Glöm föräldraenheten?"
       },
       "forgetAll": {
@@ -477,8 +476,6 @@
         "renameTitle": "Byt namn",
         "nameLabel": "Namn",
         "nameInvalid": "Använd 1 till 30 tecken.",
-        "readOnlyNote": "Sluta övervaka för att ändra anslutningar.",
-        "inUse": "Används nu",
         "more": "Mer för {name}",
         "forget": "Glöm {name}",
         "renameSave": "Spara",
@@ -565,8 +562,6 @@
           "statusOn": "Nu på",
           "note": "Larm och anslutningsproblem använder alltid sina vanliga färger."
         },
-        "forgetParent": "Glöm den här föräldraenheten",
-        "forgetBaby": "Glöm den här babyenheten",
         "checkPhone": "Kontrollera den här enhetens inställningar",
         "deviceName": "Namn på den här enheten",
         "deviceNameHelp": "Visas på den andra enheten när du ställer in en ny anslutning.",

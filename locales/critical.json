@@ -130,7 +130,6 @@
     { "pattern": "native.ui.noiseAlert.*", "budget": 130 },
     { "pattern": "native.ui.batteryAlert.*", "budget": 130 },
     { "pattern": "native.ui.home.privacy", "budget": 150 },
-    { "pattern": "native.ui.connections.readOnlyNote", "budget": 100 },
     { "pattern": "native.ui.alertSetting.*", "budget": 120 },
     { "pattern": "native.notif.notConnectedTitle", "budget": 50 },
     { "pattern": "native.notif.notConnectedText", "budget": 100 },

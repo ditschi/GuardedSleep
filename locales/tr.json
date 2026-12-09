@@ -452,7 +452,6 @@
         "title": "{name} unutulsun mu?",
         "body": "İzleme durur ve yeniden bağlanmak için yeni bir kod taramanız gerekir.",
         "confirm": "Unut",
-        "titleBabyDefault": "Bebek cihazı unutulsun mu?",
         "titleParentDefault": "Ebeveyn cihazı unutulsun mu?"
       },
       "forgetAll": {
@@ -477,8 +476,6 @@
         "renameTitle": "Adı değiştir",
         "nameLabel": "Ad",
         "nameInvalid": "1 ile 30 karakter kullanın.",
-        "readOnlyNote": "Bağlantıları değiştirmek için izlemeyi durdurun.",
-        "inUse": "Kullanımda",
         "more": "{name} için daha fazlası",
         "forget": "{name} cihazını unut",
         "renameSave": "Kaydet",
@@ -565,8 +562,6 @@
           "statusOn": "Şu an açık",
           "note": "Uyarılar ve bağlantı sorunları her zaman normal renklerini kullanır."
         },
-        "forgetParent": "Bu ebeveyn cihazını unut",
-        "forgetBaby": "Bu bebek cihazını unut",
         "checkPhone": "Bu cihazın kurulumunu kontrol et",
         "deviceName": "Bu cihazın adı",
         "deviceNameHelp": "Yeni bir bağlantı kurarken diğer cihazda gösterilir.",

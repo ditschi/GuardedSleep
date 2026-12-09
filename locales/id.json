@@ -452,7 +452,6 @@
         "title": "Lupakan {name}?",
         "body": "Pemantauan berhenti dan Anda perlu memindai kode baru untuk terhubung lagi.",
         "confirm": "Lupakan",
-        "titleBabyDefault": "Lupakan perangkat bayi?",
         "titleParentDefault": "Lupakan perangkat orang tua?"
       },
       "forgetAll": {
@@ -477,8 +476,6 @@
         "renameTitle": "Ganti nama",
         "nameLabel": "Nama",
         "nameInvalid": "Gunakan 1 sampai 30 karakter.",
-        "readOnlyNote": "Hentikan pemantauan untuk mengubah koneksi.",
-        "inUse": "Sedang dipakai",
         "more": "Lainnya untuk {name}",
         "forget": "Lupakan {name}",
         "renameSave": "Simpan",
@@ -565,8 +562,6 @@
           "statusOn": "Sekarang menyala",
           "note": "Peringatan dan masalah koneksi selalu memakai warna normalnya."
         },
-        "forgetParent": "Lupakan perangkat orang tua ini",
-        "forgetBaby": "Lupakan perangkat bayi ini",
         "checkPhone": "Periksa pengaturan perangkat ini",
         "deviceName": "Nama perangkat ini",
         "deviceNameHelp": "Ditampilkan di perangkat lain saat Anda menyiapkan koneksi baru.",

@@ -452,7 +452,6 @@
         "title": "{name} vergeten?",
         "body": "De bewaking stopt en je moet een nieuwe code scannen om weer te verbinden.",
         "confirm": "Vergeten",
-        "titleBabyDefault": "Het babyapparaat vergeten?",
         "titleParentDefault": "Het ouderapparaat vergeten?"
       },
       "forgetAll": {
@@ -477,8 +476,6 @@
         "renameTitle": "Hernoemen",
         "nameLabel": "Naam",
         "nameInvalid": "Gebruik 1 tot 30 tekens.",
-        "readOnlyNote": "Stop met bewaken om verbindingen te wijzigen.",
-        "inUse": "In gebruik",
         "more": "Meer voor {name}",
         "forget": "{name} vergeten",
         "renameSave": "Opslaan",
@@ -565,8 +562,6 @@
           "statusOn": "Nu aan",
           "note": "Meldingen en verbindingsproblemen gebruiken altijd hun normale kleuren."
         },
-        "forgetParent": "Dit ouderapparaat vergeten",
-        "forgetBaby": "Dit babyapparaat vergeten",
         "checkPhone": "De instelling van dit apparaat controleren",
         "deviceName": "Naam van dit apparaat",
         "deviceNameHelp": "Wordt op het andere apparaat getoond wanneer je een nieuwe verbinding instelt.",

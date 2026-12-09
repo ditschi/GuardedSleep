@@ -452,7 +452,6 @@
         "title": "¿Olvidar {name}?",
         "body": "La vigilancia se detiene y tendrá que escanear un código nuevo para volver a conectar.",
         "confirm": "Olvidar",
-        "titleBabyDefault": "¿Olvidar el dispositivo del bebé?",
         "titleParentDefault": "¿Olvidar el dispositivo de los padres?"
       },
       "forgetAll": {
@@ -477,8 +476,6 @@
         "renameTitle": "Renombrar",
         "nameLabel": "Nombre",
         "nameInvalid": "Usa de 1 a 30 caracteres.",
-        "readOnlyNote": "Detenga la vigilancia para cambiar las conexiones.",
-        "inUse": "En uso",
         "more": "Más para {name}",
         "forget": "Olvidar {name}",
         "renameSave": "Guardar",
@@ -565,8 +562,6 @@
           "statusOn": "Activado ahora",
           "note": "Las alertas y los problemas de conexión siempre usan sus colores normales."
         },
-        "forgetParent": "Olvidar este dispositivo de los padres",
-        "forgetBaby": "Olvidar este dispositivo del bebé",
         "checkPhone": "Revisar la configuración de este dispositivo",
         "deviceName": "Nombre de este dispositivo",
         "deviceNameHelp": "Se muestra en el otro dispositivo al configurar una nueva conexión.",

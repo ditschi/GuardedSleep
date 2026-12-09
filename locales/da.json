@@ -452,7 +452,6 @@
         "title": "Glem {name}?",
         "body": "Overvågningen stopper, og du skal scanne en ny kode for at oprette forbindelse igen.",
         "confirm": "Glem",
-        "titleBabyDefault": "Glem babyenheden?",
         "titleParentDefault": "Glem forældreenheden?"
       },
       "forgetAll": {
@@ -477,8 +476,6 @@
         "renameTitle": "Omdøb",
         "nameLabel": "Navn",
         "nameInvalid": "Brug 1 til 30 tegn.",
-        "readOnlyNote": "Stop overvågningen for at ændre forbindelser.",
-        "inUse": "I brug",
         "more": "Mere for {name}",
         "forget": "Glem {name}",
         "renameSave": "Gem",
@@ -565,8 +562,6 @@
           "statusOn": "Nu slået til",
           "note": "Alarmer og forbindelsesproblemer bruger altid deres normale farver."
         },
-        "forgetParent": "Glem denne forældreenhed",
-        "forgetBaby": "Glem denne babyenhed",
         "checkPhone": "Tjek denne enheds opsætning",
         "deviceName": "Navn på denne enhed",
         "deviceNameHelp": "Vises på den anden enhed, når du opretter en ny forbindelse.",

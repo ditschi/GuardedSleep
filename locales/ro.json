@@ -452,7 +452,6 @@
         "title": "Ștergi {name}?",
         "body": "Monitorizarea se oprește și va trebui să scanezi un cod nou pentru a te conecta din nou.",
         "confirm": "Șterge",
-        "titleBabyDefault": "Ștergi dispozitivul bebelușului?",
         "titleParentDefault": "Ștergi dispozitivul părintelui?"
       },
       "forgetAll": {
@@ -477,8 +476,6 @@
         "renameTitle": "Redenumește",
         "nameLabel": "Nume",
         "nameInvalid": "Folosește între 1 și 30 de caractere.",
-        "readOnlyNote": "Oprește monitorizarea ca să modifici conexiunile.",
-        "inUse": "În uz",
         "more": "Mai multe pentru {name}",
         "forget": "Uită {name}",
         "renameSave": "Salvează",
@@ -565,8 +562,6 @@
           "statusOn": "Acum pornit",
           "note": "Alertele și problemele de conexiune au mereu culorile lor obișnuite."
         },
-        "forgetParent": "Șterge acest dispozitiv al părintelui",
-        "forgetBaby": "Șterge acest dispozitiv al bebelușului",
         "checkPhone": "Verifică configurarea acestui dispozitiv",
         "deviceName": "Numele acestui dispozitiv",
         "deviceNameHelp": "Se afișează pe celălalt dispozitiv când configurați o conexiune nouă.",

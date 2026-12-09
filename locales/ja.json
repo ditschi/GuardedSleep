@@ -452,7 +452,6 @@
         "title": "{name}を削除しますか？",
         "body": "見守りが止まり、もう一度接続するには新しいコードのスキャンが必要です。",
         "confirm": "削除",
-        "titleBabyDefault": "赤ちゃん用端末を削除しますか？",
         "titleParentDefault": "保護者用端末を削除しますか？"
       },
       "forgetAll": {
@@ -477,8 +476,6 @@
         "renameTitle": "名前を変更",
         "nameLabel": "名前",
         "nameInvalid": "1～30文字で入力してください。",
-        "readOnlyNote": "接続を変更するには、見守りを停止してください。",
-        "inUse": "使用中",
         "more": "{name}のその他",
         "forget": "{name}を削除",
         "renameSave": "保存",
@@ -565,8 +562,6 @@
           "statusOn": "現在オン",
           "note": "警報と接続の問題は、常に通常の色で表示されます。"
         },
-        "forgetParent": "この保護者用端末を削除",
-        "forgetBaby": "この赤ちゃん用端末を削除",
         "checkPhone": "この端末の設定を確認",
         "deviceName": "この端末の名前",
         "deviceNameHelp": "新しい接続を設定するときに、相手の端末に表示されます。",

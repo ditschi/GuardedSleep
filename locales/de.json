@@ -452,7 +452,6 @@
         "title": "{name} vergessen?",
         "body": "Die Überwachung endet, und Sie müssen einen neuen Code scannen, um wieder zu verbinden.",
         "confirm": "Vergessen",
-        "titleBabyDefault": "Babygerät vergessen?",
         "titleParentDefault": "Elterngerät vergessen?"
       },
       "forgetAll": {
@@ -477,8 +476,6 @@
         "renameTitle": "Umbenennen",
         "nameLabel": "Name",
         "nameInvalid": "Bitte 1 bis 30 Zeichen verwenden.",
-        "readOnlyNote": "Beenden Sie die Überwachung, um Verbindungen zu ändern.",
-        "inUse": "In Gebrauch",
         "more": "Mehr für {name}",
         "forget": "{name} vergessen",
         "renameSave": "Speichern",
@@ -565,8 +562,6 @@
           "statusOn": "Jetzt an",
           "note": "Meldungen und Verbindungsprobleme behalten immer ihre normalen Farben."
         },
-        "forgetParent": "Dieses Elterngerät vergessen",
-        "forgetBaby": "Dieses Babygerät vergessen",
         "checkPhone": "Einrichtung dieses Geräts prüfen",
         "deviceName": "Name dieses Geräts",
         "deviceNameHelp": "Wird auf dem anderen Gerät angezeigt, wenn Sie eine neue Verbindung einrichten.",

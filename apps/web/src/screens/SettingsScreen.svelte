@@ -37,7 +37,6 @@
     minuteToTimeValue,
     timeValueToMinute,
   } from "../lib/ui/night-choices";
-  import { connectionName } from "../lib/ui/parent-view";
   import { isSignalingUrl, sensitivityOf, thresholdOf } from "../lib/ui/sensitivity";
   import ScreenHeader from "../lib/ui/ScreenHeader.svelte";
   import OnlyLocalSetting from "../lib/ui/OnlyLocalSetting.svelte";
@@ -200,30 +199,6 @@
     turnPass = "";
     turnError = null;
   }
-
-  // ---- forget pairing --------------------------------------------------------------------
-
-  let forgetOpen = $state(false);
-  // A blank name counts as none, so the row and the dialog fall back to the same default.
-  const name = $derived(connectionName($app.peerName));
-  const forgetTitle = $derived.by(() => {
-    if (name !== null) return $t("native.ui.forget.title", { name });
-    return $app.role === "parent"
-      ? $t("native.ui.forget.titleBabyDefault")
-      : $t("native.ui.forget.titleParentDefault");
-  });
-
-  const connectionDefaultKey = $derived(
-    $app.role === "parent"
-      ? "native.ui.common.babyUnitDefault"
-      : "native.ui.common.parentUnitDefault",
-  );
-
-  function forget(): void {
-    forgetOpen = false;
-    controller.forgetPairing();
-    router.navigate("/");
-  }
 </script>
 
 <div class="gs-screen" data-screen="settings">
@@ -233,52 +208,10 @@
     {$t("webShell.route.settings")}
   </h1>
 
-  <!-- Two groups, as on Android (`device-setup` "Settings structure"): who this device is paired
-       with, then how this device behaves. While monitoring the connection is read-only. -->
-  <section class="gs-stack gs-stack--tight" aria-labelledby="settings-connections-title">
-    <h2
-      id="settings-connections-title"
-      class="gs-group__title"
-      data-testid="settings_group_connections"
-    >
-      {$t("native.ui.connections.title")}
-    </h2>
-    <div class="gs-group" data-testid="settings_connections">
-      {#if $app.paired}
-        <div class="gs-stack gs-stack--tight" data-testid="settings_connection_row">
-          <span>{name ?? $t(connectionDefaultKey)}</span>
-          <span class="gs-hint">
-            {$app.role === "parent"
-              ? $t("native.ui.role.baby.title")
-              : $t("native.ui.role.parent.title")}
-          </span>
-          {#if $app.monitoring}
-            <span class="gs-in-use" data-testid="settings_connection_in_use">
-              {$t("native.ui.connections.inUse")}
-            </span>
-          {/if}
-        </div>
-        {#if $app.monitoring}
-          <p class="gs-hint" data-testid="settings_connections_read_only">
-            {$t("native.ui.connections.readOnlyNote")}
-          </p>
-        {:else}
-          <Button
-            variant="outline"
-            block
-            testid="settings_forget"
-            onclick={() => (forgetOpen = true)}
-          >
-            {$app.role === "parent"
-              ? $t("native.ui.settings.forgetBaby")
-              : $t("native.ui.settings.forgetParent")}
-          </Button>
-        {/if}
-      {:else}
-        <p class="gs-muted" data-testid="settings_not_paired">{$t("native.ui.home.empty")}</p>
-      {/if}
-      <ProjectServerSection />
-    </div>
+  <!-- The project server is disclosed where it is used; the connection itself lives on the role
+       screen (`manage-saved-connections`, "Settings > Connections is removed"). -->
+  <section class="gs-stack gs-stack--tight">
+    <ProjectServerSection />
   </section>
 
   <h2 class="gs-group__title" data-testid="settings_group_phone">
@@ -642,18 +575,6 @@
     </Button>
     <Button testid="dialog_advanced_confirm" onclick={showAdvanced}>
       {$t("native.ui.settings.advanced.confirm")}
-    </Button>
-  {/snippet}
-</Dialog>
-
-<Dialog bind:open={forgetOpen} title={forgetTitle} testid="dialog_forget">
-  <p>{$t("native.ui.forget.body")}</p>
-  {#snippet actions()}
-    <Button variant="text" testid="dialog_forget_cancel" onclick={() => (forgetOpen = false)}>
-      {$t("native.ui.common.cancel")}
-    </Button>
-    <Button variant="danger" testid="dialog_forget_confirm" onclick={forget}>
-      {$t("native.ui.forget.confirm")}
     </Button>
   {/snippet}
 </Dialog>

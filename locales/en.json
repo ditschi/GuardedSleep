@@ -468,7 +468,6 @@
         "bodyParentSide": "This device stops using {name}. To use it again, scan a new code. The baby device still knows this device: forget it there too.",
         "bodyBabySide": "{name} can no longer listen. It is not told and only sees that this baby device stopped. To use it again, show a new code.",
         "defaultNote": "{name} won't connect automatically any more.",
-        "titleBabyDefault": "Forget the baby device?",
         "titleParentDefault": "Forget the parent device?"
       },
       "forgetAll": {
@@ -493,8 +492,6 @@
         "renameTitle": "Rename",
         "nameLabel": "Name",
         "nameInvalid": "Use 1 to 30 characters.",
-        "readOnlyNote": "Stop monitoring to change connections.",
-        "inUse": "In use",
         "more": "More for {name}",
         "forget": "Forget {name}",
         "renameSave": "Save",
@@ -581,8 +578,6 @@
           "statusOn": "Now on",
           "note": "Alerts and connection problems always use their normal colours."
         },
-        "forgetParent": "Forget this parent device",
-        "forgetBaby": "Forget this baby device",
         "checkPhone": "Check this device's setup",
         "deviceName": "Name of this device",
         "deviceNameHelp": "Shown on the other device when you set up a new connection.",

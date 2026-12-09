@@ -452,7 +452,6 @@
         "title": "Oublier {name} ?",
         "body": "La surveillance s'arrête et vous devrez scanner un nouveau code pour vous reconnecter.",
         "confirm": "Oublier",
-        "titleBabyDefault": "Oublier l'appareil bébé ?",
         "titleParentDefault": "Oublier l'appareil parent ?"
       },
       "forgetAll": {
@@ -477,8 +476,6 @@
         "renameTitle": "Renommer",
         "nameLabel": "Nom",
         "nameInvalid": "Utilisez de 1 à 30 caractères.",
-        "readOnlyNote": "Arrêtez la surveillance pour modifier les connexions.",
-        "inUse": "En cours d'utilisation",
         "more": "Plus pour {name}",
         "forget": "Oublier {name}",
         "renameSave": "Enregistrer",
@@ -565,8 +562,6 @@
           "statusOn": "Activé pour l'instant",
           "note": "Les alertes et les problèmes de connexion gardent toujours leurs couleurs normales."
         },
-        "forgetParent": "Oublier cet appareil parent",
-        "forgetBaby": "Oublier cet appareil bébé",
         "checkPhone": "Vérifier la configuration de cet appareil",
         "deviceName": "Nom de cet appareil",
         "deviceNameHelp": "Affiché sur l'autre appareil lorsque vous configurez une nouvelle connexion.",

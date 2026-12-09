@@ -452,7 +452,6 @@
         "title": "Esquecer {name}?",
         "body": "O monitoramento para e você precisará ler um novo código para se conectar de novo.",
         "confirm": "Esquecer",
-        "titleBabyDefault": "Esquecer o dispositivo do bebê?",
         "titleParentDefault": "Esquecer o dispositivo dos pais?"
       },
       "forgetAll": {
@@ -477,8 +476,6 @@
         "renameTitle": "Renomear",
         "nameLabel": "Nome",
         "nameInvalid": "Use de 1 a 30 caracteres.",
-        "readOnlyNote": "Pare o monitoramento para alterar as conexões.",
-        "inUse": "Em uso",
         "more": "Mais para {name}",
         "forget": "Esquecer {name}",
         "renameSave": "Guardar",
@@ -565,8 +562,6 @@
           "statusOn": "Ligado agora",
           "note": "Alertas e problemas de conexão sempre usam as cores normais."
         },
-        "forgetParent": "Esquecer este dispositivo dos pais",
-        "forgetBaby": "Esquecer este dispositivo do bebê",
         "checkPhone": "Verificar a configuração deste dispositivo",
         "deviceName": "Nome deste dispositivo",
         "deviceNameHelp": "Mostrado no outro dispositivo quando você configura uma nova conexão.",
