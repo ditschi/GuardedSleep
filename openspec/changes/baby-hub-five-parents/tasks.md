@@ -17,8 +17,8 @@ These are briefs for the `implementer` sub-agent.
 
 ## 0. Prerequisites (planner)
 
-- [ ] 0.1 Merge and archive `multi-parent-pairings`, `quiet-until-first-connection` and `manage-saved-connections` (in that order, this change last), and archive `redesign-calm-ui`. Rebase onto `origin/main`. Verify: `openspec validate --all --strict --no-interactive` shows no "Archive would refuse" for this change.
-- [ ] 0.1b Add a MODIFIED "One stored pairing per role" to `specs/pairing/spec.md` (copied from `openspec/specs/` after 0.1) that raises the parent pairings from 2 to 5; `multi-parent-pairings` left it at 2.
+- [x] 0.1 Merge and archive `multi-parent-pairings`, `quiet-until-first-connection` and `manage-saved-connections` (in that order, this change last), and archive `redesign-calm-ui`. Rebase onto `origin/main`. Verify: `openspec validate --all --strict --no-interactive` shows no "Archive would refuse" for this change.
+- [x] 0.1b Add a MODIFIED "One stored pairing per role" to `specs/pairing/spec.md` (copied from `openspec/specs/` after 0.1) that raises the parent pairings from 2 to 5; `multi-parent-pairings` left it at 2. Done in the MODIFIED "Saved pairings and connection names": after `manage-saved-connections` the cap lives there (5 per role), and no requirement "One stored pairing per role" exists any more.
 - [x] 0.2 Round-3 reviews: Security Architect, Technical Architect and Critical Reviewer. The originator answers every `CRITICAL`/`IMPORTANT` finding in the artifacts. Verify: the answers are in design.md "Review history".
 - [x] 0.3 Round-4 check by the Critical Reviewer on the round-3 answers (owner signed off the examples marked "round 3" in example-map.md on 2026-12-03). Verify: recorded in design.md "Review history".
 
