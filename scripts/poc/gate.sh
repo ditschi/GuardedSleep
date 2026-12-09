@@ -249,6 +249,37 @@ wait_event_after() {
 	return 1
 }
 
+# The checks read one-shot GS_POC lines with `logcat -d`, and the default ring of a busy emulator holds
+# well under a minute, so an early line (QL-2.1's send_gate) was gone when its check ran. Sets every buffer
+# (`-b all`; a bare -G only touches the default set), reads the size back with `logcat -g` and fails loudly
+# when a buffer is still small: a silent `|| true` here made the evictions look like a flaky check.
+LOGCAT_RING_BYTES=$((16 * 1024 * 1024))
+# Prints the smallest ring size in bytes over all buffers `logcat -g` reports ("main: ring buffer is 16 MiB ...").
+logcat_ring_min_bytes() {
+	adb -s "$1" logcat -b all -g 2>&1 | awk '
+		/ring buffer is/ {
+			for (i = 1; i < NF; i++) if ($i == "is") { n = $(i + 1); u = $(i + 2); break }
+			if (n ~ /[KkMmGg]i?B?$/) { u = n; sub(/[^0-9.].*$/, "", n); sub(/^[0-9.]+/, "", u) }
+			m = 1; if (u ~ /^[Kk]/) m = 1024; else if (u ~ /^[Mm]/) m = 1048576; else if (u ~ /^[Gg]/) m = 1073741824
+			b = n * m; if (min == "" || b < min) min = b
+		}
+		END { if (min != "") printf "%d\n", min }'
+}
+enlarge_logcat_ring() { # serial
+	local have="" attempt
+	for attempt in 1 2 3; do
+		adb -s "$1" logcat -b all -G 16M >/dev/null 2>&1 || log "NOTE: logcat -G failed on $1 (attempt $attempt)"
+		have="$(logcat_ring_min_bytes "$1")"
+		if [[ -n "$have" && "$have" -ge "$LOGCAT_RING_BYTES" ]]; then
+			log "logcat ring on $1: $(adb -s "$1" logcat -b all -g 2>&1 | tr '\n' ';')"
+			return 0
+		fi
+		sleep 5
+	done
+	adb -s "$1" logcat -b all -g >&2 || true
+	fail logcat-ring "logcat ring on $1 is ${have:-unknown} bytes after three tries, wanted $LOGCAT_RING_BYTES"
+}
+
 reset_app() {
 	adb -s "$1" shell am force-stop "$PKG"
 	# Keep what is about to be cleared: the log canary scans every phase, not only the last one.
@@ -447,7 +478,7 @@ for s in "${DEVICES[@]}"; do
 	adb -s "$s" shell appops set "$PKG" USE_FULL_SCREEN_INTENT allow || true
 	# The checks read GS_POC lines with `logcat -d`: the default ring holds well under a minute of a busy
 	# emulator, so an early line (QL-2.1's send_gate) was gone when its check ran.
-	adb -s "$s" logcat -G 16M || true
+	enlarge_logcat_ring "$s"
 	adb -s "$s" shell settings put global stay_on_while_plugged_in 0
 	adb -s "$s" shell input keyevent KEYCODE_WAKEUP
 	adb -s "$s" shell wm dismiss-keyguard || true

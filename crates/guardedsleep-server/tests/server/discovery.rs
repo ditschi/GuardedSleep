@@ -81,16 +81,13 @@ struct Local {
     srv: RunningServer,
     fake: Arc<Fake>,
     port: u16,
-}
-
-fn free_port() -> u16 {
-    let probe = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
-    probe.local_addr().unwrap().port()
+    _claim: LanPort,
 }
 
 async fn local(address: Option<&str>) -> Local {
     let fake = Arc::new(Fake::default());
-    let port = free_port();
+    let claim = lan_port();
+    let port = claim.port;
     let discovery = fake.clone();
     let address = address.map(|a| a.parse::<IpAddr>().unwrap());
     let srv = try_run_with(
@@ -103,7 +100,12 @@ async fn local(address: Option<&str>) -> Local {
     )
     .await
     .unwrap();
-    Local { srv, fake, port }
+    Local {
+        srv,
+        fake,
+        port,
+        _claim: claim,
+    }
 }
 
 fn host_of(l: &Local) -> String {
