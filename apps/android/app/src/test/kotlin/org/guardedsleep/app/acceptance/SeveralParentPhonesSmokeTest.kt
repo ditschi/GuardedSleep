@@ -51,7 +51,7 @@ class SeveralParentPhonesSmokeTest {
         }
 
         phones.parents.forEach { parent ->
-            phones.baby.setUpNewDevices(Role.BABY)
+            phones.baby.startPairing()
             val code = checkNotNull(phones.baby.pairing.value?.codePayload) { "no invite" }
             parent.submitPairingCode(code)
             phones.advance(PAIRING_WINDOW_MS)
