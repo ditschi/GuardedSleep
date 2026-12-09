@@ -169,13 +169,12 @@ Scenarios: `connection-status/count-on-touch-wake`, `connection-status/one-of-tw
   Verify: the planner confirms the failures.
 
 - [ ] 7.2 Green: the count and the names (design §6); the TURN cap of 16 with renewals not counted (design §7), documented with the arithmetic and a doc link in `turn.rs` and the public-server template. Verify: 7.1 green; `just smoke`.
-- [ ] 7.3 Planner: align `openspec/changes/add-offline-lan` (design and tasks):
-  - 5 admission keys per baby device, with no early exit;
-  - move the authoritative `AdmissionKeys` hub event and socket revocation there (design §5): the relay replaces its key set from it and closes sockets whose key left it, with its test;
-  - revocation on forget;
-  - drop the "at most 4 keys" and "one pairing" lines.
+- [ ] 7.3 LAN alignment. `add-offline-lan` was archived on 2026-12-08 and is built, so this is code, not a change edit:
+  - the phone listener already holds 6 admission keys (5 saved parents plus an open invite), checked with no early exit (`guardedsleep-ffi/src/lan_relay.rs`, `relay/keys.rs`): nothing to do;
+  - the forget path already unregisters the key (`LanSession.forgotten`);
+  - missing: `Relay::remove_admission_key` closes the sockets admitted under that handle. Add a relay unit test (a joined socket of the forgotten handle is closed, the other handle's socket stays) and pass the close effects through the FFI `unregister`.
 
-  Verify: `openspec validate --all --strict --no-interactive`.
+  Verify: `scripts/cargo.sh test -p guardedsleep-relay`; `openspec validate --all --strict --no-interactive`.
 
 - [ ] 7.4 Commit with the tests green.
 

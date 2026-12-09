@@ -23,7 +23,7 @@ See proposal.md, Why. The behaviour is in the specs; the examples are in example
 - **Test fixtures:** `TestPhones` and the sim fixtures support one baby and two parent phones.
 - **Key material:** `Link` keeps `psk: Vec<u8>` and the derived seal key without `Drop`/`Zeroize`; `LinkConfig.psk_b64url` is a plain `String`. Only `SecretBytes` wipes on drop.
 - **TURN:** `DEFAULT_MAX_LIVE_PER_ADDR = 6` in `guardedsleep-server/src/turn.rs`; the public-server template comments 3.
-- **LAN:** the Android listener and the room-less admission are `add-offline-lan` (not built). That change caps a PC relay at 4 keys and an Android listener at one pairing.
+- **LAN:** the Android listener and the room-less admission are `add-offline-lan` (not built when this design was written). That change caps a PC relay at 4 keys and an Android listener at one pairing. Update 2026-12-09: `add-offline-lan` was archived on 2026-12-08 with 6 listener keys (5 parents plus an invite) and an unregister on forget; task 7.3 adds closing the forgotten handle's sockets.
 
 ## Goals / Non-Goals
 
