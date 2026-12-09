@@ -2843,9 +2843,7 @@
     [],
     [],
     [],
-    [
-      { "type": "emit", "event": { "type": "notification_realert_due", "event_id": 2, "index": 1 } }
-    ],
+    [],
     [],
     [
       {
@@ -2870,7 +2868,9 @@
     [],
     [],
     [],
-    [],
+    [
+      { "type": "emit", "event": { "type": "notification_realert_due", "event_id": 2, "index": 1 } }
+    ],
     [],
     [],
     [
@@ -2957,9 +2957,7 @@
     [],
     [],
     [],
-    [
-      { "type": "emit", "event": { "type": "notification_realert_due", "event_id": 2, "index": 2 } }
-    ],
+    [],
     [],
     [],
     [
@@ -2985,7 +2983,9 @@
     [],
     [],
     [],
-    [],
+    [
+      { "type": "emit", "event": { "type": "notification_realert_due", "event_id": 2, "index": 2 } }
+    ],
     [],
     [],
     [
