@@ -844,6 +844,11 @@ fi
 # --- AC-3b (short quiet): the audio path opens quickly after the quiet minute of the capture step -----------
 # Runs before AC-2 so the quiet phase of AC-2 starts clean: the injected cry ends, the gate closes again.
 log "AC-3b short quiet phase: one injected cry"
+# The parent's screen goes off first, as in use and as in the long phase: the full-screen alert then opens
+# over the lock screen. With the screen on, Android shows it as a heads-up instead and assert-noise-alert
+# finds no alert_title (CI run 48279401233).
+adb -s "$PARENT" shell input keyevent KEYCODE_SLEEP
+sleep 2
 ac3_inject short
 T_GATE_SHORT="$(last_time "$BABY" 'send_gate t=[0-9]+ sending=true')"
 wait_event_after "$BABY" 'send_gate t=[0-9]+ sending=false' "$T_GATE_SHORT" 90 || fail AC-3b "the baby's send gate did not close again after the cry (short)"
