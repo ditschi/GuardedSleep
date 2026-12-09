@@ -19,7 +19,7 @@ The Rust core `Link` SHALL own the state of every mailbox, attempts, liveness, e
 #### Scenario: Wi-Fi to mobile data
 
 - **WHEN** the parent or the baby switches from Wi-Fi to mobile data at t = 20 s with a 1.5 s gap in which the old path dies silently
-- **THEN** both sides detect the loss by liveness at most 25.5 s after the last DataChannel message, are `connected` again by t = 40 s, reach at most level 1, raise no `link_lost`, and report `link_restored` with `down_ms` below 30 000
+- **THEN** both sides detect the loss by liveness at most 15.5 s after the last DataChannel message, are `connected` again by t = 40 s, reach at most level 1, raise no `link_lost`, and report no `link_restored` because level 1 (20 s after the loss) is never reached
 
 ### Requirement: Loss detection
 
@@ -28,12 +28,12 @@ A verified attempt SHALL be considered lost when its peer connection is `failed`
 #### Scenario: Peer goes silent
 
 - **WHEN** the last DataChannel message from the peer arrived at T and none follows
-- **THEN** at T + 25 000 ms the link is still `connected`, and at T + 25 001 ms the `Link` emits `close_attempt` and moves to `reconnecting` at level 1, on either device
+- **THEN** at T + 15 000 ms the link is still `connected`, and at T + 15 001 ms the `Link` emits `close_attempt` and moves to `reconnecting` at level 1, on either device
 
 #### Scenario: Disconnected alone is not loss
 
 - **WHEN** the peer connection reports `disconnected` for 20 s while heartbeats keep arriving
-- **THEN** the link stays `connected` with no `close_attempt`, and if silence follows the `disconnected` report, the loss comes only at 25 001 ms after the last message
+- **THEN** the link stays `connected` with no `close_attempt`, and if silence follows the `disconnected` report, the loss comes only at 15 001 ms after the last message
 
 #### Scenario: Peer connection fails or DataChannel closes
 
@@ -52,7 +52,7 @@ Both sides SHALL send `heartbeat` over the DataChannel every `heartbeat_interval
 #### Scenario: Baby learns whether a parent listens
 
 - **WHEN** from t = 20 s the parent's heartbeats stop reaching the baby while the baby's direction stays intact
-- **THEN** the baby detects the loss 25 001 ms after the last message from the parent, as the parent would
+- **THEN** the baby detects the loss 15 001 ms after the last message from the parent, as the parent would
 
 #### Scenario: Heartbeat interval bounds
 

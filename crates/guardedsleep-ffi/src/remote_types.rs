@@ -143,6 +143,7 @@ pub struct IceStats {
     pub consent_sent: u64,
     pub consent_received: u64,
     pub local_candidate_type: Option<CandidateType>,
+    #[uniffi(default = None)]
     pub network: Option<NetworkType>,
 }
 
@@ -301,12 +302,15 @@ pub struct DeviceStatus {
     pub other_parent: Option<OtherParent>,
     /// While muted the sender still sent audio packets: the measured rate in kbit/s (set by the
     /// core from the platform's self-check).
+    #[uniffi(default = None)]
     pub send_leak_kbps: Option<u32>,
     /// The type of the baby's local ICE candidate (never an address; set by the core).
+    #[uniffi(default = None)]
     pub local_candidate: Option<CandidateType>,
     /// The network the baby is on (set by the core from the platform's stats).
     pub network: Option<NetworkType>,
     /// The audio did not resume after an unmute and one more attach (set by the core).
+    #[uniffi(default = None)]
     pub no_sound: Option<bool>,
 }
 

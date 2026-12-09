@@ -1,7 +1,7 @@
 {
   "schema": "gs-scenario/1",
   "id": "path-switch-baby",
-  "description": "Wi-Fi to mobile data on the baby (new address, old socket and media path silently dead); the link recovers by itself. Liveness fires 15 s after the last message and the link is back before level 1 (20 s), so nothing is reported as restored.",
+  "description": "Wi-Fi to mobile data on the baby (new address, old socket and media path silently dead); the link recovers by itself. Both sides detect the loss by liveness 15 s after the last message (reconnecting at about 31.5 s, not before 30 s) and the link is back before level 1 (20 s), so nothing is reported as restored.",
   "spec": "link-supervision/wi-fi-to-mobile-data",
   "seed": 1,
   "peers": [
@@ -96,6 +96,50 @@
       "event": "link_restored",
       "count": 0,
       "within_ms": [20000, 40000]
+    },
+    {
+      "peer": "baby",
+      "event": "status",
+      "where": {
+        "status": {
+          "state": "reconnecting"
+        }
+      },
+      "within_ms": [30000, 40000],
+      "count_min": 1
+    },
+    {
+      "peer": "baby",
+      "event": "status",
+      "where": {
+        "status": {
+          "state": "reconnecting"
+        }
+      },
+      "within_ms": [0, 30000],
+      "count": 0
+    },
+    {
+      "peer": "parent",
+      "event": "status",
+      "where": {
+        "status": {
+          "state": "reconnecting"
+        }
+      },
+      "within_ms": [30000, 40000],
+      "count_min": 1
+    },
+    {
+      "peer": "parent",
+      "event": "status",
+      "where": {
+        "status": {
+          "state": "reconnecting"
+        }
+      },
+      "within_ms": [0, 30000],
+      "count": 0
     }
   ]
 }
