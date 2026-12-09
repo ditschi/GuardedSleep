@@ -15,15 +15,15 @@ internal class RunForgetter(
      * The running baby hub has a verified link to the parent of [slot] (`ConnectionUi.connected`).
      */
     fun connectedNow(role: Role, slot: ConnectionId): Boolean {
-        val r = currentRun()?.takeIf { it.role == role && role == Role.BABY } ?: return false
-        return (listOf(r) + r.extras).any { it.slot == slot && it.verified }
+        if (role != Role.BABY) return false
+        val r = babyRun() ?: return false
+        return r.allLinks.any { it.slot == slot && it.verified }
     }
 
     /** Forgets the link of [slot] in the running baby session's hub (the hub refuses a trusted). */
     fun forget(slot: ConnectionId): RunForget {
-        val r = currentRun()?.takeIf { it.role == Role.BABY } ?: return RunForget.NO_RUN
-        val target =
-            (listOf(r) + r.extras).firstOrNull { it.slot == slot } ?: return RunForget.NO_RUN
+        val r = babyRun() ?: return RunForget.NO_RUN
+        val target = r.allLinks.firstOrNull { it.slot == slot } ?: return RunForget.NO_RUN
         val hub =
             target.hub ?: return if (target.verified) RunForget.REFUSED else RunForget.SINGLE_LINK
         return when (hub.forget(hub.seats[target.seatIndex], ElapsedMs(clock.elapsedMs()))) {
@@ -40,4 +40,6 @@ internal class RunForgetter(
             HubForget.UNKNOWN -> RunForget.NO_RUN
         }
     }
+
+    private fun babyRun(): Run? = currentRun()?.takeIf { it.role == Role.BABY }
 }
