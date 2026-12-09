@@ -7,19 +7,34 @@ use crate::invite::InviteMailbox;
 use crate::mailbox::MailboxKind;
 use crate::pairing::encode_psk;
 
+fn link_config(role: Role, i: u8) -> LinkConfig {
+    let mut c = LinkConfig::with_defaults(role, encode_psk(&[0x40 + i; 32]), &[8 + i; 32]);
+    c.mailboxes = vec![InviteMailbox {
+        kind: MailboxKind::Relay,
+        url: "wss://relay.test".into(),
+    }];
+    c
+}
+
 fn hub(n: u8) -> BabyHub {
-    let links = (0..n)
-        .map(|i| {
-            let mut c =
-                LinkConfig::with_defaults(Role::Baby, encode_psk(&[0x40 + i; 32]), &[8 + i; 32]);
-            c.mailboxes = vec![InviteMailbox {
-                kind: MailboxKind::Relay,
-                url: "wss://relay.test".into(),
-            }];
-            c
-        })
-        .collect();
+    let links = (0..n).map(|i| link_config(Role::Baby, i)).collect();
     BabyHub::new(HubConfig { links }).expect("a valid hub")
+}
+
+#[test]
+fn a_hub_takes_one_to_five_baby_links_only() {
+    let n = MAX_SAVED_PARENT_LINKS as u8;
+    let _ = hub(n);
+    let six = (0..=n).map(|i| link_config(Role::Baby, i)).collect();
+    assert!(matches!(
+        BabyHub::new(HubConfig { links: six }),
+        Err(ConfigError::InvalidHub)
+    ));
+    let with_parent = vec![link_config(Role::Baby, 0), link_config(Role::Parent, 1)];
+    assert!(matches!(
+        BabyHub::new(HubConfig { links: with_parent }),
+        Err(ConfigError::InvalidHub)
+    ));
 }
 
 fn events(actions: &[HubAction]) -> Vec<&HubEvent> {
