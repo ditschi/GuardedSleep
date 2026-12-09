@@ -72,6 +72,9 @@ impl World {
                 set.add_pairing(&format!("_{}", ac.name), &psk);
             }
             set.add_seed(&format!("seed_{}_run0", ac.name), &ac.cfg.seed);
+            if ac.cfg.role == Role::Baby && !ac.cfg.device_name.is_empty() {
+                set.add_baby_device_name(&ac.name, &ac.cfg.device_name);
+            }
         }
         set.add_sdp_markers();
         self.canary = Some(CanaryRun {

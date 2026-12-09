@@ -236,7 +236,6 @@
         }
       },
       "home": {
-        "newPairing": "Nastavit nová zařízení",
         "empty": "Zatím žádná spárovaná zařízení.",
         "start": "Spustit",
         "startConnection": "Spustit {name}",
@@ -454,22 +453,49 @@
         "title": "Zapomenout: {name}?",
         "body": "Sledování se zastaví a pro nové připojení budete muset naskenovat nový kód.",
         "confirm": "Zapomenout",
-        "titleBabyDefault": "Zapomenout zařízení dítěte?",
-        "titleParentDefault": "Zapomenout zařízení rodiče?",
-        "parentNote": "Dětské zařízení zůstane spárované, dokud toto spojení nezapomenete i tam."
+        "titleParentDefault": "Zapomenout zařízení rodiče?"
+      },
+      "forgetAll": {
+        "action": "Zapomenout všechna připojení",
+        "title": "Zapomenout všechna připojení?",
+        "confirm": "Zapomenout vše",
+        "failed": "Nepodařilo se zapomenout všechna připojení. Zkuste to znovu.",
+        "body": "Toto zařízení zapomene {babyDevices} a {parentDevices}. Chcete-li se připojit znovu, naskenujte nové kódy. Ostatní zařízení si toto zařízení stále pamatují.",
+        "babyDevices": "{count, plural, one {# dětské zařízení} few {# dětská zařízení} many {# dětského zařízení} other {# dětských zařízení}}",
+        "parentDevices": "{count, plural, one {# rodičovské zařízení} few {# rodičovská zařízení} many {# rodičovského zařízení} other {# rodičovských zařízení}}"
       },
       "connections": {
         "title": "Připojení",
-        "defaultBaby": "Zařízení dítěte {n}",
-        "defaultParent": "Zařízení rodiče {n}",
+        "defaultBaby": "Zařízení dítěte",
+        "defaultBabyN": "Zařízení dítěte {n}",
+        "defaultParent": "Zařízení rodiče",
+        "defaultParentN": "Zařízení rodiče {n}",
+        "nameStepTitle": "Pojmenujte toto zařízení",
+        "nameStepDone": "Hotovo",
         "chooseAnother": "Vybrat jiné připojení",
-        "rename": "Přejmenovat",
-        "renameTitle": "Přejmenovat připojení",
-        "nameLabel": "Název (1–30 znaků, zůstává v tomto zařízení)",
+        "rename": "Přejmenovat {name}",
+        "renameTitle": "Přejmenovat",
+        "nameLabel": "Název",
         "nameInvalid": "Použijte 1 až 30 znaků.",
-        "save": "Uložit",
-        "readOnlyNote": "Pro změnu připojení nejdřív ukončete sledování.",
-        "inUse": "Právě používané"
+        "more": "Více pro {name}",
+        "forget": "Zapomenout {name}",
+        "renameSave": "Uložit",
+        "renameCancel": "Zrušit",
+        "autoConnect": "Připojit automaticky",
+        "lostDeviceHint": "Aby ztracené zařízení nemohlo poslouchat, zapomeňte ho na dětském zařízení.",
+        "newBaby": "Připojit nové dětské zařízení",
+        "newParent": "Nastavit nové připojení k rodiči",
+        "capLine": "Uloženo {max} z {max}",
+        "capTitleParent": "Toto zařízení už má maximální počet dětských zařízení: {max}",
+        "capTitleBaby": "Toto zařízení už má maximální počet rodičovských zařízení: {max}",
+        "capBodyParent": "Zapomeňte jedno, abyste mohli přidat další. Chcete-li ho později použít znovu, naskenujte jeho kód znovu.",
+        "capBodyBaby": "Zapomeňte jedno, abyste mohli přidat další. Chcete-li ho později použít znovu, zobrazte nový kód.",
+        "neverUsed": "Nikdy nepoužito",
+        "usedToday": "Použito dnes",
+        "usedYesterday": "Použito včera",
+        "usedDaysAgo": "{count, plural, one {Naposledy použito před # dnem} few {Naposledy použito před # dny} many {Naposledy použito před # dne} other {Naposledy použito před # dny}}",
+        "forgotten": "{name} zapomenuto",
+        "babyMonitoringLocked": "Zastavte sledování, abyste zapomněli zařízení rodiče."
       },
       "missed": {
         "some": "Během výpadku: {count, plural, one {1 zvuk} few {# zvuky} many {# zvuku} other {# zvuků}} mezi {start} a {end}. Nejhlasitější: {level}.",
@@ -537,9 +563,9 @@
           "statusOn": "Nyní zapnuto",
           "note": "Upozornění a potíže s připojením mají vždy své běžné barvy."
         },
-        "forgetParent": "Zapomenout toto zařízení rodiče",
-        "forgetBaby": "Zapomenout toto zařízení dítěte",
         "checkPhone": "Zkontrolovat nastavení tohoto zařízení",
+        "deviceName": "Název tohoto zařízení",
+        "deviceNameHelp": "Zobrazí se na druhém zařízení při nastavování nového spojení.",
         "lang": {
           "system": "Podle systému"
         },
@@ -747,7 +773,8 @@
           "peerAbsent": {
             "line": "Dětské zařízení není online.",
             "step": "Je dětské zařízení zapnuté, nabíjí se a zobrazuje GuardedSleep?",
-            "more": "Je ve Wi-Fi? Pokud ne, otevřete na něm GuardedSleep znovu."
+            "more": "Je ve Wi-Fi? Pokud ne, otevřete na něm GuardedSleep znovu.",
+            "forgottenStep": "Pokud bylo druhé zařízení resetováno nebo na toto spojení zapomnělo, zapomeňte ho i tady a nastavte ho znovu."
           },
           "serverUnreachable": {
             "line": "Toto zařízení nemá internet.",
@@ -780,6 +807,8 @@
       },
       "monitor": {
         "monitoringFor": "Sledování už {duration}",
+        "monitoring": "Hlídáte: {name}",
+        "renameThis": "Přejmenovat toto spojení",
         "cantHear": "Místnost není slyšet",
         "alertLine": "Zvuk nad touto čarou pošle výstrahu",
         "lastMinute": "Poslední minuta",

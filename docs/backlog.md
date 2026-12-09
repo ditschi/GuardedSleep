@@ -9,7 +9,7 @@ Everything that is not current behaviour: decided work not started yet, ideas, d
 
 ## In progress (WIP limit, AGENTS.md §6)
 
-Owner, 2026-12-08: `alpha-connection-model`, `quiet-link-no-rtp` and `add-android-release` (the T0 release path); `add-offline-lan` and `speed-up-ci` were archived 2026-12-08. Changes with only a few tasks left may be finished and archived; every other open change waits until one of the three is archived. `add-watch-and-assistive-alerts` was finished and archived 2026-12-08 on the owner's request.
+Owner, 2026-12-08: `alpha-connection-model`, `quiet-link-no-rtp` and `add-android-release` (the T0 release path); `add-offline-lan` and `speed-up-ci` were archived 2026-12-08. Changes with only a few tasks left may be finished and archived; every other open change waits until one of the three is archived. `add-watch-and-assistive-alerts` was finished and archived 2026-12-08 on the owner's request. Owner request, 2026-12-08: `manage-saved-connections` (archived 2026-12-09), then `baby-hub-five-parents` and `simplify-navigation`, in series.
 
 ## Planned
 
@@ -87,7 +87,13 @@ Checks that need a human and real hardware. They do not block an archive; tick o
 ### pairing
 
 - `IDEA` Redact the PSK in `Debug` for `LinkConfig`/`SessionConfig` and in the Kotlin `toString` of the generated config types (AGENTS.md §7.2; found in the `add-core-facades` security review). Candidate for the pre-alpha security audit.
-- `IDEA` Saved connections as a list (up to 5, editable names, swipe to delete, auto-delete after 90 days without use with a 7-day warning) and a "Delete all connections & keys" panic button; today one pairing is stored and "Forget" deletes it.
+- `REJECTED` Swipe-to-delete or long press on a saved connection: invisible to TalkBack, easy to trigger by accident and a second path next to the trash button (`manage-saved-connections`, owner 2026-12-06).
+- `REJECTED` Automatic deletion of a connection after 90 days without use: it would remove seasonal connections such as the grandparents', and an unattended baby device cannot show the warning (`manage-saved-connections`).
+- `IDEA` Sealed "forgotten" notice: when one side forgets a connection it tells the other through a sealed envelope; the baby device then forgets automatically, the parent device only marks the connection as forgotten (`manage-saved-connections` "Discarded alternatives").
+- `IDEA` A detail page per saved connection (name, last used, mailboxes, forget).
+- `IDEA` A star toggle on the row instead of the ⋮ menu item "Connect automatically".
+- `IDEA` A "Not used since …" hint on connections unused for a long time, as the gentle form of the rejected automatic deletion.
+- `IDEA` Web parent: name the connection after the baby device's own name (`baby_connected` event, carried at the first verification since `manage-saved-connections`); today the browser shows the default name until the user renames it.
 
 - `DEFERRED` (Phase 2) Failover of alerts to another parent when one stops responding (failure model F-1a). Multi-parent itself is decided: up to 5 saved parent pairings per baby, 2 connected at once (`multi-parent-pairings`, `manage-saved-connections`, `baby-hub-five-parents`; owner 2026-12-06).
 - `DEFERRED` (Phase 2) Remote revocation of a device with re-keying, so a lost or stolen device cannot reconnect (failure model F-7).
@@ -164,12 +170,11 @@ Checks that need a human and real hardware. They do not block an archive; tick o
 - `IDEA` Move the baby device-check rules into the Rust core as one pure facts → result function (missing facts are skipped), exposed through `ffi` and `wasm`, with vectors, and with the result types generated for the web. Decided 2026-11-14: not now. The rules stay in Kotlin (`DeviceCheckRules`, PR #60). The check is a one-shot advisory before monitoring starts. It never blocks monitoring, raises no alarm and changes no link or alert behaviour, so it is not safety logic in the AGENTS.md §5.1 sense. There is also only one implementation so far, and moving it now would add binding surface, three API snapshots, vectors and a mapping layer without any parity gain. Where the check overlaps with something the core owns (`mic_silent`, mailbox reachability), the core's definition wins and the check stays advisory. Pick this up as soon as any of these happens: the web baby device check is built (see `web-client`); the baby-unit self-tests (Planned) let these findings drive parent alerts; or a parent shows device-check results. When moving, align the check's silence rule (RMS < 0.0002 over a 1.5 s sample) with the core's live `mic_silent` rule (exact zero for 30 s). Rejected alternative: keeping two copies of the rules, one in Kotlin and one in TypeScript.
 - `IDEA` OEM check: count heartbeats for about 30 minutes after battery-optimisation setup and warn if the OS seems to kill the app (ADR-018 T2 "30-minute heartbeat self-check").
 - `IDEA` Estimated remaining runtime of the baby unit on the parent; tune screen-off and CPU throttling on the baby unit.
-- `IDEA` Several baby units (one per child or room) with one parent app switching between them (use case UC-5).
+- `IDEA` Several baby units (one per child or room) with one parent app switching between them (use case UC-5). Since `manage-saved-connections` a parent saves up to 5 baby devices and monitors one at a time; the monitor always names the monitored device, so monitoring several at once would also need a way to show which ones are not monitored.
 - `IDEA` A web baby unit that serves two parent devices, like the Android baby since `multi-parent-pairings` (the web baby keeps one pairing).
 - `IDEA` About/FAQ: hardware vs software baby monitors and range expectations (Wi-Fi, hotspot, internet).
 - `IDEA` Responsive layout for tablets.
 - `IDEA` First-run coach marks on the parent monitoring screen (alpha-ux-flows §3.2 step 4): designed and screenshotted, never wired (`coachPending` is never set, `dismissCoach` is an explicit no-op; found by `ui-journey-tests`, 2026-11-14). Owner to decide: build or remove.
-- `IDEA` "Last used" line on the home card: the screen renders `AppState.lastUsedWallMs`, but `LinkController` never sets it, so the line never shows (found by `ui-journey-tests`, 2026-11-14); owner to decide whether to write it (when monitoring last stopped) or drop the line.
 - `IDEA` Cleanup: Android `AppState.paired` is redundant with `connections.isNotEmpty()` since saved connections per role (#56) and the one Home (`redesign-calm-ui`); remove it or keep it for parity with the web contract, which has no saved connections yet. Decide together with the web parity question.
 
 ### ui-appearance

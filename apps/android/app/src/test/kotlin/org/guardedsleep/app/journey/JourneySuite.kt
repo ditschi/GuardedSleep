@@ -15,6 +15,12 @@ import org.junit.runners.Suite
     AlertSettingJourneyTest::class,
     PauseJourneyTest::class,
     OutputRouteJourneyTest::class,
+    ConnectionRowJourneyTest::class,
+    ConnectionRowNarrowJourneyTest::class,
+    ConnectionInUseJourneyTest::class,
+    ForgetConfirmationJourneyTest::class,
+    FullRoleJourneyTest::class,
+    NameStepJourneyTest::class,
     WriterCheckTest::class,
 )
 class JourneySuite {

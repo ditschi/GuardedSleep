@@ -28,6 +28,7 @@
   import { CONNECTION_PATH_KEY, NIGHT_MODE_CHOICES } from "../lib/ui/night-choices";
   import SoundGate from "../lib/ui/SoundGate.svelte";
   import SoundStrip from "../lib/ui/SoundStrip.svelte";
+  import RenameDialog from "../lib/ui/RenameDialog.svelte";
   import StopDialog from "../lib/ui/StopDialog.svelte";
   import TalkButton from "../lib/ui/TalkButton.svelte";
   import TalkStatus from "../lib/ui/TalkStatus.svelte";
@@ -54,6 +55,8 @@
   const controller = useController();
   const router = useRouter();
   const { app, parent, settings, soundUnlocked, webTalk } = controller;
+  // The one connection of this session (the web keeps one in-memory pairing).
+  const connection = $derived($app.connections[0] ?? null);
 
   // ---- full screens ----------------------------------------------------------------------
 
@@ -272,6 +275,7 @@
   let probeOpen = $state(false);
   let moreOpen = $state(false);
   let stopOpen = $state(false);
+  let renameOpen = $state(false);
   let blackOpen = $state(false);
   let helpOpen = $state(false);
   let questionOpen = $state(false);
@@ -430,6 +434,11 @@
         >
           {headlineText}
         </h1>
+        <p class="gs-hero__sub" data-testid="monitor_monitored_name">
+          {$t("native.ui.monitor.monitoring", {
+            name: connectionName($app.peerName) ?? $t("native.ui.common.babyUnitDefault"),
+          })}
+        </p>
         {#if monitoringFor !== null}
           <p class="gs-hero__sub" data-testid="parent_monitoring_for">
             {$t("native.ui.monitor.monitoringFor", { duration: monitoringFor })}
@@ -718,6 +727,19 @@
     >
       {$t("native.ui.probe.button")}
     </Button>
+    {#if connection}
+      <Button
+        variant="outline"
+        block
+        testid="monitor_more_rename"
+        onclick={() => {
+          moreOpen = false;
+          renameOpen = true;
+        }}
+      >
+        {$t("native.ui.monitor.renameThis")}
+      </Button>
+    {/if}
     <Button
       variant="danger"
       block
@@ -736,6 +758,15 @@
     >
   {/snippet}
 </Dialog>
+
+{#if connection}
+  <RenameDialog
+    status
+    bind:open={renameOpen}
+    current={connection.name ?? $t("native.ui.common.babyUnitDefault")}
+    onsave={(name) => controller.renameConnection("parent", connection.id, name)}
+  />
+{/if}
 
 <!-- One stop dialog on screen at a time: the connection alert brings its own. -->
 {#if fullScreen === null}

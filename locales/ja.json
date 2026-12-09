@@ -236,7 +236,6 @@
         }
       },
       "home": {
-        "newPairing": "新しい端末を設定",
         "empty": "ペアリングされた端末はまだありません。",
         "start": "開始",
         "startConnection": "{name}を開始",
@@ -454,22 +453,49 @@
         "title": "{name}を削除しますか？",
         "body": "見守りが止まり、もう一度接続するには新しいコードのスキャンが必要です。",
         "confirm": "削除",
-        "titleBabyDefault": "赤ちゃん用端末を削除しますか？",
-        "titleParentDefault": "保護者用端末を削除しますか？",
-        "parentNote": "赤ちゃん側の端末でもこの接続を削除するまで、ペア設定は残ります。"
+        "titleParentDefault": "保護者用端末を削除しますか？"
+      },
+      "forgetAll": {
+        "action": "すべての接続を削除",
+        "title": "すべての接続を削除しますか？",
+        "confirm": "すべて削除",
+        "failed": "一部の接続を削除できませんでした。もう一度お試しください。",
+        "body": "この端末は{babyDevices}と{parentDevices}を削除します。再び接続するには、新しいコードをスキャンしてください。他の端末はこの端末を引き続き記憶しています。",
+        "babyDevices": "{count, plural, other {赤ちゃん用端末 # 台}}",
+        "parentDevices": "{count, plural, other {保護者用端末 # 台}}"
       },
       "connections": {
         "title": "接続",
-        "defaultBaby": "赤ちゃん用端末 {n}",
-        "defaultParent": "保護者用端末 {n}",
+        "defaultBaby": "赤ちゃん用端末",
+        "defaultBabyN": "赤ちゃん用端末 {n}",
+        "defaultParent": "保護者用端末",
+        "defaultParentN": "保護者用端末 {n}",
+        "nameStepTitle": "この端末に名前を付ける",
+        "nameStepDone": "完了",
         "chooseAnother": "別の接続を選ぶ",
-        "rename": "名前を変更",
-        "renameTitle": "接続の名前を変更",
-        "nameLabel": "名前（1～30文字、この端末内だけに保存されます）",
+        "rename": "{name}の名前を変更",
+        "renameTitle": "名前を変更",
+        "nameLabel": "名前",
         "nameInvalid": "1～30文字で入力してください。",
-        "save": "保存",
-        "readOnlyNote": "接続を変更するには、見守りを停止してください。",
-        "inUse": "使用中"
+        "more": "{name}のその他",
+        "forget": "{name}を削除",
+        "renameSave": "保存",
+        "renameCancel": "キャンセル",
+        "autoConnect": "自動的に接続",
+        "lostDeviceHint": "紛失した端末に聞かれないようにするには、赤ちゃん用端末でその端末を削除してください。",
+        "newBaby": "新しい赤ちゃん端末に接続",
+        "newParent": "保護者端末との新しい接続を設定",
+        "capLine": "{max} 件中 {max} 件を保存済み",
+        "capTitleParent": "この端末にはすでに赤ちゃん端末が {max} 台あります",
+        "capTitleBaby": "この端末にはすでに保護者端末が {max} 台あります",
+        "capBodyParent": "新しく追加するには、どれか 1 つを削除してください。あとで再び使うには、そのコードをもう一度スキャンします。",
+        "capBodyBaby": "新しく追加するには、どれか 1 つを削除してください。あとで再び使うには、新しいコードを表示します。",
+        "neverUsed": "未使用",
+        "usedToday": "今日使用",
+        "usedYesterday": "昨日使用",
+        "usedDaysAgo": "{count, plural, other {最後の使用は#日前}}",
+        "forgotten": "{name}を削除しました",
+        "babyMonitoringLocked": "保護者の端末を削除するには、モニタリングを停止してください。"
       },
       "missed": {
         "some": "接続が切れていた間：{start}から{end}の間に{count, plural, other {#回の音}}。最も大きい音：{level}。",
@@ -537,9 +563,9 @@
           "statusOn": "現在オン",
           "note": "警報と接続の問題は、常に通常の色で表示されます。"
         },
-        "forgetParent": "この保護者用端末を削除",
-        "forgetBaby": "この赤ちゃん用端末を削除",
         "checkPhone": "この端末の設定を確認",
+        "deviceName": "この端末の名前",
+        "deviceNameHelp": "新しい接続を設定するときに、相手の端末に表示されます。",
         "lang": {
           "system": "システムに合わせる"
         },
@@ -747,7 +773,8 @@
           "peerAbsent": {
             "line": "赤ちゃん用端末がオンラインではありません。",
             "step": "赤ちゃん用端末は電源が入り、充電中で、GuardedSleep が表示されていますか？",
-            "more": "Wi-Fi に接続されていますか？ いない場合は、そちらで GuardedSleep を開き直してください。"
+            "more": "Wi-Fi に接続されていますか？ いない場合は、そちらで GuardedSleep を開き直してください。",
+            "forgottenStep": "相手の端末がリセットされた場合や、この接続を忘れた場合は、こちらでも接続を削除して、もう一度設定してください。"
           },
           "serverUnreachable": {
             "line": "この端末はインターネットに接続されていません。",
@@ -780,6 +807,8 @@
       },
       "monitor": {
         "monitoringFor": "{duration}見守り中",
+        "monitoring": "{name} を見守り中",
+        "renameThis": "この接続の名前を変更",
         "cantHear": "部屋の音が聞こえません",
         "alertLine": "この線を超える音でアラートが届きます",
         "lastMinute": "直近1分",

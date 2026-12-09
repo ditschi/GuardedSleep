@@ -81,12 +81,18 @@ test("pairing material is in memory only: pair, reload, nothing in storage", asy
     watchRoomIds(dual.parentPage, roomIds);
 
     const invite = await pairWeb(dual);
+    // The names of the connection and of this device are personal too (8c): memory only.
+    await dual.parentPage.getByTestId("parent_overflow").click();
+    await dual.parentPage.getByTestId("monitor_more_rename").click();
+    await dual.parentPage.getByTestId("rename_dialog_field").fill("Zebra-connection-name");
+    await dual.parentPage.getByTestId("rename_dialog_save").click();
     const key = (JSON.parse(invite) as { k: string }).k;
     expect(key).toHaveLength(43);
     expect([...roomIds].length, "the relay told us the room id").toBeGreaterThan(0);
     const secrets = {
       invite,
       key,
+      name: "Zebra-connection-name",
       ...Object.fromEntries([...roomIds].map((r, i) => [`room${i}`, r])),
     };
 

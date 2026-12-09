@@ -7,6 +7,7 @@ import java.util.concurrent.ScheduledExecutorService
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import org.guardedsleep.app.alerts.AlertSink
 import org.guardedsleep.app.devsound.DevSoundHook
 import org.guardedsleep.app.diag.PocLog
@@ -15,6 +16,7 @@ import org.guardedsleep.app.media.IceConfig
 import org.guardedsleep.app.media.MediaEngine
 import org.guardedsleep.app.outputs.OutputSink
 import org.guardedsleep.app.outputs.SmartHomePort
+import org.guardedsleep.app.pairing.DefaultNames
 import org.guardedsleep.app.pairing.PairingLoad
 import org.guardedsleep.app.pairing.PairingPayload
 import org.guardedsleep.app.pairing.RolePairings
@@ -74,11 +76,13 @@ class LinkController(
     },
     private val random: SecureRandom = SecureRandom(),
     /**
-     * Parent: the name this device shows on the baby device ("Connected to {name}"), sent over the
-     * verified DataChannel only. The wiring passes a model-based display name; never an identifier
-     * or a fingerprint.
+     * The name this device shows on the other device ("Connected to {name}"), sent over the
+     * verified DataChannel only, by both roles. The wiring passes the user's setting (empty by
+     * default); never the phone model, an identifier or a fingerprint.
      */
     private val deviceName: () -> String = { "" },
+    /** The numbered default name of a saved connection, in the app language (`pairing`). */
+    private val defaultNames: DefaultNames,
     /** Parent: microphone permission and unlocked device, asked before every `set_talk`. */
     private val talkGate: TalkGate = TalkGate.Open,
     /** Parent: opens the microphone for the start-volume measurement; null measures nothing. */
@@ -128,7 +132,8 @@ class LinkController(
     val foregrounds: StateFlow<Int> = adapt.foregrounds
 
     private val foreground = ForegroundGuard(host, alerts, settingsRepo, ::refreshApp)
-    private val connections = ConnectionBook(settingsRepo, pairings)
+    private val lastUsed = LastUsedKeeper(persistIo, clock, localOffsetMs)
+    private val connections = ConnectionBook(settingsRepo, pairings, lastUsed::today)
 
     private val appStates =
         AppStateFactory(settingsRepo, pairings, connections, talkGate, deviceCheck)
@@ -158,6 +163,20 @@ class LinkController(
         }
     private val babyModel = BabyModel(clock)
     private val babySilence = BabySilence(silence, babyModel)
+
+    private val forgetter =
+        ConnectionForgetter(
+            settingsRepo,
+            pairings,
+            connections,
+            lanSession,
+            babySilence,
+            parentModel,
+            deviceCheck,
+            ::stopMonitoring,
+            ::cancelPairing,
+            ::refreshApp,
+        )
 
     @Volatile private var lastReadinessAt = clock.elapsedMs()
     @Volatile private var run: Run? = null
@@ -274,9 +293,7 @@ class LinkController(
         publishTurn()
     }
 
-    private fun publishTurn() {
-        _settings.value = withTurn(_settings.value, turnSettings.credentials)
-    }
+    private fun publishTurn() = _settings.update { withTurn(it, turnSettings.credentials) }
 
     override suspend fun saveWebhookOutput(url: String, confirmedHost: String?) =
         homeSettings.saveWebhook(url, confirmedHost)
@@ -293,19 +310,7 @@ class LinkController(
 
     override fun forgetPairing() {
         // Taken first: stopping clears the session's choice, and this deletes the one in use.
-        connections.viewRole()?.let { forgetPairing(it, connections.activeId(it)) }
-    }
-
-    private fun forgetPairing(role: Role, id: ConnectionId) {
-        stopMonitoring()
-        cancelPairing()
-        babySilence.deactivate()
-        pairings.forget(role, id)
-        lanSession.forgotten(id)
-        settingsRepo.update { it.withoutPairingState() }
-        parentModel.clearPause()
-        deviceCheck.invalidate()
-        refreshApp()
+        connections.viewRole()?.let { forgetter.pairing(it, connections.activeId(it)) }
     }
 
     override fun selectConnection(id: ConnectionId) {
@@ -331,17 +336,9 @@ class LinkController(
         refreshApp()
     }
 
-    override fun forgetConnection(role: Role, id: ConnectionId) {
-        if (!connections.isSaved(role, id)) return
-        if (settingsRepo.current.role == role && id == connections.activeId(role)) {
-            // Stops monitoring first, then deletes it (the "Forget pairing" requirement).
-            forgetPairing(role, id)
-            return
-        }
-        pairings.forget(role, id)
-        lanSession.forgotten(id)
-        refreshApp()
-    }
+    override fun forgetConnection(role: Role, id: ConnectionId) = forgetter.connection(role, id)
+
+    override fun forgetAll() = forgetter.all()
 
     /**
      * MainActivity start/resume: resume a monitoring flag that outlived the process and re-check
@@ -464,6 +461,8 @@ class LinkController(
     }
 
     private fun startBabyInvite() {
+        // At the cap nothing is offered and nothing is replaced until one pairing is forgotten.
+        val slot = connections.newPairingId(Role.BABY) ?: return
         // No microphone, no code and no connection: the screen says why and offers the permission;
         // it asks again once it is granted (`device-setup` "Baby unit permission gate").
         if (!talkGate.micPermission()) {
@@ -472,8 +471,6 @@ class LinkController(
             refreshApp()
             return
         }
-        // The baby unit replaces its active pairing; "Add parent device" waits for the baby hub.
-        val slot = connections.newPairingId(Role.BABY) ?: return
         // "Pair again" from the monitor screen: the monitoring flag must go first, or the monitor
         // screen stays up over the invite (found by the UI journeys).
         if (settingsRepo.current.monitoringActive) stopMonitoring()
@@ -638,8 +635,7 @@ class LinkController(
         // The run takes the microphone: a running device check stops sampling and is dropped.
         deviceCheck.invalidate()
         val s = _settings.value
-        val config =
-            buildLinkConfig(spec, s, if (role == Role.PARENT) deviceName() else "", newSeed())
+        val config = buildLinkConfig(spec, s, deviceName(), newSeed())
         devSoundRelay.runStarting(role, config)
         val r =
             Run(
@@ -797,7 +793,7 @@ class LinkController(
 
     // ---- core thread -------------------------------------------------------------------------
 
-    private val recorder = PairingRecorder(pairings, onNamed = ::refreshApp)
+    private val recorder = PairingRecorder(pairings, defaultNames, onNamed = ::refreshApp)
 
     private val runHost =
         object : RunHost {
@@ -808,6 +804,8 @@ class LinkController(
                 get() = this@LinkController.babyModel
 
             override val devSound = devSoundRelay
+
+            override val lastUsed = this@LinkController.lastUsed
 
             override fun isCurrent(r: Run) = run === r
 
@@ -824,9 +822,7 @@ class LinkController(
 
             override fun stopMonitoring() = this@LinkController.stopMonitoring()
 
-            override fun publishPairing(state: PairingState) {
-                _pairing.value = state
-            }
+            override fun publishPairing(state: PairingState) = _pairing.update { state }
 
             override fun pairingCompleted(slot: ConnectionId) {
                 settingsRepo.update { it.copy(monitoringActive = true, pairingId = slot.value) }

@@ -100,6 +100,8 @@ export interface AppController {
   chooseAnotherConnection(): void;
   /** Forgets exactly one connection; monitoring stops first when it is the one in use. */
   forgetConnection(role: Role, id: string): void;
+  /** Forgets every connection; false (nothing deleted) while a session is active. */
+  forgetAll(): boolean;
   completeOnboarding(): void;
   /** Android's first-start permission screen is left; a no-op marker on the web. */
   completePermissionsIntro(): void;

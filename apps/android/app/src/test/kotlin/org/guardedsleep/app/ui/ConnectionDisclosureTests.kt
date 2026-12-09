@@ -29,7 +29,7 @@ class ConnectionDisclosureTests : ShotBase() {
 
     @Test
     fun theDisclosureAndTheOperatorLineShowWhenTheBuildUsesTheProjectServer() = runComposeUiTest {
-        showSettings(FakeAppController(app = parentApp), SettingsPage.CONNECTIONS)
+        showSettings(FakeAppController(app = parentApp), SettingsPage.ROOT)
         onNodeWithTag("settings_project_disclosure").performScrollTo().assertIsDisplayed()
         onNodeWithTag("settings_project_operator").assertDoesNotExist()
         onNodeWithTag("settings_project_who").performScrollTo().performClick()
@@ -42,7 +42,7 @@ class ConnectionDisclosureTests : ShotBase() {
     fun noDisclosureWhenTheProjectServerIsNotInUse() = runComposeUiTest {
         showSettings(
             FakeAppController(app = parentApp.copy(projectServer = null)),
-            SettingsPage.CONNECTIONS,
+            SettingsPage.ROOT,
         )
         onNodeWithTag("settings_project_disclosure").assertDoesNotExist()
         onNodeWithTag("settings_project_who").assertDoesNotExist()

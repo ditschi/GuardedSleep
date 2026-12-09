@@ -118,6 +118,7 @@ export const LINK_EVENT_TYPES = {
   failed: true,
   parent_pinned: true,
   parent_connected: true,
+  baby_connected: true,
   mailboxes_updated: true,
   hint: true,
   talk_changed: true,

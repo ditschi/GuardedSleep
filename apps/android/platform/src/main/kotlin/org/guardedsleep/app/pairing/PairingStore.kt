@@ -1,9 +1,11 @@
 package org.guardedsleep.app.pairing
 
 import java.io.File
+import org.guardedsleep.app.ui.model.ConnectionCap
 import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.ConnectionUi
 import org.guardedsleep.app.ui.model.Role
+import org.guardedsleep.app.ui.model.RoleCaps
 import org.json.JSONArray
 import org.json.JSONObject
 import uniffi.guardedsleep_core.InviteMailbox
@@ -49,7 +51,7 @@ internal fun List<StoredMailbox>.signalingUrls(): List<String> = filter {
 }
     .map { it.url }
 
-/** One saved pairing (1 baby + 1 parent); a phone keeps up to [RolePairings.MAX_PER_ROLE]. */
+/** One saved pairing (1 baby + 1 parent); a phone keeps up to [RolePairings.capOf] per role. */
 data class StoredPairing(
     val pskB64url: String,
     val signalingUrls: List<String>,
@@ -91,6 +93,11 @@ data class StoredPairing(
      */
     val resumeInGrace: Boolean = false,
     val trustedInSession: Boolean = false,
+    /**
+     * The local calendar day (epoch day) a session last had a verified link with this peer
+     * (`last-used-day`). Sealed with the record only; never sent, never logged.
+     */
+    val lastUsedDay: Int? = null,
 ) {
     /** Something that only a user start, a user stop or forgetting ends. */
     val hasSessionState: Boolean
@@ -186,6 +193,11 @@ class PairingStore(file: File, cipher: PairingCipher) {
                         o.optBoolean("cs", false),
                         o.optBoolean("rg", false),
                         o.optBoolean("ts", false),
+                        // Optional: an older record has none. A value no calendar could hold reads
+                        // as none (the upper bound needs today and is applied by the lists).
+                        o.optLong("lu", -1L)
+                            .takeIf { it in LastUsedDay.MIN..Int.MAX_VALUE }
+                            ?.toInt(),
                     )
                 )
             }
@@ -209,6 +221,7 @@ class PairingStore(file: File, cipher: PairingCipher) {
         if (pairing.connectedSinceStart) o.put("cs", true)
         if (pairing.resumeInGrace) o.put("rg", true)
         if (pairing.trustedInSession) o.put("ts", true)
+        pairing.lastUsedDay?.let { o.put("lu", it) }
         if (pairing.mailboxes.isNotEmpty()) {
             o.put(
                 "m",
@@ -265,8 +278,8 @@ class PairingStore(file: File, cipher: PairingCipher) {
 
     @Synchronized fun exists(): Boolean = sealed.exists()
 
-    /** Deletes the file and the key alias. */
-    @Synchronized fun clear() = sealed.clear()
+    /** Deletes the file and the key alias; true when both are gone. */
+    @Synchronized fun clear(): Boolean = sealed.clear()
 }
 
 /**
@@ -313,15 +326,17 @@ class SavedPairing(
     /** The connection name, null while there is none (the UI shows a numbered default). */
     val name: String?,
     val isDefault: Boolean,
+    /** The local day (epoch day) of the last verified session; never part of [toString]. */
+    val lastUsedDay: Int? = null,
 ) {
     override fun toString(): String = "SavedPairing(id=$id, isDefault=$isDefault)"
 }
 
 /**
- * The saved pairings of this phone: up to [MAX_PER_ROLE] per role, each in its own sealed file
- * under its own Keystore key, so forgetting one never touches another. The slot index is the stable
- * local id ("1", "2"). The first slot is the file of the one-pairing layout, so an update keeps it
- * as the first entry. Only the pairings of the session role are used.
+ * The saved pairings of this phone: up to [capOf] per role, each in its own sealed file under its
+ * own Keystore key, so forgetting one never touches another. The slot index is the stable local id
+ * ("1", "2"). The first slot is the file of the one-pairing layout, so an update keeps it as the
+ * first entry. Only the pairings of the session role are used.
  */
 class RolePairings(
     private val slots: Map<Role, List<PairingStore>>,
@@ -330,7 +345,7 @@ class RolePairings(
     private val defaults: DefaultPairingMarker = DefaultPairingMarker.InMemory(),
 ) {
     init {
-        require(slots.values.all { it.size == MAX_PER_ROLE }) { "$MAX_PER_ROLE slots per role" }
+        require(slots.all { (role, list) -> list.size == capOf(role) }) { "one slot per cap" }
     }
 
     /** The store of [role]'s default pairing, or the first slot while there is none. */
@@ -361,7 +376,8 @@ class RolePairings(
         // using the first saved pairing when none is marked.
         val default = if (role == Role.PARENT) markedDefaultId(role) else defaultId(role)
         return savedIds(role).map {
-            SavedPairing(it, store(role, it).load()?.connectionName, it == default)
+            val stored = store(role, it).load()
+            SavedPairing(it, stored?.connectionName, it == default, stored?.lastUsedDay)
         }
     }
 
@@ -420,6 +436,22 @@ class RolePairings(
         if (defaults.get(role) == id) defaults.set(role, null)
     }
 
+    /** Every slot id of either role (a handle of the LAN listener is per slot id). */
+    fun allIds(): List<ConnectionId> = Role.entries.flatMap(::ids).distinct()
+
+    /**
+     * Deletes every record of both roles with its temp file and key, the legacy file too, whether
+     * or not a record can be read, and clears the default marks. Every deletion is tried; true only
+     * when afterwards no file and no key is left (`manage-saved-connections` §6).
+     */
+    @Synchronized
+    fun forgetAll(): Boolean {
+        val stores = slots.values.flatten() + listOfNotNull(legacy)
+        val cleared = stores.map { it.clear() }
+        Role.entries.forEach { defaults.set(it, null) }
+        return cleared.all { it } && stores.none { it.exists() }
+    }
+
     private fun slotsOf(role: Role): List<PairingStore> =
         checkNotNull(slots[role]) { "no pairing slots for $role" }
 
@@ -443,7 +475,30 @@ class RolePairings(
     }
 
     companion object {
-        /** The cap of saved pairings per role (`multi-parent-pairings`). */
-        const val MAX_PER_ROLE = 2
+        /**
+         * The cap of saved pairings by the role of this phone (`manage-saved-connections`): a
+         * parent device keeps 5 baby devices, a baby device 2 parent devices. Growing a cap only
+         * adds empty slots; the files of existing slots stay.
+         */
+        val CAPS = RoleCaps(ConnectionCap(5), ConnectionCap(2))
+
+        fun capOf(role: Role): Int = CAPS[role].count
+
+        /** The file-name suffix of slot [n] (1-based): none for the first, "-2", "-3", ... */
+        fun slotSuffix(n: Int): String = if (n == 1) "" else "-$n"
     }
+}
+
+/** The local calendar day a connection was last used, as an epoch day (`last-used-day`). */
+object LastUsedDay {
+    /** 2020-01-01: an earlier day is no real use of this app. */
+    const val MIN = 18_262L
+
+    private const val DAY_MS = 86_400_000L
+
+    /** The local epoch day at [wallMs], with the zone's offset at that instant. */
+    fun of(wallMs: Long, offsetMs: Long): Int = Math.floorDiv(wallMs + offsetMs, DAY_MS).toInt()
+
+    /** [day] if it lies between 2020-01-01 and tomorrow (a clock set a day ahead), else null. */
+    fun clamped(day: Int?, today: Int): Int? = day?.takeIf { it in MIN..(today + 1L) }
 }

@@ -134,6 +134,16 @@ internal class Run(
     /** The parent tapped "OK, stop here too" and waits for the core to say stopped. */
     @Volatile var ackStopPending = false
     var lastOwnBatteryAt: ElapsedMs? = null
+
+    /** The link of this run is verified right now (last status connected; the hub's trust bit). */
+    @Volatile var verified = false
+
+    /**
+     * `LastUsedKeeper` state: the day already in the record, a write in flight, the last failure.
+     */
+    @Volatile var lastUsedWritten: Int? = null
+    @Volatile var lastUsedWriting = false
+    @Volatile var lastUsedFailedAtMs: Long? = null
 }
 
 /** What [LinkController] starts a run from. */

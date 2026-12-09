@@ -66,6 +66,7 @@ enum class ParentSheet {
     CHOOSE_OTHER,
     BANNERS,
     ALERT_SETTING,
+    RENAME,
 }
 
 /** Bars of the last minute in the sound strip: one per second. */

@@ -210,7 +210,7 @@
       "input": {
         "type": "attempt_data_message",
         "attempt": 1,
-        "text": "{\"type\":\"baby_proof\",\"v\":3,\"mac\":\"43ff194f10dd8007ec1e05da59b9954854235fdb354c505bf4bf5c920fb5736c\"}"
+        "text": "{\"type\":\"baby_proof\",\"v\":3,\"mac\":\"43ff194f10dd8007ec1e05da59b9954854235fdb354c505bf4bf5c920fb5736c\",\"name\":\"\"}"
       }
     },
     {

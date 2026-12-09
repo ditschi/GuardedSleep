@@ -236,7 +236,6 @@
         }
       },
       "home": {
-        "newPairing": "Yeni cihazlar kur",
         "empty": "Henüz eşleşmiş cihaz yok.",
         "start": "Başlat",
         "startConnection": "{name} başlat",
@@ -454,22 +453,49 @@
         "title": "{name} unutulsun mu?",
         "body": "İzleme durur ve yeniden bağlanmak için yeni bir kod taramanız gerekir.",
         "confirm": "Unut",
-        "titleBabyDefault": "Bebek cihazı unutulsun mu?",
-        "titleParentDefault": "Ebeveyn cihazı unutulsun mu?",
-        "parentNote": "Bebek cihazı, bağlantıyı orada da unutana kadar eşleşmiş kalır."
+        "titleParentDefault": "Ebeveyn cihazı unutulsun mu?"
+      },
+      "forgetAll": {
+        "action": "Tüm bağlantıları unut",
+        "title": "Tüm bağlantılar unutulsun mu?",
+        "confirm": "Tümünü unut",
+        "failed": "Tüm bağlantılar unutulamadı. Tekrar deneyin.",
+        "body": "Bu cihaz {babyDevices} ve {parentDevices} unutacak. Yeniden bağlanmak için yeni kodları tarayın. Diğer cihazlar bu cihazı hâlâ hatırlıyor.",
+        "babyDevices": "{count, plural, one {# bebek cihazı} other {# bebek cihazı}}",
+        "parentDevices": "{count, plural, one {# ebeveyn cihazı} other {# ebeveyn cihazı}}"
       },
       "connections": {
         "title": "Bağlantılar",
-        "defaultBaby": "Bebek cihazı {n}",
-        "defaultParent": "Ebeveyn cihazı {n}",
+        "defaultBaby": "Bebek cihazı",
+        "defaultBabyN": "Bebek cihazı {n}",
+        "defaultParent": "Ebeveyn cihazı",
+        "defaultParentN": "Ebeveyn cihazı {n}",
+        "nameStepTitle": "Bu cihaza ad verin",
+        "nameStepDone": "Bitti",
         "chooseAnother": "Başka bir bağlantı seç",
-        "rename": "Yeniden adlandır",
-        "renameTitle": "Bağlantıyı yeniden adlandır",
-        "nameLabel": "Ad (1–30 karakter, bu cihazda kalır)",
+        "rename": "{name} adını değiştir",
+        "renameTitle": "Adı değiştir",
+        "nameLabel": "Ad",
         "nameInvalid": "1 ile 30 karakter kullanın.",
-        "save": "Kaydet",
-        "readOnlyNote": "Bağlantıları değiştirmek için izlemeyi durdurun.",
-        "inUse": "Kullanımda"
+        "more": "{name} için daha fazlası",
+        "forget": "{name} cihazını unut",
+        "renameSave": "Kaydet",
+        "renameCancel": "İptal",
+        "autoConnect": "Otomatik bağlan",
+        "lostDeviceHint": "Kayıp bir cihazın dinlemesini engellemek için onu bebek cihazında unutun.",
+        "newBaby": "Yeni bir bebek cihazına bağlan",
+        "newParent": "Ebeveyn cihazıyla yeni bağlantı kur",
+        "capLine": "{max} / {max} kayıtlı",
+        "capTitleParent": "Bu cihazda zaten {max} bebek cihazı var",
+        "capTitleBaby": "Bu cihazda zaten {max} ebeveyn cihazı var",
+        "capBodyParent": "Yenisini eklemek için birini unutun. Daha sonra tekrar kullanmak için kodunu yeniden tarayın.",
+        "capBodyBaby": "Yenisini eklemek için birini unutun. Daha sonra tekrar kullanmak için yeni bir kod gösterin.",
+        "neverUsed": "Hiç kullanılmadı",
+        "usedToday": "Bugün kullanıldı",
+        "usedYesterday": "Dün kullanıldı",
+        "usedDaysAgo": "{count, plural, one {Son kullanım # gün önce} other {Son kullanım # gün önce}}",
+        "forgotten": "{name} unutuldu",
+        "babyMonitoringLocked": "Ebeveyn cihazını unutmak için izlemeyi durdurun."
       },
       "missed": {
         "some": "Bağlantı yokken: {start} ile {end} arasında {count, plural, one {1 ses} other {# ses}}. En yüksek: {level}.",
@@ -537,9 +563,9 @@
           "statusOn": "Şu an açık",
           "note": "Uyarılar ve bağlantı sorunları her zaman normal renklerini kullanır."
         },
-        "forgetParent": "Bu ebeveyn cihazını unut",
-        "forgetBaby": "Bu bebek cihazını unut",
         "checkPhone": "Bu cihazın kurulumunu kontrol et",
+        "deviceName": "Bu cihazın adı",
+        "deviceNameHelp": "Yeni bir bağlantı kurarken diğer cihazda gösterilir.",
         "lang": {
           "system": "Sistemle aynı"
         },
@@ -747,7 +773,8 @@
           "peerAbsent": {
             "line": "Bebek cihazı çevrimiçi değil.",
             "step": "Bebek cihazı açık, şarjda ve GuardedSleep’i gösteriyor mu?",
-            "more": "Wi-Fi’ye bağlı mı? Değilse GuardedSleep’i orada yeniden açın."
+            "more": "Wi-Fi’ye bağlı mı? Değilse GuardedSleep’i orada yeniden açın.",
+            "forgottenStep": "Diğer cihaz sıfırlandıysa veya bu bağlantıyı unuttuysa, bağlantıyı burada da unutun ve yeniden kurun."
           },
           "serverUnreachable": {
             "line": "Bu cihazda internet yok.",
@@ -780,6 +807,8 @@
       },
       "monitor": {
         "monitoringFor": "{duration} süredir izleniyor",
+        "monitoring": "{name} izleniyor",
+        "renameThis": "Bu bağlantıyı yeniden adlandır",
         "cantHear": "Oda duyulmuyor",
         "alertLine": "Bu çizginin üstündeki ses uyarı gönderir",
         "lastMinute": "Son dakika",

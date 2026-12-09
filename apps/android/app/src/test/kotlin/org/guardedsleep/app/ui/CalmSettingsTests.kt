@@ -66,7 +66,7 @@ class CalmSettingsTests : ShotBase() {
     @Test
     fun theOverviewHasTheConnectionsAndThisDeviceGroups() = runComposeUiTest {
         show { SettingsScreen(FakeAppController(app = parentApp), SettingsCallbacks({}, {}, {})) }
-        onNodeWithTag("settings_group_connections").assertIsDisplayed()
+        onNodeWithTag("settings_group_phone").assertIsDisplayed()
         onNodeWithTag("settings_group_phone").performScrollTo().assertIsDisplayed()
         for (row in
             listOf(
@@ -129,7 +129,6 @@ class CalmSettingsTests : ShotBase() {
         show { SettingsScreen(FakeAppController(app = baby), SettingsCallbacks({}, {}, {})) }
         onNodeWithTag("settings_nav_detection").performScrollTo().assertIsDisplayed()
         onNodeWithTag("settings_nav_alerts").assertDoesNotExist()
-        onNodeWithTag("settings_connection_row_baby_1", useUnmergedTree = true).assertIsDisplayed()
     }
 
     @Test
@@ -191,7 +190,7 @@ class CalmSettingsTests : ShotBase() {
             onNodeWithTag("settings_group_alerts").assertIsDisplayed()
             activeBack()
             onNodeWithTag("settings_group_alerts").assertDoesNotExist()
-            onNodeWithTag("settings_group_connections").assertIsDisplayed()
+            onNodeWithTag("settings_group_phone").assertIsDisplayed()
             assertEquals(0, left)
             activeBack()
             assertEquals(1, left)
@@ -285,7 +284,7 @@ class CalmSettingsTests : ShotBase() {
         show { HomeScreen(c, {}) }
         onNodeWithTag("home_privacy").performScrollTo().assertIsDisplayed()
         onNodeWithTag("home_start_parent_1", useUnmergedTree = true).assertIsDisplayed()
-        onNodeWithTag("home_connection_parent_1").performClick()
+        onNodeWithTag("connection_row_parent_1").performClick()
         assertEquals(listOf("startConnection:PARENT:1"), c.calls)
     }
 

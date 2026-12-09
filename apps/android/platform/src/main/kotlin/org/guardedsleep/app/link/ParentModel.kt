@@ -177,6 +177,8 @@ class ParentModel(
             onIgnored<LinkEvent.Status>()
             onIgnored<LinkEvent.ParentPinned>()
             onIgnored<LinkEvent.ParentConnected>()
+            // Slice 8b names the saved connection from it (`manage-saved-connections`).
+            onIgnored<LinkEvent.BabyConnected>()
             onIgnored<LinkEvent.MailboxesUpdated>()
             // The not-connected chain and the connection chime (`quiet-until-first-connection`):
             // the core decides when; the model only passes them on and keeps the prompt flag.
@@ -726,10 +728,9 @@ class ParentModel(
 
     private fun publish(now: ElapsedMs) {
         val connected = phase == LinkPhase.CONNECTED
-        val s = last
         _state.value =
             ParentMonitorState(
-                link = notes.linkUi(s, quality, hints, stalePairingHint = staleHint(now)),
+                link = notes.linkUi(last, quality, hints, stalePairingHint = staleHint(now)),
                 peer = SilenceMapping.peerStatus(peerStatus),
                 // Hidden while this parent's own link is not connected.
                 otherParent = LinkMapping.otherParent(peerStatus?.otherParent).takeIf { connected },

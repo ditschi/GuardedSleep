@@ -21,8 +21,9 @@ import org.guardedsleep.app.ui.model.ProjectServerUi
 import org.guardedsleep.app.ui.model.SettingsState
 
 /**
- * Settings > Connections: what the project server sees and who runs it (`device-setup` "The
- * Connection section"). Hidden while the build does not use the project server.
+ * The Connection section of the Settings overview: what the project server sees and who runs it
+ * (`device-setup` "The Connection section"). Hidden while the build does not use the project
+ * server.
  */
 @Composable
 internal fun ProjectServerSection(server: ProjectServerUi) {

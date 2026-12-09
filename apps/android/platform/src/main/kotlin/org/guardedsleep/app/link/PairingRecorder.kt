@@ -1,11 +1,13 @@
 package org.guardedsleep.app.link
 
-import org.guardedsleep.app.pairing.ConnectionName
+import org.guardedsleep.app.pairing.DefaultNames
 import org.guardedsleep.app.pairing.PairingPayload
 import org.guardedsleep.app.pairing.RolePairings
 import org.guardedsleep.app.pairing.StoredPairing
+import org.guardedsleep.app.pairing.chooseName
 import org.guardedsleep.app.pairing.signalingUrls
 import org.guardedsleep.app.pairing.toStored
+import org.guardedsleep.app.ui.model.ConnectionId
 import uniffi.guardedsleep_core.InviteMailbox
 
 /**
@@ -13,8 +15,16 @@ import uniffi.guardedsleep_core.InviteMailbox
  */
 internal class PairingRecorder(
     private val pairings: RolePairings,
+    private val defaultNames: DefaultNames,
     private val onNamed: () -> Unit,
 ) {
+    /**
+     * The default name a record got at its first save because the peer's name was not known yet
+     * (the baby pins before it hears the parent's name). The peer's name replaces it once, while
+     * the user has not changed it.
+     */
+    private val defaultAssigned = java.util.concurrent.ConcurrentHashMap<ConnectionId, String>()
+
     /**
      * `ParentPinned`: keep the secret (and the first-pairing window) next to the PSK. This is
      * binding **persist before send**: the parent's core emits it before every action that carries
@@ -46,6 +56,9 @@ internal class PairingRecorder(
     /** Writes the pending pairing as the stored record (the first verification happened). */
     fun savePending(r: Run, pending: PendingPairing) {
         val received = pending.receivedMailboxes
+        val name = pairings.chooseName(r.role, r.slot, pending.peerDeviceName, defaultNames)
+        if (pending.peerDeviceName == null) defaultAssigned[r.slot] = name
+        else defaultAssigned.remove(r.slot)
         r.store.save(
             StoredPairing(
                 pending.psk,
@@ -55,8 +68,9 @@ internal class PairingRecorder(
                 pending.pinnedSecret?.let { PairingPayload.b64(it) },
                 received ?: pending.mailboxes,
                 pending.pinUntilS,
-                // A new pairing has no name of the user's yet.
-                connectionName = pending.peerDeviceName?.let(ConnectionName::fromPeerDevice),
+                // The name is part of this very save: the peer's name, else a free default. The
+                // record's own slot does not count as used (the parent saves twice).
+                connectionName = name,
                 connectedSinceStart = pending.connected,
             )
         )
@@ -69,7 +83,12 @@ internal class PairingRecorder(
             pending.peerDeviceName = name
             return
         }
-        pairings.nameIfUnset(r.role, r.slot, name)
+        val current = pairings.store(r.role, r.slot).load()?.connectionName
+        if (current != null && defaultAssigned.remove(r.slot) == current) {
+            pairings.rename(r.role, r.slot, pairings.chooseName(r.role, r.slot, name, defaultNames))
+        } else {
+            pairings.nameIfUnset(r.role, r.slot, name)
+        }
         onNamed()
     }
 

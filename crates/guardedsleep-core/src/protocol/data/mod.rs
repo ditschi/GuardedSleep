@@ -97,8 +97,11 @@ pub enum DataMessage {
         secret: ParentSecret,
         name: String,
     },
-    /// Baby to parent: the secret was pinned.
-    PinAck,
+    /// Baby to parent: the secret was pinned, and the baby's device name (display data, never part
+    /// of a proof; empty means none, and an old baby omits the field).
+    PinAck {
+        name: String,
+    },
     /// Parent to baby after every later verification: the proof of the parent secret, bound to both
     /// DTLS fingerprints (`pairing::parent_proof_mac`), and the device's current name.
     ParentProof {
@@ -106,9 +109,11 @@ pub enum DataMessage {
         name: String,
     },
     /// Baby to a pinned parent, right after the parent proof checked out: the baby's own proof of
-    /// the secret, bound to both DTLS fingerprints (`pairing::baby_proof_mac`).
+    /// the secret, bound to both DTLS fingerprints (`pairing::baby_proof_mac`), and the baby's
+    /// current device name (display data, outside the MAC).
     BabyProof {
         mac: String,
+        name: String,
     },
     /// Baby to parent after verification: the mailbox set the parent stores for later recoveries.
     Mailboxes {

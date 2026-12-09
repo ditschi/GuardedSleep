@@ -247,7 +247,6 @@
         }
       },
       "home": {
-        "newPairing": "Set up new devices",
         "empty": "No devices paired yet.",
         "start": "Start",
         "startConnection": "Start {name}",
@@ -466,22 +465,53 @@
         "title": "Forget {name}?",
         "body": "Monitoring stops and you'll need to scan a new code to connect again.",
         "confirm": "Forget",
-        "titleBabyDefault": "Forget the baby device?",
-        "titleParentDefault": "Forget the parent device?",
-        "parentNote": "The baby device stays paired until you forget this connection there too."
+        "keep": "Keep",
+        "bodyParentSide": "This device stops using {name}. To use it again, scan a new code. The baby device still knows this device: forget it there too.",
+        "bodyBabySide": "{name} can no longer listen. It is not told and only sees that this baby device stopped. To use it again, show a new code.",
+        "defaultNote": "{name} won't connect automatically any more.",
+        "titleParentDefault": "Forget the parent device?"
+      },
+      "forgetAll": {
+        "action": "Forget all connections",
+        "title": "Forget all connections?",
+        "confirm": "Forget all",
+        "failed": "Not every connection could be forgotten. Try again.",
+        "body": "This device forgets {babyDevices} and {parentDevices}. To connect again, scan new codes. The other devices still remember this device.",
+        "babyDevices": "{count, plural, one {# baby device} other {# baby devices}}",
+        "parentDevices": "{count, plural, one {# parent device} other {# parent devices}}"
       },
       "connections": {
         "title": "Connections",
-        "defaultBaby": "Baby device {n}",
-        "defaultParent": "Parent device {n}",
+        "defaultBaby": "Baby device",
+        "defaultBabyN": "Baby device {n}",
+        "defaultParent": "Parent device",
+        "defaultParentN": "Parent device {n}",
+        "nameStepTitle": "Name this device",
+        "nameStepDone": "Done",
         "chooseAnother": "Choose another connection",
-        "rename": "Rename",
-        "renameTitle": "Rename connection",
-        "nameLabel": "Name (1–30 characters, stays on this device)",
+        "rename": "Rename {name}",
+        "renameTitle": "Rename",
+        "nameLabel": "Name",
         "nameInvalid": "Use 1 to 30 characters.",
-        "save": "Save",
-        "readOnlyNote": "Stop monitoring to change connections.",
-        "inUse": "In use"
+        "more": "More for {name}",
+        "forget": "Forget {name}",
+        "renameSave": "Save",
+        "renameCancel": "Cancel",
+        "autoConnect": "Connect automatically",
+        "lostDeviceHint": "To stop a lost device from listening, forget it on the baby device.",
+        "newBaby": "Connect to a new baby device",
+        "newParent": "Set up new connection to parent",
+        "capLine": "{max} of {max} saved",
+        "capTitleParent": "This device already has {max} baby devices",
+        "capTitleBaby": "This device already has {max} parent devices",
+        "capBodyParent": "Forget one to add another. To use it again later, scan its code again.",
+        "capBodyBaby": "Forget one to add another. To use it again later, show a new code.",
+        "neverUsed": "Never used",
+        "usedToday": "Used today",
+        "usedYesterday": "Used yesterday",
+        "usedDaysAgo": "{count, plural, one {Last used # day ago} other {Last used # days ago}}",
+        "forgotten": "{name} forgotten",
+        "babyMonitoringLocked": "Stop monitoring to forget a parent device."
       },
       "missed": {
         "some": "While disconnected: {count, plural, one {1 sound} other {# sounds}} between {start} and {end}. Loudest: {level}.",
@@ -549,9 +579,9 @@
           "statusOn": "Now on",
           "note": "Alerts and connection problems always use their normal colours."
         },
-        "forgetParent": "Forget this parent device",
-        "forgetBaby": "Forget this baby device",
         "checkPhone": "Check this device's setup",
+        "deviceName": "Name of this device",
+        "deviceNameHelp": "Shown on the other device when you set up a new connection.",
         "lang": {
           "system": "Match system"
         },
@@ -764,7 +794,8 @@
           "peerAbsent": {
             "line": "The baby device isn't online.",
             "step": "Is the baby device on, plugged in and showing GuardedSleep?",
-            "more": "Is it on Wi-Fi? If not, open GuardedSleep on it again."
+            "more": "Is it on Wi-Fi? If not, open GuardedSleep on it again.",
+            "forgottenStep": "If the other device was reset or forgot this connection, forget it here too and set it up again."
           },
           "serverUnreachable": {
             "line": "This device has no internet.",
@@ -797,6 +828,8 @@
       },
       "monitor": {
         "monitoringFor": "Monitoring for {duration}",
+        "monitoring": "Monitoring {name}",
+        "renameThis": "Rename this connection",
         "cantHear": "Can't hear the room",
         "alertLine": "A sound above this line sends an alert",
         "lastMinute": "Last minute",

@@ -62,7 +62,7 @@ class SettingsNavigationTests : ShotBase() {
             onNodeWithTag("settings_title").assertDoesNotExist()
             // Reopening Settings starts at the overview, not on the old page.
             onNodeWithTag("home_settings").performClick()
-            onNodeWithTag("settings_group_connections").assertIsDisplayed()
+            onNodeWithTag("settings_group_phone").assertIsDisplayed()
             onNodeWithTag("settings_group_alerts").assertDoesNotExist()
         }
 
@@ -99,7 +99,7 @@ class SettingsNavigationTests : ShotBase() {
             onNodeWithTag("settings_nav_alerts").performScrollTo().performClick()
             onNodeWithTag("settings_group_alerts").assertIsDisplayed()
             back()
-            onNodeWithTag("settings_group_connections").assertIsDisplayed()
+            onNodeWithTag("settings_group_phone").assertIsDisplayed()
             back()
             assertHome()
         }

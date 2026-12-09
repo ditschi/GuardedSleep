@@ -25,6 +25,10 @@ object WriterAllowlist {
         "needs a baby unit with two parent pairings; the journey host pairs one parent; covered at " +
             "platform level by OtherParentStatusTest and ClaimUiTest and in the UI by KioskTests and " +
             "MonitorBannerTests"
+    private const val CAP =
+        "the cap is a constant and no journey saves five baby devices; the cap rules are proven " +
+            "by RolePairingsTest and SavedConnectionsAcceptanceTest, the screens come in " +
+            "manage-saved-connections slice 6"
     private const val PROJECT_SERVER =
         "set only while the settings list names the project server (a debug-build default, empty " +
             "in release builds until the owner switches it on, alpha-connection-model 10.3); " +
@@ -50,12 +54,10 @@ object WriterAllowlist {
             "AppState.microphoneNeeded" to
                 "a baby start refused for the microphone needs a denied permission; " +
                     "LinkControllerTest covers it",
+            "AppState.connectionCaps" to CAP,
             "AppState.coachPending" to
                 "product gap: the first-run coach is never wired (docs/backlog.md IDEA \"First-run " +
                     "coach marks\"); the journey for it is @Ignored",
-            "BabyMonitorState.parentDevices.connected" to MULTI_PARENT,
-            "BabyMonitorState.parentDevices.total" to MULTI_PARENT,
-            "ParentMonitorState.otherParent" to MULTI_PARENT,
             "ParentMonitorState.claimOffered" to MULTI_PARENT,
             "ParentMonitorState.claimResult" to MULTI_PARENT,
             "ParentMonitorState.claimedElsewhere.sinceWallMs" to MULTI_PARENT,

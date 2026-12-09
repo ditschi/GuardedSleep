@@ -9,6 +9,7 @@ use super::constants::{
 use super::event::{LinkEvent, emit};
 use super::proofs::ParentName;
 use super::state::Link;
+use crate::protocol::DeviceName;
 use crate::protocol::{DataMessage, DeviceStatus, NoiseEventRef, Role, encode_data_message};
 
 impl Link {
@@ -28,7 +29,8 @@ impl Link {
 
     fn on_proof_message(&mut self, msg: DataMessage, out: &mut Vec<LinkAction>) {
         match msg {
-            DataMessage::BabyProof { mac } => self.on_baby_proof(&mac, out),
+            // The name on a `baby_proof` is display data of later verifications: ignored.
+            DataMessage::BabyProof { mac, .. } => self.on_baby_proof(&mac, out),
             DataMessage::ParentProof { mac, name } => {
                 self.on_parent_proof(&mac, ParentName(name), out)
             }
@@ -68,7 +70,7 @@ impl Link {
             DataMessage::NoiseAckedElsewhere { .. }
             | DataMessage::NoiseAckResult { .. }
             | DataMessage::NoiseClaimEnded { .. } => self.on_hub_claim_message(msg, out),
-            DataMessage::PinAck => self.on_pin_ack(out),
+            DataMessage::PinAck { name } => self.on_pin_ack(DeviceName(name), out),
             DataMessage::Mailboxes { mailboxes } => self.on_mailbox_update(&mailboxes, out),
             _ => {}
         }
@@ -387,7 +389,9 @@ struct PeerHeartbeat {
 fn is_proof_message(msg: &DataMessage) -> bool {
     matches!(
         msg,
-        DataMessage::PinAck | DataMessage::ParentProof { .. } | DataMessage::BabyProof { .. }
+        DataMessage::PinAck { .. }
+            | DataMessage::ParentProof { .. }
+            | DataMessage::BabyProof { .. }
     )
 }
 

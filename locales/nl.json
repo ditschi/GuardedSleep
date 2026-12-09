@@ -236,7 +236,6 @@
         }
       },
       "home": {
-        "newPairing": "Nieuwe apparaten instellen",
         "empty": "Nog geen apparaten gekoppeld.",
         "start": "Starten",
         "startConnection": "{name} starten",
@@ -454,22 +453,49 @@
         "title": "{name} vergeten?",
         "body": "De bewaking stopt en je moet een nieuwe code scannen om weer te verbinden.",
         "confirm": "Vergeten",
-        "titleBabyDefault": "Het babyapparaat vergeten?",
-        "titleParentDefault": "Het ouderapparaat vergeten?",
-        "parentNote": "Het babyapparaat blijft gekoppeld tot je de verbinding daar ook vergeet."
+        "titleParentDefault": "Het ouderapparaat vergeten?"
+      },
+      "forgetAll": {
+        "action": "Alle verbindingen vergeten",
+        "title": "Alle verbindingen vergeten?",
+        "confirm": "Alles vergeten",
+        "failed": "Niet alle verbindingen konden worden vergeten. Probeer het opnieuw.",
+        "body": "Dit apparaat vergeet {babyDevices} en {parentDevices}. Scan nieuwe codes om opnieuw te verbinden. De andere apparaten onthouden dit apparaat nog.",
+        "babyDevices": "{count, plural, one {# babyapparaat} other {# babyapparaten}}",
+        "parentDevices": "{count, plural, one {# ouderapparaat} other {# ouderapparaten}}"
       },
       "connections": {
         "title": "Verbindingen",
-        "defaultBaby": "Babyapparaat {n}",
-        "defaultParent": "Ouderapparaat {n}",
+        "defaultBaby": "Babyapparaat",
+        "defaultBabyN": "Babyapparaat {n}",
+        "defaultParent": "Ouderapparaat",
+        "defaultParentN": "Ouderapparaat {n}",
+        "nameStepTitle": "Dit apparaat een naam geven",
+        "nameStepDone": "Klaar",
         "chooseAnother": "Andere verbinding kiezen",
-        "rename": "Hernoemen",
-        "renameTitle": "Verbinding hernoemen",
-        "nameLabel": "Naam (1–30 tekens, blijft op dit apparaat)",
+        "rename": "{name} hernoemen",
+        "renameTitle": "Hernoemen",
+        "nameLabel": "Naam",
         "nameInvalid": "Gebruik 1 tot 30 tekens.",
-        "save": "Opslaan",
-        "readOnlyNote": "Stop met bewaken om verbindingen te wijzigen.",
-        "inUse": "In gebruik"
+        "more": "Meer voor {name}",
+        "forget": "{name} vergeten",
+        "renameSave": "Opslaan",
+        "renameCancel": "Annuleren",
+        "autoConnect": "Automatisch verbinden",
+        "lostDeviceHint": "Om te voorkomen dat een kwijtgeraakt apparaat meeluistert, vergeet je het op het babyapparaat.",
+        "newBaby": "Verbinden met een nieuw babyapparaat",
+        "newParent": "Nieuwe verbinding met ouderapparaat instellen",
+        "capLine": "{max} van {max} opgeslagen",
+        "capTitleParent": "Dit apparaat heeft al {max} babyapparaten",
+        "capTitleBaby": "Dit apparaat heeft al {max} ouderapparaten",
+        "capBodyParent": "Vergeet er een om een ander toe te voegen. Om het later opnieuw te gebruiken, scan je de code opnieuw.",
+        "capBodyBaby": "Vergeet er een om een ander toe te voegen. Om het later opnieuw te gebruiken, toon je een nieuwe code.",
+        "neverUsed": "Nooit gebruikt",
+        "usedToday": "Vandaag gebruikt",
+        "usedYesterday": "Gisteren gebruikt",
+        "usedDaysAgo": "{count, plural, one {Laatst # dag geleden gebruikt} other {Laatst # dagen geleden gebruikt}}",
+        "forgotten": "{name} vergeten",
+        "babyMonitoringLocked": "Stop het bewaken om een ouderapparaat te vergeten."
       },
       "missed": {
         "some": "Tijdens de onderbreking: {count, plural, one {1 geluid} other {# geluiden}} tussen {start} en {end}. Luidst: {level}.",
@@ -537,9 +563,9 @@
           "statusOn": "Nu aan",
           "note": "Meldingen en verbindingsproblemen gebruiken altijd hun normale kleuren."
         },
-        "forgetParent": "Dit ouderapparaat vergeten",
-        "forgetBaby": "Dit babyapparaat vergeten",
         "checkPhone": "De instelling van dit apparaat controleren",
+        "deviceName": "Naam van dit apparaat",
+        "deviceNameHelp": "Wordt op het andere apparaat getoond wanneer je een nieuwe verbinding instelt.",
         "lang": {
           "system": "Systeem volgen"
         },
@@ -747,7 +773,8 @@
           "peerAbsent": {
             "line": "Het babyapparaat is niet online.",
             "step": "Staat het babyapparaat aan, aan de lader en toont het GuardedSleep?",
-            "more": "Zit het op wifi? Zo niet, open GuardedSleep daar opnieuw."
+            "more": "Zit het op wifi? Zo niet, open GuardedSleep daar opnieuw.",
+            "forgottenStep": "Als het andere apparaat is gereset of deze verbinding is vergeten, vergeet haar hier ook en stel haar opnieuw in."
           },
           "serverUnreachable": {
             "line": "Dit apparaat heeft geen internet.",
@@ -780,6 +807,8 @@
       },
       "monitor": {
         "monitoringFor": "Bewaking al {duration}",
+        "monitoring": "Bewaakt {name}",
+        "renameThis": "Deze verbinding hernoemen",
         "cantHear": "Kan de kamer niet horen",
         "alertLine": "Een geluid boven deze lijn stuurt een melding",
         "lastMinute": "Laatste minuut",

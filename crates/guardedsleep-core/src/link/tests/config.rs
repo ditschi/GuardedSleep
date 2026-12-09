@@ -161,3 +161,13 @@ fn the_parent_secret_in_the_config_is_validated_redacted_and_taken() {
     assert!(l.cfg.pinned_parent.is_none());
     assert!(l.trust.pin.is_some() && l.env.sess.has_parent_pin());
 }
+
+// spec: pairing/baby-device-name-never-leaves-the-channel-failure-guard
+#[test]
+fn debug_of_the_config_does_not_print_the_device_name() {
+    let mut c = cfg(Role::Baby);
+    c.device_name = "Nursery-canary".to_owned();
+    let text = format!("{c:?}");
+    assert!(text.contains("device_name"), "{text}");
+    assert!(!text.contains("Nursery-canary"), "{text}");
+}

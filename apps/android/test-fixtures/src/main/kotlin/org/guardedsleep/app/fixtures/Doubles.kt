@@ -29,13 +29,20 @@ fun testSettings(
 class FakeCipher : PairingCipher {
     var keyDeleted = false
 
+    /** The Keystore is busy: reading fails with a passing condition, not a lost key. */
+    @Volatile var unreadable = false
+
     override fun encrypt(plain: ByteArray) =
         plain.map { (it.toInt() xor 0x5a).toByte() }.toByteArray()
 
-    override fun decrypt(sealed: ByteArray) = encrypt(sealed)
+    override fun decrypt(sealed: ByteArray): ByteArray {
+        check(!unreadable) { "keystore busy" }
+        return encrypt(sealed)
+    }
 
-    override fun deleteKey() {
+    override fun deleteKey(): Boolean {
         keyDeleted = true
+        return true
     }
 }
 
@@ -59,6 +66,9 @@ class FlakyCipher(private val nowMs: () -> Long) : PairingCipher {
     override fun decrypt(sealed: ByteArray) = inner.decrypt(sealed)
 
     override fun deleteKey() = inner.deleteKey()
+
+    val keyDeleted: Boolean
+        get() = inner.keyDeleted
 }
 
 /** Everything an [AlertSink] was told, in the order it happened. */

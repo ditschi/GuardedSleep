@@ -26,12 +26,9 @@ import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.ui.common.Glyph
 import org.guardedsleep.app.ui.common.GlyphButton
 import org.guardedsleep.app.ui.common.GlyphLabel
-import org.guardedsleep.app.ui.common.RenameConnectionDialog
 import org.guardedsleep.app.ui.common.ScreenRoot
 import org.guardedsleep.app.ui.common.ScrollColumn
-import org.guardedsleep.app.ui.common.connectionLabel
 import org.guardedsleep.app.ui.model.AppController
-import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.model.SettingsState
 
 internal val HoldOptions = listOf(3, 5, 10, 15)
@@ -52,7 +49,6 @@ data class BuildInfo(val version: String, val commit: String, val commitTime: St
  */
 enum class SettingsPage(@StringRes val titleRes: Int) {
     ROOT(R.string.native_ui_common_settings),
-    CONNECTIONS(R.string.native_ui_connections_title),
     ALERTS(R.string.native_ui_settings_group_alerts),
     DETECTION(R.string.native_ui_settings_group_sound_detection),
     SILENCE(R.string.native_ui_settings_group_silence),
@@ -72,12 +68,10 @@ class SettingsCallbacks(
     val onOpenAlarmTone: () -> Unit = {},
 )
 
-/** The dialogs of Settings and what they are about; a connection is of its own role. */
+/** The dialogs of Settings. */
 @Stable
 private class SettingsDialogs {
     var confirmAdvanced by mutableStateOf(false)
-    var renaming by mutableStateOf<ConnectionRef?>(null)
-    var forgetting by mutableStateOf<ConnectionRef?>(null)
 }
 
 private class SettingsEnv(
@@ -153,12 +147,12 @@ private fun SettingsPageContent(page: SettingsPage, env: SettingsEnv) {
     val s = controller.settings.collectAsState().value
     when (page) {
         SettingsPage.ROOT ->
-            SettingsOverview(app, s, OverviewNav(env.callbacks.onOpenSetup, env.goTo))
-        SettingsPage.CONNECTIONS ->
-            ConnectionsPage(
+            SettingsOverview(
                 app,
-                onRename = { env.dialogs.renaming = it },
-                onForget = { env.dialogs.forgetting = it },
+                s,
+                OverviewNav(env.callbacks.onOpenSetup, env.goTo) { name ->
+                    env.controller.updateSettings { it.copy(deviceName = name) }
+                },
             )
         SettingsPage.OPEN_AT_START -> OpenAtStartPage(controller, app)
         SettingsPage.ALERTS ->
@@ -193,7 +187,6 @@ private fun DevicePage(page: SettingsPage, env: SettingsEnv, s: SettingsState) {
 
 @Composable
 private fun SettingsDialogHost(controller: AppController, dialogs: SettingsDialogs) {
-    val app = controller.app.collectAsState().value
     if (dialogs.confirmAdvanced) {
         AdvancedWarningDialog(
             onConfirm = {
@@ -201,36 +194,6 @@ private fun SettingsDialogHost(controller: AppController, dialogs: SettingsDialo
                 controller.updateSettings { st -> st.copy(advancedEnabled = true) }
             },
             onDismiss = { dialogs.confirmAdvanced = false },
-        )
-    }
-    dialogs.renaming?.let { ref ->
-        val c = app.connectionsOf(ref.role).firstOrNull { it.id == ref.id }
-        RenameConnectionDialog(
-            initial = c?.name.orEmpty(),
-            onSave = { controller.renameConnection(ref.role, ref.id, it) },
-            onDismiss = { dialogs.renaming = null },
-        )
-    }
-    dialogs.forgetting?.let { ref ->
-        val list = app.connectionsOf(ref.role)
-        val c = list.firstOrNull { it.id == ref.id }
-        ForgetConnectionDialog(
-            title =
-                stringResource(
-                    R.string.native_ui_forget_title,
-                    c?.let { connectionLabel(it, list, ref.role) }.orEmpty(),
-                ),
-            onConfirm = {
-                dialogs.forgetting = null
-                controller.forgetConnection(ref.role, ref.id)
-            },
-            onDismiss = { dialogs.forgetting = null },
-            note =
-                if (ref.role == Role.PARENT) {
-                    stringResource(R.string.native_ui_forget_parent_note)
-                } else {
-                    null
-                },
         )
     }
 }

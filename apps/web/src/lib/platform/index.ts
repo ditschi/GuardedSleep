@@ -13,7 +13,6 @@ import {
   projectServerMailboxUrl,
 } from "./build-mode";
 import { createClock, createTimers } from "./clock";
-import { browserDeviceName } from "./device-name";
 import { createAdmissionRegistry, type AdmissionRegistry } from "./admission-registry";
 import { localLanDeps } from "./lan-candidates";
 import { localModeOrigin } from "./local-mode";
@@ -203,7 +202,6 @@ export async function createWebApp(): Promise<AppController> {
     projectServer: projectServerDeps(),
     connectAllowed: connectPolicy(connectSources),
     ...localModeDeps(core, timers, allowDevLoopback),
-    deviceName: () => browserDeviceName(navigator),
     allowDevLoopback,
   });
 }

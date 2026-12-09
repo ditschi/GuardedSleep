@@ -147,9 +147,6 @@ async function walkParentSheets(parent: Page): Promise<void> {
   await parent.getByTestId("tool_settings").click();
   await expect(parent.getByTestId("settings_sensitivity_note")).toBeVisible();
   await checkScreen(parent, "parent: settings");
-  // While monitoring the connection is read-only: no way to forget it from here.
-  await expect(parent.getByTestId("settings_connections_read_only")).toBeVisible();
-  await expect(parent.getByTestId("settings_forget")).toHaveCount(0);
   await parent.getByTestId("settings_back").click();
 }
 

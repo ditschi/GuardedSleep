@@ -4,6 +4,7 @@
 #[path = "../common/mod.rs"]
 mod common;
 
+mod baby_name;
 mod baby_proof;
 mod clock;
 mod mailbox_update;

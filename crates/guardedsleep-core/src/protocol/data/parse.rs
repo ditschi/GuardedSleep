@@ -170,8 +170,13 @@ fn parse_pairing(o: &Map<String, Value>) -> Option<DataMessage> {
             secret: serde_json::from_value(o.get("secret")?.clone()).ok()?,
             name: device_name_field(o),
         }),
-        "pin_ack" => Some(DataMessage::PinAck),
-        "baby_proof" => Some(DataMessage::BabyProof { mac: mac_field(o)? }),
+        "pin_ack" => Some(DataMessage::PinAck {
+            name: device_name_field(o),
+        }),
+        "baby_proof" => Some(DataMessage::BabyProof {
+            mac: mac_field(o)?,
+            name: device_name_field(o),
+        }),
         "parent_proof" => Some(DataMessage::ParentProof {
             mac: mac_field(o)?,
             name: device_name_field(o),
@@ -180,7 +185,7 @@ fn parse_pairing(o: &Map<String, Value>) -> Option<DataMessage> {
     }
 }
 
-/// The optional `name` of a parent message, cleaned; absent or not a string means no name.
+/// The optional `name` of a pairing message, cleaned; absent or not a string means no name.
 fn device_name_field(o: &Map<String, Value>) -> String {
     o.get("name")
         .and_then(Value::as_str)

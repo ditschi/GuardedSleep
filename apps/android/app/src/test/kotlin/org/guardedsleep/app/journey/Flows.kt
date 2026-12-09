@@ -37,6 +37,11 @@ fun JourneyHost.pairWithPastedCode() {
     val code = text(Device.BABY, "baby_pair_code_text")
     type(Device.PARENT, "parent_pair_paste_field", code)
     tap(Device.PARENT, "parent_pair_paste_submit")
+    // The name step follows the pairing on both roles; Done keeps the stored name.
+    for (device in listOf(Device.BABY, Device.PARENT)) {
+        awaitShown(device, "pairing_name_step")
+        tap(device, "pairing_name_done")
+    }
     awaitShown(Device.BABY, "baby_monitor")
     awaitShown(Device.PARENT, "parent_monitor")
 }
@@ -64,7 +69,7 @@ fun JourneyHost.stopMonitoring(device: Device) {
 
 /** Starts monitoring with the saved connection [id] of [device]'s own role, from Home. */
 fun JourneyHost.startFromHome(device: Device, id: String = "1") {
-    val row = "home_connection_" + (if (device == Device.BABY) "baby_" else "parent_") + id
+    val row = "connection_row_" + (if (device == Device.BABY) "baby_" else "parent_") + id
     awaitShown(device, row)
     tap(device, row)
     awaitShown(device, if (device == Device.BABY) "baby_monitor" else "parent_monitor")

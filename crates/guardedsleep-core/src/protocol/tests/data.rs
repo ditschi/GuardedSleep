@@ -56,9 +56,12 @@ fn pairing_messages_round_trip() {
             },
             name: "Pixel 8".into(),
         },
-        DataMessage::PinAck,
+        DataMessage::PinAck {
+            name: String::new(),
+        },
         DataMessage::BabyProof {
             mac: "5a".repeat(32),
+            name: String::new(),
         },
         DataMessage::ParentProof {
             mac: "0f".repeat(32),

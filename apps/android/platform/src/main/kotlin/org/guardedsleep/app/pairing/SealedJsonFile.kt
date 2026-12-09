@@ -53,11 +53,15 @@ internal class SealedJsonFile(private val file: File, private val cipher: Pairin
         check(tmp.renameTo(file)) { "cannot replace ${file.name}" }
     }
 
-    /** Deletes the file and the key alias. */
-    fun clear() {
-        file.delete()
-        tmpFile().delete()
-        cipher.deleteKey()
+    /**
+     * Deletes the file, its temp sibling and the key alias; all three are tried. True only when
+     * none is left.
+     */
+    fun clear(): Boolean {
+        val fileGone = file.delete() || !file.exists()
+        val tmpGone = tmpFile().let { it.delete() || !it.exists() }
+        val keyGone = cipher.deleteKey()
+        return fileGone && tmpGone && keyGone
     }
 
     private fun tmpFile() = File(file.parentFile, file.name + ".tmp")

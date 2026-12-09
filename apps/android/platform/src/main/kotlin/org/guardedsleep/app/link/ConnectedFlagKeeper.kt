@@ -75,7 +75,10 @@ internal class ConnectedFlagKeeper(
         try {
             io.execute {
                 if (currentRun() !== owner) return@execute
-                runs.zip(bits).forEach { (r, b) ->
+                runs.zip(bits).forEachIndexed { i, (r, b) ->
+                    // The primary run's own status says whether its link is verified; the others
+                    // are verified while the hub trusts their link.
+                    if (i > 0) r.verified = b.trustedInSession
                     runCatching {
                         r.store.update {
                             if (

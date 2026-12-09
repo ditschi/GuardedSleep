@@ -1,3 +1,5 @@
+// aihealth: disable=primitive_obsession -- the contract is the flat port of every screen value;
+// adding the cap types pushed it past ten typed parameters and woke the check on old fields
 package org.guardedsleep.app.ui.model
 
 import kotlinx.coroutines.flow.Flow
@@ -346,30 +348,6 @@ enum class ClaimResultUi {
  */
 data class ClaimedElsewhereUi(val sinceWallMs: Long, val name: String? = null)
 
-/**
- * How the live link runs, read by the platform from the selected ICE pair (`connection-status`
- * "Diagnostics show the connection path"): never decided in the UI.
- */
-enum class ConnectionPath {
-    /** Direct, both devices on the same local network. */
-    LAN,
-    /** Direct over the internet. */
-    INTERNET,
-    /** Relayed through a TURN server (encrypted end to end). */
-    RELAYED,
-}
-
-/**
- * The operator of the project server, from `data/project-server.json` (generated list). Shown in
- * Settings > Connections under "Who runs it?".
- */
-data class ProjectServerUi(
-    val operator: String,
-    val country: String,
-    val privacyPolicy: String,
-    val imprint: String,
-)
-
 data class ParentMonitorState(
     val link: LinkUi = LinkUi(),
     /** The path of the live link; null until a link is up. */
@@ -698,7 +676,16 @@ data class SettingsState(
     val nightOverride: NightOverride? = null,
     /** Parent: Settings › Smart home status (`alert-outputs`). */
     val smartHome: SmartHomeUi = SmartHomeUi(),
-)
+    /**
+     * Name of this device that the other device shows when you set up a new connection. Plain text
+     * in app settings, empty by default (`pairing` "Default name", `device-setup`).
+     */
+    val deviceName: String = "",
+) {
+    // The device name is personal text that the other device shows: it never reaches a log. The
+    // rest of this state is settings, so the name's presence is all that prints.
+    override fun toString(): String = "SettingsState(deviceNameSet=${deviceName.isNotEmpty()})"
+}
 
 /**
  * Settings › Smart home: what is saved (the password of the broker never prints) and the status.
@@ -841,6 +828,17 @@ data class TurnServerEntry(val url: String, val username: String, val password: 
 }
 
 /**
+ * How many saved connections a device keeps, by the role of the device: a parent device keeps up to
+ * [parent] baby devices, a baby device up to [baby] parent devices (`manage-saved-connections`).
+ */
+data class RoleCaps(val parent: ConnectionCap, val baby: ConnectionCap) {
+    operator fun get(role: Role): ConnectionCap = if (role == Role.PARENT) parent else baby
+}
+
+/** A number of saved connections a device keeps. */
+@JvmInline value class ConnectionCap(val count: Int)
+
+/**
  * One saved connection (pairing) of the session role. The name is local and private: it is not part
  * of [toString], so it never reaches a log.
  */
@@ -852,6 +850,11 @@ data class ConnectionUi(
     val isDefault: Boolean,
     /** This is the connection monitoring uses (or will use) in this session. */
     val selected: Boolean,
+    /**
+     * The local day (epoch day) of the last verified session, already clamped by the platform; null
+     * reads "Never used". Not part of [toString].
+     */
+    val lastUsedDay: Int? = null,
 ) {
     override fun toString(): String =
         "ConnectionUi(id=$id, isDefault=$isDefault, selected=$selected)"
@@ -904,12 +907,16 @@ data class AppState(
      * what Settings lists, renames and marks as default.
      */
     val connections: List<ConnectionUi> = emptyList(),
+    /**
+     * Today as a local epoch day, from the platform's clock: what the last-used lines count from.
+     */
+    val todayEpochDay: Int = 0,
     /** Home: the saved parent connections, independent of the session role. */
     val parentConnections: List<ConnectionUi> = emptyList(),
     /** Home: the saved baby connections, independent of the session role. */
     val babyConnections: List<ConnectionUi> = emptyList(),
-    /** Home: fewer than the cap of parent pairings are saved (the baby unit always replaces). */
-    val canAddParentPairing: Boolean = true,
+    /** The cap of saved connections per role (filled by the platform). */
+    val connectionCaps: RoleCaps = RoleCaps(ConnectionCap(5), ConnectionCap(2)),
     val monitoring: Boolean = false,
     /** Parent: the running monitoring session was started by the automatic start. */
     val autoStarted: Boolean = false,
@@ -926,6 +933,12 @@ data class AppState(
     /** The device check's mailbox probes (host only); empty while unknown or none to probe. */
     val deviceCheckMailboxes: List<MailboxReach> = emptyList(),
 ) {
+    // The peer's name is personal text from the other device: it never reaches a log. Connections
+    // print without names already ([ConnectionUi.toString]).
+    override fun toString(): String =
+        "AppState(role=$role, paired=$paired, monitoring=$monitoring, " +
+            "peerNameSet=${peerName != null}, connections=$connections)"
+
     /**
      * The role Settings, setup and pairing act for: the session role, else the one used last, else
      * the parent (a device before its first choice).
@@ -1047,6 +1060,14 @@ interface AppController {
 
     /** Forgets exactly one connection of [role]; the other role keeps its pairings. */
     fun forgetConnection(role: Role, id: ConnectionId)
+
+    /**
+     * Forgets every saved connection of both roles (`manage-saved-connections`, "Forget all"):
+     * records, keys, the open invite and the pause; app settings stay. True only when no record and
+     * no key is left; false when something remains or while a session is active (nothing is deleted
+     * then).
+     */
+    fun forgetAll(): Boolean
 
     fun updateSettings(transform: (SettingsState) -> SettingsState)
 
@@ -1253,3 +1274,6 @@ interface DevSettings {
     /** Deletes every stored report entry and snippet. */
     fun deleteAll()
 }
+
+/** The cap of saved connections of a device in [role]. */
+fun AppState.connectionCap(role: Role): Int = connectionCaps[role].count

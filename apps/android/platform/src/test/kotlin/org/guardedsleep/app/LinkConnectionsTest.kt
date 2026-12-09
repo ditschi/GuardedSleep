@@ -8,6 +8,7 @@ import org.guardedsleep.app.pairing.storedMailboxesFor
 import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.PairingPhase
 import org.guardedsleep.app.ui.model.Role
+import org.guardedsleep.app.ui.model.connectionCap
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -145,6 +146,7 @@ class LinkConnectionsTest : LinkHarness() {
         assertNull(c.app.value.role)
     }
 
+    // spec: pairing/other-role-kept
     @Test
     fun forgettingARowKeepsTheOtherRolesPairings() {
         val u = homeUnit("row-forget")
@@ -236,7 +238,10 @@ class LinkConnectionsTest : LinkHarness() {
         assertEquals(listOf("1", "2"), app.connections.map { it.id.value })
         assertEquals("1", app.connections.single { it.selected }.id.value)
         assertEquals("Home", app.peerName)
-        assertFalse("at the cap", app.canAddParentPairing)
+        assertTrue(
+            "two of five saved",
+            app.connectionsOf(Role.PARENT).size < app.connectionCap(Role.PARENT),
+        )
 
         c.selectConnection(TWO)
         assertEquals("Travel", c.app.value.peerName)
@@ -269,8 +274,7 @@ class LinkConnectionsTest : LinkHarness() {
         c.cancelPairing()
         assertNull(c.pairing.value)
 
-        u.pairings.store(Role.PARENT, ONE).save(pairing("one"))
-        u.pairings.store(Role.PARENT, TWO).save(pairing("two"))
+        u.pairings.ids(Role.PARENT).forEach { u.pairings.store(Role.PARENT, it).save(pairing("p")) }
         c.startPairing()
         assertNull("at the cap nothing opens", c.pairing.value)
     }
@@ -288,7 +292,7 @@ class LinkConnectionsTest : LinkHarness() {
         assertEquals(PairingPhase.SCANNING, c.pairing.value?.phase)
 
         // At the cap nothing changes, monitoring included.
-        u.pairings.store(Role.PARENT, TWO).save(pairing("two"))
+        u.pairings.ids(Role.PARENT).forEach { u.pairings.store(Role.PARENT, it).save(pairing("p")) }
         c.cancelPairing()
         c.startMonitoring()
         c.startPairing()
@@ -539,21 +543,92 @@ class LinkConnectionsTest : LinkHarness() {
         c.forgetConnection(Role.PARENT, ONE)
         assertEquals(listOf("2"), c.app.value.connections.map { it.id.value })
         assertEquals("two", u.pairings.store(Role.PARENT, TWO).load()?.pskB64url)
-        assertTrue(c.app.value.canAddParentPairing)
+        assertTrue(
+            c.app.value.connectionsOf(Role.PARENT).size < c.app.value.connectionCap(Role.PARENT)
+        )
 
         c.forgetConnection(Role.PARENT, TWO)
         assertFalse(c.app.value.paired)
     }
 
+    // spec: device-setup/dialog-outdated-at-confirm-failure
     @Test
-    fun forgettingTheActiveConnectionStopsMonitoringFirst() {
-        val u = twoParentPairings("forget-active")
+    fun forgettingTheConnectionInUseIsRefusedAndDeletesNothing() {
+        val u = twoParentPairings("forget-refused")
         val c = u.controller
-        // Not the default: the one in use is deleted, never the default by mistake.
+        // The dialog was opened while "2" was idle; then "2" started monitoring.
         c.selectConnection(TWO)
         c.startMonitoring()
+
         c.forgetConnection(Role.PARENT, TWO)
-        assertFalse(c.app.value.monitoring)
+
+        assertTrue(c.app.value.monitoring)
+        assertEquals(listOf("1", "2"), c.app.value.connections.map { it.id.value })
+        assertEquals("one", u.pairings.store(Role.PARENT, ONE).load()?.pskB64url)
+        assertEquals("two", u.pairings.store(Role.PARENT, TWO).load()?.pskB64url)
+    }
+
+    // spec: device-setup/controller-refuses-to-forget-the-connection-in-use-failure-guard
+    @Test
+    fun aForgetOfTheConnectionInUseDeletesNothingAndItStillConnects() {
+        val u = twoParentPairings("forget-in-use")
+        val c = u.controller
+        c.renameConnection(Role.PARENT, ONE, "Nursery")
+        c.selectConnection(ONE)
+        c.startMonitoring()
+
+        c.forgetConnection(Role.PARENT, ONE)
+
+        assertEquals(listOf("1", "2"), c.app.value.connections.map { it.id.value })
+        assertEquals("Nursery", c.app.value.connections.first { it.id == ONE }.name)
+        assertEquals("one", u.pairings.store(Role.PARENT, ONE).load()?.pskB64url)
+        c.stopMonitoring()
+        c.startConnection(Role.PARENT, ONE)
+        assertTrue("connects without a scan", c.app.value.monitoring)
+    }
+
+    /** A baby unit with [count] saved parent pairings, a pause set and quiet mode on. */
+    private fun babyWithPause(name: String, count: Int): Unit2 {
+        val u = unit(name, Role.BABY)
+        listOf(ONE, TWO).take(count).forEach {
+            u.pairings.store(Role.BABY, it).save(pairing("p${it.value}"))
+        }
+        u.controller.chooseRole(Role.BABY)
+        u.settings.update { it.copy(pauseUntilWallMs = 42L, pauseNoiseSeen = true) }
+        return u
+    }
+
+    // spec: pairing/forget-on-the-baby-unit
+    @Test
+    fun forgettingTheLastBabyPairingCancelsThePause() {
+        val u = babyWithPause("forget-last-pause", 1)
+
+        u.controller.forgetConnection(Role.BABY, ONE)
+
+        assertNull(u.settings.current.pauseUntilWallMs)
+        assertFalse(u.settings.current.pauseNoiseSeen)
+    }
+
+    // spec: pairing/forget-one-parent-device
+    @Test
+    fun forgettingOneOfTwoParentPairingsKeepsThePause() {
+        val u = babyWithPause("forget-one-pause", 2)
+
+        u.controller.forgetConnection(Role.BABY, ONE)
+
+        assertEquals(42L, u.settings.current.pauseUntilWallMs)
+        assertTrue(u.settings.current.pauseNoiseSeen)
+    }
+
+    // spec: device-setup/dialog-outdated-at-confirm-failure
+    @Test
+    fun theControllerIgnoresAConnectionThatIsNoLongerSaved() {
+        val u = twoParentPairings("forget-gone")
+        val c = u.controller
+        c.forgetConnection(Role.PARENT, TWO)
+
+        c.forgetConnection(Role.PARENT, TWO)
+
         assertEquals(listOf("1"), c.app.value.connections.map { it.id.value })
         assertEquals("one", u.pairings.store(Role.PARENT, ONE).load()?.pskB64url)
     }

@@ -236,7 +236,6 @@
         }
       },
       "home": {
-        "newPairing": "Neue Geräte einrichten",
         "empty": "Noch keine Geräte gekoppelt.",
         "start": "Starten",
         "startConnection": "{name} starten",
@@ -454,22 +453,49 @@
         "title": "{name} vergessen?",
         "body": "Die Überwachung endet, und Sie müssen einen neuen Code scannen, um wieder zu verbinden.",
         "confirm": "Vergessen",
-        "titleBabyDefault": "Babygerät vergessen?",
-        "titleParentDefault": "Elterngerät vergessen?",
-        "parentNote": "Das Babygerät bleibt gekoppelt, bis Sie die Verbindung auch dort vergessen."
+        "titleParentDefault": "Elterngerät vergessen?"
+      },
+      "forgetAll": {
+        "action": "Alle Verbindungen vergessen",
+        "title": "Alle Verbindungen vergessen?",
+        "confirm": "Alle vergessen",
+        "failed": "Nicht jede Verbindung konnte vergessen werden. Versuche es erneut.",
+        "body": "Dieses Gerät vergisst {babyDevices} und {parentDevices}. Um wieder zu verbinden, scanne neue Codes. Die anderen Geräte kennen dieses Gerät weiterhin.",
+        "babyDevices": "{count, plural, one {# Babygerät} other {# Babygeräte}}",
+        "parentDevices": "{count, plural, one {# Elterngerät} other {# Elterngeräte}}"
       },
       "connections": {
         "title": "Verbindungen",
-        "defaultBaby": "Babygerät {n}",
-        "defaultParent": "Elterngerät {n}",
+        "defaultBaby": "Babygerät",
+        "defaultBabyN": "Babygerät {n}",
+        "defaultParent": "Elterngerät",
+        "defaultParentN": "Elterngerät {n}",
+        "nameStepTitle": "Dieses Gerät benennen",
+        "nameStepDone": "Fertig",
         "chooseAnother": "Andere Verbindung wählen",
-        "rename": "Umbenennen",
-        "renameTitle": "Verbindung umbenennen",
-        "nameLabel": "Name (1–30 Zeichen, bleibt auf diesem Gerät)",
+        "rename": "{name} umbenennen",
+        "renameTitle": "Umbenennen",
+        "nameLabel": "Name",
         "nameInvalid": "Bitte 1 bis 30 Zeichen verwenden.",
-        "save": "Speichern",
-        "readOnlyNote": "Beenden Sie die Überwachung, um Verbindungen zu ändern.",
-        "inUse": "In Gebrauch"
+        "more": "Mehr für {name}",
+        "forget": "{name} vergessen",
+        "renameSave": "Speichern",
+        "renameCancel": "Abbrechen",
+        "autoConnect": "Automatisch verbinden",
+        "lostDeviceHint": "Damit ein verlorenes Gerät nicht mehr mithört, vergessen Sie es auf dem Babygerät.",
+        "newBaby": "Mit neuem Babygerät verbinden",
+        "newParent": "Neue Verbindung zum Elterngerät einrichten",
+        "capLine": "{max} von {max} gespeichert",
+        "capTitleParent": "Dieses Gerät hat schon {max} Babygeräte",
+        "capTitleBaby": "Dieses Gerät hat schon {max} Elterngeräte",
+        "capBodyParent": "Vergiss eines, um ein weiteres hinzuzufügen. Um es später wieder zu nutzen, scanne seinen Code erneut.",
+        "capBodyBaby": "Vergiss eines, um ein weiteres hinzuzufügen. Um es später wieder zu nutzen, zeige einen neuen Code.",
+        "neverUsed": "Nie benutzt",
+        "usedToday": "Heute benutzt",
+        "usedYesterday": "Gestern benutzt",
+        "usedDaysAgo": "{count, plural, one {Zuletzt vor # Tag benutzt} other {Zuletzt vor # Tagen benutzt}}",
+        "forgotten": "{name} vergessen",
+        "babyMonitoringLocked": "Beende die Überwachung, um ein Elterngerät zu vergessen."
       },
       "missed": {
         "some": "Während der Unterbrechung: {count, plural, one {1 Geräusch} other {# Geräusche}} zwischen {start} und {end}. Am lautesten: {level}.",
@@ -537,9 +563,9 @@
           "statusOn": "Jetzt an",
           "note": "Meldungen und Verbindungsprobleme behalten immer ihre normalen Farben."
         },
-        "forgetParent": "Dieses Elterngerät vergessen",
-        "forgetBaby": "Dieses Babygerät vergessen",
         "checkPhone": "Einrichtung dieses Geräts prüfen",
+        "deviceName": "Name dieses Geräts",
+        "deviceNameHelp": "Wird auf dem anderen Gerät angezeigt, wenn Sie eine neue Verbindung einrichten.",
         "lang": {
           "system": "Wie System"
         },
@@ -751,7 +777,8 @@
           "peerAbsent": {
             "line": "Das Babygerät ist nicht online.",
             "step": "Ist das Babygerät an, am Ladegerät und zeigt GuardedSleep?",
-            "more": "Ist es im WLAN? Sonst öffnen Sie GuardedSleep dort erneut."
+            "more": "Ist es im WLAN? Sonst öffnen Sie GuardedSleep dort erneut.",
+            "forgottenStep": "Wenn das andere Gerät zurückgesetzt wurde oder diese Verbindung vergessen hat, vergessen Sie sie auch hier und richten Sie sie neu ein."
           },
           "serverUnreachable": {
             "line": "Dieses Gerät hat kein Internet.",
@@ -784,6 +811,8 @@
       },
       "monitor": {
         "monitoringFor": "Überwachung seit {duration}",
+        "monitoring": "Überwacht {name}",
+        "renameThis": "Diese Verbindung umbenennen",
         "cantHear": "Der Raum ist nicht zu hören",
         "alertLine": "Ein Geräusch über dieser Linie löst einen Alarm aus",
         "lastMinute": "Letzte Minute",

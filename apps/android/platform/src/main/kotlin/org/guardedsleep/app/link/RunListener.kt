@@ -22,6 +22,9 @@ internal interface RunHost {
     /** True while [r] is the controller's current run; callbacks of an old run are dropped. */
     fun isCurrent(r: Run): Boolean
 
+    /** Records the day of a verified session in the pairing record. */
+    val lastUsed: LastUsedKeeper
+
     /** Ends a pairing run that failed or expired, if [r] is still the current run. */
     fun endPendingRun(r: Run)
 
@@ -57,6 +60,8 @@ internal class RunListener(
         if (!host.isCurrent(r)) return
         if (isParent) host.parentModel.onStatus(status, at) else host.babyModel.onStatus(status, at)
         onPairingStatus(status)
+        r.verified = status.state == LinkState.CONNECTED
+        host.lastUsed.touch(r)
         if (r.ackStopPending) resolveAckStop(status)
         if (shouldAutoListen(status)) {
             r.autoListenDone = true
@@ -103,6 +108,7 @@ internal class RunListener(
                 }
             is LinkEvent.MailboxesUpdated -> recorder.persistMailboxes(r, event.mailboxes)
             is LinkEvent.ParentConnected -> recorder.nameFromPeer(r, event.name)
+            is LinkEvent.BabyConnected -> recorder.nameFromPeer(r, event.name)
             else -> Unit
         }
     }
@@ -121,6 +127,10 @@ internal class RunListener(
             readOwnBatteryIfDue(at)
         }
         checkPairingTimers(at)
+        // The date can change during a session; a pairing saved after its first status is covered
+        // here too. The hub's other pairings are touched by the primary run's tick.
+        host.lastUsed.touch(r)
+        r.extras.forEach(host.lastUsed::touch)
     }
 
     private fun readOwnBatteryIfDue(at: ElapsedMs) {

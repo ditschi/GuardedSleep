@@ -252,6 +252,17 @@ class NightModeTest {
         PreferenceDataStoreFactory.create(scope = scope) { File(tmp.root, "$name.preferences_pb") }
 
     @Test
+    fun theNameOfThisDeviceSurvivesARestart() {
+        val scope = CoroutineScope(Dispatchers.Unconfined)
+        val ds = store("device-name", scope)
+        assertEquals("", SettingsRepository(ds, scope).current.settings.deviceName)
+        SettingsRepository(ds, scope).update {
+            it.copy(settings = it.settings.copy(deviceName = "Mum"))
+        }
+        assertEquals("Mum", SettingsRepository(ds, scope).current.settings.deviceName)
+    }
+
+    @Test
     fun theChoiceWindowAndOverrideSurviveARestart() {
         val scope = CoroutineScope(Dispatchers.Unconfined)
         val ds = store("night", scope)

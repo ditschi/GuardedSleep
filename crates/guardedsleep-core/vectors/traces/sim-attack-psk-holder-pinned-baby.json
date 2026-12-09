@@ -1150,7 +1150,7 @@
         }
       },
       { "type": "emit", "event": { "type": "parent_connected", "name": "" } },
-      { "type": "send_data", "attempt": 1, "text": "{\"type\":\"pin_ack\",\"v\":3}" }
+      { "type": "send_data", "attempt": 1, "text": "{\"type\":\"pin_ack\",\"v\":3,\"name\":\"\"}" }
     ],
     [],
     [],
@@ -1639,7 +1639,7 @@
       {
         "type": "send_data",
         "attempt": 2,
-        "text": "{\"type\":\"baby_proof\",\"v\":3,\"mac\":\"43ff194f10dd8007ec1e05da59b9954854235fdb354c505bf4bf5c920fb5736c\"}"
+        "text": "{\"type\":\"baby_proof\",\"v\":3,\"mac\":\"43ff194f10dd8007ec1e05da59b9954854235fdb354c505bf4bf5c920fb5736c\",\"name\":\"\"}"
       },
       { "type": "emit", "event": { "type": "parent_connected", "name": "" } },
       { "type": "close_mailbox", "id": 0 },
