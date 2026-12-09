@@ -172,7 +172,7 @@ Scenarios: `web-client/rename-in-the-browser`, `web-client/rename-while-monitori
 
 ## 9. Docs and backlog (planner)
 
-- [ ] 9.1 `docs/backlog.md`: delete the IDEA "Saved connections as a list … panic button" (picked up); add `REJECTED` swipe-to-delete and 90-day auto-delete with the reasons from design "Discarded alternatives"; add IDEAs: sealed "forgotten" notice (baby forgets automatically, parent only marks), connection detail page, a star toggle for "Connect automatically", "Not used since" hint; link the multi-baby IDEA (UC-5) to the "Not monitored" label. AGENTS.md §9 multi-parent row: up to 5 saved baby devices per parent device; the baby side follows `baby-hub-five-parents`. Verify: `just lint-text` green.
+- [x] 9.1 `docs/backlog.md`: delete the IDEA "Saved connections as a list … panic button" (picked up); add `REJECTED` swipe-to-delete and 90-day auto-delete with the reasons from design "Discarded alternatives"; add IDEAs: sealed "forgotten" notice (baby forgets automatically, parent only marks), connection detail page, a star toggle for "Connect automatically", "Not used since" hint; link the multi-baby IDEA (UC-5) to the "Not monitored" label. AGENTS.md §9 multi-parent row: up to 5 saved baby devices per parent device; the baby side follows `baby-hub-five-parents`. Verify: `just lint-text` green.
 
 ## 10. Final checks
 
