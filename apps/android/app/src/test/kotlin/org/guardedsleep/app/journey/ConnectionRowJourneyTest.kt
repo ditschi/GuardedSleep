@@ -8,7 +8,6 @@ import org.guardedsleep.app.ui.model.Role
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Ignore
 import org.junit.Test
 
 /**
@@ -144,31 +143,6 @@ class ConnectionRowJourneyTest : JourneyHost() {
         assertText(Device.PARENT, "home_connection_name_parent_$id", GRANDMAS)
     }
 
-    // spec: device-setup/rename-the-connection-in-use
-    // Needs the monitor's More sheet entry and the "Monitoring <name>" line: slice 5 and 8a.
-    @Ignore("slice 5 (More sheet entry) and 8a (monitor_monitored_name)")
-    @Test
-    fun theMonitorsMoreSheetRenamesTheConnectionInUseWithoutInterruption() {
-        val ids = homeWithSavedConnections(Role.PARENT, 3)
-        val id = ids.first()
-        phones.parent.renameConnection(Role.PARENT, ConnectionId(id), NURSERY)
-        step(0)
-        tap(Device.PARENT, "connection_row_parent_$id")
-        awaitShown(Device.PARENT, "parent_monitor")
-
-        tap(Device.PARENT, "parent_overflow")
-        awaitShown(Device.PARENT, "monitor_more_rename")
-        tap(Device.PARENT, "monitor_more_rename")
-        awaitShown(Device.PARENT, "rename_dialog")
-        type(Device.PARENT, "rename_dialog_field", LEOS_ROOM)
-        tap(Device.PARENT, "rename_dialog_save")
-
-        awaitGone(Device.PARENT, "rename_dialog")
-        assertText(Device.PARENT, "monitor_monitored_name", LEOS_ROOM)
-        assertTrue("monitoring continues", phones.parent.app.value.monitoring)
-        assertShown(Device.PARENT, "parent_monitor")
-    }
-
     // spec: pairing/renamed-connection
     @Test
     fun aRenamedConnectionShowsInTheList() {
@@ -250,8 +224,6 @@ class ConnectionRowJourneyTest : JourneyHost() {
     private companion object {
         const val GRANDMAS = "Grandma's"
         const val GRANDMAS_HOUSE = "Grandma's house"
-        const val NURSERY = "Nursery"
-        const val LEOS_ROOM = "Leo's room"
         const val OLD_PHONE = "Home – old phone"
     }
 }

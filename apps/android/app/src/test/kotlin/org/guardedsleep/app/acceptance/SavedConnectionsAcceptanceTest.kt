@@ -86,4 +86,18 @@ class SavedConnectionsAcceptanceTest {
         world.baby.seesSavedConnections(1)
         world.baby.seesQuietModeStillOn()
     }
+
+    // spec: pairing/forgetting-one-connection-leaves-the-others
+    @Test
+    fun forgettingOneParentConnectionLeavesTheOtherConnecting() {
+        val world = worldWith(babySaved = 0, parentSaved = 2)
+        world.parent.hasSavedConnectionsNamed("Nursery", "Grandma's")
+        world.parent.starts()
+        world.parent.stops()
+
+        world.parent.forgetsSavedConnectionNamed("Grandma's")
+
+        world.parent.seesSavedConnections(1)
+        world.parent.connectsWithoutScan("Nursery")
+    }
 }

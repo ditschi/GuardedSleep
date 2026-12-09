@@ -64,6 +64,30 @@ interface PairingVerbs : DeviceContext {
         me.forgetConnection(role, list[position].id)
     }
 
+    /** The saved connections are named [names], in list order. */
+    fun hasSavedConnectionsNamed(vararg names: String) {
+        val list = me.app.value.connections
+        check(list.size == names.size) { "$role lists ${list.size} connections, not ${names.size}" }
+        names.forEachIndexed { i, name -> me.renameConnection(role, list[i].id, name) }
+    }
+
+    /** The user forgets the saved connection called [name]. */
+    fun forgetsSavedConnectionNamed(name: String) = me.forgetConnection(role, idOf(name))
+
+    /** The saved connection [name] starts monitoring at once, with no scan and no invite. */
+    fun connectsWithoutScan(name: String) {
+        me.startConnection(role, idOf(name))
+        driver.advance(PAIRING_WINDOW_MS)
+        check(me.app.value.monitoring) { "$role did not start monitoring $name" }
+        check(me.pairing.value?.phase != PairingPhase.SCANNING) { "$role asked for a scan" }
+    }
+
+    private fun idOf(name: String) =
+        checkNotNull(me.app.value.connections.firstOrNull { it.name == name }) {
+                "$role has no saved connection named $name"
+            }
+            .id
+
     /** The phone's quiet mode (Do Not Disturb) is back to what it was before the app. */
     fun seesQuietModeRestored() =
         check(!driver.quietRuleOn()) { "$role still holds the quiet-mode rule" }

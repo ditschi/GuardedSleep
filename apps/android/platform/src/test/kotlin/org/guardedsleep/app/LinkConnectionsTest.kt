@@ -562,6 +562,25 @@ class LinkConnectionsTest : LinkHarness() {
         assertEquals("two", u.pairings.store(Role.PARENT, TWO).load()?.pskB64url)
     }
 
+    // spec: device-setup/controller-refuses-to-forget-the-connection-in-use-failure-guard
+    @Test
+    fun aForgetOfTheConnectionInUseDeletesNothingAndItStillConnects() {
+        val u = twoParentPairings("forget-in-use")
+        val c = u.controller
+        c.renameConnection(Role.PARENT, ONE, "Nursery")
+        c.selectConnection(ONE)
+        c.startMonitoring()
+
+        c.forgetConnection(Role.PARENT, ONE)
+
+        assertEquals(listOf("1", "2"), c.app.value.connections.map { it.id.value })
+        assertEquals("Nursery", c.app.value.connections.first { it.id == ONE }.name)
+        assertEquals("one", u.pairings.store(Role.PARENT, ONE).load()?.pskB64url)
+        c.stopMonitoring()
+        c.startConnection(Role.PARENT, ONE)
+        assertTrue("connects without a scan", c.app.value.monitoring)
+    }
+
     /** A baby unit with [count] saved parent pairings, a pause set and quiet mode on. */
     private fun babyWithPause(name: String, count: Int): Unit2 {
         val u = unit(name, Role.BABY)
