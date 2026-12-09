@@ -108,11 +108,10 @@ internal class ConnectionRowActions(
 internal fun ConnectionRow(spec: ConnectionRowSpec, actions: ConnectionRowActions) {
     val ref = ConnectionRef(spec.role, spec.connection.id)
     val key = "${spec.role.tagKey()}_${spec.connection.id}"
-    val name = spec.label
-    val renameLabel = stringResource(R.string.native_ui_connections_rename, name)
-    val forgetLabel = stringResource(R.string.native_ui_connections_forget, name)
-    val moreLabel = stringResource(R.string.native_ui_connections_more, name)
-    val startLabel = stringResource(R.string.native_ui_home_start_connection, name)
+    val renameLabel = stringResource(R.string.native_ui_connections_rename, spec.label)
+    val forgetLabel = stringResource(R.string.native_ui_connections_forget, spec.label)
+    val moreLabel = stringResource(R.string.native_ui_connections_more, spec.label)
+    val startLabel = stringResource(R.string.native_ui_home_start_connection, spec.label)
     val isParent = spec.role == Role.PARENT
     val menu = remember { mutableStateOf(false) }
     val pencilFocus = remember { FocusRequester() }
@@ -131,7 +130,7 @@ internal fun ConnectionRow(spec: ConnectionRowSpec, actions: ConnectionRowAction
             .semantics(mergeDescendants = true) {
                 contentDescription = startLabel
                 customActions =
-                    rowAccessibilityActions(renameLabel to rename, forgetLabel to forget) +
+                    listOf(action(renameLabel, rename), action(forgetLabel, forget)) +
                         if (isParent) listOf(action(moreLabel) { menu.value = true })
                         else emptyList()
             }
@@ -183,11 +182,6 @@ private fun action(label: String, run: () -> Unit) =
     CustomAccessibilityAction(label) {
         run()
         true
-    }
-
-private fun rowAccessibilityActions(vararg actions: Pair<String, () -> Unit>) =
-    actions.map { (label, run) ->
-        action(label, run)
     }
 
 /** The strip below the name: Start pill, pencil, trash and, on the parent, the ⋮ with its menu. */
