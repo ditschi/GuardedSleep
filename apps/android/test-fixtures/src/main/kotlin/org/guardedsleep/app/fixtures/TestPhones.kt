@@ -304,10 +304,12 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
     /**
      * Saves [count] more verified pairings with made-up peers on [role]'s phone, into its free
      * slots. Call it before the role is chosen, so the first screen already lists them.
+     * [lastUsedDays] gives the epoch day of each pairing's last session, in slot order (null or
+     * missing: never used).
      */
-    fun seedSavedPairings(role: Role, count: Int) {
+    fun seedSavedPairings(role: Role, count: Int, lastUsedDays: List<Int?> = emptyList()) {
         val phone = if (role == Role.BABY) babyPhone else parentPhone
-        repeat(count) {
+        repeat(count) { index ->
             val id = checkNotNull(phone.pairings.freeId(role)) { "no free slot for $role" }
             val psk =
                 ByteArray(PSK_BYTES)
@@ -321,6 +323,7 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
                         listOf("wss://fake.example"),
                         true,
                         mailboxes = storedMailboxesFor(listOf("wss://fake.example")),
+                        lastUsedDay = lastUsedDays.getOrNull(index),
                     )
                 )
         }
