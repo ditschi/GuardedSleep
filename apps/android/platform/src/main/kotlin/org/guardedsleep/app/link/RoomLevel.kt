@@ -1,8 +1,8 @@
 package org.guardedsleep.app.link
 
 /**
- * What the parent knows about the room's loudness: the decaying level of the streamed audio and
- * the level of the last heartbeat. Display only; the core decides every alert.
+ * What the parent knows about the room's loudness: the decaying level of the streamed audio and the
+ * level of the last heartbeat. Display only; the core decides every alert.
  */
 internal class RoomLevel {
     private var remote = 0.0

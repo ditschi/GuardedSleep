@@ -598,7 +598,9 @@ class LinkController(
         foreground.stop()
     }
 
-    /** The core refused this parent (`places_full`): nothing to resume; the notice keeps the run. */
+    /**
+     * The core refused this parent (`places_full`): nothing to resume; the notice keeps the run.
+     */
     private fun clearResume() {
         settingsRepo.update { it.copy(monitoringActive = false, pairingId = null) }
         refreshApp()

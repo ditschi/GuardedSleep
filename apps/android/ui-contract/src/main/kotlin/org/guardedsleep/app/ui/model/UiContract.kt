@@ -356,8 +356,8 @@ data class ClaimedElsewhereUi(val sinceWallMs: Long, val name: String? = null)
 data class ParentMonitorState(
     val link: LinkUi = LinkUi(),
     /**
-     * The baby device refused this parent because two other parent devices are using it; the
-     * notice screen shows until OK.
+     * The baby device refused this parent because two other parent devices are using it; the notice
+     * screen shows until OK.
      */
     val placesFull: Boolean = false,
     /** The path of the live link; null until a link is up. */
@@ -1111,8 +1111,8 @@ interface AppController {
     /**
      * "Let another parent device join" (`baby-hub-five-parents`): a connected parent asks the baby
      * device, and the unlocked baby device asks its own core, to open the places for a rejoin
-     * window. The core decides: it ignores a request while a window is open, past its limit or
-     * with nothing waiting.
+     * window. The core decides: it ignores a request while a window is open, past its limit or with
+     * nothing waiting.
      */
     fun letAnotherParentJoin()
 

@@ -42,7 +42,9 @@ internal class NotConnectedChain(private val sink: AlertSink) {
         return true
     }
 
-    /** The notice replaces the chain (`baby-hub-five-parents`): its notification and question end. */
+    /**
+     * The notice replaces the chain (`baby-hub-five-parents`): its notification and question end.
+     */
     fun end() {
         if (notificationShown || prompt) sink.notConnectedNotification(false)
         reset()
