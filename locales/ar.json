@@ -498,7 +498,8 @@
         "usedYesterday": "استُخدم أمس",
         "usedDaysAgo": "{count, plural, zero {آخر استخدام قبل # يوم} one {آخر استخدام قبل يوم واحد} two {آخر استخدام قبل يومين} few {آخر استخدام قبل # أيام} many {آخر استخدام قبل # يومًا} other {آخر استخدام قبل # يوم}}",
         "forgotten": "تم نسيان {name}",
-        "babyMonitoringLocked": "أوقف المراقبة لنسيان جهاز أحد الوالدين."
+        "babyMonitoringLocked": "أوقف المراقبة لنسيان جهاز أحد الوالدين.",
+        "letAnotherJoin": "السماح لجهاز آخر للوالدين بالانضمام"
       },
       "missed": {
         "some": "أثناء انقطاع الاتصال: {count, plural, zero {لا أصوات} one {صوت واحد} two {صوتان} few {# أصوات} many {# صوتًا} other {# صوت}} بين {start} و{end}. الأعلى: {level}.",

@@ -14,8 +14,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * `baby-hub-five-parents` slice 4 (red): mum and dad listen, the join window is over, grandma's
- * phone starts and is told that she is not listening. Three parent phones, one baby.
+ * `baby-hub-five-parents` slice 4: mum and dad listen, the join window is over, mum lets another
+ * parent device join (a rejoin window of 2 minutes), grandma's phone starts inside it and is told
+ * that she is not listening. Three parent phones, one baby.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -35,7 +36,10 @@ class PlacesFullAcceptanceTest {
 
     @After fun tearDown() = world?.close() ?: Unit
 
-    /** Mum and dad connected, the join window long over, grandma's phone ready. */
+    /**
+     * Mum and dad connected, the join window long over, grandma's phone ready. Her start comes in
+     * the rejoin window that mum opens, so the baby device answers and refuses her.
+     */
     private fun nightWithTwoListening(): Acceptance {
         val night = Acceptance.withSeveralParents(tmp.newFolder("phones"), count = 3)
         world = night
@@ -50,6 +54,7 @@ class PlacesFullAcceptanceTest {
         mum.eventuallySees(LinkPhase.CONNECTED, within = 2.minutes)
         dad.eventuallySees(LinkPhase.CONNECTED, within = 2.minutes)
         night.passes(5.minutes)
+        mum.letsAnotherParentJoin()
         return night
     }
 

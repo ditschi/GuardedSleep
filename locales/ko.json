@@ -498,7 +498,8 @@
         "usedYesterday": "어제 사용함",
         "usedDaysAgo": "{count, plural, other {마지막 사용: #일 전}}",
         "forgotten": "{name} 삭제됨",
-        "babyMonitoringLocked": "부모 기기를 삭제하려면 모니터링을 중지하세요."
+        "babyMonitoringLocked": "부모 기기를 삭제하려면 모니터링을 중지하세요.",
+        "letAnotherJoin": "다른 부모 기기의 참여 허용"
       },
       "missed": {
         "some": "연결이 끊긴 동안: {start}~{end} 사이에 소리 {count, plural, other {#번}}. 가장 큰 소리: {level}.",

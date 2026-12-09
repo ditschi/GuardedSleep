@@ -197,6 +197,13 @@ class LinkRunner(
         }
     }
 
+    /** Baby: the unlocked baby UI opens a rejoin window; the hub decides and acts. */
+    fun reopenJoin() = post {
+        if (tornDown || !::link.isInitialized) return@post
+        val now = ElapsedMs(clock.elapsedMs())
+        for (a in link.reopenJoin(now.value.toULong())) execute(a, now)
+    }
+
     /** An action the hub produced for this link from a neighbour's input. */
     fun deliver(action: LinkAction) = post {
         if (!tornDown) execute(action, ElapsedMs(clock.elapsedMs()))

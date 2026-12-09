@@ -158,6 +158,19 @@ internal class ParentIntents(
         currentRun()?.runner?.input(LinkInput.KeepTrying)
     }
 
+    /**
+     * The baby's own hub opens the window; a parent asks only over a trusted live link. The hub
+     * decides about limits and open windows.
+     */
+    fun letAnotherParentJoin() {
+        val r = currentRun() ?: return
+        if (r.role == Role.BABY) {
+            r.runner.reopenJoin()
+        } else if (parentModel.state.value.link.phase == LinkPhase.CONNECTED) {
+            r.runner.input(LinkInput.RequestRejoin)
+        }
+    }
+
     fun acknowledgePeerStopped() {
         val r = parentRun() ?: return
         // The core decides: it stops only while the link is still `peer_stopped`. The run ends when

@@ -514,7 +514,8 @@
         "usedYesterday": "Used yesterday",
         "usedDaysAgo": "{count, plural, one {Last used # day ago} other {Last used # days ago}}",
         "forgotten": "{name} forgotten",
-        "babyMonitoringLocked": "Stop monitoring to forget a parent device."
+        "babyMonitoringLocked": "Stop monitoring to forget a parent device.",
+        "letAnotherJoin": "Let another parent device join"
       },
       "missed": {
         "some": "While disconnected: {count, plural, one {1 sound} other {# sounds}} between {start} and {end}. Loudest: {level}.",

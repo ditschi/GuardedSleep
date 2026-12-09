@@ -154,6 +154,19 @@ private fun MoreSheet(
             { ui.sheet = ParentSheet.RENAME },
             modifier = Modifier.fillMaxWidth(),
         )
+        if (frame.connected) {
+            SecondaryButton(
+                ControlLabel(
+                    stringResource(R.string.native_ui_connections_let_another_join),
+                    "parent_let_another_join",
+                ),
+                {
+                    ui.sheet = null
+                    controller.letAnotherParentJoin()
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
         SecondaryButton(
             ControlLabel(stringResource(R.string.native_ui_common_settings), "parent_settings"),
             {

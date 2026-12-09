@@ -10,6 +10,7 @@ import uniffi.guardedsleep_core.CoreLink
 import uniffi.guardedsleep_core.HubAction
 import uniffi.guardedsleep_core.HubConfig
 import uniffi.guardedsleep_core.HubEvent
+import uniffi.guardedsleep_core.HubInput
 import uniffi.guardedsleep_core.HubStatus
 import uniffi.guardedsleep_core.LinkAction
 import uniffi.guardedsleep_core.LinkConfig
@@ -20,6 +21,9 @@ import uniffi.guardedsleep_core.LinkResume
 /** What a [LinkRunner] needs from the core: its input in, the actions for its own platform out. */
 interface LinkCore {
     fun handle(nowMs: ULong, input: LinkInput): List<LinkAction>
+
+    /** Baby hub: the unlocked baby UI opens a rejoin window; a core of one link has none. */
+    fun reopenJoin(nowMs: ULong): List<LinkAction> = emptyList()
 
     fun close()
 }
@@ -70,9 +74,15 @@ internal class BabyHubHost(
     }
 
     private inner class SeatCore(private val link: LinkId) : LinkCore {
-        override fun handle(nowMs: ULong, input: LinkInput): List<LinkAction> {
+        override fun handle(nowMs: ULong, input: LinkInput): List<LinkAction> =
+            route(hub.handleLink(nowMs, link, input))
+
+        override fun reopenJoin(nowMs: ULong): List<LinkAction> =
+            route(hub.handle(nowMs, HubInput.ReopenJoin))
+
+        private fun route(actions: List<HubAction>): List<LinkAction> {
             val mine = ArrayList<LinkAction>()
-            for (a in hub.handleLink(nowMs, link, input)) {
+            for (a in actions) {
                 if (a is HubAction.Emit) {
                     when (val e = a.event) {
                         is HubEvent.Resume -> onResume(e.links)

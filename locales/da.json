@@ -498,7 +498,8 @@
         "usedYesterday": "Brugt i går",
         "usedDaysAgo": "{count, plural, one {Sidst brugt for # dag siden} other {Sidst brugt for # dage siden}}",
         "forgotten": "{name} glemt",
-        "babyMonitoringLocked": "Stop overvågningen for at glemme en forældreenhed."
+        "babyMonitoringLocked": "Stop overvågningen for at glemme en forældreenhed.",
+        "letAnotherJoin": "Lad en anden forældreenhed deltage"
       },
       "missed": {
         "some": "Under afbrydelsen: {count, plural, one {1 lyd} other {# lyde}} mellem {start} og {end}. Højeste: {level}.",

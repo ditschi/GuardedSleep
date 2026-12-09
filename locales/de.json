@@ -498,7 +498,8 @@
         "usedYesterday": "Gestern benutzt",
         "usedDaysAgo": "{count, plural, one {Zuletzt vor # Tag benutzt} other {Zuletzt vor # Tagen benutzt}}",
         "forgotten": "{name} vergessen",
-        "babyMonitoringLocked": "Beende die Überwachung, um ein Elterngerät zu vergessen."
+        "babyMonitoringLocked": "Beende die Überwachung, um ein Elterngerät zu vergessen.",
+        "letAnotherJoin": "Weiteres Elterngerät beitreten lassen"
       },
       "missed": {
         "some": "Während der Unterbrechung: {count, plural, one {1 Geräusch} other {# Geräusche}} zwischen {start} und {end}. Am lautesten: {level}.",

@@ -434,6 +434,10 @@ class FakeAppController(
         appFlow.value = appFlow.value.copy(monitoring = false)
     }
 
+    override fun letAnotherParentJoin() {
+        calls += "letAnotherParentJoin"
+    }
+
     override fun setKioskLocked(locked: Boolean) {
         calls += "setKioskLocked:$locked"
         babyFlow.value = babyFlow.value.copy(kioskLocked = locked)

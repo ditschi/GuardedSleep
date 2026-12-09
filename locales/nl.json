@@ -498,7 +498,8 @@
         "usedYesterday": "Gisteren gebruikt",
         "usedDaysAgo": "{count, plural, one {Laatst # dag geleden gebruikt} other {Laatst # dagen geleden gebruikt}}",
         "forgotten": "{name} vergeten",
-        "babyMonitoringLocked": "Stop het bewaken om een ouderapparaat te vergeten."
+        "babyMonitoringLocked": "Stop het bewaken om een ouderapparaat te vergeten.",
+        "letAnotherJoin": "Een ander ouderapparaat laten meedoen"
       },
       "missed": {
         "some": "Tijdens de onderbreking: {count, plural, one {1 geluid} other {# geluiden}} tussen {start} en {end}. Luidst: {level}.",

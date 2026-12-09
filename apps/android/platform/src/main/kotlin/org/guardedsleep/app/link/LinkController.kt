@@ -608,6 +608,8 @@ class LinkController(
     override fun acknowledgePlacesFull() =
         stopMonitoring().also { parentModel.acknowledgePlacesFull() }
 
+    override fun letAnotherParentJoin() = parentIntents.letAnotherParentJoin()
+
     private fun resumeRun(
         role: Role,
         slot: ConnectionId,

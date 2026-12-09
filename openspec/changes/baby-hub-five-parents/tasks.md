@@ -111,7 +111,7 @@ Scenarios: `link-supervision/grandma-joins-while-mum-and-dad-listen`, `link-supe
 
   Verify: the planner confirms the failures.
 
-- [ ] 4.5 Green (Android): `ParentState.PLACES_FULL` and the cause in `ui-contract`; mapping in `LinkMapping`; the notice, the notification and the cause line (design §4); critical keys in all locales. Verify: 4.4 green.
+- [x] 4.5 Green (Android): `ParentState.PLACES_FULL` and the cause in `ui-contract`; mapping in `LinkMapping`; the notice, the notification and the cause line (design §4); critical keys in all locales. Verify: 4.4 green.
 - [ ] 4.6 Web: the notice, the cause line and the join hint in the web client, with a Vitest of the mapping, a fresh-certificate adapter test, a Playwright check by id and the contract mirror. A web parent as one of five receives `places_full` in a Playwright run. Verify: tests green.
 - [ ] 4.7 Commit with the tests green.
 

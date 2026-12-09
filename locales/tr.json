@@ -498,7 +498,8 @@
         "usedYesterday": "Dün kullanıldı",
         "usedDaysAgo": "{count, plural, one {Son kullanım # gün önce} other {Son kullanım # gün önce}}",
         "forgotten": "{name} unutuldu",
-        "babyMonitoringLocked": "Ebeveyn cihazını unutmak için izlemeyi durdurun."
+        "babyMonitoringLocked": "Ebeveyn cihazını unutmak için izlemeyi durdurun.",
+        "letAnotherJoin": "Başka bir ebeveyn cihazının katılmasına izin ver"
       },
       "missed": {
         "some": "Bağlantı yokken: {start} ile {end} arasında {count, plural, one {1 ses} other {# ses}}. En yüksek: {level}.",

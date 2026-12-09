@@ -498,7 +498,8 @@
         "usedYesterday": "Usado ayer",
         "usedDaysAgo": "{count, plural, one {Último uso hace # día} many {Último uso hace # de días} other {Último uso hace # días}}",
         "forgotten": "{name} olvidado",
-        "babyMonitoringLocked": "Detén la vigilancia para olvidar un dispositivo de padres."
+        "babyMonitoringLocked": "Detén la vigilancia para olvidar un dispositivo de padres.",
+        "letAnotherJoin": "Dejar que otro dispositivo de padres se una"
       },
       "missed": {
         "some": "Durante la desconexión: {count, plural, one {1 sonido} many {# de sonidos} other {# sonidos}} entre las {start} y las {end}. El más fuerte: {level}.",

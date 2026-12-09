@@ -12,6 +12,9 @@ import org.guardedsleep.app.ui.model.LinkPhase
 interface LinkSupervisionVerbs : DeviceContext {
     fun acknowledgesAlarm() = me.acknowledgeAlarm()
 
+    /** A connected parent, or the unlocked baby device, opens the places for a rejoin window. */
+    fun letsAnotherParentJoin() = me.letAnotherParentJoin()
+
     fun networkDown() = driver.networkDown(role)
 
     fun networkUp() {

@@ -116,6 +116,13 @@ fun BabyMonitorScreen(controller: AppController, onSettings: () -> Unit) {
                 BabyFacts(b, app)
                 SilenceNotes(b, controller)
                 MicSection(b)
+                SecondaryButton(
+                    ControlLabel(
+                        stringResource(R.string.native_ui_connections_let_another_join),
+                        "baby_let_another_join",
+                    ),
+                    { controller.letAnotherParentJoin() },
+                )
                 BabyButtons(onSettings) { confirmStop = true }
                 Body(
                     stringResource(R.string.native_ui_kiosk_unlocked_hint),

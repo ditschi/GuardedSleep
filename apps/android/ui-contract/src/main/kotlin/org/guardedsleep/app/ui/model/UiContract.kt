@@ -1108,6 +1108,14 @@ interface AppController {
     /** OK on the "places full" notice: it and its notification end, Home shows. */
     fun acknowledgePlacesFull()
 
+    /**
+     * "Let another parent device join" (`baby-hub-five-parents`): a connected parent asks the baby
+     * device, and the unlocked baby device asks its own core, to open the places for a rejoin
+     * window. The core decides: it ignores a request while a window is open, past its limit or
+     * with nothing waiting.
+     */
+    fun letAnotherParentJoin()
+
     // Baby
     fun setKioskLocked(locked: Boolean)
 
