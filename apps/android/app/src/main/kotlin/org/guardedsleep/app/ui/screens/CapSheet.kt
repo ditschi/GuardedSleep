@@ -10,7 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -93,7 +93,7 @@ private fun CapSheetRow(c: ConnectionUi, label: String, today: Int, onForget: ()
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
             )
-            Body(lastUsedText(LocalContext.current.resources, c.lastUsedDay, today))
+            Body(lastUsedText(LocalResources.current, c.lastUsedDay, today))
         }
         GlyphButton(
             GlyphLabel(
