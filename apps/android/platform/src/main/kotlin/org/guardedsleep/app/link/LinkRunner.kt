@@ -10,7 +10,6 @@ import org.guardedsleep.app.config.AppDefaults
 import org.guardedsleep.app.config.TalkPolicy
 import org.guardedsleep.app.diag.PocLog
 import org.guardedsleep.app.media.AmbientMeasurer
-import org.guardedsleep.app.media.AmbientResult
 import org.guardedsleep.app.media.AttemptId
 import org.guardedsleep.app.media.AttemptListener
 import org.guardedsleep.app.media.AttemptPort
@@ -451,7 +450,7 @@ class LinkRunner(
             on<LinkAction.SetMicEnabled> { a, _ -> setMic(a.enabled) }
             on<LinkAction.ProbeTone> { a, _ -> media?.startProbeTone(a) }
             on<LinkAction.ApplyQuiet> { _, _ -> applyQuietNow() }
-            on<LinkAction.MeasureAmbient> { a, _ -> measureAmbient(a.windowMs.toLong()) }
+            on<LinkAction.MeasureAmbient> { a, _ -> ambientRelay.measure(a.windowMs.toLong()) }
             on<LinkAction.SetTalkMic> { a, _ -> setTalkMic(AttemptId(a.attempt), a.enabled) }
             on<LinkAction.SetPlaybackDucked> { a, _ -> media?.setPlaybackDucked(a.ducked) }
             on<LinkAction.PlayTalkChime> { a, _ ->
@@ -682,49 +681,13 @@ class LinkRunner(
         if (attempts.containsKey(attempt) && !tornDown) block()
     }
 
-    /** Measures off the core thread and hands the answer back on it. */
-    private fun measureAmbient(windowMs: Long) {
-        // Gate evidence (debug builds): event names and the outcome kind, never a frame value.
-        PocLog.event("ambient_request")
-        val w = ambientWorker
-        if (w == null) {
-            logAmbientAnswer(AmbientResult.Dropped)
-            return
-        }
-        // After this batch: the alert event of the same step must have opened the flight first.
-        post {
-            w.measure(windowMs) { result ->
-                post {
-                    logAmbientAnswer(result)
-                    when (result) {
-                        is AmbientResult.Frames ->
-                            dispatch(LinkInput.AmbientFrames(result.values.toList()))
-                        AmbientResult.Unavailable -> dispatch(LinkInput.AmbientUnavailable)
-                        AmbientResult.Dropped,
-                        AmbientResult.Refused -> Unit
-                    }
-                }
-            }
-        }
-    }
-
-    private fun logAmbientAnswer(result: AmbientResult) =
-        PocLog.event("ambient_answer", "outcome" to outcomeName(result))
-
-    private fun outcomeName(result: AmbientResult): String =
-        when (result) {
-            is AmbientResult.Frames -> "frames"
-            AmbientResult.Unavailable -> "unavailable"
-            AmbientResult.Dropped,
-            AmbientResult.Refused -> "dropped"
-        }
-
-    private val ambientWorker = ambient?.let { AmbientWorker(it, ambientExecutor) }
+    private val ambientRelay =
+        AmbientRelay(ambient?.let { AmbientWorker(it, ambientExecutor) }, ::post, ::dispatch)
 
     private fun teardown() {
         if (tornDown) return
         tornDown = true
-        ambientWorker?.close()
+        ambientRelay.close()
         tasks.forEach { it.cancel(false) }
         tasks.clear()
         mailboxes.values.forEach { it.transport.close() }
