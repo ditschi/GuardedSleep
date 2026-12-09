@@ -3,9 +3,10 @@
 
 use super::LinkAction;
 use super::event::{LinkEvent, emit};
-use super::quality::{IceStats, LinkQuality, Millis, QualityModel, RtpCounts};
+use super::quality::{IceStats, LinkQuality, QualityModel, RtpCounts};
 use super::state::Link;
 use crate::protocol::Role;
+use crate::time::DurationMs;
 
 impl Link {
     /// The platform's ICE statistics of the live attempt; another attempt's are dropped.
@@ -19,7 +20,7 @@ impl Link {
             return;
         }
         if self.cfg.role == Role::Parent {
-            self.quality.ice(Millis(self.now), stats);
+            self.quality.ice(self.clock(), stats);
             return;
         }
         if stats.local_candidate_type.is_some() {
@@ -34,21 +35,21 @@ impl Link {
     /// RTP loss counts only where the audio arrives: at the parent.
     pub(super) fn on_rtp_stats(&mut self, attempt: u32, counts: RtpCounts) {
         if self.cfg.role == Role::Parent && self.live_mut(attempt).is_some() {
-            self.quality.rtp(Millis(self.now), counts);
+            self.quality.rtp(self.clock(), counts);
         }
     }
 
     /// The round-trip time of a heartbeat the live attempt measured.
-    pub(super) fn on_heartbeat_rtt(&mut self, rtt: Millis) {
+    pub(super) fn on_heartbeat_rtt(&mut self, rtt: DurationMs) {
         if self.cfg.role == Role::Parent {
-            self.quality.rtt(Millis(self.now), rtt);
+            self.quality.rtt(self.clock(), rtt);
         }
     }
 
     /// A heartbeat of the baby arrived.
     pub(super) fn quality_heartbeat(&mut self) {
         if self.cfg.role == Role::Parent {
-            self.quality.heartbeat_arrived(Millis(self.now));
+            self.quality.heartbeat_arrived(self.clock());
         }
     }
 
@@ -57,7 +58,7 @@ impl Link {
         if self.cfg.role != Role::Parent || !self.live_verified() {
             return;
         }
-        if let Some(rated) = self.quality.evaluate(Millis(self.now)) {
+        if let Some(rated) = self.quality.evaluate(self.clock()) {
             self.emit_quality(rated.quality, rated.cause, out);
         }
     }
@@ -69,7 +70,7 @@ impl Link {
             return;
         }
         let was_rated = self.quality.shown().quality != LinkQuality::Good;
-        self.quality = QualityModel::new(Millis(self.cfg.heartbeat_interval_ms));
+        self.quality = QualityModel::new(DurationMs::new(self.cfg.heartbeat_interval_ms));
         if was_rated {
             self.emit_quality(LinkQuality::Good, None, out);
         }

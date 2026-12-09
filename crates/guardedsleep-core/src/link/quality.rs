@@ -9,6 +9,7 @@ use std::collections::VecDeque;
 use serde::{Deserialize, Serialize};
 
 use crate::protocol::{CandidateType, NetworkType};
+use crate::time::{DurationMs, MonoMs};
 
 /// The rating the parent shows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -50,10 +51,6 @@ pub struct IceStats {
     #[serde(default)]
     pub network: Option<NetworkType>,
 }
-
-/// A time or a duration in milliseconds: the clock the link feeds in, a round-trip time, a gap.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub(super) struct Millis(pub(super) u64);
 
 /// RTP packets lost and received since the last report.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -97,9 +94,9 @@ pub(super) struct QualityModel {
 }
 
 impl QualityModel {
-    pub(super) fn new(interval: Millis) -> Self {
+    pub(super) fn new(interval: DurationMs) -> Self {
         Self {
-            interval_ms: interval.0,
+            interval_ms: interval.as_millis(),
             rtt: VecDeque::new(),
             late: VecDeque::new(),
             consent: VecDeque::new(),
@@ -123,35 +120,35 @@ impl QualityModel {
     }
 
     /// A heartbeat round-trip time (from the heartbeat echo or the ICE statistics).
-    pub(super) fn rtt(&mut self, now: Millis, rtt: Millis) {
-        self.rtt.push_back((now.0, rtt.0));
+    pub(super) fn rtt(&mut self, now: MonoMs, rtt: DurationMs) {
+        self.rtt.push_back((now.as_millis(), rtt.as_millis()));
     }
 
     /// A heartbeat of the peer arrived: a gap above interval + 2 s makes it late.
-    pub(super) fn heartbeat_arrived(&mut self, now: Millis) {
+    pub(super) fn heartbeat_arrived(&mut self, now: MonoMs) {
         if let Some(last) = self.last_arrival {
-            let gap = now.0.saturating_sub(last);
+            let gap = now.since(MonoMs::new(last)).as_millis();
             if gap > self.interval_ms + LATE_MARGIN_MS {
-                self.note_lateness(now, Millis(gap - self.interval_ms));
+                self.note_lateness(now, DurationMs::new(gap - self.interval_ms));
             }
         }
         self.gap_counted = false;
-        self.last_arrival = Some(now.0);
+        self.last_arrival = Some(now.as_millis());
     }
 
     /// One lateness per gap: a gap that was counted while it lasted only grows.
-    fn note_lateness(&mut self, now: Millis, lateness: Millis) {
+    fn note_lateness(&mut self, now: MonoMs, lateness: DurationMs) {
         match (self.gap_counted, self.late.back_mut()) {
-            (true, Some(entry)) => entry.1 = entry.1.max(lateness.0),
-            _ => self.late.push_back((now.0, lateness.0)),
+            (true, Some(entry)) => entry.1 = entry.1.max(lateness.as_millis()),
+            _ => self.late.push_back((now.as_millis(), lateness.as_millis())),
         }
         self.gap_counted = true;
     }
 
     /// The platform's ICE statistics; counters are cumulative, a smaller one means a restart.
-    pub(super) fn ice(&mut self, now: Millis, stats: &IceStats) {
+    pub(super) fn ice(&mut self, now: MonoMs, stats: &IceStats) {
         if let Some(rtt) = stats.rtt_ms {
-            self.rtt(now, Millis(rtt));
+            self.rtt(now, DurationMs::new(rtt));
         }
         let (prev_sent, prev_received) = self.consent_prev.unwrap_or((0, 0));
         let restarted = stats.consent_sent < prev_sent || stats.consent_received < prev_received;
@@ -164,7 +161,7 @@ impl QualityModel {
         let received = stats.consent_received - base_received;
         self.consent_prev = Some((stats.consent_sent, stats.consent_received));
         if sent > 0 {
-            self.consent.push_back((now.0, sent, received));
+            self.consent.push_back((now.as_millis(), sent, received));
         }
         if stats.local_candidate_type.is_some() {
             self.candidate = stats.local_candidate_type;
@@ -175,14 +172,15 @@ impl QualityModel {
     }
 
     /// RTP packets lost and received since the last report; nothing while no audio flows.
-    pub(super) fn rtp(&mut self, now: Millis, counts: RtpCounts) {
+    pub(super) fn rtp(&mut self, now: MonoMs, counts: RtpCounts) {
         if counts.lost + counts.received > 0 {
-            self.rtp.push_back((now.0, counts.lost, counts.received));
+            self.rtp
+                .push_back((now.as_millis(), counts.lost, counts.received));
         }
     }
 
     /// Re-rates at `now`; `Some` when the shown rating changed.
-    pub(super) fn evaluate(&mut self, now: Millis) -> Option<Rated> {
+    pub(super) fn evaluate(&mut self, now: MonoMs) -> Option<Rated> {
         self.tick_gap(now);
         self.prune(now);
         let target = self.target();
@@ -190,20 +188,20 @@ impl QualityModel {
     }
 
     /// A heartbeat that is overdue counts at once, not only when it finally arrives.
-    fn tick_gap(&mut self, now: Millis) {
+    fn tick_gap(&mut self, now: MonoMs) {
         let Some(last) = self.last_arrival else {
             return;
         };
-        let gap = now.0.saturating_sub(last);
+        let gap = now.since(MonoMs::new(last)).as_millis();
         // Counted once while it lasts; its size is final when the heartbeat arrives, so the
         // shown delay does not tick up every second of an outage.
         if !self.gap_counted && gap > self.interval_ms + LATE_MARGIN_MS {
-            self.note_lateness(now, Millis(gap - self.interval_ms));
+            self.note_lateness(now, DurationMs::new(gap - self.interval_ms));
         }
     }
 
-    fn prune(&mut self, now: Millis) {
-        let keep = |t: u64| t + WINDOW_MS > now.0;
+    fn prune(&mut self, now: MonoMs) {
+        let keep = |t: u64| t + WINDOW_MS > now.as_millis();
         self.rtt.retain(|e| keep(e.0));
         self.late.retain(|e| keep(e.0));
         self.consent.retain(|e| keep(e.0));
@@ -280,7 +278,7 @@ impl QualityModel {
     }
 
     /// Worse applies at once, better only after it held for [`UPGRADE_HOLD_MS`].
-    fn apply(&mut self, now: Millis, target: Rated) -> Option<Rated> {
+    fn apply(&mut self, now: MonoMs, target: Rated) -> Option<Rated> {
         let worse = match (target.quality, self.shown.quality) {
             (a, b) if a == b => false,
             (LinkQuality::Poor, _) => true,
@@ -303,8 +301,8 @@ impl QualityModel {
             self.better_since = None;
             return None;
         }
-        let since = *self.better_since.get_or_insert(now.0);
-        (now.0.saturating_sub(since) >= UPGRADE_HOLD_MS)
+        let since = *self.better_since.get_or_insert(now.as_millis());
+        (now.as_millis().saturating_sub(since) >= UPGRADE_HOLD_MS)
             .then(|| self.adopt(target))
             .flatten()
     }
@@ -336,14 +334,22 @@ impl QualityModel {
 mod tests {
     use super::*;
 
+    fn t(ms: u64) -> MonoMs {
+        MonoMs::new(ms)
+    }
+
+    fn d(ms: u64) -> DurationMs {
+        DurationMs::new(ms)
+    }
+
     const IV: u64 = 5_000;
 
-    fn q(m: &mut QualityModel, now: Millis) -> LinkQuality {
+    fn q(m: &mut QualityModel, now: MonoMs) -> LinkQuality {
         m.evaluate(now);
         m.shown().quality
     }
 
-    fn assert_slow(m: &mut QualityModel, now: Millis, seconds: u32) {
+    fn assert_slow(m: &mut QualityModel, now: MonoMs, seconds: u32) {
         assert_eq!(
             q(m, now),
             LinkQuality::Slow {
@@ -353,8 +359,11 @@ mod tests {
     }
 
     /// One heartbeat round per interval with `rtt`, from `from` to `to`.
-    fn beats(m: &mut QualityModel, from: Millis, to: Millis, rtt: Millis) {
-        for t in (from.0..=to.0).step_by(IV as usize).map(Millis) {
+    fn beats(m: &mut QualityModel, from: MonoMs, to: MonoMs, rtt: DurationMs) {
+        for t in (from.as_millis()..=to.as_millis())
+            .step_by(IV as usize)
+            .map(MonoMs::new)
+        {
             m.heartbeat_arrived(t);
             m.rtt(t, rtt);
             m.evaluate(t);
@@ -364,27 +373,27 @@ mod tests {
     // spec: link-supervision/quiet-night-on-a-good-network
     #[test]
     fn an_hour_of_fast_heartbeats_stays_good() {
-        let mut m = QualityModel::new(Millis(IV));
-        beats(&mut m, Millis(5_000), Millis(3_600_000), Millis(100));
-        assert_eq!(q(&mut m, Millis(3_600_000)), LinkQuality::Good);
+        let mut m = QualityModel::new(d(IV));
+        beats(&mut m, t(5_000), t(3_600_000), d(100));
+        assert_eq!(q(&mut m, t(3_600_000)), LinkQuality::Good);
         assert_eq!(m.shown().cause, None);
     }
 
     // spec: link-supervision/browser-without-ice-statistics
     #[test]
     fn heartbeats_alone_rate_the_link() {
-        let mut m = QualityModel::new(Millis(IV));
-        beats(&mut m, Millis(5_000), Millis(60_000), Millis(100));
-        beats(&mut m, Millis(65_000), Millis(80_000), Millis(1_500));
-        assert_slow(&mut m, Millis(80_000), 2);
+        let mut m = QualityModel::new(d(IV));
+        beats(&mut m, t(5_000), t(60_000), d(100));
+        beats(&mut m, t(65_000), t(80_000), d(1_500));
+        assert_slow(&mut m, t(80_000), 2);
     }
 
     // spec: link-supervision/congested-mobile-cell
     #[test]
     fn a_round_trip_of_one_and_a_half_seconds_is_slow_within_two_heartbeats() {
-        let mut m = QualityModel::new(Millis(IV));
-        beats(&mut m, Millis(5_000), Millis(60_000), Millis(100));
-        beats(&mut m, Millis(65_000), Millis(70_000), Millis(1_500));
+        let mut m = QualityModel::new(d(IV));
+        beats(&mut m, t(5_000), t(60_000), d(100));
+        beats(&mut m, t(65_000), t(70_000), d(1_500));
         let rated = m.shown();
         assert_eq!(
             rated.quality,
@@ -398,38 +407,38 @@ mod tests {
     // spec: link-supervision/congested-mobile-cell
     #[test]
     fn a_round_trip_above_two_seconds_is_poor() {
-        let mut m = QualityModel::new(Millis(IV));
-        beats(&mut m, Millis(5_000), Millis(30_000), Millis(2_500));
-        assert_eq!(q(&mut m, Millis(30_000)), LinkQuality::Poor);
+        let mut m = QualityModel::new(d(IV));
+        beats(&mut m, t(5_000), t(30_000), d(2_500));
+        assert_eq!(q(&mut m, t(30_000)), LinkQuality::Poor);
     }
 
     #[test]
     fn one_late_heartbeat_is_slow_and_two_are_poor() {
-        let mut m = QualityModel::new(Millis(IV));
-        beats(&mut m, Millis(5_000), Millis(30_000), Millis(100));
+        let mut m = QualityModel::new(d(IV));
+        beats(&mut m, t(5_000), t(30_000), d(100));
         // The next heartbeat comes 9 s after the last: 4 s late.
-        m.heartbeat_arrived(Millis(39_000));
-        assert_slow(&mut m, Millis(39_000), 4);
+        m.heartbeat_arrived(t(39_000));
+        assert_slow(&mut m, t(39_000), 4);
         assert_eq!(m.shown().cause, Some(QualityCause::LateHeartbeats));
-        beats(&mut m, Millis(44_000), Millis(50_000), Millis(100));
-        m.heartbeat_arrived(Millis(60_000));
-        assert_eq!(q(&mut m, Millis(60_000)), LinkQuality::Poor);
+        beats(&mut m, t(44_000), t(50_000), d(100));
+        m.heartbeat_arrived(t(60_000));
+        assert_eq!(q(&mut m, t(60_000)), LinkQuality::Poor);
     }
 
     #[test]
     fn a_gap_counts_while_it_lasts_and_once() {
-        let mut m = QualityModel::new(Millis(IV));
-        beats(&mut m, Millis(5_000), Millis(30_000), Millis(100));
+        let mut m = QualityModel::new(d(IV));
+        beats(&mut m, t(5_000), t(30_000), d(100));
         // No heartbeat for 8 s: late on the tick already, still one late heartbeat on arrival.
-        assert_slow(&mut m, Millis(38_000), 3);
-        m.heartbeat_arrived(Millis(38_500));
-        assert_slow(&mut m, Millis(38_500), 4);
+        assert_slow(&mut m, t(38_000), 3);
+        m.heartbeat_arrived(t(38_500));
+        assert_slow(&mut m, t(38_500), 4);
     }
 
     #[test]
     fn consent_replies_below_seventy_percent_are_poor() {
-        let mut m = QualityModel::new(Millis(IV));
-        beats(&mut m, Millis(5_000), Millis(30_000), Millis(100));
+        let mut m = QualityModel::new(d(IV));
+        beats(&mut m, t(5_000), t(30_000), d(100));
         let st = |sent, recv| IceStats {
             rtt_ms: None,
             consent_sent: sent,
@@ -437,41 +446,41 @@ mod tests {
             local_candidate_type: None,
             network: None,
         };
-        m.ice(Millis(35_000), &st(5, 5));
-        assert_eq!(q(&mut m, Millis(35_000)), LinkQuality::Good);
-        m.ice(Millis(40_000), &st(10, 8));
-        m.ice(Millis(45_000), &st(15, 9));
-        assert_eq!(q(&mut m, Millis(45_000)), LinkQuality::Poor);
+        m.ice(t(35_000), &st(5, 5));
+        assert_eq!(q(&mut m, t(35_000)), LinkQuality::Good);
+        m.ice(t(40_000), &st(10, 8));
+        m.ice(t(45_000), &st(15, 9));
+        assert_eq!(q(&mut m, t(45_000)), LinkQuality::Poor);
         assert_eq!(m.shown().cause, Some(QualityCause::ConsentLoss));
     }
 
     #[test]
     fn rtp_loss_of_ten_percent_is_poor_but_only_while_audio_flows() {
-        let mut m = QualityModel::new(Millis(IV));
-        beats(&mut m, Millis(5_000), Millis(30_000), Millis(100));
+        let mut m = QualityModel::new(d(IV));
+        beats(&mut m, t(5_000), t(30_000), d(100));
         m.rtp(
-            Millis(35_000),
+            t(35_000),
             RtpCounts {
                 lost: 0,
                 received: 0,
             },
         );
-        assert_eq!(q(&mut m, Millis(35_000)), LinkQuality::Good);
+        assert_eq!(q(&mut m, t(35_000)), LinkQuality::Good);
         m.rtp(
-            Millis(40_000),
+            t(40_000),
             RtpCounts {
                 lost: 30,
                 received: 250,
             },
         );
-        assert_eq!(q(&mut m, Millis(40_000)), LinkQuality::Poor);
+        assert_eq!(q(&mut m, t(40_000)), LinkQuality::Poor);
         assert_eq!(m.shown().cause, Some(QualityCause::RtpLoss));
     }
 
     #[test]
     fn ice_round_trips_and_types_are_taken_in() {
-        let mut m = QualityModel::new(Millis(IV));
-        beats(&mut m, Millis(5_000), Millis(30_000), Millis(100));
+        let mut m = QualityModel::new(d(IV));
+        beats(&mut m, t(5_000), t(30_000), d(100));
         let st = IceStats {
             rtt_ms: Some(900),
             consent_sent: 0,
@@ -479,11 +488,11 @@ mod tests {
             local_candidate_type: Some(CandidateType::Relay),
             network: Some(NetworkType::Cellular),
         };
-        m.heartbeat_arrived(Millis(35_000));
-        m.ice(Millis(35_000), &st);
-        m.heartbeat_arrived(Millis(40_000));
-        m.ice(Millis(40_000), &st);
-        assert_slow(&mut m, Millis(40_000), 1);
+        m.heartbeat_arrived(t(35_000));
+        m.ice(t(35_000), &st);
+        m.heartbeat_arrived(t(40_000));
+        m.ice(t(40_000), &st);
+        assert_slow(&mut m, t(40_000), 1);
         assert_eq!(m.candidate, Some(CandidateType::Relay));
         assert_eq!(m.network, Some(NetworkType::Cellular));
     }
@@ -491,34 +500,34 @@ mod tests {
     // spec: link-supervision/short-recovery
     #[test]
     fn a_better_rating_applies_only_after_sixty_seconds() {
-        let mut m = QualityModel::new(Millis(IV));
-        beats(&mut m, Millis(5_000), Millis(60_000), Millis(100));
-        beats(&mut m, Millis(65_000), Millis(70_000), Millis(1_500));
+        let mut m = QualityModel::new(d(IV));
+        beats(&mut m, t(5_000), t(60_000), d(100));
+        beats(&mut m, t(65_000), t(70_000), d(1_500));
         assert!(matches!(m.shown().quality, LinkQuality::Slow { .. }));
         // Fast again from 75 s: still slow 30 s later and until 60 s have passed.
-        beats(&mut m, Millis(75_000), Millis(105_000), Millis(100));
+        beats(&mut m, t(75_000), t(105_000), d(100));
         assert!(matches!(m.shown().quality, LinkQuality::Slow { .. }));
-        beats(&mut m, Millis(110_000), Millis(130_000), Millis(100));
+        beats(&mut m, t(110_000), t(130_000), d(100));
         assert!(matches!(m.shown().quality, LinkQuality::Slow { .. }));
-        beats(&mut m, Millis(135_000), Millis(175_000), Millis(100));
+        beats(&mut m, t(135_000), t(175_000), d(100));
         assert_eq!(m.shown().quality, LinkQuality::Good);
     }
 
     #[test]
     fn a_worse_rating_applies_at_once() {
-        let mut m = QualityModel::new(Millis(IV));
-        beats(&mut m, Millis(5_000), Millis(30_000), Millis(100));
-        beats(&mut m, Millis(35_000), Millis(40_000), Millis(3_500));
+        let mut m = QualityModel::new(d(IV));
+        beats(&mut m, t(5_000), t(30_000), d(100));
+        beats(&mut m, t(35_000), t(40_000), d(3_500));
         assert_eq!(m.shown().quality, LinkQuality::Poor);
     }
 
     #[test]
     fn a_change_is_reported_once() {
-        let mut m = QualityModel::new(Millis(IV));
-        beats(&mut m, Millis(5_000), Millis(30_000), Millis(100));
-        m.rtt(Millis(35_000), Millis(1_500));
-        m.rtt(Millis(36_000), Millis(1_500));
-        assert!(m.evaluate(Millis(36_000)).is_some());
-        assert!(m.evaluate(Millis(36_500)).is_none());
+        let mut m = QualityModel::new(d(IV));
+        beats(&mut m, t(5_000), t(30_000), d(100));
+        m.rtt(t(35_000), d(1_500));
+        m.rtt(t(36_000), d(1_500));
+        assert!(m.evaluate(t(36_000)).is_some());
+        assert!(m.evaluate(t(36_500)).is_none());
     }
 }

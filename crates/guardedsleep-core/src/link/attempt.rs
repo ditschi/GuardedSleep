@@ -161,7 +161,7 @@ impl Link {
                     text,
                 }),
                 AttemptEvent::HeartbeatRtt { rtt_ms } => {
-                    self.on_heartbeat_rtt(super::quality::Millis(rtt_ms))
+                    self.on_heartbeat_rtt(DurationMs::new(rtt_ms))
                 }
                 AttemptEvent::Message(msg) => self.on_peer_message(msg, out),
                 verdict @ (AttemptEvent::Verified
