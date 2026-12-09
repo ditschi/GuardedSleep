@@ -407,7 +407,13 @@ ac14() {
 		[[ "$outcome" == frames && $((t_ans - t_req)) -le $AMBIENT_WINDOW_MS ]] && path="measured, answered after $((t_ans - t_req)) ms"
 	fi
 	# The audio plays: the parent keeps receiving the baby's packets after the audio started.
-	# The parent logs `stats` every 5 s, so wait longer than one period for a fresh line.
+	# The parent logs `stats` every 5 s, and only once an inbound stat exists: with no RTP in the
+	# quiet phase that can be after the audio started. Sample from the first line after it, then
+	# wait longer than one period for a fresh line.
+	for _ in $(seq 1 12); do
+		[[ -n "$(event_after "$PARENT" 'stats ' "$t_audio")" ]] && break
+		sleep 1
+	done
 	p0="$(last_value "$PARENT" 'stats ' packets_received)"
 	sleep 6
 	p1="$(last_value "$PARENT" 'stats ' packets_received)"
