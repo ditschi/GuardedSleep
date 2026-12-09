@@ -120,16 +120,18 @@ class Acceptance private constructor(private val driver: AcceptanceDriver) {
         }
 
         /**
-         * One baby phone paired with [count] parent phones (under a raised cap); nobody is
-         * connected yet. Parent phones are [Acceptance.parents], in pairing order.
+         * One baby phone paired with [count] parent phones (under a raised cap) and holding
+         * [alsoSaved] more saved parent pairings with made-up devices; nobody is connected yet.
+         * Parent phones are [Acceptance.parents], in pairing order.
          */
-        fun withSeveralParents(dir: File, count: Int): Acceptance {
+        fun withSeveralParents(dir: File, count: Int, alsoSaved: Int = 0): Acceptance {
             val phones =
                 TestPhones.create(
                     dir,
                     parentCount = count,
-                    caps = RoleCaps(RolePairings.CAPS.parent, ConnectionCap(count)),
+                    caps = RoleCaps(RolePairings.CAPS.parent, ConnectionCap(count + alsoSaved)),
                 )
+            phones.seedSavedPairings(Role.BABY, alsoSaved)
             val driver = TestPhonesDriver(phones)
             driver.pairAndConnectAll()
             return Acceptance(driver).also { a ->

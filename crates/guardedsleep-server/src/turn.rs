@@ -314,12 +314,13 @@ mod tests {
 
     #[test]
     fn defaults_and_the_per_address_cap() {
-        assert_eq!(cfg(&FULL).unwrap().max_live_per_addr, 3);
+        // Design section 7 of `baby-hub-five-parents`: 2 trusted rooms and 3 answering ones.
+        assert_eq!(cfg(&FULL).unwrap().max_live_per_addr, 16);
         let mut p = FULL.to_vec();
         p.push(("TURN_MAX_LIVE_PER_ADDR", "3"));
         assert_eq!(cfg(&p).unwrap().max_live_per_addr, 3);
         p.push(("TURN_MAX_LIVE_PER_ADDR", "0"));
-        assert_eq!(cfg(&p).unwrap().max_live_per_addr, 3);
+        assert_eq!(cfg(&p).unwrap().max_live_per_addr, 16);
     }
 
     #[test]
