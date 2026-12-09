@@ -494,8 +494,7 @@ pub enum LinkAction {
     /// Parent: persist "connected since the user started" into the sealed pairing record, before
     /// the `connected` state is shown.
     PersistConnected,
-    /// RED-STUB (slice 4.1): parent: clear the resume state, so a process restart never resumes
-    /// this run.
+    /// Parent: clear the resume state, so a process restart never resumes this run.
     ClearResume,
     Emit {
         event: LinkEvent,

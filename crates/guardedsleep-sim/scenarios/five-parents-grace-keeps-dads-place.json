@@ -1,7 +1,7 @@
 {
   "schema": "gs-scenario/1",
   "id": "five-parents-grace-keeps-dads-place",
-  "description": "Mum and dad are trusted, dad's network drops at 22:00 (T). Grandma starts monitoring in a rejoin window at T+2 min and is refused, because dad's grace period still holds his place; at T+6 min, dad's grace is over and she connects in another rejoin window.",
+  "description": "Mum and dad are trusted, dad's network drops at 22:00 (T). Grandma starts monitoring in a rejoin window at T+2 min and is refused with the places-full notice and stops, because dad's grace period still holds his place; at T+6 min, dad's grace is over, she taps Join again just before the rejoin window and connects.",
   "spec": "link-supervision/grace-keeps-dad-s-place",
   "seed": 1,
   "peers": [
@@ -75,6 +75,11 @@
       "at": 320000,
       "do": "reopen_join",
       "peer": "baby-a"
+    },
+    {
+      "at": 555000,
+      "do": "start",
+      "peer": "parent-c"
     },
     {
       "at": 560000,

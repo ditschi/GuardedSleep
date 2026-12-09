@@ -78,7 +78,8 @@ fn after_the_window_the_raw_secret_is_never_sent_again_and_both_say_pair_again()
     w.nodes[BABY].drop_pin_ack = true;
     start_with_clocks(&mut w, 1_000_000, 1_000_000);
     w.advance(5_000);
-    assert_eq!(w.state(PARENT), LinkState::Connected);
+    // No acknowledgement, so no connection at the parent (a first pin connects only after the ack).
+    assert_ne!(w.state(PARENT), LinkState::Connected);
     assert!(w.order.iter().any(|x| x == "pin:1"));
     // The baby forgets what it pinned (it never received it, as far as this test is concerned):
     // an unpinned baby after the window, a parent whose secret was never acknowledged.

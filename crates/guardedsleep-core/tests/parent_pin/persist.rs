@@ -2,7 +2,7 @@
 
 use crate::common::*;
 use crate::support::{is_unknown_parent_warning, named_pair, names, pinned};
-use guardedsleep_core::link::LinkEvent;
+use guardedsleep_core::link::{LinkEvent, LinkState};
 
 #[test]
 fn the_secret_is_emitted_before_the_message_that_carries_it() {
@@ -26,7 +26,10 @@ fn the_secret_is_emitted_before_the_message_that_carries_it() {
 fn a_lost_acknowledgement_and_a_parent_restart_reconnect_without_forgetting() {
     let mut w = named_pair("Pixel 8");
     w.nodes[BABY].drop_pin_ack = true;
-    w.connect_pair();
+    w.start_pair();
+    // The parent shows no connection before the acknowledgement (design: a first pin connects
+    // only after the pin ack).
+    assert_ne!(w.state(PARENT), LinkState::Connected);
     // The baby pinned; the parent never heard it. The parent restarts with what it persisted.
     assert_eq!(pinned(&w, BABY).len(), 1);
     assert_eq!(
@@ -53,9 +56,14 @@ fn a_lost_acknowledgement_and_a_parent_restart_reconnect_without_forgetting() {
 fn a_lost_acknowledgement_is_repeated_within_the_run() {
     let mut w = named_pair("Pixel 8");
     w.nodes[BABY].drop_pin_ack = true;
-    w.connect_pair();
+    w.start_pair();
+    // Without the acknowledgement the parent shows no connection (a first pin connects only
+    // after the pin ack).
+    assert_ne!(w.state(PARENT), LinkState::Connected);
     // The link drops and recovers in the same run: the parent still repeats the secret.
     w.outage(BABY, 40_000, 40_000);
+    // The repeated secret reaches the baby, whose baby proof (the acknowledgement is lost) lets
+    // the parent trust the new attempt.
     w.assert_both_connected();
     assert_eq!(pinned(&w, PARENT).len(), 1, "one secret for the whole run");
 }
@@ -64,7 +72,7 @@ fn a_lost_acknowledgement_is_repeated_within_the_run() {
 fn the_secret_is_emitted_again_with_every_repeat_while_unacknowledged() {
     let mut w = named_pair("Pixel 8");
     w.nodes[BABY].drop_pin_ack = true;
-    w.connect_pair();
+    w.start_pair();
     w.outage(BABY, 40_000, 40_000);
     let sends = w.order.iter().filter(|x| *x == "pin:1").count();
     let persists = w.order.iter().filter(|x| *x == "pinned:1").count();

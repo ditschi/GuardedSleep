@@ -3,7 +3,7 @@
 
 use super::event::{LinkEvent, emit};
 use super::levels::round4;
-use super::state::{Link, Mode};
+use super::state::{Link, Mode, Phase};
 use super::{LinkAction, LinkState};
 use crate::attempt::DEFAULT_ATTEMPT_TIMEOUT_MS;
 use crate::protocol::{Role, SignalPayload};
@@ -87,6 +87,13 @@ impl Link {
     }
 
     fn check_proof_deadline(&mut self, out: &mut Vec<LinkAction>) {
+        if let Phase::Refusing { until } = self.trust.phase {
+            // The linger is over, or the parent closed the attempt first.
+            if self.now >= until || self.flow.live.is_none() {
+                self.close_live(out);
+            }
+            return;
+        }
         let Some(due) = self.trust.proof_due else {
             return;
         };

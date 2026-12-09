@@ -8,12 +8,16 @@ use super::constants::{
 };
 use super::event::{LinkEvent, emit};
 use super::proofs::ParentName;
-use super::state::Link;
+use super::state::{Link, Phase};
 use crate::protocol::DeviceName;
 use crate::protocol::{DataMessage, DeviceStatus, NoiseEventRef, Role, encode_data_message};
 
 impl Link {
     pub(super) fn on_peer_message(&mut self, msg: DataMessage, out: &mut Vec<LinkAction>) {
+        // A refused attempt only lingers: it hears nothing.
+        if matches!(self.trust.phase, Phase::Refusing { .. }) {
+            return;
+        }
         // An attempt that has not proved its peer hears nothing but the proof (or the secret).
         if self.trust.proof_due.is_some() {
             return self.on_proof_message(msg, out);
@@ -37,6 +41,9 @@ impl Link {
             DataMessage::ParentPin { secret, name } => {
                 self.on_parent_pin(&secret, ParentName(name), out)
             }
+            // The first pin of a parent is acknowledged, or refused, before any proof exists.
+            DataMessage::PinAck { name } => self.on_pin_ack(DeviceName(name), out),
+            DataMessage::PlacesFull { mac } => self.on_places_full(&mac, out),
             _ => {}
         }
     }
@@ -345,7 +352,7 @@ impl Link {
     /// Sends one application message over the live attempt's DataChannel. True if it was handed
     /// to the attempt, false if it was dropped.
     pub(super) fn send_app(&self, msg: &DataMessage, out: &mut Vec<LinkAction>) -> bool {
-        // Nothing but the acknowledgement goes to an attempt whose parent is not proven yet.
+        // Nothing but the proof messages (the pin, its acknowledgement, the proofs) goes to an attempt whose parent is not proven yet.
         if self.trust.proof_due.is_some() && !is_proof_message(msg) {
             return false;
         }
@@ -390,6 +397,8 @@ fn is_proof_message(msg: &DataMessage) -> bool {
     matches!(
         msg,
         DataMessage::PinAck { .. }
+            | DataMessage::ParentPin { .. }
+            | DataMessage::PlacesFull { .. }
             | DataMessage::ParentProof { .. }
             | DataMessage::BabyProof { .. }
     )

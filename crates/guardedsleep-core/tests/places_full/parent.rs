@@ -23,6 +23,16 @@ fn a_new_parent_that_hears_places_full_stops_without_escalating() {
     assert_eq!(w.nodes[PARENT].open_signaling_calls, 1, "no new attempt");
 }
 
+// A stopped parent is started again by the user (join on request), like an idle one.
+// spec: link-supervision/grandma-joins-while-mum-and-dad-listen
+#[test]
+fn a_parent_told_places_full_runs_again_when_the_user_starts_it() {
+    let mut w = told_places_full(false);
+    assert_eq!(w.state(PARENT), LinkState::Stopped);
+    w.start(PARENT, 77);
+    assert_eq!(w.state(PARENT), LinkState::Connecting);
+}
+
 // spec: link-supervision/forged-places-full-from-an-old-pairing-attack
 #[test]
 fn a_places_full_tagged_with_another_secret_is_no_notice() {

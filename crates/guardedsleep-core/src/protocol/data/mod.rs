@@ -108,8 +108,8 @@ pub enum DataMessage {
         mac: String,
         name: String,
     },
-    /// RED-STUB (slice 4.1): baby to parent, the "places full" outcome with its attempt-bound tag
-    /// (`PinPurpose::PlacesFull`). Neither parsed nor encoded until 4.2.
+    /// Baby to parent, the "places full" outcome with its attempt-bound tag
+    /// (`PinPurpose::PlacesFull`, `pairing::places_full_mac`).
     PlacesFull {
         mac: String,
     },

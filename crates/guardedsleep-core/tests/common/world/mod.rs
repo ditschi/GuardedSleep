@@ -488,10 +488,15 @@ impl World {
         self.nodes[n].max_level = 0;
     }
 
-    pub fn connect_pair(&mut self) {
+    /// Starts both nodes and runs 5 s without asserting that they connected.
+    pub fn start_pair(&mut self) {
         self.start(super::BABY, 1);
         self.start(super::PARENT, 2);
         self.advance(5_000);
+    }
+
+    pub fn connect_pair(&mut self) {
+        self.start_pair();
         assert_eq!(self.state(super::BABY), LinkState::Connected);
         assert_eq!(self.state(super::PARENT), LinkState::Connected);
     }

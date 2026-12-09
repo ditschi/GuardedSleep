@@ -25,6 +25,18 @@ pub(super) enum Mode {
     Idle,
     Running,
     Failed(String),
+    /// Parent: a baby with no place left said so (`places_full`): stopped, no escalation, no retry.
+    PlacesFull,
+}
+
+/// What the live attempt of a baby hub member is doing besides serving.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(super) enum Phase {
+    #[default]
+    Open,
+    /// The outcome `places_full` went out; the attempt stays open until `until`, then closes and
+    /// the hub releases the link. Nothing but the close is heard or sent meanwhile.
+    Refusing { until: u64 },
 }
 
 pub(super) struct Live {
@@ -118,6 +130,13 @@ pub(super) struct Trust {
     /// Baby hub member: both trusted places are taken by other parents (set by the hub from its
     /// live trusted set before every input), so a proven parent is refused, not trusted.
     pub(super) places_full: bool,
+    /// Baby hub member: the live attempt is being refused (see [`Phase`]).
+    pub(super) phase: Phase,
+    /// Baby hub member: the refusal's linger is over; the hub takes this once and releases the link.
+    pub(super) refusal_over: bool,
+    /// Parent that was connected since its start: the baby said `places_full`. Sticky cause of the
+    /// status until an attempt is trusted.
+    pub(super) places_full_seen: bool,
 }
 
 impl Trust {

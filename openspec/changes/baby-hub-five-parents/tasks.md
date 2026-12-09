@@ -97,8 +97,8 @@ Scenarios: `link-supervision/grandma-joins-while-mum-and-dad-listen`, `link-supe
 
   Verify: the planner confirms the failures.
 
-- [ ] 4.2 Green (core): the pin purpose, the message, the first-pin flow, the parent processing order and the linger (design §1, §2); `end_window` after the answer; `LinkEvent::PlacesFull`, `LinkAction::ClearResume` and the cause. All through `ffi`/`wasm`; `just api-snapshot`. Verify: 4.1 green; `just api-check`.
-- [ ] 4.3 Commit with the core tests green.
+- [x] 4.2 Green (core): the pin purpose, the message, the first-pin flow, the parent processing order and the linger (design §1, §2); `end_window` after the answer; `LinkEvent::PlacesFull`, `LinkAction::ClearResume` and the cause. All through `ffi`/`wasm`; `just api-snapshot`. Verify: 4.1 green; `just api-check`.
+- [x] 4.3 Commit with the core tests green.
 - [ ] 4.4 Red (Android): DSL test with three parent phones:
   - grandma's device shows `parent_places_full_screen` with the critical copy;
   - one notification with the soft tone, kept until OK and not bypassing DND (screen-off case included), whose text has no connection name;

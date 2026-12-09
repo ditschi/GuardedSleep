@@ -6,7 +6,7 @@ use crate::support::{
     mic_calls, parent_states, playback_calls, press, raw, raw_capture_world, release, room,
     talk_world,
 };
-use guardedsleep_core::link::{LinkAction, LinkEvent, LinkInput};
+use guardedsleep_core::link::{LinkAction, LinkEvent, LinkInput, LinkState};
 use guardedsleep_core::protocol::{TalkStatus, Talker};
 use guardedsleep_core::talk::{TalkEndReason, TalkLevel, TalkState};
 use serde_json::json;
@@ -215,28 +215,24 @@ fn a_verified_attempt_before_the_pin_gets_no_talk() {
     // spec: talk-back/no-answer-from-the-baby-unit-failure
     let mut w = raw_capture_world();
     w.nodes[PARENT].drop_parent_pin = true;
-    w.connect_pair();
+    // A first pin connects only after the baby's acknowledgement: until it pinned the parent,
+    // neither side is a link, so a press has no one to ask and nothing talks.
+    w.start_pair();
+    assert_ne!(w.state(PARENT), LinkState::Connected);
     room(&mut w, 3_000, 0.01);
     press(&mut w);
-    // Within the 3 s window the request stays open: no early give-up.
-    room(&mut w, 2_900, 0.01);
-    assert_eq!(parent_states(&w), vec![TalkState::Requesting]);
-    room(&mut w, 1_100, 0.01);
-    // The baby ignores the request: no chime, no grant, no denial, nothing plays.
-    assert!(w.nodes[BABY].talk_actions.is_empty());
-    assert!(data(&w, BABY, "talk_grant").is_empty() && data(&w, BABY, "talk_deny").is_empty());
-    // The parent gives up after 3 s with "no answer" and tells the baby to stop.
-    assert_eq!(
-        parent_states(&w),
-        vec![
-            TalkState::Requesting,
-            TalkState::Ended {
-                reason: TalkEndReason::NoAnswer
-            }
-        ]
+    room(&mut w, 4_000, 0.01);
+    assert!(data(&w, PARENT, "talk_request").is_empty());
+    // The log also holds the `close_attempt` of an attempt that never got its pin; nothing else.
+    assert!(
+        w.nodes[BABY]
+            .talk_actions
+            .iter()
+            .all(|(_, a)| matches!(a, LinkAction::CloseAttempt { .. }))
     );
-    assert_eq!(data(&w, PARENT, "talk_end").len(), 1);
-    assert_eq!(mic_calls(&w), vec![false]);
+    assert!(data(&w, BABY, "talk_grant").is_empty() && data(&w, BABY, "talk_deny").is_empty());
+    assert!(parent_states(&w).is_empty());
+    assert_eq!(mic_calls(&w), Vec::<bool>::new());
 }
 
 #[test]

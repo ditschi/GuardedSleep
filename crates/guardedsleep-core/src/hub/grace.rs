@@ -54,6 +54,9 @@ pub(super) enum Step {
     Release(LinkId),
     /// Start it again for good: no parent is trusted any more, so any connection beats none.
     Reopen(LinkId),
+    /// A refused link (its parent heard `places_full`): released like a link whose time is up, but
+    /// the platform learns why, and its window ends.
+    Refuse(LinkId),
     /// Start a released link for a probe or rejoin window.
     Open(LinkId),
     /// The window of a released link is over: close it again, quietly.
@@ -228,6 +231,20 @@ impl Grace {
             slot.open_until = Some(slot.open_until.map_or(end, |u| u.max(end)));
         }
         steps
+    }
+
+    /// The refusal of `link` ended: the link is released and its window is over, so a retrying
+    /// parent costs one handshake per window. A probe it already had keeps its cadence; a link that
+    /// was never trusted gets none. Nothing happens for a link that is released already or unknown.
+    pub fn refuse(&mut self, link: LinkId) -> Option<Step> {
+        let slot = self.slots.get_mut(usize::from(link.0))?;
+        if slot.released && slot.open_until.is_none() {
+            return None;
+        }
+        slot.released = true;
+        slot.down_at = None;
+        slot.open_until = None;
+        Some(Step::Refuse(link))
     }
 
     /// Some link is trusted: a trusted link that is down gets its grace period (a new one when
@@ -409,6 +426,7 @@ mod tests {
                         Step::Open(id) | Step::Close(id) => {
                             prop_assert!(g.is_released(id) || !any_open);
                         }
+                        Step::Refuse(_) => prop_assert!(false, "only `refuse` refuses"),
                     }
                 }
                 if any_open {
@@ -578,5 +596,18 @@ mod tests {
         assert_eq!(g.observe(At(0), &[DOWN; 3]), vec![Step::Open(LinkId(1))]);
         // The link in grace connects: its own grace is not touched by the join window.
         assert!(g.observe(At(10_000), &[UP, DOWN, DOWN]).is_empty());
+    }
+
+    #[test]
+    fn a_refused_link_is_released_and_its_window_ends() {
+        let mut g = b_never_trusted_and_released();
+        let third = LinkId(1);
+        let at = At(10).plus(JOIN_WINDOW_MS);
+        assert_eq!(g.reopen_join(at), vec![Step::Open(third)]);
+        assert!(!g.is_parked(third), "the rejoin window is open");
+        assert_eq!(g.refuse(third), Some(Step::Refuse(third)));
+        assert!(g.is_parked(third), "no window is left open");
+        assert_eq!(g.refuse(third), None, "once");
+        assert_eq!(g.refuse(LinkId(9)), None, "an unknown link");
     }
 }

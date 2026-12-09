@@ -89,6 +89,9 @@ impl Link {
             Mode::Idle if input.is_talk_setting() => Route::Settings,
             Mode::Idle if starting => Route::Run,
             Mode::Failed(_) if matches!(input, LinkInput::Stop) => Route::Run,
+            // A parent that was told "places full" is stopped, like an idle one: the user may start it
+            // again (join on request) once a place is free.
+            Mode::PlacesFull if starting => Route::Run,
             Mode::Running if !starting => Route::Run,
             _ => Route::Drop,
         }

@@ -96,7 +96,8 @@
     },
     {
       "peer": "parent-c",
-      "max_level": 0
+      "max_level": 0,
+      "within_ms": [302000, 700000]
     },
     {
       "peer": "parent-c",

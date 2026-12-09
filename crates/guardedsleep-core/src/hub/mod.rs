@@ -174,11 +174,25 @@ pub enum HubEvent {
     Status { status: HubStatus },
     /// The hub let go of a parent's link without a stop notice (grace period over, or the parent
     /// stopped on purpose while another parent is connected).
-    LinkReleased { link: LinkId },
+    LinkReleased {
+        link: LinkId,
+        /// Why, when it is more than the grace period or a stop (`places_full`).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        reason: Option<ReleaseReason>,
+    },
     /// The two resume bits of every link (in link order), on change. The platform persists them
     /// and hands them back with `set_resume` at the start that resumes a session after the
     /// process died.
     Resume { links: Vec<LinkResume> },
+}
+
+/// Why the hub let go of a link, when the reason is not the usual one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
+pub enum ReleaseReason {
+    /// Both places were taken when this parent proved itself; it was told `places_full`.
+    PlacesFull,
 }
 
 /// The state of one parent link as the baby unit shows it.
@@ -473,16 +487,28 @@ impl BabyHub {
         self.running && under_limit && self.grace.can_rejoin(now)
     }
 
+    /// Lets go of link `id`: it closes without a stop notice and the platform hears why.
+    fn release_link(
+        &mut self,
+        id: LinkId,
+        reason: Option<ReleaseReason>,
+        now: u64,
+        out: &mut Vec<HubAction>,
+    ) {
+        if let Some(since) = self.released_since.get_mut(usize::from(id.0)) {
+            since.get_or_insert(now);
+        }
+        self.close_link(id, now, out);
+        out.push(HubAction::Emit {
+            event: HubEvent::LinkReleased { link: id, reason },
+        });
+    }
+
     fn run_step(&mut self, step: Step, now: u64, out: &mut Vec<HubAction>) {
         match step {
-            Step::Release(id) => {
-                if let Some(since) = self.released_since.get_mut(usize::from(id.0)) {
-                    since.get_or_insert(now);
-                }
-                self.close_link(id, now, out);
-                out.push(HubAction::Emit {
-                    event: HubEvent::LinkReleased { link: id },
-                });
+            Step::Release(id) => self.release_link(id, None, now, out),
+            Step::Refuse(id) => {
+                self.release_link(id, Some(ReleaseReason::PlacesFull), now, out);
             }
             Step::Close(id) => self.close_link(id, now, out),
             Step::Reopen(id) | Step::Open(id) => {
@@ -631,11 +657,12 @@ impl BabyHub {
         if let Some(link) = self.links.get_mut(usize::from(id.0)) {
             link.set_places_full(full);
         }
-        let Some((actions, ack, rejoin)) = self.run_link(id, |link| {
+        let Some((actions, ack, rejoin, refused)) = self.run_link(id, |link| {
             (
                 link.handle(now, input),
                 link.take_noise_ack(),
                 link.take_rejoin_request(),
+                link.take_refusal_over(),
             )
         }) else {
             return;
@@ -648,6 +675,17 @@ impl BabyHub {
         }
         if rejoin {
             self.parent_reopen_join(now, out);
+        }
+        if refused && self.running {
+            self.release_refused(id, now, out);
+        }
+    }
+
+    /// The refusal of a proven parent ended: the link is released with its reason, never reopened
+    /// by a probe or a rejoin window that is open already.
+    fn release_refused(&mut self, id: LinkId, now: u64, out: &mut Vec<HubAction>) {
+        if let Some(step) = self.grace.refuse(id) {
+            self.run_step(step, now, out);
         }
     }
 
