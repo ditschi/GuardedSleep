@@ -115,6 +115,9 @@ pub(super) struct Trust {
     pub(super) proof_due: Option<u64>,
     /// Baby: when the last `unknown_parent_attempt` warning went out (they are rate-limited).
     pub(super) last_parent_warn: Option<u64>,
+    /// Baby hub member: both trusted places are taken by other parents (set by the hub from its
+    /// live trusted set before every input), so a proven parent is refused, not trusted.
+    pub(super) places_full: bool,
 }
 
 impl Trust {

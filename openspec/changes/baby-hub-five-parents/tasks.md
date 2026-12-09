@@ -38,7 +38,7 @@ These are briefs for the `implementer` sub-agent.
 
 Scenarios: `link-supervision/two-saved-parents`, `link-supervision/grandma-alone`, `link-supervision/mum-and-dad-connect`, `link-supervision/one-parent-s-phone-leaves`, `link-supervision/back-within-the-grace-period`, `link-supervision/grace-keeps-dad-s-place`, `link-supervision/nobody-listening-first-one-wins-failure-guard`. (`last-parent-drops` moves to slice 3, because it needs `trusted_in_session`.)
 
-- [ ] 2.1 Red: core unit tests and `guardedsleep-sim` scenarios (`crates/guardedsleep-sim/scenarios/`):
+- [x] 2.1 Red: core unit tests and `guardedsleep-sim` scenarios (`crates/guardedsleep-sim/scenarios/`):
   - a hub with 5 links;
   - grandma alone;
   - mum and dad trusted at 21:00;
@@ -50,7 +50,7 @@ Scenarios: `link-supervision/two-saved-parents`, `link-supervision/grandma-alone
 
   Verify: the planner confirms the failures.
 
-- [ ] 2.2 Green:
+- [x] 2.2 Green:
   - split the constants;
   - the pure `places` function, fed from the live trusted set in `BabyShared`;
   - `refuse_places_full` in `trust_parent` and `on_parent_pin`, before `mark_talk_trusted`, with `Phase::Refusing` and then `ReleaseReason::PlacesFull`; the message itself comes in slice 4;
@@ -58,7 +58,7 @@ Scenarios: `link-supervision/two-saved-parents`, `link-supervision/grandma-alone
 
   Verify: 2.1 green; the log canary passes.
 
-- [ ] 2.3 Commit with the tests green.
+- [x] 2.3 Commit with the tests green.
 
 ## 3. Slice: joining at the start, then on request
 

@@ -50,6 +50,7 @@ pub use grace::{
     RELEASED_PROBE_OPEN_MS,
 };
 use log::AlertLog;
+use places::{Decision, SlotView, places};
 use probe::ProbeWindow;
 
 /// The nonce of the event ids of one run, drawn from the run's entropy.
@@ -57,15 +58,16 @@ fn hub_nonce(entropy: u64) -> u32 {
     u32::try_from((entropy ^ (entropy >> 32)) & 0xFFFF_FFFF).unwrap_or(0)
 }
 
-/// The hub's cap of parent links open at a time (design section 2).
-pub const MAX_PARENT_LINKS: usize = 2;
+/// How many parent pairings (links) one baby hub holds (`baby-hub-five-parents`).
+pub const MAX_SAVED_PARENT_LINKS: usize = 5;
+pub use places::MAX_TRUSTED_PARENT_LINKS;
 
 /// A hub-local link id: the position of the pairing in [`HubConfig::links`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
 pub struct LinkId(pub u8);
 
-/// One baby [`LinkConfig`] per saved parent pairing (1 to 2, distinct PSKs, each with its own
+/// One baby [`LinkConfig`] per saved parent pairing (1 to 5, distinct PSKs, each with its own
 /// seed).
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
@@ -231,10 +233,10 @@ pub struct LinkResume {
     pub trusted_in_session: bool,
 }
 
-/// One or two links, all of them baby links.
+/// One to [`MAX_SAVED_PARENT_LINKS`] links, all of them baby links.
 fn is_valid_hub_shape(cfg: &HubConfig) -> bool {
     let n = cfg.links.len();
-    n != 0 && n <= MAX_PARENT_LINKS && cfg.links.iter().all(|l| l.role == Role::Baby)
+    n != 0 && n <= MAX_SAVED_PARENT_LINKS && cfg.links.iter().all(|l| l.role == Role::Baby)
 }
 
 pub struct BabyHub {
@@ -277,7 +279,7 @@ struct Claim {
 }
 
 impl BabyHub {
-    /// One or two distinct baby pairings. The pairing store refuses a third parent pairing before
+    /// One to five distinct baby pairings. The pairing store refuses a sixth parent pairing before
     /// monitoring, so a start never fails on the number of links.
     pub fn new(cfg: HubConfig) -> Result<Self, ConfigError> {
         if !is_valid_hub_shape(&cfg) {
@@ -587,7 +589,27 @@ impl BabyHub {
         Some(result)
     }
 
+    /// The places rule over the live trusted set, for the proven link `id`.
+    fn places_full_for(&self, id: LinkId, now: u64) -> bool {
+        let slots: Vec<SlotView> = self
+            .links
+            .iter()
+            .enumerate()
+            .map(|(i, l)| SlotView {
+                trusted: l.peer_open(),
+                down_since: u8::try_from(i)
+                    .ok()
+                    .and_then(|n| self.grace.down_since(LinkId(n))),
+            })
+            .collect();
+        places(&slots, id, now) == Decision::Refuse
+    }
+
     fn drive(&mut self, id: LinkId, now: u64, input: LinkInput, out: &mut Vec<HubAction>) {
+        let full = self.places_full_for(id, now);
+        if let Some(link) = self.links.get_mut(usize::from(id.0)) {
+            link.set_places_full(full);
+        }
         let Some((actions, ack, rejoin)) = self.run_link(id, |link| {
             (
                 link.handle(now, input),
@@ -753,8 +775,8 @@ impl BabyHub {
         }
     }
 
-    /// Tells each link's parent whether the other parent device is connected, paired but away, or
-    /// not there (one pairing only), when that changed.
+    /// Tells each link's parent whether another parent device is connected, paired but away, or
+    /// not there (one pairing only), when that changed. One rule over all members.
     fn sync_other_parent(&mut self, now: u64, out: &mut Vec<HubAction>) {
         for i in 0..self.links.len() {
             let Ok(n) = u8::try_from(i) else { continue };
@@ -824,7 +846,11 @@ impl BabyHub {
 
 /// A link that is not connected and met a device without its pin needs the pairing again.
 fn link_state(link: &Link) -> HubLinkState {
-    let state = link.status().map(|s| s.state);
+    let mut state = link.status().map(|s| s.state);
+    // A verified attempt whose parent is not proven yet holds no place and is not connected.
+    if state == Some(LinkState::Connected) && !link.peer_open() {
+        state = Some(LinkState::Connecting);
+    }
     if link.pin_mismatch() && state != Some(LinkState::Connected) {
         return HubLinkState::NeedsPairAgain;
     }

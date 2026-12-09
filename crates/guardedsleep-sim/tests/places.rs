@@ -104,6 +104,8 @@ fn a_refused_link_never_gets_talk_rights() {
     let sc = five_babies_and_parents(
         "ABC",
         r#""timeline":[{"at":0,"do":"start"},
+          {"at":0,"do":"network_down","peer":"parent-c"},
+          {"at":30000,"do":"network_up","peer":"parent-c"},
           {"at":60000,"do":"input","peer":"parent-c","input":{"type":"set_talk","pressed":true}},
           {"at":63000,"do":"input","peer":"parent-c","input":{"type":"set_talk","pressed":false}},
           {"at":100000,"do":"end"}],

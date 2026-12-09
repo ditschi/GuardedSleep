@@ -180,6 +180,12 @@ impl Link {
         self.talk.pinned_attempt = self.live_handle();
     }
 
+    /// The live attempt's parent proved the pinned secret (or sent it) on this very attempt.
+    pub(super) fn parent_proven(&self) -> bool {
+        self.live_handle()
+            .is_some_and(|h| self.talk.pinned_attempt == Some(h))
+    }
+
     /// The baby accepts talk requests only from a verified attempt of a pinned parent whose proof
     /// passed (or whose pin arrived) on this attempt.
     fn talk_trusted(&self) -> bool {

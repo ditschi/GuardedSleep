@@ -160,8 +160,13 @@ impl Link {
             },
         );
         self.trust.pin = Some(pinned);
-        self.mark_talk_trusted();
         self.sync_session_pin();
+        // The pairing is saved (the invite is used) even when both places are taken.
+        if self.trust.places_full {
+            self.refuse_places_full(out);
+            return;
+        }
+        self.mark_talk_trusted();
         emit(
             out,
             LinkEvent::ParentConnected {
@@ -179,6 +184,10 @@ impl Link {
 
     /// The parent repeats the secret this baby already holds (its acknowledgement was lost).
     fn repeat_parent_pin(&mut self, name: ParentName, out: &mut Vec<LinkAction>) {
+        if self.trust.places_full {
+            self.refuse_places_full(out);
+            return;
+        }
         self.mark_talk_trusted();
         if self.trust.proof_due.is_some() {
             self.trust_parent(name, out);
@@ -188,6 +197,10 @@ impl Link {
 
     /// Baby: the parent proved the secret; the attempt becomes a link.
     pub(super) fn trust_parent(&mut self, name: ParentName, out: &mut Vec<LinkAction>) {
+        if self.trust.places_full {
+            self.refuse_places_full(out);
+            return;
+        }
         self.trust.proof_due = None;
         self.mark_talk_trusted();
         // The pinned parent trusts this attempt only after this proof, so it goes first: whatever
@@ -206,6 +219,25 @@ impl Link {
             },
         );
         self.on_trusted(out);
+    }
+
+    /// Hub: whether the places of the hub are full for this link (`baby-hub-five-parents`).
+    pub(crate) fn set_places_full(&mut self, full: bool) {
+        self.trust.places_full = full;
+    }
+
+    /// Baby hub member: a proven parent meets full places (`baby-hub-five-parents`). The attempt
+    /// ends before any trust: no talk rights, no baby proof, no pin acknowledgement, no warning
+    /// (the parent is a known one). The link holds like after a refusal and asks again later.
+    fn refuse_places_full(&mut self, out: &mut Vec<LinkAction>) {
+        self.close_live(out);
+        emit(
+            out,
+            LinkEvent::Failed {
+                reason: "places_full".to_owned(),
+            },
+        );
+        self.hold_after_refusal();
     }
 
     /// Baby: an attempt whose parent could not prove the secret is closed, warned about (rate

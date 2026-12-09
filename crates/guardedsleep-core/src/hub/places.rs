@@ -1,33 +1,67 @@
-//! The place rule of `baby-hub-five-parents`: at most two parent links are trusted at once, and a
-//! link that is down keeps its place for the grace period.
-//!
-//! RED-STUB: task 2.1 only. `places` admits everything so the tests below compile and fail on the
-//! rule; task 2.2 replaces the body.
+//! The place rule of `baby-hub-five-parents`: at most [`MAX_TRUSTED_PARENT_LINKS`] parent links are
+//! trusted at once, the first proven link wins, and a link that is down keeps its place for the
+//! grace period while another link is trusted.
 
 use super::LinkId;
 use super::grace::PARENT_GRACE_MS;
 
-/// What the rule sees of one saved link: whether it is trusted now and, if not, since when it is
-/// down (a down link holds a grace claim only while another link is trusted).
-#[allow(dead_code)] // RED-STUB: read by the real rule in task 2.2
+/// How many parent links may be trusted at the same time (design section 1).
+pub const MAX_TRUSTED_PARENT_LINKS: usize = 2;
+
+/// What the rule sees of one saved link: whether it is trusted now (a live, verified connection)
+/// and, if not, since when it is down.
 #[derive(Clone, Copy, Debug)]
 pub(super) struct SlotView {
     pub(super) trusted: bool,
     pub(super) down_since: Option<u64>,
 }
 
-#[allow(dead_code)] // RED-STUB: Refuse is built by the real rule in task 2.2
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Decision {
     Admit,
     Refuse,
 }
 
-/// Whether the proven link `link` may take a trusted place at `now`.
-#[allow(dead_code)] // RED-STUB: wired in by task 2.2
+/// Whether `slot` (the `index`-th) holds a grace claim at `now`: it is down for less than the
+/// grace period, and some other link is trusted (with nobody trusted no place is held).
+fn holds_claim(slots: &[SlotView], index: usize, now: u64) -> bool {
+    let Some(slot) = slots.get(index) else {
+        return false;
+    };
+    let alive = slot
+        .down_since
+        .is_some_and(|t| !slot.trusted && now.saturating_sub(t) < PARENT_GRACE_MS);
+    alive
+        && slots
+            .iter()
+            .enumerate()
+            .any(|(i, s)| i != index && s.trusted)
+}
+
+/// Whether the proven link `link` may take a trusted place at `now`: refused when two other links
+/// are trusted, or when it holds no claim of its own and the trusted links plus the other
+/// claim holders fill the places.
 pub(super) fn places(slots: &[SlotView], link: LinkId, now: u64) -> Decision {
-    let _ = (slots, link, now, PARENT_GRACE_MS);
-    Decision::Admit // RED-STUB: wrong on purpose
+    let me = usize::from(link.0);
+    let trusted_others = slots
+        .iter()
+        .enumerate()
+        .filter(|(i, s)| *i != me && s.trusted)
+        .count();
+    if trusted_others >= MAX_TRUSTED_PARENT_LINKS {
+        return Decision::Refuse;
+    }
+    if holds_claim(slots, me, now) {
+        return Decision::Admit;
+    }
+    let holders = (0..slots.len())
+        .filter(|i| *i != me && holds_claim(slots, *i, now))
+        .count();
+    if trusted_others + holders >= MAX_TRUSTED_PARENT_LINKS {
+        Decision::Refuse
+    } else {
+        Decision::Admit
+    }
 }
 
 #[cfg(test)]
@@ -52,6 +86,12 @@ mod tests {
             .enumerate()
             .filter(move |(i, _)| *i != link)
             .map(|(_, s)| s)
+    }
+
+    #[test]
+    fn the_constants_keep_their_documented_relations() {
+        assert_eq!(super::super::MAX_SAVED_PARENT_LINKS, 5);
+        assert_eq!(MAX_TRUSTED_PARENT_LINKS, 2);
     }
 
     proptest! {

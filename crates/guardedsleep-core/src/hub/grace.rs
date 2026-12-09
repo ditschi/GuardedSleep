@@ -144,6 +144,11 @@ impl Grace {
             .is_some_and(|s| s.released && s.open_until.is_none())
     }
 
+    /// Since when a trusted link that is not released is down (its grace period runs).
+    pub fn down_since(&self, link: LinkId) -> Option<u64> {
+        self.slot(link).and_then(|s| s.down_at).map(|t| t.0)
+    }
+
     fn slot(&self, link: LinkId) -> Option<&Slot> {
         self.slots.get(usize::from(link.0))
     }

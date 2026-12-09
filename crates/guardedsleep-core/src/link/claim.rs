@@ -196,8 +196,11 @@ impl Link {
     }
 
     /// Hub: a trusted, open connection to the parent.
+    ///
+    /// A baby counts the parent only after its proof or first pin passed on this attempt: an
+    /// attempt that is verified at the DTLS level holds no place yet (`baby-hub-five-parents`).
     pub(crate) fn peer_open(&self) -> bool {
-        self.live_verified()
+        self.live_verified() && self.parent_proven()
     }
 
     /// Hub: the actions that send `msg` to the parent, none if no trusted connection is open.
