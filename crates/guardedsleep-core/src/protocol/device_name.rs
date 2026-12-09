@@ -87,4 +87,13 @@ mod tests {
         let back: DeviceName = serde_json::from_value(v).unwrap();
         assert_eq!(back.as_str(), "Nursery");
     }
+
+    #[test]
+    fn converts_from_a_string_without_changing_it() {
+        assert_eq!(
+            DeviceName::from("Leo's room".to_string()).as_str(),
+            "Leo's room"
+        );
+        assert_eq!(DeviceName::from(String::new()).as_str(), "");
+    }
 }
