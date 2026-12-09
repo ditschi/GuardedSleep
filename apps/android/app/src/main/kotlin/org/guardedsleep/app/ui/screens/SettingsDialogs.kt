@@ -3,8 +3,14 @@ package org.guardedsleep.app.ui.screens
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import org.guardedsleep.app.contract.R
+import org.guardedsleep.app.ui.common.Body
 import org.guardedsleep.app.ui.common.ConfirmDialog
 import org.guardedsleep.app.ui.common.ConfirmSpec
+import org.guardedsleep.app.ui.common.ControlLabel
+import org.guardedsleep.app.ui.common.DialogFrame
+import org.guardedsleep.app.ui.common.EqualButtons
+import org.guardedsleep.app.ui.common.SecondaryButton
+import org.guardedsleep.app.ui.model.Role
 
 /** The warning before the Advanced settings are switched on. */
 @Composable
@@ -25,20 +31,55 @@ internal fun AdvancedWarningDialog(onConfirm: () -> Unit, onDismiss: () -> Unit)
     )
 }
 
-/** The confirmation before a saved connection is forgotten. */
+/**
+ * What the forget confirmation needs to say: the row's name and side, and whether it is the
+ * default.
+ */
+internal data class ForgetSpec(val name: String, val side: Role, val isDefault: Boolean)
+
+/**
+ * The confirmation before a saved connection is forgotten (`device-setup`): Keep and Forget as
+ * equal-weight buttons, nothing focused at first. The body depends on the side: the baby device
+ * does not tell the parent device.
+ */
 @Composable
-internal fun ForgetConnectionDialog(title: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    ConfirmDialog(
-        ConfirmSpec(
-            tag = "dialog_forget",
-            title = title,
-            body = stringResource(R.string.native_ui_forget_body),
-            confirmText = stringResource(R.string.native_ui_forget_confirm),
-            cancelText = stringResource(R.string.native_ui_common_cancel),
-            confirmTag = "dialog_forget_confirm",
-            cancelTag = "dialog_forget_cancel",
-        ),
-        onConfirm,
+internal fun ForgetConnectionDialog(
+    spec: ForgetSpec,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val body =
+        if (spec.side == Role.PARENT)
+            stringResource(R.string.native_ui_forget_body_parent_side, spec.name)
+        else stringResource(R.string.native_ui_forget_body_baby_side, spec.name)
+    DialogFrame(
+        "dialog_forget",
+        stringResource(R.string.native_ui_forget_title, spec.name),
         onDismiss,
-    )
+    ) {
+        Body(body, tag = "dialog_forget_body")
+        if (spec.isDefault) {
+            Body(
+                stringResource(R.string.native_ui_forget_default_note, spec.name),
+                tag = "dialog_forget_default_note",
+            )
+        }
+        EqualButtons {
+            SecondaryButton(
+                ControlLabel(
+                    stringResource(R.string.native_ui_forget_keep),
+                    "dialog_forget_cancel",
+                ),
+                onDismiss,
+            )
+            SecondaryButton(
+                ControlLabel(
+                    stringResource(R.string.native_ui_forget_confirm),
+                    "dialog_forget_confirm",
+                ),
+                onConfirm,
+                destructive = true,
+            )
+        }
+    }
 }

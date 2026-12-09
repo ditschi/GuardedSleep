@@ -299,11 +299,11 @@ class LinkController(
     private fun forgetPairing(role: Role, id: ConnectionId) {
         stopMonitoring()
         cancelPairing()
-        babySilence.deactivate()
         pairings.forget(role, id)
         lanSession.forgotten(id)
-        settingsRepo.update { it.withoutPairingState() }
-        parentModel.clearPause()
+        val roleEmpty = roleHasNoPairing(role)
+        settingsRepo.update { it.withoutPairingState(clearPause = roleEmpty) }
+        if (roleEmpty) parentModel.clearPause()
         deviceCheck.invalidate()
         refreshApp()
     }
@@ -332,16 +332,19 @@ class LinkController(
     }
 
     override fun forgetConnection(role: Role, id: ConnectionId) {
-        if (!connections.isSaved(role, id)) return
-        if (settingsRepo.current.role == role && id == connections.activeId(role)) {
-            // Stops monitoring first, then deletes it (the "Forget pairing" requirement).
-            forgetPairing(role, id)
-            return
-        }
+        // Re-checked at confirm: a connection that is gone or in use is left alone.
+        if (!connections.isSaved(role, id) || connections.inUse(role, id)) return
+        if (settingsRepo.current.role == role && id == connections.activeId(role))
+            return forgetPairing(role, id)
         pairings.forget(role, id)
         lanSession.forgotten(id)
+        roleHasNoPairing(role)
         refreshApp()
     }
+
+    /** Quiet mode and a pause end with the role's last pairing; true when none is left. */
+    private fun roleHasNoPairing(role: Role) =
+        connections.noneSaved(role).also { if (it && role == Role.BABY) babySilence.deactivate() }
 
     /**
      * MainActivity start/resume: resume a monitoring flag that outlived the process and re-check

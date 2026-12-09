@@ -357,17 +357,23 @@ private fun HomeDialogs(controller: AppController, dialogs: RowDialogs) {
     }
     dialogs.forgetting?.let { ref ->
         val list = app.connectionsOf(ref.role)
-        val label =
-            list.firstOrNull { it.id == ref.id }?.let { connectionLabel(it, list, ref.role) }
-        val forgotten = label?.let { stringResource(R.string.native_ui_connections_forgotten, it) }
+        val c = list.firstOrNull { it.id == ref.id }
+        // Bound to the local id: a connection that is gone (or whose slot was reused) closes it.
+        if (c == null) {
+            LaunchedEffect(ref) { dialogs.forgetting = null }
+            return@let
+        }
+        val label = connectionLabel(c, list, ref.role)
+        val forgotten = stringResource(R.string.native_ui_connections_forgotten, label)
         ForgetConnectionDialog(
-            title = stringResource(R.string.native_ui_forget_title, label.orEmpty()),
+            spec = ForgetSpec(label, ref.role, c.isDefault),
             onConfirm = {
                 dialogs.forgetting = null
+                // The controller re-checks: in use or no longer saved, nothing is deleted.
                 controller.forgetConnection(ref.role, ref.id)
                 dialogs.focusHeaderOf = ref.role
                 // TalkBack hears what happened; the row it was on is gone.
-                forgotten?.let { view.announceForAccessibility(it) }
+                view.announceForAccessibility(forgotten)
             },
             onDismiss = { dialogs.forgetting = null },
         )

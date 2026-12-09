@@ -221,7 +221,7 @@ fun StopMonitoringDialog(
  * row, else stacked at full width (large font scales).
  */
 @Composable
-private fun EqualButtons(content: @Composable () -> Unit) {
+fun EqualButtons(content: @Composable () -> Unit) {
     Layout(content, Modifier.fillMaxWidth()) { measurables, constraints ->
         val gap = 12.dp.roundToPx()
         val width = constraints.maxWidth

@@ -545,22 +545,9 @@ class LinkConnectionsTest : LinkHarness() {
         assertFalse(c.app.value.paired)
     }
 
-    @Test
-    fun forgettingTheActiveConnectionStopsMonitoringFirst() {
-        val u = twoParentPairings("forget-active")
-        val c = u.controller
-        // Not the default: the one in use is deleted, never the default by mistake.
-        c.selectConnection(TWO)
-        c.startMonitoring()
-        c.forgetConnection(Role.PARENT, TWO)
-        assertFalse(c.app.value.monitoring)
-        assertEquals(listOf("1"), c.app.value.connections.map { it.id.value })
-        assertEquals("one", u.pairings.store(Role.PARENT, ONE).load()?.pskB64url)
-    }
-
     // spec: device-setup/dialog-outdated-at-confirm-failure
     @Test
-    fun theControllerRefusesToForgetAConnectionASessionUses() {
+    fun forgettingTheConnectionInUseIsRefusedAndDeletesNothing() {
         val u = twoParentPairings("forget-refused")
         val c = u.controller
         // The dialog was opened while "2" was idle; then "2" started monitoring.
@@ -571,7 +558,41 @@ class LinkConnectionsTest : LinkHarness() {
 
         assertTrue(c.app.value.monitoring)
         assertEquals(listOf("1", "2"), c.app.value.connections.map { it.id.value })
+        assertEquals("one", u.pairings.store(Role.PARENT, ONE).load()?.pskB64url)
         assertEquals("two", u.pairings.store(Role.PARENT, TWO).load()?.pskB64url)
+    }
+
+    /** A baby unit with [count] saved parent pairings, a pause set and quiet mode on. */
+    private fun babyWithPause(name: String, count: Int): Unit2 {
+        val u = unit(name, Role.BABY)
+        listOf(ONE, TWO).take(count).forEach {
+            u.pairings.store(Role.BABY, it).save(pairing("p${it.value}"))
+        }
+        u.controller.chooseRole(Role.BABY)
+        u.settings.update { it.copy(pauseUntilWallMs = 42L, pauseNoiseSeen = true) }
+        return u
+    }
+
+    // spec: pairing/forget-on-the-baby-unit
+    @Test
+    fun forgettingTheLastBabyPairingCancelsThePause() {
+        val u = babyWithPause("forget-last-pause", 1)
+
+        u.controller.forgetConnection(Role.BABY, ONE)
+
+        assertNull(u.settings.current.pauseUntilWallMs)
+        assertFalse(u.settings.current.pauseNoiseSeen)
+    }
+
+    // spec: pairing/forget-one-parent-device
+    @Test
+    fun forgettingOneOfTwoParentPairingsKeepsThePause() {
+        val u = babyWithPause("forget-one-pause", 2)
+
+        u.controller.forgetConnection(Role.BABY, ONE)
+
+        assertEquals(42L, u.settings.current.pauseUntilWallMs)
+        assertTrue(u.settings.current.pauseNoiseSeen)
     }
 
     // spec: device-setup/dialog-outdated-at-confirm-failure

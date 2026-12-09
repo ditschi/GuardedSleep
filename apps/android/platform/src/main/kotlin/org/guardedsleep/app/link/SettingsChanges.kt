@@ -41,5 +41,7 @@ internal fun SettingsState.softAlertChangedFrom(before: SettingsState): Boolean 
     softAlertEnabled != before.softAlertEnabled || softAlertWindowMin != before.softAlertWindowMin
 
 /** The session's pairing-bound state cleared after its pairing was forgotten. */
-internal fun PersistedState.withoutPairingState(): PersistedState =
-    copy(peerName = null, pauseUntilWallMs = null, pauseNoiseSeen = false, pairingId = null)
+internal fun PersistedState.withoutPairingState(clearPause: Boolean = true): PersistedState =
+    copy(peerName = null, pairingId = null).let {
+        if (clearPause) it.copy(pauseUntilWallMs = null, pauseNoiseSeen = false) else it
+    }

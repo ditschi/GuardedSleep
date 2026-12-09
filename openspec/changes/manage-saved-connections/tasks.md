@@ -39,7 +39,7 @@ Scenarios: `pairing/last-used-updated-by-a-verified-session`, `pairing/night-acr
 
 Scenarios: `device-setup/trash-never-forgets-on-the-first-tap`, `device-setup/forget-the-default-connection`, `device-setup/forget-a-baby-device-on-the-parent`, `device-setup/forget-a-parent-device-on-the-baby`, `device-setup/dialog-outdated-at-confirm-failure`, `device-setup/looking-for-how-to-cut-off-a-lost-phone`, `pairing/forget-on-the-baby-unit`, `pairing/other-role-kept`, `pairing/forget-one-parent-device`.
 
-- [ ] 4.1 Red: UI journey:
+- [x] 4.1 Red: UI journey:
   - the trash opens the confirmation and forgets nothing by itself;
   - both forget dialog texts (the baby side says the parent device is not told);
   - equal-size buttons, with the same width and height at 100 % and 200 % font scale;
@@ -50,8 +50,8 @@ Scenarios: `device-setup/trash-never-forgets-on-the-first-tap`, `device-setup/fo
 
   Verify: the planner confirms the failures.
 
-- [ ] 4.2 Green: `ForgetDialog` on the shared equal-weight button row; side-specific bodies; the dialog bound to the local id with a re-check on Forget (design §5); Forget pairing cancels snooze and restores DND only when no pairing is left in the role. Verify: 4.1 green.
-- [ ] 4.3 Commit with the tests green.
+- [x] 4.2 Green: `ForgetDialog` on the shared equal-weight button row; side-specific bodies; the dialog bound to the local id with a re-check on Forget (design §5); Forget pairing cancels snooze and restores DND only when no pairing is left in the role. Verify: 4.1 green.
+- [x] 4.3 Commit with the tests green.
 
 ## 5. Slice: managing while monitoring
 

@@ -28,6 +28,17 @@ internal class ConnectionBook(
             ?: pairings.ids(role).first()
     }
 
+    /**
+     * A session uses the pairing, also while it starts or recovers. The baby unit's session serves
+     * all its parents, so any of them is in use while it runs.
+     */
+    fun inUse(role: Role, id: ConnectionId): Boolean {
+        val s = settingsRepo.current
+        return s.monitoringActive && s.role == role && (role == Role.BABY || id == activeId(role))
+    }
+
+    fun noneSaved(role: Role): Boolean = pairings.savedIds(role).isEmpty()
+
     /** The free slot a new pairing is saved to; null at the cap (a pairing is never replaced). */
     fun newPairingId(role: Role): ConnectionId? = pairings.freeId(role)
 
