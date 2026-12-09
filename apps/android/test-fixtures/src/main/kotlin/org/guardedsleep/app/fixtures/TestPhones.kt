@@ -388,6 +388,13 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
     val carriedFrames: List<String>
         get() = net.carried.toList()
 
+    /** The last used day of the device's first saved pairing, null while none or unreadable. */
+    fun lastUsedDayOf(role: Role): Int? {
+        val phone = phone(role)
+        val id = phone.pairings.ids(role).firstOrNull() ?: return null
+        return phone.pairings.store(role, id).load()?.lastUsedDay
+    }
+
     /** The virtual monotonic clock (what the contract's elapsed timestamps are measured on). */
     fun elapsedMs(): Long = scheduler.elapsedMs()
 

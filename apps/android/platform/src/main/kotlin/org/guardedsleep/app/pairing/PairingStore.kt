@@ -93,6 +93,11 @@ data class StoredPairing(
      */
     val resumeInGrace: Boolean = false,
     val trustedInSession: Boolean = false,
+    /**
+     * The local calendar day (epoch day) a session last had a verified link with this peer
+     * (`last-used-day`). Sealed with the record only; never sent, never logged.
+     */
+    val lastUsedDay: Int? = null,
 ) {
     /** Something that only a user start, a user stop or forgetting ends. */
     val hasSessionState: Boolean

@@ -209,6 +209,9 @@ interface AcceptanceDriver {
 
     fun failedSealedWriteTimesMs(role: Role): List<Long> = unsupported("hasTriedTheSealedWrite")
 
+    /** The last used day (epoch day) the device's saved pairing holds, null while none. */
+    fun lastUsedDay(role: Role): Int? = unsupported("recordsTodayAsLastUsed")
+
     /** The elapsed clock of the harness; feedback verbs read times against it. */
     fun elapsedMs(): Long = unsupported("starts")
 
@@ -278,6 +281,8 @@ class TestPhonesDriver(private val phones: TestPhones) : AcceptanceDriver {
     override fun failSealedWrites(role: Role, fail: Boolean) = phones.failSealedWrites(role, fail)
 
     override fun failedSealedWriteTimesMs(role: Role) = phones.failedSealedWriteTimesMs(role)
+
+    override fun lastUsedDay(role: Role) = phones.lastUsedDayOf(role)
 
     override fun elapsedMs() = phones.elapsedMs()
 
