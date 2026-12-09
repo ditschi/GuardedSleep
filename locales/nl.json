@@ -456,7 +456,13 @@
         "titleParentDefault": "Het ouderapparaat vergeten?"
       },
       "forgetAll": {
-        "action": "Alle verbindingen vergeten"
+        "action": "Alle verbindingen vergeten",
+        "title": "Alle verbindingen vergeten?",
+        "confirm": "Alles vergeten",
+        "failed": "Niet alle verbindingen konden worden vergeten. Probeer het opnieuw.",
+        "body": "Dit apparaat vergeet {babyDevices} en {parentDevices}. Scan nieuwe codes om opnieuw te verbinden. De andere apparaten onthouden dit apparaat nog.",
+        "babyDevices": "{count, plural, one {# babyapparaat} other {# babyapparaten}}",
+        "parentDevices": "{count, plural, one {# ouderapparaat} other {# ouderapparaten}}"
       },
       "connections": {
         "title": "Verbindingen",

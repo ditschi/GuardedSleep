@@ -456,7 +456,13 @@
         "titleParentDefault": "부모 기기를 삭제할까요?"
       },
       "forgetAll": {
-        "action": "모든 연결 삭제"
+        "action": "모든 연결 삭제",
+        "title": "모든 연결을 삭제할까요?",
+        "confirm": "모두 삭제",
+        "failed": "일부 연결을 삭제하지 못했습니다. 다시 시도하세요.",
+        "body": "이 기기는 {babyDevices}와 {parentDevices}를 삭제합니다. 다시 연결하려면 새 코드를 스캔하세요. 다른 기기는 이 기기를 계속 기억합니다.",
+        "babyDevices": "{count, plural, other {아기 기기 #대}}",
+        "parentDevices": "{count, plural, other {부모 기기 #대}}"
       },
       "connections": {
         "title": "연결",

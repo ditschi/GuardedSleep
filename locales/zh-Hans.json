@@ -456,7 +456,13 @@
         "titleParentDefault": "忘记家长设备？"
       },
       "forgetAll": {
-        "action": "忘记所有连接"
+        "action": "忘记所有连接",
+        "title": "忘记所有连接？",
+        "confirm": "全部忘记",
+        "failed": "并非所有连接都能被忘记。请重试。",
+        "body": "此设备将忘记{babyDevices}和{parentDevices}。若要重新连接，请扫描新的二维码。其他设备仍会记住此设备。",
+        "babyDevices": "{count, plural, other {# 台宝宝设备}}",
+        "parentDevices": "{count, plural, other {# 台家长设备}}"
       },
       "connections": {
         "title": "连接",

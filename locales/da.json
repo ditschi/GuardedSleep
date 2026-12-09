@@ -456,7 +456,13 @@
         "titleParentDefault": "Glem forældreenheden?"
       },
       "forgetAll": {
-        "action": "Glem alle forbindelser"
+        "action": "Glem alle forbindelser",
+        "title": "Glem alle forbindelser?",
+        "confirm": "Glem alle",
+        "failed": "Ikke alle forbindelser kunne glemmes. Prøv igen.",
+        "body": "Denne enhed glemmer {babyDevices} og {parentDevices}. Scan nye koder for at forbinde igen. De andre enheder husker stadig denne enhed.",
+        "babyDevices": "{count, plural, one {# babyenhed} other {# babyenheder}}",
+        "parentDevices": "{count, plural, one {# forældreenhed} other {# forældreenheder}}"
       },
       "connections": {
         "title": "Forbindelser",

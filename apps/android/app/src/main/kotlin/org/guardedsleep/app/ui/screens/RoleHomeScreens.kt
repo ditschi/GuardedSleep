@@ -331,22 +331,20 @@ private fun RoleConnections(
                 )
             }
         }
-        LostDeviceEnd(key)
+        LostDeviceEnd(key, dialogs)
     }
 }
 
 /** The end of the list: how to cut off a lost device, and "Forget all connections". */
 @Composable
-private fun LostDeviceEnd(key: String) {
+private fun LostDeviceEnd(key: String, dialogs: RowDialogs) {
     Body(
         stringResource(R.string.native_ui_connections_lost_device_hint),
         tag = "home_lost_device_hint_$key",
     )
-    // Nothing is forgotten here yet: the confirmation and `RolePairings.forgetAll()` come with the
-    // forget-all slice (tasks 8), which gives this row its action.
     QuietButton(
         ControlLabel(stringResource(R.string.native_ui_forget_all_action), "home_forget_all_$key"),
-        {},
+        { dialogs.forgettingAll = true },
         modifier = Modifier.fillMaxWidth(),
     )
 }
@@ -366,6 +364,15 @@ private fun HomeDialogs(controller: AppController, dialogs: RowDialogs) {
                 dialogs.renaming = null
                 dialogs.focusPencilOf = ref
             },
+        )
+    }
+    if (dialogs.forgettingAll) {
+        ForgetAllDialog(
+            babies = app.parentConnections.size,
+            parents = app.babyConnections.size,
+            // True only when no record and no key is left; false keeps the dialog open to retry.
+            onConfirm = { controller.forgetAll().also { if (it) dialogs.forgettingAll = false } },
+            onDismiss = { dialogs.forgettingAll = false },
         )
     }
     dialogs.forgetting?.let { ref ->

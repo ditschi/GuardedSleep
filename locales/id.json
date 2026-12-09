@@ -456,7 +456,13 @@
         "titleParentDefault": "Lupakan perangkat orang tua?"
       },
       "forgetAll": {
-        "action": "Lupakan semua koneksi"
+        "action": "Lupakan semua koneksi",
+        "title": "Lupakan semua koneksi?",
+        "confirm": "Lupakan semua",
+        "failed": "Tidak semua koneksi dapat dilupakan. Coba lagi.",
+        "body": "Perangkat ini melupakan {babyDevices} dan {parentDevices}. Untuk terhubung lagi, pindai kode baru. Perangkat lain masih mengingat perangkat ini.",
+        "babyDevices": "{count, plural, other {# perangkat bayi}}",
+        "parentDevices": "{count, plural, other {# perangkat orang tua}}"
       },
       "connections": {
         "title": "Koneksi",

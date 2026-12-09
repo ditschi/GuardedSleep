@@ -456,7 +456,13 @@
         "titleParentDefault": "Glöm föräldraenheten?"
       },
       "forgetAll": {
-        "action": "Glöm alla anslutningar"
+        "action": "Glöm alla anslutningar",
+        "title": "Glömma alla anslutningar?",
+        "confirm": "Glöm alla",
+        "failed": "Alla anslutningar kunde inte glömmas. Försök igen.",
+        "body": "Den här enheten glömmer {babyDevices} och {parentDevices}. Skanna nya koder för att ansluta igen. De andra enheterna minns fortfarande den här enheten.",
+        "babyDevices": "{count, plural, one {# bebisenhet} other {# bebisenheter}}",
+        "parentDevices": "{count, plural, one {# föräldraenhet} other {# föräldraenheter}}"
       },
       "connections": {
         "title": "Anslutningar",

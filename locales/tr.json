@@ -456,7 +456,13 @@
         "titleParentDefault": "Ebeveyn cihazı unutulsun mu?"
       },
       "forgetAll": {
-        "action": "Tüm bağlantıları unut"
+        "action": "Tüm bağlantıları unut",
+        "title": "Tüm bağlantılar unutulsun mu?",
+        "confirm": "Tümünü unut",
+        "failed": "Tüm bağlantılar unutulamadı. Tekrar deneyin.",
+        "body": "Bu cihaz {babyDevices} ve {parentDevices} unutacak. Yeniden bağlanmak için yeni kodları tarayın. Diğer cihazlar bu cihazı hâlâ hatırlıyor.",
+        "babyDevices": "{count, plural, one {# bebek cihazı} other {# bebek cihazı}}",
+        "parentDevices": "{count, plural, one {# ebeveyn cihazı} other {# ebeveyn cihazı}}"
       },
       "connections": {
         "title": "Bağlantılar",

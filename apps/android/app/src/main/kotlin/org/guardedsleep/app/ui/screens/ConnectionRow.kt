@@ -67,6 +67,9 @@ internal class RowDialogs {
     var renaming by mutableStateOf<ConnectionRef?>(null)
     var forgetting by mutableStateOf<ConnectionRef?>(null)
 
+    /** The "Forget all connections" confirmation is open. */
+    var forgettingAll by mutableStateOf(false)
+
     /** The role whose cap sheet is open. */
     var capSheet by mutableStateOf<Role?>(null)
 

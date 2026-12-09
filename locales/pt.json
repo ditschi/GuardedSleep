@@ -456,7 +456,13 @@
         "titleParentDefault": "Esquecer o dispositivo dos pais?"
       },
       "forgetAll": {
-        "action": "Esquecer todas as ligações"
+        "action": "Esquecer todas as ligações",
+        "title": "Esquecer todas as ligações?",
+        "confirm": "Esquecer tudo",
+        "failed": "Nem todas as ligações puderam ser esquecidas. Tente novamente.",
+        "body": "Este dispositivo esquece {babyDevices} e {parentDevices}. Para ligar de novo, leia novos códigos. Os outros dispositivos ainda se lembram deste dispositivo.",
+        "babyDevices": "{count, plural, one {# dispositivo do bebé} many {# de dispositivos do bebé} other {# dispositivos do bebé}}",
+        "parentDevices": "{count, plural, one {# dispositivo dos pais} many {# de dispositivos dos pais} other {# dispositivos dos pais}}"
       },
       "connections": {
         "title": "Conexões",

@@ -456,7 +456,13 @@
         "titleParentDefault": "Oublier l'appareil parent ?"
       },
       "forgetAll": {
-        "action": "Oublier toutes les connexions"
+        "action": "Oublier toutes les connexions",
+        "title": "Oublier toutes les connexions ?",
+        "confirm": "Tout oublier",
+        "failed": "Toutes les connexions n’ont pas pu être oubliées. Réessayez.",
+        "body": "Cet appareil oublie {babyDevices} et {parentDevices}. Pour se reconnecter, scannez de nouveaux codes. Les autres appareils se souviennent encore de cet appareil.",
+        "babyDevices": "{count, plural, one {# appareil bébé} many {# d’appareils bébé} other {# appareils bébé}}",
+        "parentDevices": "{count, plural, one {# appareil parent} many {# d’appareils parent} other {# appareils parent}}"
       },
       "connections": {
         "title": "Connexions",

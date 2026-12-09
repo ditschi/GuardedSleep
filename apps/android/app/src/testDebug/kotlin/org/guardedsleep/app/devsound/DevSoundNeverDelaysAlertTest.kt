@@ -218,7 +218,7 @@ class DevSoundNeverDelaysAlertTest {
 
                 override fun decrypt(sealed: ByteArray) = sealed
 
-                override fun deleteKey() = Unit
+                override fun deleteKey() = true
             }
         val MUSIC_RESULT =
             SoundResult(

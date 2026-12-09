@@ -105,7 +105,7 @@ Scenarios: `device-setup/forget-a-parent-while-the-baby-device-is-not-monitoring
 
 Scenarios: `pairing/device-given-away`, `pairing/unreadable-record-deleted-too-failure`, `pairing/deletion-that-fails-is-reported-failure`, `device-setup/forget-all-confirmation`.
 
-- [ ] 8.1 Red: DSL test with 2 parent and 3 baby pairings:
+- [x] 8.1 Red: DSL test with 2 parent and 3 baby pairings:
   - forget all deletes every record file, its `.tmp` sibling, the legacy `pairing.bin` and the Keystore aliases (fake Keystore);
   - it cancels an open invite and snooze, restores DND and keeps the settings;
   - an unreadable record is deleted with its alias;
@@ -115,8 +115,8 @@ Scenarios: `pairing/device-given-away`, `pairing/unreadable-record-deleted-too-f
 
   Verify: the planner confirms the failures.
 
-- [ ] 8.2 Green: `RolePairings.forgetAll()` per design §6 (`clear()` and `deleteKey()` return whether the file and alias are gone); `home_forget_all_{role}` at the end of the Home list, refused by the controller while a session is active; `dialog_forget_all`. Verify: 8.1 green.
-- [ ] 8.3 Commit with the tests green.
+- [x] 8.2 Green: `RolePairings.forgetAll()` per design §6 (`clear()` and `deleteKey()` return whether the file and alias are gone); `home_forget_all_{role}` at the end of the Home list, refused by the controller while a session is active; `dialog_forget_all`. Verify: 8.1 green.
+- [x] 8.3 Commit with the tests green.
 
 ## 8a. Slice: status for forgotten and unmonitored connections
 

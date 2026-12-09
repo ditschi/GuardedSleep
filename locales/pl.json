@@ -456,7 +456,13 @@
         "titleParentDefault": "Zapomnieć urządzenie rodzica?"
       },
       "forgetAll": {
-        "action": "Zapomnij wszystkie połączenia"
+        "action": "Zapomnij wszystkie połączenia",
+        "title": "Zapomnieć wszystkie połączenia?",
+        "confirm": "Zapomnij wszystkie",
+        "failed": "Nie udało się zapomnieć wszystkich połączeń. Spróbuj ponownie.",
+        "body": "To urządzenie zapomina: {babyDevices} i {parentDevices}. Aby połączyć się ponownie, zeskanuj nowe kody. Pozostałe urządzenia nadal pamiętają to urządzenie.",
+        "babyDevices": "{count, plural, one {# urządzenie dziecka} few {# urządzenia dziecka} many {# urządzeń dziecka} other {# urządzenia dziecka}}",
+        "parentDevices": "{count, plural, one {# urządzenie rodzica} few {# urządzenia rodzica} many {# urządzeń rodzica} other {# urządzenia rodzica}}"
       },
       "connections": {
         "title": "Połączenia",

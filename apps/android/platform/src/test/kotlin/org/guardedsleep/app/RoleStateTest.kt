@@ -236,7 +236,7 @@ class RoleStateTest {
 
                 override fun decrypt(sealed: ByteArray): ByteArray = sealed
 
-                override fun deleteKey() = Unit
+                override fun deleteKey() = true
             }
         val slots =
             Role.entries.associateWith {

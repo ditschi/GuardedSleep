@@ -456,7 +456,13 @@
         "titleParentDefault": "माता-पिता के डिवाइस को भूल जाएँ?"
       },
       "forgetAll": {
-        "action": "सभी कनेक्शन भूलें"
+        "action": "सभी कनेक्शन भूलें",
+        "title": "सभी कनेक्शन भूलें?",
+        "confirm": "सब भूलें",
+        "failed": "सभी कनेक्शन भूले नहीं जा सके। फिर से कोशिश करें।",
+        "body": "यह डिवाइस {babyDevices} और {parentDevices} को भूल जाएगा। फिर से जुड़ने के लिए नए कोड स्कैन करें। बाकी डिवाइस अब भी इस डिवाइस को याद रखते हैं।",
+        "babyDevices": "{count, plural, one {# बेबी डिवाइस} other {# बेबी डिवाइस}}",
+        "parentDevices": "{count, plural, one {# पैरेंट डिवाइस} other {# पैरेंट डिवाइस}}"
       },
       "connections": {
         "title": "कनेक्शन",

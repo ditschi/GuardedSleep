@@ -456,7 +456,13 @@
         "titleParentDefault": "Elterngerät vergessen?"
       },
       "forgetAll": {
-        "action": "Alle Verbindungen vergessen"
+        "action": "Alle Verbindungen vergessen",
+        "title": "Alle Verbindungen vergessen?",
+        "confirm": "Alle vergessen",
+        "failed": "Nicht jede Verbindung konnte vergessen werden. Versuche es erneut.",
+        "body": "Dieses Gerät vergisst {babyDevices} und {parentDevices}. Um wieder zu verbinden, scanne neue Codes. Die anderen Geräte kennen dieses Gerät weiterhin.",
+        "babyDevices": "{count, plural, one {# Babygerät} other {# Babygeräte}}",
+        "parentDevices": "{count, plural, one {# Elterngerät} other {# Elterngeräte}}"
       },
       "connections": {
         "title": "Verbindungen",

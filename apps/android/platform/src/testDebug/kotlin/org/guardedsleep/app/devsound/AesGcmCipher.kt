@@ -27,7 +27,7 @@ class AesGcmCipher(private val key: () -> SecretKey) : PairingCipher {
         return cipher.doFinal(sealed, IV_BYTES, sealed.size - IV_BYTES)
     }
 
-    override fun deleteKey() = Unit
+    override fun deleteKey() = true
 
     private companion object {
         const val TRANSFORMATION = "AES/GCM/NoPadding"

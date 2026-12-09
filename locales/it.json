@@ -456,7 +456,13 @@
         "titleParentDefault": "Dimenticare il dispositivo del genitore?"
       },
       "forgetAll": {
-        "action": "Dimentica tutte le connessioni"
+        "action": "Dimentica tutte le connessioni",
+        "title": "Dimenticare tutte le connessioni?",
+        "confirm": "Dimentica tutto",
+        "failed": "Non è stato possibile dimenticare tutte le connessioni. Riprova.",
+        "body": "Questo dispositivo dimentica {babyDevices} e {parentDevices}. Per collegarti di nuovo, scansiona nuovi codici. Gli altri dispositivi ricordano ancora questo dispositivo.",
+        "babyDevices": "{count, plural, one {# dispositivo del bambino} many {# di dispositivi del bambino} other {# dispositivi del bambino}}",
+        "parentDevices": "{count, plural, one {# dispositivo del genitore} many {# di dispositivi del genitore} other {# dispositivi del genitore}}"
       },
       "connections": {
         "title": "Connessioni",

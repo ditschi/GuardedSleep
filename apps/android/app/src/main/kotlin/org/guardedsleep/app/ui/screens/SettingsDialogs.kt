@@ -1,6 +1,11 @@
 package org.guardedsleep.app.ui.screens
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.ui.common.Body
@@ -78,6 +83,58 @@ internal fun ForgetConnectionDialog(
                     "dialog_forget_confirm",
                 ),
                 onConfirm,
+                destructive = true,
+            )
+        }
+    }
+}
+
+/**
+ * The confirmation before every saved connection of both roles is forgotten (`device-setup`): the
+ * counts of baby and parent devices, Keep and Forget all as equal-weight buttons. [onConfirm]
+ * returns false when something could not be deleted; the dialog then says so and stays open.
+ */
+@Composable
+internal fun ForgetAllDialog(
+    babies: Int,
+    parents: Int,
+    onConfirm: () -> Boolean,
+    onDismiss: () -> Unit,
+) {
+    var failed by remember { mutableStateOf(false) }
+    DialogFrame(
+        "dialog_forget_all",
+        stringResource(R.string.native_ui_forget_all_title),
+        onDismiss,
+    ) {
+        Body(
+            stringResource(
+                R.string.native_ui_forget_all_body,
+                pluralStringResource(R.plurals.native_ui_forget_all_baby_devices, babies, babies),
+                pluralStringResource(R.plurals.native_ui_forget_all_parent_devices, parents, parents),
+            ),
+            tag = "dialog_forget_all_body",
+        )
+        if (failed) {
+            Body(
+                stringResource(R.string.native_ui_forget_all_failed),
+                tag = "dialog_forget_all_failed",
+            )
+        }
+        EqualButtons {
+            SecondaryButton(
+                ControlLabel(
+                    stringResource(R.string.native_ui_forget_keep),
+                    "dialog_forget_all_cancel",
+                ),
+                onDismiss,
+            )
+            SecondaryButton(
+                ControlLabel(
+                    stringResource(R.string.native_ui_forget_all_confirm),
+                    "dialog_forget_all_confirm",
+                ),
+                { failed = !onConfirm() },
                 destructive = true,
             )
         }

@@ -40,8 +40,9 @@ class FakeCipher : PairingCipher {
         return encrypt(sealed)
     }
 
-    override fun deleteKey() {
+    override fun deleteKey(): Boolean {
         keyDeleted = true
+        return true
     }
 }
 

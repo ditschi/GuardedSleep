@@ -278,8 +278,8 @@ class PairingStore(file: File, cipher: PairingCipher) {
 
     @Synchronized fun exists(): Boolean = sealed.exists()
 
-    /** Deletes the file and the key alias. */
-    @Synchronized fun clear() = sealed.clear()
+    /** Deletes the file and the key alias; true when both are gone. */
+    @Synchronized fun clear(): Boolean = sealed.clear()
 }
 
 /**
@@ -434,6 +434,22 @@ class RolePairings(
     fun forget(role: Role, id: ConnectionId) {
         store(role, id).clear()
         if (defaults.get(role) == id) defaults.set(role, null)
+    }
+
+    /** Every slot id of either role (a handle of the LAN listener is per slot id). */
+    fun allIds(): List<ConnectionId> = Role.entries.flatMap(::ids).distinct()
+
+    /**
+     * Deletes every record of both roles with its temp file and key, the legacy file too, whether
+     * or not a record can be read, and clears the default marks. Every deletion is tried; true only
+     * when afterwards no file and no key is left (`manage-saved-connections` §6).
+     */
+    @Synchronized
+    fun forgetAll(): Boolean {
+        val stores = slots.values.flatten() + listOfNotNull(legacy)
+        val cleared = stores.map { it.clear() }
+        Role.entries.forEach { defaults.set(it, null) }
+        return cleared.all { it } && stores.none { it.exists() }
     }
 
     private fun slotsOf(role: Role): List<PairingStore> =

@@ -456,7 +456,13 @@
         "titleParentDefault": "Ștergi dispozitivul părintelui?"
       },
       "forgetAll": {
-        "action": "Uită toate conexiunile"
+        "action": "Uită toate conexiunile",
+        "title": "Uiți toate conexiunile?",
+        "confirm": "Uită tot",
+        "failed": "Nu toate conexiunile au putut fi uitate. Încearcă din nou.",
+        "body": "Acest dispozitiv uită {babyDevices} și {parentDevices}. Pentru a te conecta din nou, scanează coduri noi. Celelalte dispozitive își amintesc încă de acest dispozitiv.",
+        "babyDevices": "{count, plural, one {# dispozitiv de bebeluș} few {# dispozitive de bebeluș} other {# de dispozitive de bebeluș}}",
+        "parentDevices": "{count, plural, one {# dispozitiv de părinte} few {# dispozitive de părinte} other {# de dispozitive de părinte}}"
       },
       "connections": {
         "title": "Conexiuni",

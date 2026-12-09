@@ -104,6 +104,9 @@ class ForgetAllAcceptanceTest {
         away.baby.forgetsAllConnections()
 
         away.baby.seesForgetAllFailed()
+        // Every other record is gone; only the one that cannot be deleted remains. The failure copy
+        // is asserted in ForgetAllConfirmationTests (aFailedForgetAllSaysSoAndStaysOpen).
+        away.baby.seesPairingRecordFiles(1)
     }
 
     // The controller refuses while a session is active (requirement text, no scenario): Home is

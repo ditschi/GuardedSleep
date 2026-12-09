@@ -472,7 +472,13 @@
         "titleParentDefault": "Forget the parent device?"
       },
       "forgetAll": {
-        "action": "Forget all connections"
+        "action": "Forget all connections",
+        "title": "Forget all connections?",
+        "confirm": "Forget all",
+        "failed": "Not every connection could be forgotten. Try again.",
+        "body": "This device forgets {babyDevices} and {parentDevices}. To connect again, scan new codes. The other devices still remember this device.",
+        "babyDevices": "{count, plural, one {# baby device} other {# baby devices}}",
+        "parentDevices": "{count, plural, one {# parent device} other {# parent devices}}"
       },
       "connections": {
         "title": "Connections",

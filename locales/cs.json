@@ -456,7 +456,13 @@
         "titleParentDefault": "Zapomenout zařízení rodiče?"
       },
       "forgetAll": {
-        "action": "Zapomenout všechna připojení"
+        "action": "Zapomenout všechna připojení",
+        "title": "Zapomenout všechna připojení?",
+        "confirm": "Zapomenout vše",
+        "failed": "Nepodařilo se zapomenout všechna připojení. Zkuste to znovu.",
+        "body": "Toto zařízení zapomene {babyDevices} a {parentDevices}. Chcete-li se připojit znovu, naskenujte nové kódy. Ostatní zařízení si toto zařízení stále pamatují.",
+        "babyDevices": "{count, plural, one {# dětské zařízení} few {# dětská zařízení} many {# dětského zařízení} other {# dětských zařízení}}",
+        "parentDevices": "{count, plural, one {# rodičovské zařízení} few {# rodičovská zařízení} many {# rodičovského zařízení} other {# rodičovských zařízení}}"
       },
       "connections": {
         "title": "Připojení",

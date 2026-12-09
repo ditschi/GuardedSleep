@@ -456,7 +456,13 @@
         "titleParentDefault": "保護者用端末を削除しますか？"
       },
       "forgetAll": {
-        "action": "すべての接続を削除"
+        "action": "すべての接続を削除",
+        "title": "すべての接続を削除しますか？",
+        "confirm": "すべて削除",
+        "failed": "一部の接続を削除できませんでした。もう一度お試しください。",
+        "body": "この端末は{babyDevices}と{parentDevices}を削除します。再び接続するには、新しいコードをスキャンしてください。他の端末はこの端末を引き続き記憶しています。",
+        "babyDevices": "{count, plural, other {赤ちゃん用端末 # 台}}",
+        "parentDevices": "{count, plural, other {保護者用端末 # 台}}"
       },
       "connections": {
         "title": "接続",
