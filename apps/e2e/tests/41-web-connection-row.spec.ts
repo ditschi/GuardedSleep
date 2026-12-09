@@ -5,6 +5,8 @@ import { pairWeb } from "./utils/web";
 /**
  * `manage-saved-connections` 8c: the same connection row in the browser. The ids are the ones of
  * Android. Rename while monitoring from the More sheet, then rename and forget from the row.
+ * The name carried at the first verification is covered in Vitest only: the pairing helpers
+ * navigate with `goto`, which forgets the device name (page memory) before the code is pasted.
  */
 const ID = "web";
 
@@ -21,6 +23,7 @@ test("browser parent: rename in More, rename and forget on the row", async () =>
     await expect(page.getByTestId("rename_dialog")).not.toHaveAttribute("open");
 
     // Stop, back on the role screen: the row carries the new name.
+    await page.getByTestId("parent_overflow").click();
     await page.getByTestId("parent_stop").click();
     await page.getByTestId("dialog_stop_confirm").click();
     const row = page.getByTestId(`connection_row_parent_${ID}`);

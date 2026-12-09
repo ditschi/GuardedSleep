@@ -26,6 +26,7 @@ export interface LinkConfigSource {
   withOnlyLocal(mailboxes: InviteMailbox[]): InviteMailbox[];
   /** The deployment CSP as the page's own check (version skew). */
   mailboxAllowed(url: string): boolean;
+  /** The name the user gave this device; empty until they do. */
   deviceName(): string;
   allowDevLoopback: boolean;
   projectHost: string | null;
@@ -75,7 +76,8 @@ export function buildLinkConfig(source: LinkConfigSource, input: RunConfigInput)
     noise_threshold: gate.threshold,
     noise_hold_ms: gate.hold_ms,
     ...pinFields(pending),
-    ...(role === "parent" ? { device_name: source.deviceName() } : {}),
+    // Both roles send the name the user set; empty means none (the other device names it).
+    device_name: source.deviceName(),
     // The relay mailboxes of the pairing record: the core opens each at its own address, and a
     // record without any works LAN-only (no fallback to a default or a setting; the owner
     // decision of 2026-11-07). The baby also sends the set to the parent after each verification.

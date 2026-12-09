@@ -166,9 +166,9 @@ Scenarios: `pairing/default-name-on-the-parent-unit`, `pairing/default-name-from
 
 Scenarios: `web-client/rename-in-the-browser`, `web-client/rename-while-monitoring-in-the-browser`, `web-client/forget-in-the-browser`, `web-client/browser-parent-without-a-name`.
 
-- [ ] 8c.1 Red: Vitest on the web controller and views plus a Playwright journey (`apps/e2e`), selecting by the same ids as Android: pencil renames, trash confirms and forgets, the monitor's More entry renames it, the name setting is empty by default on both roles and the first verification carries an empty name; the storage test (`web-controller.test.ts`, `21-web-pairing-storage.spec.ts`) finds no name in any browser storage. Verify: the planner confirms the failures.
-- [ ] 8c.2 Green: `renameConnection` and `forgetConnection` in `web-controller.ts` stop being no-ops for the one in-memory pairing; a Svelte connection row, rename dialog and forget dialog on the shared contract models (`models.ts` mirror), cap 1; the in-memory "Name of this device" on both roles. Verify: 8c.1 green, `just test-affected`.
-- [ ] 8c.3 Commit with the tests green.
+- [x] 8c.1 Red: Vitest on the web controller and views plus a Playwright journey (`apps/e2e`), selecting by the same ids as Android: pencil renames, trash confirms and forgets, the monitor's More entry renames it, the name setting is empty by default on both roles and the first verification carries an empty name; the storage test (`web-controller.test.ts`, `21-web-pairing-storage.spec.ts`) finds no name in any browser storage. Verify: the planner confirms the failures.
+- [x] 8c.2 Green: `renameConnection` and `forgetConnection` in `web-controller.ts` stop being no-ops for the one in-memory pairing; a Svelte connection row, rename dialog and forget dialog on the shared contract models (`models.ts` mirror), cap 1; the in-memory "Name of this device" on both roles. Verify: 8c.1 green, `just test-affected`.
+- [x] 8c.3 Commit with the tests green.
 
 ## 9. Docs and backlog (planner)
 

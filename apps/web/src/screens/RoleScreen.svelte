@@ -1,13 +1,33 @@
 <script lang="ts">
+  import { tick } from "svelte";
   import { useController, type Role } from "../lib/contract";
   import { t } from "../lib/i18n/store";
   import { link } from "../lib/router";
   import { useRouter } from "../lib/router-context";
+  import ConnectionRow from "../lib/ui/ConnectionRow.svelte";
   import Glyph from "../lib/ui/Glyph.svelte";
   import ScreenHeader from "../lib/ui/ScreenHeader.svelte";
 
   const controller = useController();
   const router = useRouter();
+  const { app } = controller;
+
+  // The saved connections of both roles; none while a session runs (the row is read-only then).
+  const rows = $derived(
+    $app.monitoring
+      ? []
+      : [
+          ...$app.parentConnections.map((connection) => ({ role: "parent" as const, connection })),
+          ...$app.babyConnections.map((connection) => ({ role: "baby" as const, connection })),
+        ],
+  );
+
+  let heading: HTMLHeadingElement | undefined = $state();
+
+  // The forgotten row is gone, so the focus goes to the screen heading.
+  function focusHeading(): void {
+    void tick().then(() => heading?.focus());
+  }
 
   // The role is set before the route changes, so the pairing screen already sees it. Modified
   // clicks (new tab) keep the browser's behaviour.
@@ -36,9 +56,20 @@
   </ScreenHeader>
 
   <div class="gs-stack gs-stack--tight">
-    <h1 tabindex="-1" data-route-heading data-testid="role_title">{$t("webScreens.role.title")}</h1>
+    <h1 tabindex="-1" bind:this={heading} data-route-heading data-testid="role_title">
+      {$t("webScreens.role.title")}
+    </h1>
     <p class="gs-muted" data-testid="role_order_hint">{$t("webScreens.role.subtitle")}</p>
   </div>
+
+  {#if rows.length > 0}
+    <section class="gs-stack gs-stack--tight" aria-labelledby="role-connections">
+      <h2 id="role-connections" class="gs-group__title">{$t("native.ui.connections.title")}</h2>
+      {#each rows as { role, connection } (`${role}_${connection.id}`)}
+        <ConnectionRow {role} {connection} today={$app.todayEpochDay} onforgotten={focusHeading} />
+      {/each}
+    </section>
+  {/if}
 
   <nav class="gs-stack" aria-label={$t("webScreens.role.navLabel")}>
     <a

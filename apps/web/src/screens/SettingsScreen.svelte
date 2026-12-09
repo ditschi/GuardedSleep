@@ -285,6 +285,29 @@
     {$t("native.ui.settings.group.thisPhone")}
   </h2>
 
+  <div class="gs-stack gs-stack--tight">
+    <label for="settings-device-name" class="gs-group__title">
+      {$t("native.ui.settings.deviceName")}
+    </label>
+    <input
+      id="settings-device-name"
+      class="gs-input"
+      type="text"
+      maxlength="30"
+      autocomplete="off"
+      aria-describedby="settings-device-name-help"
+      data-testid="settings_device_name"
+      value={$settings.deviceName}
+      oninput={(event) => {
+        const deviceName = event.currentTarget.value;
+        controller.updateSettings((st) => ({ ...st, deviceName }));
+      }}
+    />
+    <p id="settings-device-name-help" class="gs-hint" data-testid="settings_device_name_help">
+      {$t("native.ui.settings.deviceNameHelp")}
+    </p>
+  </div>
+
   <!-- The baby device has no Display page: its screen is always the dim kiosk. -->
   {#if $app.role !== "baby"}
     <fieldset class="gs-group" data-testid="settings_theme">
