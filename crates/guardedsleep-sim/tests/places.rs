@@ -7,10 +7,8 @@ use guardedsleep_sim::{Verdict, load_scenarios, run_scenario};
 
 fn run(sc: &Scenario) {
     for n in 1..=5 {
-        let res = run_scenario(sc, Seed(n), false).map_or_else(
-            |e| panic!("{}: a hub with five links builds (cap 5): {e}", sc.id),
-            |r| r,
-        );
+        let res = run_scenario(sc, Seed(n), false)
+            .unwrap_or_else(|e| panic!("{}: a hub with five links builds (cap 5): {e}", sc.id));
         assert!(
             matches!(res.verdict(sc), Verdict::Pass),
             "{} seed {n}:\n{}",
