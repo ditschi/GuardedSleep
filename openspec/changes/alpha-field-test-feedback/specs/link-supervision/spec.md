@@ -2,12 +2,12 @@
 
 ### Requirement: Noise event lifecycle in the core
 
-The parent core SHALL track its current noise event from non-probe noise alerts and loud peer heartbeats. A peer heartbeat SHALL count as loud when the baby's noise gate is loud at sending time, which the baby SHALL state in every heartbeat, or when its level is at or above the threshold. The event SHALL end after 2 minutes without a loud signal, and the next noise alert SHALL start a new event with a fresh count and no acknowledgment.
+The parent core SHALL track its current noise event from non-probe noise alerts and loud peer heartbeats. A peer heartbeat SHALL count as loud when the baby's noise gate is loud at sending time, which the baby SHALL state in every heartbeat, or when its level is at or above the threshold. The event SHALL end 120 000 ms after the last loud signal, and the next noise alert SHALL start a new event with a fresh count and no acknowledgment.
 
 #### Scenario: New event after quiet
 
-- **WHEN** an escalated event ended after 2 quiet minutes and noise returns
-- **THEN** a new event starts and escalates only after the delay passes again
+- **WHEN** an event ended after 2 quiet minutes and noise returns
+- **THEN** a new event starts with a fresh alert sequence and no reaction
 
 #### Scenario: Quiet boundary
 
