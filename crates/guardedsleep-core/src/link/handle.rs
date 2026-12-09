@@ -7,6 +7,7 @@ use super::LinkEvent;
 use super::LinkInput;
 use super::alert_sequence::AlertSetting;
 use super::group::{Group, group_of};
+use super::quality::RtpCounts;
 use super::routing_probe as probe;
 use super::state::{Link, Mode};
 use super::talk_flow::TalkSettings;
@@ -181,7 +182,7 @@ impl Link {
                 attempt,
                 lost,
                 received,
-            } => self.on_rtp_stats(attempt, lost, received),
+            } => self.on_rtp_stats(attempt, RtpCounts { lost, received }),
             _ => probe::ignored(Group::Attempt),
         }
     }

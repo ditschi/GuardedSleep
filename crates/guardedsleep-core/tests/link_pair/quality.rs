@@ -32,20 +32,26 @@ fn a_quiet_connected_link_is_never_rated_down() {
     assert_eq!(rated(&w, PARENT, m), vec![]);
 }
 
-// spec: link-supervision/browser-without-ice-statistics
-#[test]
-fn rtp_loss_while_audio_flows_rates_the_link_poor_without_any_ice_statistics() {
+/// The parent's platform reports RTP counters for `attempt`; returns what was rated after.
+fn rtp_report(attempt_offset: u32, lost: u64, received: u64) -> (World, usize) {
     let mut w = connected();
     let attempt = w.nodes[PARENT].link.live_attempt().unwrap();
     let m = w.mark(PARENT);
     w.input(
         PARENT,
         LinkInput::AttemptRtpStats {
-            attempt,
-            lost: 60,
-            received: 400,
+            attempt: attempt + attempt_offset,
+            lost,
+            received,
         },
     );
+    (w, m)
+}
+
+// spec: link-supervision/browser-without-ice-statistics
+#[test]
+fn rtp_loss_while_audio_flows_rates_the_link_poor_without_any_ice_statistics() {
+    let (mut w, m) = rtp_report(0, 60, 400);
     assert_eq!(
         rated(&w, PARENT, m),
         vec![(LinkQuality::Poor, Some(QualityCause::RtpLoss))]
@@ -57,17 +63,7 @@ fn rtp_loss_while_audio_flows_rates_the_link_poor_without_any_ice_statistics() {
 
 #[test]
 fn statistics_of_a_closed_attempt_are_dropped() {
-    let mut w = connected();
-    let attempt = w.nodes[PARENT].link.live_attempt().unwrap();
-    let m = w.mark(PARENT);
-    w.input(
-        PARENT,
-        LinkInput::AttemptRtpStats {
-            attempt: attempt + 7,
-            lost: 40,
-            received: 400,
-        },
-    );
+    let (w, m) = rtp_report(7, 40, 400);
     assert_eq!(rated(&w, PARENT, m), vec![]);
 }
 

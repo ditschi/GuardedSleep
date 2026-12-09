@@ -160,7 +160,9 @@ impl Link {
                     attempt: handle,
                     text,
                 }),
-                AttemptEvent::HeartbeatRtt { rtt_ms } => self.on_heartbeat_rtt(rtt_ms),
+                AttemptEvent::HeartbeatRtt { rtt_ms } => {
+                    self.on_heartbeat_rtt(super::quality::Millis(rtt_ms))
+                }
                 AttemptEvent::Message(msg) => self.on_peer_message(msg, out),
                 verdict @ (AttemptEvent::Verified
                 | AttemptEvent::Mismatch

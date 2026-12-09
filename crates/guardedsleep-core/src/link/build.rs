@@ -94,7 +94,7 @@ impl Link {
             audio,
             talk: TalkCore::default(),
             outputs: crate::output::OutputMapper::new(),
-            quality: super::quality::QualityModel::new(cfg_interval),
+            quality: super::quality::QualityModel::new(super::quality::Millis(cfg_interval)),
         })
     }
 

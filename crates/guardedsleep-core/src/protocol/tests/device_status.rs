@@ -6,27 +6,39 @@ use crate::protocol::{
     UnitWarning, encode_data_message,
 };
 
+/// Statuses carrying each `accepted` extra field parse, those carrying a `rejected` one do not.
+fn assert_validity<const A: usize, const R: usize>(accepted: [&str; A], rejected: [&str; R]) {
+    for extra in accepted {
+        assert!(parse_status(extra).is_some(), "{extra}");
+    }
+    for extra in rejected {
+        assert!(parse_status(extra).is_none(), "{extra}");
+    }
+}
+
 #[test]
 fn device_status_is_strictly_validated() {
-    for (extra, valid) in [
-        ("", true),
-        (r#","battery_pct":100"#, true),
-        (r#","battery_pct":101"#, false),
-        (r#","battery_pct":-1"#, false),
-        (r#","battery_pct":12.5"#, false),
-        (r#","battery_pct":"5""#, false),
-        (r#","charging":1"#, false),
-        (r#","ringer":"loud""#, false),
-        (r#","ringer":3"#, false),
-        (r#","dnd":"none""#, false),
-        (r#","dnd":"total""#, true),
-        (r#","next_alarm_min":1440"#, true),
-        (r#","next_alarm_min":1441"#, false),
-        (r#","mic_silent":"yes""#, false),
-        (r#","unknown_future_field":1"#, true),
-    ] {
-        assert_eq!(parse_status(extra).is_some(), valid, "{extra}");
-    }
+    assert_validity(
+        [
+            "",
+            r#","battery_pct":100"#,
+            r#","dnd":"total""#,
+            r#","next_alarm_min":1440"#,
+            r#","unknown_future_field":1"#,
+        ],
+        [
+            r#","battery_pct":101"#,
+            r#","battery_pct":-1"#,
+            r#","battery_pct":12.5"#,
+            r#","battery_pct":"5""#,
+            r#","charging":1"#,
+            r#","ringer":"loud""#,
+            r#","ringer":3"#,
+            r#","dnd":"none""#,
+            r#","next_alarm_min":1441"#,
+            r#","mic_silent":"yes""#,
+        ],
+    );
 }
 
 #[test]
@@ -190,20 +202,22 @@ fn unset_fields_stay_off_the_wire() {
 #[test]
 fn link_path_fields_are_validated_and_unknown_words_are_ignored() {
     // spec: link-supervision/round-trip-time-without-synchronised-clocks
-    for (extra, valid) in [
-        (r#","send_leak_kbps":0"#, true),
-        (r#","send_leak_kbps":64"#, true),
-        (r#","send_leak_kbps":-1"#, false),
-        (r#","send_leak_kbps":"x""#, false),
-        (r#","local_candidate":"relay""#, true),
-        (r#","local_candidate":7"#, false),
-        (r#","network":"cellular""#, true),
-        (r#","network":false"#, false),
-        (r#","no_sound":true"#, true),
-        (r#","no_sound":"yes""#, false),
-    ] {
-        assert_eq!(parse_status(extra).is_some(), valid, "{extra}");
-    }
+    assert_validity(
+        [
+            r#","send_leak_kbps":0"#,
+            r#","send_leak_kbps":64"#,
+            r#","local_candidate":"relay""#,
+            r#","network":"cellular""#,
+            r#","no_sound":true"#,
+        ],
+        [
+            r#","send_leak_kbps":-1"#,
+            r#","send_leak_kbps":"x""#,
+            r#","local_candidate":7"#,
+            r#","network":false"#,
+            r#","no_sound":"yes""#,
+        ],
+    );
     let Some(DataMessage::DeviceStatus(s)) =
         parse_status(r#","send_leak_kbps":12,"local_candidate":"srflx","network":"wifi""#)
     else {
