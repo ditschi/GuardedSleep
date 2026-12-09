@@ -1,0 +1,7 @@
+# AC-13g: a third parent that asks when both places are held sees the places-full notice. Id only.
+appId: org.guardedsleep.app.dev
+---
+- extendedWaitUntil:
+    visible:
+      id: "parent_places_full_screen"
+    timeout: 30000
