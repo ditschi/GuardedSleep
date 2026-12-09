@@ -426,6 +426,15 @@ install_system_ca() { # serial
 	ensure_reverse "$s"
 }
 
+# The debug build gets relay-only ICE from DebugLaunchActivity; the release build has no such switch. Both
+# emulators are 10.0.2.15, so a host candidate pair would connect each phone to itself and stall ICE: refuse UDP
+# to 10.0.2.15 on the emulator (needs the root adbd of install_system_ca), which fails those pairs at once and
+# leaves the TURN relay pairs. Nothing in the app changes.
+block_host_ice() { # serial
+	adb -s "$1" shell "iptables -I OUTPUT -p udp -d 10.0.2.15 -j REJECT" ||
+		fail install "could not refuse host-candidate UDP on $1 (iptables)"
+}
+
 # --- AC-14: adaptive start volume on a locked parent (adapt-alert-volume-to-surroundings task 11.1) ---
 # The parent runs with "Adapt start volume to surroundings" on and RECORD_AUDIO granted (so the service starts
 # with the microphone type, design Decision 1), its screen locked. An injected cry raises the alert; the core
@@ -513,7 +522,10 @@ for s in "${DEVICES[@]}"; do
 done
 
 if [[ $RELEASE_MODE == 1 ]]; then
-	for s in "${DEVICES[@]}"; do install_system_ca "$s"; done
+	for s in "${DEVICES[@]}"; do
+		install_system_ca "$s"
+		block_host_ice "$s"
+	done
 	ac12
 	cat "$OUT/summary.txt"
 	exit 0

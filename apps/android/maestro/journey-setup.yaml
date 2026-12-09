@@ -71,22 +71,30 @@ appId: org.guardedsleep.app.dev
 # The in-app warning, not a system dialog.
 - tapOn:
     id: "dialog_advanced_confirm"
+# Remove the project server entry if the build has one (debug builds do; the release build starts with no
+# entry, so the whole block is skipped there). The first tap can land under the gesture bar, so tap the
+# button's upper part until the entry is gone.
 - scrollUntilVisible:
     element:
       id: "settings_url_remove_0"
     centerElement: true
     visibilityPercentage: 20
-# Remove the project server entry (this build has no off switch); the first tap can land under the gesture
-# bar, so tap the button's upper part until the entry is gone.
-- retry:
-    maxRetries: 4
+    timeout: 8000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: "settings_url_remove_0"
     commands:
-      - tapOn:
-          id: "settings_url_remove_0"
-          point: "50%,25%"
-          optional: true
-      - assertNotVisible:
-          id: "settings_url_remove_0"
+      - retry:
+          maxRetries: 4
+          commands:
+            - tapOn:
+                id: "settings_url_remove_0"
+                point: "50%,25%"
+                optional: true
+            - assertNotVisible:
+                id: "settings_url_remove_0"
 - scrollUntilVisible:
     element:
       id: "settings_url_new"

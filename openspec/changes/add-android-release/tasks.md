@@ -25,6 +25,7 @@ Refined 2026-12-08 into vertical slices (red test first, then green). The derive
 ## 5. Release smoke
 
 - [ ] 5.1 Gate mode for the R8 release APK (signed with a throwaway key inside the gate): AC-1 pairing through the Maestro journey and an established link (D4); the release workflow requires it in the tag check like 2.2 or runs it. AC-2 on the release APK stays a manual item. Verify: `just gate` with the release mode (report `SKIPPED` without KVM).
+      Status 2026-12-09: mode built (`GATE_ONLY=release`, throwaway-key signer, tag check covers it); the first gate runs found and fixed an R8 defect (missing `org.jni_zero` keep rule: the release app aborted in `System.loadLibrary`). The latest run passes onboarding, own relay and TURN, code and paste, then fails at `assert-verified-baby`: the two release phones join the relay but the link never reaches verified (host-candidate UDP refused, TURN relay pairs expected). Open; not ticked until the gate passes.
 
 ## 6. Store texts and CI rows
 
