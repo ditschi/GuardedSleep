@@ -16,6 +16,10 @@ impl Session {
     }
 
     fn on_attempt_event(&mut self, ev: AttemptEvent, out: &mut Vec<Action>) {
+        if let Some(key) = failure_key(&ev) {
+            self.fail(key, out);
+            return;
+        }
         match ev {
             AttemptEvent::Signal(payload) => self.send_signal(payload, out),
             AttemptEvent::SendData(text) => out.push(Action::SendData { text }),
@@ -27,10 +31,9 @@ impl Session {
             }
             AttemptEvent::HeartbeatRtt { .. } => {}
             AttemptEvent::Message(msg) => self.on_app_message(msg, out),
-            AttemptEvent::Mismatch => self.fail("pair_proof_mismatch", out),
-            AttemptEvent::DtlsMismatch => self.fail("dtls_fingerprint_mismatch", out),
-            AttemptEvent::LivenessLost => self.fail("heartbeat_stale", out),
             AttemptEvent::Failed(reason) => self.fail(&reason, out),
+            // Failures of a fixed kind, handled above.
+            AttemptEvent::Mismatch | AttemptEvent::DtlsMismatch | AttemptEvent::LivenessLost => {}
         }
     }
 
@@ -73,5 +76,15 @@ impl Session {
         if let Some(text) = self.attempt.encode_app_message(msg) {
             out.push(Action::SendData { text });
         }
+    }
+}
+
+/// The failure key of an attempt event that always ends the session.
+fn failure_key(ev: &AttemptEvent) -> Option<&'static str> {
+    match ev {
+        AttemptEvent::Mismatch => Some("pair_proof_mismatch"),
+        AttemptEvent::DtlsMismatch => Some("dtls_fingerprint_mismatch"),
+        AttemptEvent::LivenessLost => Some("heartbeat_stale"),
+        _ => None,
     }
 }

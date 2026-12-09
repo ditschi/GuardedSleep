@@ -103,6 +103,12 @@ fn attempt_cases() -> Vec<InputCase> {
                 state: "connected".into(),
             },
         ),
+    ]
+}
+
+/// The platform's measurements of the live attempt.
+fn attempt_stats_cases() -> Vec<InputCase> {
+    vec![
         case(
             "attempt_ice_stats",
             LinkInput::AttemptIceStats {
@@ -195,7 +201,14 @@ fn talk_cases() -> Vec<InputCase> {
 
 /// One sample of every `LinkInput` variant.
 pub fn input_cases() -> Vec<InputCase> {
-    [link_cases(), attempt_cases(), device_cases(), talk_cases()].concat()
+    [
+        link_cases(),
+        attempt_cases(),
+        attempt_stats_cases(),
+        device_cases(),
+        talk_cases(),
+    ]
+    .concat()
 }
 
 /// The role whose link takes the inputs of `group`.
