@@ -1,0 +1,71 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "forget-connected-parent-is-refused",
+  "description": "Mum (A) and dad (B) are trusted and talking. The platform asks the hub to forget B at 150 s: the hub refuses (forget_refused), changes nothing, and both parents stay connected.",
+  "spec": "link-supervision/connected-parent-is-not-dropped",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 150000,
+      "do": "forget_link",
+      "peer": "baby-b"
+    },
+    {
+      "at": 300000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "baby-a",
+      "event": "hub_forget_refused",
+      "where": {
+        "link": 1
+      },
+      "within_ms": [150000, 160000],
+      "count_min": 1
+    },
+    {
+      "peer": "baby-a",
+      "never": "hub_link_forgotten"
+    },
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 290000
+    },
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 290000
+    }
+  ]
+}

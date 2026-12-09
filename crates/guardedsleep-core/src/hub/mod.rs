@@ -38,6 +38,8 @@ use crate::protocol::{DataMessage, NoiseEventRef, OtherParent, Role};
 use crate::session::ConfigError;
 use crate::talk::TalkArbiter;
 
+#[cfg(test)]
+mod forget_tests;
 mod gate;
 mod grace;
 mod log;
@@ -108,6 +110,11 @@ pub enum HubInput {
     /// settings, ...).
     Shared {
         input: LinkInput,
+    },
+    /// Forgets a parent link that is not connected: it closes for good, without a stop notice
+    /// (`baby-hub-five-parents`, design section 5). Refused for a trusted link.
+    ForgetLink {
+        link: LinkId,
     },
     /// An input of one parent link: mailbox events, attempt events, the parent's data.
     Link {
@@ -180,6 +187,10 @@ pub enum HubEvent {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         reason: Option<ReleaseReason>,
     },
+    /// A link was forgotten for good (`ForgetLink`).
+    LinkForgotten { link: LinkId },
+    /// `ForgetLink` was refused: the link is trusted.
+    ForgetRefused { link: LinkId },
     /// The two resume bits of every link (in link order), on change. The platform persists them
     /// and hands them back with `set_resume` at the start that resumes a session after the
     /// process died.
@@ -348,6 +359,12 @@ impl BabyHub {
         self.running
     }
 
+    /// Whether member `link` still holds a `Link` (red stub: a forgotten member must not).
+    #[cfg(test)]
+    pub(crate) fn holds_link(&self, link: LinkId) -> bool {
+        self.links.get(usize::from(link.0)).is_some()
+    }
+
     pub fn link_count(&self) -> usize {
         self.links.len()
     }
@@ -386,16 +403,12 @@ impl BabyHub {
             HubInput::Stop => self.on_stop(now_ms, &mut out),
             HubInput::Tick => self.drive_all(now_ms, &LinkInput::Tick, &mut out),
             HubInput::ReopenJoin => self.reopen_join(now_ms, &mut out),
-            HubInput::AudioLevel { rms } => {
-                self.alerts.sample(now_ms);
-                self.drive_all(now_ms, &LinkInput::AudioLevel { rms }, &mut out);
-                self.run_gate(now_ms, &mut out);
-            }
-            HubInput::Shared { input } => {
-                self.drive_all(now_ms, &input, &mut out);
-                self.follow_gate_settings(&input);
+            input @ (HubInput::AudioLevel { .. } | HubInput::Shared { .. }) => {
+                self.on_hub_wide(now_ms, input, &mut out);
             }
             HubInput::Link { link, input } => self.drive(link, now_ms, input, &mut out),
+            // Red stub (task 6.1): the green slice implements it.
+            HubInput::ForgetLink { .. } => {}
         }
         if self.running {
             self.apply_grace(now_ms, &mut out);
@@ -406,6 +419,22 @@ impl BabyHub {
         self.emit_status(&mut out);
         self.emit_resume(&mut out);
         out
+    }
+
+    /// The audio level and the phone-wide inputs reach every link.
+    fn on_hub_wide(&mut self, now_ms: u64, input: HubInput, out: &mut Vec<HubAction>) {
+        match input {
+            HubInput::AudioLevel { rms } => {
+                self.alerts.sample(now_ms);
+                self.drive_all(now_ms, &LinkInput::AudioLevel { rms }, out);
+                self.run_gate(now_ms, out);
+            }
+            HubInput::Shared { input } => {
+                self.drive_all(now_ms, &input, out);
+                self.follow_gate_settings(&input);
+            }
+            _ => {}
+        }
     }
 
     fn on_start(&mut self, now_ms: u64, entropy: u64, out: &mut Vec<HubAction>) {

@@ -1074,6 +1074,7 @@ pub enum HubInput {
     Stop,
     Tick,
     ReopenJoin,
+    ForgetLink { link: LinkId },
     AudioLevel { rms: f64 },
     Shared { input: LinkInput },
     Link { link: LinkId, input: LinkInput },
@@ -1094,6 +1095,12 @@ pub enum HubEvent {
     LinkReleased {
         link: LinkId,
         reason: Option<ReleaseReason>,
+    },
+    LinkForgotten {
+        link: LinkId,
+    },
+    ForgetRefused {
+        link: LinkId,
     },
     Resume {
         links: Vec<LinkResume>,
