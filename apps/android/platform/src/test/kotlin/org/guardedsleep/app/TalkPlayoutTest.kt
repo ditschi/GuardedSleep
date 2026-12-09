@@ -293,10 +293,16 @@ class TalkPlayoutTest {
         val forbidden =
             Regex("""MediaRecorder|AudioRecord\(|startAecDump|RtcEventLog|AudioRecord\.""")
         // The one reader is the ambient capture of the start-volume measurement (about a second,
-        // at an alert start); `AmbientMeasurerTest` guards what it may reach and keep.
+        // at an alert start); `AmbientMeasurerTest` guards what it may reach and keep. The other
+        // is the baby-only gate recorder (`GateCaptureHandover`), which the engine creates only
+        // for the baby role (checked below).
         val files =
             dir.walkTopDown()
-                .filter { it.extension == "kt" && it.name != "AudioRecordAmbientCapture.kt" }
+                .filter {
+                    it.extension == "kt" &&
+                        it.name != "AudioRecordAmbientCapture.kt" &&
+                        it.name != "AudioRecordGateRecorder.kt"
+                }
                 .toList()
         for (f in files) {
             val code =
@@ -317,6 +323,7 @@ class TalkPlayoutTest {
         // (a baby receiver, a parent sender) never reaches it.
         assertEquals(1, Regex("""\.addSink\(""").findAll(engine).count())
         assertTrue(engine.contains("if (role == Role.BABY) builder.setAudioBufferCallback"))
+        assertTrue(engine.contains("if (role == Role.BABY) {\n            GateCaptureHandover("))
         assertFalse(engine.contains("talkTrack?.addSink") || engine.contains("talkTrack.addSink"))
     }
 }

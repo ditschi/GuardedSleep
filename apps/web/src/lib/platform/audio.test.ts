@@ -130,6 +130,15 @@ describe("baby microphone", () => {
     expect(gain?.gain.value).toBe(0);
   });
 
+  it("also switches the track itself, so a muted send carries nothing", async () => {
+    const { capture } = await open();
+    const track = capture.track;
+    capture.setEnabled(true);
+    expect(track.enabled).toBe(true);
+    capture.setEnabled(false);
+    expect(track.enabled).toBe(false);
+  });
+
   it("measures the real microphone, not the gate output", async () => {
     const { ctx, time, capture } = await open();
     const analyser = ctx.analysers[0] as FakeAnalyser;

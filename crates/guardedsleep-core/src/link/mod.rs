@@ -68,6 +68,8 @@ mod peers;
 mod pin;
 mod presence;
 mod proofs;
+mod quality;
+mod quality_flow;
 mod reachability;
 mod redact;
 mod retry;
@@ -98,6 +100,7 @@ pub use event::LinkEvent;
 pub(crate) use hub_gate::GateOutcome;
 // (ChainToneKind is defined below with the other binding types.)
 pub use message_keys::message_keys;
+pub use quality::{IceStats, LinkQuality, QualityCause, QualityModel, QualityRating};
 pub use redact::{PARENT_PIN_REDACTED, carries_parent_pin};
 pub use state::Link;
 pub use status::{LinkState, LinkStatus};
@@ -252,6 +255,21 @@ pub enum LinkInput {
         threshold: f64,
         hold_ms: u64,
     },
+    /// The platform's ICE statistics of the live attempt, every 5 s (`quiet-link-no-rtp`).
+    IceStats {
+        attempt: u32,
+        stats: IceStats,
+    },
+    /// The platform's RTP loss fraction (0..=1) of the live attempt while audio flows.
+    RtpLoss {
+        fraction: f64,
+    },
+    /// Baby: the audio sender kept sending `kbps` kbit/s while it was meant to send nothing.
+    QuietSendLeak {
+        kbps: u32,
+    },
+    /// Baby: no packets flowed within 1 s after the microphone was attached.
+    AudioResumeFailed,
     /// Parent: stream audio continuously.
     SetListen {
         enabled: bool,

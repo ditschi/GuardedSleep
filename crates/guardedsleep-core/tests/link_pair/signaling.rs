@@ -180,12 +180,14 @@ fn stale_signaling_socket_is_detected_after_35_seconds_without_traffic() {
     // The path dies silently: server messages stop arriving but no close is reported.
     let opens = w.nodes[BABY].open_signaling_calls;
     w.nodes[BABY].net_up = false;
-    w.advance(19_000);
+    // The verified attempt ends by liveness 10 to 15 s after the path died (heartbeats come every
+    // 5 s) and only then is a mailbox opened.
+    w.advance(9_000);
     assert_eq!(
         w.nodes[BABY].open_signaling_calls, opens,
-        "no pong for < 20 s is fine"
+        "no reopening while the attempt is verified"
     );
-    w.advance(20_000);
+    w.advance(30_000);
     assert!(
         w.nodes[BABY].open_signaling_calls > opens,
         "reopened after the dead timeout"
@@ -207,7 +209,7 @@ fn request_offer_after_parent_restart() {
     w.advance(40_000);
     assert_eq!(w.state(PARENT), LinkState::Connected);
     assert_eq!(w.state(BABY), LinkState::Connected);
-    // The baby kept its verified attempt until liveness fired (<= 25 s after the last message),
+    // The baby kept its verified attempt until liveness fired (<= 15 s after the last message),
     // then re-offered without further delay.
     let baby_new = *w.nodes[BABY].create_times.last().unwrap();
     assert!(
@@ -394,7 +396,7 @@ fn a_liveness_failure_closes_the_old_attempt_before_a_new_handle_is_created() {
             .unwrap_or(last_message);
         assert_eq!(
             closes[0].0,
-            last_seen + 25_001,
+            last_seen + 15_001,
             "node {lost}: liveness boundary"
         );
         // Back online the pair recovers: close before create, a handle never used before.
@@ -449,7 +451,16 @@ fn membership_frames_never_touch_a_verified_attempt() {
         w.advance(500);
         assert_eq!(w.nodes[node].link.live_attempt(), Some(handle));
         assert_eq!(w.state(node), LinkState::Connected);
-        assert_eq!(w.mark(node), m, "node {node}: no event at all");
+        // The peer's own heartbeats (every 5 s) may arrive in these seconds; nothing else may.
+        let others: Vec<&LinkEvent> = w
+            .events_since(node, m)
+            .iter()
+            .filter(|e| !matches!(e, LinkEvent::PeerHeartbeat { .. }))
+            .collect();
+        assert!(
+            others.is_empty(),
+            "node {node}: no other event, got {others:?}"
+        );
         assert_eq!(w.nodes[node].attempt_log.len(), log_len, "no new attempt");
     }
 }

@@ -10,13 +10,13 @@ import org.guardedsleep.app.config.AppDefaults
 import org.guardedsleep.app.config.TalkPolicy
 import org.guardedsleep.app.diag.PocLog
 import org.guardedsleep.app.media.AmbientMeasurer
-import org.guardedsleep.app.media.AmbientResult
 import org.guardedsleep.app.media.AttemptId
 import org.guardedsleep.app.media.AttemptListener
 import org.guardedsleep.app.media.AttemptPort
 import org.guardedsleep.app.media.IceServerEntry
 import org.guardedsleep.app.media.InboundAudioStats
 import org.guardedsleep.app.media.InjectedAudio
+import org.guardedsleep.app.media.Kbps
 import org.guardedsleep.app.media.MediaEngine
 import org.guardedsleep.app.media.TalkLease
 import org.guardedsleep.app.media.TalkPlayout
@@ -36,6 +36,7 @@ import uniffi.guardedsleep_core.LinkConfig
 import uniffi.guardedsleep_core.LinkEvent
 import uniffi.guardedsleep_core.LinkInput
 import uniffi.guardedsleep_core.LinkStatus
+import uniffi.guardedsleep_core.NetworkType
 import uniffi.guardedsleep_core.Role
 import uniffi.guardedsleep_core.renderOutputJson
 
@@ -58,6 +59,9 @@ interface LinkListener {
 
     /** Parent: inbound audio counters every few seconds. */
     fun onInboundStats(stats: InboundAudioStats, at: ElapsedMs)
+
+    /** Both roles: the ICE round-trip time of the live attempt, every few seconds. */
+    fun onRtt(ms: Long?) {}
 
     /** The run is fully torn down. */
     fun onTornDown()
@@ -97,6 +101,8 @@ class LinkRunner(
     private val seat: HubSeat? = null,
     /** Parent: the user's own outputs; null when none is configured (baby, tests). */
     private val outputs: OutputSink? = null,
+    /** The default network's kind for the ICE statistics; unknown where nothing tells. */
+    private val network: () -> NetworkType? = { null },
 ) {
     private lateinit var link: LinkCore
     private var media: MediaEngine? = null
@@ -111,6 +117,9 @@ class LinkRunner(
     private var mailboxGen = 0
     private val attempts = HashMap<AttemptId, AttemptPort>()
     private var liveAttempt: AttemptId? = null
+
+    /** The last mic gate the core asked for; a new attempt starts in it. */
+    private var micOn = false
     private val tasks = mutableListOf<ScheduledFuture<*>>()
     private var started = false
     private var closing = false
@@ -124,6 +133,7 @@ class LinkRunner(
     private var persistingFlag = false
     private val heldEvents = mutableListOf<Pair<LinkEvent, ElapsedMs>>()
     private val gateLog = LinkGateLog()
+    private val audioProbe = ParentAudioProbe()
     private var lastSentStatus: DeviceStatus? = null
     private var lastSentStatusAt = ElapsedMs.ZERO
     private var lastWallMs = -1L
@@ -133,6 +143,23 @@ class LinkRunner(
     private var lastWallElapsed = ElapsedMs.ZERO
 
     private val isBaby = config.role == Role.BABY
+
+    private val stats =
+        StatsFeed(
+            network,
+            config.role,
+            listener,
+            clock,
+            object : StatsSink {
+                override fun post(task: () -> Unit) = this@LinkRunner.post(task)
+
+                override fun dispatch(input: LinkInput) = this@LinkRunner.dispatch(input)
+
+                override fun live() = liveAttempt?.let { id -> attempts[id]?.let { id to it } }
+
+                override fun isLive(id: AttemptId) = liveAttempt == id && !tornDown
+            },
+        )
 
     /** True for the runner that carries what exists once per phone (always, without a hub). */
     private val primary = seat?.primary ?: true
@@ -162,9 +189,10 @@ class LinkRunner(
         if (primary) startShared()
         every(AppDefaults.AUDIO_LEVEL_MS) { sampleAudio() }
         when {
-            !isBaby -> every(STATS_MS) { pollStats() }
-            primary -> every(AppDefaults.DEVICE_STATUS_CHECK_MS) { sendDeviceStatus(false) }
+            isBaby && primary ->
+                every(AppDefaults.DEVICE_STATUS_CHECK_MS) { sendDeviceStatus(false) }
         }
+        every(STATS_MS) { stats.poll() }
     }
 
     /** The core of this link: the hub's seat, or a core of its own. False when it was refused. */
@@ -321,7 +349,8 @@ class LinkRunner(
                 dispatch(LinkInput.AudioLevel(rms))
             }
         } else if (!isBaby) {
-            m.drainRemoteRms()?.let { listener.onRemoteLevel(it, now) }
+            val remote = m.drainRemoteRms()?.also { listener.onRemoteLevel(it, now) }
+            audioProbe.tick(remote, liveAttempt?.let { attempts[it] }, now, ::post)
             pollTalkMic(now)
         }
     }
@@ -334,9 +363,7 @@ class LinkRunner(
         attempts[attempt]?.talkMicLevel { level ->
             if (level != null) post { listener.onTalkMicLevel(level, ElapsedMs(clock.elapsedMs())) }
         }
-        if (gateLog.talkOutDue(now)) {
-            attempts[attempt]?.talkSendStats { gateLog.talkOut(it) }
-        }
+        gateLog.pollTalkOut(now, attempts[attempt])
     }
 
     /** Lease expiry, the level control and the outside-a-grant check of the talk line. */
@@ -389,13 +416,6 @@ class LinkRunner(
         return now - lastSentStatusAt >= AppDefaults.DEVICE_STATUS_RESEND_MS
     }
 
-    private fun pollStats() {
-        val attempt = liveAttempt?.let { attempts[it] } ?: return
-        attempt.inboundAudioStats { stats ->
-            if (stats != null) post { listener.onInboundStats(stats, ElapsedMs(clock.elapsedMs())) }
-        }
-    }
-
     private fun dispatch(input: LinkInput) {
         if (tornDown) return
         val now = ElapsedMs(clock.elapsedMs())
@@ -440,7 +460,7 @@ class LinkRunner(
             on<LinkAction.SetMicEnabled> { a, _ -> setMic(a.enabled) }
             on<LinkAction.ProbeTone> { a, _ -> media?.startProbeTone(a) }
             on<LinkAction.ApplyQuiet> { _, _ -> applyQuietNow() }
-            on<LinkAction.MeasureAmbient> { a, _ -> measureAmbient(a.windowMs.toLong()) }
+            on<LinkAction.MeasureAmbient> { a, _ -> ambientRelay.measure(a.windowMs.toLong()) }
             on<LinkAction.SetTalkMic> { a, _ -> setTalkMic(AttemptId(a.attempt), a.enabled) }
             on<LinkAction.SetPlaybackDucked> { a, _ -> media?.setPlaybackDucked(a.ducked) }
             on<LinkAction.PlayTalkChime> { a, _ ->
@@ -609,6 +629,12 @@ class LinkRunner(
 
                 override fun onConnectionState(state: String) =
                     forAttempt(attempt) { dispatch(LinkInput.AttemptPcState(handle, state)) }
+
+                override fun onQuietSendLeak(rate: Kbps) =
+                    forAttempt(attempt) { dispatch(LinkInput.QuietSendLeak(rate.value.toUInt())) }
+
+                override fun onAudioResumeFailed() =
+                    forAttempt(attempt) { dispatch(LinkInput.AudioResumeFailed) }
             }
         attempts[attempt] =
             try {
@@ -624,14 +650,17 @@ class LinkRunner(
                 return
             }
         liveAttempt = attempt
-        // A new attempt starts with its audio off; the hub opens it once it is trusted.
-        if (seat != null) attempts[attempt]?.setSending(false)
+        stats.reset()
+        // A new attempt starts with its audio off under a hub (it opens once the link is trusted);
+        // without one it follows the one microphone gate.
+        attempts[attempt]?.setSending(if (seat != null) false else micOn, ownsTrack = seat == null)
     }
 
     /** Without a hub the one track is the gate; under a hub it is this link's sender. */
     private fun setMic(enabled: Boolean) {
+        micOn = enabled
         if (seat == null) media?.setMicEnabled(enabled)
-        else liveAttempt?.let { attempts[it] }?.setSending(enabled)
+        liveAttempt?.let { attempts[it] }?.setSending(enabled, ownsTrack = seat == null)
     }
 
     private fun closeAttempt(attempt: AttemptId) {
@@ -663,49 +692,13 @@ class LinkRunner(
         if (attempts.containsKey(attempt) && !tornDown) block()
     }
 
-    /** Measures off the core thread and hands the answer back on it. */
-    private fun measureAmbient(windowMs: Long) {
-        // Gate evidence (debug builds): event names and the outcome kind, never a frame value.
-        PocLog.event("ambient_request")
-        val w = ambientWorker
-        if (w == null) {
-            logAmbientAnswer(AmbientResult.Dropped)
-            return
-        }
-        // After this batch: the alert event of the same step must have opened the flight first.
-        post {
-            w.measure(windowMs) { result ->
-                post {
-                    logAmbientAnswer(result)
-                    when (result) {
-                        is AmbientResult.Frames ->
-                            dispatch(LinkInput.AmbientFrames(result.values.toList()))
-                        AmbientResult.Unavailable -> dispatch(LinkInput.AmbientUnavailable)
-                        AmbientResult.Dropped,
-                        AmbientResult.Refused -> Unit
-                    }
-                }
-            }
-        }
-    }
-
-    private fun logAmbientAnswer(result: AmbientResult) =
-        PocLog.event("ambient_answer", "outcome" to outcomeName(result))
-
-    private fun outcomeName(result: AmbientResult): String =
-        when (result) {
-            is AmbientResult.Frames -> "frames"
-            AmbientResult.Unavailable -> "unavailable"
-            AmbientResult.Dropped,
-            AmbientResult.Refused -> "dropped"
-        }
-
-    private val ambientWorker = ambient?.let { AmbientWorker(it, ambientExecutor) }
+    private val ambientRelay =
+        AmbientRelay(ambient?.let { AmbientWorker(it, ambientExecutor) }, ::post, ::dispatch)
 
     private fun teardown() {
         if (tornDown) return
         tornDown = true
-        ambientWorker?.close()
+        ambientRelay.close()
         tasks.forEach { it.cancel(false) }
         tasks.clear()
         mailboxes.values.forEach { it.transport.close() }

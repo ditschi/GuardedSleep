@@ -5,8 +5,8 @@ import {
   causeHintOf,
   linkHintOf,
   linkUiOf,
+  NO_RATING,
   peerStatusOf,
-  qualityOf,
   withHint,
 } from "./status-mapping";
 
@@ -28,26 +28,6 @@ describe("calm hints", () => {
     ]);
     expect(withHint(on, "clock_skew", false)).toEqual([]);
     expect(withHint(on, "unknown_key", true)).toBe(on);
-  });
-});
-
-describe("qualityOf", () => {
-  const cases: Array<[number, number, string | null]> = [
-    [10, 5, null], // fewer than 20 packets: no judgement
-    [1000, 0, "good"],
-    [980, 20, "good"], // 2 %
-    [970, 30, "medium"], // 3 %
-    [910, 90, "medium"], // 9 %
-    [900, 100, "poor"], // 10 %
-    [100, -4, "good"], // a negative loss counter is clamped
-  ];
-  it.each(cases)("%i received, %i lost -> %s", (received, lost, expected) => {
-    expect(
-      qualityOf(
-        { packetsReceived: 0, packetsLost: 0 },
-        { packetsReceived: received, packetsLost: lost },
-      ),
-    ).toBe(expected);
   });
 });
 
@@ -137,11 +117,11 @@ describe("places taken (baby-hub-five-parents 4.6)", () => {
       down_since_ms: null,
       next_level_at_ms: null,
     });
-    expect((linkUiOf(status("places_full"), "good") as { placesTaken?: boolean }).placesTaken).toBe(
-      true,
-    );
-    expect((linkUiOf(status("peer_absent"), "good") as { placesTaken?: boolean }).placesTaken).toBe(
-      false,
-    );
+    expect(
+      (linkUiOf(status("places_full"), NO_RATING) as { placesTaken?: boolean }).placesTaken,
+    ).toBe(true);
+    expect(
+      (linkUiOf(status("peer_absent"), NO_RATING) as { placesTaken?: boolean }).placesTaken,
+    ).toBe(false);
   });
 });

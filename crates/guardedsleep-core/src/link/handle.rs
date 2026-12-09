@@ -170,7 +170,7 @@ impl Link {
             LinkInput::AttemptPcState { attempt, state } => {
                 self.feed_attempt(attempt, out, |a, _| a.on_pc_state(&state))
             }
-            _ => probe::ignored(Group::Attempt),
+            other => self.quality_input(other, out),
         }
     }
 
@@ -224,6 +224,8 @@ impl Link {
                 self.on_set_noise_gate(threshold, hold_ms, out)
             }
             LinkInput::SetOtherParent { state } => self.on_set_other_parent(state, out),
+            LinkInput::QuietSendLeak { kbps } => self.on_quiet_send_leak(kbps, out),
+            LinkInput::AudioResumeFailed => self.on_audio_resume_failed(out),
             _ => probe::ignored(Group::Baby),
         }
     }

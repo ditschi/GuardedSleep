@@ -441,6 +441,10 @@ pub struct Link {
     pub(super) chain: super::chain::Chain,
     pub(super) watch: ParentWatch,
     pub(super) audio: BabyAudio,
+    /// The quality rating of the verified link (`quality_flow.rs`).
+    pub(super) quality: super::quality_flow::QualityFlow,
+    /// Baby: path, leak and resume facts for the parent's status.
+    pub(super) baby_facts: super::quality_flow::BabyLinkFacts,
     /// Talk-back, both roles (`talk_flow.rs`).
     pub(super) talk: TalkCore,
     /// Parent: maps alert events to the copies for the user's outputs (`handle.rs`).

@@ -3,6 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 use super::StartVolumeWord;
+use super::quality::{LinkQuality, QualityCause};
 use super::status::LinkStatus;
 use super::{AlertChannel, ChainToneKind, LinkAction, PauseEndReason};
 use crate::invite::InviteMailbox;
@@ -42,6 +43,17 @@ pub enum LinkEvent {
     ConnectedChime,
     AlarmAcknowledged {
         until_ms: u64,
+    },
+    /// The quality rating of the verified link changed (`quiet-link-no-rtp`).
+    QualityChanged {
+        quality: LinkQuality,
+        cause: Option<QualityCause>,
+    },
+    /// Baby: the audio sender kept sending while quiet; shown once, with the estimated extra
+    /// data per night (`kbps` over 10 h).
+    QuietSendLeak {
+        kbps: u32,
+        mb_per_night: u32,
     },
     /// Parent: noise alert from the baby.
     NoiseAlert {

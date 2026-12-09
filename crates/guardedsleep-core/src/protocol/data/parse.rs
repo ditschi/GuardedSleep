@@ -8,7 +8,7 @@ use crate::invite::InviteMailbox;
 use crate::protocol::device_name::clean_device_name;
 use crate::protocol::device_status::DeviceStatus;
 use crate::protocol::fields::{as_uint, mac_field, object};
-use crate::protocol::scalars::{UNIT_INTERVAL, opt_bool, opt_number_in};
+use crate::protocol::scalars::{UNIT_INTERVAL, opt_bool, opt_number_in, opt_uint};
 use crate::protocol::talk_wire::{PlaybackResult, TalkDenyReason};
 use crate::protocol::words::{WireWord, opt_word};
 use crate::protocol::{LEGACY_PROTOCOL_VERSION, PROTOCOL_VERSION};
@@ -97,6 +97,9 @@ fn parse_event_ref(v: &Value) -> Option<NoiseEventRef> {
     })
 }
 
+/// Sequence numbers and hold times stay far below this; anything above is not a heartbeat.
+const MAX_ACK: u64 = 9_000_000_000_000_000;
+
 fn parse_heartbeat(o: &Map<String, Value>) -> Option<DataMessage> {
     Some(DataMessage::Heartbeat {
         t: o.get("t")?.as_f64()?,
@@ -105,6 +108,8 @@ fn parse_heartbeat(o: &Map<String, Value>) -> Option<DataMessage> {
         rms: opt_number_in(o, "rms", UNIT_INTERVAL)?,
         loud: opt_bool(o, "loud")?.unwrap_or(false),
         active: opt_bool(o, "active")?.unwrap_or(false),
+        ack: opt_uint(o, "ack", MAX_ACK)?,
+        ack_hold_ms: opt_uint(o, "ack_hold_ms", MAX_ACK)?,
     })
 }
 

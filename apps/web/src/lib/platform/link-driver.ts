@@ -3,6 +3,7 @@ import type {
   CoreLink,
   DeviceStatus,
   IceServer,
+  IceStats,
   LinkAction,
   LinkConfig,
   LinkEvent,
@@ -23,6 +24,8 @@ import {
   TALK_RTP_POLL_MS,
   TICK_MS,
 } from "./policy";
+import { SendGate } from "./send-gate";
+import { rtpLossFraction } from "./ice-stats";
 import { TalkRtpWatch } from "./talk-rtp-watch";
 import type { SignalingFactory } from "./signaling";
 import type { AmbientMeasurer } from "./ambient-measurer";
@@ -45,8 +48,8 @@ export interface LinkListener {
   onRemoteLevel(rms: number, nowMs: ElapsedMs): void;
   /** Parent: level of its own microphone while a talk has it attached, about 2 Hz. */
   onTalkMicLevel(rms: number, nowMs: ElapsedMs): void;
-  /** Parent: inbound audio counters every few seconds. */
-  onInboundStats(stats: InboundAudioStats, nowMs: ElapsedMs): void;
+  /** The selected pair's statistics every few seconds, for the diagnostics display only. */
+  onIceStats?(stats: IceStats, nowMs: ElapsedMs): void;
   /** The run is fully torn down. */
   onTornDown(): void;
 }
@@ -118,17 +121,29 @@ export class LinkDriver {
   private lastWall: { wallMs: number; elapsedMs: number } | null = null;
   private readonly talkRtp = new TalkRtpWatch();
   private readonly isBaby: boolean;
+  private readonly sendGate: SendGate;
+  private lastInbound: InboundAudioStats | null = null;
 
   constructor(options: LinkDriverOptions) {
     this.o = options;
     this.isBaby = options.config.role === "baby";
+    this.sendGate = new SendGate({
+      setMicEnabled: (enabled) => options.media.setMicEnabled(enabled),
+      livePort: () => this.attempts.livePort()?.port ?? null,
+      timers: options.timers,
+      dispatch: (input) => this.dispatch(input),
+    });
     this.attempts = new AttemptSet({
       media: options.media,
       dispatch: (input) => this.dispatch(input),
       after: (fn, ms) => this.after(fn, ms),
       isClosing: () => this.closing,
       isTornDown: () => this.tornDown,
-      onLive: () => this.talkRtp.reset(),
+      onLive: () => {
+        this.talkRtp.reset();
+        this.lastInbound = null;
+        this.sendGate.reapply();
+      },
       onConnectionPath: (path) => this.o.onConnectionPath?.(path),
     });
     this.mailboxes = new MailboxSockets({
@@ -162,6 +177,7 @@ export class LinkDriver {
       this.o.listener.onTick(this.o.clock.elapsedMs());
     }, TICK_MS);
     this.every(() => this.sampleAudio(), AUDIO_LEVEL_MS);
+    this.every(() => this.pollIceStats(), STATS_MS);
     if (this.isBaby) {
       this.every(() => this.sendDeviceStatus(false), DEVICE_STATUS_CHECK_MS);
       this.every(() => this.pollTalkRtp(), TALK_RTP_POLL_MS);
@@ -281,7 +297,7 @@ export class LinkDriver {
     send_data: (a) => {
       this.attempts.get(a.attempt)?.sendData(a.text);
     },
-    set_mic_enabled: (a) => this.o.media.setMicEnabled(a.enabled),
+    set_mic_enabled: (a) => this.sendGate.set(a.enabled),
     probe_tone: (a) => this.o.media.startProbeTone(a.hz, a.ms, a.rms),
     apply_quiet: () => this.applyQuietNow(),
     measure_ambient: () => void this.measureAmbient(),
@@ -359,8 +375,34 @@ export class LinkDriver {
     if (!port) return;
     port.inboundAudioStats().then(
       (stats) => {
-        if (stats && !this.tornDown)
-          this.o.listener.onInboundStats(stats, this.o.clock.elapsedMs());
+        if (!stats || this.tornDown) return;
+        const previous = this.lastInbound;
+        this.lastInbound = stats;
+        const fraction = previous ? rtpLossFraction(previous, stats) : null;
+        if (fraction !== null) this.dispatch({ type: "rtp_loss", fraction });
+      },
+      () => undefined,
+    );
+  }
+
+  /** A late answer must not reach the core after teardown or for an attempt that is gone. */
+  private isLive(handle: number): boolean {
+    return !this.tornDown && this.attempts.live === handle;
+  }
+
+  /**
+   * Both roles: the selected pair's statistics go to the core, which rates the link and watches the
+   * consent checks. A browser without them gives nothing, and the core then works without them.
+   */
+  private pollIceStats(): void {
+    const live = this.attempts.livePort();
+    if (!live) return;
+    const { handle, port } = live;
+    port.iceStats().then(
+      (reading) => {
+        if (!reading || !this.isLive(handle)) return;
+        this.dispatch({ type: "ice_stats", attempt: handle, stats: reading.stats });
+        this.o.listener.onIceStats?.(reading.stats, this.o.clock.elapsedMs());
       },
       () => undefined,
     );
@@ -404,6 +446,7 @@ export class LinkDriver {
   private teardown(): void {
     if (this.tornDown) return;
     this.tornDown = true;
+    this.sendGate.cancel();
     for (const cancel of this.cancels) cancel();
     this.cancels.clear();
     this.mailboxes.closeAll();

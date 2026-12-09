@@ -1,21 +1,28 @@
 package org.guardedsleep.app.link
 
 /**
- * What the parent knows about the room's loudness: the decaying level of the streamed audio and the
- * level of the last heartbeat. Display only; the core decides every alert.
+ * What the parent knows about the room's level: the received audio (decaying meter) and the level
+ * the last heartbeat carried. Not thread-safe; [ParentModel] calls it under its own lock.
  */
 internal class RoomLevel {
-    private var remote = 0.0
+    private var remoteLevel = 0.0
     private var remoteAt = ElapsedMs.NEVER
-
     /** The level of the last heartbeat; null when it carried none or none arrived this run. */
-    var heartbeatRms: Double? = null
-        private set
-
+    private var heartbeatRms: Double? = null
     private var heartbeatAt = ElapsedMs.NEVER
 
+    fun reset() {
+        remoteLevel = 0.0
+        heartbeatRms = null
+        heartbeatAt = ElapsedMs.NEVER
+    }
+
+    fun stopped() {
+        remoteLevel = 0.0
+    }
+
     fun onRemote(rms: Double, now: ElapsedMs) {
-        remote = maxOf(rms, remote * DECAY)
+        remoteLevel = maxOf(rms, remoteLevel * DECAY)
         remoteAt = now
     }
 
@@ -24,34 +31,24 @@ internal class RoomLevel {
         heartbeatAt = now
     }
 
-    fun onTick(now: ElapsedMs) {
-        if (now - remoteAt > STALE_AUDIO_MS) remote *= DECAY
-    }
-
-    /** The streamed level drops to zero (the link stopped). */
-    fun silence() {
-        remote = 0.0
-    }
-
-    fun reset() {
-        silence()
-        heartbeatRms = null
-        heartbeatAt = ElapsedMs.NEVER
+    fun tick(now: ElapsedMs) {
+        if (now - remoteAt > STALE_AUDIO_MS) remoteLevel *= DECAY
     }
 
     fun meter(now: ElapsedMs): Float {
         val hb = if (heartbeatFresh(now)) heartbeatRms ?: 0.0 else 0.0
-        return maxOf(remote, hb).coerceIn(0.0, 1.0).toFloat()
+        return maxOf(remoteLevel, hb).coerceIn(0.0, 1.0).toFloat()
     }
 
     /**
      * False when nothing says what the room sounds like: no heartbeat with a level in the last 12 s
-     * and no audio streaming. [talking] keeps it known (the baby sends no level during the noise
-     * pause). `audio-monitoring` "The parent shows an unknown level".
+     * and no audio streaming. The parent's own talk keeps it known (the baby sends no level during
+     * the noise pause). `audio-monitoring` "The parent shows an unknown level".
      */
     fun known(now: ElapsedMs, talking: Boolean): Boolean {
         val streaming = within(remoteAt, now, STALE_AUDIO_MS, inclusive = true)
-        return talking || streaming || (heartbeatRms != null && heartbeatFresh(now))
+        val beat = heartbeatRms != null && heartbeatFresh(now)
+        return talking || streaming || beat
     }
 
     private fun heartbeatFresh(now: ElapsedMs) =

@@ -51,6 +51,8 @@ fn a_missing_dtls_report_ends_the_attempt() {
     // parent that never verifies (10 s) before the 25 s attempt timeout; the parent sees the
     // channel close.
     let mut w = World::pair(&PSK_A, &PSK_A);
+    // Only the parent is silent: the baby waits for the parent's pin (option B) and never
+    // verifies alone, so liveness (15 s) cannot replace the attempt before the parent's timeout.
     w.set_dtls(PARENT, Dtls::Silent);
     assert!(!connected_within(&mut w, 5_000));
     assert_ne!(w.state(PARENT), LinkState::Connected);

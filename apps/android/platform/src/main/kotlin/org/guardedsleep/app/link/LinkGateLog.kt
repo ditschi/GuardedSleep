@@ -2,8 +2,8 @@ package org.guardedsleep.app.link
 
 import org.guardedsleep.app.config.TalkPolicy
 import org.guardedsleep.app.diag.PocLog
+import org.guardedsleep.app.media.AttemptPort
 import org.guardedsleep.app.media.TalkReceiverStats
-import org.guardedsleep.app.media.TalkSendStats
 import uniffi.guardedsleep_core.LinkState
 import uniffi.guardedsleep_core.LinkStatus
 
@@ -52,20 +52,17 @@ internal class LinkGateLog {
         }
     }
 
-    /** The parent's outbound talk audio is logged about once a second; true when one is due. */
-    fun talkOutDue(now: ElapsedMs): Boolean {
-        if (now - lastTalkOutAt < TalkPolicy.OUTSIDE_POLL_MS - 100) return false
+    /** The parent's outbound talk audio: packets sent and source level, about once a second. */
+    fun pollTalkOut(now: ElapsedMs, port: AttemptPort?) {
+        if (now - lastTalkOutAt < TalkPolicy.OUTSIDE_POLL_MS - 100) return
         lastTalkOutAt = now
-        return true
-    }
-
-    /** Packets sent and the source level of the parent's talk audio. */
-    fun talkOut(s: TalkSendStats?) {
-        if (s == null) return
-        PocLog.event(
-            "talk_out_level",
-            "packets" to s.packetsSent,
-            "level" to s.audioLevel?.let { "%.4f".format(it) },
-        )
+        port?.talkSendStats { s ->
+            if (s == null) return@talkSendStats
+            PocLog.event(
+                "talk_out_level",
+                "packets" to s.packetsSent,
+                "level" to s.audioLevel?.let { "%.4f".format(it) },
+            )
+        }
     }
 }

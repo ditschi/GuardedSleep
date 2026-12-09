@@ -650,7 +650,7 @@ The `Link` SHALL be driven only through serde-JSON inputs and actions (snake_cas
 
 ### Requirement: Noise event lifecycle in the core
 
-The parent core SHALL track its current noise event from non-probe noise alerts and loud peer heartbeats, both already filtered by the baby's noise gate hold time. The event SHALL end 120 000 ms after the last loud signal, and the next noise alert SHALL start a new event with a fresh count and no acknowledgment.
+The parent core SHALL track its current noise event from non-probe noise alerts and loud peer heartbeats. A peer heartbeat SHALL count as loud when the baby's noise gate is loud at sending time, which the baby SHALL state in every heartbeat, or when its level is at or above the threshold. The event SHALL end 120 000 ms after the last loud signal, and the next noise alert SHALL start a new event with a fresh count and no acknowledgment.
 
 #### Scenario: New event after quiet
 
@@ -671,6 +671,11 @@ The parent core SHALL track its current noise event from non-probe noise alerts 
 
 - **WHEN** two sounds of under 1 s each occur 30 s apart in the baby's room
 - **THEN** no noise alert is sent and no noise event starts
+
+#### Scenario: Crying in bursts after a pause ends (failure guard)
+
+- **WHEN** noise alerts were paused, the child keeps crying in bursts with the gate loud throughout, and the pause ends while a heartbeat falls into a breath between bursts
+- **THEN** the parent still treats the noise as ongoing and alerts
 
 ### Requirement: Outage timing fields
 
@@ -940,3 +945,31 @@ When the baby resumes, links that were trusted or in grace when it was interrupt
 
 - **WHEN** parent B was trusted, then released, and the baby process dies and resumes
 - **THEN** B's link starts released with its probe due and B can reconnect, while a link never trusted in the session stays closed
+
+### Requirement: Acknowledging a deliberate stop
+
+The parent core SHALL accept an acknowledgment of a deliberate baby stop and SHALL stop monitoring for it only while the link is still `peer_stopped`. If the baby announced a new session and the link left `peer_stopped` before the acknowledgment, the acknowledgment SHALL be ignored and monitoring SHALL continue. No notification action SHALL send this acknowledgment.
+
+#### Scenario: Baby stopped on purpose
+
+- **WHEN** the link is `peer_stopped` and the parent acknowledges the stop
+- **THEN** the parent stops monitoring
+
+#### Scenario: Baby restarted before the tap (failure)
+
+- **WHEN** the baby restarted monitoring and the link is connecting or connected again when the parent's acknowledgment arrives
+- **THEN** the parent keeps monitoring
+
+### Requirement: Baby waits after a parent stop
+
+After an authenticated stop notice from the parent ("Deliberate stop is not an outage"), the baby unit SHALL keep monitoring with the microphone on and its link waiting for the parent, SHALL NOT stop itself on a timer, and SHALL say in plain words that the parent device stopped and that this device keeps listening and waits for it. When the parent starts again, the link SHALL connect without any action on the baby unit.
+
+#### Scenario: Parent stops for a while
+
+- **WHEN** the parent stops monitoring on purpose
+- **THEN** the baby unit shows that the parent device stopped and that it waits with the microphone on, and it keeps running
+
+#### Scenario: Parent resumes
+
+- **WHEN** the parent taps Start on the same connection after a deliberate stop
+- **THEN** the link connects and nobody has to touch the baby unit

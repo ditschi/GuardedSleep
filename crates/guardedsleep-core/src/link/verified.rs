@@ -73,6 +73,7 @@ impl Link {
             emit(out, LinkEvent::LinkRestored { down_ms });
         }
         self.reset_outage();
+        self.reset_quality(out);
         if self.cfg.role == Role::Parent {
             // The flag goes to the platform before the state shows connected (design section 3).
             if first && !self.cfg.connected_since_start {

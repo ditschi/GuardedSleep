@@ -88,7 +88,7 @@ impl LinkConfig {
             seed: seed.to_vec(),
             paired_before: false,
             connected_since_start: false,
-            heartbeat_interval_ms: 10_000,
+            heartbeat_interval_ms: 5_000,
             alarm_after_ms: 60_000,
             noise_threshold: 0.12,
             noise_hold_ms: 800,

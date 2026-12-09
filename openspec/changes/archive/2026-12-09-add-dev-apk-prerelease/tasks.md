@@ -14,5 +14,5 @@ Branch `ci/dev-apk-prerelease`. Tooling only (`skip_specs: true`).
 
 ## 3. Owner
 
-- [ ] 3.1 Owner: create the keystore offline and the `dev-apk` environment (branch `main`) with the three secrets of design §3.
-- [ ] 3.2 After merge: the first `main` push touching Android paths (or a dispatch) publishes `android-dev`; install it on a device, then install the next one over it and check the pairing survives.
+- [x] 3.1 Owner: create the keystore offline and the `dev-apk` environment (branch `main`) with the three secrets of design §3. (verified 2026-12-09: environment dev-apk exists, android-dev pre-release published)
+- [x] 3.2 After merge: the first `main` push touching Android paths (or a dispatch) publishes `android-dev`; install it on a device, then install the next one over it and check the pairing survives. (owner verified 2026-12-09: update over the installed dev build works)

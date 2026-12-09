@@ -101,7 +101,7 @@ const ENUMS = {
     "signal_too_large",
   ] satisfies CauseHint[],
   LinkHint: ["clock_skew", "recovery_path_unavailable"] satisfies LinkHint[],
-  LinkQuality: ["good", "medium", "poor", "unknown"] satisfies LinkQuality[],
+  LinkQuality: ["good", "slow", "poor", "unknown"] satisfies LinkQuality[],
   SilenceStatus: [
     "silent",
     "screen_may_light",
@@ -246,7 +246,14 @@ describe("data classes mirror UiContract.kt", () => {
     PairingState: pairing,
     SettingsState: defaultSettings(),
     AppState: defaultAppState(),
-    ConnectionUi: { id: "1", name: null, isDefault: true, selected: true, lastUsedDay: null },
+    ConnectionUi: {
+      id: "1",
+      name: null,
+      isDefault: true,
+      selected: true,
+      lastUsedDay: null,
+      connected: false,
+    },
     NightOverride: { active: true, untilWallMs: 0 } satisfies NightOverride,
   };
 

@@ -88,7 +88,7 @@ fn dtls_fingerprint_is_required_by_default_and_old_configs_still_parse() {
 #[test]
 fn liveness_is_twice_the_interval_plus_five_seconds() {
     let mut c = cfg(Role::Parent);
-    assert_eq!(c.liveness_ms(), 25_000);
+    assert_eq!(c.liveness_ms(), 15_000);
     c.heartbeat_interval_ms = 15_000;
     assert_eq!(c.liveness_ms(), 35_000);
     c.heartbeat_interval_ms = 5_000;
@@ -160,6 +160,39 @@ fn the_parent_secret_in_the_config_is_validated_redacted_and_taken() {
     let l = Link::new(c).unwrap();
     assert!(l.cfg.pinned_parent.is_none());
     assert!(l.trust.pin.is_some() && l.env.sess.has_parent_pin());
+}
+
+// spec: link-supervision/heartbeat-interval-bounds
+#[test]
+fn the_default_heartbeat_interval_is_5_s_with_liveness_15_s() {
+    let c = cfg(Role::Baby);
+    assert_eq!(c.heartbeat_interval_ms, 5_000);
+    assert_eq!(c.liveness_ms(), 15_000);
+}
+
+// spec: link-supervision/heartbeat-interval-bounds
+#[test]
+fn only_intervals_from_5_000_to_15_000_ms_are_valid() {
+    for (interval, liveness) in [
+        (5_000u64, Some(15_000u64)),
+        (15_000, Some(35_000)),
+        (4_999, None),
+        (15_001, None),
+    ] {
+        let mut c = cfg(Role::Baby);
+        c.heartbeat_interval_ms = interval;
+        match liveness {
+            Some(l) => {
+                assert_eq!(c.liveness_ms(), l, "{interval}");
+                assert!(Link::new(c).is_ok(), "{interval}");
+            }
+            None => assert_eq!(
+                Link::new(c).err(),
+                Some(ConfigError::InvalidTiming),
+                "{interval}"
+            ),
+        }
+    }
 }
 
 // spec: pairing/baby-device-name-never-leaves-the-channel-failure-guard

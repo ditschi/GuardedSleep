@@ -307,7 +307,12 @@
         "weak": "Slabé spojení: zvuk může vypadávat",
         "tryNow": "Zkusit hned",
         "pairAgain": "Spárovat znovu",
-        "stalePairingHint": "Pokud jste zařízení dítěte spárovali znovu, naskenujte jeho nový kód."
+        "stalePairingHint": "Pokud jste zařízení dítěte spárovali znovu, naskenujte jeho nový kód.",
+        "liveness": "Připojeno · ověřeno před {seconds} s",
+        "slow": "Pomalé připojení — upozornění mohou přijít asi o {seconds} s později",
+        "slowMobileData": "Pomalé připojení přes mobilní data — upozornění mohou přijít asi o {seconds} s později",
+        "slowRelayed": "Pomalé připojení přes server — upozornění mohou přijít asi o {seconds} s později",
+        "noSound": "Žádný zvuk z dětského zařízení. Upozornění stále přicházejí."
       },
       "linkAlarm": {
         "stopped": {
@@ -1007,6 +1012,14 @@
         "helpFlash": "Blikající oznámení systému Android mohou při každém poplachu rozblikat i světlo fotoaparátu nebo displej. Najdete je v nastavení usnadnění.",
         "helpTest": "Zkušební poplach jen ukáže, zda hodinky vůbec reagují, ne jak se chovají při skutečném poplachu.",
         "helpPhoneApps": "Po vypnutí poplachy hodinky nedostanou, ale aplikace v telefonu poplachy stále vidí."
+      },
+      "quietSend": {
+        "title": "Tento prohlížeč odesílá data i v tichu",
+        "body": "Asi {megabytes} MB dat navíc za noc. Chrome, Edge nebo aplikace pro Android v tichu neodesílají téměř nic."
+      },
+      "linkDiagnostics": {
+        "rtt": "Doba odezvy: {milliseconds} ms",
+        "sendLeak": "Data v tichu: asi {megabytes} MB za noc"
       },
       "connection": {
         "projectDisclosure": "Vaše zařízení se najdou přes server GuardedSleep v Německu, který může také předávat šifrovaný zvuk. Vidí síťové adresy a časy používání, neukládá ani jedno a zvuk nikdy neslyší.",

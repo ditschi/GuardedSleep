@@ -66,6 +66,7 @@ impl Link {
             ever_verified: cfg.paired_before,
             ..Outage::default()
         };
+        let cfg_interval = cfg.heartbeat_interval_ms;
         Ok(Self {
             liveness_ms: cfg.liveness_ms(),
             cfg,
@@ -91,6 +92,8 @@ impl Link {
             chain: super::chain::Chain::default(),
             watch: ParentWatch::default(),
             audio,
+            quality: super::quality_flow::QualityFlow::new(cfg_interval),
+            baby_facts: super::quality_flow::BabyLinkFacts::default(),
             talk: TalkCore::default(),
             outputs: crate::output::OutputMapper::new(),
         })

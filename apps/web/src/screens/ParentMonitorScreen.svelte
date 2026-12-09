@@ -15,6 +15,7 @@
   } from "../lib/ui/attention";
   import Button from "../lib/ui/Button.svelte";
   import BannerStack from "../lib/ui/BannerStack.svelte";
+  import LinkLines from "../lib/ui/LinkLines.svelte";
   import Card from "../lib/ui/Card.svelte";
   import Dialog from "../lib/ui/Dialog.svelte";
   import { formatClock, formatDuration, formatDurationWords, levelWordKey } from "../lib/ui/format";
@@ -25,7 +26,11 @@
   import RestoredCard from "../lib/ui/RestoredCard.svelte";
   import { toggledNight, withNightMode, type NightMode } from "../lib/night-mode";
   import { localMoment } from "../lib/night-window";
-  import { CONNECTION_PATH_KEY, NIGHT_MODE_CHOICES } from "../lib/ui/night-choices";
+  import {
+    CONNECTION_PATH_KEY,
+    MB_PER_NIGHT_PER_KBPS,
+    NIGHT_MODE_CHOICES,
+  } from "../lib/ui/night-choices";
   import SoundGate from "../lib/ui/SoundGate.svelte";
   import SoundStrip from "../lib/ui/SoundStrip.svelte";
   import RenameDialog from "../lib/ui/RenameDialog.svelte";
@@ -392,6 +397,7 @@
     {/if}
 
     <BannerStack ontest={() => (probeOpen = true)} />
+    <LinkLines />
 
     {#if $parent.restoredAfterMs !== null}
       <!-- Until OK: the card never dismisses itself, a new outage replaces it. -->
@@ -732,6 +738,18 @@
       >
         {$t("native.ui.connections.letAnotherJoin")}
       </Button>
+    {/if}
+    {#if $parent.link.rttMs !== null}
+      <p class="gs-hint" data-testid="diag_rtt">
+        {$t("native.ui.linkDiagnostics.rtt", { milliseconds: $parent.link.rttMs })}
+      </p>
+    {/if}
+    {#if $parent.peer.sendLeakKbps !== null && $parent.peer.sendLeakKbps > 0}
+      <p class="gs-hint" data-testid="diag_send_leak">
+        {$t("native.ui.linkDiagnostics.sendLeak", {
+          megabytes: Math.round($parent.peer.sendLeakKbps * MB_PER_NIGHT_PER_KBPS),
+        })}
+      </p>
     {/if}
     <Button
       variant="outline"

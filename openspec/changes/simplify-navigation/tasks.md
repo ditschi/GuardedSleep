@@ -59,6 +59,14 @@ Scenarios: `connection-status/reconnecting-in-the-background`, `device-setup/par
 - [ ] 6.2 Green: notification string and critical key; `quiet.explainer` shown on the three surfaces from `ParentMonitorParts.kt` `MetaLine`/touch-wake detail without editing `ParentModel.kt` or `ParentMonitorBanners.kt` (the line is a separate row); web `parent_silence_state` area unchanged (web has no Quiet mode line). Verify: 6.1 green.
 - [ ] 6.3 Commit with the tests green.
 
+## 6a. Slice: Home rows without a Start pill (owner, 2026-12-09)
+
+Example map rule "A Home connection row starts on a tap and has no Start pill"; design section 10; `device-setup` "Buttons in the connection row".
+
+- [ ] 6a.1 Red: `ConnectionRowJourneyTest` asserts each parent row shows the pencil, trash and ⋮ and no `home_start_parent_<id>` node, and that a tap on the row outside its buttons starts that connection (`spec: device-setup/rename-and-forget-are-visible-in-the-row`); `ConnectionRowNarrowJourneyTest` and `CalmSettingsTests` drop the pill. Verify: the tests fail on the current pill.
+- [ ] 6a.2 Green: remove `StartPill` and its strip slot from `ConnectionRow.kt`; keep a cue for the selected connection on the row; the unused `native.ui.home.start` key goes if nothing else uses it. Roborazzi baselines only re-recorded in the pinned image. Verify: `just test-android app ConnectionRowJourneyTest ConnectionRowNarrowJourneyTest CalmSettingsTests`.
+- [ ] 6a.3 Commit with the tests green.
+
 ## 7. Locales and docs
 
 - [ ] 7.1 New keys in `locales/en.json` per design "Copy keys planned"; all other locales `machineTranslated`; `critical.json` for chip, bar and notification keys; remove the keys of the deleted link, option and switch. Verify: `just gen`, `scripts/lint-ui-literals.sh`, `just lint-text`.

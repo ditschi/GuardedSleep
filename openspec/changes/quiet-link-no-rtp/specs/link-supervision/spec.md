@@ -19,7 +19,26 @@ The Rust core `Link` SHALL own the state of every mailbox, attempts, liveness, e
 #### Scenario: Wi-Fi to mobile data
 
 - **WHEN** the parent or the baby switches from Wi-Fi to mobile data at t = 20 s with a 1.5 s gap in which the old path dies silently
-- **THEN** both sides detect the loss by liveness at most 25.5 s after the last DataChannel message, are `connected` again by t = 40 s, reach at most level 1, raise no `link_lost`, and report `link_restored` with `down_ms` below 30 000
+- **THEN** both sides detect the loss by liveness at most 15.5 s after the last DataChannel message, are `connected` again by t = 40 s, reach at most level 1, raise no `link_lost`, and report `link_restored` with `down_ms` below 30 000 only if level 1 was reached
+
+### Requirement: Recovery is a new attempt, at most one live
+
+Each recovery SHALL create a fresh `Attempt` (one peer connection with new DTLS certificates and its own pairing proof); an `Attempt` SHALL never retry itself. The `Link` SHALL keep at most one live attempt, always emitting `close_attempt` before `create_attempt`, and SHALL drop inputs that carry the handle of a closed attempt. Both sides SHALL remember the wire `aid`s of their last 8 closed attempts and drop signaling that carries one of them.
+
+#### Scenario: Late callback from a closed attempt
+
+- **WHEN** the baby loses its network for 60 s after connecting and a DataChannel message and the peer-connection state `connected` then arrive for the old handle
+- **THEN** both inputs are dropped: no `send_data`, no event, and the state is unchanged
+
+#### Scenario: Replacing a failed attempt
+
+- **WHEN** the live attempt of either device fails by liveness 15 001 ms after the last message
+- **THEN** the next action list holds `close_attempt` for the old handle before `create_attempt` with a handle never used before, and two attempts are never live at once
+
+#### Scenario: A failed attempt is never resumed
+
+- **WHEN** attempt 1 failed, attempt 2 is in progress with its own `aid` and pairing proof, and an offer, answer or ICE candidate carrying attempt 1's `aid` arrives late
+- **THEN** it neither restarts attempt 1 nor replaces or binds to attempt 2
 
 ### Requirement: Loss detection
 
@@ -28,12 +47,12 @@ A verified attempt SHALL be considered lost when its peer connection is `failed`
 #### Scenario: Peer goes silent
 
 - **WHEN** the last DataChannel message from the peer arrived at T and none follows
-- **THEN** at T + 25 000 ms the link is still `connected`, and at T + 25 001 ms the `Link` emits `close_attempt` and moves to `reconnecting` at level 1, on either device
+- **THEN** at T + 15 000 ms the link is still `connected`, and at T + 15 001 ms the `Link` emits `close_attempt` and moves to `reconnecting` at level 0, on either device; level 1 follows at T + 20 000 ms if the link is still down
 
 #### Scenario: Disconnected alone is not loss
 
 - **WHEN** the peer connection reports `disconnected` for 20 s while heartbeats keep arriving
-- **THEN** the link stays `connected` with no `close_attempt`, and if silence follows the `disconnected` report, the loss comes only at 25 001 ms after the last message
+- **THEN** the link stays `connected` with no `close_attempt`, and if silence follows the `disconnected` report, the loss comes only at 15 001 ms after the last message
 
 #### Scenario: Peer connection fails or DataChannel closes
 
@@ -52,7 +71,7 @@ Both sides SHALL send `heartbeat` over the DataChannel every `heartbeat_interval
 #### Scenario: Baby learns whether a parent listens
 
 - **WHEN** from t = 20 s the parent's heartbeats stop reaching the baby while the baby's direction stays intact
-- **THEN** the baby detects the loss 25 001 ms after the last message from the parent, as the parent would
+- **THEN** the baby detects the loss 15 001 ms after the last message from the parent, as the parent would
 
 #### Scenario: Heartbeat interval bounds
 
