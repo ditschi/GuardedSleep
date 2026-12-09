@@ -443,6 +443,17 @@ describe("AlertPlayer connection alarm tone", () => {
     );
   });
 
+  // spec: link-supervision/grandma-stays-on-home
+  it("the places-full notice is one soft tone, like peer stopped", async () => {
+    const { ctx, gate, player } = make();
+    await gate.unlock();
+    player.setAlarmTone("chime");
+    player.notice({ type: "places_full" } as never);
+    expect(ctx.oscillators.map((o) => o.frequency.value)).toEqual(
+      flat(core.resolveAlarmTone("chime").soft),
+    );
+  });
+
   it("nothing sounds before the sound gate, not even a preview or test", () => {
     const { ctx, player } = make();
     player.preview("low");

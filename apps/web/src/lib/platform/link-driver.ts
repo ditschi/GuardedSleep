@@ -291,6 +291,8 @@ export class LinkDriver {
       ),
     // Memory only (the controller): a reload is a new page and starts quietly, nothing is stored.
     persist_connected: () => this.o.onConnectedOnce?.(),
+    // Stub (`baby-hub-five-parents` 4.6, red): the web keeps no resume state yet.
+    clear_resume: () => {},
     set_talk_playback: (a, now) =>
       this.o.media.setTalkPlayback(
         a.enabled,

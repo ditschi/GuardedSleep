@@ -180,6 +180,10 @@ export interface AppController {
    * the baby device started again changes nothing.
    */
   acknowledgePeerStopped(): void;
+  /** Stub (4.6, unwired): OK on the "places full" notice; returns to Home. */
+  acknowledgePlacesFull(): void;
+  /** Stub (4.6, unwired): a connected parent asks the baby device to open a rejoin window. */
+  letAnotherParentJoin(): void;
 
   // Talk-back (`add-talk-back`), the same intents as UiContract.kt.
   /**

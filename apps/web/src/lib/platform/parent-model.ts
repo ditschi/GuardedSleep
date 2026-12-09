@@ -175,6 +175,10 @@ export class ParentModel {
       this.sink.notice({ type: "security_warning" });
     },
     peer_stopped: () => this.sink.notice({ type: "peer_stopped" }),
+    // Stubs (`baby-hub-five-parents` 4.6, red): unwired.
+    places_full: () => {},
+    // Baby-side only.
+    refused_places_full: () => {},
     // Measured on the web by the parent only; the baby page never shows the word.
     start_volume_tested: () => {},
     chain_tone: (e) => {
@@ -255,6 +259,9 @@ export class ParentModel {
     this.silence = new SilenceRequestTracker(deps.silenceRequestWindowMs());
     this.onChange = deps.onChange;
   }
+
+  /** Stub (`baby-hub-five-parents` 4.6, red): OK on the notice. */
+  acknowledgePlacesFull(): void {}
 
   /** The parent switched the gentle alerts off: the core closes its window, so does the banner. */
   closeSoftWindow(): void {

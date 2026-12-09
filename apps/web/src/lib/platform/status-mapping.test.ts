@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { CoreApi, DeviceStatus } from "@guardedsleep/core-wasm";
 import { loadCoreNode } from "@guardedsleep/core-wasm/node";
-import { causeHintOf, linkHintOf, peerStatusOf, qualityOf, withHint } from "./status-mapping";
+import {
+  causeHintOf,
+  linkHintOf,
+  linkUiOf,
+  peerStatusOf,
+  qualityOf,
+  withHint,
+} from "./status-mapping";
 
 describe("calm hints", () => {
   it("map the core's hint keys and ignore unknown ones", () => {
@@ -115,5 +122,26 @@ describe("peerStatusOf", () => {
   it.each(cases)("%s through the real core", (_name, status, silence, web) => {
     const peer = peerStatusOf(status, core.peerSilence);
     expect([peer.silence, peer.isWebClient]).toEqual([silence, web]);
+  });
+});
+
+describe("places taken (baby-hub-five-parents 4.6)", () => {
+  it("is set by the places_full cause only", () => {
+    const status = (cause: string | null) => ({
+      state: "reconnecting" as const,
+      level: 1,
+      key: null,
+      cause,
+      acknowledged_until: null,
+      last_alive_ms: null,
+      down_since_ms: null,
+      next_level_at_ms: null,
+    });
+    expect((linkUiOf(status("places_full"), "good") as { placesTaken?: boolean }).placesTaken).toBe(
+      true,
+    );
+    expect((linkUiOf(status("peer_absent"), "good") as { placesTaken?: boolean }).placesTaken).toBe(
+      false,
+    );
   });
 });

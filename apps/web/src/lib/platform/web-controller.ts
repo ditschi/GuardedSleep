@@ -882,6 +882,12 @@ export class WebController implements AppController {
     r.driver?.input({ type: "acknowledge_peer_stopped" });
   }
 
+  /** Stub (`baby-hub-five-parents` 4.6, red). */
+  acknowledgePlacesFull(): void {}
+
+  /** Stub (`baby-hub-five-parents` 4.6, red). */
+  letAnotherParentJoin(): void {}
+
   requestSilenceBaby(): void {
     const driver = this.run?.driver;
     if (!driver) return;
