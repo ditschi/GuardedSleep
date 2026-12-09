@@ -68,6 +68,8 @@ mod peers;
 mod pin;
 mod presence;
 mod proofs;
+mod quality;
+mod quality_flow;
 mod reachability;
 mod redact;
 mod retry;
@@ -98,6 +100,7 @@ pub use event::LinkEvent;
 pub(crate) use hub_gate::GateOutcome;
 // (ChainToneKind is defined below with the other binding types.)
 pub use message_keys::message_keys;
+pub use quality::{IceStats, LinkQuality, QualityCause};
 pub use redact::{PARENT_PIN_REDACTED, carries_parent_pin};
 pub use state::Link;
 pub use status::{LinkState, LinkStatus};
@@ -237,6 +240,19 @@ pub enum LinkInput {
     AttemptPcState {
         attempt: u32,
         state: String,
+    },
+    /// Every 5 s, where the platform can read them: the ICE candidate pair's statistics. Both
+    /// roles take the candidate type and network type (the baby sends them on in its status);
+    /// the parent's rating also takes the round-trip time and the consent counters.
+    AttemptIceStats {
+        attempt: u32,
+        stats: IceStats,
+    },
+    /// Parent, while audio flows: the RTP packets lost and received since the last report.
+    AttemptRtpStats {
+        attempt: u32,
+        lost: u64,
+        received: u64,
     },
     /// Baby: microphone RMS 0..1, sampled ~10 Hz.
     AudioLevel {

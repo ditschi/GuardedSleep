@@ -1,0 +1,32 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "link-quality-slow-link",
+  "description": "Every heartbeat takes 0.8 s each way from the 30th second: the parent rates the link slow (not poor) and says how long a message takes. spec: link-supervision/congested-mobile-cell",
+  "seed": 1,
+  "peers": [
+    { "id": "baby", "role": "baby" },
+    { "id": "parent", "role": "parent" }
+  ],
+  "timeline": [
+    { "at": 0, "do": "start" },
+    { "at": 30000, "do": "delay", "ms": 800, "for_ms": 150000 },
+    { "at": 200000, "do": "end" }
+  ],
+  "assert": [
+    { "peer": "parent", "state": "connected", "at_ms": 15000 },
+    {
+      "peer": "parent",
+      "event": "quality_changed",
+      "where": { "quality": { "kind": "slow" } },
+      "within_ms": [30000, 90000],
+      "count_min": 1
+    },
+    {
+      "peer": "parent",
+      "never": "quality_changed",
+      "where": { "quality": { "kind": "poor" } }
+    },
+    { "peer": "parent", "never": "link_lost" },
+    { "peer": "parent", "max_level": 0 }
+  ]
+}

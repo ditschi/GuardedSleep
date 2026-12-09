@@ -842,7 +842,18 @@
     [],
     [],
     [],
-    [],
+    [
+      {
+        "type": "emit",
+        "event": {
+          "type": "quality_changed",
+          "quality": { "kind": "slow", "expected_delay_s": 3 },
+          "cause": "late_heartbeats",
+          "candidate": null,
+          "network": null
+        }
+      }
+    ],
     [],
     [],
     [],
@@ -865,6 +876,16 @@
     [],
     [],
     [
+      {
+        "type": "emit",
+        "event": {
+          "type": "quality_changed",
+          "quality": { "kind": "good" },
+          "cause": null,
+          "candidate": null,
+          "network": null
+        }
+      },
       { "type": "close_attempt", "attempt": 1 },
       { "type": "emit", "event": { "type": "failed", "reason": "liveness_lost" } },
       {

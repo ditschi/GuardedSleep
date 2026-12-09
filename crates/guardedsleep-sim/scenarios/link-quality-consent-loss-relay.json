@@ -1,0 +1,46 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "link-quality-consent-loss-relay",
+  "description": "ICE statistics show lost consent checks on a relayed cellular path: poor because of consent loss, with the candidate type and network in the event. spec: link-supervision/congested-mobile-cell",
+  "seed": 1,
+  "peers": [
+    { "id": "baby", "role": "baby" },
+    { "id": "parent", "role": "parent" }
+  ],
+  "timeline": [
+    { "at": 0, "do": "start" },
+    {
+      "at": 40000,
+      "do": "input",
+      "peer": "parent",
+      "input": {
+        "type": "attempt_ice_stats",
+        "attempt": 1,
+        "stats": {
+          "rtt_ms": 120,
+          "consent_sent": 10,
+          "consent_received": 3,
+          "local_candidate_type": "relay",
+          "network": "cellular"
+        }
+      }
+    },
+    { "at": 100000, "do": "end" }
+  ],
+  "assert": [
+    { "peer": "parent", "state": "connected", "at_ms": 15000 },
+    {
+      "peer": "parent",
+      "event": "quality_changed",
+      "where": {
+        "quality": { "kind": "poor" },
+        "cause": "consent_loss",
+        "candidate": "relay",
+        "network": "cellular"
+      },
+      "within_ms": [40000, 50000],
+      "count": 1
+    },
+    { "peer": "parent", "never": "link_lost" }
+  ]
+}

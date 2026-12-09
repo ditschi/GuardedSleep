@@ -13,8 +13,9 @@ use guardedsleep_core::hub::{
 use guardedsleep_core::ice::IceServer;
 use guardedsleep_core::invite::InviteMailbox;
 use guardedsleep_core::link::{
-    AlertChannel, AlertPreset, AlertSetting, ChainToneKind, ChannelPlan, LinkAction, LinkConfig,
-    LinkEvent, LinkInput, LinkState, LinkStatus, PauseEndReason, StartVolumeWord,
+    AlertChannel, AlertPreset, AlertSetting, ChainToneKind, ChannelPlan, IceStats, LinkAction,
+    LinkConfig, LinkEvent, LinkInput, LinkQuality, LinkState, LinkStatus, PauseEndReason,
+    QualityCause, StartVolumeWord,
 };
 use guardedsleep_core::mailbox::MailboxKind;
 use guardedsleep_core::output::OutputEvent;
@@ -116,6 +117,33 @@ pub enum NetworkType {
     Wifi,
     Cellular,
     Other,
+}
+
+/// The parent's rating of the link, from heartbeats and optional statistics.
+#[uniffi::remote(Enum)]
+pub enum LinkQuality {
+    Good,
+    Slow { expected_delay_s: u32 },
+    Poor,
+}
+
+/// What the rating rests on.
+#[uniffi::remote(Enum)]
+pub enum QualityCause {
+    HighDelay,
+    LateHeartbeats,
+    ConsentLoss,
+    RtpLoss,
+}
+
+/// The platform's ICE statistics of the live attempt (cumulative consent counters; no addresses).
+#[uniffi::remote(Record)]
+pub struct IceStats {
+    pub rtt_ms: Option<u64>,
+    pub consent_sent: u64,
+    pub consent_received: u64,
+    pub local_candidate_type: Option<CandidateType>,
+    pub network: Option<NetworkType>,
 }
 
 #[uniffi::remote(Enum)]
@@ -472,6 +500,18 @@ pub enum LinkInput {
     AttemptPcState {
         attempt: u32,
         state: String,
+    },
+    /// Platform: ICE statistics of the live attempt, about every 5 s. Optional: heartbeats
+    /// alone suffice for the rating.
+    AttemptIceStats {
+        attempt: u32,
+        stats: IceStats,
+    },
+    /// Parent: RTP packets lost and received since the last report.
+    AttemptRtpStats {
+        attempt: u32,
+        lost: u64,
+        received: u64,
     },
     /// Baby: microphone RMS 0..1, sampled ~10 Hz.
     AudioLevel {
@@ -831,6 +871,13 @@ pub enum LinkEvent {
     },
     PeerStatus {
         status: DeviceStatus,
+    },
+    /// Parent: the link rating changed (`good` again after a closed attempt).
+    QualityChanged {
+        quality: LinkQuality,
+        cause: Option<QualityCause>,
+        candidate: Option<CandidateType>,
+        network: Option<NetworkType>,
     },
     /// Parent: `<15 %` and not charging, or `<5 %`; once per crossing.
     LowBattery {

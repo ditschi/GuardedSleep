@@ -103,6 +103,27 @@ fn attempt_cases() -> Vec<InputCase> {
                 state: "connected".into(),
             },
         ),
+        case(
+            "attempt_ice_stats",
+            LinkInput::AttemptIceStats {
+                attempt: 1,
+                stats: IceStats {
+                    rtt_ms: Some(40),
+                    consent_sent: 1,
+                    consent_received: 1,
+                    local_candidate_type: None,
+                    network: None,
+                },
+            },
+        ),
+        case(
+            "attempt_rtp_stats",
+            LinkInput::AttemptRtpStats {
+                attempt: 1,
+                lost: 0,
+                received: 250,
+            },
+        ),
     ]
 }
 

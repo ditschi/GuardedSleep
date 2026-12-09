@@ -62,6 +62,7 @@ impl Link {
             threshold: cfg.noise_threshold,
             hold: DurationMs::new(cfg.noise_hold_ms),
         }));
+        let cfg_interval = cfg.heartbeat_interval_ms;
         let outage = Outage {
             ever_verified: cfg.paired_before,
             ..Outage::default()
@@ -93,6 +94,7 @@ impl Link {
             audio,
             talk: TalkCore::default(),
             outputs: crate::output::OutputMapper::new(),
+            quality: super::quality::QualityModel::new(cfg_interval),
         })
     }
 

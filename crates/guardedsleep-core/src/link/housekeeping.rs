@@ -48,6 +48,7 @@ impl Link {
         self.publish_heartbeat_level();
         self.check_proof_deadline(out);
         self.tick_attempt(out);
+        self.rate_link(out);
         self.chain_housekeeping(out);
     }
 

@@ -1183,10 +1183,35 @@
           "type": "send_data",
           "attempt": 1,
           "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":25007,\"seq\":2,\"ack\":1,\"ack_hold_ms\":24999}"
+        },
+        {
+          "type": "emit",
+          "event": {
+            "type": "quality_changed",
+            "quality": {
+              "kind": "slow",
+              "expected_delay_s": 15
+            },
+            "cause": "late_heartbeats",
+            "candidate": null,
+            "network": null
+          }
         }
       ],
       [],
       [
+        {
+          "type": "emit",
+          "event": {
+            "type": "quality_changed",
+            "quality": {
+              "kind": "good"
+            },
+            "cause": null,
+            "candidate": null,
+            "network": null
+          }
+        },
         {
           "type": "close_attempt",
           "attempt": 1

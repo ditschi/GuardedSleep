@@ -40,7 +40,9 @@ pub(super) fn group_of(input: &LinkInput) -> Group {
         | LinkInput::AttemptDataMessage { .. }
         | LinkInput::AttemptDataClosed { .. }
         | LinkInput::AttemptDtlsFingerprint { .. }
-        | LinkInput::AttemptPcState { .. } => Group::Attempt,
+        | LinkInput::AttemptPcState { .. }
+        | LinkInput::AttemptIceStats { .. }
+        | LinkInput::AttemptRtpStats { .. } => Group::Attempt,
         LinkInput::AudioLevel { .. }
         | LinkInput::DeviceStatus { .. }
         | LinkInput::QuietApplied { .. }

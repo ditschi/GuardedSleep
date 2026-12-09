@@ -1,0 +1,31 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "link-quality-burst-loss-no-ice",
+  "description": "A browser parent reports RTP loss and no ICE statistics: the rating comes from the loss alone. spec: link-supervision/browser-without-ice-statistics",
+  "seed": 1,
+  "peers": [
+    { "id": "baby", "role": "baby" },
+    { "id": "parent", "role": "parent" }
+  ],
+  "timeline": [
+    { "at": 0, "do": "start" },
+    {
+      "at": 40000,
+      "do": "input",
+      "peer": "parent",
+      "input": { "type": "attempt_rtp_stats", "attempt": 1, "lost": 60, "received": 400 }
+    },
+    { "at": 100000, "do": "end" }
+  ],
+  "assert": [
+    { "peer": "parent", "state": "connected", "at_ms": 15000 },
+    {
+      "peer": "parent",
+      "event": "quality_changed",
+      "where": { "quality": { "kind": "poor" }, "cause": "rtp_loss" },
+      "within_ms": [40000, 50000],
+      "count": 1
+    },
+    { "peer": "parent", "never": "link_lost" }
+  ]
+}

@@ -18,7 +18,9 @@ use crate::envelope::{Reply, Sealed, SecretKey, SessionState};
 use crate::invite::InviteMailbox;
 use crate::mailbox::{MailboxId, MailboxSet};
 use crate::noise::{ActivityWindow, NoiseGate};
-use crate::protocol::{DeviceStatus, IceCandidate, NoiseEventRef, OtherParent, Role};
+use crate::protocol::{
+    CandidateType, DeviceStatus, IceCandidate, NetworkType, NoiseEventRef, OtherParent, Role,
+};
 
 #[derive(Debug, Clone, PartialEq)]
 pub(super) enum Mode {
@@ -346,6 +348,9 @@ pub(super) struct BabyAudio {
     pub(super) platform_status_seen: bool,
     /// Clock value of the last status answer to a dropped quiet request.
     pub(super) last_answer_at: Option<u64>,
+    /// The local candidate type and network the platform's statistics gave (sent in the status).
+    pub(super) local_candidate: Option<CandidateType>,
+    pub(super) network: Option<NetworkType>,
 }
 
 impl BabyAudio {
@@ -381,6 +386,8 @@ impl BabyAudio {
             last_quiet_at: None,
             platform_status_seen: false,
             last_answer_at: None,
+            local_candidate: None,
+            network: None,
         }
     }
 }
@@ -423,4 +430,6 @@ pub struct Link {
     pub(super) talk: TalkCore,
     /// Parent: maps alert events to the copies for the user's outputs (`handle.rs`).
     pub(super) outputs: crate::output::OutputMapper,
+    /// Parent: the rating of the verified link (`quality_flow.rs`).
+    pub(super) quality: super::quality::QualityModel,
 }

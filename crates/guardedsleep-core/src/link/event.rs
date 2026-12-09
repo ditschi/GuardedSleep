@@ -3,11 +3,12 @@
 use serde::{Deserialize, Serialize};
 
 use super::StartVolumeWord;
+use super::quality::{LinkQuality, QualityCause};
 use super::status::LinkStatus;
 use super::{AlertChannel, ChainToneKind, LinkAction, PauseEndReason};
 use crate::invite::InviteMailbox;
 use crate::pairing::ParentSecret;
-use crate::protocol::{DeviceStatus, PlaybackResult};
+use crate::protocol::{CandidateType, DeviceStatus, NetworkType, PlaybackResult};
 use crate::talk::TalkState;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -222,6 +223,15 @@ pub enum LinkEvent {
     /// voice may not have been audible there.
     TalkPlayback {
         result: PlaybackResult,
+    },
+    /// Parent: the rating of the verified link changed (`quiet-link-no-rtp`). `Good` carries no
+    /// cause; `candidate` and `network` are the path types the statistics gave, never addresses.
+    /// A link that ends goes back to `Good` with this event.
+    QualityChanged {
+        quality: LinkQuality,
+        cause: Option<QualityCause>,
+        candidate: Option<CandidateType>,
+        network: Option<NetworkType>,
     },
 }
 

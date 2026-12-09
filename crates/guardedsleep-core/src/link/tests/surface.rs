@@ -60,6 +60,21 @@ fn attempt_inputs() -> Vec<LinkInput> {
             attempt: 1,
             state: "failed".into(),
         },
+        LinkInput::AttemptIceStats {
+            attempt: 1,
+            stats: IceStats {
+                rtt_ms: None,
+                consent_sent: 0,
+                consent_received: 0,
+                local_candidate_type: None,
+                network: None,
+            },
+        },
+        LinkInput::AttemptRtpStats {
+            attempt: 1,
+            lost: 0,
+            received: 0,
+        },
     ]
 }
 

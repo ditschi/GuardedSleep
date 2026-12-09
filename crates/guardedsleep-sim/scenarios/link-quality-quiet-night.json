@@ -1,0 +1,20 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "link-quality-quiet-night",
+  "description": "A quiet link on a good network for ten minutes with no sound and no statistics: it is never rated down. spec: link-supervision/quiet-night-on-a-good-network",
+  "seed": 1,
+  "peers": [
+    { "id": "baby", "role": "baby" },
+    { "id": "parent", "role": "parent" }
+  ],
+  "timeline": [
+    { "at": 0, "do": "start" },
+    { "at": 600000, "do": "end" }
+  ],
+  "assert": [
+    { "peer": "parent", "state": "connected", "at_ms": 15000 },
+    { "peer": "parent", "never": "quality_changed" },
+    { "peer": "parent", "never": "link_lost" },
+    { "peer": "parent", "max_level": 0 }
+  ]
+}

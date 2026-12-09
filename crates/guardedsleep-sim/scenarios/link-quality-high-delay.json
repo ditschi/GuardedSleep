@@ -1,0 +1,26 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "link-quality-high-delay",
+  "description": "Every heartbeat takes 1.5 s each way: the round trip is above 2 s, the parent rates the link poor because of the delay. spec: link-supervision/congested-mobile-cell",
+  "seed": 1,
+  "peers": [
+    { "id": "baby", "role": "baby" },
+    { "id": "parent", "role": "parent" }
+  ],
+  "timeline": [
+    { "at": 0, "do": "start" },
+    { "at": 30000, "do": "delay", "ms": 1500, "for_ms": 150000 },
+    { "at": 120000, "do": "end" }
+  ],
+  "assert": [
+    { "peer": "parent", "state": "connected", "at_ms": 15000 },
+    {
+      "peer": "parent",
+      "event": "quality_changed",
+      "where": { "quality": { "kind": "poor" }, "cause": "high_delay" },
+      "within_ms": [30000, 90000],
+      "count_min": 1
+    },
+    { "peer": "parent", "never": "link_lost" }
+  ]
+}

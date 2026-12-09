@@ -167,6 +167,14 @@ impl Link {
             LinkInput::AttemptPcState { attempt, state } => {
                 self.feed_attempt(attempt, out, |a, _| a.on_pc_state(&state))
             }
+            LinkInput::AttemptIceStats { attempt, stats } => {
+                self.on_ice_stats(attempt, &stats, out)
+            }
+            LinkInput::AttemptRtpStats {
+                attempt,
+                lost,
+                received,
+            } => self.on_rtp_stats(attempt, lost, received),
             _ => probe::ignored(Group::Attempt),
         }
     }

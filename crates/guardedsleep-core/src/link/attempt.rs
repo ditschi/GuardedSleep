@@ -136,6 +136,7 @@ impl Link {
         self.trust.proof_due = None;
         self.env.resend = None;
         self.ice.buf = None;
+        self.reset_quality(out);
         if let Some(l) = self.flow.live.take() {
             self.remember_closed(&l);
             out.push(LinkAction::CloseAttempt {
@@ -159,7 +160,7 @@ impl Link {
                     attempt: handle,
                     text,
                 }),
-                AttemptEvent::HeartbeatRtt { .. } => {}
+                AttemptEvent::HeartbeatRtt { rtt_ms } => self.on_heartbeat_rtt(rtt_ms),
                 AttemptEvent::Message(msg) => self.on_peer_message(msg, out),
                 verdict @ (AttemptEvent::Verified
                 | AttemptEvent::Mismatch

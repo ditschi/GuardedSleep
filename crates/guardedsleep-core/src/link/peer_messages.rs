@@ -231,6 +231,7 @@ impl Link {
             active,
         } = hb;
         self.watch.last_report = Some(self.now);
+        self.quality_heartbeat();
         if self.heartbeat_is_loud(rms, loud) {
             self.extend_event(out);
         }

@@ -139,6 +139,8 @@ impl Link {
             (self.audio.audio_seen || self.audio.mic_silent).then_some(self.audio.mic_silent);
         s.noise_threshold = Some(round4(self.audio.gate.params().threshold));
         s.other_parent = self.audio.other_parent;
+        s.local_candidate = self.audio.local_candidate;
+        s.network = self.audio.network;
         self.talk_status_fields(&mut s);
         s
     }
