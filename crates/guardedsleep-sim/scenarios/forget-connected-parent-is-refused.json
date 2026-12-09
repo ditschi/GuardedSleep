@@ -34,6 +34,31 @@
       "do": "start"
     },
     {
+      "at": 0,
+      "do": "input",
+      "peer": "baby-b",
+      "input": {
+        "type": "set_raw_capture",
+        "raw": true
+      }
+    },
+    {
+      "at": 140000,
+      "do": "levels",
+      "peer": "baby-b",
+      "rms": 0.01,
+      "for_ms": 20000
+    },
+    {
+      "at": 145000,
+      "do": "input",
+      "peer": "parent-b",
+      "input": {
+        "type": "set_talk",
+        "pressed": true
+      }
+    },
+    {
       "at": 150000,
       "do": "forget_link",
       "peer": "baby-b"
@@ -51,6 +76,17 @@
         "link": 1
       },
       "within_ms": [150000, 160000],
+      "count_min": 1
+    },
+    {
+      "peer": "parent-b",
+      "event": "talk_changed",
+      "where": {
+        "state": {
+          "state": "talking"
+        }
+      },
+      "within_ms": [145000, 150000],
       "count_min": 1
     },
     {
