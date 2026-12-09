@@ -3,6 +3,7 @@ package org.guardedsleep.app.acceptance
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import org.guardedsleep.app.fixtures.Acceptance
+import org.guardedsleep.app.ui.model.CauseHint
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.junit.After
 import org.junit.Before
@@ -118,8 +119,10 @@ class ForgetOnBabyAcceptanceTest {
     }
 
     // spec: device-setup/forgotten-parent-can-no-longer-connect-failure
-    // The troubleshooter's step for a forgotten connection is slice 8a; only the never-accepted and
-    // never-Connected half is asserted here.
+    // spec: connection-status/baby-device-forgot-this-parent
+    // The step the troubleshooter lists for the cause is a UI string: `ForgottenStatusTests`
+    // asserts
+    // it on the alert card; here the parent is only shown to end on the `peer_absent` cause.
     @Test
     fun aForgottenParentIsNeverAcceptedAndNeverShowsConnected() {
         val world = monitoringBabyWithTwoParents()
@@ -133,5 +136,6 @@ class ForgetOnBabyAcceptanceTest {
 
         world.parent.staysNotConnectedFor(90.seconds)
         world.baby.staysNotConnectedFor(1.seconds)
+        world.parent.seesCause(CauseHint.PEER_ABSENT)
     }
 }
