@@ -143,7 +143,6 @@ pub struct IceStats {
     pub consent_sent: u64,
     pub consent_received: u64,
     pub local_candidate_type: Option<CandidateType>,
-    #[uniffi(default = None)]
     pub network: Option<NetworkType>,
 }
 
@@ -308,6 +307,7 @@ pub struct DeviceStatus {
     #[uniffi(default = None)]
     pub local_candidate: Option<CandidateType>,
     /// The network the baby is on (set by the core from the platform's stats).
+    #[uniffi(default = None)]
     pub network: Option<NetworkType>,
     /// The audio did not resume after an unmute and one more attach (set by the core).
     #[uniffi(default = None)]
