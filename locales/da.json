@@ -236,7 +236,6 @@
         }
       },
       "home": {
-        "newPairing": "Sæt nye enheder op",
         "empty": "Ingen enheder parret endnu.",
         "start": "Start",
         "startConnection": "Start {name}",
@@ -476,6 +475,13 @@
         "renameCancel": "Annuller",
         "autoConnect": "Forbind automatisk",
         "lostDeviceHint": "Glem en bortkommet enhed på babyenheden, så den ikke kan lytte med.",
+        "newBaby": "Opret forbindelse til en ny babyenhed",
+        "newParent": "Opsæt ny forbindelse til forælder",
+        "capLine": "{max} af {max} gemt",
+        "capTitleParent": "Denne enhed har allerede {max} babyenheder",
+        "capTitleBaby": "Denne enhed har allerede {max} forældreenheder",
+        "capBodyParent": "Glem én for at tilføje en ny. Hvis du vil bruge den igen senere, skal du scanne dens kode igen.",
+        "capBodyBaby": "Glem én for at tilføje en ny. Hvis du vil bruge den igen senere, skal du vise en ny kode.",
         "neverUsed": "Aldrig brugt",
         "usedToday": "Brugt i dag",
         "usedYesterday": "Brugt i går",

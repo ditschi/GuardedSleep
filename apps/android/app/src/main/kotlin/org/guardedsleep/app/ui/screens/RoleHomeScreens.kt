@@ -45,6 +45,7 @@ import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.AppState
 import org.guardedsleep.app.ui.model.ConnectionUi
 import org.guardedsleep.app.ui.model.Role
+import org.guardedsleep.app.ui.model.connectionCap
 import org.guardedsleep.app.ui.theme.LocalAppColors
 
 /**
@@ -126,7 +127,7 @@ private fun RoleCard(spec: RoleCardSpec, onClick: () -> Unit) {
 }
 
 private fun AppState.entersParentScan(autoScanned: Boolean) =
-    role == Role.PARENT && parentConnections.isEmpty() && canAddParentPairing && !autoScanned
+    role == Role.PARENT && parentConnections.isEmpty() && !autoScanned
 
 /**
  * S06: one Home with both roles (`device-setup` "Role choice"). Each role has its saved connections
@@ -172,7 +173,7 @@ fun HomeScreen(
                 HomeRoleSpec(
                     Role.PARENT,
                     app.parentConnections,
-                    canAdd = app.canAddParentPairing,
+                    cap = app.connectionCap(Role.PARENT),
                     riskyDefault = controller.alertSettingRisky(settings.defaultAlertSetting),
                 ),
                 dialogs,
@@ -182,7 +183,7 @@ fun HomeScreen(
                 HomeRoleSpec(
                     Role.BABY,
                     app.babyConnections,
-                    canAdd = true,
+                    cap = app.connectionCap(Role.BABY),
                     micNeeded = app.microphoneNeeded,
                 ),
                 dialogs,
@@ -200,6 +201,8 @@ fun HomeScreen(
             )
             PrivacyLine("home_privacy")
         }
+        // The sheet first: the forget confirmation it opens must be drawn above it.
+        CapSheetHost(controller, dialogs)
         HomeDialogs(controller, dialogs)
     }
 }
@@ -219,7 +222,8 @@ internal fun startModeLabel(mode: Role?): String =
 private class HomeRoleSpec(
     val role: Role,
     val connections: List<ConnectionUi>,
-    val canAdd: Boolean,
+    /** How many connections the role keeps (`AppState.connectionCap`). */
+    val cap: Int,
     /** The stored default alert setting has no sound (`rework-noise-alerting` Home line). */
     val riskyDefault: Boolean = false,
     /** The baby unit has no microphone permission: show the warning, not the start rows. */
@@ -244,16 +248,25 @@ private fun HomeRole(controller: AppController, spec: HomeRoleSpec, dialogs: Row
             color = LocalAppColors.current.warn,
         )
     }
-    if (spec.canAdd) {
-        SecondaryButton(
-            ControlLabel(
-                stringResource(R.string.native_ui_home_new_pairing),
-                "home_new_pairing_$key",
-            ),
-            { controller.setUpNewDevices(role) },
-            modifier = Modifier.fillMaxWidth(),
+    val full = spec.connections.size >= spec.cap
+    if (full) {
+        Body(
+            stringResource(R.string.native_ui_connections_cap_line, spec.cap),
+            tag = "home_cap_line_$key",
         )
     }
+    // Never hidden for being full: at the cap it explains instead of pairing.
+    SecondaryButton(
+        ControlLabel(
+            stringResource(
+                if (isParent) R.string.native_ui_connections_new_baby
+                else R.string.native_ui_connections_new_parent
+            ),
+            "home_new_pairing_$key",
+        ),
+        { if (full) dialogs.capSheet = role else controller.setUpNewDevices(role) },
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 @Composable

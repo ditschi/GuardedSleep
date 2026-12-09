@@ -67,6 +67,9 @@ internal class RowDialogs {
     var renaming by mutableStateOf<ConnectionRef?>(null)
     var forgetting by mutableStateOf<ConnectionRef?>(null)
 
+    /** The role whose cap sheet is open. */
+    var capSheet by mutableStateOf<Role?>(null)
+
     /** The row whose pencil takes the focus once its rename dialog closed. */
     var focusPencilOf by mutableStateOf<ConnectionRef?>(null)
 

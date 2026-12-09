@@ -70,7 +70,6 @@ internal val twoConnectionsApp =
                 ConnectionUi("1", "Home", isDefault = true, selected = true),
                 ConnectionUi("2", "Travel", isDefault = false, selected = false),
             ),
-        canAddParentPairing = false,
     )
 
 internal val noConnectionsApp =

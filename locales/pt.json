@@ -236,7 +236,6 @@
         }
       },
       "home": {
-        "newPairing": "Configurar novos dispositivos",
         "empty": "Nenhum dispositivo pareado ainda.",
         "start": "Iniciar",
         "startConnection": "Iniciar {name}",
@@ -476,6 +475,13 @@
         "renameCancel": "Cancelar",
         "autoConnect": "Ligar automaticamente",
         "lostDeviceHint": "Para impedir que um dispositivo perdido escute, esqueça-o no dispositivo do bebé.",
+        "newBaby": "Ligar a um novo dispositivo do bebé",
+        "newParent": "Configurar nova ligação ao dispositivo dos pais",
+        "capLine": "{max} de {max} guardados",
+        "capTitleParent": "Este dispositivo já tem {max} dispositivos do bebé",
+        "capTitleBaby": "Este dispositivo já tem {max} dispositivos dos pais",
+        "capBodyParent": "Esqueça um para adicionar outro. Para o usar de novo mais tarde, leia o código dele outra vez.",
+        "capBodyBaby": "Esqueça um para adicionar outro. Para o usar de novo mais tarde, mostre um código novo.",
         "neverUsed": "Nunca usado",
         "usedToday": "Usado hoje",
         "usedYesterday": "Usado ontem",

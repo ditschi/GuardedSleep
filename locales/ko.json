@@ -236,7 +236,6 @@
         }
       },
       "home": {
-        "newPairing": "새 기기 설정",
         "empty": "아직 페어링된 기기가 없어요.",
         "start": "시작",
         "startConnection": "{name} 시작",
@@ -476,6 +475,13 @@
         "renameCancel": "취소",
         "autoConnect": "자동으로 연결",
         "lostDeviceHint": "분실한 기기가 듣지 못하게 하려면 아기 기기에서 해당 기기를 삭제하세요.",
+        "newBaby": "새 아기 기기에 연결",
+        "newParent": "부모 기기와 새 연결 설정",
+        "capLine": "{max}개 중 {max}개 저장됨",
+        "capTitleParent": "이 기기에는 이미 아기 기기가 {max}대 있어요",
+        "capTitleBaby": "이 기기에는 이미 부모 기기가 {max}대 있어요",
+        "capBodyParent": "하나를 삭제해야 다른 기기를 추가할 수 있어요. 나중에 다시 사용하려면 그 코드를 다시 스캔하세요.",
+        "capBodyBaby": "하나를 삭제해야 다른 기기를 추가할 수 있어요. 나중에 다시 사용하려면 새 코드를 표시하세요.",
         "neverUsed": "사용한 적 없음",
         "usedToday": "오늘 사용함",
         "usedYesterday": "어제 사용함",

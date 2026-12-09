@@ -891,8 +891,6 @@ data class AppState(
     val babyConnections: List<ConnectionUi> = emptyList(),
     /** The cap of saved connections per role (filled by the platform). */
     val connectionCaps: RoleCaps = RoleCaps(ConnectionCap(5), ConnectionCap(2)),
-    /** Home: fewer than the cap of parent pairings are saved. */
-    val canAddParentPairing: Boolean = true,
     val monitoring: Boolean = false,
     /** Parent: the running monitoring session was started by the automatic start. */
     val autoStarted: Boolean = false,

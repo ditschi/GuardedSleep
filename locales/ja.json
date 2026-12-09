@@ -236,7 +236,6 @@
         }
       },
       "home": {
-        "newPairing": "新しい端末を設定",
         "empty": "ペアリングされた端末はまだありません。",
         "start": "開始",
         "startConnection": "{name}を開始",
@@ -476,6 +475,13 @@
         "renameCancel": "キャンセル",
         "autoConnect": "自動的に接続",
         "lostDeviceHint": "紛失した端末に聞かれないようにするには、赤ちゃん用端末でその端末を削除してください。",
+        "newBaby": "新しい赤ちゃん端末に接続",
+        "newParent": "保護者端末との新しい接続を設定",
+        "capLine": "{max} 件中 {max} 件を保存済み",
+        "capTitleParent": "この端末にはすでに赤ちゃん端末が {max} 台あります",
+        "capTitleBaby": "この端末にはすでに保護者端末が {max} 台あります",
+        "capBodyParent": "新しく追加するには、どれか 1 つを削除してください。あとで再び使うには、そのコードをもう一度スキャンします。",
+        "capBodyBaby": "新しく追加するには、どれか 1 つを削除してください。あとで再び使うには、新しいコードを表示します。",
         "neverUsed": "未使用",
         "usedToday": "今日使用",
         "usedYesterday": "昨日使用",

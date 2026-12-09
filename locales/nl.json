@@ -236,7 +236,6 @@
         }
       },
       "home": {
-        "newPairing": "Nieuwe apparaten instellen",
         "empty": "Nog geen apparaten gekoppeld.",
         "start": "Starten",
         "startConnection": "{name} starten",
@@ -476,6 +475,13 @@
         "renameCancel": "Annuleren",
         "autoConnect": "Automatisch verbinden",
         "lostDeviceHint": "Om te voorkomen dat een kwijtgeraakt apparaat meeluistert, vergeet je het op het babyapparaat.",
+        "newBaby": "Verbinden met een nieuw babyapparaat",
+        "newParent": "Nieuwe verbinding met ouderapparaat instellen",
+        "capLine": "{max} van {max} opgeslagen",
+        "capTitleParent": "Dit apparaat heeft al {max} babyapparaten",
+        "capTitleBaby": "Dit apparaat heeft al {max} ouderapparaten",
+        "capBodyParent": "Vergeet er een om een ander toe te voegen. Om het later opnieuw te gebruiken, scan je de code opnieuw.",
+        "capBodyBaby": "Vergeet er een om een ander toe te voegen. Om het later opnieuw te gebruiken, toon je een nieuwe code.",
         "neverUsed": "Nooit gebruikt",
         "usedToday": "Vandaag gebruikt",
         "usedYesterday": "Gisteren gebruikt",

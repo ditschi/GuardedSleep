@@ -247,7 +247,6 @@
         }
       },
       "home": {
-        "newPairing": "Set up new devices",
         "empty": "No devices paired yet.",
         "start": "Start",
         "startConnection": "Start {name}",
@@ -492,6 +491,13 @@
         "renameCancel": "Cancel",
         "autoConnect": "Connect automatically",
         "lostDeviceHint": "To stop a lost device from listening, forget it on the baby device.",
+        "newBaby": "Connect to a new baby device",
+        "newParent": "Set up new connection to parent",
+        "capLine": "{max} of {max} saved",
+        "capTitleParent": "This device already has {max} baby devices",
+        "capTitleBaby": "This device already has {max} parent devices",
+        "capBodyParent": "Forget one to add another. To use it again later, scan its code again.",
+        "capBodyBaby": "Forget one to add another. To use it again later, show a new code.",
         "neverUsed": "Never used",
         "usedToday": "Used today",
         "usedYesterday": "Used yesterday",

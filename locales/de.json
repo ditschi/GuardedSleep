@@ -236,7 +236,6 @@
         }
       },
       "home": {
-        "newPairing": "Neue Geräte einrichten",
         "empty": "Noch keine Geräte gekoppelt.",
         "start": "Starten",
         "startConnection": "{name} starten",
@@ -476,6 +475,13 @@
         "renameCancel": "Abbrechen",
         "autoConnect": "Automatisch verbinden",
         "lostDeviceHint": "Damit ein verlorenes Gerät nicht mehr mithört, vergessen Sie es auf dem Babygerät.",
+        "newBaby": "Mit neuem Babygerät verbinden",
+        "newParent": "Neue Verbindung zum Elterngerät einrichten",
+        "capLine": "{max} von {max} gespeichert",
+        "capTitleParent": "Dieses Gerät hat schon {max} Babygeräte",
+        "capTitleBaby": "Dieses Gerät hat schon {max} Elterngeräte",
+        "capBodyParent": "Vergiss eines, um ein weiteres hinzuzufügen. Um es später wieder zu nutzen, scanne seinen Code erneut.",
+        "capBodyBaby": "Vergiss eines, um ein weiteres hinzuzufügen. Um es später wieder zu nutzen, zeige einen neuen Code.",
         "neverUsed": "Nie benutzt",
         "usedToday": "Heute benutzt",
         "usedYesterday": "Gestern benutzt",

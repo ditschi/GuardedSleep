@@ -236,7 +236,6 @@
         }
       },
       "home": {
-        "newPairing": "Skonfiguruj nowe urządzenia",
         "empty": "Nie sparowano jeszcze żadnych urządzeń.",
         "start": "Start",
         "startConnection": "Start {name}",
@@ -476,6 +475,13 @@
         "renameCancel": "Anuluj",
         "autoConnect": "Łącz automatycznie",
         "lostDeviceHint": "Aby zgubione urządzenie nie mogło słuchać, zapomnij je na urządzeniu dziecka.",
+        "newBaby": "Połącz z nowym urządzeniem dziecka",
+        "newParent": "Skonfiguruj nowe połączenie z urządzeniem rodzica",
+        "capLine": "Zapisano {max} z {max}",
+        "capTitleParent": "To urządzenie ma już maksymalną liczbę urządzeń dziecka: {max}",
+        "capTitleBaby": "To urządzenie ma już maksymalną liczbę urządzeń rodzica: {max}",
+        "capBodyParent": "Zapomnij jedno, aby dodać kolejne. Aby użyć go później ponownie, zeskanuj jego kod jeszcze raz.",
+        "capBodyBaby": "Zapomnij jedno, aby dodać kolejne. Aby użyć go później ponownie, pokaż nowy kod.",
         "neverUsed": "Nigdy nieużywane",
         "usedToday": "Używano dzisiaj",
         "usedYesterday": "Używano wczoraj",

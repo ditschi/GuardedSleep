@@ -74,7 +74,7 @@ Scenarios: `pairing/forgetting-one-connection-leaves-the-others`, `device-setup/
 
 Scenarios: `device-setup/button-labels`, `device-setup/four-saved`, `device-setup/five-saved`, `device-setup/make-room-for-a-new-device`, `device-setup/baby-device-full`.
 
-- [ ] 6.1 Red: UI journey:
+- [x] 6.1 Red: UI journey:
   - the add buttons read "Connect to a new baby device" (parent) and "Set up new connection to parent" (baby);
   - 4 saved: no count line, and the scan opens;
   - 5 saved: "5 of 5 saved", and the cap sheet opens instead of the scan, sorted least recently used first, with each row's trash opening the forget confirmation;
@@ -83,8 +83,8 @@ Scenarios: `device-setup/button-labels`, `device-setup/four-saved`, `device-setu
 
   Verify: the planner confirms the failures.
 
-- [ ] 6.2 Green: the add button always visible (remove the `canAdd*` hiding), the new labels (`newBaby`, `newParent`), `home_cap_line_{role}`, `CapSheet`, the cap number from `AppState.connectionCap(role)`. Verify: 6.1 green.
-- [ ] 6.3 Commit with the tests green.
+- [x] 6.2 Green: the add button always visible (remove the `canAdd*` hiding), the new labels (`newBaby`, `newParent`), `home_cap_line_{role}`, `CapSheet`, the cap number from `AppState.connectionCap(role)`. Verify: 6.1 green.
+- [x] 6.3 Commit with the tests green.
 
 ## 7. Slice: forgetting a parent device on the baby
 

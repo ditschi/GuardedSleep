@@ -40,7 +40,6 @@ class FullRoleTests : ShotBase() {
             paired = true,
             connections = list,
             parentConnections = list,
-            canAddParentPairing = list.size < 5,
         )
 
     private fun ComposeUiTest.home(app: AppState): FakeAppController {

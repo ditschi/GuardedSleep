@@ -236,7 +236,6 @@
         }
       },
       "home": {
-        "newPairing": "Configura nuovi dispositivi",
         "empty": "Ancora nessun dispositivo associato.",
         "start": "Avvia",
         "startConnection": "Avvia {name}",
@@ -476,6 +475,13 @@
         "renameCancel": "Annulla",
         "autoConnect": "Connetti automaticamente",
         "lostDeviceHint": "Per impedire a un dispositivo smarrito di ascoltare, dimenticalo sul dispositivo del bambino.",
+        "newBaby": "Collega un nuovo dispositivo del bambino",
+        "newParent": "Imposta una nuova connessione con il genitore",
+        "capLine": "{max} di {max} salvati",
+        "capTitleParent": "Questo dispositivo ha già {max} dispositivi del bambino",
+        "capTitleBaby": "Questo dispositivo ha già {max} dispositivi del genitore",
+        "capBodyParent": "Dimentica un dispositivo per aggiungerne un altro. Per usarlo di nuovo più tardi, scansiona di nuovo il suo codice.",
+        "capBodyBaby": "Dimentica un dispositivo per aggiungerne un altro. Per usarlo di nuovo più tardi, mostra un nuovo codice.",
         "neverUsed": "Mai usato",
         "usedToday": "Usato oggi",
         "usedYesterday": "Usato ieri",

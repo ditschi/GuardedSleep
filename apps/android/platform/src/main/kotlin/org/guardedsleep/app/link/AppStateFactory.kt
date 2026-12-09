@@ -35,7 +35,6 @@ internal class AppStateFactory(
             parentConnections = connections.connectionsOf(Role.PARENT),
             babyConnections = connections.connectionsOf(Role.BABY),
             connectionCaps = RolePairings.CAPS,
-            canAddParentPairing = pairings.freeId(Role.PARENT) != null,
             monitoring = p.monitoringActive,
             autoStarted = autoStarted && p.monitoringActive,
             backgroundProtection = !(p.monitoringActive && fgsLost),

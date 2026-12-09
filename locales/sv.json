@@ -236,7 +236,6 @@
         }
       },
       "home": {
-        "newPairing": "Ställ in nya enheter",
         "empty": "Inga enheter parkopplade än.",
         "start": "Starta",
         "startConnection": "Starta {name}",
@@ -476,6 +475,13 @@
         "renameCancel": "Avbryt",
         "autoConnect": "Anslut automatiskt",
         "lostDeviceHint": "Glöm en borttappad enhet på bebisenheten så att den inte kan lyssna.",
+        "newBaby": "Anslut till en ny bebisenhet",
+        "newParent": "Ställ in ny anslutning till förälder",
+        "capLine": "{max} av {max} sparade",
+        "capTitleParent": "Den här enheten har redan {max} bebisenheter",
+        "capTitleBaby": "Den här enheten har redan {max} föräldraenheter",
+        "capBodyParent": "Glöm en för att lägga till en ny. Om du vill använda den igen senare skannar du dess kod på nytt.",
+        "capBodyBaby": "Glöm en för att lägga till en ny. Om du vill använda den igen senare visar du en ny kod.",
         "neverUsed": "Aldrig använd",
         "usedToday": "Använd idag",
         "usedYesterday": "Använd igår",

@@ -26,7 +26,7 @@ class ConnectionHomeTests : ShotBase() {
     }
 
     @Test
-    fun withTwoBothRowsStartTheirOwnConnectionAndTheCapHidesSetUp() = runComposeUiTest {
+    fun withTwoBothRowsStartTheirOwnConnectionAndSetUpStaysOffered() = runComposeUiTest {
         val c = FakeAppController(app = twoConnectionsApp)
         show { HomeScreen(c, {}) }
         onNodeWithTag("home_connection_name_parent_1", useUnmergedTree = true)
@@ -35,8 +35,9 @@ class ConnectionHomeTests : ShotBase() {
             .assertTextContains("Travel")
         onNodeWithTag("connection_row_parent_2").performClick()
         assertEquals(listOf("startConnection:PARENT:2"), c.calls)
-        // At the cap no further parent pairing is offered.
-        onNodeWithTag("home_new_pairing_parent").assertDoesNotExist()
+        // Set-up is always offered; two of five saved is no cap line.
+        onNodeWithTag("home_new_pairing_parent").assertExists()
+        onNodeWithTag("home_cap_line_parent").assertDoesNotExist()
         onNodeWithTag("home_new_pairing_baby").assertExists()
     }
 

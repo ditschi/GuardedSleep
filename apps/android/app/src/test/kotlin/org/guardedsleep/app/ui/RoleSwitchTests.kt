@@ -116,7 +116,7 @@ class RoleSwitchTests : ShotBase() {
 
     @Test
     fun homeOffersSetUpNewDevicesPerRoleAndNoSwitchMode() = runComposeUiTest {
-        val c = FakeAppController(app = twoRoles.copy(canAddParentPairing = true))
+        val c = FakeAppController(app = twoRoles)
         show { HomeScreen(c, {}) }
         onNodeWithTag("switch_mode").assertDoesNotExist()
         onNodeWithTag("home_new_pairing_baby").performScrollTo().performClick()

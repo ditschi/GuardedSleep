@@ -236,7 +236,6 @@
         }
       },
       "home": {
-        "newPairing": "Nastavit nová zařízení",
         "empty": "Zatím žádná spárovaná zařízení.",
         "start": "Spustit",
         "startConnection": "Spustit {name}",
@@ -476,6 +475,13 @@
         "renameCancel": "Zrušit",
         "autoConnect": "Připojit automaticky",
         "lostDeviceHint": "Aby ztracené zařízení nemohlo poslouchat, zapomeňte ho na dětském zařízení.",
+        "newBaby": "Připojit nové dětské zařízení",
+        "newParent": "Nastavit nové připojení k rodiči",
+        "capLine": "Uloženo {max} z {max}",
+        "capTitleParent": "Toto zařízení už má maximální počet dětských zařízení: {max}",
+        "capTitleBaby": "Toto zařízení už má maximální počet rodičovských zařízení: {max}",
+        "capBodyParent": "Zapomeňte jedno, abyste mohli přidat další. Chcete-li ho později použít znovu, naskenujte jeho kód znovu.",
+        "capBodyBaby": "Zapomeňte jedno, abyste mohli přidat další. Chcete-li ho později použít znovu, zobrazte nový kód.",
         "neverUsed": "Nikdy nepoužito",
         "usedToday": "Použito dnes",
         "usedYesterday": "Použito včera",

@@ -236,7 +236,6 @@
         }
       },
       "home": {
-        "newPairing": "Configurează dispozitive noi",
         "empty": "Niciun dispozitiv asociat încă.",
         "start": "Pornește",
         "startConnection": "Pornește {name}",
@@ -476,6 +475,13 @@
         "renameCancel": "Anulează",
         "autoConnect": "Conectează automat",
         "lostDeviceHint": "Ca un dispozitiv pierdut să nu mai poată asculta, uită-l pe dispozitivul bebelușului.",
+        "newBaby": "Conectează-te la un dispozitiv nou al bebelușului",
+        "newParent": "Configurează o conexiune nouă cu părintele",
+        "capLine": "{max} din {max} salvate",
+        "capTitleParent": "Acest dispozitiv are deja {max} dispozitive ale bebelușului",
+        "capTitleBaby": "Acest dispozitiv are deja {max} dispozitive ale părintelui",
+        "capBodyParent": "Uită unul ca să adaugi altul. Ca să-l folosești din nou mai târziu, scanează din nou codul lui.",
+        "capBodyBaby": "Uită unul ca să adaugi altul. Ca să-l folosești din nou mai târziu, afișează un cod nou.",
         "neverUsed": "Niciodată folosit",
         "usedToday": "Folosit azi",
         "usedYesterday": "Folosit ieri",

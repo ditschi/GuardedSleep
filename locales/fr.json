@@ -236,7 +236,6 @@
         }
       },
       "home": {
-        "newPairing": "Configurer de nouveaux appareils",
         "empty": "Aucun appareil appairé pour l'instant.",
         "start": "Démarrer",
         "startConnection": "Démarrer {name}",
@@ -476,6 +475,13 @@
         "renameCancel": "Annuler",
         "autoConnect": "Se connecter automatiquement",
         "lostDeviceHint": "Pour empêcher un appareil perdu d'écouter, oubliez-le sur l'appareil bébé.",
+        "newBaby": "Se connecter à un nouvel appareil bébé",
+        "newParent": "Configurer une nouvelle connexion avec le parent",
+        "capLine": "{max} sur {max} enregistrés",
+        "capTitleParent": "Cet appareil a déjà {max} appareils bébé",
+        "capTitleBaby": "Cet appareil a déjà {max} appareils parent",
+        "capBodyParent": "Oubliez-en un pour en ajouter un autre. Pour le réutiliser plus tard, scannez de nouveau son code.",
+        "capBodyBaby": "Oubliez-en un pour en ajouter un autre. Pour le réutiliser plus tard, affichez un nouveau code.",
         "neverUsed": "Jamais utilisé",
         "usedToday": "Utilisé aujourd’hui",
         "usedYesterday": "Utilisé hier",

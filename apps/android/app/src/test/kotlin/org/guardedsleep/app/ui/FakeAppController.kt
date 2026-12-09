@@ -32,6 +32,7 @@ import org.guardedsleep.app.ui.model.SmartHomeTarget
 import org.guardedsleep.app.ui.model.SmartHomeTestOutcome
 import org.guardedsleep.app.ui.model.TurnSaveResult
 import org.guardedsleep.app.ui.model.TurnServerEntry
+import org.guardedsleep.app.ui.model.connectionCap
 
 /**
  * Test double: plain state flows plus a call log. Listen and kiosk changes are applied to state
@@ -117,7 +118,7 @@ class FakeAppController(
         calls += "setUpNewDevices:$role"
         appFlow.value = appFlow.value.copy(role = role, lastRole = role)
         // The parent opens the scan screen (not at the cap), as the platform does.
-        if (role == Role.PARENT && appFlow.value.canAddParentPairing)
+        if (role == Role.PARENT && appFlow.value.hasRoomFor(Role.PARENT))
             pairingFlow.value = PairingState(PairingPhase.SCANNING)
     }
 
@@ -143,7 +144,7 @@ class FakeAppController(
     override fun startPairing() {
         calls += "startPairing"
         // The parent opens the scan screen (not at the cap), as the platform does.
-        if (appFlow.value.role == Role.PARENT && appFlow.value.canAddParentPairing)
+        if (appFlow.value.role == Role.PARENT && appFlow.value.hasRoomFor(Role.PARENT))
             pairingFlow.value = PairingState(PairingPhase.SCANNING)
     }
 
@@ -500,3 +501,6 @@ class FakeAppController(
         playbackFlow.value = AlarmTonePlayback.Idle
     }
 }
+
+private fun AppState.hasRoomFor(role: Role): Boolean =
+    connectionsOf(role).size < connectionCap(role)

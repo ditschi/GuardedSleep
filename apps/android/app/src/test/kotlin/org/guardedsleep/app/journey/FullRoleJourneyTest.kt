@@ -22,6 +22,8 @@ class FullRoleJourneyTest : JourneyHost() {
         phones.seedSavedPairings(Role.PARENT, count, days)
         restart(Device.PARENT)
         awaitShown(Device.PARENT, "home")
+        // Home shows before the saved list has loaded: wait for the last row.
+        awaitShown(Device.PARENT, "connection_row_parent_$count")
         return phones.parent.app.value.connections.map { it.id.value }
     }
 

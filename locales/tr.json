@@ -236,7 +236,6 @@
         }
       },
       "home": {
-        "newPairing": "Yeni cihazlar kur",
         "empty": "Henüz eşleşmiş cihaz yok.",
         "start": "Başlat",
         "startConnection": "{name} başlat",
@@ -476,6 +475,13 @@
         "renameCancel": "İptal",
         "autoConnect": "Otomatik bağlan",
         "lostDeviceHint": "Kayıp bir cihazın dinlemesini engellemek için onu bebek cihazında unutun.",
+        "newBaby": "Yeni bir bebek cihazına bağlan",
+        "newParent": "Ebeveyn cihazıyla yeni bağlantı kur",
+        "capLine": "{max} / {max} kayıtlı",
+        "capTitleParent": "Bu cihazda zaten {max} bebek cihazı var",
+        "capTitleBaby": "Bu cihazda zaten {max} ebeveyn cihazı var",
+        "capBodyParent": "Yenisini eklemek için birini unutun. Daha sonra tekrar kullanmak için kodunu yeniden tarayın.",
+        "capBodyBaby": "Yenisini eklemek için birini unutun. Daha sonra tekrar kullanmak için yeni bir kod gösterin.",
         "neverUsed": "Hiç kullanılmadı",
         "usedToday": "Bugün kullanıldı",
         "usedYesterday": "Dün kullanıldı",

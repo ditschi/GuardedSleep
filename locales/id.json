@@ -236,7 +236,6 @@
         }
       },
       "home": {
-        "newPairing": "Siapkan perangkat baru",
         "empty": "Belum ada perangkat yang dipasangkan.",
         "start": "Mulai",
         "startConnection": "Mulai {name}",
@@ -476,6 +475,13 @@
         "renameCancel": "Batal",
         "autoConnect": "Sambungkan otomatis",
         "lostDeviceHint": "Agar perangkat yang hilang tidak bisa mendengarkan, lupakan perangkat itu di perangkat bayi.",
+        "newBaby": "Hubungkan ke perangkat bayi baru",
+        "newParent": "Siapkan koneksi baru ke perangkat orang tua",
+        "capLine": "{max} dari {max} tersimpan",
+        "capTitleParent": "Perangkat ini sudah punya {max} perangkat bayi",
+        "capTitleBaby": "Perangkat ini sudah punya {max} perangkat orang tua",
+        "capBodyParent": "Lupakan satu untuk menambah yang lain. Untuk memakainya lagi nanti, pindai kodenya lagi.",
+        "capBodyBaby": "Lupakan satu untuk menambah yang lain. Untuk memakainya lagi nanti, tampilkan kode baru.",
         "neverUsed": "Belum pernah digunakan",
         "usedToday": "Digunakan hari ini",
         "usedYesterday": "Digunakan kemarin",

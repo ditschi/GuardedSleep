@@ -236,7 +236,6 @@
         }
       },
       "home": {
-        "newPairing": "设置新设备",
         "empty": "尚未配对任何设备。",
         "start": "开始",
         "startConnection": "开始{name}",
@@ -476,6 +475,13 @@
         "renameCancel": "取消",
         "autoConnect": "自动连接",
         "lostDeviceHint": "要让丢失的设备无法再收听，请在宝宝设备上忘记它。",
+        "newBaby": "连接新的宝宝设备",
+        "newParent": "设置与家长设备的新连接",
+        "capLine": "已保存 {max}/{max}",
+        "capTitleParent": "此设备已有 {max} 台宝宝设备",
+        "capTitleBaby": "此设备已有 {max} 台家长设备",
+        "capBodyParent": "请先忘记一个，才能再添加。以后若要再次使用，请重新扫描其二维码。",
+        "capBodyBaby": "请先忘记一个，才能再添加。以后若要再次使用，请显示新的二维码。",
         "neverUsed": "从未使用",
         "usedToday": "今天使用过",
         "usedYesterday": "昨天使用过",

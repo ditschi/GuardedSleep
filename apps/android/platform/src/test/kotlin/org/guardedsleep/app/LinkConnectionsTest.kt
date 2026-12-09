@@ -8,6 +8,7 @@ import org.guardedsleep.app.pairing.storedMailboxesFor
 import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.PairingPhase
 import org.guardedsleep.app.ui.model.Role
+import org.guardedsleep.app.ui.model.connectionCap
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -237,7 +238,10 @@ class LinkConnectionsTest : LinkHarness() {
         assertEquals(listOf("1", "2"), app.connections.map { it.id.value })
         assertEquals("1", app.connections.single { it.selected }.id.value)
         assertEquals("Home", app.peerName)
-        assertTrue("two of five saved", app.canAddParentPairing)
+        assertTrue(
+            "two of five saved",
+            app.connectionsOf(Role.PARENT).size < app.connectionCap(Role.PARENT),
+        )
 
         c.selectConnection(TWO)
         assertEquals("Travel", c.app.value.peerName)
@@ -539,7 +543,9 @@ class LinkConnectionsTest : LinkHarness() {
         c.forgetConnection(Role.PARENT, ONE)
         assertEquals(listOf("2"), c.app.value.connections.map { it.id.value })
         assertEquals("two", u.pairings.store(Role.PARENT, TWO).load()?.pskB64url)
-        assertTrue(c.app.value.canAddParentPairing)
+        assertTrue(
+            c.app.value.connectionsOf(Role.PARENT).size < c.app.value.connectionCap(Role.PARENT)
+        )
 
         c.forgetConnection(Role.PARENT, TWO)
         assertFalse(c.app.value.paired)
