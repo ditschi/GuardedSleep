@@ -231,7 +231,7 @@ fn a_fifth_key_is_refused_until_one_is_removed() {
         h.relay.set_admission_key(HANDLES[0], key(9)).is_ok(),
         "replacing a registered handle is not a fifth key"
     );
-    h.relay.remove_admission_key(HANDLES[1]);
+    let _ = h.relay.remove_admission_key(HANDLES[1]);
     assert!(h.relay.set_admission_key(HANDLES[4], key(5)).is_ok());
 }
 
@@ -287,4 +287,21 @@ fn an_open_relay_keeps_refusing_a_second_parent() {
     h.seat(ConnId(3), Role::Parent, ROOM_V3);
     h.assert_refused(ConnId(3), "PARENT_CAP", CloseReason::ParentCap);
     assert!(!h.closed.contains_key(&ConnId(2)));
+}
+
+#[test]
+fn removing_a_key_closes_the_sockets_admitted_under_it_and_only_those() {
+    let mut h = with_keys(2);
+    h.admit_new(ConnId(1), Role::Baby, &key(1));
+    h.admit_new(ConnId(2), Role::Parent, &key(1));
+    h.admit_new(ConnId(3), Role::Baby, &key(2));
+    assert!(h.joined(ConnId(1)) && h.joined(ConnId(3)));
+
+    let fx = h.relay.remove_admission_key(HANDLES[0]);
+    h.apply(fx);
+
+    assert!(h.closed.contains_key(&ConnId(1)));
+    assert!(h.closed.contains_key(&ConnId(2)));
+    assert!(!h.closed.contains_key(&ConnId(3)));
+    assert!(h.joined(ConnId(3)));
 }

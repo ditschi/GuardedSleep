@@ -4,17 +4,39 @@ import org.guardedsleep.app.link.BabyModel
 import org.guardedsleep.app.link.ElapsedMs
 import org.guardedsleep.app.link.OwnBattery
 import org.guardedsleep.app.ui.model.LinkHint
+import org.guardedsleep.app.ui.model.LinkPhase
+import org.guardedsleep.app.ui.model.ParentDevicesUi
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import uniffi.guardedsleep_core.HubStatus
 import uniffi.guardedsleep_core.LinkEvent
 import uniffi.guardedsleep_core.LinkState
 
 class BabyModelTest {
     private val clock = FakeClock()
     private val model = BabyModel(clock)
+
+    private fun hub(connected: Int, total: Int) =
+        HubStatus(connected.toUByte(), total.toUByte(), emptyList())
+
+    @Test
+    fun aForgottenRunsLaterStatusDoesNotUndoTheTrustedSeatsOfTheHub() {
+        model.onParentDevices(hub(connected = 1, total = 2))
+        model.onStatus(status(LinkState.RECONNECTING), clock.now)
+        assertEquals(LinkPhase.CONNECTED, model.state.value.link.phase)
+        // The hub's next report is what the screen follows: no trusted seat left.
+        model.onParentDevices(hub(connected = 0, total = 2))
+        assertEquals(LinkPhase.RECONNECTING, model.state.value.link.phase)
+    }
+
+    @Test
+    fun theBabyCountsItsTwoPlacesNotTheSavedParents() {
+        model.onParentDevices(hub(connected = 1, total = 5))
+        assertEquals(ParentDevicesUi(1, 2), model.state.value.parentDevices)
+    }
 
     @Test
     fun theParentsListenIntentReachesTheBabyScreenAndIsReset() {

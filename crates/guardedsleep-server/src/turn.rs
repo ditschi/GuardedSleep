@@ -19,10 +19,15 @@ use crate::config::{Env, Setting, Var, csv_list};
 /// raise it is the 12-hour fallback of task 9.1, which did not apply.
 const MAX_TTL_S: u32 = 600;
 const DEFAULT_TTL_S: u32 = 600;
+// Worst case behind one address (design section 7 of `baby-hub-five-parents`,
+// openspec/changes/baby-hub-five-parents/design.md): 2 trusted rooms x 2 sides x 2 credentials
+// during the overlap of a renewal = 8, plus 1 answering room x 2 sides = 2, plus a reconnect burst
+// of the trusted rooms (2 x 2) = 4, so 14; the cap is 16. It was 3 before (the design text says 6,
+// the code never had that). A renewal of a live credential by the same connection is not new.
 const MAX_LIVE_PER_ADDR: Setting<usize> = Setting {
     var: Var("TURN_MAX_LIVE_PER_ADDR"),
     range: 1..=10_000,
-    default: 3,
+    default: 16,
 };
 
 /// A signed TURN credential. Never printed: `Debug` hides both fields.
@@ -189,7 +194,7 @@ impl IceConfig {
             .and_then(|s| s.trim().parse::<u32>().ok())
             .map_or(DEFAULT_TTL_S, |n| n.clamp(1, MAX_TTL_S));
         // Live credentials per client address (IPv4, IPv6 /64); many families can share one CGNAT
-        // address, so it is configurable. Default 8, as in design section 7 "Gate and abuse bounds".
+        // address, so it is configurable. Default 16 (see the constant).
         let max_live_per_addr = Env(&get).read(&MAX_LIVE_PER_ADDR);
         let turn = match (secret, turn_urls.is_empty()) {
             (Some(secret), false) => Some(TurnSettings {

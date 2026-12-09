@@ -67,7 +67,6 @@ internal class RunListener(
 
     override fun onStatus(status: LinkStatus, at: ElapsedMs) {
         if (!host.isCurrent(r)) return
-        r.lastStatus = status
         if (isParent) host.parentModel.onStatus(status, at) else host.babyModel.onStatus(status, at)
         onPairingStatus(status)
         val verified = status.state == LinkState.CONNECTED

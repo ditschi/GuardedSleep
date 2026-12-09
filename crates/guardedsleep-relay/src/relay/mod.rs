@@ -97,8 +97,20 @@ impl<E: Entropy> Relay<E> {
         self.keys.matches(handle, key)
     }
 
-    pub fn remove_admission_key(&mut self, handle: &str) {
+    /// Removes the key of `handle` and closes the sockets admitted under it: a forgotten pairing
+    /// must not stay connected through a socket that was admitted before. Sockets of other
+    /// handles are untouched. (In Required mode the room of an admitted socket is its handle.)
+    #[must_use = "the platform has to apply the Close effects"]
+    pub fn remove_admission_key(&mut self, handle: &str) -> Vec<RelayEffect> {
         self.keys.remove(handle);
+        let mut out = Vec::new();
+        let admitted = self
+            .conns
+            .ids_where(|c| c.joined.as_ref().is_some_and(|j| j.room == handle));
+        for conn in admitted {
+            self.drop_conn(conn, Some(CloseReason::Revoked), &mut out);
+        }
+        out
     }
 
     fn random_bytes<const N: usize>(&mut self) -> [u8; N] {

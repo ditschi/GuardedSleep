@@ -132,8 +132,9 @@ impl LanRelay {
             .ok_or(LanRelayError::KeyRefused)
     }
 
-    pub fn unregister(&self, handle: String) {
-        self.with(|r| r.remove_admission_key(&handle));
+    /// Removes the key and returns the `Close` effects for the sockets admitted under it.
+    pub fn unregister(&self, handle: String) -> Vec<LanRelayEffect> {
+        translate(self.with(|r| r.remove_admission_key(&handle)))
     }
 
     /// `client` is an opaque hash of the peer's address (never logged) for the per-peer cap.

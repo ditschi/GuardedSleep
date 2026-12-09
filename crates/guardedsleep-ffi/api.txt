@@ -196,7 +196,7 @@ pub fn guardedsleep_ffi::LanRelay::on_frame(&self, u64, alloc::string::String, u
 pub fn guardedsleep_ffi::LanRelay::on_pong(&self, u64)
 pub fn guardedsleep_ffi::LanRelay::on_tick(&self, u64) -> alloc::vec::Vec<guardedsleep_ffi::LanRelayEffect>
 pub fn guardedsleep_ffi::LanRelay::register(&self, alloc::string::String, alloc::vec::Vec<u8>) -> core::result::Result<(), guardedsleep_ffi::LanRelayError>
-pub fn guardedsleep_ffi::LanRelay::unregister(&self, alloc::string::String)
+pub fn guardedsleep_ffi::LanRelay::unregister(&self, alloc::string::String) -> alloc::vec::Vec<guardedsleep_ffi::LanRelayEffect>
 impl<UT> uniffi_core::ffi_converter_traits::LiftRef<UT> for guardedsleep_ffi::LanRelay
 pub type guardedsleep_ffi::LanRelay::LiftType = alloc::rcs::arc::Arc<guardedsleep_ffi::LanRelay>
 impl<UT> uniffi_core::ffi_converter_traits::LowerError<UT> for guardedsleep_ffi::LanRelay

@@ -10,6 +10,7 @@ import org.guardedsleep.app.ui.model.LinkQuality
 import org.guardedsleep.app.ui.model.ParentDevicesUi
 import uniffi.guardedsleep_core.HubStatus
 import uniffi.guardedsleep_core.LinkEvent
+import uniffi.guardedsleep_core.LinkState
 import uniffi.guardedsleep_core.LinkStatus
 
 /** Maps the core's status onto [BabyMonitorState]. The baby never alerts, so there is no sink. */
@@ -18,6 +19,9 @@ class BabyModel(private val clock: Clock) {
     val state: StateFlow<BabyMonitorState> = _state
 
     private var last: LinkStatus? = null
+
+    /** Trusted seats of the baby hub; null for a run of one link (the run's own status rules). */
+    private var trustedSeats: Int? = null
     private var micLevel = 0f
     private var zeroSince: ElapsedMs? = null
     private var hints: Set<LinkHint> = emptySet()
@@ -29,6 +33,7 @@ class BabyModel(private val clock: Clock) {
     @Synchronized
     fun reset(keepNotice: Boolean = true) {
         last = null
+        trustedSeats = null
         micLevel = 0f
         zeroSince = null
         hints = emptySet()
@@ -79,13 +84,18 @@ class BabyModel(private val clock: Clock) {
         }
     }
 
-    /** The hub's count; shown only while two parent pairings exist. */
+    /**
+     * The hub's trusted seats (`baby-hub-five-parents` design section 6). They decide "connected":
+     * the status of one run, which may be a forgotten or a recovering link, never undoes them. The
+     * count is out of the 2 places, not the saved parents, and shows while two or more exist.
+     */
     @Synchronized
     fun onParentDevices(status: HubStatus) {
+        trustedSeats = status.connected.toInt()
         val devices =
-            if (status.total >= 2u) ParentDevicesUi(status.connected.toInt(), status.total.toInt())
-            else null
+            if (status.total >= 2u) ParentDevicesUi(status.connected.toInt(), PLACES) else null
         _state.value = _state.value.copy(parentDevices = devices)
+        publish()
     }
 
     private fun onParentConnected(event: LinkEvent.ParentConnected, now: ElapsedMs) {
@@ -166,7 +176,7 @@ class BabyModel(private val clock: Clock) {
     }
 
     private fun publish(now: ElapsedMs = ElapsedMs(clock.elapsedMs())) {
-        val s = last
+        val s = last?.let(::seenThroughHub)
         val silent = zeroSince?.let { now - it >= MIC_SILENT_MS } == true
         _state.value =
             _state.value.copy(
@@ -183,7 +193,15 @@ class BabyModel(private val clock: Clock) {
             )
     }
 
+    /** With a trusted seat the baby is connected, whatever the reporting run says. */
+    private fun seenThroughHub(status: LinkStatus): LinkStatus =
+        if (trustedSeats.let { it != null && it > 0 } && status.state != LinkState.CONNECTED)
+            status.copy(state = LinkState.CONNECTED, level = 0u, key = null, cause = null)
+        else status
+
     private companion object {
+        /** The places of a baby hub: parent devices connected at once (design section 6). */
+        const val PLACES = 2
         /** Same window as the core's `mic_silent` (30 s of digital silence). */
         const val MIC_SILENT_MS = 30_000L
     }

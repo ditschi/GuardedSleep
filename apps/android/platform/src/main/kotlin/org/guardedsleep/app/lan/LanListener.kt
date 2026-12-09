@@ -69,7 +69,7 @@ class LanListener(
 
     @Synchronized
     override fun unregister(handle: String) {
-        session?.relay?.unregister(handle)
+        session?.revoke(handle)
     }
 
     @Synchronized
@@ -163,6 +163,9 @@ private class Session(
             TimeUnit.MILLISECONDS,
         )
     }
+
+    /** Drops the key of [handle] and closes the sockets that were admitted under it. */
+    fun revoke(handle: String) = apply(relay.unregister(handle))
 
     fun stop() {
         stopped = true

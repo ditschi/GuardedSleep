@@ -134,7 +134,7 @@ class LinkController(
     private val foreground = ForegroundGuard(host, alerts, settingsRepo, ::refreshApp)
     private val lastUsed = LastUsedKeeper(persistIo, clock, localOffsetMs)
     private val babyModel = BabyModel(clock)
-    private val runForgetter = RunForgetter({ synchronized(this) { run } }, clock, babyModel)
+    private val runForgetter = RunForgetter({ synchronized(this) { run } }, clock)
     private val connections =
         ConnectionBook(settingsRepo, pairings, lastUsed::today, runForgetter::connectedNow)
 

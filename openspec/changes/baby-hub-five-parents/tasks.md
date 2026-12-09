@@ -159,7 +159,7 @@ Scenarios: `link-supervision/forget-b-while-a-keeps-listening`, `link-supervisio
 
 Scenarios: `connection-status/count-on-touch-wake`, `connection-status/one-of-two-connected`, `connection-status/dad-in-grace`, `connection-status/adult-checks-the-baby-phone`, `connection-status/names-after-unlock`, `connection-status/five-saved-two-connected`, `connection-status/other-parent-leaves`, `connection-status/own-link-down`.
 
-- [ ] 7.1 Red:
+- [x] 7.1 Red:
   - DSL: touch-wake with mum and dad shows "2 of 2 parent devices connected" and no names; with dad in grace it shows "1 of 2";
   - DSL: after unlock the connection list names them;
   - DSL: mum's screen shows the other-parent line with 5 saved;
@@ -168,15 +168,15 @@ Scenarios: `connection-status/count-on-touch-wake`, `connection-status/one-of-tw
 
   Verify: the planner confirms the failures.
 
-- [ ] 7.2 Green: the count and the names (design §6); the TURN cap of 16 with renewals not counted (design §7), documented with the arithmetic and a doc link in `turn.rs` and the public-server template. Verify: 7.1 green; `just smoke`.
-- [ ] 7.3 LAN alignment. `add-offline-lan` was archived on 2026-12-08 and is built, so this is code, not a change edit:
+- [x] 7.2 Green: the count and the names (design §6); the TURN cap of 16 with renewals not counted (design §7), documented with the arithmetic and a doc link in `turn.rs` and the public-server template. Verify: 7.1 green; `just smoke`.
+- [x] 7.3 LAN alignment. `add-offline-lan` was archived on 2026-12-08 and is built, so this is code, not a change edit:
   - the phone listener already holds 6 admission keys (5 saved parents plus an open invite), checked with no early exit (`guardedsleep-ffi/src/lan_relay.rs`, `relay/keys.rs`): nothing to do;
   - the forget path already unregisters the key (`LanSession.forgotten`);
   - missing: `Relay::remove_admission_key` closes the sockets admitted under that handle. Add a relay unit test (a joined socket of the forgotten handle is closed, the other handle's socket stays) and pass the close effects through the FFI `unregister`.
 
   Verify: `scripts/cargo.sh test -p guardedsleep-relay`; `openspec validate --all --strict --no-interactive`.
 
-- [ ] 7.4 Commit with the tests green.
+- [x] 7.4 Commit with the tests green.
 
 ## 8. Docs (planner)
 

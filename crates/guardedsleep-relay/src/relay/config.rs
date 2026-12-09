@@ -72,7 +72,10 @@ impl Default for RelayConfig {
             max_admission_keys: 4,
             stun_urls: Vec::new(),
             turn_credential_ttl_ms: None,
-            turn_max_live_per_addr: 3,
+            // 2 trusted rooms and 1 answering room of one household with the overlap of renewals and a
+            // reconnect burst is 14; see openspec/changes/baby-hub-five-parents/design.md section 7.
+            // The cap was 3 before.
+            turn_max_live_per_addr: 16,
         }
     }
 }

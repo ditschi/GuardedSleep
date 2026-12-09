@@ -2,7 +2,6 @@ package org.guardedsleep.app.link
 
 import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.Role
-import uniffi.guardedsleep_core.LinkState
 
 /**
  * What the running baby session says about a parent's link and what it does when that parent is
@@ -11,7 +10,6 @@ import uniffi.guardedsleep_core.LinkState
 internal class RunForgetter(
     private val currentRun: () -> Run?,
     private val clock: Clock,
-    private val babyModel: BabyModel,
 ) {
     /**
      * The running baby hub has a verified link to the parent of [slot] (`ConnectionUi.connected`).
@@ -36,23 +34,10 @@ internal class RunForgetter(
                     r.extras = r.extras - target
                     target.runner.abort()
                 }
-                showRemainingStatus(r, target)
                 RunForget.FORGOTTEN
             }
             HubForget.REFUSED -> RunForget.REFUSED
             HubForget.UNKNOWN -> RunForget.NO_RUN
         }
-    }
-
-    /**
-     * The baby model shows the carrier run's status, and that run may have been the forgotten link;
-     * after a forget it shows "connected" again when another parent is trusted.
-     */
-    private fun showRemainingStatus(r: Run, forgotten: Run) {
-        val carried = r.lastStatus ?: return
-        val connected = (listOf(r) + r.extras).any { it !== forgotten && it.verified }
-        if (!connected || carried.state == LinkState.CONNECTED) return
-        val status = carried.copy(state = LinkState.CONNECTED, level = 0u, key = null, cause = null)
-        babyModel.onStatus(status, ElapsedMs(clock.elapsedMs()))
     }
 }
