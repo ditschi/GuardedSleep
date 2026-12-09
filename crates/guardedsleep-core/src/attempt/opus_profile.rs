@@ -16,13 +16,34 @@ const PROFILE: [(&str, &str); 6] = [
     ("maxaveragebitrate", "24000"),
 ];
 
-/// Packet time and its upper bound, in milliseconds.
-const PTIME_MS: &str = "60";
+/// The two packet-time lines: the prefix that finds an existing one and the line that replaces it
+/// (60 ms, also as the upper bound).
+const TIME_LINES: [(&str, &str); 2] =
+    [("a=ptime:", "a=ptime:60"), ("a=maxptime:", "a=maxptime:60")];
 
 /// One SDP line without its terminator, and the terminator it had (`\r\n`, `\n` or none).
 struct Line {
     body: String,
     eol: String,
+}
+
+/// The payload types `a=rtpmap` names as Opus.
+struct OpusTypes(Vec<String>);
+
+/// What was handled while a section's lines were rewritten, so that the rest can be added.
+#[derive(Default)]
+struct Handled {
+    /// Payload types whose `a=fmtp` line was rewritten.
+    fmtp: Vec<String>,
+    /// The `TIME_LINES` prefixes that were met.
+    times: Vec<&'static str>,
+}
+
+/// What a line of an Opus audio section becomes.
+enum Edit {
+    Keep,
+    Replace(String),
+    Drop,
 }
 
 fn split_lines(sdp: &str) -> Vec<Line> {
@@ -37,28 +58,46 @@ fn split_lines(sdp: &str) -> Vec<Line> {
         .collect()
 }
 
-/// A live (not rejected) audio `m=` line.
-fn starts_live_audio(body: &str) -> bool {
-    body.strip_prefix("m=audio ")
-        .is_some_and(|rest| rest.split(' ').next() != Some("0"))
+impl Line {
+    /// A live (not rejected) audio `m=` line.
+    fn starts_live_audio(&self) -> bool {
+        self.body
+            .strip_prefix("m=audio ")
+            .is_some_and(|rest| rest.split(' ').next() != Some("0"))
+    }
+
+    /// Payload type and encoding of an `a=rtpmap` line.
+    fn rtpmap(&self) -> Option<(&str, &str)> {
+        self.body.strip_prefix("a=rtpmap:")?.split_once(' ')
+    }
+
+    /// Payload type and parameters of an `a=fmtp` line.
+    fn fmtp(&self) -> Option<(&str, &str)> {
+        self.body.strip_prefix("a=fmtp:")?.split_once(' ')
+    }
 }
 
-/// The payload types `a=rtpmap` names as Opus.
-fn opus_payload_types(section: &[Line]) -> Vec<String> {
-    section
-        .iter()
-        .filter_map(|l| {
-            let (pt, encoding) = l.body.strip_prefix("a=rtpmap:")?.split_once(' ')?;
-            encoding
-                .to_ascii_lowercase()
-                .starts_with("opus/")
-                .then(|| pt.to_owned())
-        })
-        .collect()
-}
+impl OpusTypes {
+    fn of(section: &[Line]) -> Self {
+        Self(
+            section
+                .iter()
+                .filter_map(Line::rtpmap)
+                .filter(|(_, encoding)| encoding.to_ascii_lowercase().starts_with("opus/"))
+                .map(|(pt, _)| pt.to_owned())
+                .collect(),
+        )
+    }
 
-fn fmtp_payload_type(body: &str) -> Option<&str> {
-    body.strip_prefix("a=fmtp:")?.split(' ').next()
+    fn has(&self, pt: &str) -> bool {
+        self.0.iter().any(|o| o == pt)
+    }
+
+    /// Whether the line is an `rtpmap` or `fmtp` of an Opus type.
+    fn is_opus_line(&self, line: &Line) -> bool {
+        line.rtpmap().is_some_and(|(pt, _)| self.has(pt))
+            || line.fmtp().is_some_and(|(pt, _)| self.has(pt))
+    }
 }
 
 /// The existing parameters with the profile's values set in place, the missing ones appended.
@@ -83,79 +122,73 @@ fn merged_parameters(existing: &str) -> String {
     params.join(";")
 }
 
-fn profile_parameters() -> String {
-    merged_parameters("")
+/// Rewrites or drops one line of an Opus audio section and notes it in `seen`.
+fn edit_line(line: &Line, opus: &OpusTypes, seen: &mut Handled) -> Edit {
+    if let Some((pt, params)) = line.fmtp().filter(|(pt, _)| opus.has(pt)) {
+        seen.fmtp.push(pt.to_owned());
+        return Edit::Replace(format!("a=fmtp:{pt} {}", merged_parameters(params)));
+    }
+    let Some((prefix, replacement)) = TIME_LINES
+        .iter()
+        .find(|(prefix, _)| line.body.starts_with(prefix))
+    else {
+        return Edit::Keep;
+    };
+    // A second line of the same kind would contradict the first.
+    if seen.times.contains(prefix) {
+        return Edit::Drop;
+    }
+    seen.times.push(prefix);
+    Edit::Replace((*replacement).to_owned())
+}
+
+/// The lines an Opus section still lacks after its own lines were rewritten.
+/// Their terminators are empty: [`insert_after_opus`] gives them the section's own.
+fn missing_lines(opus: &OpusTypes, seen: &Handled) -> Vec<Line> {
+    let fmtp = opus
+        .0
+        .iter()
+        .filter(|pt| !seen.fmtp.contains(pt))
+        .map(|pt| format!("a=fmtp:{pt} {}", merged_parameters("")));
+    let times = TIME_LINES
+        .iter()
+        .filter(|(prefix, _)| !seen.times.contains(prefix))
+        .map(|(_, line)| (*line).to_owned());
+    fmtp.chain(times)
+        .map(|body| Line {
+            body,
+            eol: String::new(),
+        })
+        .collect()
 }
 
 /// Rewrites one live audio section; a section without Opus is returned as it was.
-fn rewrite_section(section: &[Line]) -> Vec<Line> {
-    let pts = opus_payload_types(section);
-    if pts.is_empty() {
-        return section
-            .iter()
-            .map(|l| Line {
-                body: l.body.clone(),
-                eol: l.eol.clone(),
-            })
-            .collect();
+fn rewrite_section(section: Vec<Line>) -> Vec<Line> {
+    let opus = OpusTypes::of(&section);
+    if opus.0.is_empty() {
+        return section;
     }
-    let mut out: Vec<Line> = Vec::with_capacity(section.len() + pts.len() + 2);
-    let mut fmtp_done: Vec<&str> = Vec::new();
-    let (mut ptime_done, mut maxptime_done) = (false, false);
+    let mut seen = Handled::default();
+    let mut out: Vec<Line> = Vec::with_capacity(section.len() + 4);
     for l in section {
-        let body = l.body.as_str();
-        let replaced =
-            if let Some(pt) = fmtp_payload_type(body).filter(|p| pts.iter().any(|o| o == p)) {
-                fmtp_done.push(pt);
-                let params = body.split_once(' ').map_or("", |(_, rest)| rest);
-                Some(format!("a=fmtp:{pt} {}", merged_parameters(params)))
-            } else if body.starts_with("a=ptime:") {
-                if std::mem::replace(&mut ptime_done, true) {
-                    continue;
-                }
-                Some(format!("a=ptime:{PTIME_MS}"))
-            } else if body.starts_with("a=maxptime:") {
-                if std::mem::replace(&mut maxptime_done, true) {
-                    continue;
-                }
-                Some(format!("a=maxptime:{PTIME_MS}"))
-            } else {
-                None
-            };
-        out.push(Line {
-            body: replaced.unwrap_or_else(|| l.body.clone()),
-            eol: l.eol.clone(),
-        });
+        match edit_line(&l, &opus, &mut seen) {
+            Edit::Keep => out.push(l),
+            Edit::Replace(body) => out.push(Line { body, eol: l.eol }),
+            Edit::Drop => {}
+        }
     }
-    let mut missing: Vec<String> = pts
-        .iter()
-        .filter(|pt| !fmtp_done.contains(&pt.as_str()))
-        .map(|pt| format!("a=fmtp:{pt} {}", profile_parameters()))
-        .collect();
-    if !ptime_done {
-        missing.push(format!("a=ptime:{PTIME_MS}"));
-    }
-    if !maxptime_done {
-        missing.push(format!("a=maxptime:{PTIME_MS}"));
-    }
-    insert_after_opus(&mut out, &pts, missing);
+    insert_after_opus(&mut out, &opus, missing_lines(&opus, &seen));
     out
 }
 
 /// Puts `missing` after the last Opus `rtpmap` or `fmtp` line, in the section's own line ending.
-fn insert_after_opus(out: &mut Vec<Line>, pts: &[String], missing: Vec<String>) {
+fn insert_after_opus(out: &mut Vec<Line>, opus: &OpusTypes, missing: Vec<Line>) {
     if missing.is_empty() {
         return;
     }
     let anchor = out
         .iter()
-        .rposition(|l| {
-            let b = l.body.as_str();
-            b.strip_prefix("a=rtpmap:")
-                .and_then(|r| r.split(' ').next())
-                .is_some_and(|pt| pts.iter().any(|o| o == pt))
-                || fmtp_payload_type(b).is_some_and(|pt| pts.iter().any(|o| o == pt))
-        })
+        .rposition(|l| opus.is_opus_line(l))
         .map_or(out.len(), |i| i + 1);
     let before = anchor.checked_sub(1).and_then(|i| out.get(i));
     let eol = before
@@ -165,8 +198,8 @@ fn insert_after_opus(out: &mut Vec<Line>, pts: &[String], missing: Vec<String>) 
     // The last line of an SDP may have had no terminator: it gets one, the new last line none.
     let was_last_unterminated = anchor == out.len() && before.is_some_and(|l| l.eol.is_empty());
     let count = missing.len();
-    let inserted = missing.into_iter().enumerate().map(|(i, body)| Line {
-        body,
+    let inserted = missing.into_iter().enumerate().map(|(i, line)| Line {
+        body: line.body,
         eol: if was_last_unterminated && i + 1 == count {
             String::new()
         } else {
@@ -183,28 +216,23 @@ fn insert_after_opus(out: &mut Vec<Line>, pts: &[String], missing: Vec<String>) 
 
 /// Applies the profile to every live audio section of `sdp` (offer or answer).
 pub fn apply_opus_profile(sdp: &str) -> String {
-    let mut out = String::with_capacity(sdp.len() + 256);
-    let mut section: Vec<Line> = Vec::new();
-    let mut audio = false;
-    let mut flush = |section: &mut Vec<Line>, audio: bool| {
-        let lines = if audio {
-            rewrite_section(section)
-        } else {
-            std::mem::take(section)
-        };
-        for l in lines {
-            out.push_str(&l.body);
-            out.push_str(&l.eol);
-        }
-        section.clear();
-    };
+    // Each section starts at an `m=` line; the first one holds the session-level lines.
+    let mut sections: Vec<(bool, Vec<Line>)> = vec![(false, Vec::new())];
     for line in split_lines(sdp) {
         if line.body.starts_with("m=") {
-            flush(&mut section, audio);
-            audio = starts_live_audio(&line.body);
+            sections.push((line.starts_live_audio(), Vec::new()));
         }
-        section.push(line);
+        if let Some((_, lines)) = sections.last_mut() {
+            lines.push(line);
+        }
     }
-    flush(&mut section, audio);
-    out
+    sections
+        .into_iter()
+        .flat_map(
+            |(audio, lines)| {
+                if audio { rewrite_section(lines) } else { lines }
+            },
+        )
+        .map(|l| l.body + &l.eol)
+        .collect()
 }
