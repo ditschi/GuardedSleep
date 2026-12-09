@@ -15,3 +15,29 @@ impl std::fmt::Display for ConfigError {
         })
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_refusal_reads_as_its_own_sentence() {
+        let all = [
+            ConfigError::InvalidRoomId,
+            ConfigError::InvalidPsk,
+            ConfigError::InvalidTiming,
+            ConfigError::InvalidSeed,
+            ConfigError::InvalidParentSecret,
+            ConfigError::InvalidProjectHost,
+            ConfigError::InvalidHub,
+        ];
+        let texts: std::collections::HashSet<String> =
+            all.iter().map(ToString::to_string).collect();
+        assert_eq!(texts.len(), all.len());
+        assert!(texts.iter().all(|t| !t.is_empty()));
+        assert_eq!(
+            ConfigError::InvalidHub.to_string(),
+            "a baby hub needs one to five distinct baby pairings"
+        );
+    }
+}

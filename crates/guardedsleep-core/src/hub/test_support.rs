@@ -49,7 +49,11 @@ pub(super) fn verify_only(hub: &mut BabyHub, link: LinkId) {
     member(hub, link).verify_without_proof_for_test();
 }
 
+/// A tick at `now` that finds every attempt alive (nobody sends heartbeats in these tests).
 pub(super) fn tick(hub: &mut BabyHub, now: u64) -> Vec<HubAction> {
+    for link in hub.links.iter_mut().flatten() {
+        link.keep_alive_for_test(now);
+    }
     hub.handle(now, HubInput::Tick)
 }
 
@@ -79,4 +83,24 @@ pub(super) fn state_of_link(hub: &BabyHub, link: LinkId) -> Option<HubLinkState>
         .iter()
         .find(|l| l.link == link)
         .map(|l| l.state)
+}
+
+/// Two links: A trusted at 1 s, B never trusted and released once the join window is over.
+pub(super) fn hub_with_b_released() -> BabyHub {
+    let mut hub = started_hub(2);
+    trust(&mut hub, id(0));
+    tick(&mut hub, 1_000);
+    tick(&mut hub, 1_000 + JOIN_WINDOW_MS);
+    hub
+}
+
+pub(super) fn member_mut(hub: &mut BabyHub, link: LinkId) -> &mut Link {
+    member(hub, link)
+}
+
+pub(super) fn released(actions: &[HubAction], link: LinkId) -> Option<Option<ReleaseReason>> {
+    events(actions).into_iter().find_map(|e| match e {
+        HubEvent::LinkReleased { link: l, reason } if *l == link => Some(*reason),
+        _ => None,
+    })
 }

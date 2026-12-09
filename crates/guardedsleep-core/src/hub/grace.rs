@@ -708,7 +708,7 @@ mod tests {
 
     #[test]
     fn a_rejoin_is_possible_only_with_a_link_released_and_no_window_open() {
-        let mut g = both_trusted();
+        let g = both_trusted();
         assert!(!g.can_rejoin(At(1_000)), "nothing is released");
         let mut g = b_never_trusted_and_released();
         let at = At(10).plus(JOIN_WINDOW_MS);
