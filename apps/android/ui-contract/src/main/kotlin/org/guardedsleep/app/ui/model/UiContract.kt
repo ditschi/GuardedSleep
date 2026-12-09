@@ -812,10 +812,6 @@ data class TurnServerEntry(val url: String, val username: String, val password: 
 }
 
 /**
- * One saved connection (pairing) of the session role. The name is local and private: it is not part
- * of [toString], so it never reaches a log.
- */
-/**
  * How many saved connections a device keeps, by the role of the device: a parent device keeps up to
  * [parent] baby devices, a baby device up to [baby] parent devices (`manage-saved-connections`).
  */
@@ -826,6 +822,10 @@ data class RoleCaps(val parent: ConnectionCap, val baby: ConnectionCap) {
 /** A number of saved connections a device keeps. */
 @JvmInline value class ConnectionCap(val count: Int)
 
+/**
+ * One saved connection (pairing) of the session role. The name is local and private: it is not part
+ * of [toString], so it never reaches a log.
+ */
 data class ConnectionUi(
     /** The stable local id of the pairing. */
     val id: ConnectionId,
