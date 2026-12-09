@@ -626,8 +626,8 @@ export interface ConnectionUi {
   isDefault: boolean;
   /** The connection monitoring uses (or will use) in this session. */
   selected: boolean;
-  /** Local epoch day of the last verified session; absent when never used (Android only). */
-  lastUsedDay?: number | null;
+  /** Local epoch day of the last use; null when never used. */
+  lastUsedDay: number | null;
 }
 
 export interface AppState {
@@ -663,7 +663,8 @@ export interface AppState {
   /** The cap of saved connections by device role (the web keeps one in-memory pairing). */
   connectionCaps: { parent: number; baby: number };
   /** Home: fewer than the cap of parent pairings are saved. */
-  canAddParentPairing: boolean;
+  /** Today as a local epoch day, from the platform clock (the core stays clockless). */
+  todayEpochDay: number;
   monitoring: boolean;
   /** Parent: the running session was started by the automatic start (never on the web). */
   autoStarted: boolean;
@@ -841,7 +842,7 @@ export function defaultAppState(): AppState {
     parentConnections: [],
     babyConnections: [],
     connectionCaps: { parent: 5, baby: 2 },
-    canAddParentPairing: true,
+    todayEpochDay: 0,
     monitoring: false,
     autoStarted: false,
     backgroundProtection: true,

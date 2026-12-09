@@ -242,7 +242,7 @@ describe("data classes mirror UiContract.kt", () => {
     PairingState: pairing,
     SettingsState: defaultSettings(),
     AppState: defaultAppState(),
-    ConnectionUi: { id: "1", name: null, isDefault: true, selected: true },
+    ConnectionUi: { id: "1", name: null, isDefault: true, selected: true, lastUsedDay: null },
     NightOverride: { active: true, untilWallMs: 0 } satisfies NightOverride,
   };
 

@@ -181,6 +181,12 @@ function micFailureKey(error: DOMException | null): string {
   return refused ? "mic_denied" : "mic_unavailable";
 }
 
+/** Today as a local epoch day (days since 1970-01-01 on the wall clock, as Android's LocalDate). */
+function localEpochDay(): number {
+  const now = new Date();
+  return Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86_400_000);
+}
+
 /**
  * The platform layer's single entry point for the UI (the web `LinkController`). Owns at most one
  * `LinkDriver` (one core `Link`) per monitoring or pairing run, keeps the page's choices in
@@ -188,7 +194,10 @@ function micFailureKey(error: DOMException | null): string {
  * link itself stay in the core.
  */
 export class WebController implements AppController {
-  private readonly appStore = writable<AppState>(defaultAppState());
+  private readonly appStore = writable<AppState>({
+    ...defaultAppState(),
+    todayEpochDay: localEpochDay(),
+  });
   private readonly settingsStore = writable<SettingsState>(defaultSettings());
   private readonly pairingStore = writable<PairingState | null>(null);
   /** Bumped by every pairing start and cancel: a late permission answer must not start a code. */
@@ -234,7 +243,7 @@ export class WebController implements AppController {
   readonly lanAddress: Readable<string | null> = this.lanAddressStore;
 
   private readonly page: PageWatch;
-  private appState: AppState = defaultAppState();
+  private appState: AppState = { ...defaultAppState(), todayEpochDay: localEpochDay() };
   private settingsState: SettingsState = defaultSettings();
   private readonly adaptVolume: AdaptStartVolume;
   private readonly keeper = new PairingKeeper({
@@ -442,6 +451,13 @@ export class WebController implements AppController {
   chooseAnotherConnection(): void {}
 
   forgetConnection(_role: Role, _id: string): void {}
+
+  // One in-memory pairing: forgetting all clears it, unless a session is running.
+  forgetAll(): boolean {
+    if (this.appState.monitoring) return false;
+    this.forgetPairing();
+    return true;
+  }
 
   completeOnboarding(): void {
     this.setApp({ onboardingDone: true });

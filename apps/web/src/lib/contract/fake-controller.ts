@@ -101,6 +101,10 @@ function appActions({ app, soundUnlocked }: Stores, log: Log) {
     clearDefaultConnection: stub(log, "clearDefaultConnection"),
     chooseAnotherConnection: stub(log, "chooseAnotherConnection"),
     forgetConnection: stub(log, "forgetConnection"),
+    forgetAll() {
+      log("forgetAll");
+      return false;
+    },
     completeOnboarding() {
       log("completeOnboarding");
       app.update((s) => ({ ...s, onboardingDone: true }));
