@@ -1,26 +1,8 @@
 //! `baby-hub-five-parents`, slice "joining at the start, then on request": each `joining-*`
 //! scenario runs as its own test (so a red one names itself).
 
-use guardedsleep_sim::rng::Seed;
-use guardedsleep_sim::scenario::Scenario;
-use guardedsleep_sim::{Verdict, load_scenarios, run_scenario};
-
-fn run(id: &str) {
-    let sc: Scenario = load_scenarios()
-        .expect("scenarios load")
-        .into_iter()
-        .find(|s| s.id == id)
-        .unwrap_or_else(|| panic!("scenario {id} exists"));
-    for n in 1..=3 {
-        let res = run_scenario(&sc, Seed(n), false)
-            .unwrap_or_else(|e| panic!("{id}: the hub builds: {e}"));
-        assert!(
-            matches!(res.verdict(&sc), Verdict::Pass),
-            "{id} seed {n}:\n{}",
-            res.report()
-        );
-    }
-}
+mod common;
+use common::run;
 
 macro_rules! scenario_test {
     ($(#[$m:meta])* $name:ident, $id:literal) => {

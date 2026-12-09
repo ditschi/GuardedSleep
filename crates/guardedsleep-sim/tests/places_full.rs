@@ -3,31 +3,14 @@
 //! and refused `places_full`.
 
 use guardedsleep_sim::rng::Seed;
+use guardedsleep_sim::run_scenario;
 use guardedsleep_sim::scenario::Scenario;
-use guardedsleep_sim::{Verdict, load_scenarios, run_scenario, run_scenario_with_canary};
+
+mod common;
+use common::{assert_canary_silent, run};
 
 /// The longest an attempt may stay in `Phase::Refusing` after it sent the outcome.
 const REFUSE_LINGER_MS: u64 = 2_000;
-
-fn committed(id: &str) -> Scenario {
-    load_scenarios()
-        .expect("scenarios load")
-        .into_iter()
-        .find(|s| s.id == id)
-        .unwrap_or_else(|| panic!("scenario {id} exists"))
-}
-
-fn run(id: &str) {
-    let sc = committed(id);
-    for n in 1..=3 {
-        let res = run_scenario(&sc, Seed(n), false).unwrap_or_else(|e| panic!("{id}: builds: {e}"));
-        assert!(
-            matches!(res.verdict(&sc), Verdict::Pass),
-            "{id} seed {n}:\n{}",
-            res.report()
-        );
-    }
-}
 
 // spec: link-supervision/grandma-joins-while-mum-and-dad-listen
 // spec: link-supervision/grandma-stays-on-home
@@ -50,16 +33,6 @@ fn a_stranger_gets_nothing_from_a_full_baby_device() {
     run("places-full-stranger-gets-nothing");
 }
 
-fn count(w: &guardedsleep_sim::world::World, peer: &str, ty: &str) -> usize {
-    w.actor_ix(peer).map_or(0, |a| {
-        w.actors[a]
-            .events
-            .iter()
-            .filter(|e| e.ev["type"] == ty)
-            .count()
-    })
-}
-
 // spec: link-supervision/new-parent-paired-a-minute-ago-failure
 #[test]
 fn the_log_canary_stays_silent_over_accepted_and_refused_places_full() {
@@ -67,19 +40,7 @@ fn the_log_canary_stays_silent_over_accepted_and_refused_places_full() {
         "places-full-grandma-in-a-rejoin-window",
         "places-full-first-pin-parent-is-refused-and-connects-later",
     ] {
-        let sc = committed(id);
-        for n in 1..=3 {
-            let res = run_scenario_with_canary(&sc, Seed(n)).expect("scenario builds");
-            assert!(
-                res.world.violations.is_empty(),
-                "{id}: {:?}",
-                res.world.violations
-            );
-            assert!(
-                count(&res.world, "baby-c", "refused_places_full") >= 1,
-                "{id}: the canary ran over a refusal that happened"
-            );
-        }
+        assert_canary_silent(id, "baby-c", "refused_places_full");
     }
 }
 
