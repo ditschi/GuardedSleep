@@ -18,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -32,6 +33,7 @@ import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.unit.Density
 import androidx.test.core.app.ApplicationProvider
 import java.util.TimeZone
 import org.guardedsleep.app.fixtures.TestPhones
@@ -103,6 +105,9 @@ abstract class JourneyHost {
     val compose: AndroidComposeTestRule<*, ComponentActivity> =
         createAndroidComposeRule<ComponentActivity>()
 
+    /** The font scale both phones render with; a journey about large text overrides it. */
+    protected open val fontScale: Float = 1f
+
     lateinit var phones: TestPhones
         private set
 
@@ -140,7 +145,13 @@ abstract class JourneyHost {
             val half = compose.activity.resources.displayMetrics.widthPixels / 2
             fun phoneView(content: @Composable () -> Unit, gravity: Int) =
                 ComposeView(compose.activity).apply {
-                    setContent(content)
+                    setContent {
+                        CompositionLocalProvider(
+                            LocalDensity provides Density(LocalDensity.current.density, fontScale)
+                        ) {
+                            content()
+                        }
+                    }
                     layout.addView(
                         this,
                         FrameLayout.LayoutParams(
