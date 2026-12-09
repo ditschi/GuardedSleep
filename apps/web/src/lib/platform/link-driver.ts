@@ -81,6 +81,8 @@ export interface LinkDriverOptions {
   applyQuiet?: () => DeviceStatus;
   /** The core saw the first verified connection of this start; the page keeps it in memory. */
   onConnectedOnce?: () => void;
+  /** The core cleared the resume state (places full): the in-memory flag goes with it. */
+  onResumeCleared?: () => void;
   /**
    * Baby in local mode: the PC's own private LAN address, fed to the core as `lan_listener` so it
    * goes into the invite and the mailbox update. The core never opens its own address.
@@ -291,8 +293,7 @@ export class LinkDriver {
       ),
     // Memory only (the controller): a reload is a new page and starts quietly, nothing is stored.
     persist_connected: () => this.o.onConnectedOnce?.(),
-    // Stub (`baby-hub-five-parents` 4.6, red): the web keeps no resume state yet.
-    clear_resume: () => {},
+    clear_resume: () => this.o.onResumeCleared?.(),
     set_talk_playback: (a, now) =>
       this.o.media.setTalkPlayback(
         a.enabled,

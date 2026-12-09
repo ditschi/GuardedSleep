@@ -91,6 +91,7 @@ export class ParentModel {
 
   private readonly quiet = new QuietSince();
   private restoredAfterMs: DurationMs | null = null;
+  private placesFull = false;
   /** The 5-minute question is open (`chain_prompt` until connect, Keep trying or reset). */
   private connectionPrompt = false;
 
@@ -175,8 +176,11 @@ export class ParentModel {
       this.sink.notice({ type: "security_warning" });
     },
     peer_stopped: () => this.sink.notice({ type: "peer_stopped" }),
-    // Stubs (`baby-hub-five-parents` 4.6, red): unwired.
-    places_full: () => {},
+    places_full: () => {
+      if (this.placesFull) return;
+      this.placesFull = true;
+      this.sink.notice({ type: "places_full" });
+    },
     // Baby-side only.
     refused_places_full: () => {},
     // Measured on the web by the parent only; the baby page never shows the word.
@@ -260,8 +264,11 @@ export class ParentModel {
     this.onChange = deps.onChange;
   }
 
-  /** Stub (`baby-hub-five-parents` 4.6, red): OK on the notice. */
-  acknowledgePlacesFull(): void {}
+  /** OK on the places-full notice; the controller ends the run. */
+  acknowledgePlacesFull(): void {
+    this.placesFull = false;
+    this.publish(this.clock.elapsedMs());
+  }
 
   /** The parent switched the gentle alerts off: the core closes its window, so does the banner. */
   closeSoftWindow(): void {
@@ -279,6 +286,7 @@ export class ParentModel {
     this.everConnected = false;
     this.peerAbsentSince = null;
     this.restoredAfterMs = null;
+    this.placesFull = false;
     this.connectionPrompt = false;
     this.eventActive = false;
     this.claimSent = false;
@@ -807,6 +815,7 @@ export class ParentModel {
       silenceRequest: this.silence.state,
       missed: this.missed,
       restoredAfterMs: this.restoredAfterMs,
+      placesFull: this.placesFull,
       securityWarning: this.security,
       noiseSinceWallMs: this.eventActive ? this.noiseSinceWall : null,
       lastSound: this.lastSound(),

@@ -683,6 +683,9 @@
     <!-- Before the first connection the core knows why: the baby device is not online. -->
     <p data-testid="help_reconnect_cause">{$t("native.ui.connAlert.cause.peerAbsent.line")}</p>
   {/if}
+  {#if $parent.link.causeHint === "peer_absent" || $parent.link.placesTaken}
+    <p data-testid="help_ask_to_join">{$t("native.ui.troubleshoot.askToJoin")}</p>
+  {/if}
   <ol>
     {#each steps as step (step)}
       <li>{$t(step)}</li>
@@ -715,6 +718,20 @@
       <p class="gs-hint" data-testid="diag_connection_path" data-path={$parent.connectionPath}>
         {$t(CONNECTION_PATH_KEY[$parent.connectionPath])}
       </p>
+    {/if}
+    {#if connected}
+      <!-- The core decides whether a place opens: it opens a window for a saved parent device. -->
+      <Button
+        variant="outline"
+        block
+        testid="parent_let_another_join"
+        onclick={() => {
+          moreOpen = false;
+          controller.letAnotherParentJoin();
+        }}
+      >
+        {$t("native.ui.connections.letAnotherJoin")}
+      </Button>
     {/if}
     <Button
       variant="outline"

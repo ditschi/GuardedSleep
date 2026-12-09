@@ -9,8 +9,6 @@ import {
   setup,
 } from "../../test/controller-fixtures";
 
-type Full = { placesFull?: boolean };
-
 /** `baby-hub-five-parents` 4.6: the web parent's whole path when the baby device is full. */
 async function fullParent() {
   const t = setup();
@@ -29,7 +27,7 @@ describe("WebController: places full", () => {
   // spec: link-supervision/grandma-stays-on-home
   it("shows the notice state and keeps the pairing", async () => {
     const t = await fullParent();
-    expect((get(t.controller.parent) as Full).placesFull).toBe(true);
+    expect(get(t.controller.parent).placesFull).toBe(true);
     expect(get(t.controller.app).paired).toBe(true);
   });
 
@@ -37,7 +35,7 @@ describe("WebController: places full", () => {
   it("OK ends the run and goes back to Home", async () => {
     const t = await fullParent();
     t.controller.acknowledgePlacesFull();
-    expect((get(t.controller.parent) as Full).placesFull).toBe(false);
+    expect(get(t.controller.parent).placesFull).toBe(false);
     expect(get(t.controller.app).monitoring).toBe(false);
   });
 

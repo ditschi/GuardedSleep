@@ -70,6 +70,8 @@ export interface LinkUi {
   /** "I'm checking" mute end (parent, level 2 and above). */
   acknowledgedUntilElapsedMs: ElapsedMs | null;
   causeHint: CauseHint | null;
+  /** The core's cause is `places_full`: the baby device has no free place for this device. */
+  placesTaken: boolean;
   /** Message key of a terminal failure, e.g. `pairing_key_mismatch`, `update_required`. */
   failureKey: string | null;
   /** Weak connection shown only when `poor`. */
@@ -224,6 +226,8 @@ export interface ParentMonitorState {
   missed: MissedEventsUi | null;
   /** Set for a few seconds after recovery: "Connected again after m:ss". */
   restoredAfterMs: DurationMs | null;
+  /** The baby device was full when this device came: the notice shows instead of the monitor. */
+  placesFull: boolean;
   securityWarning: boolean;
   noiseSinceWallMs: number | null;
   noiseIsTest: boolean;
@@ -700,6 +704,7 @@ export function defaultLinkUi(): LinkUi {
     nextLevelAtElapsedMs: null,
     acknowledgedUntilElapsedMs: null,
     causeHint: null,
+    placesTaken: false,
     failureKey: null,
     quality: "unknown",
     stalePairingHint: false,
@@ -750,6 +755,7 @@ export function defaultParentMonitor(): ParentMonitorState {
     silenceRequest: "idle",
     missed: null,
     restoredAfterMs: null,
+    placesFull: false,
     securityWarning: false,
     noiseSinceWallMs: null,
     noiseIsTest: false,

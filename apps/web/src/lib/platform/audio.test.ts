@@ -433,26 +433,19 @@ describe("AlertPlayer connection alarm tone", () => {
     expect(time.pending()).toBe(0);
   });
 
-  it("the peer-stopped notice uses the chosen soft tone", async () => {
-    const { ctx, gate, player } = make();
-    await gate.unlock();
-    player.setAlarmTone("chime");
-    player.notice({ type: "peer_stopped" });
-    expect(ctx.oscillators.map((o) => o.frequency.value)).toEqual(
-      flat(core.resolveAlarmTone("chime").soft),
-    );
-  });
-
-  // spec: link-supervision/grandma-stays-on-home
-  it("the places-full notice is one soft tone, like peer stopped", async () => {
-    const { ctx, gate, player } = make();
-    await gate.unlock();
-    player.setAlarmTone("chime");
-    player.notice({ type: "places_full" } as never);
-    expect(ctx.oscillators.map((o) => o.frequency.value)).toEqual(
-      flat(core.resolveAlarmTone("chime").soft),
-    );
-  });
+  // spec: link-supervision/grandma-stays-on-home (places_full)
+  it.each(["peer_stopped", "places_full"] as const)(
+    "the %s notice uses the chosen soft tone",
+    async (type) => {
+      const { ctx, gate, player } = make();
+      await gate.unlock();
+      player.setAlarmTone("chime");
+      player.notice({ type });
+      expect(ctx.oscillators.map((o) => o.frequency.value)).toEqual(
+        flat(core.resolveAlarmTone("chime").soft),
+      );
+    },
+  );
 
   it("nothing sounds before the sound gate, not even a preview or test", () => {
     const { ctx, player } = make();

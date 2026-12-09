@@ -27,17 +27,17 @@ describe("places full on the web parent", () => {
     t.status(null);
     t.full();
     t.full();
-    expect((t.state as { placesFull?: boolean }).placesFull).toBe(true);
-    expect(t.sink.notices.filter((n) => (n.type as string) === "places_full")).toHaveLength(1);
+    expect(t.state.placesFull).toBe(true);
+    expect(t.sink.notices.filter((n) => n.type === "places_full")).toHaveLength(1);
   });
 
   // spec: connection-status/mum-learns-why
   it("the places_full cause is placesTaken on the link, other causes are not", () => {
     const t = setup();
     t.status("places_full");
-    expect((t.state.link as { placesTaken?: boolean }).placesTaken).toBe(true);
+    expect(t.state.link.placesTaken).toBe(true);
     t.status("peer_absent");
-    expect((t.state.link as { placesTaken?: boolean }).placesTaken).toBe(false);
+    expect(t.state.link.placesTaken).toBe(false);
   });
 
   // spec: connection-status/after-ok
@@ -46,6 +46,6 @@ describe("places full on the web parent", () => {
     t.status(null);
     t.full();
     t.model.acknowledgePlacesFull();
-    expect((t.state as { placesFull?: boolean }).placesFull).toBe(false);
+    expect(t.state.placesFull).toBe(false);
   });
 });

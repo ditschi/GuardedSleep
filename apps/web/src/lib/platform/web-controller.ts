@@ -882,11 +882,16 @@ export class WebController implements AppController {
     r.driver?.input({ type: "acknowledge_peer_stopped" });
   }
 
-  /** Stub (`baby-hub-five-parents` 4.6, red). */
-  acknowledgePlacesFull(): void {}
+  /** OK on the places-full notice: the run ends and the device is back on Home, still paired. */
+  acknowledgePlacesFull(): void {
+    this.parentModel.acknowledgePlacesFull();
+    this.stopMonitoring();
+  }
 
-  /** Stub (`baby-hub-five-parents` 4.6, red). */
-  letAnotherParentJoin(): void {}
+  /** The core decides whether a place opens; a refusal changes nothing here. */
+  letAnotherParentJoin(): void {
+    this.run?.driver?.input({ type: "request_rejoin" });
+  }
 
   requestSilenceBaby(): void {
     const driver = this.run?.driver;
@@ -1097,6 +1102,9 @@ export class WebController implements AppController {
         role === "parent" ? (path) => this.parentModel.setConnectionPath(path) : undefined,
       onConnectedOnce: () => {
         this.connectedSinceStart = true;
+      },
+      onResumeCleared: () => {
+        this.connectedSinceStart = false;
       },
     });
   }
