@@ -160,6 +160,14 @@ class LibWebRtcMediaEngine(
             val src = factory.createAudioSource(raw)
             source = src
             track = factory.createAudioTrack("gs-audio", src).apply { setEnabled(false) }
+            // quiet-link-no-rtp design §0: the module records only while a send stream runs, and a
+            // quiet baby has none (detached sender), so the noise gate would get no buffers. The
+            // client request keeps the record running whatever the senders do (`WebRtcAudioRecord`
+            // stops only when neither the client nor native asked for it, webrtc-sdk 150.7871.01).
+            // After the factory: `getNative` has set the native record the buffers go to.
+            if (runCatching { adm.requestStartRecording() }.isFailure) {
+                PocLog.event("failed", "reason" to "request_start_recording")
+            }
         }
     }
 
@@ -274,6 +282,7 @@ class LibWebRtcMediaEngine(
         runCatching {
             remoteTracks.forEach { it.removeSink(remoteSink) }
             remoteTracks.clear()
+            if (role == Role.BABY) adm.requestStopRecording()
             talkMic.dispose()
             track?.dispose()
             source?.dispose()

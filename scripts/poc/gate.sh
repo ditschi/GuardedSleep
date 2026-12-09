@@ -433,6 +433,9 @@ for s in "${DEVICES[@]}"; do
 	done
 	# Android 14+: full-screen intents need explicit consent; the test device grants it via appops.
 	adb -s "$s" shell appops set "$PKG" USE_FULL_SCREEN_INTENT allow || true
+	# The checks read GS_POC lines with `logcat -d`: the default ring holds well under a minute of a busy
+	# emulator, so an early line (QL-2.1's send_gate) was gone when its check ran.
+	adb -s "$s" logcat -G 16M || true
 	adb -s "$s" shell settings put global stay_on_while_plugged_in 0
 	adb -s "$s" shell input keyevent KEYCODE_WAKEUP
 	adb -s "$s" shell wm dismiss-keyguard || true
