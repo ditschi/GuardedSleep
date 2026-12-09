@@ -17,6 +17,7 @@ pub fn guardedsleep_wasm::alarm_tones() -> core::result::Result<alloc::string::S
 pub fn guardedsleep_wasm::alert_delays_ms() -> alloc::string::String
 pub fn guardedsleep_wasm::alert_preset_setting(&str) -> core::result::Result<alloc::string::String, wasm_bindgen::JsError>
 pub fn guardedsleep_wasm::alert_setting_risks(&str) -> core::result::Result<bool, wasm_bindgen::JsError>
+pub fn guardedsleep_wasm::apply_opus_profile(&str) -> alloc::string::String
 pub fn guardedsleep_wasm::build_invite(&[u8], &str, f64, bool) -> core::result::Result<alloc::string::String, wasm_bindgen::JsError>
 pub fn guardedsleep_wasm::conformance_eval(&str) -> alloc::string::String
 pub fn guardedsleep_wasm::connected_chime() -> core::result::Result<alloc::string::String, wasm_bindgen::JsError>

@@ -238,6 +238,7 @@ pub fn guardedsleep_ffi::alert_delays_ms() -> alloc::vec::Vec<u64>
 pub fn guardedsleep_ffi::alert_preset_setting(guardedsleep_core::link::alert_sequence::AlertPreset) -> guardedsleep_core::link::alert_sequence::AlertSetting
 pub fn guardedsleep_ffi::alert_setting_risks(guardedsleep_core::link::alert_sequence::AlertSetting) -> bool
 pub fn guardedsleep_ffi::alert_tone_ms() -> u64
+pub fn guardedsleep_ffi::apply_opus_profile(alloc::string::String) -> alloc::string::String
 pub fn guardedsleep_ffi::build_invite(alloc::vec::Vec<u8>, alloc::vec::Vec<guardedsleep_core::invite::InviteMailbox>, u64, bool) -> core::result::Result<alloc::string::String, guardedsleep_ffi::InviteError>
 pub fn guardedsleep_ffi::conformance_eval(alloc::string::String) -> alloc::string::String
 pub fn guardedsleep_ffi::connected_chime() -> alloc::vec::Vec<guardedsleep_core::alarm_tone::model::ToneSegment>
