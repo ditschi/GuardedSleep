@@ -988,7 +988,7 @@
         "projectOperator": "{operator}, {country}",
         "onlyLocal": "Solo la misma Wi-Fi o mi propio servidor",
         "onlyLocalHint": "La vigilancia solo funciona entonces en la misma Wi-Fi o con tu propio servidor.",
-        "peerHint": "El otro dispositivo sigue usando el servidor de GuardedSleep. Desactiva el ajuste también allí o la vigilancia podría no reconectarse por internet.",
+        "peerHint": "El otro dispositivo sigue usando el servidor de GuardedSleep. Desactiva el ajuste también allí o la vigilancia podría no volver a conectarse por internet.",
         "pathLan": "Última conexión: directa en la misma Wi-Fi",
         "pathInternet": "Última conexión: directa por internet",
         "pathRelayed": "Última conexión: retransmitida por el servidor, cifrada",
