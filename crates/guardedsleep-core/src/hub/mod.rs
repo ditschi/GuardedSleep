@@ -45,6 +45,10 @@ mod grace;
 mod log;
 mod places;
 mod probe;
+#[cfg(test)]
+mod test_support;
+#[cfg(test)]
+mod tests;
 use gate::HubGate;
 use grace::{At, Grace, Step, View};
 pub use grace::{

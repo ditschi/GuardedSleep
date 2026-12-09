@@ -88,6 +88,78 @@ mod tests {
             .map(|(_, s)| s)
     }
 
+    const TRUSTED: SlotView = SlotView {
+        trusted: true,
+        down_since: None,
+    };
+    const NEVER: SlotView = SlotView {
+        trusted: false,
+        down_since: None,
+    };
+
+    /// A link that went down `ago` ms before `NOW`.
+    fn down(ago: u64) -> SlotView {
+        SlotView {
+            trusted: false,
+            down_since: Some(NOW - ago),
+        }
+    }
+
+    fn decide(slots: &[SlotView], link: u8) -> Decision {
+        places(slots, LinkId(link), NOW)
+    }
+
+    #[test]
+    fn a_link_in_its_grace_period_is_admitted_although_the_places_are_otherwise_full() {
+        // Another parent is trusted and a third link holds a claim too: without a claim of its
+        // own link 0 would find the two places full.
+        assert_eq!(
+            decide(&[down(1_000), TRUSTED, down(1_000)], 0),
+            Decision::Admit
+        );
+    }
+
+    #[test]
+    fn a_link_without_a_claim_is_refused_when_a_trusted_link_and_a_claim_holder_fill_the_places() {
+        assert_eq!(decide(&[NEVER, TRUSTED, down(1_000)], 0), Decision::Refuse);
+    }
+
+    #[test]
+    fn a_claim_lasts_until_the_grace_period_is_over_to_the_millisecond() {
+        let slots = |ago| [down(ago), TRUSTED, down(1_000)];
+        assert_eq!(decide(&slots(PARENT_GRACE_MS - 1), 0), Decision::Admit);
+        assert_eq!(decide(&slots(PARENT_GRACE_MS), 0), Decision::Refuse);
+        assert_eq!(decide(&slots(PARENT_GRACE_MS + 1), 0), Decision::Refuse);
+    }
+
+    #[test]
+    fn a_down_link_holds_no_place_while_nobody_is_trusted() {
+        // Nobody is trusted, so the two links that are down hold nothing against the third.
+        assert_eq!(
+            decide(&[NEVER, down(1_000), down(2_000)], 0),
+            Decision::Admit
+        );
+    }
+
+    #[test]
+    fn a_claim_holder_beside_two_places_taken_by_trusted_links_is_refused() {
+        assert_eq!(
+            decide(&[down(1_000), TRUSTED, TRUSTED], 0),
+            Decision::Refuse
+        );
+    }
+
+    #[test]
+    fn a_link_that_is_trusted_holds_no_claim_even_with_a_down_time() {
+        // A trusted link that still carries an old down time must not count twice.
+        let both = SlotView {
+            trusted: true,
+            down_since: Some(NOW - 1_000),
+        };
+        assert_eq!(decide(&[NEVER, both, down(1_000)], 0), Decision::Refuse);
+        assert_eq!(decide(&[NEVER, both, NEVER], 0), Decision::Admit);
+    }
+
     #[test]
     fn the_constants_keep_their_documented_relations() {
         assert_eq!(super::super::MAX_SAVED_PARENT_LINKS, 5);

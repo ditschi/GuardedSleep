@@ -9,6 +9,12 @@ impl Attempt {
         self.life.verified
     }
 
+    /// Test support: the attempt counts as verified, as after a matching proof.
+    #[cfg(test)]
+    pub(crate) fn mark_verified_for_test(&mut self) {
+        self.life.verified = true;
+    }
+
     pub fn is_finished(&self) -> bool {
         self.life.finished
     }

@@ -82,6 +82,8 @@ mod state;
 mod status;
 mod talk_flow;
 #[cfg(test)]
+mod test_support;
+#[cfg(test)]
 mod tests;
 mod verified;
 
