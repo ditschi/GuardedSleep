@@ -14,7 +14,36 @@ inputs:
 runs:
   using: composite
   steps:
+    # The mise cache (keyed on mise.toml/mise.lock by jdx/mise-action) covers warm runs. On a cold
+    # cache, Maven Central and GitHub release downloads can answer HTTP 429 and mise retries only
+    # within about a second, so the install is attempted again after a pause. Only the last attempt
+    # may fail the job.
     - uses: jdx/mise-action@fc42bcc7ddbf51124c30f95a877a0c5168a3bfde # v5.2.1
+      id: mise1
+      continue-on-error: true
+      with:
+        # Renovate: customManagers "mise binary" in renovate.json.
+        version: "2026.10.15"
+        install_args: ${{ inputs.install_args }}
+        cache_save: ${{ inputs.cache_save }}
+    - if: steps.mise1.outcome == 'failure'
+      shell: bash
+      run: echo "::warning::mise install failed (rate limit?), retrying in 45 s" && sleep 45
+    - uses: jdx/mise-action@fc42bcc7ddbf51124c30f95a877a0c5168a3bfde # v5.2.1
+      id: mise2
+      if: steps.mise1.outcome == 'failure'
+      continue-on-error: true
+      with:
+        # Renovate: customManagers "mise binary" in renovate.json.
+        version: "2026.10.15"
+        install_args: ${{ inputs.install_args }}
+        cache_save: ${{ inputs.cache_save }}
+    - if: steps.mise2.outcome == 'failure'
+      shell: bash
+      run: echo "::warning::mise install failed (rate limit?), retrying in 120 s" && sleep 120
+    - uses: jdx/mise-action@fc42bcc7ddbf51124c30f95a877a0c5168a3bfde # v5.2.1
+      id: mise3
+      if: steps.mise2.outcome == 'failure'
       with:
         # Renovate: customManagers "mise binary" in renovate.json.
         version: "2026.10.15"
