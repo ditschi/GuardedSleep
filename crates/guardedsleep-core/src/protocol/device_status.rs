@@ -121,6 +121,10 @@ pub struct DeviceStatus {
     /// The network the baby is on (set by the core from the platform's stats).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub network: Option<NetworkType>,
+    /// The audio did not resume after an unmute and one more attach: no sound arrives from this
+    /// device although noise events still do (set by the core; omitted when fine).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub no_sound: Option<bool>,
 }
 
 /// Upper bound accepted for `send_leak_kbps` on the wire (a leak above this is no estimate).
@@ -186,6 +190,7 @@ impl DeviceStatus {
         self.send_leak_kbps = opt_uint(o, "send_leak_kbps", MAX_SEND_LEAK_KBPS)?.map(|n| n as u32);
         self.local_candidate = opt_word(o, "local_candidate")?;
         self.network = opt_word(o, "network")?;
+        self.no_sound = opt_bool(o, "no_sound")?;
         Some(())
     }
 }

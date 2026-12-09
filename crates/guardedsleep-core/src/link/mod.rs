@@ -76,6 +76,7 @@ mod retry;
 mod rng;
 mod routing_probe;
 mod secret;
+mod send_checks;
 mod signaling;
 mod soft_window;
 mod state;
@@ -258,6 +259,15 @@ pub enum LinkInput {
     AudioLevel {
         rms: f64,
     },
+    /// Baby: the sender kept sending audio packets while muted, `kbps` measured over the 10 s
+    /// check (`0`: it stopped; the notice is armed again). The core tells the baby UI once and
+    /// the parent in the status (`quiet-link-no-rtp`).
+    QuietSendLeak {
+        kbps: u32,
+    },
+    /// Baby: no audio packets flowed within 1 s after an attach. The first one asks for one more
+    /// attach (`retry_audio_attach`); the second tells the parent that no sound arrives.
+    AudioResumeFailed,
     /// Baby: current phone state (the core adds `mic_silent` itself).
     DeviceStatus {
         status: DeviceStatus,
@@ -473,6 +483,9 @@ pub enum LinkAction {
     },
     /// Baby: switch the phone to silent (ringer / DND), then answer with `quiet_applied`.
     ApplyQuiet,
+    /// Baby: attach the audio track to the sender once more after `audio_resume_failed`, then
+    /// check again that packets flow within 1 s. Asked at most once per attach.
+    RetryAudioAttach,
     /// Parent: attach (`enabled`) or detach and dispose the microphone on the talk sender of
     /// `attempt`. Always `false` when a talk ends, whatever the reason.
     SetTalkMic {

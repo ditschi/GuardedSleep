@@ -199,6 +199,8 @@ fn link_path_fields_are_validated_and_unknown_words_are_ignored() {
         (r#","local_candidate":7"#, false),
         (r#","network":"cellular""#, true),
         (r#","network":false"#, false),
+        (r#","no_sound":true"#, true),
+        (r#","no_sound":"yes""#, false),
     ] {
         assert_eq!(parse_status(extra).is_some(), valid, "{extra}");
     }

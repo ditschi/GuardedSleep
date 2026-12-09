@@ -233,6 +233,12 @@ pub enum LinkEvent {
         candidate: Option<CandidateType>,
         network: Option<NetworkType>,
     },
+    /// Baby: the muted sender still sends audio, once per leak (`quiet-link-no-rtp`). The UI shows
+    /// the estimate per night (`kbps` over 10 hours) in a dismissible notice.
+    QuietSendLeak {
+        kbps: u32,
+        mb_per_night: u32,
+    },
 }
 
 /// Puts `event` on the action list for the platform.

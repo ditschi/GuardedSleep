@@ -306,6 +306,8 @@ pub struct DeviceStatus {
     pub local_candidate: Option<CandidateType>,
     /// The network the baby is on (set by the core from the platform's stats).
     pub network: Option<NetworkType>,
+    /// The audio did not resume after an unmute and one more attach (set by the core).
+    pub no_sound: Option<bool>,
 }
 
 #[uniffi::remote(Record)]
@@ -517,6 +519,14 @@ pub enum LinkInput {
     AudioLevel {
         rms: f64,
     },
+    /// Baby: the sender kept sending audio packets while muted, `kbps` measured over the 10 s
+    /// check (`0`: it stopped). The core tells the baby UI once and the parent in the status.
+    QuietSendLeak {
+        kbps: u32,
+    },
+    /// Baby: no audio packets flowed within 1 s after an attach. The first one asks for one more
+    /// attach (`retry_audio_attach`); the second tells the parent that no sound arrives.
+    AudioResumeFailed,
     /// Baby: current phone state (the core adds `mic_silent` itself).
     DeviceStatus {
         status: DeviceStatus,
@@ -704,6 +714,9 @@ pub enum LinkAction {
     },
     /// Baby: switch the phone to silent (ringer / DND), then answer with `quiet_applied`.
     ApplyQuiet,
+    /// Baby: attach the audio track to the sender once more after `audio_resume_failed`, then
+    /// check again that packets flow within 1 s. Asked at most once per attach.
+    RetryAudioAttach,
     /// Parent: attach (`enabled`) or detach and dispose the microphone on the talk sender.
     SetTalkMic {
         attempt: u32,
@@ -878,6 +891,11 @@ pub enum LinkEvent {
         cause: Option<QualityCause>,
         candidate: Option<CandidateType>,
         network: Option<NetworkType>,
+    },
+    /// Baby: the muted sender still sends audio, once per leak; `mb_per_night` is `kbps` over 10 h.
+    QuietSendLeak {
+        kbps: u32,
+        mb_per_night: u32,
     },
     /// Parent: `<15 %` and not charging, or `<5 %`; once per crossing.
     LowBattery {

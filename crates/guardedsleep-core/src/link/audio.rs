@@ -121,6 +121,7 @@ impl Link {
         if enabled != self.audio.mic_enabled {
             self.audio.mic_enabled = enabled;
             out.push(LinkAction::SetMicEnabled { enabled });
+            self.reset_resume_check(out);
         }
     }
 
@@ -141,6 +142,8 @@ impl Link {
         s.other_parent = self.audio.other_parent;
         s.local_candidate = self.audio.local_candidate;
         s.network = self.audio.network;
+        s.send_leak_kbps = self.audio.send_leak_kbps;
+        s.no_sound = self.audio.no_sound.then_some(true);
         self.talk_status_fields(&mut s);
         s
     }

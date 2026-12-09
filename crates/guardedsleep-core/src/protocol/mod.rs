@@ -70,8 +70,8 @@ pub use data::{
 };
 pub use device_name::{MAX_DEVICE_NAME_CHARS, clean_device_name};
 pub use device_status::{
-    DeviceStatus, Dnd, MAX_NEXT_ALARM_MIN, MAX_UNIT_WARNINGS, NEXT_ALARM_STEP_MIN, Ringer,
-    UnitWarning,
+    DeviceStatus, Dnd, MAX_NEXT_ALARM_MIN, MAX_SEND_LEAK_KBPS, MAX_UNIT_WARNINGS,
+    NEXT_ALARM_STEP_MIN, Ringer, UnitWarning,
 };
 pub use link_path::{CandidateType, NetworkType};
 pub use other_parent::OtherParent;

@@ -225,6 +225,8 @@ impl Link {
             LinkInput::AudioLevel { rms } => self.on_audio_level(rms, out),
             LinkInput::DeviceStatus { status } => self.on_platform_status(status, false, out),
             LinkInput::QuietApplied { state } => self.on_platform_status(state, true, out),
+            LinkInput::QuietSendLeak { kbps } => self.on_quiet_send_leak(kbps, out),
+            LinkInput::AudioResumeFailed => self.on_audio_resume_failed(out),
             LinkInput::SetNoiseGate { threshold, hold_ms } => {
                 self.on_set_noise_gate(threshold, hold_ms, out)
             }

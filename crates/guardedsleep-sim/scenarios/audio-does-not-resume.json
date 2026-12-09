@@ -1,0 +1,31 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "audio-does-not-resume",
+  "description": "The baby's sender does not deliver packets after an unmute, also after one more attach: the parent is told that no sound arrives, and a noise event still reaches it. spec: audio-monitoring/audio-does-not-resume",
+  "seed": 1,
+  "peers": [
+    { "id": "baby", "role": "baby" },
+    { "id": "parent", "role": "parent" }
+  ],
+  "timeline": [
+    { "at": 0, "do": "start" },
+    { "at": 20000, "do": "levels", "peer": "baby", "rms": 0.01, "for_ms": 5000 },
+    { "at": 25000, "do": "input", "peer": "baby", "input": { "type": "audio_resume_failed" } },
+    { "at": 26000, "do": "input", "peer": "baby", "input": { "type": "audio_resume_failed" } },
+    { "at": 30000, "do": "levels", "peer": "baby", "rms": 0.5, "for_ms": 8000 },
+    { "at": 38000, "do": "levels", "peer": "baby", "rms": 0.01, "for_ms": 10000 },
+    { "at": 60000, "do": "end" }
+  ],
+  "assert": [
+    { "peer": "parent", "state": "connected", "at_ms": 15000 },
+    {
+      "peer": "parent",
+      "event": "peer_status",
+      "where": { "status": { "no_sound": true } },
+      "within_ms": [26000, 30000],
+      "count_min": 1
+    },
+    { "peer": "parent", "event": "noise_alert", "within_ms": [30000, 40000], "count_min": 1 },
+    { "peer": "parent", "never": "link_lost" }
+  ]
+}

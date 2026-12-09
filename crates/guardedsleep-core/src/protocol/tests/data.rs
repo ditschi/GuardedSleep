@@ -143,6 +143,7 @@ fn device_status_messages_round_trip() {
             send_leak_kbps: Some(12),
             local_candidate: Some(CandidateType::Relay),
             network: Some(NetworkType::Cellular),
+            no_sound: Some(true),
         }),
         DataMessage::DeviceStatus(DeviceStatus::default()),
     ]);

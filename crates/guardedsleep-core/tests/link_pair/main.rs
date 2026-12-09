@@ -24,6 +24,7 @@ mod relay_errors;
 mod room_activity;
 mod scheduling;
 mod security;
+mod send_checks;
 mod signaling;
 mod stale_level;
 mod stop;

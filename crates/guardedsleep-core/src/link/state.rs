@@ -351,6 +351,11 @@ pub(super) struct BabyAudio {
     /// The local candidate type and network the platform's statistics gave (sent in the status).
     pub(super) local_candidate: Option<CandidateType>,
     pub(super) network: Option<NetworkType>,
+    /// The measured send leak while muted (`quiet-link-no-rtp`); the notice was given for it.
+    pub(super) send_leak_kbps: Option<u32>,
+    /// Failed resume checks since the last mic switch, and the parent was told no sound arrives.
+    pub(super) resume_failures: u8,
+    pub(super) no_sound: bool,
 }
 
 impl BabyAudio {
@@ -388,6 +393,9 @@ impl BabyAudio {
             last_answer_at: None,
             local_candidate: None,
             network: None,
+            send_leak_kbps: None,
+            resume_failures: 0,
+            no_sound: false,
         }
     }
 }

@@ -161,6 +161,8 @@ fn device_cases() -> Vec<InputCase> {
                 state: DeviceStatus::default(),
             },
         ),
+        case("quiet_send_leak", LinkInput::QuietSendLeak { kbps: 12 }),
+        case("audio_resume_failed", LinkInput::AudioResumeFailed),
     ]
 }
 

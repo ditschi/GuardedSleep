@@ -130,6 +130,7 @@ impl LinkAction {
             | LinkAction::MeasureAmbient { .. }
             | LinkAction::ProbeTone { .. } => Printer::Microphone,
             LinkAction::ApplyQuiet
+            | LinkAction::RetryAudioAttach
             | LinkAction::PersistConnected
             | LinkAction::SetTalkMic { .. }
             | LinkAction::SetPlaybackDucked { .. }
@@ -223,6 +224,7 @@ impl LinkAction {
 fn fmt_device(action: &LinkAction, f: &mut fmt::Formatter<'_>) -> fmt::Result {
     match action {
         LinkAction::ApplyQuiet => variant(f, "ApplyQuiet", &[]),
+        LinkAction::RetryAudioAttach => variant(f, "RetryAudioAttach", &[]),
         LinkAction::PersistConnected => variant(f, "PersistConnected", &[]),
         LinkAction::SetTalkMic { attempt, enabled } => variant(
             f,

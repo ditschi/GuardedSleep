@@ -100,6 +100,8 @@ fn device_inputs() -> Vec<LinkInput> {
         LinkInput::QuietApplied {
             state: DeviceStatus::default(),
         },
+        LinkInput::QuietSendLeak { kbps: 12 },
+        LinkInput::AudioResumeFailed,
     ]
 }
 

@@ -47,6 +47,7 @@ impl World {
             | LinkAction::SetMicEnabled { .. }
             | LinkAction::ProbeTone { .. }
             | LinkAction::ApplyQuiet
+            | LinkAction::RetryAudioAttach
             | LinkAction::MeasureAmbient { .. }
             | LinkAction::PersistConnected
             | LinkAction::Emit { .. } => self.exec_platform(n, a),
