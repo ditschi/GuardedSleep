@@ -16,7 +16,7 @@ impl Link {
     /// The muted sender still sent: a notice for the baby UI, once per leak, and the rate in the
     /// status for the parent. `0` (a clean check) clears both and arms the notice again.
     pub(super) fn on_quiet_send_leak(&mut self, kbps: u32, out: &mut Vec<LinkAction>) {
-        let kbps = kbps.min(MAX_SEND_LEAK_KBPS as u32);
+        let kbps = kbps.min(u32::try_from(MAX_SEND_LEAK_KBPS).unwrap_or(u32::MAX));
         let leak = (kbps > 0).then_some(kbps);
         let first = self.audio.send_leak_kbps.is_none() && leak.is_some();
         if leak == self.audio.send_leak_kbps {

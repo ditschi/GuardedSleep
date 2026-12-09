@@ -267,7 +267,7 @@ impl QualityModel {
         let worst = delay.max(self.worst_lateness_ms());
         Rated {
             quality: LinkQuality::Slow {
-                expected_delay_s: worst.div_ceil(1_000).max(1) as u32,
+                expected_delay_s: u32::try_from(worst.div_ceil(1_000).max(1)).unwrap_or(u32::MAX),
             },
             cause: Some(if delay >= GOOD_BELOW_MS {
                 QualityCause::HighDelay
