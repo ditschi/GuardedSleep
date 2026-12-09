@@ -48,7 +48,7 @@ Branch from `origin/main`. Commit after each task; `just test-affected` after ea
 
 ## 8. Checks
 
-- [ ] 8.1 `just lint`, `just test`, `just verify-android`. Verify: all green.
+- [x] 8.1 `just lint`, `just test`, `just verify-android`. Verify: all green.
 
 ## Workflow follow-up
 
