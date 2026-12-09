@@ -41,6 +41,7 @@ use crate::talk::TalkArbiter;
 mod gate;
 mod grace;
 mod log;
+mod places;
 mod probe;
 use gate::HubGate;
 use grace::{At, Grace, Step, View};

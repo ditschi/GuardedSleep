@@ -1,0 +1,128 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "five-parents-grace-keeps-dads-place",
+  "description": "Mum and dad are trusted, dad's network drops at 22:00 (T). Grandma starts monitoring in a rejoin window at T+2 min and is refused, because dad's grace period still holds his place; at T+6 min, dad's grace is over and she connects in another rejoin window.",
+  "spec": "link-supervision/grace-keeps-dad-s-place",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "baby-c",
+      "role": "baby",
+      "psk": "C",
+      "hub": "H"
+    },
+    {
+      "id": "baby-d",
+      "role": "baby",
+      "psk": "D",
+      "hub": "H"
+    },
+    {
+      "id": "baby-e",
+      "role": "baby",
+      "psk": "E",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    },
+    {
+      "id": "parent-c",
+      "role": "parent",
+      "psk": "C"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "network_down",
+      "peer": "parent-c"
+    },
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 200000,
+      "do": "network_down",
+      "peer": "parent-b"
+    },
+    {
+      "at": 320000,
+      "do": "network_up",
+      "peer": "parent-c"
+    },
+    {
+      "at": 320000,
+      "do": "reopen_join",
+      "peer": "baby-a"
+    },
+    {
+      "at": 560000,
+      "do": "reopen_join",
+      "peer": "baby-a"
+    },
+    {
+      "at": 700000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 190000
+    },
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 190000
+    },
+    {
+      "peer": "baby-a",
+      "never": "hub_status",
+      "where": {
+        "status": {
+          "connected": 3
+        }
+      },
+      "within_ms": [320000, 540000]
+    },
+    {
+      "peer": "baby-a",
+      "event": "hub_status",
+      "where": {
+        "status": {
+          "connected": 2,
+          "total": 5
+        }
+      },
+      "within_ms": [560000, 700000],
+      "count_min": 1
+    },
+    {
+      "peer": "parent-c",
+      "state": "connected",
+      "at_ms": 650000
+    }
+  ]
+}
