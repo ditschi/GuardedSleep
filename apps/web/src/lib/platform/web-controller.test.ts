@@ -364,6 +364,38 @@ describe("WebController: pairing material stays in memory", () => {
   });
 });
 
+describe("WebController: the in-memory connection row", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+  });
+
+  // spec: web-client/row-tap-starts-in-the-browser
+  it("a tap on the row starts monitoring with the in-memory pairing", async () => {
+    const t = setup();
+    await pairedParent(t);
+    t.controller.stopMonitoring();
+    expect(get(t.controller.app).monitoring).toBe(false);
+    expect(get(t.controller.app).parentConnections.map((c) => c.id)).toEqual(["web"]);
+
+    t.controller.startConnection("parent", "web");
+
+    expect(get(t.controller.app).monitoring).toBe(true);
+  });
+
+  // spec: web-client/no-pairing-storage-added
+  it("a paired run leaves no role, default or pairing in browser storage", async () => {
+    const t = setup();
+    await pairedParent(t);
+    t.controller.setDefaultRole("parent");
+    t.controller.stopMonitoring();
+
+    expect(window.localStorage.length + window.sessionStorage.length).toBe(0);
+    expect(Object.keys(window.localStorage)).toEqual([]);
+    expect(Object.keys(window.sessionStorage)).toEqual([]);
+  });
+});
+
 describe("WebController: with the real core", () => {
   it("a baby run opens the relay socket and says hello", async () => {
     FakeWebSocket.instances = [];
