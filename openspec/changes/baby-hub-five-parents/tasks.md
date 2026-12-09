@@ -64,7 +64,7 @@ Scenarios: `link-supervision/two-saved-parents`, `link-supervision/grandma-alone
 
 Scenarios: `link-supervision/second-parent-stays-away`, `link-supervision/nobody-connects`, `link-supervision/grandma-after-the-window`, `link-supervision/mum-lets-grandma-join`, `link-supervision/join-from-the-baby-device`, `link-supervision/rejoin-all-night-attack`, `link-supervision/request-during-an-open-window`, `link-supervision/release-sends-no-stop-notice`, `link-supervision/parent-returns-by-itself`, `link-supervision/no-search-for-parents-who-never-joined-failure`, `link-supervision/baby-device-wi-fi-blip`, `link-supervision/baby-app-killed-at-03-00-failure-guard`, `link-supervision/last-parent-drops`.
 
-- [ ] 3.1 Red: sim scenarios:
+- [x] 3.1 Red: sim scenarios:
   - after the window, a never-trusted link stays closed (no mailbox opening over 8 hours);
   - a rejoin from mum or from the baby UI opens it for 2 minutes;
   - dad, trusted at 19:01 and released after his grace, reopens 60 s every 10 minutes; a probe never consumes a place or resets the rejoin window;

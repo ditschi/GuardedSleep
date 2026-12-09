@@ -1,0 +1,107 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "joining-resume-seeded-trusted-in-session",
+  "description": "The resume carries only trusted_in_session for mum and dad (no grace flag): both start released with their probe due at once and reconnect; grandma, without the bit, starts released with no probe and no window.",
+  "spec": "link-supervision/baby-app-killed-at-03-00-failure-guard",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H",
+      "resume": {
+        "in_grace": false,
+        "trusted_in_session": true
+      }
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H",
+      "resume": {
+        "in_grace": false,
+        "trusted_in_session": true
+      }
+    },
+    {
+      "id": "baby-c",
+      "role": "baby",
+      "psk": "C",
+      "hub": "H"
+    },
+    {
+      "id": "baby-d",
+      "role": "baby",
+      "psk": "D",
+      "hub": "H"
+    },
+    {
+      "id": "baby-e",
+      "role": "baby",
+      "psk": "E",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    },
+    {
+      "id": "parent-c",
+      "role": "parent",
+      "psk": "C"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 1800000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 600000
+    },
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 600000
+    },
+    {
+      "peer": "baby-a",
+      "joined": true,
+      "within_ms": [0, 60000]
+    },
+    {
+      "peer": "baby-c",
+      "joined": false,
+      "within_ms": [0, 1800000]
+    },
+    {
+      "peer": "baby-a",
+      "event": "hub_status",
+      "where": {
+        "status": {
+          "link_states": {
+            "2": "released"
+          }
+        }
+      },
+      "within_ms": [0, 60000],
+      "count_min": 1
+    }
+  ]
+}

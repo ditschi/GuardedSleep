@@ -1,0 +1,101 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "joining-never-trusted-stays-closed",
+  "description": "Mum and dad are trusted at the start; grandma starts monitoring at 3 min, after the join window closed. Over 8 hours the baby unit never opens her mailbox again, nor those of the two saved pairings that have no parent device.",
+  "spec": "link-supervision/never-trusted-link-stays-closed",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "baby-c",
+      "role": "baby",
+      "psk": "C",
+      "hub": "H"
+    },
+    {
+      "id": "baby-d",
+      "role": "baby",
+      "psk": "D",
+      "hub": "H"
+    },
+    {
+      "id": "baby-e",
+      "role": "baby",
+      "psk": "E",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    },
+    {
+      "id": "parent-c",
+      "role": "parent",
+      "psk": "C"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "network_down",
+      "peer": "parent-c"
+    },
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 180000,
+      "do": "network_up",
+      "peer": "parent-c"
+    },
+    {
+      "at": 28800000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 28700000
+    },
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 28700000
+    },
+    {
+      "peer": "baby-c",
+      "joined": false,
+      "within_ms": [130000, 28800000]
+    },
+    {
+      "peer": "baby-d",
+      "joined": false,
+      "within_ms": [130000, 28800000]
+    },
+    {
+      "peer": "baby-e",
+      "joined": false,
+      "within_ms": [130000, 28800000]
+    }
+  ]
+}

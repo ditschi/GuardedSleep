@@ -1,0 +1,108 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "joining-request-during-an-open-window",
+  "description": "Grandma never joined and is monitoring. Mum asks for a rejoin at 5 min, dad asks again at 6 min: the window of 5 min stays as it is, closes at 7 min and the second request neither opens a second window nor extends the first.",
+  "spec": "link-supervision/request-during-an-open-window",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "baby-c",
+      "role": "baby",
+      "psk": "C",
+      "hub": "H"
+    },
+    {
+      "id": "baby-d",
+      "role": "baby",
+      "psk": "D",
+      "hub": "H"
+    },
+    {
+      "id": "baby-e",
+      "role": "baby",
+      "psk": "E",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    },
+    {
+      "id": "parent-c",
+      "role": "parent",
+      "psk": "C"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "network_down",
+      "peer": "parent-c"
+    },
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 180000,
+      "do": "network_up",
+      "peer": "parent-c"
+    },
+    {
+      "at": 300000,
+      "do": "reopen_join",
+      "peer": "parent-a"
+    },
+    {
+      "at": 360000,
+      "do": "reopen_join",
+      "peer": "parent-b"
+    },
+    {
+      "at": 800000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "baby-c",
+      "joined": true,
+      "within_ms": [300000, 310000]
+    },
+    {
+      "peer": "baby-c",
+      "joined": false,
+      "within_ms": [330000, 800000]
+    },
+    {
+      "peer": "baby-a",
+      "never": "hub_status",
+      "where": {
+        "status": {
+          "link_states": {
+            "2": "waiting"
+          }
+        }
+      },
+      "within_ms": [430000, 800000]
+    }
+  ]
+}

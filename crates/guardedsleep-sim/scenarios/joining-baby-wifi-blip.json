@@ -1,0 +1,150 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "joining-baby-wifi-blip",
+  "description": "Mum and dad are connected and grandma, who never joined, is monitoring. The baby device loses its network for one minute at 10 min: mum and dad reconnect and grandma's mailbox stays closed.",
+  "spec": "link-supervision/baby-device-wi-fi-blip",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "baby-c",
+      "role": "baby",
+      "psk": "C",
+      "hub": "H"
+    },
+    {
+      "id": "baby-d",
+      "role": "baby",
+      "psk": "D",
+      "hub": "H"
+    },
+    {
+      "id": "baby-e",
+      "role": "baby",
+      "psk": "E",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    },
+    {
+      "id": "parent-c",
+      "role": "parent",
+      "psk": "C"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "network_down",
+      "peer": "parent-c"
+    },
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 240000,
+      "do": "network_up",
+      "peer": "parent-c"
+    },
+    {
+      "at": 600000,
+      "do": "network_down",
+      "peer": "baby-a"
+    },
+    {
+      "at": 600000,
+      "do": "network_down",
+      "peer": "baby-b"
+    },
+    {
+      "at": 600000,
+      "do": "network_down",
+      "peer": "baby-c"
+    },
+    {
+      "at": 600000,
+      "do": "network_down",
+      "peer": "baby-d"
+    },
+    {
+      "at": 600000,
+      "do": "network_down",
+      "peer": "baby-e"
+    },
+    {
+      "at": 660000,
+      "do": "network_up",
+      "peer": "baby-a"
+    },
+    {
+      "at": 660000,
+      "do": "network_up",
+      "peer": "baby-b"
+    },
+    {
+      "at": 660000,
+      "do": "network_up",
+      "peer": "baby-c"
+    },
+    {
+      "at": 660000,
+      "do": "network_up",
+      "peer": "baby-d"
+    },
+    {
+      "at": 660000,
+      "do": "network_up",
+      "peer": "baby-e"
+    },
+    {
+      "at": 1200000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "baby-c",
+      "joined": false,
+      "within_ms": [130000, 1200000]
+    },
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 1100000
+    },
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 1100000
+    },
+    {
+      "peer": "baby-a",
+      "never": "hub_status",
+      "where": {
+        "status": {
+          "connected": 3
+        }
+      }
+    }
+  ]
+}
