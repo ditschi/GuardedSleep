@@ -623,6 +623,9 @@ export interface MailboxReach {
  * One saved connection (pairing) of the session role (`multi-parent-pairings`). The web client
  * keeps one in-memory pairing, so its list has at most one entry (id "web").
  */
+/** The longest connection name, in code points (the Android limit); also the device name's. */
+export const MAX_NAME_LENGTH = 30;
+
 export interface ConnectionUi {
   /** The stable local id of the pairing. */
   id: string;

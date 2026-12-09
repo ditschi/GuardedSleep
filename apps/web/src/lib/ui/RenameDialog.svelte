@@ -1,5 +1,6 @@
 <script lang="ts">
   import { untrack } from "svelte";
+  import { MAX_NAME_LENGTH } from "../contract";
   import { t } from "../i18n/store";
   import Button from "./Button.svelte";
   import Dialog from "./Dialog.svelte";
@@ -20,8 +21,6 @@
     /** Called after the dialog closed by any way, for the caller to place the focus. */
     onclosed?: () => void;
   };
-
-  const MAX_NAME = 30;
 
   let { open = $bindable(), current, onsave, status = false, onclosed }: Props = $props();
 
@@ -70,7 +69,7 @@
       id={fieldId}
       class="gs-input"
       type="text"
-      maxlength={MAX_NAME}
+      maxlength={MAX_NAME_LENGTH}
       autocomplete="off"
       data-testid="rename_dialog_field"
       bind:value

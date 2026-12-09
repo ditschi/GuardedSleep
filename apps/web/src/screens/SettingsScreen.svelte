@@ -4,6 +4,7 @@
   import AdaptVolumeSetting from "../lib/ui/AdaptVolumeSetting.svelte";
   import { get } from "svelte/store";
   import {
+    MAX_NAME_LENGTH,
     snapTalkVolume,
     TALK_VOLUME_MAX_PCT,
     TALK_VOLUME_MIN_PCT,
@@ -226,7 +227,7 @@
       id="settings-device-name"
       class="gs-input"
       type="text"
-      maxlength="30"
+      maxlength={MAX_NAME_LENGTH}
       autocomplete="off"
       aria-describedby="settings-device-name-help"
       data-testid="settings_device_name"

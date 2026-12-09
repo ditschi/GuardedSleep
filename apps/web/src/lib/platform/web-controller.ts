@@ -8,6 +8,7 @@ import {
   defaultWebTalk,
   defaultSettings,
   makePairingState,
+  MAX_NAME_LENGTH,
   snapTalkVolume,
   type AlarmTonePlayback,
   type AlertPresetUi,
@@ -179,8 +180,6 @@ function micFailureKey(error: DOMException | null): string {
 
 /** The id of the one in-memory pairing; the web has no list, so it is a constant. */
 const WEB_CONNECTION_ID = "web";
-/** The longest connection name, in code points (the Android limit). */
-const MAX_CONNECTION_NAME = 30;
 
 /** Today as a local epoch day (days since 1970-01-01 on the wall clock, as Android's LocalDate). */
 function localEpochDay(): number {
@@ -454,7 +453,7 @@ export class WebController implements AppController {
     if (!this.isTheConnection(role, id)) return false;
     const trimmed = name.trim();
     const length = [...trimmed].length;
-    if (length < 1 || length > MAX_CONNECTION_NAME) return false;
+    if (length < 1 || length > MAX_NAME_LENGTH) return false;
     this.setApp({ peerName: trimmed });
     return true;
   }
