@@ -454,7 +454,8 @@
         "body": "İzleme durur ve yeniden bağlanmak için yeni bir kod taramanız gerekir.",
         "confirm": "Unut",
         "titleBabyDefault": "Bebek cihazı unutulsun mu?",
-        "titleParentDefault": "Ebeveyn cihazı unutulsun mu?"
+        "titleParentDefault": "Ebeveyn cihazı unutulsun mu?",
+        "parentNote": "Bebek cihazı, bağlantıyı orada da unutana kadar eşleşmiş kalır."
       },
       "connections": {
         "title": "Bağlantılar",
@@ -968,6 +969,20 @@
         "helpFlash": "Android'in flaş bildirimleri her uyarıda kamera ışığını veya ekranı da yanıp söndürebilir. Bunları erişilebilirlik ayarlarında bulursunuz.",
         "helpTest": "Test uyarısı yalnızca saatin tepki verip vermediğini gösterir, gerçek bir uyarıda nasıl davrandığını göstermez.",
         "helpPhoneApps": "Bunu kapatmak uyarıları saatten uzak tutar, ancak telefondaki uygulamalar uyarıları görmeye devam eder."
+      },
+      "connection": {
+        "projectDisclosure": "Cihazlarınız, Almanya'daki GuardedSleep sunucusu üzerinden birbirini bulur; sunucu şifreli sesi de iletebilir. Ağ adreslerini ve kullanım zamanlarını görür, ikisini de saklamaz ve sesi asla duyamaz.",
+        "projectWho": "Kim işletiyor?",
+        "projectPrivacy": "Gizlilik politikası",
+        "projectImprint": "Künye",
+        "projectOperator": "{operator}, {country}",
+        "onlyLocal": "Yalnızca aynı Wi-Fi veya kendi sunucum",
+        "onlyLocalHint": "İzleme bu durumda yalnızca aynı Wi-Fi üzerinde veya kendi sunucunuzla çalışır.",
+        "peerHint": "Diğer cihaz hâlâ GuardedSleep sunucusunu kullanıyor. Ayarı orada da kapatın, yoksa izleme internet üzerinden yeniden bağlanmayabilir.",
+        "pathLan": "Son bağlantı: aynı Wi-Fi üzerinde doğrudan",
+        "pathInternet": "Son bağlantı: internet üzerinden doğrudan",
+        "pathRelayed": "Son bağlantı: sunucu üzerinden aktarıldı, şifreli",
+        "notMyDevice": "Benim cihazım değil"
       }
     }
   },

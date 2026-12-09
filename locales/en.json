@@ -466,7 +466,8 @@
         "body": "Monitoring stops and you'll need to scan a new code to connect again.",
         "confirm": "Forget",
         "titleBabyDefault": "Forget the baby device?",
-        "titleParentDefault": "Forget the parent device?"
+        "titleParentDefault": "Forget the parent device?",
+        "parentNote": "The baby device stays paired until you forget this connection there too."
       },
       "connections": {
         "title": "Connections",
@@ -989,6 +990,20 @@
         "notAllowed": "The microphone is not allowed any more, so the alert volume stays fixed. Allow it in the app settings to adapt the volume again.",
         "offer": "Alerts can start quieter in a quiet room and louder in a noisy one. You can turn this on under Settings, Alerts.",
         "offerDismiss": "Got it"
+      },
+      "connection": {
+        "projectDisclosure": "Your devices find each other through the GuardedSleep server in Germany, which may also pass on the encrypted sound. It sees network addresses and usage times, stores neither, and can never hear the sound.",
+        "projectWho": "Who runs it?",
+        "projectPrivacy": "Privacy policy",
+        "projectImprint": "Imprint",
+        "projectOperator": "{operator}, {country}",
+        "onlyLocal": "Only same Wi-Fi or my own server",
+        "onlyLocalHint": "Monitoring then works only on the same Wi-Fi or with your own server.",
+        "peerHint": "The other device still uses the GuardedSleep server. Turn the setting off there too, or monitoring may not reconnect over the internet.",
+        "pathLan": "Last connection: direct on the same Wi-Fi",
+        "pathInternet": "Last connection: direct over the internet",
+        "pathRelayed": "Last connection: relayed through the server, encrypted",
+        "notMyDevice": "Not my device"
       }
     }
   },

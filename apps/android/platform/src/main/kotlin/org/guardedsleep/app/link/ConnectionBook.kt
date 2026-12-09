@@ -39,6 +39,13 @@ internal class ConnectionBook(
     fun activeStoreOrNull(): PairingStore? =
         settingsRepo.current.role?.let { pairings.store(it, activeId(it)) }
 
+    /** Whether the pairing Settings shows names the project server among its mailboxes. */
+    fun viewedPairingNamesProjectServer(): Boolean {
+        val role = viewRole() ?: return false
+        val mailboxes = pairings.store(role, activeId(role)).load()?.mailboxes ?: return false
+        return mailboxes.any { mailboxHost(it.url) == PROJECT_HOST }
+    }
+
     /** The saved connections of [role] as the screens list them; the session's one is selected. */
     fun connectionsOf(role: Role): List<ConnectionUi> {
         val active = activeId(role)
@@ -70,3 +77,8 @@ internal class ConnectionBook(
         }
     }
 }
+
+/** The lower-case host of a mailbox URL; null when it is not a URL. */
+internal fun mailboxHost(url: String): String? = runCatching {
+    java.net.URI(url).host?.lowercase()
+}.getOrNull()

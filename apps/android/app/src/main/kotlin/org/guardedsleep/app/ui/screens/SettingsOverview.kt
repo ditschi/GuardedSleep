@@ -317,6 +317,7 @@ internal fun ConnectionsPage(
     if (readOnly) {
         ConnectionsReadOnlyNote()
     }
+    app.projectServer?.let { ProjectServerSection(it) }
 }
 
 /** What a saved connection's row can do: rename or forget it. */

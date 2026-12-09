@@ -454,7 +454,8 @@
         "body": "Il monitoraggio si ferma e dovrai inquadrare un nuovo codice per connetterti di nuovo.",
         "confirm": "Dimentica",
         "titleBabyDefault": "Dimenticare il dispositivo del bambino?",
-        "titleParentDefault": "Dimenticare il dispositivo del genitore?"
+        "titleParentDefault": "Dimenticare il dispositivo del genitore?",
+        "parentNote": "Il dispositivo del bambino resta associato finché non dimentichi la connessione anche lì."
       },
       "connections": {
         "title": "Connessioni",
@@ -968,6 +969,20 @@
         "helpFlash": "Le notifiche con flash di Android possono far lampeggiare anche la luce della fotocamera o lo schermo a ogni avviso. Le trovi nelle impostazioni di accessibilità.",
         "helpTest": "Un avviso di prova mostra soltanto se lo smartwatch reagisce, non come si comporta in un avviso reale.",
         "helpPhoneApps": "Disattivandola, gli avvisi non arrivano allo smartwatch, ma le app sul telefono vedono comunque gli avvisi."
+      },
+      "connection": {
+        "projectDisclosure": "I tuoi dispositivi si trovano tramite il server GuardedSleep in Germania, che può anche inoltrare l’audio cifrato. Vede indirizzi di rete e orari di utilizzo, non conserva né gli uni né gli altri e non può mai sentire l’audio.",
+        "projectWho": "Chi lo gestisce?",
+        "projectPrivacy": "Informativa sulla privacy",
+        "projectImprint": "Note legali",
+        "projectOperator": "{operator}, {country}",
+        "onlyLocal": "Solo la stessa rete Wi-Fi o il mio server",
+        "onlyLocalHint": "Il monitoraggio funziona allora solo sulla stessa rete Wi-Fi o con il tuo server.",
+        "peerHint": "L’altro dispositivo usa ancora il server GuardedSleep. Disattiva l’impostazione anche lì, altrimenti il monitoraggio potrebbe non riconnettersi via internet.",
+        "pathLan": "Ultima connessione: diretta sulla stessa rete Wi-Fi",
+        "pathInternet": "Ultima connessione: diretta via internet",
+        "pathRelayed": "Ultima connessione: inoltrata dal server, cifrata",
+        "notMyDevice": "Non è il mio dispositivo"
       }
     }
   },

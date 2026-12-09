@@ -454,7 +454,8 @@
         "body": "Övervakningen stoppas och du måste skanna en ny kod för att ansluta igen.",
         "confirm": "Glöm",
         "titleBabyDefault": "Glöm babyenheten?",
-        "titleParentDefault": "Glöm föräldraenheten?"
+        "titleParentDefault": "Glöm föräldraenheten?",
+        "parentNote": "Bebisenheten förblir ihopkopplad tills du glömmer anslutningen även där."
       },
       "connections": {
         "title": "Anslutningar",
@@ -968,6 +969,20 @@
         "helpFlash": "Androids blixtaviseringar kan också låta kameralampan eller skärmen blinka vid varje larm. Du hittar dem i inställningarna för tillgänglighet.",
         "helpTest": "Ett testlarm visar bara om klockan över huvud taget reagerar, inte hur den beter sig vid ett riktigt larm.",
         "helpPhoneApps": "Om du stänger av detta hålls larmen borta från klockan, men appar på telefonen ser fortfarande larmen."
+      },
+      "connection": {
+        "projectDisclosure": "Dina enheter hittar varandra via GuardedSleep-servern i Tyskland, som också kan vidarebefordra det krypterade ljudet. Den ser nätverksadresser och användningstider, lagrar ingen av dem och kan aldrig höra ljudet.",
+        "projectWho": "Vem driver den?",
+        "projectPrivacy": "Integritetspolicy",
+        "projectImprint": "Impressum",
+        "projectOperator": "{operator}, {country}",
+        "onlyLocal": "Bara samma Wi-Fi eller min egen server",
+        "onlyLocalHint": "Övervakningen fungerar då bara på samma Wi-Fi eller med din egen server.",
+        "peerHint": "Den andra enheten använder fortfarande GuardedSleep-servern. Stäng av inställningen där också, annars kanske övervakningen inte ansluter igen via internet.",
+        "pathLan": "Senaste anslutning: direkt på samma Wi-Fi",
+        "pathInternet": "Senaste anslutning: direkt via internet",
+        "pathRelayed": "Senaste anslutning: vidarebefordrad via servern, krypterad",
+        "notMyDevice": "Inte min enhet"
       }
     }
   },

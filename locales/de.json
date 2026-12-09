@@ -454,7 +454,8 @@
         "body": "Die Überwachung endet, und Sie müssen einen neuen Code scannen, um wieder zu verbinden.",
         "confirm": "Vergessen",
         "titleBabyDefault": "Babygerät vergessen?",
-        "titleParentDefault": "Elterngerät vergessen?"
+        "titleParentDefault": "Elterngerät vergessen?",
+        "parentNote": "Das Babygerät bleibt gekoppelt, bis Sie die Verbindung auch dort vergessen."
       },
       "connections": {
         "title": "Verbindungen",
@@ -972,6 +973,20 @@
         "helpFlash": "Die Blitzbenachrichtigungen von Android können bei jedem Alarm auch das Kameralicht oder den Bildschirm blitzen lassen. Sie finden sie in den Bedienungshilfen.",
         "helpTest": "Ein Testalarm zeigt nur, ob die Uhr überhaupt reagiert, nicht, wie sie sich bei einem echten Alarm verhält.",
         "helpPhoneApps": "Wenn Sie dies ausschalten, bleiben Alarme von der Uhr fern, aber Apps auf dem Telefon sehen Alarme weiterhin."
+      },
+      "connection": {
+        "projectDisclosure": "Ihre Geräte finden sich über den GuardedSleep-Server in Deutschland, der auch den verschlüsselten Ton weiterleiten kann. Er sieht Netzwerkadressen und Nutzungszeiten, speichert beides nicht und kann den Ton nie hören.",
+        "projectWho": "Wer betreibt ihn?",
+        "projectPrivacy": "Datenschutzerklärung",
+        "projectImprint": "Impressum",
+        "projectOperator": "{operator}, {country}",
+        "onlyLocal": "Nur im selben WLAN oder mit eigenem Server",
+        "onlyLocalHint": "Die Überwachung funktioniert dann nur im selben WLAN oder mit Ihrem eigenen Server.",
+        "peerHint": "Das andere Gerät nutzt weiterhin den GuardedSleep-Server. Schalten Sie die Einstellung dort ebenfalls aus, sonst verbindet sich die Überwachung über das Internet eventuell nicht wieder.",
+        "pathLan": "Letzte Verbindung: direkt im selben WLAN",
+        "pathInternet": "Letzte Verbindung: direkt über das Internet",
+        "pathRelayed": "Letzte Verbindung: über den Server weitergeleitet, verschlüsselt",
+        "notMyDevice": "Nicht mein Gerät"
       }
     }
   },

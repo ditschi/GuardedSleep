@@ -454,7 +454,8 @@
         "body": "見守りが止まり、もう一度接続するには新しいコードのスキャンが必要です。",
         "confirm": "削除",
         "titleBabyDefault": "赤ちゃん用端末を削除しますか？",
-        "titleParentDefault": "保護者用端末を削除しますか？"
+        "titleParentDefault": "保護者用端末を削除しますか？",
+        "parentNote": "赤ちゃん側の端末でもこの接続を削除するまで、ペア設定は残ります。"
       },
       "connections": {
         "title": "接続",
@@ -968,6 +969,20 @@
         "helpFlash": "Androidのフラッシュ通知を使うと、アラートのたびにカメラのライトや画面を点滅させることもできます。ユーザー補助の設定にあります。",
         "helpTest": "テストアラートは、時計がそもそも反応するかどうかを示すだけで、実際のアラートでの動作は分かりません。",
         "helpPhoneApps": "これをオフにすると時計には通知されませんが、スマートフォン上のアプリにはアラートが引き続き見えます。"
+      },
+      "connection": {
+        "projectDisclosure": "お使いの端末は、ドイツにある GuardedSleep サーバーを通じて互いを見つけます。このサーバーは暗号化された音声を中継することもあります。ネットワークアドレスと利用時刻は見えますが、どちらも保存せず、音声を聞くことはできません。",
+        "projectWho": "運営者は？",
+        "projectPrivacy": "プライバシーポリシー",
+        "projectImprint": "運営者情報",
+        "projectOperator": "{operator}, {country}",
+        "onlyLocal": "同じ Wi-Fi または自分のサーバーのみ",
+        "onlyLocalHint": "この場合、見守りは同じ Wi-Fi か自分のサーバーでのみ動作します。",
+        "peerHint": "もう一方の端末はまだ GuardedSleep サーバーを使っています。そちらでも設定をオフにしないと、インターネット経由で見守りが再接続されないことがあります。",
+        "pathLan": "前回の接続：同じ Wi-Fi で直接",
+        "pathInternet": "前回の接続：インターネット経由で直接",
+        "pathRelayed": "前回の接続：サーバー経由（暗号化）",
+        "notMyDevice": "自分の端末ではない"
       }
     }
   },

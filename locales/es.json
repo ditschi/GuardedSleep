@@ -454,7 +454,8 @@
         "body": "La vigilancia se detiene y tendrá que escanear un código nuevo para volver a conectar.",
         "confirm": "Olvidar",
         "titleBabyDefault": "¿Olvidar el dispositivo del bebé?",
-        "titleParentDefault": "¿Olvidar el dispositivo de los padres?"
+        "titleParentDefault": "¿Olvidar el dispositivo de los padres?",
+        "parentNote": "El dispositivo del bebé sigue emparejado hasta que también olvides esta conexión allí."
       },
       "connections": {
         "title": "Conexiones",
@@ -972,6 +973,20 @@
         "helpFlash": "Las notificaciones con flash de Android también pueden hacer parpadear la luz de la cámara o la pantalla en cada alerta. Las encuentras en los ajustes de accesibilidad.",
         "helpTest": "Una alerta de prueba solo muestra si el reloj reacciona, no cómo se comporta en una alerta real.",
         "helpPhoneApps": "Al desactivar esto, las alertas no llegan al reloj, pero las aplicaciones del teléfono siguen viendo las alertas."
+      },
+      "connection": {
+        "projectDisclosure": "Tus dispositivos se encuentran a través del servidor de GuardedSleep en Alemania, que también puede transmitir el sonido cifrado. Ve direcciones de red y horas de uso, no guarda ninguna de las dos y nunca puede oír el sonido.",
+        "projectWho": "¿Quién lo gestiona?",
+        "projectPrivacy": "Política de privacidad",
+        "projectImprint": "Aviso legal",
+        "projectOperator": "{operator}, {country}",
+        "onlyLocal": "Solo la misma Wi-Fi o mi propio servidor",
+        "onlyLocalHint": "La vigilancia solo funciona entonces en la misma Wi-Fi o con tu propio servidor.",
+        "peerHint": "El otro dispositivo sigue usando el servidor de GuardedSleep. Desactiva el ajuste también allí o la vigilancia podría no reconectarse por internet.",
+        "pathLan": "Última conexión: directa en la misma Wi-Fi",
+        "pathInternet": "Última conexión: directa por internet",
+        "pathRelayed": "Última conexión: retransmitida por el servidor, cifrada",
+        "notMyDevice": "No es mi dispositivo"
       }
     }
   },

@@ -454,7 +454,8 @@
         "body": "Sledování se zastaví a pro nové připojení budete muset naskenovat nový kód.",
         "confirm": "Zapomenout",
         "titleBabyDefault": "Zapomenout zařízení dítěte?",
-        "titleParentDefault": "Zapomenout zařízení rodiče?"
+        "titleParentDefault": "Zapomenout zařízení rodiče?",
+        "parentNote": "Dětské zařízení zůstane spárované, dokud toto spojení nezapomenete i tam."
       },
       "connections": {
         "title": "Připojení",
@@ -968,6 +969,20 @@
         "helpFlash": "Blikající oznámení systému Android mohou při každém poplachu rozblikat i světlo fotoaparátu nebo displej. Najdete je v nastavení usnadnění.",
         "helpTest": "Zkušební poplach jen ukáže, zda hodinky vůbec reagují, ne jak se chovají při skutečném poplachu.",
         "helpPhoneApps": "Po vypnutí poplachy hodinky nedostanou, ale aplikace v telefonu poplachy stále vidí."
+      },
+      "connection": {
+        "projectDisclosure": "Vaše zařízení se najdou přes server GuardedSleep v Německu, který může také předávat šifrovaný zvuk. Vidí síťové adresy a časy používání, neukládá ani jedno a zvuk nikdy neslyší.",
+        "projectWho": "Kdo ho provozuje?",
+        "projectPrivacy": "Zásady ochrany osobních údajů",
+        "projectImprint": "Impressum",
+        "projectOperator": "{operator}, {country}",
+        "onlyLocal": "Jen stejná síť Wi-Fi nebo můj server",
+        "onlyLocalHint": "Hlídání pak funguje jen ve stejné síti Wi-Fi nebo s vaším vlastním serverem.",
+        "peerHint": "Druhé zařízení stále používá server GuardedSleep. Vypněte toto nastavení i tam, jinak se hlídání nemusí přes internet znovu připojit.",
+        "pathLan": "Poslední spojení: přímé ve stejné síti Wi-Fi",
+        "pathInternet": "Poslední spojení: přímé přes internet",
+        "pathRelayed": "Poslední spojení: přes server, šifrované",
+        "notMyDevice": "Není to moje zařízení"
       }
     }
   },
