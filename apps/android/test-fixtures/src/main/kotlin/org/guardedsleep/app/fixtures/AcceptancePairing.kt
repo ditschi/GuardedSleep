@@ -39,6 +39,18 @@ interface PairingVerbs : DeviceContext {
             "$role lists ${me.app.value.connections.size} saved connections, not $count"
         }
 
+    /** The PSK and pin of each saved connection now, to compare after something changed. */
+    fun savedSecretsNow(): List<SavedSecret> = driver.savedSecrets(role)
+
+    /** Every saved connection in [before] is still saved with the same PSK and pin. */
+    fun seesSavedPairingsKept(before: List<SavedSecret>) {
+        val now = savedSecretsNow()
+        val lost = before.filter { it !in now }
+        check(lost.isEmpty()) {
+            "$role lost or changed ${lost.size} of ${before.size} saved pairings"
+        }
+    }
+
     /** The device shows an invite for another device. */
     fun seesInvite() =
         check(me.pairing.value?.phase == PairingPhase.SHOWING_CODE) {

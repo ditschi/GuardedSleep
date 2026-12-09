@@ -247,6 +247,7 @@ pub fn guardedsleep_ffi::default_session_config(guardedsleep_core::protocol::Rol
 pub fn guardedsleep_ffi::derive_room_id(alloc::vec::Vec<u8>) -> alloc::string::String
 pub fn guardedsleep_ffi::encode_psk(alloc::vec::Vec<u8>) -> alloc::string::String
 pub fn guardedsleep_ffi::filter_only_local(alloc::vec::Vec<guardedsleep_core::invite::InviteMailbox>, alloc::string::String) -> alloc::vec::Vec<guardedsleep_core::invite::InviteMailbox>
+pub fn guardedsleep_ffi::max_saved_parent_links() -> u8
 pub fn guardedsleep_ffi::message_keys() -> alloc::vec::Vec<alloc::string::String>
 pub fn guardedsleep_ffi::meter_level(f64) -> u8
 pub fn guardedsleep_ffi::min_noise_threshold() -> f64

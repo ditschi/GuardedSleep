@@ -67,9 +67,14 @@ class Acceptance private constructor(private val driver: AcceptanceDriver) {
          * Both devices have their role chosen but are not paired with each other; each already
          * holds the given number of saved pairings with other devices.
          */
-        fun withSavedConnections(dir: File, babySaved: Int, parentSaved: Int): Acceptance {
+        fun withSavedConnections(
+            dir: File,
+            babySaved: Int,
+            parentSaved: Int,
+            pinned: Boolean = false,
+        ): Acceptance {
             val phones = TestPhones.create(dir)
-            phones.seedSavedPairings(Role.BABY, babySaved)
+            phones.seedSavedPairings(Role.BABY, babySaved, pinned = pinned)
             phones.seedSavedPairings(Role.PARENT, parentSaved)
             val driver = TestPhonesDriver(phones)
             driver.chooseRoles()
@@ -305,6 +310,9 @@ interface AcceptanceDriver {
     /** Every Keystore key the device used for a pairing is deleted. */
     fun allKeysDeleted(role: Role): Boolean = unsupported("seesAllKeysDeleted")
 
+    /** The PSK and pin of each saved pairing of the device (secret: never printed). */
+    fun savedSecrets(role: Role): List<SavedSecret> = unsupported("seesSavedPairingsKept")
+
     /** How many sealed pairing records the device's storage holds. */
     fun storedPairings(role: Role): Int = unsupported("hasStoredPairings")
 
@@ -394,6 +402,8 @@ class TestPhonesDriver(internal val phones: TestPhones, private val parentIndex:
     override fun lastUsedDay(role: Role) = phones.lastUsedDayOf(role)
 
     override fun storedPairings(role: Role) = phones.storedPairingsOf(role)
+
+    override fun savedSecrets(role: Role) = phones.savedSecretsOf(role)
 
     override fun damageStorage(role: Role, damage: StorageDamage) =
         phones.damageStorage(role, damage)
@@ -507,4 +517,9 @@ enum class StorageDamage {
 
     /** The third baby device's file cannot be deleted. */
     UNDELETABLE_BABY_DEVICE,
+}
+
+/** The PSK and the pinned parent secret of one saved pairing; [toString] never shows them. */
+data class SavedSecret(val pskB64url: String, val pinB64url: String?) {
+    override fun toString(): String = "SavedSecret(<redacted>)"
 }

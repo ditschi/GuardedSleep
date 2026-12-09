@@ -348,6 +348,7 @@ private constructor(
         count: Int,
         lastUsedDays: List<Int?> = emptyList(),
         onDeviceOf: Role = role,
+        pinned: Boolean = false,
     ) {
         val phone = phone(onDeviceOf)
         repeat(count) { index ->
@@ -365,6 +366,19 @@ private constructor(
                         true,
                         mailboxes = storedMailboxesFor(listOf("wss://fake.example")),
                         lastUsedDay = lastUsedDays.getOrNull(index),
+                        parentSecretB64url =
+                            if (pinned) {
+                                Base64.getUrlEncoder()
+                                    .withoutPadding()
+                                    .encodeToString(
+                                        ByteArray(PSK_BYTES)
+                                            .also(
+                                                java.util.Random(
+                                                    SEEDED_PSK + 1 + id.value.hashCode()
+                                                )::nextBytes
+                                            )
+                                    )
+                            } else null,
                     )
                 )
         }
@@ -494,6 +508,16 @@ private constructor(
         val phone = phone(role)
         val id = phone.pairings.ids(role).firstOrNull() ?: return null
         return phone.pairings.store(role, id).load()?.lastUsedDay
+    }
+
+    /** The PSK and pin of every readable saved pairing of [role], in slot order. */
+    fun savedSecretsOf(role: Role): List<SavedSecret> {
+        val phone = phone(role)
+        return phone.pairings.ids(role).mapNotNull { id ->
+            phone.pairings.store(role, id).load()?.let {
+                SavedSecret(it.pskB64url, it.parentSecretB64url)
+            }
+        }
     }
 
     /** How many pairing slots of [role] hold a readable record. */
