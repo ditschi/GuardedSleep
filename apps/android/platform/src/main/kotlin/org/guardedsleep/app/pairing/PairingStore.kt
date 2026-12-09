@@ -10,6 +10,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import uniffi.guardedsleep_core.InviteMailbox
 import uniffi.guardedsleep_core.MailboxKind
+import uniffi.guardedsleep_core.maxSavedParentLinks
 
 data class TurnCredentials(val url: String, val username: String, val credential: String) {
     // The password must never reach logs through string templates.
@@ -479,10 +480,11 @@ class RolePairings(
     companion object {
         /**
          * The cap of saved pairings by the role of this phone (`manage-saved-connections`): a
-         * parent device keeps 5 baby devices, a baby device 2 parent devices. Growing a cap only
-         * adds empty slots; the files of existing slots stay.
+         * parent device keeps 5 baby devices, a baby device as many parent devices as the core's
+         * hub saves ([maxSavedParentLinks]), so the two cannot drift. Growing a cap only adds empty
+         * slots; the files of existing slots stay.
          */
-        val CAPS = RoleCaps(ConnectionCap(5), ConnectionCap(2))
+        val CAPS = RoleCaps(ConnectionCap(5), ConnectionCap(maxSavedParentLinks().toInt()))
 
         fun capOf(role: Role): Int = CAPS[role].count
 

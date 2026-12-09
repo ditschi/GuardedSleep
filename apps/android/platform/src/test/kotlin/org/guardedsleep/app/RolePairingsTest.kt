@@ -45,7 +45,7 @@ class RolePairingsTest {
     }
 
     @Test
-    fun theCapIsFiveOnAParentDeviceAndTwoOnABabyDevice() {
+    fun theCapIsFiveOnAParentDeviceAndFiveOnABabyDevice() {
         assertEquals(ConnectionId("1"), pairings.freeId(Role.PARENT))
         (1..5).forEach {
             assertEquals(ConnectionId("$it"), pairings.freeId(Role.PARENT))
@@ -54,17 +54,18 @@ class RolePairingsTest {
         assertNull("no sixth pairing", pairings.freeId(Role.PARENT))
         assertEquals((1..5).map { ConnectionId("$it") }, pairings.savedIds(Role.PARENT))
         assertEquals(ConnectionId("1"), pairings.freeId(Role.BABY))
-        saveTwo(Role.BABY)
-        assertNull("no third pairing", pairings.freeId(Role.BABY))
+        (1..5).forEach {
+            pairings.store(Role.BABY, ConnectionId("$it")).save(pairing("b$it"))
+        }
+        assertNull("no sixth pairing", pairings.freeId(Role.BABY))
     }
 
     // spec: pairing/third-parent-device
-    // Guard for built behaviour: the baby unit's store hands out no third slot, so no third invite
-    // is created and the two saved pairings stay as they were.
+    // A baby unit with two parent pairings hands out the third slot and the two stay as they were.
     @Test
-    fun aBabyUnitWithTwoParentPairingsGetsNoThirdInvite() {
+    fun aBabyUnitWithTwoParentPairingsGetsAThirdInvite() {
         saveTwo(Role.BABY)
-        assertNull("no slot for a third invite", pairings.freeId(Role.BABY))
+        assertEquals(ConnectionId("3"), pairings.freeId(Role.BABY))
         assertEquals(listOf(ConnectionId("1"), ConnectionId("2")), pairings.savedIds(Role.BABY))
         assertEquals("one", pairings.store(Role.BABY, ConnectionId("1")).load()?.pskB64url)
         assertEquals("two", pairings.store(Role.BABY, ConnectionId("2")).load()?.pskB64url)

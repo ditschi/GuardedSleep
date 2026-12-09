@@ -122,15 +122,15 @@ Scenarios: `pairing/babysitter-as-fifth-parent-device`, `pairing/new-pairing-nev
 
 The other scenarios of the MODIFIED requirement "Saved pairings and connection names" keep the tests and markers of `manage-saved-connections`: `pairing/third-baby-device-on-a-parent-device`, `pairing/forget-one-parent-device`, `pairing/default-name-on-the-parent-unit`, `pairing/renamed-connection`.
 
-- [ ] 5.1 Red: DSL tests with the production caps:
+- [x] 5.1 Red: DSL tests with the production caps:
   - a baby with 4 saved adds a fifth, and the 4 keep their PSK and pins;
   - a baby with 5 saved shows no invite, shows "5 of 5 saved" and opens the cap sheet;
   - the Kotlin baby cap equals the core's `MAX_SAVED_PARENT_LINKS`.
 
   Verify: the planner confirms the failures.
 
-- [ ] 5.2 Green: `RoleCaps(baby = 5)`. Verify: 5.1 green.
-- [ ] 5.3 Commit with the tests green.
+- [x] 5.2 Green: `RoleCaps(baby = 5)`. Verify: 5.1 green.
+- [x] 5.3 Commit with the tests green.
 
 ## 6. Slice: forget a parent that is not connected while monitoring
 
