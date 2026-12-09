@@ -20,4 +20,6 @@ class OutputHealthReadiness(private val base: ReadinessProvider, private val hea
     override fun ownBattery(): OwnBattery? = base.ownBattery()
 
     override fun ownBatteryPct(): Int? = base.ownBatteryPct()
+
+    override fun keepBluetooth() = base.keepBluetooth()
 }

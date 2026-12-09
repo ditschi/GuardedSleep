@@ -390,7 +390,9 @@
         "volumeLoud": "Dans cette pièce, une alerte commencerait fort.",
         "volumeVeryLoud": "Dans cette pièce, une alerte commencerait très fort.",
         "volumeNotWorking": "Le microphone ne fonctionne pas, le volume de départ n'a donc pas pu être adapté à la pièce.",
-        "volumeFixed": "Le volume de départ est fixe ; il n'est pas adapté à la pièce."
+        "volumeFixed": "Le volume de départ est fixe ; il n'est pas adapté à la pièce.",
+        "pairedQuestion": "Votre montre ou un autre appareil a-t-il réagi ?",
+        "pairedNone": "Je n'ai pas d'autre appareil"
       },
       "readiness": {
         "title": "Les alertes peuvent-elles vous atteindre ?",
@@ -405,9 +407,12 @@
         "fix": {
           "notifications": "Activer les alertes",
           "dnd": "Autoriser les alertes en mode Ne pas déranger",
-          "battery": "Autoriser l'activité en arrière-plan"
+          "battery": "Autoriser l'activité en arrière-plan",
+          "bluetoothSpeaker": "Toujours sur le haut-parleur du téléphone",
+          "bluetoothKeep": "Garder Bluetooth"
         },
-        "outputFailed": "Échec de l'envoi vers la maison connectée"
+        "outputFailed": "Échec de l'envoi vers la maison connectée",
+        "bluetooth": "Les alertes passent par Bluetooth : {name}. Vous pouvez les manquer s'il est éteint ou non porté."
       },
       "silence": {
         "silent": "L'appareil bébé est en mode silencieux",
@@ -937,9 +942,10 @@
         "lineHeadphones": "Alertes sur le casque",
         "lineUsb": "Alertes sur l'audio USB",
         "lineBluetooth": "Alertes sur Bluetooth : {name}",
-        "lineBluetoothUnnamed": "Alertes sur un appareil Bluetooth",
+        "lineBluetoothUnnamed": "Alertes sur Bluetooth : appareil Bluetooth",
         "fallbackHeadphones": "Casque déconnecté, alertes maintenant sur le haut-parleur du téléphone",
-        "fallbackBluetooth": "Bluetooth déconnecté, alertes maintenant sur le haut-parleur du téléphone"
+        "fallbackBluetooth": "Bluetooth déconnecté, alertes maintenant sur le haut-parleur du téléphone",
+        "bluetoothDevice": "appareil Bluetooth"
       },
       "softAlert": {
         "description": "Lorsqu'une pause se termine parce que la pièce était calme, la prochaine alerte de bruit démarre en douceur pendant un moment : d'abord l'écran et la vibration, le son et l'audio seulement si le bruit continue. Désactivez-la pour être alerté pleinement tout de suite.",
@@ -958,6 +964,14 @@
         "notAllowed": "Le micro n'est plus autorisé, le volume de l'alerte reste donc fixe. Autorisez-le dans les paramètres de l'appli pour adapter de nouveau le volume.",
         "offer": "Les alertes peuvent démarrer plus bas dans une pièce calme et plus fort dans une pièce bruyante. Vous pouvez l'activer sous Réglages, Alertes.",
         "offerDismiss": "Compris"
+      },
+      "wearables": {
+        "title": "Alerter aussi sur ma montre et mes appareils portables",
+        "description": "Sans effet sur les écouteurs Bluetooth ou les appareils auditifs",
+        "help": "Les montres et appareils qui suivent les notifications du téléphone, comme les vibreurs de lit et les réveils lumineux, devraient réagir aux alertes. Une montre suit ses propres réglages de vibration, et beaucoup de montres restent silencieuses tant que l'écran du téléphone est utilisé.",
+        "helpFlash": "Les notifications par flash d'Android peuvent aussi faire clignoter la lampe de l'appareil photo ou l'écran à chaque alerte. Vous les trouvez dans les paramètres d'accessibilité.",
+        "helpTest": "Une alerte de test montre seulement si la montre réagit, pas comment elle se comporte lors d'une vraie alerte.",
+        "helpPhoneApps": "Désactiver cette option garde les alertes hors de la montre, mais les applications du téléphone voient toujours les alertes."
       }
     }
   },

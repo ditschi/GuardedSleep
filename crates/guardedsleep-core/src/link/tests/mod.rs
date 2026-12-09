@@ -27,6 +27,7 @@ mod lifecycle;
 mod mailboxes;
 mod noise_event_end;
 mod noise_event_guards;
+mod notification_realert;
 mod only_local;
 mod pause;
 mod pause_breakthrough;

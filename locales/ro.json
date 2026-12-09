@@ -390,7 +390,9 @@
         "volumeLoud": "În această cameră o alertă ar începe tare.",
         "volumeVeryLoud": "În această cameră o alertă ar începe foarte tare.",
         "volumeNotWorking": "Microfonul nu funcționează, deci volumul de pornire nu a putut fi adaptat camerei.",
-        "volumeFixed": "Volumul de pornire este fix și nu este adaptat camerei."
+        "volumeFixed": "Volumul de pornire este fix și nu este adaptat camerei.",
+        "pairedQuestion": "A reacționat ceasul sau alt dispozitiv al dvs.?",
+        "pairedNone": "Nu am alt dispozitiv"
       },
       "readiness": {
         "title": "Ajung alertele la tine?",
@@ -405,9 +407,12 @@
         "fix": {
           "notifications": "Activează alertele",
           "dnd": "Permite alertele în modul Nu deranja",
-          "battery": "Permite rularea în fundal"
+          "battery": "Permite rularea în fundal",
+          "bluetoothSpeaker": "Mereu pe difuzorul telefonului",
+          "bluetoothKeep": "Păstrează Bluetooth"
         },
-        "outputFailed": "Livrarea către casa inteligentă a eșuat"
+        "outputFailed": "Livrarea către casa inteligentă a eșuat",
+        "bluetooth": "Alertele se aud prin Bluetooth: {name}. Le puteți rata dacă este oprit sau nu este purtat."
       },
       "silence": {
         "silent": "Dispozitivul bebelușului este în modul silențios",
@@ -933,9 +938,10 @@
         "lineHeadphones": "Alerte în căști",
         "lineUsb": "Alerte prin audio USB",
         "lineBluetooth": "Alerte prin Bluetooth: {name}",
-        "lineBluetoothUnnamed": "Alerte pe un dispozitiv Bluetooth",
+        "lineBluetoothUnnamed": "Alerte prin Bluetooth: dispozitiv Bluetooth",
         "fallbackHeadphones": "Căști deconectate, alertele sunt acum pe difuzorul telefonului",
-        "fallbackBluetooth": "Bluetooth deconectat, alertele sunt acum pe difuzorul telefonului"
+        "fallbackBluetooth": "Bluetooth deconectat, alertele sunt acum pe difuzorul telefonului",
+        "bluetoothDevice": "dispozitiv Bluetooth"
       },
       "softAlert": {
         "description": "Când o pauză se termină pentru că în cameră a fost liniște, următoarea alertă de zgomot începe blând pentru un timp: mai întâi ecranul și vibrația, sunetul și audio doar dacă zgomotul continuă. Dezactivați-o pentru a fi alertat complet imediat.",
@@ -954,6 +960,14 @@
         "notAllowed": "Microfonul nu mai este permis, așa că volumul alertei rămâne fix. Permite-l în setările aplicației ca să adaptezi din nou volumul.",
         "offer": "Alertele pot începe mai încet într-o cameră liniștită și mai tare într-una zgomotoasă. Poți activa asta la Setări, Alerte.",
         "offerDismiss": "Am înțeles"
+      },
+      "wearables": {
+        "title": "Alertează și pe ceasul și dispozitivele mele portabile",
+        "description": "Nu afectează căștile Bluetooth sau aparatele auditive",
+        "help": "Ceasurile și dispozitivele care urmează notificările telefonului, cum ar fi vibratoarele de pat și deșteptătoarele cu lumină, ar trebui să reacționeze la alerte. Un ceas urmează propriile setări de vibrație, iar multe ceasuri rămân tăcute cât timp ecranul telefonului este folosit.",
+        "helpFlash": "Notificările cu bliț din Android pot face să lumineze și lanterna camerei sau ecranul la fiecare alertă. Le găsești în setările de accesibilitate.",
+        "helpTest": "O alertă de test arată doar dacă ceasul reacționează deloc, nu cum se comportă la o alertă reală.",
+        "helpPhoneApps": "Dacă dezactivezi asta, alertele nu ajung pe ceas, dar aplicațiile de pe telefon văd în continuare alertele."
       }
     }
   },

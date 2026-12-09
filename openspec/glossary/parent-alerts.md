@@ -20,6 +20,8 @@ Rows of the acceptance vocabulary for this capability (see [`openspec/glossary.m
 | adapt setting | `adaptsStartVolume`          | The setting "start the alert to fit the room" is switched on (default) or off.            |
 | test alert    | `runsTestAlert`              | The parent runs the test alert from its own sheet.                                        |
 | close sheet   | `closesTestSheet`            | The test alert sheet is closed; the start volume it showed is gone.                       |
+| wearables     | `alertsOnWearables`          | The setting "Also alert on my watch and wearables" is switched on (default) or off.       |
+| lose watch    | `losesWatchBridge`           | The notification bridge to the paired watch becomes unavailable.                          |
 
 ## Observations
 
@@ -37,6 +39,8 @@ Rows of the acceptance vocabulary for this capability (see [`openspec/glossary.m
 | quiet mode by the parent | `seesQuietModeTurnedOnByParent` | The baby screen says the parent device turned quiet mode on.                                       |
 | quiet mode by the baby   | `seesQuietModeTurnedOnByItself` | The baby screen says quiet mode is on and names no parent.                                         |
 | alert setting            | `hasAlertSetting`               | The running alert setting is the given preset.                                                     |
+| wearables setting        | `hasAlertWearables`             | The setting "Also alert on my watch and wearables" is on or off.                                   |
+| risk view                | `picksAndSeesRisk`              | The parent picks a preset and sees whether the one-time warning shows and whether the chip shows.  |
 | risky chip               | `seesRiskyChip`                 | The monitor shows the risky chip (a setting without sound runs, not dismissed).                    |
 | no risky chip            | `seesNoRiskyChip`               | The monitor shows no risky chip.                                                                   |
 | pause runs               | `seesPauseFor`                  | A pause of noise alerts runs, with this much time left.                                            |

@@ -390,7 +390,9 @@
         "volumeLoud": "In deze kamer zou een alarm luid beginnen.",
         "volumeVeryLoud": "In deze kamer zou een alarm heel luid beginnen.",
         "volumeNotWorking": "De microfoon werkt niet, dus het beginvolume kon niet op de kamer worden afgestemd.",
-        "volumeFixed": "Het beginvolume is vast en wordt niet op de kamer afgestemd."
+        "volumeFixed": "Het beginvolume is vast en wordt niet op de kamer afgestemd.",
+        "pairedQuestion": "Reageerde je horloge of een ander apparaat?",
+        "pairedNone": "Ik heb geen ander apparaat"
       },
       "readiness": {
         "title": "Komen meldingen bij je aan?",
@@ -405,9 +407,12 @@
         "fix": {
           "notifications": "Meldingen aanzetten",
           "dnd": "Meldingen toestaan bij Niet storen",
-          "battery": "Gebruik op de achtergrond toestaan"
+          "battery": "Gebruik op de achtergrond toestaan",
+          "bluetoothSpeaker": "Altijd op de telefoonluidspreker",
+          "bluetoothKeep": "Bluetooth houden"
         },
-        "outputFailed": "Levering aan slimme woning mislukt"
+        "outputFailed": "Levering aan slimme woning mislukt",
+        "bluetooth": "Meldingen klinken via Bluetooth: {name}. Je kunt meldingen missen als het uit staat of niet gedragen wordt."
       },
       "silence": {
         "silent": "Babyapparaat staat in de stille modus",
@@ -933,9 +938,10 @@
         "lineHeadphones": "Meldingen via de koptelefoon",
         "lineUsb": "Meldingen via USB-audio",
         "lineBluetooth": "Meldingen via Bluetooth: {name}",
-        "lineBluetoothUnnamed": "Meldingen via een Bluetooth-apparaat",
+        "lineBluetoothUnnamed": "Meldingen via Bluetooth: Bluetooth-apparaat",
         "fallbackHeadphones": "Koptelefoon losgekoppeld, meldingen nu via de telefoonluidspreker",
-        "fallbackBluetooth": "Bluetooth losgekoppeld, meldingen nu via de telefoonluidspreker"
+        "fallbackBluetooth": "Bluetooth losgekoppeld, meldingen nu via de telefoonluidspreker",
+        "bluetoothDevice": "Bluetooth-apparaat"
       },
       "softAlert": {
         "description": "Als een pauze eindigt doordat het stil was in de kamer, begint de volgende geluidsmelding een tijdje zacht: eerst scherm en trillen, toon en audio alleen als het geluid doorgaat. Zet het uit om meteen volledig gewaarschuwd te worden.",
@@ -954,6 +960,14 @@
         "notAllowed": "De microfoon is niet meer toegestaan, dus het alarmvolume blijft vast. Sta hem toe in de app-instellingen om het volume weer aan te passen.",
         "offer": "Alarmen kunnen zachter beginnen in een stille kamer en luider in een rumoerige. Je kunt dit aanzetten onder Instellingen, Alarmen.",
         "offerDismiss": "Begrepen"
+      },
+      "wearables": {
+        "title": "Ook waarschuwen op mijn horloge en wearables",
+        "description": "Heeft geen invloed op bluetooth-koptelefoons of hoortoestellen",
+        "help": "Horloges en apparaten die de meldingen van de telefoon volgen, zoals bedschudders en lichtwekkers, horen op alarmen te reageren. Een horloge volgt zijn eigen trilinstellingen en veel horloges blijven stil zolang het telefoonscherm in gebruik is.",
+        "helpFlash": "De flitsmeldingen van Android kunnen bij elk alarm ook het cameralampje of het scherm laten flitsen. Je vindt ze in de toegankelijkheidsinstellingen.",
+        "helpTest": "Een testalarm laat alleen zien of het horloge überhaupt reageert, niet hoe het zich bij een echt alarm gedraagt.",
+        "helpPhoneApps": "Als je dit uitzet, blijven alarmen van het horloge weg, maar apps op de telefoon zien alarmen nog steeds."
       }
     }
   },

@@ -25,8 +25,7 @@ class CertificateChangedException(val sha256: String) : CertificateException("ce
 @JvmInline value class CertificatePin(val sha256: String)
 
 /** Lower-case hex SHA-256 of the leaf's DER encoding: the format of every stored pin. */
-fun leafFingerprint(leaf: X509Certificate): String =
-    MessageDigest.getInstance("SHA-256").digest(leaf.encoded).joinToString("") { "%02x".format(it) }
+fun leafFingerprint(leaf: X509Certificate): String = sha256Hex(leaf.encoded)
 
 /** What the server presented in the handshake. */
 private class Presented(

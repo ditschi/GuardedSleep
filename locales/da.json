@@ -390,7 +390,9 @@
         "volumeLoud": "I dette rum ville en alarm starte højt.",
         "volumeVeryLoud": "I dette rum ville en alarm starte meget højt.",
         "volumeNotWorking": "Mikrofonen virker ikke, så startlydstyrken kunne ikke tilpasses rummet.",
-        "volumeFixed": "Startlydstyrken er fast og tilpasses ikke rummet."
+        "volumeFixed": "Startlydstyrken er fast og tilpasses ikke rummet.",
+        "pairedQuestion": "Reagerede dit ur eller en anden enhed?",
+        "pairedNone": "Jeg har ingen anden enhed"
       },
       "readiness": {
         "title": "Når alarmerne frem til dig?",
@@ -405,9 +407,12 @@
         "fix": {
           "notifications": "Slå alarmer til",
           "dnd": "Tillad alarmer under Forstyr ikke",
-          "battery": "Tillad brug i baggrunden"
+          "battery": "Tillad brug i baggrunden",
+          "bluetoothSpeaker": "Altid på telefonens højttaler",
+          "bluetoothKeep": "Behold Bluetooth"
         },
-        "outputFailed": "Levering til smart home mislykkedes"
+        "outputFailed": "Levering til smart home mislykkedes",
+        "bluetooth": "Alarmer afspilles via Bluetooth: {name}. Du kan gå glip af alarmer, når den er slukket eller ikke båret."
       },
       "silence": {
         "silent": "Babyenheden er i stille tilstand",
@@ -933,9 +938,10 @@
         "lineHeadphones": "Alarmer i hovedtelefonerne",
         "lineUsb": "Alarmer via USB-lyd",
         "lineBluetooth": "Alarmer via Bluetooth: {name}",
-        "lineBluetoothUnnamed": "Alarmer via en Bluetooth-enhed",
+        "lineBluetoothUnnamed": "Alarmer via Bluetooth: Bluetooth-enhed",
         "fallbackHeadphones": "Hovedtelefoner afbrudt, alarmer nu i telefonens højttaler",
-        "fallbackBluetooth": "Bluetooth afbrudt, alarmer nu i telefonens højttaler"
+        "fallbackBluetooth": "Bluetooth afbrudt, alarmer nu i telefonens højttaler",
+        "bluetoothDevice": "Bluetooth-enhed"
       },
       "softAlert": {
         "description": "Når en pause slutter, fordi der var stille i rummet, starter den næste støjalarm blødt i et stykke tid: først skærm og vibration, lyd og audio kun hvis støjen fortsætter. Slå den fra for at blive alarmeret fuldt ud med det samme.",
@@ -954,6 +960,14 @@
         "notAllowed": "Mikrofonen er ikke længere tilladt, så alarmens lydstyrke ligger fast. Tillad den i appindstillingerne for at tilpasse lydstyrken igen.",
         "offer": "Alarmer kan starte lavere i et stille rum og højere i et støjende. Du kan slå det til under Indstillinger, Alarmer.",
         "offerDismiss": "Forstået"
+      },
+      "wearables": {
+        "title": "Giv også alarm på mit ur og bærbare enheder",
+        "description": "Påvirker ikke Bluetooth-hovedtelefoner eller høreapparater",
+        "help": "Ure og enheder, der følger telefonens notifikationer, som sengerystere og lysvækkeure, bør reagere på alarmer. Et ur følger sine egne vibrationsindstillinger, og mange ure er stille, mens telefonens skærm er i brug.",
+        "helpFlash": "Androids blitznotifikationer kan også lade kameralyset eller skærmen blinke ved hver alarm. Du finder dem i indstillingerne for hjælpefunktioner.",
+        "helpTest": "En testalarm viser kun, om uret overhovedet reagerer, ikke hvordan det opfører sig ved en rigtig alarm.",
+        "helpPhoneApps": "Hvis du slår dette fra, holdes alarmer væk fra uret, men apps på telefonen kan stadig se alarmerne."
       }
     }
   },

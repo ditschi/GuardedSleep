@@ -390,7 +390,9 @@
         "volumeLoud": "Neste quarto um alerta começaria alto.",
         "volumeVeryLoud": "Neste quarto um alerta começaria muito alto.",
         "volumeNotWorking": "O microfone não está a funcionar, por isso o volume inicial não pôde ser ajustado ao quarto.",
-        "volumeFixed": "O volume inicial é fixo e não é ajustado ao quarto."
+        "volumeFixed": "O volume inicial é fixo e não é ajustado ao quarto.",
+        "pairedQuestion": "O seu relógio ou outro dispositivo reagiu?",
+        "pairedNone": "Não tenho outro dispositivo"
       },
       "readiness": {
         "title": "Os alertas chegam até você?",
@@ -405,9 +407,12 @@
         "fix": {
           "notifications": "Ativar alertas",
           "dnd": "Permitir alertas com Não perturbe",
-          "battery": "Permitir uso em segundo plano"
+          "battery": "Permitir uso em segundo plano",
+          "bluetoothSpeaker": "Sempre no altifalante do telefone",
+          "bluetoothKeep": "Manter Bluetooth"
         },
-        "outputFailed": "Falha na entrega à casa inteligente"
+        "outputFailed": "Falha na entrega à casa inteligente",
+        "bluetooth": "Os alertas tocam por Bluetooth: {name}. Pode perder alertas se estiver desligado ou não estiver a ser usado."
       },
       "silence": {
         "silent": "O dispositivo do bebê está em modo silencioso",
@@ -933,9 +938,10 @@
         "lineHeadphones": "Alertas nos fones de ouvido",
         "lineUsb": "Alertas no áudio USB",
         "lineBluetooth": "Alertas por Bluetooth: {name}",
-        "lineBluetoothUnnamed": "Alertas em um dispositivo Bluetooth",
+        "lineBluetoothUnnamed": "Alertas por Bluetooth: dispositivo Bluetooth",
         "fallbackHeadphones": "Fones desconectados, alertas agora no alto-falante do telefone",
-        "fallbackBluetooth": "Bluetooth desconectado, alertas agora no alto-falante do telefone"
+        "fallbackBluetooth": "Bluetooth desconectado, alertas agora no alto-falante do telefone",
+        "bluetoothDevice": "dispositivo Bluetooth"
       },
       "softAlert": {
         "description": "Quando uma pausa termina porque o quarto estava silencioso, o próximo alerta de ruído começa de forma suave durante algum tempo: primeiro ecrã e vibração, e o som e o áudio só se o ruído continuar. Desative para ser alertado por completo de imediato.",
@@ -954,6 +960,14 @@
         "notAllowed": "O microfone já não está permitido, por isso o volume do alerta fica fixo. Permita-o nas definições da app para voltar a adaptar o volume.",
         "offer": "Os alertas podem começar mais baixos num quarto silencioso e mais altos num barulhento. Pode ativar isto em Definições, Alertas.",
         "offerDismiss": "Entendido"
+      },
+      "wearables": {
+        "title": "Alertar também no meu relógio e dispositivos vestíveis",
+        "description": "Não afeta fones Bluetooth nem aparelhos auditivos",
+        "help": "Relógios e dispositivos que seguem as notificações do telefone, como vibradores de cama e despertadores de luz, devem reagir aos alertas. Um relógio segue as suas próprias definições de vibração, e muitos relógios ficam em silêncio enquanto o ecrã do telefone está em uso.",
+        "helpFlash": "As notificações por flash do Android também podem piscar a luz da câmara ou o ecrã a cada alerta. Encontra-as nas definições de acessibilidade.",
+        "helpTest": "Um alerta de teste mostra apenas se o relógio reage, não como se comporta num alerta real.",
+        "helpPhoneApps": "Desativar isto mantém os alertas fora do relógio, mas as aplicações do telefone continuam a ver os alertas."
       }
     }
   },

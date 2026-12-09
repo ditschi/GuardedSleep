@@ -102,6 +102,7 @@ class AppGraph(context: Context) : PlatformServices {
             toneId = { settings.current.settings.connectionAlarmTone },
             role = { settings.current.role },
             flashEnabled = { settings.current.settings.flashEnabled },
+            alertWearables = { settings.current.settings.alertWearables },
             language = { settings.current.settings.language },
         )
     private val outputHealth = OutputHealth()

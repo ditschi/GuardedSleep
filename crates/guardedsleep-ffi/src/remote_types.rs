@@ -758,6 +758,14 @@ pub enum LinkEvent {
         event_id: u64,
         index: u8,
     },
+    /// Parent: re-alert the notification (the wrist and other paired devices) at index 0 (alert
+    /// start) and 1 to 4 (every 20 s) until a reaction or the event end; at most 5 per event
+    /// (`add-watch-and-assistive-alerts` D0). The platform posts the notification again with
+    /// alerting.
+    NotificationRealertDue {
+        event_id: u64,
+        index: u8,
+    },
     /// Parent: the audio continues at volume step `index` (0 to 4).
     AlertVolumeStep {
         event_id: u64,

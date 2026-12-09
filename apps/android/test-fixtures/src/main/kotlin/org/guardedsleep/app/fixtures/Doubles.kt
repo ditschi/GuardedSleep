@@ -74,6 +74,8 @@ sealed interface SinkEvent {
 
     data object NoiseEnded : SinkEvent
 
+    data object NotificationRealert : SinkEvent
+
     data object Vibrated : SinkEvent
 
     data class ClaimedElsewhere(val active: Boolean) : SinkEvent
@@ -101,6 +103,9 @@ sealed interface SinkEvent {
 /** Records every sink call into one event log; the per-kind views below are read from it. */
 class RecordingSink(private val nowMs: () -> Long = { 0L }) : AlertSink {
     private val log = CopyOnWriteArrayList<SinkEvent>()
+
+    /** Fake of the notification bridge to a watch; false while the watch is out of range. */
+    @Volatile var watchBridgeAvailable: Boolean = true
 
     val events: List<SinkEvent>
         get() = log.toList()
@@ -145,6 +150,10 @@ class RecordingSink(private val nowMs: () -> Long = { 0L }) : AlertSink {
                 is SinkEvent.NotConnectedNotification -> last.shown
                 else -> false
             }
+
+    /** How many times the notification was told to re-alert. */
+    val notificationRealerts: Int
+        get() = count(SinkEvent.NotificationRealert)
 
     val ended: Int
         get() = count(SinkEvent.NoiseEnded)
@@ -193,6 +202,10 @@ class RecordingSink(private val nowMs: () -> Long = { 0L }) : AlertSink {
 
     override fun claimedElsewhere(active: Boolean) {
         log += SinkEvent.ClaimedElsewhere(active)
+    }
+
+    override fun notificationRealert() {
+        log += SinkEvent.NotificationRealert
     }
 
     override fun warningTone() {

@@ -192,6 +192,8 @@ export interface AppController {
    */
   requestTalkPermission(): void;
   dismissTalkPermission(): void;
+  /** Android only: "Keep Bluetooth" on the readiness warning; the browser has no such warning. */
+  keepBluetooth(): void;
   dismissTalkCoach(): void;
 
   // Baby

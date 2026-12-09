@@ -65,6 +65,8 @@ internal class AlertNotifications(
     private val entryPoints: EntryPoints,
     private val nm: NotificationManager,
     private val role: () -> Role?,
+    /** The "Also alert on my watch and wearables" setting; off makes alarm posts local-only. */
+    private val alertWearables: () -> Boolean = { true },
 ) {
     private val context: Context
         get() = contextOf()
@@ -72,7 +74,15 @@ internal class AlertNotifications(
     private fun canFullScreen(): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE || nm.canUseFullScreenIntent()
 
-    fun noise(n: NoiseNotice): Notification {
+    /**
+     * Whether a post alerts again: only a re-alert does (`add-watch-and-assistive-alerts` D1),
+     * every other update keeps alert-once. The alarm channels are silent, so the phone's own sound
+     * and vibration, which the app drives itself, do not restart.
+     */
+    private fun NotificationCompat.Builder.alarmPost(realert: Boolean) =
+        setOnlyAlertOnce(!realert).setLocalOnly(!alertWearables())
+
+    fun noise(n: NoiseNotice, realert: Boolean = false): Notification {
         val (title, text, fullScreen, claim) = n
         val builder =
             NotificationCompat.Builder(context, AlertChannels.ALARM_NOISE)
@@ -82,7 +92,7 @@ internal class AlertNotifications(
                 .setCategory(NotificationCompat.CATEGORY_ALARM)
                 .setPriority(NotificationCompat.PRIORITY_MAX)
                 .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-                .setOnlyAlertOnce(true)
+                .alarmPost(realert)
                 .setPublicVersion(publicVersion(AlertChannels.ALARM_NOISE))
                 .setContentIntent(activity(NOISE_TARGET))
                 .addAction(
@@ -108,7 +118,7 @@ internal class AlertNotifications(
         return builder.build()
     }
 
-    fun link(n: LinkNotice): Notification {
+    fun link(n: LinkNotice, realert: Boolean = false): Notification {
         val (channel, text, high, title, withAck) = n
         val b =
             NotificationCompat.Builder(context, channel)
@@ -124,6 +134,7 @@ internal class AlertNotifications(
         if (high) {
             b.setCategory(NotificationCompat.CATEGORY_ALARM)
                 .setPriority(NotificationCompat.PRIORITY_MAX)
+                .alarmPost(realert)
             if (canFullScreen()) b.setFullScreenIntent(activity(LINK_TARGET), true)
         } else {
             b.setPriority(NotificationCompat.PRIORITY_LOW)
@@ -185,8 +196,10 @@ internal class AlertNotifications(
             .setPublicVersion(publicVersion(channel))
             .setContentIntent(mainIntent())
             .apply {
-                if (channel == AlertChannels.ALARM_LINK)
+                if (channel == AlertChannels.ALARM_LINK) {
                     setCategory(NotificationCompat.CATEGORY_ALARM)
+                    setLocalOnly(!alertWearables())
+                }
                 timeoutMs?.let(::setTimeoutAfter)
             }
             .build()

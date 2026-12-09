@@ -420,6 +420,10 @@ class FakeAppController(
         calls += "reportTestResult:$heardAndFelt"
     }
 
+    override fun keepBluetooth() {
+        calls += "keepBluetooth"
+    }
+
     override fun setTalk(pressed: Boolean) {
         calls += "setTalk:$pressed"
     }

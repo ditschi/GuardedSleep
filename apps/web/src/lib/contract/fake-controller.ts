@@ -322,6 +322,7 @@ function talkActions({ parent, settings, alarmTonePlayback }: Stores, log: Log) 
       log("dismissTalkPermission");
       parent.update((s) => ({ ...s, talkPermission: "none" }));
     },
+    keepBluetooth: stub(log, "keepBluetooth"),
     dismissTalkCoach() {
       log("dismissTalkCoach");
       settings.update((s) => ({ ...s, talkCoachSeen: true }));

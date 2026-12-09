@@ -349,8 +349,7 @@ class LinkController(
      */
     fun onForeground() {
         adapt.onForeground()
-        val started = autoStartOnce()
-        if (!started && shouldResumeHost()) foreground.start()
+        if (!autoStartOnce() && shouldResumeHost()) foreground.start()
         refreshReadiness()
     }
 
@@ -758,6 +757,8 @@ class LinkController(
         parentIntents.talkPermissionResult(granted)
 
     override fun dismissTalkPermission() = parentIntents.dismissTalkPermission()
+
+    override fun keepBluetooth() = readiness.keepBluetooth().also { refreshReadiness() }
 
     // Deliberate no-op: what the parent's answer to "Did you hear and feel it?" does is not
     // specified yet. See the docs/backlog.md IDEA entries added by ui-journey-tests task 4.1.

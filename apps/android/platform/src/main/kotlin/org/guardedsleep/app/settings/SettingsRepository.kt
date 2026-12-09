@@ -53,6 +53,13 @@ data class RoleLocal(
     val softWindowUntilWallMs: Long? = null,
 )
 
+/**
+ * "Keep Bluetooth" (`parent-alerts` "Readiness warning for a Bluetooth output"): the devices whose
+ * readiness warning the parent dismissed, as salted SHA-256 of the device address. The salt is
+ * generated once and stays on the device; neither the address nor the name is stored.
+ */
+data class KeptBluetooth(val salt: String? = null, val hashes: Set<String> = emptySet())
+
 data class PersistedState(
     val settings: SettingsState,
     /** The session role: what the app runs as now (MonitorService resumes it while monitoring). */
@@ -90,6 +97,7 @@ data class PersistedState(
     /** The per-role values of the roles other than [role] (set by the repository only). */
     val parked: Map<Role, RoleLocal> = emptyMap(),
     val silence: SilenceMarker = SilenceMarker(),
+    val keptBluetooth: KeptBluetooth = KeptBluetooth(),
 ) {
     internal fun local() =
         RoleLocal(
@@ -216,6 +224,13 @@ class SettingsRepository(
             NightOverride(p[NIGHT_OVERRIDE_ON] ?: false, until)
         }
 
+    private fun readDefaultRole(p: Preferences, role: Role?): Role? =
+        when (val d = p[DEFAULT_ROLE]) {
+            null -> role
+            ASK -> null
+            else -> enumOrNull<Role>(d)
+        }
+
     private fun read(p: Preferences): PersistedState {
         val defaults = SettingsState(signalingUrls = AppDefaults.signalingUrls)
         val settings =
@@ -230,6 +245,7 @@ class SettingsRepository(
                 acknowledgedRiskyWarnings = AlertSettingCodec.decodeAll(p[ACKNOWLEDGED_WARNINGS]),
                 alertGainPct = p[GAIN] ?: defaults.alertGainPct,
                 softAlertEnabled = p[SOFT_ENABLED] ?: defaults.softAlertEnabled,
+                alertWearables = p[ALERT_WEARABLES] ?: defaults.alertWearables,
                 softAlertWindowMin = p[SOFT_WINDOW_MIN] ?: defaults.softAlertWindowMin,
                 adaptStartVolume = p[ADAPT_VOLUME] ?: defaults.adaptStartVolume,
                 adaptOfferDismissed = p[ADAPT_OFFER_DISMISSED] ?: defaults.adaptOfferDismissed,
@@ -265,12 +281,7 @@ class SettingsRepository(
         val role = enumOrNull<Role>(p[ROLE])
         // Update from a single-role install: the stored role becomes the start mode, and its
         // unsuffixed per-role values become that role's. The next write stores the new layout.
-        val defaultRole =
-            when (val d = p[DEFAULT_ROLE]) {
-                null -> role
-                ASK -> null
-                else -> enumOrNull<Role>(d)
-            }
+        val defaultRole = readDefaultRole(p, role)
         fun local(r: Role) =
             RoleLocal(
                 peerName = p[peerKey(r)] ?: PEER_NAME.takeIf { r == role }?.let { p[it] },
@@ -299,6 +310,7 @@ class SettingsRepository(
             pairingId = active.pairingId,
             parked = Role.entries.filter { it != role }.associateWith(::local),
             silence = SilenceMarker(p[SILENCE_ACTIVE] ?: false, p[SILENCE_RULE], p[SILENCE_PREV]),
+            keptBluetooth = KeptBluetooth(p[BT_SALT], p[BT_KEPT].orEmpty()),
         )
     }
 
@@ -319,6 +331,7 @@ class SettingsRepository(
         set(ACKNOWLEDGED_WARNINGS, AlertSettingCodec.encodeAll(c.acknowledgedRiskyWarnings))
         set(GAIN, c.alertGainPct)
         set(SOFT_ENABLED, c.softAlertEnabled)
+        set(ALERT_WEARABLES, c.alertWearables)
         set(SOFT_WINDOW_MIN, c.softAlertWindowMin)
         set(ADAPT_VOLUME, c.adaptStartVolume)
         set(ADAPT_OFFER_DISMISSED, c.adaptOfferDismissed)
@@ -361,6 +374,8 @@ class SettingsRepository(
         }
         set(SILENCE_ACTIVE, s.silence.active)
         set(SILENCE_RULE, s.silence.ruleId)
+        set(BT_SALT, s.keptBluetooth.salt)
+        set(BT_KEPT, s.keptBluetooth.hashes.takeIf { it.isNotEmpty() })
         set(SILENCE_PREV, s.silence.previousFilter)
     }
 
@@ -374,6 +389,7 @@ class SettingsRepository(
         val ACKNOWLEDGED_WARNINGS = stringSetPreferencesKey("acknowledged_risky_warnings")
         val GAIN = intPreferencesKey("alert_gain_pct")
         val SOFT_ENABLED = booleanPreferencesKey("soft_alert_enabled")
+        val ALERT_WEARABLES = booleanPreferencesKey("alert_wearables")
         val SOFT_WINDOW_MIN = intPreferencesKey("soft_alert_window_min")
         // On this device only: never in the pairing material or any sealed entry.
         val ADAPT_VOLUME = booleanPreferencesKey("adapt_start_volume")
@@ -433,6 +449,8 @@ class SettingsRepository(
 
         val SILENCE_ACTIVE = booleanPreferencesKey("silence_active")
         val SILENCE_RULE = stringPreferencesKey("silence_rule_id")
+        val BT_SALT = stringPreferencesKey("bluetooth_kept_salt")
+        val BT_KEPT = stringSetPreferencesKey("bluetooth_kept")
         val SILENCE_PREV = intPreferencesKey("silence_prev_filter")
     }
 }

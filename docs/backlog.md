@@ -9,7 +9,7 @@ Everything that is not current behaviour: decided work not started yet, ideas, d
 
 ## In progress (WIP limit, AGENTS.md §6)
 
-Owner, 2026-12-08: `alpha-connection-model`, `quiet-link-no-rtp` and `add-android-release` (the T0 release path); `add-offline-lan` and `speed-up-ci` were archived 2026-12-08. Changes with only a few tasks left may be finished and archived; every other open change waits until one of the three is archived.
+Owner, 2026-12-08: `alpha-connection-model`, `quiet-link-no-rtp` and `add-android-release` (the T0 release path); `add-offline-lan` and `speed-up-ci` were archived 2026-12-08. Changes with only a few tasks left may be finished and archived; every other open change waits until one of the three is archived. `add-watch-and-assistive-alerts` was finished and archived 2026-12-08 on the owner's request.
 
 ## Planned
 
@@ -153,6 +153,8 @@ Checks that need a human and real hardware. They do not block an archive; tick o
 - `IDEA` Smart home outputs from the web client (`add-local-alert-outputs` builds them on Android only; a browser has no raw TCP for MQTT and an HTTPS page cannot post to a cleartext LAN webhook, so it needs its own design).
 - `IDEA` Inbound smart home commands (for example start a pause or acknowledge an alert from Home Assistant). Out of scope for `add-local-alert-outputs`, which sends copies only; an inbound path touches the alert chain and needs its own security review.
 - `IDEA` Named cloud services as output destinations (presets for a push service or a hosted automation tool). Today any internet destination is the parent's own entry, over TLS after a warning (AGENTS.md §7.1 exception).
+- `IDEA` Wear OS app with a "parent device lost" alarm, so the wrist also alerts when the parent phone itself fails or leaves range; out of scope for `add-watch-and-assistive-alerts`, which only makes the phone's notifications reach a watch (owner, 2026-12-05).
+- `IDEA` Voice control of Pause (for parents with motor limits; accessibility analysis of `add-watch-and-assistive-alerts`), if asked for.
 - `IDEA` Make the Kotlin level meter (`meterFraction` in `UiContract.kt`) delegate to the core's `meter_level`, so the meter and the output payload share one mapping. Both use the same -60 to -10 dBFS scale today; the delegation needs a design decision because `ui-contract` must not depend on `core-bindings` (from `add-local-alert-outputs` task 0.3, 2026-12-08).
 
 ### device-setup

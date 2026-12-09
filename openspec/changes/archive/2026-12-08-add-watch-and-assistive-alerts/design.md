@@ -52,6 +52,7 @@ The wrist steps cannot follow `AlertToneDue`, which only exists while sound play
 - C: a platform timer from `NoiseAlertStarted`.
   - Cons: safety timing in the platform, which AGENTS.md calls a bug.
 - Recommendation: A. The cap of 5 matches the 5 volume steps of the phone (owner, 2026-12-05).
+- Built (2026-12-08): a wrist step that comes due while the noise is no longer loud (`STILL_LOUD_MS`) is skipped, not replayed, the same way a missed tone is not replayed; a restart after a Pause of the same event keeps the steps already used, so the cap is per event.
 
 ### D1 Re-alert at each step
 
@@ -64,6 +65,7 @@ The wrist steps cannot follow `AlertToneDue`, which only exists while sound play
 - C: a separate "paired devices" channel with vibration enabled.
   - Pros: the watch gets a channel with vibration if H1 is refuted.
   - Cons: the system would vibrate the phone too, on top of the app's own vibration, and against presets without vibration.
+- Built (2026-12-08): A. The spike could not measure H2 (`spike-results.md`). The level 2 and 3 re-posts react to the escalation level the core reports; the platform keeps only a once-per-level flag, no timer.
 - Recommendation: A. If H2 is refuted on the emulator, B with a group summary; C only if H1 is refuted and the phone's double vibration can be avoided, otherwise H1's limit goes into the help text.
 
 ### D2 Setting "Also alert on my watch and wearables"
@@ -83,7 +85,7 @@ The alarm notifications keep `CATEGORY_ALARM`, the highest importance, the publi
 The route classification of `rework-noise-alerting` and `adapt-alert-volume-to-surroundings` maps every Bluetooth `AudioDeviceInfo` output type (`TYPE_BLUETOOTH_A2DP`, `TYPE_BLUETOOTH_SCO`, `TYPE_HEARING_AID`, `TYPE_BLE_HEADSET`, `TYPE_BLE_SPEAKER`) to Bluetooth, so the minimum start step and the fallback follow without new rules. `TYPE_BLE_BROADCAST` is not an output the alarm stream routes to on a parent phone; it maps to Bluetooth too, so that an unexpected route is never called the phone speaker. Wired types keep "Headphones".
 
 - **One name source:** `AudioDeviceInfo.getProductName()`, the system device name; blank shows "Bluetooth device"; equal names of the active devices (two hearing aids) collapse to one.
-- **Readiness:** "Alerts play on Bluetooth: Phonak Audéo. You may miss alerts when it is off or not worn." stays a warning with two fixes. "Always on the phone speaker" sets the output; "Keep Bluetooth" dismisses the warning for that device only, stored in `SettingsRepository` as a salted SHA-256 of the device address (never the name; AGENTS.md §7.6). A deliberate hearing-aid wearer is not told to use a speaker they cannot hear (review finding 3).
+- **Readiness:** "Alerts play on Bluetooth: Phonak Audéo. You may miss alerts when it is off or not worn." stays a warning with two fixes. "Always on the phone speaker" sets the output; "Keep Bluetooth" dismisses the warning for that device only, stored in `SettingsRepository` as a salted SHA-256 of the device address (never the name; AGENTS.md §7.6). Built (2026-12-08): Android 8.0 and 8.1 have no device address API, so there the hash is taken over the type and name instead; only the salted hash is stored. A deliberate hearing-aid wearer is not told to use a speaker they cannot hear (review finding 3).
 - **Disconnect:** the audio continues at the current step on the phone speaker; the hint names the type.
 - No "hearing aid" label (owner, 2026-12-05).
 

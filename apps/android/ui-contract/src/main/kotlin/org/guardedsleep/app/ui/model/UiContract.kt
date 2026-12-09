@@ -620,6 +620,12 @@ data class SettingsState(
     /** Parent: the offer on the test alert sheet was dismissed and does not come again. */
     val adaptOfferDismissed: Boolean = false,
     val silenceWhileMonitoring: Boolean = true,
+    /**
+     * Parent: "Also alert on my watch and wearables" (`parent-alerts`, design D2 of
+     * `add-watch-and-assistive-alerts`); off posts alert notifications local-only. Never changes
+     * the risk of a setting.
+     */
+    val alertWearables: Boolean = true,
     val advancedEnabled: Boolean = false,
     val signalingUrls: List<String> = emptyList(),
     /**
@@ -1117,6 +1123,9 @@ interface AppController {
     fun dismissSilenceRestoredNotice()
 
     // No default bodies: every implementation (controller, fakes, previews) states each method.
+    /** Parent: "Keep Bluetooth" on the readiness warning, for the connected output only. */
+    fun keepBluetooth()
+
     /** Parent answered "Did you hear and feel it?" after a test alert. */
     fun reportTestResult(heardAndFelt: Boolean)
 

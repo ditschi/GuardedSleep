@@ -183,6 +183,20 @@ internal fun AlertsPage(controller: AppController, s: SettingsState, actions: Al
             controller.updateSettings { st -> st.copy(flashEnabled = on) }
         }
         Body(stringResource(R.string.native_ui_flash_description))
+        SwitchRow(
+            ControlLabel(
+                stringResource(R.string.native_ui_wearables_title),
+                "alert_wearables_switch",
+            ),
+            s.alertWearables,
+        ) { on ->
+            controller.updateSettings { st -> st.copy(alertWearables = on) }
+        }
+        Body(stringResource(R.string.native_ui_wearables_description))
+        Body(
+            wearablesHelpText(),
+            tag = "alert_wearables_help",
+        )
         SoftAlertSetting(controller, s)
         AdaptVolumeSetting(controller, s)
         SecondaryButton(
@@ -351,3 +365,16 @@ internal fun themeLabel(theme: Theme): String =
             Theme.SYSTEM -> R.string.native_ui_settings_theme_system
         }
     )
+
+/**
+ * The plain-words help of the watch setting, shown in Settings and after "No" on the test sheet.
+ */
+@Composable
+internal fun wearablesHelpText(): String =
+    listOf(
+            stringResource(R.string.native_ui_wearables_help),
+            stringResource(R.string.native_ui_wearables_help_flash),
+            stringResource(R.string.native_ui_wearables_help_test),
+            stringResource(R.string.native_ui_wearables_help_phone_apps),
+        )
+        .joinToString("\n\n")

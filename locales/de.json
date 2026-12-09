@@ -390,7 +390,9 @@
         "volumeLoud": "In diesem Raum würde ein Alarm laut beginnen.",
         "volumeVeryLoud": "In diesem Raum würde ein Alarm sehr laut beginnen.",
         "volumeNotWorking": "Das Mikrofon funktioniert nicht, deshalb konnte die Startlautstärke nicht an den Raum angepasst werden.",
-        "volumeFixed": "Die Startlautstärke ist fest eingestellt und wird nicht an den Raum angepasst."
+        "volumeFixed": "Die Startlautstärke ist fest eingestellt und wird nicht an den Raum angepasst.",
+        "pairedQuestion": "Hat Ihre Uhr oder ein anderes Gerät reagiert?",
+        "pairedNone": "Ich habe kein anderes Gerät"
       },
       "readiness": {
         "title": "Erreichen Sie die Alarme?",
@@ -405,9 +407,12 @@
         "fix": {
           "notifications": "Benachrichtigungen einschalten",
           "dnd": "Alarme bei „Bitte nicht stören“ erlauben",
-          "battery": "Hintergrundnutzung erlauben"
+          "battery": "Hintergrundnutzung erlauben",
+          "bluetoothSpeaker": "Immer über den Handylautsprecher",
+          "bluetoothKeep": "Bluetooth beibehalten"
         },
-        "outputFailed": "Smart-Home-Zustellung fehlgeschlagen"
+        "outputFailed": "Smart-Home-Zustellung fehlgeschlagen",
+        "bluetooth": "Alarme laufen über Bluetooth: {name}. Sie verpassen Alarme womöglich, wenn es aus ist oder nicht getragen wird."
       },
       "silence": {
         "silent": "Babygerät ist im Ruhemodus",
@@ -937,9 +942,10 @@
         "lineHeadphones": "Alarme über Kopfhörer",
         "lineUsb": "Alarme über USB-Audio",
         "lineBluetooth": "Alarme über Bluetooth: {name}",
-        "lineBluetoothUnnamed": "Alarme über ein Bluetooth-Gerät",
+        "lineBluetoothUnnamed": "Alarme über Bluetooth: Bluetooth-Gerät",
         "fallbackHeadphones": "Kopfhörer getrennt, Alarme jetzt über den Handylautsprecher",
-        "fallbackBluetooth": "Bluetooth getrennt, Alarme jetzt über den Handylautsprecher"
+        "fallbackBluetooth": "Bluetooth getrennt, Alarme jetzt über den Handylautsprecher",
+        "bluetoothDevice": "Bluetooth-Gerät"
       },
       "softAlert": {
         "description": "Endet eine Pause, weil es im Raum ruhig war, beginnt der nächste Geräuschalarm eine Zeit lang sanft: zuerst Bildschirm und Vibration, Signalton und Audio erst, wenn die Geräusche anhalten. Schalten Sie die Funktion aus, um sofort mit allem alarmiert zu werden.",
@@ -958,6 +964,14 @@
         "notAllowed": "Das Mikrofon ist nicht mehr erlaubt, daher bleibt die Alarmlautstärke fest. Erlauben Sie es in den App-Einstellungen, um die Lautstärke wieder anzupassen.",
         "offer": "Alarme können in einem ruhigen Raum leiser und in einem lauten lauter beginnen. Sie können das unter Einstellungen, Alarme einschalten.",
         "offerDismiss": "Verstanden"
+      },
+      "wearables": {
+        "title": "Auch auf meiner Smartwatch und meinen Wearables alarmieren",
+        "description": "Wirkt sich nicht auf Bluetooth-Kopfhörer oder Hörgeräte aus",
+        "help": "Smartwatches und Geräte, die den Benachrichtigungen des Telefons folgen, etwa Bettrüttler und Lichtwecker, sollten auf Alarme reagieren. Eine Uhr folgt ihren eigenen Vibrationseinstellungen, und viele Uhren bleiben still, solange der Telefonbildschirm benutzt wird.",
+        "helpFlash": "Die Blitzbenachrichtigungen von Android können bei jedem Alarm auch das Kameralicht oder den Bildschirm blitzen lassen. Sie finden sie in den Bedienungshilfen.",
+        "helpTest": "Ein Testalarm zeigt nur, ob die Uhr überhaupt reagiert, nicht, wie sie sich bei einem echten Alarm verhält.",
+        "helpPhoneApps": "Wenn Sie dies ausschalten, bleiben Alarme von der Uhr fern, aber Apps auf dem Telefon sehen Alarme weiterhin."
       }
     }
   },

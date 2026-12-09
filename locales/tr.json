@@ -390,7 +390,9 @@
         "volumeLoud": "Bu odada uyarı yüksek sesle başlardı.",
         "volumeVeryLoud": "Bu odada uyarı çok yüksek sesle başlardı.",
         "volumeNotWorking": "Mikrofon çalışmıyor, bu yüzden başlangıç ses düzeyi odaya göre ayarlanamadı.",
-        "volumeFixed": "Başlangıç ses düzeyi sabittir; odaya göre ayarlanmaz."
+        "volumeFixed": "Başlangıç ses düzeyi sabittir; odaya göre ayarlanmaz.",
+        "pairedQuestion": "Saatiniz veya başka bir cihaz tepki verdi mi?",
+        "pairedNone": "Başka bir cihazım yok"
       },
       "readiness": {
         "title": "Uyarılar size ulaşır mı?",
@@ -405,9 +407,12 @@
         "fix": {
           "notifications": "Uyarıları aç",
           "dnd": "Rahatsız Etmeyin sırasında uyarılara izin ver",
-          "battery": "Arka planda kullanıma izin ver"
+          "battery": "Arka planda kullanıma izin ver",
+          "bluetoothSpeaker": "Her zaman telefon hoparlöründe",
+          "bluetoothKeep": "Bluetooth'u koru"
         },
-        "outputFailed": "Akıllı eve teslimat başarısız"
+        "outputFailed": "Akıllı eve teslimat başarısız",
+        "bluetooth": "Uyarılar Bluetooth üzerinden çalar: {name}. Kapalıysa veya takılı değilse uyarıları kaçırabilirsiniz."
       },
       "silence": {
         "silent": "Bebek cihazı Sessiz modda",
@@ -933,9 +938,10 @@
         "lineHeadphones": "Uyarılar kulaklıkta çalar",
         "lineUsb": "Uyarılar USB ses üzerinden çalar",
         "lineBluetooth": "Uyarılar Bluetooth üzerinden çalar: {name}",
-        "lineBluetoothUnnamed": "Uyarılar bir Bluetooth cihazında çalar",
+        "lineBluetoothUnnamed": "Bluetooth üzerinden uyarılar: Bluetooth cihazı",
         "fallbackHeadphones": "Kulaklık bağlantısı kesildi, uyarılar artık telefon hoparlöründe",
-        "fallbackBluetooth": "Bluetooth bağlantısı kesildi, uyarılar artık telefon hoparlöründe"
+        "fallbackBluetooth": "Bluetooth bağlantısı kesildi, uyarılar artık telefon hoparlöründe",
+        "bluetoothDevice": "Bluetooth cihazı"
       },
       "softAlert": {
         "description": "Oda sessiz olduğu için bir duraklatma bittiğinde, sonraki gürültü uyarısı bir süre yumuşak başlar: önce ekran ve titreşim, ses ve ses akışı yalnızca gürültü sürerse. Hemen tam uyarı almak için kapatın.",
@@ -954,6 +960,14 @@
         "notAllowed": "Mikrofona artık izin verilmiyor, bu yüzden alarm sesi sabit kalır. Sesi yeniden ayarlamak için uygulama ayarlarında izin verin.",
         "offer": "Alarmlar sessiz bir odada daha kısık, gürültülü bir odada daha yüksek sesle başlayabilir. Bunu Ayarlar, Alarmlar bölümünden açabilirsiniz.",
         "offerDismiss": "Anladım"
+      },
+      "wearables": {
+        "title": "Saatimde ve giyilebilir cihazlarımda da uyar",
+        "description": "Bluetooth kulaklıkları veya işitme cihazlarını etkilemez",
+        "help": "Yatak titreştiricileri ve ışıklı alarmlar gibi telefonun bildirimlerini izleyen saatler ve cihazlar uyarılara tepki vermelidir. Saat kendi titreşim ayarlarını izler ve birçok saat, telefon ekranı kullanılırken sessiz kalır.",
+        "helpFlash": "Android'in flaş bildirimleri her uyarıda kamera ışığını veya ekranı da yanıp söndürebilir. Bunları erişilebilirlik ayarlarında bulursunuz.",
+        "helpTest": "Test uyarısı yalnızca saatin tepki verip vermediğini gösterir, gerçek bir uyarıda nasıl davrandığını göstermez.",
+        "helpPhoneApps": "Bunu kapatmak uyarıları saatten uzak tutar, ancak telefondaki uygulamalar uyarıları görmeye devam eder."
       }
     }
   },

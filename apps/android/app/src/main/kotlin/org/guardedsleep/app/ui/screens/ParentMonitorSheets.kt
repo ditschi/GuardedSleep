@@ -39,6 +39,7 @@ import org.guardedsleep.app.ui.model.AlertOutput
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.NightMode
 import org.guardedsleep.app.ui.model.NightSchedule
+import org.guardedsleep.app.ui.model.OutputUi
 import org.guardedsleep.app.ui.model.ParentMonitorState
 import org.guardedsleep.app.ui.model.ReadinessIssue
 import org.guardedsleep.app.ui.model.SilenceRequest
@@ -287,11 +288,14 @@ private enum class ProbeStage {
     INTRO,
     RUNNING,
     QUESTION,
+    PAIRED,
 }
 
 @Composable
 private fun ProbeSheet(frame: MonitorFrame, controller: AppController, ui: MonitorUi) {
     var stage by remember { mutableStateOf(ProbeStage.INTRO) }
+    // Whether the first question was answered "Yes"; kept in the sheet only, never stored.
+    var heard by remember { mutableStateOf(true) }
     LaunchedEffect(stage) {
         if (stage == ProbeStage.RUNNING) {
             delay(5000)
@@ -314,7 +318,12 @@ private fun ProbeSheet(frame: MonitorFrame, controller: AppController, ui: Monit
                 }
             ProbeStage.RUNNING ->
                 Body(stringResource(R.string.native_ui_probe_running), tag = "sheet_probe_running")
-            ProbeStage.QUESTION -> ProbeQuestion(controller, ui)
+            ProbeStage.QUESTION ->
+                ProbeQuestion(controller, ui, asksAboutDevices = frame.settings.alertWearables) {
+                    heard = it
+                    stage = ProbeStage.PAIRED
+                }
+            ProbeStage.PAIRED -> PairedQuestion(ui, heard)
         }
         if (stage != ProbeStage.INTRO) {
             frame.p.testStartVolume?.let {
@@ -381,7 +390,12 @@ private fun ProbeIntro(frame: MonitorFrame, controller: AppController, onRun: ()
 }
 
 @Composable
-private fun ProbeQuestion(controller: AppController, ui: MonitorUi) {
+private fun ProbeQuestion(
+    controller: AppController,
+    ui: MonitorUi,
+    asksAboutDevices: Boolean,
+    onAskAboutDevices: (heard: Boolean) -> Unit,
+) {
     Text(
         stringResource(R.string.native_ui_probe_question),
         Modifier.testTag("sheet_probe_question"),
@@ -393,17 +407,51 @@ private fun ProbeQuestion(controller: AppController, ui: MonitorUi) {
             ControlLabel(stringResource(R.string.native_ui_common_yes), "sheet_probe_yes"),
             {
                 controller.reportTestResult(true)
-                ui.sheet = null
+                if (asksAboutDevices) onAskAboutDevices(true) else ui.sheet = null
             },
         )
         PrimaryButton(
             ControlLabel(stringResource(R.string.native_ui_common_no), "sheet_probe_no"),
             {
                 controller.reportTestResult(false)
-                ui.sheet = ParentSheet.READINESS
+                if (asksAboutDevices) onAskAboutDevices(false) else ui.sheet = ParentSheet.READINESS
             },
         )
     }
+}
+
+/**
+ * "Did your watch or other device react?" (`parent-alerts` "Test alert asks about paired devices").
+ * The answer is not stored and changes no setting; "No" shows the help text.
+ */
+@Composable
+private fun PairedQuestion(ui: MonitorUi, heard: Boolean) {
+    var helpShown by remember { mutableStateOf(false) }
+    val finish = { ui.sheet = if (heard) null else ParentSheet.READINESS }
+    Text(
+        stringResource(R.string.native_ui_probe_paired_question),
+        Modifier.testTag("test_alert_paired_question"),
+        style = MaterialTheme.typography.titleLarge,
+        color = MaterialTheme.colorScheme.onSurface,
+    )
+    AdaptiveButtonRow {
+        PrimaryButton(
+            ControlLabel(stringResource(R.string.native_ui_common_yes), "test_alert_paired_yes"),
+            finish,
+        )
+        PrimaryButton(
+            ControlLabel(stringResource(R.string.native_ui_common_no), "test_alert_paired_no"),
+            { helpShown = true },
+        )
+        SecondaryButton(
+            ControlLabel(
+                stringResource(R.string.native_ui_probe_paired_none),
+                "test_alert_paired_none",
+            ),
+            finish,
+        )
+    }
+    if (helpShown) Body(wearablesHelpText(), tag = "test_alert_paired_help")
 }
 
 /** The readiness items with the sheet's own wording of each. */
@@ -418,7 +466,6 @@ private val ReadinessLines =
         ReadinessIssue.HEADPHONES_CONNECTED to R.string.native_ui_readiness_headphones,
         ReadinessIssue.SILENT_MODE to R.string.native_ui_banner_ready_silent_mode_title,
         ReadinessIssue.DND_ON to R.string.native_ui_banner_ready_dnd_on_title,
-        ReadinessIssue.BLUETOOTH_OUTPUT to R.string.native_ui_banner_ready_bluetooth_title,
         ReadinessIssue.PARENT_BATTERY_LOW to R.string.native_ui_battery_parent_low_generic,
         ReadinessIssue.NEVER_TESTED to R.string.native_ui_readiness_never_tested,
         ReadinessIssue.OUTPUT_DELIVERY_FAILED to R.string.native_ui_readiness_output_failed,
@@ -435,7 +482,6 @@ private val ReadinessFixLabels =
         ReadinessIssue.DND_BYPASS_MISSING to R.string.native_ui_readiness_fix_dnd,
         ReadinessIssue.BATTERY_OPTIMIZED to R.string.native_ui_readiness_fix_battery,
         ReadinessIssue.HEADPHONES_CONNECTED to R.string.native_ui_common_change,
-        ReadinessIssue.BLUETOOTH_OUTPUT to R.string.native_ui_common_change,
         ReadinessIssue.SILENT_MODE to R.string.native_ui_banner_fix,
         ReadinessIssue.DND_ON to R.string.native_ui_banner_fix,
     )
@@ -456,7 +502,41 @@ private fun ReadinessSheet(
             )
         }
         p.readiness.forEach { issue ->
-            ReadinessCard(issue, readinessFixAction(issue, controller, onProbe))
+            if (issue == ReadinessIssue.BLUETOOTH_OUTPUT) {
+                BluetoothReadinessCard(p.output, controller)
+            } else {
+                ReadinessCard(issue, readinessFixAction(issue, controller, onProbe))
+            }
+        }
+    }
+}
+
+/** The Bluetooth warning names the output and offers both fixes. */
+@Composable
+private fun BluetoothReadinessCard(output: OutputUi, controller: AppController) {
+    AppCard(Modifier.testTag("sheet_readiness_bluetooth_output")) {
+        Text(
+            bluetoothReadinessText(output),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        AdaptiveButtonRow {
+            SecondaryButton(
+                ControlLabel(
+                    stringResource(R.string.native_ui_readiness_fix_bluetooth_speaker),
+                    "readiness_bluetooth_speaker",
+                ),
+                {
+                    controller.updateSettings { it.copy(alertOutput = AlertOutput.SPEAKER_ONLY) }
+                },
+            )
+            SecondaryButton(
+                ControlLabel(
+                    stringResource(R.string.native_ui_readiness_fix_bluetooth_keep),
+                    "readiness_bluetooth_keep",
+                ),
+                controller::keepBluetooth,
+            )
         }
     }
 }

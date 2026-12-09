@@ -45,6 +45,11 @@ class AlertController(
     private val screenFlash: ScreenFlash = LitScreenFlash(),
     /** The stored screen-flash opt-in (`parent-alerts` "Screen flash option"); off by default. */
     private val flashEnabled: () -> Boolean = { false },
+    /**
+     * The stored "Also alert on my watch and wearables" setting (`SettingsState.alertWearables`);
+     * off makes the alarm notifications local-only and stops their re-alerts.
+     */
+    private val alertWearables: () -> Boolean = { true },
     /** The stored app language (`SettingsState.language`), read when a notification is built. */
     private val language: () -> String? = { null },
 ) : AlertSink {
@@ -68,13 +73,25 @@ class AlertController(
     private val handler = Handler(Looper.getMainLooper())
     private val haptics = Haptics(baseContext)
     private val wakeLock = AlertWakeLock(baseContext)
-    private val notifications = AlertNotifications({ context }, entryPoints, nm, role)
+    private val notifications =
+        AlertNotifications({ context }, entryPoints, nm, role, alertWearables)
     private val flash = FlashDriver(screenFlash, flashEnabled, handler)
 
     // The running alert's notification and the claim state (`multi-parent-pairings` 7.3).
     private var noiseNotice: NoiseNotice? = null
     private var claimOffer = false
     private var claimSilenced = false
+
+    // The connection alarm's notification, re-posted with alerting at level 3 (D1).
+    private val linkLostNotice =
+        LinkNotice(
+            AlertChannels.ALARM_LINK,
+            R.string.native_notif_link_lost_text,
+            high = true,
+            title = R.string.native_notif_link_lost_title,
+            withAck = true,
+        )
+    private var linkAlarmStep = LinkAlarmStep.NONE
 
     override val flashLit: StateFlow<Boolean>
         get() = screenFlash.lit
@@ -119,6 +136,7 @@ class AlertController(
         if (isCalm(snapshot) && !fgsLost) {
             nm.cancel(NotificationIds.LINK_INFO)
             nm.cancel(NotificationIds.LINK_ALARM)
+            linkAlarmStep = LinkAlarmStep.NONE
             stopLinkLoops()
             linkPlan = plan
             flash.link = false
@@ -131,6 +149,7 @@ class AlertController(
         if (plan.notify == NotifyLevel.LOW && linkPlan.notify != NotifyLevel.LOW)
             notifyTrouble(plan)
         if (plan.notify == NotifyLevel.HIGH) notifyFailure(snapshot)
+        realertAtLevel3(snapshot)
         applyLinkLoops(plan)
         linkPlan = plan
         flash.link = plan.continuousAlarm
@@ -156,6 +175,15 @@ class AlertController(
 
     private fun isOutage(snapshot: LinkSnapshot): Boolean =
         snapshot.phase == LinkPhase.RECONNECTING || snapshot.phase == LinkPhase.CONNECTING
+
+    /** Level 3 of an outage posts the connection alarm again with alerting, once. */
+    private fun realertAtLevel3(snapshot: LinkSnapshot?) {
+        if (linkAlarmStep != LinkAlarmStep.POSTED) return
+        if (snapshot == null || snapshot.level < 3) return
+        linkAlarmStep = LinkAlarmStep.REALERTED
+        if (alertWearables())
+            nm.notify(NotificationIds.LINK_ALARM, notifications.link(linkLostNotice, true))
+    }
 
     private fun notifyTrouble(plan: LinkFeedbackPlan) {
         nm.notify(
@@ -214,17 +242,11 @@ class AlertController(
 
     override fun linkLost(downMs: Long) = onMain {
         PocLog.event("alert_shown", "kind" to "link_lost")
+        linkAlarmStep = LinkAlarmStep.POSTED
+        // Level 2: the alarm alerts a watch, not only once.
         nm.notify(
             NotificationIds.LINK_ALARM,
-            notifications.link(
-                LinkNotice(
-                    AlertChannels.ALARM_LINK,
-                    R.string.native_notif_link_lost_text,
-                    high = true,
-                    title = R.string.native_notif_link_lost_title,
-                    withAck = true,
-                )
-            ),
+            notifications.link(linkLostNotice, realert = alertWearables()),
         )
     }
 
@@ -262,6 +284,14 @@ class AlertController(
         nm.notify(NotificationIds.NOISE, notifications.noise(notice))
         flash.noise = true
         flash.update()
+    }
+
+    /** The core's re-alert step: the running alert's notification alerts a watch again. */
+    override fun notificationRealert() = onMain {
+        if (!alertWearables()) return@onMain
+        // No full-screen intent on a re-post: the alert already had its chance to take the screen.
+        val notice = noiseNotice?.copy(fullScreen = false) ?: return@onMain
+        nm.notify(NotificationIds.NOISE, notifications.noise(notice, realert = true))
     }
 
     /** The claim action shows on a running alert's notification while it is offered. */
@@ -549,4 +579,14 @@ class AlertController(
         const val MISSED_ALERT_TAG = "missed_alert_notification"
         val CALM_PHASES = setOf(LinkPhase.CONNECTED, LinkPhase.IDLE, LinkPhase.STOPPED)
     }
+}
+
+/**
+ * Where the connection alarm stands: not raised, raised (level 2) or re-posted with alerting (level
+ * 3).
+ */
+private enum class LinkAlarmStep {
+    NONE,
+    POSTED,
+    REALERTED,
 }

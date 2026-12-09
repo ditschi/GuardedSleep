@@ -390,7 +390,9 @@
         "volumeLoud": "I det här rummet skulle ett larm börja högt.",
         "volumeVeryLoud": "I det här rummet skulle ett larm börja mycket högt.",
         "volumeNotWorking": "Mikrofonen fungerar inte, så startvolymen kunde inte anpassas till rummet.",
-        "volumeFixed": "Startvolymen är fast och anpassas inte till rummet."
+        "volumeFixed": "Startvolymen är fast och anpassas inte till rummet.",
+        "pairedQuestion": "Reagerade din klocka eller en annan enhet?",
+        "pairedNone": "Jag har ingen annan enhet"
       },
       "readiness": {
         "title": "Når larmen fram till dig?",
@@ -405,9 +407,12 @@
         "fix": {
           "notifications": "Slå på larm",
           "dnd": "Tillåt larm vid Stör ej",
-          "battery": "Tillåt användning i bakgrunden"
+          "battery": "Tillåt användning i bakgrunden",
+          "bluetoothSpeaker": "Alltid på telefonens högtalare",
+          "bluetoothKeep": "Behåll Bluetooth"
         },
-        "outputFailed": "Leverans till smarta hem misslyckades"
+        "outputFailed": "Leverans till smarta hem misslyckades",
+        "bluetooth": "Larm spelas via Bluetooth: {name}. Du kan missa larm när den är avstängd eller inte bärs."
       },
       "silence": {
         "silent": "Babyenheten är i tyst läge",
@@ -933,9 +938,10 @@
         "lineHeadphones": "Larm i hörlurarna",
         "lineUsb": "Larm via USB-ljud",
         "lineBluetooth": "Larm via Bluetooth: {name}",
-        "lineBluetoothUnnamed": "Larm via en Bluetooth-enhet",
+        "lineBluetoothUnnamed": "Larm via Bluetooth: Bluetooth-enhet",
         "fallbackHeadphones": "Hörlurarna är frånkopplade, larm nu i telefonens högtalare",
-        "fallbackBluetooth": "Bluetooth är frånkopplat, larm nu i telefonens högtalare"
+        "fallbackBluetooth": "Bluetooth är frånkopplat, larm nu i telefonens högtalare",
+        "bluetoothDevice": "Bluetooth-enhet"
       },
       "softAlert": {
         "description": "När en paus slutar för att det var tyst i rummet startar nästa ljudlarm mjukt under en stund: först skärm och vibration, ton och ljud bara om ljudet fortsätter. Stäng av det för att larmas fullt ut direkt.",
@@ -954,6 +960,14 @@
         "notAllowed": "Mikrofonen är inte längre tillåten, så larmvolymen ligger fast. Tillåt den i appinställningarna för att anpassa volymen igen.",
         "offer": "Larm kan börja tystare i ett tyst rum och högre i ett bullrigt. Du kan slå på det under Inställningar, Larm.",
         "offerDismiss": "Uppfattat"
+      },
+      "wearables": {
+        "title": "Larma även på min klocka och bärbara enheter",
+        "description": "Påverkar inte Bluetooth-hörlurar eller hörapparater",
+        "help": "Klockor och enheter som följer telefonens aviseringar, till exempel sängskakare och ljusväckare, bör reagera på larm. En klocka följer sina egna vibrationsinställningar, och många klockor är tysta medan telefonskärmen används.",
+        "helpFlash": "Androids blixtaviseringar kan också låta kameralampan eller skärmen blinka vid varje larm. Du hittar dem i inställningarna för tillgänglighet.",
+        "helpTest": "Ett testlarm visar bara om klockan över huvud taget reagerar, inte hur den beter sig vid ett riktigt larm.",
+        "helpPhoneApps": "Om du stänger av detta hålls larmen borta från klockan, men appar på telefonen ser fortfarande larmen."
       }
     }
   },

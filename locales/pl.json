@@ -390,7 +390,9 @@
         "volumeLoud": "W tym pokoju alarm zacząłby się głośno.",
         "volumeVeryLoud": "W tym pokoju alarm zacząłby się bardzo głośno.",
         "volumeNotWorking": "Mikrofon nie działa, więc głośności początkowej nie dało się dopasować do pokoju.",
-        "volumeFixed": "Głośność początkowa jest stała i nie jest dopasowywana do pokoju."
+        "volumeFixed": "Głośność początkowa jest stała i nie jest dopasowywana do pokoju.",
+        "pairedQuestion": "Czy zegarek lub inne urządzenie zareagowało?",
+        "pairedNone": "Nie mam innego urządzenia"
       },
       "readiness": {
         "title": "Czy alerty do Ciebie dotrą?",
@@ -405,9 +407,12 @@
         "fix": {
           "notifications": "Włącz alerty",
           "dnd": "Zezwól na alerty w trybie Nie przeszkadzać",
-          "battery": "Zezwól na działanie w tle"
+          "battery": "Zezwól na działanie w tle",
+          "bluetoothSpeaker": "Zawsze przez głośnik telefonu",
+          "bluetoothKeep": "Zostaw Bluetooth"
         },
-        "outputFailed": "Dostarczenie do inteligentnego domu nie powiodło się"
+        "outputFailed": "Dostarczenie do inteligentnego domu nie powiodło się",
+        "bluetooth": "Alerty są odtwarzane przez Bluetooth: {name}. Możesz je przegapić, gdy urządzenie jest wyłączone lub niezałożone."
       },
       "silence": {
         "silent": "Urządzenie dziecka jest w trybie ciszy",
@@ -933,9 +938,10 @@
         "lineHeadphones": "Alerty w słuchawkach",
         "lineUsb": "Alerty przez audio USB",
         "lineBluetooth": "Alerty przez Bluetooth: {name}",
-        "lineBluetoothUnnamed": "Alerty przez urządzenie Bluetooth",
+        "lineBluetoothUnnamed": "Alerty przez Bluetooth: urządzenie Bluetooth",
         "fallbackHeadphones": "Słuchawki odłączone, alerty teraz w głośniku telefonu",
-        "fallbackBluetooth": "Bluetooth odłączony, alerty teraz w głośniku telefonu"
+        "fallbackBluetooth": "Bluetooth odłączony, alerty teraz w głośniku telefonu",
+        "bluetoothDevice": "urządzenie Bluetooth"
       },
       "softAlert": {
         "description": "Gdy przerwa kończy się, ponieważ w pokoju było cicho, kolejny alert o hałasie przez jakiś czas zaczyna się łagodnie: najpierw ekran i wibracja, a dźwięk i audio tylko wtedy, gdy hałas trwa. Wyłącz, aby od razu dostać pełny alert.",
@@ -954,6 +960,14 @@
         "notAllowed": "Mikrofon nie jest już dozwolony, więc głośność alarmu pozostaje stała. Zezwól na niego w ustawieniach aplikacji, aby znów dopasowywać głośność.",
         "offer": "Alarmy mogą zaczynać się ciszej w cichym pokoju i głośniej w hałaśliwym. Możesz to włączyć w Ustawienia, Alarmy.",
         "offerDismiss": "Rozumiem"
+      },
+      "wearables": {
+        "title": "Alarmuj też na moim zegarku i urządzeniach noszonych",
+        "description": "Nie dotyczy słuchawek Bluetooth ani aparatów słuchowych",
+        "help": "Zegarki i urządzenia, które podążają za powiadomieniami telefonu, takie jak wibratory do łóżka i budziki świetlne, powinny reagować na alarmy. Zegarek stosuje własne ustawienia wibracji, a wiele zegarków milczy, gdy ekran telefonu jest używany.",
+        "helpFlash": "Powiadomienia błyskowe Androida mogą przy każdym alarmie migać też lampą aparatu lub ekranem. Znajdziesz je w ustawieniach ułatwień dostępu.",
+        "helpTest": "Alarm testowy pokazuje tylko, czy zegarek w ogóle reaguje, a nie jak zachowuje się przy prawdziwym alarmie.",
+        "helpPhoneApps": "Wyłączenie tego trzyma alarmy z dala od zegarka, ale aplikacje na telefonie nadal widzą alarmy."
       }
     }
   },

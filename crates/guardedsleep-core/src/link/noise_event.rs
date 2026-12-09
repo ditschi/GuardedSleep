@@ -166,6 +166,8 @@ impl Link {
         if now.saturating_sub(e.last_loud) <= STILL_LOUD_MS {
             let mut alert = AlertProgress::new(soft);
             alert.soft.note_loud(e.last_loud);
+            // One cap per event: the restart does not re-alert the notification again.
+            alert.carry_realerts(&e.alert);
             let event_id = e.id;
             *e = NoiseEvent {
                 id: e.id,

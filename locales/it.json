@@ -390,7 +390,9 @@
         "volumeLoud": "In questa stanza un avviso partirebbe forte.",
         "volumeVeryLoud": "In questa stanza un avviso partirebbe molto forte.",
         "volumeNotWorking": "Il microfono non funziona, quindi il volume iniziale non ha potuto essere adattato alla stanza.",
-        "volumeFixed": "Il volume iniziale è fisso e non viene adattato alla stanza."
+        "volumeFixed": "Il volume iniziale è fisso e non viene adattato alla stanza.",
+        "pairedQuestion": "Il tuo orologio o un altro dispositivo ha reagito?",
+        "pairedNone": "Non ho altri dispositivi"
       },
       "readiness": {
         "title": "Gli avvisi ti raggiungono?",
@@ -405,9 +407,12 @@
         "fix": {
           "notifications": "Attiva gli avvisi",
           "dnd": "Consenti gli avvisi con Non disturbare",
-          "battery": "Consenti l'uso in background"
+          "battery": "Consenti l'uso in background",
+          "bluetoothSpeaker": "Sempre sull'altoparlante del telefono",
+          "bluetoothKeep": "Mantieni Bluetooth"
         },
-        "outputFailed": "Invio alla casa intelligente non riuscito"
+        "outputFailed": "Invio alla casa intelligente non riuscito",
+        "bluetooth": "Gli avvisi suonano su Bluetooth: {name}. Potresti perdere gli avvisi se è spento o non indossato."
       },
       "silence": {
         "silent": "Il dispositivo del bambino è in modalità silenziosa",
@@ -933,9 +938,10 @@
         "lineHeadphones": "Avvisi sulle cuffie",
         "lineUsb": "Avvisi sull'audio USB",
         "lineBluetooth": "Avvisi su Bluetooth: {name}",
-        "lineBluetoothUnnamed": "Avvisi su un dispositivo Bluetooth",
+        "lineBluetoothUnnamed": "Avvisi su Bluetooth: dispositivo Bluetooth",
         "fallbackHeadphones": "Cuffie scollegate, avvisi ora sull'altoparlante del telefono",
-        "fallbackBluetooth": "Bluetooth scollegato, avvisi ora sull'altoparlante del telefono"
+        "fallbackBluetooth": "Bluetooth scollegato, avvisi ora sull'altoparlante del telefono",
+        "bluetoothDevice": "dispositivo Bluetooth"
       },
       "softAlert": {
         "description": "Quando una pausa termina perché la stanza era tranquilla, il successivo avviso di rumore parte in modo delicato per un po': prima schermo e vibrazione, suono e audio solo se il rumore continua. Disattivalo per essere avvisato subito in modo completo.",
@@ -954,6 +960,14 @@
         "notAllowed": "Il microfono non è più consentito, quindi il volume dell'allarme resta fisso. Consentilo nelle impostazioni dell'app per adattare di nuovo il volume.",
         "offer": "Gli allarmi possono partire più piano in una stanza silenziosa e più forte in una rumorosa. Puoi attivarlo in Impostazioni, Allarmi.",
         "offerDismiss": "Ho capito"
+      },
+      "wearables": {
+        "title": "Avvisa anche sul mio smartwatch e dispositivi indossabili",
+        "description": "Non influisce su cuffie Bluetooth o apparecchi acustici",
+        "help": "Smartwatch e dispositivi che seguono le notifiche del telefono, come i vibratori da letto e le sveglie luminose, dovrebbero reagire agli avvisi. Uno smartwatch segue le proprie impostazioni di vibrazione e molti restano silenziosi mentre lo schermo del telefono è in uso.",
+        "helpFlash": "Le notifiche con flash di Android possono far lampeggiare anche la luce della fotocamera o lo schermo a ogni avviso. Le trovi nelle impostazioni di accessibilità.",
+        "helpTest": "Un avviso di prova mostra soltanto se lo smartwatch reagisce, non come si comporta in un avviso reale.",
+        "helpPhoneApps": "Disattivandola, gli avvisi non arrivano allo smartwatch, ma le app sul telefono vedono comunque gli avvisi."
       }
     }
   },

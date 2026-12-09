@@ -1033,6 +1033,10 @@
       },
       {
         "type": "emit",
+        "event": { "type": "notification_realert_due", "event_id": 1, "index": 0 }
+      },
+      {
+        "type": "emit",
         "event": { "type": "alert_channel_due", "event_id": 1, "channel": "vibration" }
       },
       { "type": "output", "event": { "type": "noise_alert_started", "level": 100 } }

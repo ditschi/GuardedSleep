@@ -390,7 +390,9 @@
         "volumeLoud": "V této místnosti by alarm začal nahlas.",
         "volumeVeryLoud": "V této místnosti by alarm začal velmi nahlas.",
         "volumeNotWorking": "Mikrofon nefunguje, proto se počáteční hlasitost nepodařilo přizpůsobit místnosti.",
-        "volumeFixed": "Počáteční hlasitost je pevná a nepřizpůsobuje se místnosti."
+        "volumeFixed": "Počáteční hlasitost je pevná a nepřizpůsobuje se místnosti.",
+        "pairedQuestion": "Zareagovaly vaše hodinky nebo jiné zařízení?",
+        "pairedNone": "Nemám jiné zařízení"
       },
       "readiness": {
         "title": "Dorazí k vám výstrahy?",
@@ -405,9 +407,12 @@
         "fix": {
           "notifications": "Zapnout výstrahy",
           "dnd": "Povolit výstrahy v režimu Nerušit",
-          "battery": "Povolit běh na pozadí"
+          "battery": "Povolit běh na pozadí",
+          "bluetoothSpeaker": "Vždy na reproduktoru telefonu",
+          "bluetoothKeep": "Ponechat Bluetooth"
         },
-        "outputFailed": "Doručení do chytré domácnosti selhalo"
+        "outputFailed": "Doručení do chytré domácnosti selhalo",
+        "bluetooth": "Upozornění hrají přes Bluetooth: {name}. Můžete je zmeškat, když je vypnuté nebo ho nemáte na sobě."
       },
       "silence": {
         "silent": "Zařízení dítěte je v tichém režimu",
@@ -933,9 +938,10 @@
         "lineHeadphones": "Upozornění ve sluchátkách",
         "lineUsb": "Upozornění přes USB audio",
         "lineBluetooth": "Upozornění přes Bluetooth: {name}",
-        "lineBluetoothUnnamed": "Upozornění přes zařízení Bluetooth",
+        "lineBluetoothUnnamed": "Upozornění přes Bluetooth: zařízení Bluetooth",
         "fallbackHeadphones": "Sluchátka odpojena, upozornění nyní v reproduktoru telefonu",
-        "fallbackBluetooth": "Bluetooth odpojen, upozornění nyní v reproduktoru telefonu"
+        "fallbackBluetooth": "Bluetooth odpojen, upozornění nyní v reproduktoru telefonu",
+        "bluetoothDevice": "zařízení Bluetooth"
       },
       "softAlert": {
         "description": "Když pauza skončí, protože v místnosti bylo ticho, další upozornění na hluk se nějakou dobu spustí jemně: nejprve displej a vibrace, tón a zvuk jen tehdy, když hluk pokračuje. Vypněte to, pokud chcete být upozorněni hned naplno.",
@@ -954,6 +960,14 @@
         "notAllowed": "Mikrofon už není povolen, proto hlasitost poplachu zůstává pevná. Povolte ho v nastavení aplikace, aby se hlasitost opět přizpůsobovala.",
         "offer": "Poplachy mohou začínat tišeji v tiché místnosti a hlasitěji v hlučné. Zapnout to můžete v Nastavení, Poplachy.",
         "offerDismiss": "Rozumím"
+      },
+      "wearables": {
+        "title": "Upozorňovat i na mých hodinkách a nositelných zařízeních",
+        "description": "Netýká se bluetooth sluchátek ani naslouchátek",
+        "help": "Hodinky a zařízení, která sledují oznámení telefonu, například postelové vibrátory a světelné budíky, by měly na poplachy reagovat. Hodinky se řídí vlastním nastavením vibrací a mnoho hodinek mlčí, dokud se používá displej telefonu.",
+        "helpFlash": "Blikající oznámení systému Android mohou při každém poplachu rozblikat i světlo fotoaparátu nebo displej. Najdete je v nastavení usnadnění.",
+        "helpTest": "Zkušební poplach jen ukáže, zda hodinky vůbec reagují, ne jak se chovají při skutečném poplachu.",
+        "helpPhoneApps": "Po vypnutí poplachy hodinky nedostanou, ale aplikace v telefonu poplachy stále vidí."
       }
     }
   },

@@ -390,7 +390,9 @@
         "volumeLoud": "Di ruangan ini peringatan akan mulai dengan keras.",
         "volumeVeryLoud": "Di ruangan ini peringatan akan mulai dengan sangat keras.",
         "volumeNotWorking": "Mikrofon tidak berfungsi, sehingga volume awal tidak dapat disesuaikan dengan ruangan.",
-        "volumeFixed": "Volume awal tetap dan tidak disesuaikan dengan ruangan."
+        "volumeFixed": "Volume awal tetap dan tidak disesuaikan dengan ruangan.",
+        "pairedQuestion": "Apakah jam tangan atau perangkat lain Anda bereaksi?",
+        "pairedNone": "Saya tidak punya perangkat lain"
       },
       "readiness": {
         "title": "Apakah peringatan bisa sampai ke Anda?",
@@ -405,9 +407,12 @@
         "fix": {
           "notifications": "Nyalakan peringatan",
           "dnd": "Izinkan peringatan saat Jangan Ganggu",
-          "battery": "Izinkan penggunaan di latar belakang"
+          "battery": "Izinkan penggunaan di latar belakang",
+          "bluetoothSpeaker": "Selalu di speaker ponsel",
+          "bluetoothKeep": "Pertahankan Bluetooth"
         },
-        "outputFailed": "Pengiriman ke rumah pintar gagal"
+        "outputFailed": "Pengiriman ke rumah pintar gagal",
+        "bluetooth": "Peringatan diputar lewat Bluetooth: {name}. Anda bisa melewatkan peringatan jika perangkat mati atau tidak dipakai."
       },
       "silence": {
         "silent": "Perangkat bayi dalam mode tenang",
@@ -933,9 +938,10 @@
         "lineHeadphones": "Peringatan lewat headphone",
         "lineUsb": "Peringatan lewat audio USB",
         "lineBluetooth": "Peringatan lewat Bluetooth: {name}",
-        "lineBluetoothUnnamed": "Peringatan lewat perangkat Bluetooth",
+        "lineBluetoothUnnamed": "Peringatan lewat Bluetooth: perangkat Bluetooth",
         "fallbackHeadphones": "Headphone terputus, peringatan kini lewat speaker ponsel",
-        "fallbackBluetooth": "Bluetooth terputus, peringatan kini lewat speaker ponsel"
+        "fallbackBluetooth": "Bluetooth terputus, peringatan kini lewat speaker ponsel",
+        "bluetoothDevice": "perangkat Bluetooth"
       },
       "softAlert": {
         "description": "Saat jeda berakhir karena ruangan tenang, peringatan suara berikutnya dimulai dengan lembut selama beberapa waktu: layar dan getar dulu, nada dan audio hanya jika suara berlanjut. Matikan agar langsung diperingatkan penuh.",
@@ -954,6 +960,14 @@
         "notAllowed": "Mikrofon tidak lagi diizinkan, jadi volume alarm tetap. Izinkan di pengaturan aplikasi agar volume bisa disesuaikan lagi.",
         "offer": "Alarm bisa dimulai lebih pelan di ruangan yang tenang dan lebih keras di ruangan yang bising. Anda bisa mengaktifkannya di Pengaturan, Alarm.",
         "offerDismiss": "Mengerti"
+      },
+      "wearables": {
+        "title": "Beri peringatan juga di jam tangan dan perangkat wearable saya",
+        "description": "Tidak memengaruhi headphone Bluetooth atau alat bantu dengar",
+        "help": "Jam tangan dan perangkat yang mengikuti notifikasi ponsel, seperti penggetar tempat tidur dan alarm cahaya, seharusnya bereaksi terhadap peringatan. Jam tangan mengikuti pengaturan getarnya sendiri, dan banyak jam tangan tetap diam selama layar ponsel digunakan.",
+        "helpFlash": "Notifikasi kilat Android juga dapat mengedipkan lampu kamera atau layar pada setiap peringatan. Anda dapat menemukannya di pengaturan aksesibilitas.",
+        "helpTest": "Peringatan uji hanya menunjukkan apakah jam tangan bereaksi sama sekali, bukan bagaimana perilakunya pada peringatan sungguhan.",
+        "helpPhoneApps": "Jika dimatikan, peringatan tidak sampai ke jam tangan, tetapi aplikasi di ponsel tetap melihat peringatan."
       }
     }
   },

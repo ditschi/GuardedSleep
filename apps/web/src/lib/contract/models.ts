@@ -533,6 +533,8 @@ export interface SettingsState {
   adaptOfferDismissed: boolean;
   /** Android only: the screen flash option; the browser has none (always false). */
   flashEnabled: boolean;
+  /** Android only: also alert on a paired watch; the browser has no watch bridge (default true). */
+  alertWearables: boolean;
   silenceWhileMonitoring: boolean;
   advancedEnabled: boolean;
   signalingUrls: string[];
@@ -790,6 +792,7 @@ export function defaultSettings(): SettingsState {
     adaptStartVolume: false,
     adaptOfferDismissed: false,
     flashEnabled: false,
+    alertWearables: true,
     silenceWhileMonitoring: true,
     advancedEnabled: false,
     signalingUrls: [],

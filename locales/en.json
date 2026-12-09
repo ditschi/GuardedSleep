@@ -402,7 +402,9 @@
         "volumeLoud": "In this room an alert would start loud.",
         "volumeVeryLoud": "In this room an alert would start very loud.",
         "volumeNotWorking": "The microphone is not working, so the start volume could not be fitted to the room.",
-        "volumeFixed": "The start volume is fixed; it is not fitted to the room."
+        "volumeFixed": "The start volume is fixed; it is not fitted to the room.",
+        "pairedQuestion": "Did your watch or other device react?",
+        "pairedNone": "I have no other device"
       },
       "readiness": {
         "title": "Can alerts reach you?",
@@ -417,9 +419,12 @@
         "fix": {
           "notifications": "Turn on alerts",
           "dnd": "Allow alerts during Do Not Disturb",
-          "battery": "Allow background use"
+          "battery": "Allow background use",
+          "bluetoothSpeaker": "Always on the phone speaker",
+          "bluetoothKeep": "Keep Bluetooth"
         },
-        "outputFailed": "Smart home delivery failed"
+        "outputFailed": "Smart home delivery failed",
+        "bluetooth": "Alerts play on Bluetooth: {name}. You may miss alerts when it is off or not worn."
       },
       "silence": {
         "silent": "Baby device is in Quiet mode",
@@ -950,13 +955,22 @@
         "lineHeadphones": "Alerts on headphones",
         "lineUsb": "Alerts on USB audio",
         "lineBluetooth": "Alerts on Bluetooth: {name}",
-        "lineBluetoothUnnamed": "Alerts on a Bluetooth device",
+        "lineBluetoothUnnamed": "Alerts on Bluetooth: Bluetooth device",
         "fallbackHeadphones": "Headphones disconnected, alerts now on the phone speaker",
-        "fallbackBluetooth": "Bluetooth disconnected, alerts now on the phone speaker"
+        "fallbackBluetooth": "Bluetooth disconnected, alerts now on the phone speaker",
+        "bluetoothDevice": "Bluetooth device"
       },
       "flash": {
         "title": "Flash the screen",
         "description": "The screen flashes during alerts, also when the connection is lost"
+      },
+      "wearables": {
+        "title": "Also alert on my watch and wearables",
+        "description": "Does not affect Bluetooth headphones or hearing aids",
+        "help": "Watches and devices that follow your phone's notifications, such as bed shakers and light alarms, should react to alerts. A watch follows its own vibration settings, and many watches stay quiet while the phone screen is in use.",
+        "helpFlash": "Android's flash notifications can also flash the camera light or the screen at each alert. You find them in the accessibility settings.",
+        "helpTest": "A test alert only shows whether the watch reacts at all, not how it behaves in a real alert.",
+        "helpPhoneApps": "Switching this off keeps alerts off the watch, but apps on the phone still see alerts while the setting is off."
       },
       "softAlert": {
         "description": "When a pause ends because the room was quiet, the next noise alert starts gently for a while: screen and vibration first, tone and audio only if the noise goes on. Switch it off to be alerted in full at once.",
