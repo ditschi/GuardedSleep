@@ -472,7 +472,10 @@ private constructor(
         get() = parentPhone.controller.parent.value.alertSetting
 
     /** What the device's alert layer was asked to play and show for the chain and the chime. */
-    fun feedbackOf(role: Role): RecordingSink = phone(role).sink
+    fun feedbackOf(role: Role, parentIndex: Int = 0): RecordingSink = phone(role, parentIndex).sink
+
+    /** Link-loss alarms the parent phone number [parentIndex] raised. */
+    fun linkLostAlarmsOf(parentIndex: Int): Int = parentPhones[parentIndex].sink.lost.size
 
     /** Link-loss alarms the parent phone raised. */
     val parentLinkLostAlarms: Int
@@ -577,7 +580,8 @@ private constructor(
         phone(role).signalNetworkAvailable()
     }
 
-    private fun phone(role: Role) = if (role == Role.BABY) babyPhone else parentPhone
+    private fun phone(role: Role, parentIndex: Int = 0) =
+        if (role == Role.BABY) babyPhone else parentPhones[parentIndex]
 
     /** How often the device's network watcher reported a restored network. */
     fun networkAvailableSignals(role: Role): Int = phone(role).availableSignals.get()

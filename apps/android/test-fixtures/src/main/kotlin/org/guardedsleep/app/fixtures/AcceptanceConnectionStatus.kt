@@ -1,6 +1,7 @@
 package org.guardedsleep.app.fixtures
 
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import org.guardedsleep.app.ui.model.CauseHint
 
 /**
@@ -92,4 +93,35 @@ interface ConnectionStatusVerbs : DeviceContext {
         check(link.downSinceElapsedMs == runStartMs) {
             "$role counts the outage from ${link.downSinceElapsedMs}, not from $runStartMs"
         }
+
+    /** The "places full" notice is up: two other parent devices are using the baby device. */
+    fun seesPlacesFullNotice() =
+        check(me.parent.value.placesFull) { "$role sees no places-full notice" }
+
+    /** The notice shows within [within] of the start (the attempt, the refusal and the stop). */
+    fun eventuallySeesPlacesFullNotice(within: Duration = 60.seconds) =
+        driver.advanceUntil("$role sees the places-full notice", within.inWholeMilliseconds) {
+            me.parent.value.placesFull
+        }
+
+    fun seesNoPlacesFullNotice() =
+        check(!me.parent.value.placesFull) { "$role sees the places-full notice" }
+
+    /** Parent: OK on the notice. */
+    fun acknowledgesPlacesFull() = me.acknowledgePlacesFull()
+
+    /** The one soft "places full" notification is up (kept until OK, no connection name). */
+    fun seesPlacesFullNotification() =
+        check(feedback.placesFullNotificationShown) { "$role shows no places-full notification" }
+
+    fun seesNoPlacesFullNotification() =
+        check(!feedback.placesFullNotificationShown) { "$role shows the places-full notification" }
+
+    /** The device is monitoring: the monitoring screen would show. */
+    fun isMonitoring() = check(me.app.value.monitoring) { "$role is not monitoring" }
+
+    fun isNotMonitoring() = check(!me.app.value.monitoring) { "$role is monitoring" }
+
+    /** The alarm's cause line says the places are taken, without a connection name. */
+    fun seesPlacesTakenCause() = check(link.placesTaken) { "$role sees no places-taken cause line" }
 }

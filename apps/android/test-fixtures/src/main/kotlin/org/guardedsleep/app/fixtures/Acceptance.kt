@@ -29,11 +29,13 @@ class Acceptance private constructor(private val driver: AcceptanceDriver) {
      */
     val parents: List<AcceptanceDevice> =
         listOf(parent) +
-            (driver as? TestPhonesDriver)?.let { d ->
-                List(d.otherParentCount) { i ->
-                    AcceptanceDevice(TestPhonesDriver(d.phones, i + 1), Role.PARENT)
+            (driver as? TestPhonesDriver)
+                ?.let { d ->
+                    List(d.otherParentCount) { i ->
+                        AcceptanceDevice(TestPhonesDriver(d.phones, i + 1), Role.PARENT)
+                    }
                 }
-            }.orEmpty()
+                .orEmpty()
 
     /** Time passes on both devices. */
     fun passes(duration: Duration) = driver.advance(duration.inWholeMilliseconds)
@@ -111,8 +113,8 @@ class Acceptance private constructor(private val driver: AcceptanceDriver) {
         }
 
         /**
-         * One baby phone paired with [count] parent phones (under a raised cap); nobody is connected
-         * yet. Parent phones are [Acceptance.parents], in pairing order.
+         * One baby phone paired with [count] parent phones (under a raised cap); nobody is
+         * connected yet. Parent phones are [Acceptance.parents], in pairing order.
          */
         fun withSeveralParents(dir: File, count: Int): Acceptance {
             val phones =
@@ -341,7 +343,7 @@ class TestPhonesDriver(internal val phones: TestPhones, private val parentIndex:
 
     override fun linkLostAlarms(role: Role): Int {
         check(role == Role.PARENT) { "only the parent raises alarms" }
-        return phones.parentLinkLostAlarms
+        return phones.linkLostAlarmsOf(parentIndex)
     }
 
     override fun noiseAlerts(role: Role): Int {
@@ -404,7 +406,7 @@ class TestPhonesDriver(internal val phones: TestPhones, private val parentIndex:
 
     override fun elapsedMs() = phones.elapsedMs()
 
-    override fun feedback(role: Role) = phones.feedbackOf(role)
+    override fun feedback(role: Role) = phones.feedbackOf(role, parentIndex)
 
     override fun restart(role: Role) =
         if (role == Role.BABY) phones.restartBaby() else phones.restartParent(parentIndex)

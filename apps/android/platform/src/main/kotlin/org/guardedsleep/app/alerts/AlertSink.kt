@@ -111,6 +111,9 @@ interface AlertSink {
     /** The persistent "Not monitoring: no connection to the baby device" notification. */
     fun notConnectedNotification(shown: Boolean) {}
 
+    /** Stub (`baby-hub-five-parents` 4.4, unwired): the one soft "places full" notification. */
+    fun placesFullNotification(shown: Boolean) {}
+
     // Connection alarm tone (`add-connection-alarm-tone`); defaults keep other sinks compiling.
     /** What the tone picker plays now (a preview or the full-volume test). */
     val alarmTonePlayback: StateFlow<AlarmTonePlayback>

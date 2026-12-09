@@ -26,3 +26,12 @@ Rows of the acceptance vocabulary for this capability (see [`openspec/glossary.m
 | no not-connected notification | `seesNoNotConnectedNotification` | The persistent not-monitoring notification is not up.                                   |
 | cause hint                    | `seesCause`                      | The troubleshooter opens with the given cause.                                          |
 | outage since start            | `seesOutageSinceStart`           | The outage clock still counts from the last start; Keep trying does not reset it.       |
+| places-full notice            | `seesPlacesFullNotice`           | The parent device shows the places-full notice (stopped, until OK).                     |
+| places-full notice later      | `eventuallySeesPlacesFullNotice` | The places-full notice shows within the given time of the start.                        |
+| no places-full notice         | `seesNoPlacesFullNotice`         | The parent device shows no places-full notice.                                          |
+| OK on the notice              | `acknowledgesPlacesFull`         | The parent taps OK on the places-full notice; Home follows.                             |
+| places-full notification      | `seesPlacesFullNotification`     | The one soft places-full notification is up, with no connection name.                   |
+| no places-full notification   | `seesNoPlacesFullNotification`   | The places-full notification is not up.                                                 |
+| monitoring                    | `isMonitoring`                   | The device is monitoring (the monitoring screen shows).                                 |
+| not monitoring                | `isNotMonitoring`                | The device is not monitoring.                                                           |
+| places-taken cause            | `seesPlacesTakenCause`           | The alarm's cause line says the places are taken, without a connection name.            |

@@ -80,6 +80,12 @@ data class LinkUi(
     /** "I'm checking" mute end (parent, level ≥ 2). */
     val acknowledgedUntilElapsedMs: Long? = null,
     val causeHint: CauseHint? = null,
+    /**
+     * Stub (`baby-hub-five-parents` 4.4, unwired): a connected-since-start parent learns that two
+     * other parent devices hold the baby device (core cause `places_full`); the alarm shows that
+     * cause line without any connection name.
+     */
+    val placesTaken: Boolean = false,
     /** Message key of a terminal failure, e.g. `pairing_key_mismatch`, `update_required`. */
     val failureKey: String? = null,
     /** Weak connection shown only when POOR (link quality folded into the bar). */
@@ -350,6 +356,11 @@ data class ClaimedElsewhereUi(val sinceWallMs: Long, val name: String? = null)
 
 data class ParentMonitorState(
     val link: LinkUi = LinkUi(),
+    /**
+     * Stub (`baby-hub-five-parents` 4.4, unwired): the baby device refused this parent because two
+     * other parent devices are using it; the notice screen shows until OK.
+     */
+    val placesFull: Boolean = false,
     /** The path of the live link; null until a link is up. */
     val connectionPath: ConnectionPath? = null,
     /**
@@ -685,90 +696,6 @@ data class SettingsState(
     // The device name is personal text that the other device shows: it never reaches a log. The
     // rest of this state is settings, so the name's presence is all that prints.
     override fun toString(): String = "SettingsState(deviceNameSet=${deviceName.isNotEmpty()})"
-}
-
-/**
- * Settings › Smart home: what is saved (the password of the broker never prints) and the status.
- * [lastFailureWallMs] is the wall time of the first alert event that failed all its tries, until a
- * later event or a test event is delivered (then null).
- */
-data class SmartHomeUi(
-    val webhookUrl: String? = null,
-    val mqtt: MqttEntry? = null,
-    val mqttPasswordSaved: Boolean = false,
-    val lastFailureWallMs: Long? = null,
-    /** This device holds a parent pairing; the Smart home screen shows only then. */
-    val available: Boolean = false,
-) {
-    // The URL may carry a token and the broker a login: neither reaches a log.
-    override fun toString(): String = "SmartHomeUi(<redacted>)"
-}
-
-/** The MQTT broker fields; an empty [password] keeps the saved one while host and user stay. */
-data class MqttEntry(
-    val host: String = "",
-    val port: Int = DEFAULT_TLS_PORT,
-    val tls: Boolean = true,
-    val user: String = "",
-    val password: String = "",
-    val prefix: String = DEFAULT_PREFIX,
-    val discovery: Boolean = true,
-) {
-    override fun toString(): String = "MqttEntry(<redacted>)"
-
-    companion object {
-        const val DEFAULT_TLS_PORT = 8883
-        const val DEFAULT_CLEAR_PORT = 1883
-        const val DEFAULT_PREFIX = "guardedsleep"
-    }
-}
-
-/** One of the two smart home outputs. */
-enum class SmartHomeTarget {
-    WEBHOOK,
-    MQTT,
-}
-
-/** Why a destination was not saved; each has its own text. */
-enum class SmartHomeRefusal {
-    INVALID_ADDRESS,
-    NOT_REACHABLE,
-    INTERNET_IN_CLEAR,
-    LOOPBACK,
-}
-
-/** Outcome of saving a smart home output. */
-sealed interface SmartHomeSaveResult {
-    data object Saved : SmartHomeSaveResult
-
-    /** Saved only after the parent confirms that alerts leave the home network toward [host]. */
-    data class NeedsWarning(val host: String) : SmartHomeSaveResult
-
-    data class Refused(val reason: SmartHomeRefusal) : SmartHomeSaveResult
-}
-
-/** Why a test event failed; each has its own text. */
-enum class SmartHomeFailure {
-    NOT_REACHABLE,
-    TIMEOUT,
-    NOT_LOCAL_NOT_ENCRYPTED,
-    CERTIFICATE_ERROR,
-    CERTIFICATE_UNTRUSTED,
-    CERTIFICATE_CHANGED,
-    REJECTED,
-}
-
-/**
- * The result of "Send test event" for one output. [fingerprint] (SHA-256, lower-case hex) is set
- * for an untrusted or changed certificate: the screen shows it with "Trust this certificate".
- */
-data class SmartHomeTestOutcome(
-    val target: SmartHomeTarget,
-    val failure: SmartHomeFailure? = null,
-    val fingerprint: String? = null,
-) {
-    val delivered: Boolean
-        get() = failure == null
 }
 
 /**
@@ -1178,6 +1105,9 @@ interface AppController {
      * the baby device started again changes nothing.
      */
     fun acknowledgePeerStopped()
+
+    /** Stub (4.4, unwired): OK on the "places full" notice; returns to Home. */
+    fun acknowledgePlacesFull() {}
 
     // Baby
     fun setKioskLocked(locked: Boolean)
