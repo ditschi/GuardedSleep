@@ -23,6 +23,12 @@ internal class DispatchBuilder<B : Any, C> {
     /** Registers a variant that is deliberately shown nowhere, so it still counts as handled. */
     inline fun <reified V : B> onIgnored() = on<V> { _, _ -> }
 
+    /** Two ignored variants at once. */
+    inline fun <reified V1 : B, reified V2 : B> onIgnoredBoth() {
+        onIgnored<V1>()
+        onIgnored<V2>()
+    }
+
     inline fun <reified V : B> on(noinline handler: (V, C) -> Unit) {
         table[V::class.java] = { item, context -> handler(item as V, context) }
     }

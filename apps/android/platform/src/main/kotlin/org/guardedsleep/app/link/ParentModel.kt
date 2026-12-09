@@ -168,9 +168,9 @@ class ParentModel(
             on<LinkEvent.TalkPlayback> { e, _ ->
                 talk.unconfirmed = e.result == PlaybackResult.UNCONFIRMED
             }
-            // Shown nowhere on the parent: baby-side only (`TalkActive`), a gate echo (the parent
-            // learns the real threshold from `peer_status`), persisted by the controller
-            // (`ParentPinned`, `ParentConnected`, `MailboxesUpdated`) or carried by the status.
+            // Shown nowhere yet: QualityChanged and QuietSendLeak wait for group 2 of
+            // `quiet-link-no-rtp`; the rest is baby-side (`TalkActive`), a gate echo, persisted by
+            // the controller (`ParentPinned`, `ParentConnected`, `MailboxesUpdated`) or in status.
             onIgnored<LinkEvent.TalkActive>()
             onIgnored<LinkEvent.NoiseGateChanged>()
             onIgnored<LinkEvent.NoiseAlertSent>()
@@ -178,6 +178,7 @@ class ParentModel(
             onIgnored<LinkEvent.ParentPinned>()
             onIgnored<LinkEvent.ParentConnected>()
             onIgnored<LinkEvent.MailboxesUpdated>()
+            onIgnoredBoth<LinkEvent.QualityChanged, LinkEvent.QuietSendLeak>()
             // The not-connected chain and the connection chime (`quiet-until-first-connection`):
             // the core decides when; the model only passes them on and keeps the prompt flag.
             on<LinkEvent.ChainTone> { e, _ -> chain.onTone(e.tone == ChainToneKind.URGENT) }

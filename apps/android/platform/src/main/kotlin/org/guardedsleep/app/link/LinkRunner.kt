@@ -445,6 +445,8 @@ class LinkRunner(
                 else emit(a.event, now)
             }
             on<LinkAction.PersistConnected> { _, _ -> persistConnectedFlag() }
+            // Group 2 of `quiet-link-no-rtp` re-attaches the audio track here.
+            onIgnored<LinkAction.RetryAudioAttach>()
             // After the alert effects of the same input (the core orders them); never awaited.
             on<LinkAction.Output> { a, _ ->
                 outputs?.offer(renderOutputJson(a.event, clock.wallMs().toULong()))
