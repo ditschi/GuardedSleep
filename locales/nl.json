@@ -958,6 +958,7 @@
         "description": "Als een alarm begint, luistert het apparaat een seconde naar de kamer en start zachter in een stille kamer en luider in een rumoerige. Het geluid wordt nooit opgenomen of bewaard.",
         "switch": "Alarmvolume aanpassen aan de kamer",
         "disclosure": "Je browser vraagt één keer om de microfoon en onthoudt je antwoord voor deze site. Deze pagina gebruikt hem alleen voor die ene seconde waarin een alarm begint.",
+        "localOrigin": "In de lokale modus hoort de toestemming bij {origin}.",
         "revokeHelp": "Om de toestemming in te trekken, open je de site-instellingen van je browser (het pictogram naast het adres) en zet je Microfoon op Blokkeren.",
         "deniedHelp": "De microfoon is geblokkeerd. Om hem toe te staan, open je de site-instellingen van je browser (het pictogram naast het adres), zet je Microfoon op Toestaan en schakel je dit weer in.",
         "androidDisclosure": "Android toont de microfoonindicator alleen op het moment dat de app naar de kamer luistert als een alarm begint. Om de toestemming in te trekken, gebruik je de knop hieronder.",

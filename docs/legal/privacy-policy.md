@@ -70,7 +70,7 @@ We do not collect or store personal information of children, and no server can r
 
 | Permission                              | Why                                                                                                                          | When                                                |
 | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| **Microphone**                          | Audio monitoring on baby unit                                                                                                | When app is in baby mode                            |
+| **Microphone**                          | Audio monitoring on baby unit; on the parent unit only the room measurement below and talk-back while held                   | Baby mode; parent as listed below                   |
 | **Camera**                              | QR code scanning for device pairing                                                                                          | Only during pairing                                 |
 | **Notifications**                       | Alert parent when baby is detected awake                                                                                     | Always (baby monitor function)                      |
 | **DND Override**                        | Ensure alerts play even in silent mode                                                                                       | Optional, user grants explicitly                    |
@@ -122,7 +122,7 @@ For the Google Play Data Safety section:
 | Does your app share data with third parties?        | No                                     |
 | Does your app collect any of the listed data types? | No (no analytics, no ads, no tracking) |
 
-**Microphone on the parent unit (optional setting "Adapt alert volume to the room", off by default):** the app accesses the microphone for about one second when a noise alert starts, on the device only. The measured level is held in memory until the alert ends. Nothing from this measurement is collected, shared, stored or sent to any server or to the baby unit. Data Safety answer: audio is accessed, not collected and not shared. Play foreground-service declaration for type `microphone`: see `docs/contributing/manual-release-testing.md`, section 5.
+**Microphone on the parent unit (optional setting "Adapt alert volume to the room", off by default):** while the setting is on, the app accesses the microphone once per alert start for about one second, on the device only; Android shows its microphone indicator for that second and lists the access in the privacy dashboard. The measured level is held in memory until the alert ends. Nothing from this measurement is collected, shared, stored or sent to any server or to the baby unit. Data Safety answer: audio is accessed, not collected and not shared. Play foreground-service declaration for type `microphone`: see `docs/contributing/manual-release-testing.md`, section 5.
 
 ## DSFA (Data Protection Impact Assessment) -- Summary
 

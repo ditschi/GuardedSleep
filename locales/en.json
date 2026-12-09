@@ -987,6 +987,7 @@
         "description": "When an alert starts, listen to the room for one second and start quieter in a quiet room and louder in a noisy one. The sound is never recorded or kept.",
         "switch": "Adapt alert volume to the room",
         "disclosure": "Your browser asks once for the microphone and remembers your answer for this site. This page uses it only for that one second while an alert starts.",
+        "localOrigin": "In local mode the permission belongs to {origin}.",
         "revokeHelp": "To take the permission back, open the site settings of your browser (the icon next to the address) and set Microphone to Block.",
         "deniedHelp": "The microphone is blocked. To allow it, open the site settings of your browser (the icon next to the address), set Microphone to Allow, and switch this on again.",
         "androidDisclosure": "Android shows the microphone indicator only for the moment the app listens to the room while an alert starts. To take the permission back, use the button below.",

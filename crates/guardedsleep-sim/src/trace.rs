@@ -55,11 +55,9 @@ impl TraceRec {
 
     /// One top-level field per line, one step and one expectation per line, so diffs stay readable.
     pub fn to_json(&self, origin: &TraceOrigin) -> String {
-        let steps = self
-            .steps
-            .iter()
-            .enumerate()
-            .map(|(n, step)| json!({"n": n, "now": step.now, "input": step.input}).to_string());
+        let steps = self.steps.iter().enumerate().map(|(n, step)| {
+            json!({"n": n, "now": step.now, "input": input_json(&step.input)}).to_string()
+        });
         let expect = self
             .expect
             .iter()
@@ -93,9 +91,46 @@ impl TraceRec {
     }
 }
 
+/// The input as recorded. The raw ambient frame levels of a room measurement are never written
+/// into a trace (`adapt-alert-volume-to-surroundings`, "The measurer holds nothing"): only the kind
+/// and the frame count are, so a shared trace carries no sound level of the room.
+fn input_json(input: &LinkInput) -> Value {
+    match input {
+        LinkInput::AmbientFrames { values } => json!({"AmbientFrames": {"frames": values.len()}}),
+        other => json!(other),
+    }
+}
+
 fn indent_lines(lines: impl Iterator<Item = String>) -> String {
     lines
         .map(|l| format!("    {l}"))
         .collect::<Vec<_>>()
         .join(",\n")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    // spec: parent-alerts/measurer-holds-ten-values
+    fn a_recorded_ambient_input_keeps_the_kind_and_the_count_but_no_level() {
+        let step = RecordedStep {
+            now: 5,
+            input: LinkInput::AmbientFrames {
+                values: vec![0.083711, 0.084123, 0.5],
+            },
+        };
+        let json = input_json(&step.input).to_string();
+        assert_eq!(json, r#"{"AmbientFrames":{"frames":3}}"#);
+        assert!(!json.contains("0.0837") && !json.contains("0.5"));
+    }
+
+    #[test]
+    fn other_inputs_are_recorded_as_before() {
+        assert_eq!(
+            input_json(&LinkInput::AmbientUnavailable),
+            json!(LinkInput::AmbientUnavailable)
+        );
+    }
 }
