@@ -658,6 +658,8 @@ export interface AppState {
   parentConnections: ConnectionUi[];
   /** Home: the saved baby connections; empty on the web. */
   babyConnections: ConnectionUi[];
+  /** The cap of saved connections by device role (the web keeps one in-memory pairing). */
+  connectionCaps: { parent: number; baby: number };
   /** Home: fewer than the cap of parent pairings are saved. */
   canAddParentPairing: boolean;
   monitoring: boolean;
@@ -836,6 +838,7 @@ export function defaultAppState(): AppState {
     connections: [],
     parentConnections: [],
     babyConnections: [],
+    connectionCaps: { parent: 5, baby: 2 },
     canAddParentPairing: true,
     monitoring: false,
     autoStarted: false,

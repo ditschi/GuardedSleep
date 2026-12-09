@@ -25,9 +25,8 @@ internal class ConnectionBook(
             ?: pairings.ids(role).first()
     }
 
-    /** The slot a new pairing is saved to: the parent takes a free one, the baby replaces. */
-    fun newPairingId(role: Role): ConnectionId? =
-        if (role == Role.PARENT) pairings.freeId(role) else activeId(role)
+    /** The free slot a new pairing is saved to; null at the cap (a pairing is never replaced). */
+    fun newPairingId(role: Role): ConnectionId? = pairings.freeId(role)
 
     /**
      * The role Settings and the connection lists act on: the session role, else the one this device

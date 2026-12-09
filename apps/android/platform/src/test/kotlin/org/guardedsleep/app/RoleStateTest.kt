@@ -16,6 +16,7 @@ import org.guardedsleep.app.pairing.PairingStore
 import org.guardedsleep.app.pairing.RolePairings
 import org.guardedsleep.app.pairing.StoredPairing
 import org.guardedsleep.app.settings.SettingsRepository
+import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.Role
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -147,6 +148,28 @@ class RoleStateTest {
     }
 
     private fun pairing(psk: String) = StoredPairing(psk, listOf("wss://h.example"), true)
+
+    @Test
+    fun theCapsAreFiveBabyDevicesOnAParentAndTwoParentDevicesOnABaby() {
+        assertEquals(5, RolePairings.capOf(Role.PARENT))
+        assertEquals(2, RolePairings.capOf(Role.BABY))
+        val s = Slots(tmp.root)
+        assertEquals(5, s.pairings.ids(Role.PARENT).size)
+        assertEquals(2, s.pairings.ids(Role.BABY).size)
+    }
+
+    @Test
+    fun existingSlotsSurviveTheGrowthOfTheCap() {
+        // An install from before the cap grew holds two parent-role files; the new layout keeps
+        // both and gains empty slots 3 to 5.
+        val old = slotFiles(tmp.root, Role.PARENT).take(2)
+        old.forEachIndexed { i, f -> PairingStore(f, FakeCipher()).save(pairing("old-$i")) }
+        val s = Slots(tmp.root)
+        assertEquals(listOf("1", "2"), s.pairings.savedIds(Role.PARENT).map { it.value })
+        assertEquals("3", s.pairings.freeId(Role.PARENT)?.value)
+        s.pairings.store(Role.PARENT, ConnectionId("3")).save(pairing("third"))
+        assertEquals(3, s.pairings.savedIds(Role.PARENT).size)
+    }
 
     @Test
     fun theSlotsAreIndependent() {

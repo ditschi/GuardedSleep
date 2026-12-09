@@ -464,6 +464,8 @@ class LinkController(
     }
 
     private fun startBabyInvite() {
+        // At the cap nothing is offered and nothing is replaced until one pairing is forgotten.
+        val slot = connections.newPairingId(Role.BABY) ?: return
         // No microphone, no code and no connection: the screen says why and offers the permission;
         // it asks again once it is granted (`device-setup` "Baby unit permission gate").
         if (!talkGate.micPermission()) {
@@ -472,8 +474,6 @@ class LinkController(
             refreshApp()
             return
         }
-        // The baby unit replaces its active pairing; "Add parent device" waits for the baby hub.
-        val slot = connections.newPairingId(Role.BABY) ?: return
         // "Pair again" from the monitor screen: the monitoring flag must go first, or the monitor
         // screen stays up over the invite (found by the UI journeys).
         if (settingsRepo.current.monitoringActive) stopMonitoring()

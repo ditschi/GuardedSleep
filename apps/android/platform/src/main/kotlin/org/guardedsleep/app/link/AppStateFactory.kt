@@ -33,7 +33,7 @@ internal class AppStateFactory(
             connections = listed,
             parentConnections = connections.connectionsOf(Role.PARENT),
             babyConnections = connections.connectionsOf(Role.BABY),
-            // The baby unit replaces its pairing; only the parent adds one, up to the cap.
+            connectionCaps = RolePairings.CAPS,
             canAddParentPairing = pairings.freeId(Role.PARENT) != null,
             monitoring = p.monitoringActive,
             autoStarted = autoStarted && p.monitoringActive,

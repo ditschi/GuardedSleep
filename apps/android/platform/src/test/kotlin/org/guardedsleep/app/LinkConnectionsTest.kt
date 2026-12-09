@@ -236,7 +236,7 @@ class LinkConnectionsTest : LinkHarness() {
         assertEquals(listOf("1", "2"), app.connections.map { it.id.value })
         assertEquals("1", app.connections.single { it.selected }.id.value)
         assertEquals("Home", app.peerName)
-        assertFalse("at the cap", app.canAddParentPairing)
+        assertTrue("two of five saved", app.canAddParentPairing)
 
         c.selectConnection(TWO)
         assertEquals("Travel", c.app.value.peerName)
@@ -269,8 +269,7 @@ class LinkConnectionsTest : LinkHarness() {
         c.cancelPairing()
         assertNull(c.pairing.value)
 
-        u.pairings.store(Role.PARENT, ONE).save(pairing("one"))
-        u.pairings.store(Role.PARENT, TWO).save(pairing("two"))
+        u.pairings.ids(Role.PARENT).forEach { u.pairings.store(Role.PARENT, it).save(pairing("p")) }
         c.startPairing()
         assertNull("at the cap nothing opens", c.pairing.value)
     }
@@ -288,7 +287,7 @@ class LinkConnectionsTest : LinkHarness() {
         assertEquals(PairingPhase.SCANNING, c.pairing.value?.phase)
 
         // At the cap nothing changes, monitoring included.
-        u.pairings.store(Role.PARENT, TWO).save(pairing("two"))
+        u.pairings.ids(Role.PARENT).forEach { u.pairings.store(Role.PARENT, it).save(pairing("p")) }
         c.cancelPairing()
         c.startMonitoring()
         c.startPairing()

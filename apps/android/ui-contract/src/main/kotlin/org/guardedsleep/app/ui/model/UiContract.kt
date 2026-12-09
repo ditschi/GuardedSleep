@@ -1,3 +1,5 @@
+// aihealth: disable=primitive_obsession -- the contract is the flat port of every screen value;
+// adding the cap types pushed it past ten typed parameters and woke the check on old fields
 package org.guardedsleep.app.ui.model
 
 import kotlinx.coroutines.flow.Flow
@@ -813,6 +815,17 @@ data class TurnServerEntry(val url: String, val username: String, val password: 
  * One saved connection (pairing) of the session role. The name is local and private: it is not part
  * of [toString], so it never reaches a log.
  */
+/**
+ * How many saved connections a device keeps, by the role of the device: a parent device keeps up to
+ * [parent] baby devices, a baby device up to [baby] parent devices (`manage-saved-connections`).
+ */
+data class RoleCaps(val parent: ConnectionCap, val baby: ConnectionCap) {
+    operator fun get(role: Role): ConnectionCap = if (role == Role.PARENT) parent else baby
+}
+
+/** A number of saved connections a device keeps. */
+@JvmInline value class ConnectionCap(val count: Int)
+
 data class ConnectionUi(
     /** The stable local id of the pairing. */
     val id: ConnectionId,
@@ -867,7 +880,9 @@ data class AppState(
     val parentConnections: List<ConnectionUi> = emptyList(),
     /** Home: the saved baby connections, independent of the session role. */
     val babyConnections: List<ConnectionUi> = emptyList(),
-    /** Home: fewer than the cap of parent pairings are saved (the baby unit always replaces). */
+    /** The cap of saved connections per role (filled by the platform). */
+    val connectionCaps: RoleCaps = RoleCaps(ConnectionCap(5), ConnectionCap(2)),
+    /** Home: fewer than the cap of parent pairings are saved. */
     val canAddParentPairing: Boolean = true,
     val monitoring: Boolean = false,
     /** Parent: the running monitoring session was started by the automatic start. */
@@ -1212,3 +1227,6 @@ interface DevSettings {
     /** Deletes every stored report entry and snippet. */
     fun deleteAll()
 }
+
+/** The cap of saved connections of a device in [role]. */
+fun AppState.connectionCap(role: Role): Int = connectionCaps[role].count

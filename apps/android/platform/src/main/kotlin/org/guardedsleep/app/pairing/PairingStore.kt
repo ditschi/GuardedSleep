@@ -1,9 +1,11 @@
 package org.guardedsleep.app.pairing
 
 import java.io.File
+import org.guardedsleep.app.ui.model.ConnectionCap
 import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.ConnectionUi
 import org.guardedsleep.app.ui.model.Role
+import org.guardedsleep.app.ui.model.RoleCaps
 import org.json.JSONArray
 import org.json.JSONObject
 import uniffi.guardedsleep_core.InviteMailbox
@@ -49,7 +51,7 @@ internal fun List<StoredMailbox>.signalingUrls(): List<String> = filter {
 }
     .map { it.url }
 
-/** One saved pairing (1 baby + 1 parent); a phone keeps up to [RolePairings.MAX_PER_ROLE]. */
+/** One saved pairing (1 baby + 1 parent); a phone keeps up to [RolePairings.capOf] per role. */
 data class StoredPairing(
     val pskB64url: String,
     val signalingUrls: List<String>,
@@ -318,7 +320,7 @@ class SavedPairing(
 }
 
 /**
- * The saved pairings of this phone: up to [MAX_PER_ROLE] per role, each in its own sealed file
+ * The saved pairings of this phone: up to [capOf] per role, each in its own sealed file
  * under its own Keystore key, so forgetting one never touches another. The slot index is the stable
  * local id ("1", "2"). The first slot is the file of the one-pairing layout, so an update keeps it
  * as the first entry. Only the pairings of the session role are used.
@@ -443,11 +445,14 @@ class RolePairings(
     }
 
     companion object {
-        /** The cap of saved pairings per role (`multi-parent-pairings`). */
-        const val MAX_PER_ROLE = 2
+        /**
+         * The cap of saved pairings by the role of this phone (`manage-saved-connections`): a
+         * parent device keeps 5 baby devices, a baby device 2 parent devices. Growing a cap only
+         * adds empty slots; the files of existing slots stay.
+         */
+        val CAPS = RoleCaps(ConnectionCap(5), ConnectionCap(2))
 
-        /** The cap of [role]; the same for both roles until `manage-saved-connections` 1.3. */
-        fun capOf(role: Role): Int = MAX_PER_ROLE
+        fun capOf(role: Role): Int = CAPS[role].count
 
         /** The file-name suffix of slot [n] (1-based): none for the first, "-2", "-3", ... */
         fun slotSuffix(n: Int): String = if (n == 1) "" else "-$n"

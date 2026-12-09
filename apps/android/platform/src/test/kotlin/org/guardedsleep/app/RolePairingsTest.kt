@@ -18,11 +18,11 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
-/** Up to two saved pairings per role: cap, names, default, forgetting exactly one. */
+/** Up to the cap of saved pairings per role: cap, names, default, forgetting exactly one. */
 class RolePairingsTest {
     @get:Rule val tmp = TemporaryFolder()
 
-    private val ciphers = Role.entries.associateWith { listOf(FakeCipher(), FakeCipher()) }
+    private val ciphers = Role.entries.associateWith { role -> List(RolePairings.capOf(role)) { FakeCipher() } }
     private val pairings by lazy {
         RolePairings(
             Role.entries.associateWith { role ->
@@ -42,14 +42,17 @@ class RolePairingsTest {
     }
 
     @Test
-    fun theCapIsTwoPerRole() {
+    fun theCapIsFiveOnAParentDeviceAndTwoOnABabyDevice() {
         assertEquals(ConnectionId("1"), pairings.freeId(Role.PARENT))
-        pairings.store(Role.PARENT, ConnectionId("1")).save(pairing("one"))
-        assertEquals(ConnectionId("2"), pairings.freeId(Role.PARENT))
-        pairings.store(Role.PARENT, ConnectionId("2")).save(pairing("two"))
-        assertNull("no third pairing", pairings.freeId(Role.PARENT))
-        assertEquals(listOf(ConnectionId("1"), ConnectionId("2")), pairings.savedIds(Role.PARENT))
+        (1..5).forEach {
+            assertEquals(ConnectionId("$it"), pairings.freeId(Role.PARENT))
+            pairings.store(Role.PARENT, ConnectionId("$it")).save(pairing("p$it"))
+        }
+        assertNull("no sixth pairing", pairings.freeId(Role.PARENT))
+        assertEquals((1..5).map { ConnectionId("$it") }, pairings.savedIds(Role.PARENT))
         assertEquals(ConnectionId("1"), pairings.freeId(Role.BABY))
+        saveTwo(Role.BABY)
+        assertNull("no third pairing", pairings.freeId(Role.BABY))
     }
 
     // spec: pairing/third-parent-device
@@ -208,7 +211,7 @@ class RolePairingsTest {
         fun build(cipher: org.guardedsleep.app.pairing.PairingCipher) =
             RolePairings(
                 Role.entries.associateWith { role ->
-                    listOf("a", "b").map {
+                    (1..RolePairings.capOf(role)).map {
                         PairingStore(File(dir, "p-${role.name.lowercase()}-$it.bin"), cipher)
                     }
                 },
@@ -253,7 +256,7 @@ class RolePairingsTest {
         val rp =
             RolePairings(
                 Role.entries.associateWith { role ->
-                    listOf("a", "b").map {
+                    (1..RolePairings.capOf(role)).map {
                         PairingStore(
                             File(tmp.root, "race-${role.name.lowercase()}-$it.bin"),
                             cipher,

@@ -14,10 +14,10 @@ Briefs for the `implementer` sub-agent. Every slice starts with a red acceptance
 
 Scenarios: `pairing/third-baby-device-on-a-parent-device`, `pairing/new-pairing-never-replaces-a-saved-one-failure`, `device-setup/add-the-partner-s-phone`.
 
-- [ ] 1.1 Fixtures first: `TestPhones`, `FakeNet`, `AppGraph` and `RoleStateTest` derive their slot lists from the cap constant instead of two hard-coded slots. Verify: the existing test suite is green, unchanged in behaviour.
-- [ ] 1.2 Red: Kotlin acceptance DSL over TestPhones (test in `apps/android/app/src/test/.../acceptance/`): a parent with 2 saved adds a third; a baby with 2 saved shows no invite and keeps both; a baby with 1 saved adds a second. Verify: the planner reads the failure output (it fails only on the parent cap).
-- [ ] 1.3 Green: `RoleCaps(parent = 5, baby = 2)` in `PairingStore` (missing slots created empty, existing slots kept); `AppState.connectionCap(role)` through `ui-contract` (web contract mirror in `apps/web/src/lib/contract/models.ts`); `RolePairingsTest` updated, not deleted. Verify: 1.2 green, `just test-affected`.
-- [ ] 1.4 Commit with the tests green.
+- [x] 1.1 Fixtures first: `TestPhones`, `FakeNet`, `AppGraph` and `RoleStateTest` derive their slot lists from the cap constant instead of two hard-coded slots. Verify: the existing test suite is green, unchanged in behaviour.
+- [x] 1.2 Red: Kotlin acceptance DSL over TestPhones (test in `apps/android/app/src/test/.../acceptance/`): a parent with 2 saved adds a third; a baby with 2 saved shows no invite and keeps both; a baby with 1 saved adds a second. Verify: the planner reads the failure output (it fails only on the parent cap).
+- [x] 1.3 Green: `RoleCaps(parent = 5, baby = 2)` in `PairingStore` (missing slots created empty, existing slots kept); `AppState.connectionCap(role)` through `ui-contract` (web contract mirror in `apps/web/src/lib/contract/models.ts`); `RolePairingsTest` updated, not deleted. Verify: 1.2 green, `just test-affected`.
+- [x] 1.4 Commit with the tests green.
 
 ## 2. Slice: the connection row
 
