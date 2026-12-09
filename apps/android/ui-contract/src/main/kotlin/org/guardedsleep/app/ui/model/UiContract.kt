@@ -82,8 +82,14 @@ data class LinkUi(
     val causeHint: CauseHint? = null,
     /** Message key of a terminal failure, e.g. `pairing_key_mismatch`, `update_required`. */
     val failureKey: String? = null,
-    /** Weak connection shown only when POOR (link quality folded into the bar). */
+    /** The core's rating of the link; SLOW and POOR show a chip, GOOD and UNKNOWN none. */
     val quality: LinkQuality = LinkQuality.UNKNOWN,
+    /** Expected alert delay in seconds while [quality] is SLOW. */
+    val slowDelaySeconds: Int? = null,
+    /** Why the link is slow, when the core knows. */
+    val slowCause: SlowCause? = null,
+    /** Round-trip time of the selected ICE pair in ms (diagnostics only). */
+    val rttMs: Long? = null,
     /**
      * The baby unit has been absent for over 10 minutes: hint that a re-paired baby needs a new
      * scan.
@@ -95,9 +101,14 @@ data class LinkUi(
 
 enum class LinkQuality {
     GOOD,
-    MEDIUM,
+    SLOW,
     POOR,
     UNKNOWN,
+}
+
+enum class SlowCause {
+    MOBILE_DATA,
+    RELAYED,
 }
 
 /** One value for the parent (ADR-018 §3.3). */
@@ -124,7 +135,18 @@ data class PeerStatusUi(
      * "page_hidden".
      */
     val unitWarnings: List<String> = emptyList(),
-)
+    /** The baby device sends no sound although it should (the core's `no_sound`). */
+    val noSound: Boolean = false,
+    /** Data the baby's sender emits while quiet, in kbit/s; null when none was seen. */
+    val sendLeakKbps: Int? = null,
+) {
+    /**
+     * Megabytes per night the leak costs: 4.5 per kbit/s over a 10 h night. Same figure as the
+     * core's `MB_PER_NIGHT_PER_KBPS_X10` (`link/quality_flow.rs`) and the web's `night-choices.ts`.
+     */
+    val sendLeakMegabytesPerNight: Int?
+        get() = sendLeakKbps?.let { it * 45 / 10 }
+}
 
 enum class ReadinessIssue {
     NOTIFICATIONS_BLOCKED,
@@ -519,6 +541,10 @@ data class BabyMonitorState(
      * null unless connected, empty when it sent none.
      */
     val parentName: String? = null,
+    /**
+     * Megabytes per night the sender wastes while quiet (browser that keeps sending); null if none.
+     */
+    val quietSendMegabytes: Int? = null,
     /** A device that is not the paired parent tried to connect (the core refused it). */
     val securityWarning: Boolean = false,
     /**
@@ -685,90 +711,6 @@ data class SettingsState(
     // The device name is personal text that the other device shows: it never reaches a log. The
     // rest of this state is settings, so the name's presence is all that prints.
     override fun toString(): String = "SettingsState(deviceNameSet=${deviceName.isNotEmpty()})"
-}
-
-/**
- * Settings › Smart home: what is saved (the password of the broker never prints) and the status.
- * [lastFailureWallMs] is the wall time of the first alert event that failed all its tries, until a
- * later event or a test event is delivered (then null).
- */
-data class SmartHomeUi(
-    val webhookUrl: String? = null,
-    val mqtt: MqttEntry? = null,
-    val mqttPasswordSaved: Boolean = false,
-    val lastFailureWallMs: Long? = null,
-    /** This device holds a parent pairing; the Smart home screen shows only then. */
-    val available: Boolean = false,
-) {
-    // The URL may carry a token and the broker a login: neither reaches a log.
-    override fun toString(): String = "SmartHomeUi(<redacted>)"
-}
-
-/** The MQTT broker fields; an empty [password] keeps the saved one while host and user stay. */
-data class MqttEntry(
-    val host: String = "",
-    val port: Int = DEFAULT_TLS_PORT,
-    val tls: Boolean = true,
-    val user: String = "",
-    val password: String = "",
-    val prefix: String = DEFAULT_PREFIX,
-    val discovery: Boolean = true,
-) {
-    override fun toString(): String = "MqttEntry(<redacted>)"
-
-    companion object {
-        const val DEFAULT_TLS_PORT = 8883
-        const val DEFAULT_CLEAR_PORT = 1883
-        const val DEFAULT_PREFIX = "guardedsleep"
-    }
-}
-
-/** One of the two smart home outputs. */
-enum class SmartHomeTarget {
-    WEBHOOK,
-    MQTT,
-}
-
-/** Why a destination was not saved; each has its own text. */
-enum class SmartHomeRefusal {
-    INVALID_ADDRESS,
-    NOT_REACHABLE,
-    INTERNET_IN_CLEAR,
-    LOOPBACK,
-}
-
-/** Outcome of saving a smart home output. */
-sealed interface SmartHomeSaveResult {
-    data object Saved : SmartHomeSaveResult
-
-    /** Saved only after the parent confirms that alerts leave the home network toward [host]. */
-    data class NeedsWarning(val host: String) : SmartHomeSaveResult
-
-    data class Refused(val reason: SmartHomeRefusal) : SmartHomeSaveResult
-}
-
-/** Why a test event failed; each has its own text. */
-enum class SmartHomeFailure {
-    NOT_REACHABLE,
-    TIMEOUT,
-    NOT_LOCAL_NOT_ENCRYPTED,
-    CERTIFICATE_ERROR,
-    CERTIFICATE_UNTRUSTED,
-    CERTIFICATE_CHANGED,
-    REJECTED,
-}
-
-/**
- * The result of "Send test event" for one output. [fingerprint] (SHA-256, lower-case hex) is set
- * for an untrusted or changed certificate: the screen shows it with "Trust this certificate".
- */
-data class SmartHomeTestOutcome(
-    val target: SmartHomeTarget,
-    val failure: SmartHomeFailure? = null,
-    val fingerprint: String? = null,
-) {
-    val delivered: Boolean
-        get() = failure == null
 }
 
 /**
@@ -1183,6 +1125,11 @@ interface AppController {
     fun setKioskLocked(locked: Boolean)
 
     fun dismissSilenceRestoredNotice()
+
+    /**
+     * The baby closes the quiet-send notice; it returns only when the core reports a leak again.
+     */
+    fun dismissQuietSend()
 
     // No default bodies: every implementation (controller, fakes, previews) states each method.
     /** Parent: "Keep Bluetooth" on the readiness warning, for the connected output only. */

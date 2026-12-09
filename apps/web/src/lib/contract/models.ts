@@ -48,7 +48,11 @@ export type CauseHint =
  */
 export type LinkHint = "clock_skew" | "recovery_path_unavailable";
 
-export type LinkQuality = "good" | "medium" | "poor" | "unknown";
+/** The core's rating of the link (`quality_changed`); the platform derives none of its own. */
+export type LinkQuality = "good" | "slow" | "poor" | "unknown";
+
+/** What makes a slow link slow, when the core knows it (calm copy, never a warning). */
+export type SlowCause = "mobile_data" | "relayed";
 
 export interface LinkUi {
   phase: LinkPhase;
@@ -72,8 +76,13 @@ export interface LinkUi {
   causeHint: CauseHint | null;
   /** Message key of a terminal failure, e.g. `pairing_key_mismatch`, `update_required`. */
   failureKey: string | null;
-  /** Weak connection shown only when `poor`. */
+  /** The core's rating: a chip for `slow`, the weak-connection banner for `poor`. */
   quality: LinkQuality;
+  slowCause: SlowCause | null;
+  /** How long a sound may take to arrive while the link is slow, in whole seconds. */
+  slowDelaySeconds: number | null;
+  /** Diagnostics: round-trip time of the selected candidate pair, from the platform's stats. */
+  rttMs: number | null;
   /** The baby device has been absent for over 10 minutes: a re-paired baby needs a new scan. */
   stalePairingHint: boolean;
   /** Calm hints currently raised by the core; the banner stack renders them. */
@@ -91,6 +100,10 @@ export interface PeerStatusUi {
   alarmsAllowed: boolean | null;
   nextAlarmMinutes: number | null;
   micSilent: boolean | null;
+  /** The core's flag: the baby's audio did not resume after a retry (`DeviceStatus.no_sound`). */
+  noSound: boolean;
+  /** Diagnostics: the baby's sender kept sending while quiet, in kbit/s (`DeviceStatus`). */
+  sendLeakKbps: number | null;
   /** The baby device is a browser: silence can never be read or set. */
   isWebClient: boolean;
   /** Wire names of the baby device's own warnings: "not_charging", "page_hidden", ... */
@@ -270,6 +283,11 @@ export interface BabyMonitorState {
   /** A previous DND rule was restored after a crash; show the notice once. */
   silenceRestoredNotice: boolean;
   micSilent: boolean;
+  /**
+   * The sender kept sending while the baby was quiet (`quiet_send_leak`): the extra data per
+   * night in megabytes, shown once until dismissed; null otherwise.
+   */
+  quietSendMegabytes: number | null;
   /** The parent is listening (shown on touch-wake only). */
   parentListening: boolean;
   /**
@@ -702,6 +720,9 @@ export function defaultLinkUi(): LinkUi {
     causeHint: null,
     failureKey: null,
     quality: "unknown",
+    slowCause: null,
+    slowDelaySeconds: null,
+    rttMs: null,
     stalePairingHint: false,
     hints: [],
   };
@@ -715,6 +736,8 @@ export function defaultPeerStatus(): PeerStatusUi {
     alarmsAllowed: null,
     nextAlarmMinutes: null,
     micSilent: null,
+    noSound: false,
+    sendLeakKbps: null,
     isWebClient: false,
     unitWarnings: [],
   };
@@ -779,6 +802,7 @@ export function defaultBabyMonitor(): BabyMonitorState {
     kioskLocked: false,
     silenceRestoredNotice: false,
     micSilent: false,
+    quietSendMegabytes: null,
     parentListening: false,
     parentName: null,
     securityWarning: false,

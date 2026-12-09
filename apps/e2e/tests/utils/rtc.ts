@@ -108,3 +108,19 @@ export async function closePeerConnections(page: Page): Promise<void> {
     for (const pc of (window as unknown as { __rtc: Tracked }).__rtc.pcs) pc.close();
   });
 }
+
+/** RTP packets the page's live peer connection has sent as audio so far. */
+export async function outboundPackets(page: Page): Promise<number> {
+  return page.evaluate(async () => {
+    const { pcs } = (window as unknown as { __rtc: Tracked }).__rtc;
+    const live = pcs.filter((pc) => pc.connectionState !== "closed").at(-1);
+    let packets = 0;
+    if (!live) return packets;
+    for (const report of (await live.getStats()).values()) {
+      if (report.type === "outbound-rtp" && report.kind === "audio") {
+        packets += report.packetsSent ?? 0;
+      }
+    }
+    return packets;
+  });
+}

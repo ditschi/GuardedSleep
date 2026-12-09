@@ -228,7 +228,9 @@
         ? "pause_banner"
         : b.kind === "gentle_alerts"
           ? "gentle_alerts_banner"
-          : `parent_banner_${b.id}`}
+          : b.kind === "weak_connection"
+            ? "link_weak_chip"
+            : `parent_banner_${b.id}`}
       role={!live
         ? undefined
         : level === "alert"

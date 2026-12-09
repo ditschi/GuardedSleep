@@ -206,6 +206,8 @@ export interface AppController {
   // Baby
   setKioskLocked(locked: boolean): void;
   dismissSilenceRestoredNotice(): void;
+  /** Baby: dismisses the notice that the sender kept sending while quiet. */
+  dismissQuietSend(): void;
   /**
    * Parent: previews the tone with this id (soft once, then two alarm cycles) at reduced volume.
    * Call it from a click handler: it unlocks the sound first.

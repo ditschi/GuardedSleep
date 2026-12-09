@@ -1,17 +1,29 @@
 package org.guardedsleep.app.media.libwebrtc
 
 import java.nio.ByteBuffer
+import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledExecutorService
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import org.guardedsleep.app.diag.PocLog
 import org.guardedsleep.app.media.AttemptListener
 import org.guardedsleep.app.media.AttemptPort
+import org.guardedsleep.app.media.IceCounters
+import org.guardedsleep.app.media.IceStatsParser
 import org.guardedsleep.app.media.InboundAudioStats
+import org.guardedsleep.app.media.Kbps
+import org.guardedsleep.app.media.RawStat
+import org.guardedsleep.app.media.SendCounters
+import org.guardedsleep.app.media.SendGate
+import org.guardedsleep.app.media.SendPort
+import org.guardedsleep.app.media.SendReport
 import org.guardedsleep.app.media.StatEntry
 import org.guardedsleep.app.media.TalkReceiverStats
 import org.guardedsleep.app.media.TalkSendControl
 import org.guardedsleep.app.media.TalkSendPort
 import org.guardedsleep.app.media.TalkSendStats
 import org.guardedsleep.app.media.connectionPathOf
+import org.guardedsleep.app.platform.BuildConfig
 import org.webrtc.AudioTrack
 import org.webrtc.DataChannel
 import org.webrtc.MediaConstraints
@@ -19,6 +31,7 @@ import org.webrtc.MediaStream
 import org.webrtc.MediaStreamTrack
 import org.webrtc.PeerConnection
 import org.webrtc.PeerConnectionFactory
+import org.webrtc.RTCStatsReport
 import org.webrtc.RtpReceiver
 import org.webrtc.RtpSender
 import org.webrtc.RtpTransceiver
@@ -56,6 +69,17 @@ internal class LibWebRtcAttemptPeer(
     private var answerRequested = false
     private var dataOpenSent = false
     private val fingerprintSent = AtomicBoolean(false)
+
+    /**
+     * True once the connection reached `connected`: libwebrtc caches the certificate stats of a
+     * transport, and a getStats before the DTLS handshake freezes that cache without the remote
+     * certificate, so the fingerprint never shows and the parent never verifies (PR 233, AC-1/14).
+     */
+    @Volatile private var dtlsUp = false
+
+    private val statsOpen: Boolean
+        get() = dtlsUp && !closed.get()
+
     @Volatile private var channel: DataChannel? = null
     @Volatile private var hasAudioReceiver = false
 
@@ -116,8 +140,10 @@ internal class LibWebRtcAttemptPeer(
 
             override fun onConnectionChange(newState: PeerConnection.PeerConnectionState) {
                 if (closed.get()) return
+                PocLog.event("pc_state", "state" to newState.name.lowercase())
                 listener.onConnectionState(newState.name.lowercase())
                 if (newState == PeerConnection.PeerConnectionState.CONNECTED) {
+                    dtlsUp = true
                     reportFingerprint(tries = FP_TRIES)
                     // Belt and braces: the line must be idle when the media starts to flow.
                     if (!talkMicAttached) idleTalkLine(report = true)
@@ -251,13 +277,83 @@ internal class LibWebRtcAttemptPeer(
         if (!ok && report) PocLog.event("talk_idle_failed")
     }
 
-    override fun setSending(enabled: Boolean) {
-        val sender = monitorSender ?: return
-        if (closed.get()) return
-        // Track first on the way up, off first on the way down (as `TalkSendControl`).
-        if (enabled) sender.setTrack(sendTrack, false)
-        setEncodingActive(sender, enabled)
-        if (!enabled) sender.setTrack(null, false)
+    /** Own thread for the gate: its checks wait seconds, and the WebRTC threads must not. */
+    private val gateExecutor: ScheduledExecutorService by lazy {
+        Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "gs-send-gate") }
+    }
+
+    @Volatile private var gate: SendGate? = null
+
+    override fun setSending(enabled: Boolean, ownsTrack: Boolean) {
+        if (monitorSender == null || closed.get()) return
+        val g =
+            gate
+                ?: synchronized(lock) {
+                    gate
+                        ?: SendGate(MonitorSendPort(), gateExecutor, GateReport(), ownsTrack).also {
+                            gate = it
+                        }
+                }
+        // Gate evidence: scripts/poc/capture-detached.sh needs to know when the sender was
+        // detached.
+        PocLog.event("send_gate", "sending" to enabled)
+        if (enabled && BuildConfig.DEBUG) firstOut.start(System.currentTimeMillis())
+        g.setSending(enabled)
+    }
+
+    /** The monitoring sender as [SendGate] drives it. */
+    private inner class MonitorSendPort : SendPort {
+        override fun setTrack(attached: Boolean): Boolean {
+            val sender = monitorSender ?: return false
+            if (closed.get()) return false
+            // Track first on the way up, off first on the way down (as `TalkSendControl`).
+            if (attached) sender.setTrack(sendTrack, false)
+            runCatching { setEncodingActive(sender, attached) }
+            if (!attached) sender.setTrack(null, false)
+            return true
+        }
+
+        override fun setTrackEnabled(enabled: Boolean) {
+            if (!closed.get()) sendTrack?.setEnabled(enabled)
+        }
+
+        override fun counters(callback: (SendCounters?) -> Unit) {
+            if (!statsOpen || monitorSender == null) return callback(null)
+            pc.getStats { report ->
+                val out = outboundAudio(report)
+                callback(
+                    SendCounters(
+                        out?.members?.get("packetsSent").asLongOrZero(),
+                        out?.members?.get("bytesSent").asLongOrZero(),
+                    )
+                )
+            }
+        }
+    }
+
+    private inner class GateReport : SendReport {
+        override fun quietSendLeak(rate: Kbps) = listener.onQuietSendLeak(rate)
+
+        override fun audioResumeFailed() = listener.onAudioResumeFailed()
+    }
+
+    override fun inboundPackets(callback: (Long?) -> Unit) {
+        if (!statsOpen || !hasAudioReceiver) return callback(null)
+        pc.getStats { report ->
+            callback(inboundAudio(report)?.members?.get("packetsReceived").asLong())
+        }
+    }
+
+    override fun iceStats(callback: (IceCounters?) -> Unit) {
+        if (!statsOpen) return callback(null)
+        pc.getStats { report ->
+            if (monitorSender != null) logRtpOut(report)
+            callback(
+                IceStatsParser.parse(
+                    report.statsMap.values.map { RawStat(it.id, it.type, it.members) }
+                )
+            )
+        }
     }
 
     private fun setEncodingActive(sender: RtpSender, active: Boolean) {
@@ -294,7 +390,7 @@ internal class LibWebRtcAttemptPeer(
     }
 
     override fun talkMicLevel(callback: (Double?) -> Unit) {
-        if (closed.get() || talkTransceiver?.sender?.track() == null) return callback(null)
+        if (!statsOpen || talkTransceiver?.sender?.track() == null) return callback(null)
         pc.getStats { report ->
             val source =
                 report.statsMap.values.firstOrNull {
@@ -305,12 +401,9 @@ internal class LibWebRtcAttemptPeer(
     }
 
     override fun talkSendStats(callback: (TalkSendStats?) -> Unit) {
-        if (closed.get() || talkTransceiver?.sender?.track() == null) return callback(null)
+        if (!statsOpen || talkTransceiver?.sender?.track() == null) return callback(null)
         pc.getStats { report ->
-            val out =
-                report.statsMap.values.firstOrNull {
-                    it.type == "outbound-rtp" && it.members["kind"] == "audio"
-                }
+            val out = outboundAudio(report)
             val source =
                 report.statsMap.values.firstOrNull {
                     it.type == "media-source" && it.members["kind"] == "audio"
@@ -318,7 +411,7 @@ internal class LibWebRtcAttemptPeer(
             callback(
                 out?.let {
                     TalkSendStats(
-                        (it.members["packetsSent"] as? Number)?.toLong() ?: 0L,
+                        it.members["packetsSent"].asLongOrZero(),
                         (source?.members?.get("audioLevel") as? Number)?.toDouble(),
                     )
                 }
@@ -327,19 +420,16 @@ internal class LibWebRtcAttemptPeer(
     }
 
     override fun talkReceiverStats(callback: (TalkReceiverStats?) -> Unit) {
-        if (closed.get() || talkReceiver == null) return callback(null)
+        if (!statsOpen || talkReceiver == null) return callback(null)
         pc.getStats { report ->
-            val audio =
-                report.statsMap.values.firstOrNull {
-                    it.type == "inbound-rtp" && it.members["kind"] == "audio"
-                }
+            val audio = inboundAudio(report)
             callback(
                 audio?.let {
                     TalkReceiverStats(
-                        (it.members["packetsReceived"] as? Number)?.toLong() ?: 0L,
+                        it.members["packetsReceived"].asLongOrZero(),
                         (it.members["audioLevel"] as? Number)?.toDouble() ?: 0.0,
-                        (it.members["totalSamplesReceived"] as? Number)?.toLong() ?: 0L,
-                        (it.members["concealedSamples"] as? Number)?.toLong() ?: 0L,
+                        it.members["totalSamplesReceived"].asLongOrZero(),
+                        it.members["concealedSamples"].asLongOrZero(),
                     )
                 }
             )
@@ -369,18 +459,15 @@ internal class LibWebRtcAttemptPeer(
     }
 
     override fun inboundAudioStats(callback: (InboundAudioStats?) -> Unit) {
-        if (closed.get() || !hasAudioReceiver) return callback(null)
+        if (!statsOpen || !hasAudioReceiver) return callback(null)
         pc.getStats { report ->
-            val audio =
-                report.statsMap.values.firstOrNull {
-                    it.type == "inbound-rtp" && it.members["kind"] == "audio"
-                }
+            val audio = inboundAudio(report)
             if (talkCapture != null) logTalkSender(report)
             callback(
                 audio?.let {
                     InboundAudioStats(
-                        (it.members["packetsReceived"] as? Number)?.toLong() ?: 0L,
-                        (it.members["packetsLost"] as? Number)?.toLong() ?: 0L,
+                        it.members["packetsReceived"].asLongOrZero(),
+                        it.members["packetsLost"].asLongOrZero(),
                         connectionPathOf(
                             report.statsMap.mapValues { (_, v) -> StatEntry(v.type, v.members) }
                         ),
@@ -390,13 +477,29 @@ internal class LibWebRtcAttemptPeer(
         }
     }
 
+    /** Gate evidence (debug builds): the baby's cumulative audio packets sent, a count only. */
+    private fun logRtpOut(report: org.webrtc.RTCStatsReport) =
+        PocLog.event("rtp_out", "packets_sent" to outboundAudioPackets(report))
+
+    /** After each gate opening: when does the first audio packet leave (`rtp_first_out`)? */
+    private val firstOut =
+        FirstPacketProbe(
+            readPackets = { cb -> pc.getStats { cb(outboundAudioPackets(it)) } },
+            isClosed = { closed.get() },
+            schedule = { delayMs, task ->
+                runCatching { probeExecutor.schedule(task, delayMs, TimeUnit.MILLISECONDS) }
+            },
+            now = System::currentTimeMillis,
+            onFirst = { after -> PocLog.event("rtp_first_out", "after_ms" to after) },
+        )
+
     /** Gate evidence (debug builds): does the parent's talk sender send outside a talk? */
     private fun logTalkSender(report: org.webrtc.RTCStatsReport) {
         val out = report.statsMap.values.filter { it.type == "outbound-rtp" }
         PocLog.event(
             "talk_out",
             "streams" to out.size,
-            "packets_sent" to out.sumOf { (it.members["packetsSent"] as? Number)?.toLong() ?: 0L },
+            "packets_sent" to out.sumOf { it.members["packetsSent"].asLongOrZero() },
             "sender_track" to (talkTransceiver?.sender?.track() != null),
             "direction" to talkTransceiver?.currentDirection,
             "active" to talkTransceiver?.sender?.parameters?.encodings?.firstOrNull()?.active,
@@ -405,6 +508,8 @@ internal class LibWebRtcAttemptPeer(
 
     override fun close() {
         if (!closed.compareAndSet(false, true)) return
+        if (gate != null) gateExecutor.shutdownNow()
+        if (dataOpenSent && !fingerprintSent.get()) PocLog.event("dtls_fp_missing_at_close")
         runCatching { if (talkCapture != null) setTalkMicClosed() }
         runCatching {
             channel?.let {
@@ -424,25 +529,39 @@ internal class LibWebRtcAttemptPeer(
     private fun reportFingerprint(tries: Int) {
         if (closed.get() || fingerprintSent.get()) return
         pc.getStats { report ->
-            val stats = report.statsMap
-            val certId =
-                stats.values.firstNotNullOfOrNull { s ->
-                    if (s.type == "transport") s.members["remoteCertificateId"] as? String else null
+            val fp = remoteSha256Fingerprint(report)
+            when {
+                fp != null -> {
+                    PocLog.event("dtls_fp", "tries" to FP_TRIES - tries + 1)
+                    sendFingerprint(fp)
                 }
-            val cert = certId?.let { stats[it] }
-            val fp = cert?.members?.get("fingerprint") as? String
-            val algo = (cert?.members?.get("fingerprintAlgorithm") as? String)?.lowercase()
-            if (fp != null && algo == "sha-256") {
-                if (fingerprintSent.compareAndSet(false, true) && !closed.get())
-                    listener.onDtlsFingerprint(fp)
-            } else if (tries > 1) {
-                retry.schedule(
-                    { reportFingerprint(tries - 1) },
-                    FP_RETRY_MS,
-                    java.util.concurrent.TimeUnit.MILLISECONDS,
-                )
+                tries > 1 ->
+                    retry.schedule(
+                        { reportFingerprint(tries - 1) },
+                        FP_RETRY_MS,
+                        java.util.concurrent.TimeUnit.MILLISECONDS,
+                    )
+                !closed.get() -> PocLog.event("failed", "reason" to "fingerprint_unreported")
             }
         }
+    }
+
+    private fun sendFingerprint(fp: String) {
+        if (fingerprintSent.compareAndSet(false, true) && !closed.get()) {
+            listener.onDtlsFingerprint(fp)
+        }
+    }
+
+    /** The remote certificate's SHA-256 fingerprint, once the transport stats name it. */
+    private fun remoteSha256Fingerprint(report: RTCStatsReport): String? {
+        val stats = report.statsMap
+        val certId =
+            stats.values.firstNotNullOfOrNull { s ->
+                if (s.type == "transport") s.members["remoteCertificateId"] as? String else null
+            }
+        val cert = certId?.let { stats[it] } ?: return null
+        val algo = (cert.members["fingerprintAlgorithm"] as? String)?.lowercase()
+        return (cert.members["fingerprint"] as? String)?.takeIf { algo == "sha-256" }
     }
 
     private fun setTalkMicClosed() {
@@ -495,7 +614,10 @@ internal class LibWebRtcAttemptPeer(
 
     private fun signalOpen() {
         val first = synchronized(lock) { !dataOpenSent.also { dataOpenSent = true } }
-        if (first && !closed.get()) listener.onDataOpen()
+        if (first && !closed.get()) {
+            PocLog.event("data_open")
+            listener.onDataOpen()
+        }
     }
 
     private abstract inner class SdpAdapter(private val op: String) : SdpObserver {
@@ -514,8 +636,17 @@ internal class LibWebRtcAttemptPeer(
     }
 
     private companion object {
-        const val FP_TRIES = 10
+        /**
+         * About the core's 20 s attempt timeout: an attempt without the certificate never verifies,
+         * so keep asking for as long as the attempt can live.
+         */
+        const val FP_TRIES = 60
         const val FP_RETRY_MS = 300L
+        /** Debug gate probe: fine polling must not wait behind the send gate's own checks. */
+        val probeExecutor: ScheduledExecutorService =
+            Executors.newSingleThreadScheduledExecutor { r ->
+                Thread(r, "gs-first-out").apply { isDaemon = true }
+            }
         val retry: java.util.concurrent.ScheduledExecutorService =
             java.util.concurrent.Executors.newSingleThreadScheduledExecutor { r ->
                 Thread(r, "gs-fp").apply { isDaemon = true }

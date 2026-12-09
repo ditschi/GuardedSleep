@@ -188,6 +188,9 @@ export async function openMicCapture(deps: MicDeps): Promise<MicCapture> {
     track,
     setEnabled(enabled) {
       gate.gain.value = enabled ? 1 : 0;
+      // The track too: with the sender detached nothing is sent, and a disabled track cannot leak
+      // audio if the browser ignores the detach.
+      track.enabled = enabled;
     },
     startTone(hz, ms, rms) {
       const osc = ctx.createOscillator();

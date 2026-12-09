@@ -508,7 +508,7 @@
       [
         {
           "type": "send_data",
-          "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":15003,\"seq\":2}"
+          "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":15003,\"seq\":2,\"ack\":1,\"ack_hold_ms\":15000}"
         }
       ],
       [],
@@ -1182,7 +1182,7 @@
         {
           "type": "send_data",
           "attempt": 1,
-          "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":25007,\"seq\":2}"
+          "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":25007,\"seq\":2,\"ack\":1,\"ack_hold_ms\":24999}"
         }
       ],
       [],

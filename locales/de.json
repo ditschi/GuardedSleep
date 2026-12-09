@@ -307,7 +307,12 @@
         "weak": "Schwache Verbindung — der Ton kann aussetzen",
         "tryNow": "Jetzt versuchen",
         "pairAgain": "Erneut koppeln",
-        "stalePairingHint": "Wenn Sie das Babygerät neu gekoppelt haben, scannen Sie seinen neuen Code."
+        "stalePairingHint": "Wenn Sie das Babygerät neu gekoppelt haben, scannen Sie seinen neuen Code.",
+        "liveness": "Verbunden · geprüft vor {seconds} s",
+        "slow": "Langsame Verbindung — Alarme kommen evtl. etwa {seconds} s später",
+        "slowMobileData": "Langsame Verbindung über mobile Daten — Alarme kommen evtl. etwa {seconds} s später",
+        "slowRelayed": "Langsame Verbindung, über den Server weitergeleitet — Alarme kommen evtl. etwa {seconds} s später",
+        "noSound": "Kein Ton vom Babygerät. Alarme kommen weiterhin an."
       },
       "linkAlarm": {
         "stopped": {
@@ -1008,6 +1013,14 @@
         "helpFlash": "Die Blitzbenachrichtigungen von Android können bei jedem Alarm auch das Kameralicht oder den Bildschirm blitzen lassen. Sie finden sie in den Bedienungshilfen.",
         "helpTest": "Ein Testalarm zeigt nur, ob die Uhr überhaupt reagiert, nicht, wie sie sich bei einem echten Alarm verhält.",
         "helpPhoneApps": "Wenn Sie dies ausschalten, bleiben Alarme von der Uhr fern, aber Apps auf dem Telefon sehen Alarme weiterhin."
+      },
+      "quietSend": {
+        "title": "Dieser Browser sendet weiter, während es im Raum still ist",
+        "body": "Etwa {megabytes} MB zusätzliche Daten pro Nacht. Chrome, Edge oder die Android-App senden bei Stille fast nichts."
+      },
+      "linkDiagnostics": {
+        "rtt": "Umlaufzeit: {milliseconds} ms",
+        "sendLeak": "Daten bei Stille: etwa {megabytes} MB pro Nacht"
       },
       "connection": {
         "projectDisclosure": "Ihre Geräte finden sich über den GuardedSleep-Server in Deutschland, der auch den verschlüsselten Ton weiterleiten kann. Er sieht Netzwerkadressen und Nutzungszeiten, speichert beides nicht und kann den Ton nie hören.",

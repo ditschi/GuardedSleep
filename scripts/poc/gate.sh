@@ -10,6 +10,8 @@
 #     GS_STRICT=1 (CI) a missing Maestro fails the gate.
 #
 # Env: DOZE_MINUTES (30), ALERT_MAX_MS (5000), HB_INTERVAL_MS (5000), ALARM_AFTER_MS (60000),
+#      GATE_LISTEN is not a variable: the parent starts without listening (the baby is quiet, quiet-link-no-rtp),
+#      only the AC-13 phase listens (it counts audio at parent A). The baby launches with inject_fallback false.
 #      GATE_ONLY (ac1 | talk | ui | ambient | multi: stop after that phase; ui = install + the AC-12 journey only;
 #      ambient = install + the AC-14 adaptive start volume phase only (it pairs the two emulators itself);
 #      multi = install + the opt-in AC-13 multi-parent phase only, see below),
@@ -205,6 +207,10 @@ maestro_assert() {
 }
 
 # Starts monitoring as if paired (debug-only activity, DUMP permission: adb shell only).
+# The parent does not listen unless a phase needs audio (LAUNCH_LISTEN=true, AC-13): a quiet baby then sends no
+# RTP, which AC-2 and AC-3b measure. inject_fallback false: the baby's level comes only from the real record
+# buffers (CaptureTap still mixes the injected cry into them), so a stopped capture cannot hide.
+LAUNCH_LISTEN=false
 launch() { # serial role psk [psk2: the baby's second parent pairing, AC-13]
 	local serial=$1 role=$2 psk=$3 more=()
 	if [[ -n "${4:-}" ]]; then more=(--es psk2_b64url "$4"); fi
@@ -215,7 +221,7 @@ launch() { # serial role psk [psk2: the baby's second parent pairing, AC-13]
 	adb -s "$serial" shell am start -n "$PKG/$DEBUG_LAUNCH" \
 		--es role "$role" --es psk_b64url "$psk" "${more[@]}" --es signal_urls "$SIGNAL" \
 		--es turn_url "$TURN_URL" --es turn_user poc --es turn_pass poc --es relay_only true \
-		--es auto_listen "${LAUNCH_LISTEN:-true}" --es talk_volume high --es heartbeat_interval_ms "$HB_INTERVAL_MS" --es alarm_after_ms "$ALARM_AFTER_MS" --es noise_hold_ms "${NOISE_HOLD_MS:-500}" >/dev/null
+		--es auto_listen "$LAUNCH_LISTEN" --es inject_fallback false --es talk_volume high --es heartbeat_interval_ms "$HB_INTERVAL_MS" --es alarm_after_ms "$ALARM_AFTER_MS" --es noise_hold_ms "${NOISE_HOLD_MS:-500}" >/dev/null
 }
 
 # First event time (epoch ms) matching a pattern with t > $3, or empty.
@@ -401,7 +407,13 @@ ac14() {
 		[[ "$outcome" == frames && $((t_ans - t_req)) -le $AMBIENT_WINDOW_MS ]] && path="measured, answered after $((t_ans - t_req)) ms"
 	fi
 	# The audio plays: the parent keeps receiving the baby's packets after the audio started.
-	# The parent logs `stats` every 5 s, so wait longer than one period for a fresh line.
+	# The parent logs `stats` every 5 s, and only once an inbound stat exists: with no RTP in the
+	# quiet phase that can be after the audio started. Sample from the first line after it, then
+	# wait longer than one period for a fresh line.
+	for _ in $(seq 1 12); do
+		[[ -n "$(event_after "$PARENT" 'stats ' "$t_audio")" ]] && break
+		sleep 1
+	done
 	p0="$(last_value "$PARENT" 'stats ' packets_received)"
 	sleep 6
 	p1="$(last_value "$PARENT" 'stats ' packets_received)"
@@ -427,6 +439,9 @@ for s in "${DEVICES[@]}"; do
 	done
 	# Android 14+: full-screen intents need explicit consent; the test device grants it via appops.
 	adb -s "$s" shell appops set "$PKG" USE_FULL_SCREEN_INTENT allow || true
+	# The checks read GS_POC lines with `logcat -d`: the default ring holds well under a minute of a busy
+	# emulator, so an early line (QL-2.1's send_gate) was gone when its check ran.
+	adb -s "$s" logcat -G 16M || true
 	adb -s "$s" shell settings put global stay_on_while_plugged_in 0
 	adb -s "$s" shell input keyevent KEYCODE_WAKEUP
 	adb -s "$s" shell wm dismiss-keyguard || true
@@ -495,6 +510,7 @@ measure_end() { # serial label "start snapshot"
 ac13_start() {
 	local s n=0
 	log "AC-13 baby with two parent pairings, parents A and B"
+	LAUNCH_LISTEN=true # the phase counts audio packets at parent A
 	for s in "${DEVICES[@]}"; do
 		ui_clear "$s"
 		grant_all "$s"
@@ -618,6 +634,22 @@ maestro_assert "$BABY" assert-verified-baby.yaml || fail AC-1 "baby UI not verif
 maestro_assert "$PARENT" assert-verified.yaml || fail AC-1 "parent UI not verified"
 pass AC-1 "pairing verified with shared PSK; different PSKs never meet (parent reports peer_absent)"
 
+# --- quiet-link-no-rtp 2.1: the baby keeps capturing while its sender is detached (design 0) --------
+# The core mutes a quiet baby (sender detached); the room level for the noise gate must keep coming.
+# GATE_CAPTURE_SECONDS (default 60) is the window; 0 skips it with a NOTE.
+if [[ "${GATE_CAPTURE_SECONDS:-60}" != 0 ]]; then
+	set +e
+	"$ROOT/scripts/poc/capture-detached.sh" "$BABY" "${GATE_CAPTURE_SECONDS:-60}"
+	cap=$?
+	set -e
+	case $cap in
+	0) pass QL-2.1 "the baby's AudioRecord kept running for ${GATE_CAPTURE_SECONDS:-60} s with the sender detached" ;;
+	2) log "QL-2.1 NOTE: the sender was not detached in this run, nothing proven" ;;
+	1) fail QL-2.1 "the baby's AudioRecord stopped while the sender was detached (build option B)" ;;
+	*) fail QL-2.1 "capture-detached.sh failed with exit $cap (a script error, not a verdict)" ;;
+	esac
+fi
+
 # GATE_ONLY=ac1 stops after the pairing scenario and its UI assertions (fast loop for the flows).
 if [[ "${GATE_ONLY:-}" == ac1 ]]; then
 	cat "$OUT/summary.txt"
@@ -639,6 +671,71 @@ audio_line() { # serial tag: that log line without the time stamp
 }
 talk_press() { # pressed (true|false)
 	adb -s "$PARENT" shell am broadcast -a "$TALK_ACTION" -n "$PKG/$DEBUG_TALK" --ez pressed "$1" >/dev/null
+}
+
+# Latest epoch ms (the `t=` of a GS_POC line) matching a pattern, or empty.
+last_time() {
+	adb -s "$1" logcat -d -s GS_POC:I | grep -E "$2" | tail -1 | grep -oE 't=[0-9]+' | head -1 | cut -d= -f2 || true
+}
+# Value of FIELD in the first matching GS_POC line with t > $3, or empty.
+first_field() { # serial pattern since field
+	adb -s "$1" logcat -d -s GS_POC:I | grep -E "$2" | awk -v t="$3" -v f="$4" '
+		{ match($0, / t=[0-9]+/); if (substr($0, RSTART + 3, RLENGTH - 3) + 0 > t) { match($0, f "=[0-9]+"); print substr($0, RSTART + length(f) + 1, RLENGTH - length(f) - 1); exit } }' || true
+}
+# A device's clock minus this host's, in ms (accurate to the adb round trip, tens of ms): the log time stamp
+# of a marker line the device writes between two host readings. 0 when it cannot be read.
+clock_skew_ms() {
+	local s=$1 h0 h1 dev
+	h0="$(date +%s%3N)"
+	adb -s "$s" shell log -p i -t GS_SKEW ping >/dev/null 2>&1 || true
+	h1="$(date +%s%3N)"
+	dev="$(adb -s "$s" logcat -d -v epoch -s GS_SKEW:I | tail -1 | sed -nE 's/^ *([0-9]+)\.([0-9]{3}).*/\1\2/p')"
+	if [[ -n "$dev" ]]; then echo $((dev - (h0 + h1) / 2)); else echo 0; fi
+}
+
+# One injected cry: AC-3 (alert on the parent within ALERT_MAX_MS) and AC-3b (quiet-link-no-rtp 5.2, the audio
+# path after a quiet phase). label: short (after the capture step) or long (after the Doze phase).
+# AC-3b limit: the first audio packet leaves the baby within 250 ms of the gate change (measured on the baby's
+# own clock by GS_POC rtp_first_out). The packet at the parent and the playback start are reported without a
+# limit, corrected by the clock difference of the two devices. Sets DELTA (inject -> alert).
+ac3_inject() {
+	local label=$1 prev_inj prev_alert prev_gate t_gate out_ms skew_b skew_p since t_in t_play in_ms play_ms
+	prev_inj="$(last_time "$BABY" 'inject t=[0-9]+')"
+	prev_alert="$(last_time "$PARENT" 'alert .*kind=noise')"
+	prev_gate="$(last_time "$BABY" 'send_gate t=[0-9]+ sending=true')"
+	adb -s "$BABY" shell am broadcast -a "$INJECT_ACTION" \
+		-n "$PKG/$DEBUG_INJECT" --ef rms 0.6 --el duration_ms 3000 >/dev/null
+	wait_event_after "$PARENT" 'alert .*kind=noise' "${prev_alert:-0}" 30 || fail AC-3 "no noise alert on parent ($label)"
+	T_INJ="$(event_after "$BABY" 'inject t=[0-9]+' "${prev_inj:-0}")"
+	T_ALERT="$(event_after "$PARENT" 'alert .*kind=noise' "${prev_alert:-0}")"
+	DELTA=$((T_ALERT - T_INJ))
+	log "AC-3 ($label) inject→alert ${DELTA} ms (limit ${ALERT_MAX_MS})"
+	[[ $DELTA -le $ALERT_MAX_MS ]] || fail AC-3 "alert took ${DELTA} ms ($label)"
+
+	wait_event_after "$BABY" 'rtp_first_out t=[0-9]+' "${prev_gate:-0}" 15 || fail AC-3b "no audio packet left the baby after the gate opened ($label)"
+	t_gate="$(event_after "$BABY" 'send_gate t=[0-9]+ sending=true' "${prev_gate:-0}")"
+	[[ -n "$t_gate" ]] || fail AC-3b "no send_gate sending=true on the baby ($label)"
+	out_ms="$(first_field "$BABY" 'rtp_first_out t=[0-9]+' "$((t_gate - 1))" after_ms)"
+	[[ -n "$out_ms" ]] || fail AC-3b "rtp_first_out has no after_ms ($label)"
+	skew_b="$(clock_skew_ms "$BABY")"
+	skew_p="$(clock_skew_ms "$PARENT")"
+	# Parent log times are on the parent's clock: translate the baby's gate time into it (300 ms slack).
+	since=$((t_gate + skew_p - skew_b - 300))
+	wait_event_after "$PARENT" 'rtp_first_in t=[0-9]+' "$since" 10 || true
+	wait_event_after "$PARENT" 'playback_start t=[0-9]+' "$since" 10 || true
+	t_in="$(event_after "$PARENT" 'rtp_first_in t=[0-9]+' "$since")"
+	t_play="$(event_after "$PARENT" 'playback_start t=[0-9]+' "$since")"
+	in_ms=n/a
+	play_ms=n/a
+	[[ -z "$t_in" ]] || in_ms=$(((t_in - skew_p) - (t_gate - skew_b)))
+	[[ -z "$t_play" ]] || play_ms=$(((t_play - skew_p) - (t_gate - skew_b)))
+	log "AC-3b ($label) gate→first packet out ${out_ms} ms (limit 250), →first packet at the parent ${in_ms} ms, →playback start ${play_ms} ms (device clocks corrected, skew baby ${skew_b} ms, parent ${skew_p} ms)"
+	if [[ "$label" == long && "$DOZE_MINUTES" -lt 10 ]]; then
+		echo "NOTE AC-3b — the long-quiet measurement ran after only ${DOZE_MINUTES} min of quiet (quick run), not the 10 minutes the spec names" | tee -a "$OUT/summary.txt"
+	fi
+	[[ $out_ms -le 250 ]] || fail AC-3b "the first packet left the baby ${out_ms} ms after the gate change ($label, limit 250)"
+	maestro_assert "$PARENT" assert-noise-alert.yaml || fail AC-3 "alert not visible on parent ($label)"
+	pass "AC-3b-$label" "gate→first packet out ${out_ms} ms (limit 250), →first packet at the parent ${in_ms} ms, →playback start ${play_ms} ms"
 }
 
 ac11() {
@@ -750,11 +847,32 @@ if [[ "${GATE_ONLY:-}" == talk ]]; then
 	exit 0
 fi
 
-# --- AC-2: 30 min forced Doze, screen off, unplugged -----------------------------------------
-sleep 12 # let a few stats samples arrive
+# --- AC-3b (short quiet): the audio path opens quickly after the quiet minute of the capture step -----------
+# Runs before AC-2 so the quiet phase of AC-2 starts clean: the injected cry ends, the gate closes again.
+log "AC-3b short quiet phase: one injected cry"
+# The parent's screen goes off first, as in use and as in the long phase: the full-screen alert then opens
+# over the lock screen. With the screen on, Android shows it as a heads-up instead and assert-noise-alert
+# finds no alert_title (CI run 48279401233).
+adb -s "$PARENT" shell input keyevent KEYCODE_SLEEP
+sleep 2
+ac3_inject short
+T_GATE_SHORT="$(last_time "$BABY" 'send_gate t=[0-9]+ sending=true')"
+wait_event_after "$BABY" 'send_gate t=[0-9]+ sending=false' "$T_GATE_SHORT" 90 || fail AC-3b "the baby's send gate did not close again after the cry (short)"
+
+# --- AC-2: forced Doze, screen off, unplugged: a quiet baby is alive by heartbeats, sends no RTP ----------------
+# quiet-link-no-rtp 5.1: the parent does not listen, so the baby sends no audio at all. Liveness is the
+# heartbeats the parent receives (GS_POC heartbeat_rx, one per HB_INTERVAL_MS), not audio packets. The baby's
+# outbound RTP counter (rtp_out) and the parent's inbound counter (stats) must stand still, and the record
+# buffers (mic_buffers, 100/s) must keep arriving, so the noise gate still hears the room.
+sleep 12 # the gate is closed again; let the counters settle and a few of each line arrive
+adb -s "$BABY" logcat -d -s GS_POC:I | grep ' send_gate ' | tail -1 | grep -q 'sending=false' || fail AC-2 "the baby is not quiet before Doze (latest send_gate is not sending=false)"
 P0="$(last_value "$PARENT" 'stats ' packets_received)"
-[[ -n "$P0" && "$P0" -gt 0 ]] || fail AC-2 "no audio packets before Doze (listen on?)"
-log "AC-2 packets before Doze: $P0; dozing ${DOZE_MINUTES} min"
+H0="$(last_value "$PARENT" 'heartbeat_rx ' n)"
+R0="$(last_value "$BABY" 'rtp_out ' packets_sent)"
+M0="$(last_value "$BABY" 'mic_buffers ' n)"
+[[ -n "$H0" && -n "$R0" && -n "$M0" ]] || fail AC-2 "missing counters before Doze (heartbeat_rx '${H0:-}', rtp_out '${R0:-}', mic_buffers '${M0:-}')"
+P0="${P0:-0}"
+log "AC-2 before Doze: heartbeats $H0, baby RTP packets $R0, parent packets $P0, mic buffers $M0; dozing ${DOZE_MINUTES} min"
 for s in "$BABY" "$PARENT"; do
 	adb -s "$s" shell input keyevent KEYCODE_SLEEP
 	adb -s "$s" shell dumpsys battery unplug
@@ -768,28 +886,29 @@ for s in "$BABY" "$PARENT"; do
 done
 adb -s "$BABY" shell dumpsys activity services "$PKG" | grep -q 'MonitorService' || fail AC-2 "baby foreground service gone"
 adb -s "$BABY" shell dumpsys activity services "$PKG" | grep -q 'isForeground=true' || fail AC-2 "baby service not foreground"
+H1="$(last_value "$PARENT" 'heartbeat_rx ' n)"
+R1="$(last_value "$BABY" 'rtp_out ' packets_sent)"
+M1="$(last_value "$BABY" 'mic_buffers ' n)"
 P1="$(last_value "$PARENT" 'stats ' packets_received)"
-STATS_T="$(adb -s "$PARENT" logcat -d -s GS_POC:I | grep 'stats ' | tail -1 | grep -oE 't=[0-9]+' | cut -d= -f2)"
-AGE=$(($(device_now_ms "$PARENT") - STATS_T))
-MIN_GAIN=$((DOZE_MINUTES * 60 * 20)) # Opus sends 50 pkt/s; demand at least 40 %
-log "AC-2 packets after: $P1 (gain $((P1 - P0)), need $MIN_GAIN), last stats ${AGE} ms ago"
-[[ $((P1 - P0)) -ge $MIN_GAIN ]] || fail AC-2 "audio did not keep flowing during Doze"
-[[ $AGE -lt 30000 ]] || fail AC-2 "parent stopped reporting stats"
+P1="${P1:-0}"
+HB_T="$(last_time "$PARENT" 'heartbeat_rx ')"
+AGE=$(($(device_now_ms "$PARENT") - ${HB_T:-0}))
+MIN_HB=$((DOZE_MINUTES * 60 * 1000 * 40 / (HB_INTERVAL_MS * 100))) # one heartbeat per HB_INTERVAL_MS; demand at least 40 %
+MIN_BUF=$((DOZE_MINUTES * 60 * 100 / 2))                          # 10 ms record callbacks, 100/s; demand at least 50 %
+[[ $MIN_HB -ge 1 ]] || MIN_HB=1
+log "AC-2 after: heartbeats +$((${H1:-0} - H0)) (need $MIN_HB), baby RTP +$((${R1:-0} - R0)) (need 0), parent packets +$((P1 - P0)) (need 0), mic buffers +$((${M1:-0} - M0)) (need $MIN_BUF), last heartbeat ${AGE} ms ago"
+[[ -n "$H1" && $((H1 - H0)) -ge $MIN_HB ]] || fail AC-2 "too few heartbeats reached the parent during Doze (+$((${H1:-0} - H0)), need $MIN_HB)"
+[[ $AGE -lt 30000 ]] || fail AC-2 "the parent's last heartbeat is ${AGE} ms old"
+[[ -n "$R1" && $((R1 - R0)) -le 0 ]] || fail AC-2 "the quiet baby sent RTP packets during Doze (+$((${R1:-0} - R0)))"
+[[ $((P1 - P0)) -le 0 ]] || fail AC-2 "the parent received audio packets while the baby was quiet (+$((P1 - P0)))"
+[[ -n "$M1" && $((M1 - M0)) -ge $MIN_BUF ]] || fail AC-2 "the record buffers stopped coming during Doze (+$((${M1:-0} - M0)), need $MIN_BUF)"
 if adb -s "$PARENT" logcat -d -s GS_POC:I | grep -q 'alert .*kind=link_lost'; then
 	fail AC-2 "parent raised link_lost during Doze"
 fi
-pass AC-2 "${DOZE_MINUTES} min forced Doze: baby FGS alive, parent received $((P1 - P0)) audio packets"
+pass AC-2 "${DOZE_MINUTES} min forced Doze: baby FGS alive, $((H1 - H0)) heartbeats at the parent, 0 RTP packets sent or received while quiet, $((M1 - M0)) record buffers"
 
-# --- AC-3: injected cry → parent alert within ALERT_MAX_MS (devices still in Doze) -----------
-adb -s "$BABY" shell am broadcast -a "$INJECT_ACTION" \
-	-n "$PKG/$DEBUG_INJECT" --ef rms 0.6 --el duration_ms 3000 >/dev/null
-wait_event "$PARENT" 'alert .*kind=noise' 30 || fail AC-3 "no noise alert on parent"
-T_INJ="$(event_time "$BABY" '^.*inject ')"
-T_ALERT="$(event_time "$PARENT" 'alert .*kind=noise')"
-DELTA=$((T_ALERT - T_INJ))
-log "AC-3 inject→alert ${DELTA} ms (limit ${ALERT_MAX_MS})"
-[[ $DELTA -le $ALERT_MAX_MS ]] || fail AC-3 "alert took ${DELTA} ms"
-maestro_assert "$PARENT" assert-noise-alert.yaml || fail AC-3 "alert not visible on parent"
+# --- AC-3 + AC-3b (long quiet): injected cry after the Doze phase (devices still in Doze) --------------------
+ac3_inject long
 pass AC-3 "cry alert visible on parent ${DELTA} ms after injection (in Doze)"
 
 # --- AC-10: Wi-Fi flaps on each side (ADR-017 §12) ----------------------------------------------

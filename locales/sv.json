@@ -307,7 +307,12 @@
         "weak": "Svag anslutning: ljudet kan hacka",
         "tryNow": "Försök nu",
         "pairAgain": "Parkoppla igen",
-        "stalePairingHint": "Om du parkopplade babyenheten igen, skanna dess nya kod."
+        "stalePairingHint": "Om du parkopplade babyenheten igen, skanna dess nya kod.",
+        "liveness": "Ansluten · kontrollerad för {seconds} s sedan",
+        "slow": "Långsam anslutning — larm kan komma cirka {seconds} s sent",
+        "slowMobileData": "Långsam anslutning via mobildata — larm kan komma cirka {seconds} s sent",
+        "slowRelayed": "Långsam anslutning, vidarebefordrad via servern — larm kan komma cirka {seconds} s sent",
+        "noSound": "Inget ljud från babyenheten. Larm kommer fortfarande fram."
       },
       "linkAlarm": {
         "stopped": {
@@ -1004,6 +1009,14 @@
         "helpFlash": "Androids blixtaviseringar kan också låta kameralampan eller skärmen blinka vid varje larm. Du hittar dem i inställningarna för tillgänglighet.",
         "helpTest": "Ett testlarm visar bara om klockan över huvud taget reagerar, inte hur den beter sig vid ett riktigt larm.",
         "helpPhoneApps": "Om du stänger av detta hålls larmen borta från klockan, men appar på telefonen ser fortfarande larmen."
+      },
+      "quietSend": {
+        "title": "Den här webbläsaren fortsätter skicka när det är tyst i rummet",
+        "body": "Cirka {megabytes} MB extra data per natt. Chrome, Edge eller Android-appen skickar nästan inget när det är tyst."
+      },
+      "linkDiagnostics": {
+        "rtt": "Tur och retur-tid: {milliseconds} ms",
+        "sendLeak": "Data vid tystnad: cirka {megabytes} MB per natt"
       },
       "connection": {
         "projectDisclosure": "Dina enheter hittar varandra via GuardedSleep-servern i Tyskland, som också kan vidarebefordra det krypterade ljudet. Den ser nätverksadresser och användningstider, lagrar ingen av dem och kan aldrig höra ljudet.",

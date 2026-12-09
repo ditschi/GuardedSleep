@@ -17,4 +17,20 @@ class DebugOptionsTest {
         }
         assertEquals(false, DebugOptions.relayOnly)
     }
+
+    // The gate's quiet phases turn the injected-level fallback off; the default and every release
+    // build keep it, so the baby's level behaves as before.
+    @Test
+    fun injectFallbackIsOnByDefaultAndOffOnlyInDebugBuilds() {
+        val knobs = DebugKnobs(false, false, null, null)
+        DebugOptions.set(knobs)
+        assertEquals(true, DebugOptions.injectFallback)
+        try {
+            DebugOptions.set(knobs.copy(injectFallback = false))
+            assertEquals(!BuildConfig.DEBUG, DebugOptions.injectFallback)
+        } finally {
+            DebugOptions.set(knobs)
+        }
+        assertEquals(true, DebugOptions.injectFallback)
+    }
 }

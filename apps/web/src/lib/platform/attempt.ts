@@ -1,7 +1,18 @@
 import type { IceCandidate } from "@guardedsleep/core-wasm";
 import type { ConnectionPath } from "../contract";
 import type { Timers } from "./clock";
-import type { AttemptListener, AttemptPort, InboundAudioStats } from "./media-engine";
+import {
+  iceStatsOf,
+  outboundAudioOf,
+  type ConsentCounters,
+  type IceStatsReading,
+} from "./ice-stats";
+import type {
+  AttemptListener,
+  AttemptPort,
+  InboundAudioStats,
+  OutboundAudioStats,
+} from "./media-engine";
 import { FINGERPRINT_RETRY_MS, FINGERPRINT_TRIES } from "./policy";
 
 /** The part of `RTCPeerConnection` an attempt uses; `RTCPeerConnection` itself satisfies it. */
@@ -60,6 +71,9 @@ class RtcAttempt implements AttemptPort {
   /** Parent: the second audio transceiver, the talk line. */
   private talkTransceiver: RTCRtpTransceiver | null = null;
   private talkTrackAttached = false;
+  /** Baby: the monitoring transceiver, whose sender the quiet link detaches. */
+  private sendTransceiver: RTCRtpTransceiver | null = null;
+  private consent: ConsentCounters | null = null;
   private readonly pendingIce: RTCIceCandidateInit[] = [];
   private readonly cancels = new Set<() => void>();
 
@@ -75,7 +89,10 @@ class RtcAttempt implements AttemptPort {
     pc.ontrack = (ev) => this.onTrack(ev.track, ev.streams[0]);
     pc.onconnectionstatechange = () => this.onConnectionState();
     if (deps.send) {
-      pc.addTransceiver(deps.send.track, { direction: "sendonly", streams: [deps.send.stream] });
+      this.sendTransceiver = pc.addTransceiver(deps.send.track, {
+        direction: "sendonly",
+        streams: [deps.send.stream],
+      });
       // The talk line: the baby only receives on it, and nothing flows until a parent talks. It is
       // always the second audio line (the core requires exactly two, monitoring first).
       pc.addTransceiver("audio", { direction: "recvonly" });
@@ -130,6 +147,31 @@ class RtcAttempt implements AttemptPort {
     } catch {
       return false;
     }
+  }
+
+  async setSendAttached(attached: boolean): Promise<boolean> {
+    const sender = this.sendTransceiver?.sender;
+    const send = this.deps.send;
+    if (this.closed) return false;
+    if (!sender || !send) return false;
+    try {
+      await sender.replaceTrack(attached ? send.track : null);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async outboundAudioStats(): Promise<OutboundAudioStats | null> {
+    if (this.closed || !this.sendTransceiver) return null;
+    return outboundAudioOf(await this.pc.getStats());
+  }
+
+  async iceStats(): Promise<IceStatsReading | null> {
+    if (this.closed) return null;
+    const reading = iceStatsOf(await this.pc.getStats(), this.consent, connectionTypeOf());
+    if (reading) this.consent = reading.counters;
+    return reading;
   }
 
   async talkMicLevel(): Promise<number | null> {
@@ -281,6 +323,12 @@ class RtcAttempt implements AttemptPort {
       this.cancels.add(cancel);
     }
   }
+}
+
+/** `navigator.connection.type` where the browser has it (Chromium on Android); null elsewhere. */
+function connectionTypeOf(): string | null {
+  const connection = (navigator as { connection?: { type?: unknown } }).connection;
+  return typeof connection?.type === "string" ? connection.type : null;
 }
 
 export function createRtcAttempt(

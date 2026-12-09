@@ -557,6 +557,10 @@ class ParentModelTest {
                 null,
                 null,
                 null,
+                null,
+                null,
+                null,
+                null,
             )
         model.onEvent(LinkEvent.PeerStatus(web), clock.now)
         assertTrue(model.state.value.peer.isWebClient)

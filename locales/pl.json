@@ -307,7 +307,12 @@
         "weak": "Słabe połączenie: dźwięk może się urywać",
         "tryNow": "Spróbuj teraz",
         "pairAgain": "Sparuj ponownie",
-        "stalePairingHint": "Jeśli sparowano urządzenie dziecka ponownie, zeskanuj jego nowy kod."
+        "stalePairingHint": "Jeśli sparowano urządzenie dziecka ponownie, zeskanuj jego nowy kod.",
+        "liveness": "Połączono · sprawdzono {seconds} s temu",
+        "slow": "Wolne połączenie — alarmy mogą dotrzeć z opóźnieniem ok. {seconds} s",
+        "slowMobileData": "Wolne połączenie przez dane komórkowe — alarmy mogą dotrzeć z opóźnieniem ok. {seconds} s",
+        "slowRelayed": "Wolne połączenie przez serwer pośredniczący — alarmy mogą dotrzeć z opóźnieniem ok. {seconds} s",
+        "noSound": "Brak dźwięku z urządzenia dziecka. Alarmy nadal docierają."
       },
       "linkAlarm": {
         "stopped": {
@@ -1004,6 +1009,14 @@
         "helpFlash": "Powiadomienia błyskowe Androida mogą przy każdym alarmie migać też lampą aparatu lub ekranem. Znajdziesz je w ustawieniach ułatwień dostępu.",
         "helpTest": "Alarm testowy pokazuje tylko, czy zegarek w ogóle reaguje, a nie jak zachowuje się przy prawdziwym alarmie.",
         "helpPhoneApps": "Wyłączenie tego trzyma alarmy z dala od zegarka, ale aplikacje na telefonie nadal widzą alarmy."
+      },
+      "quietSend": {
+        "title": "Ta przeglądarka wysyła dane także w ciszy",
+        "body": "Około {megabytes} MB dodatkowych danych na noc. Chrome, Edge lub aplikacja Android w ciszy nie wysyłają prawie nic."
+      },
+      "linkDiagnostics": {
+        "rtt": "Czas w obie strony: {milliseconds} ms",
+        "sendLeak": "Dane w ciszy: około {megabytes} MB na noc"
       },
       "connection": {
         "projectDisclosure": "Twoje urządzenia znajdują się przez serwer GuardedSleep w Niemczech, który może też przekazywać zaszyfrowany dźwięk. Widzi adresy sieciowe i czasy użycia, nie zapisuje żadnego z nich i nigdy nie słyszy dźwięku.",

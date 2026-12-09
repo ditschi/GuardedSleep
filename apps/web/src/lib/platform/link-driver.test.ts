@@ -100,9 +100,6 @@ class Recorder implements LinkListener {
   onRemoteLevel(rms: number): void {
     this.report("remote", rms);
   }
-  onInboundStats(): void {
-    this.report("stats", null, "stats");
-  }
   onTalkMicLevel(rms: number): void {
     this.report("talkMic", rms);
   }
@@ -671,6 +668,40 @@ describe("LinkDriver talk-back actions", () => {
     await flushPromises();
     return t;
   }
+
+  describe("ice stats feed", () => {
+    const reading = {
+      stats: {
+        rtt_ms: 90,
+        consent_sent: 2,
+        consent_received: 2,
+        local_candidate_type: "relay" as const,
+        network: null,
+      },
+      counters: { sent: 2, received: 2 },
+    };
+
+    // spec: link-supervision/browser-without-ice-statistics
+    it.each(["parent", "baby"] as const)("%s: feeds the core every 5 s", async (role) => {
+      const t = withActions(role, []);
+      const attempt = t.media.attempts[0];
+      if (attempt) attempt.feed.ice = reading;
+      t.time.advance(5_000);
+      await flushPromises();
+      expect(t.core.inputs.map((i) => i.input)).toContainEqual({
+        type: "ice_stats",
+        attempt: 1,
+        stats: reading.stats,
+      });
+    });
+
+    it("a browser without ICE statistics feeds nothing", async () => {
+      const t = withActions("parent", []);
+      t.time.advance(15_000);
+      await flushPromises();
+      expect(t.core.types()).not.toContain("ice_stats");
+    });
+  });
 
   it("parent: attaches the microphone at set_talk_mic and tells the core when it is attached", async () => {
     const { media, core } = await probeTalkMic();

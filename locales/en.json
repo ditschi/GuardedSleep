@@ -318,7 +318,12 @@
         "weak": "Weak connection — sound may break up",
         "tryNow": "Try now",
         "pairAgain": "Pair again",
-        "stalePairingHint": "If you paired the baby device again, scan its new code."
+        "stalePairingHint": "If you paired the baby device again, scan its new code.",
+        "liveness": "Connected · checked {seconds} s ago",
+        "slow": "Slow connection — alerts may be delayed by about {seconds} s",
+        "slowMobileData": "Slow connection over mobile data — alerts may be delayed by about {seconds} s",
+        "slowRelayed": "Slow connection, relayed through the server — alerts may be delayed by about {seconds} s",
+        "noSound": "No sound from the baby device. Alerts still arrive."
       },
       "linkAlarm": {
         "stopped": {
@@ -1029,6 +1034,14 @@
         "notAllowed": "The microphone is not allowed any more, so the alert volume stays fixed. Allow it in the app settings to adapt the volume again.",
         "offer": "Alerts can start quieter in a quiet room and louder in a noisy one. You can turn this on under Settings, Alerts.",
         "offerDismiss": "Got it"
+      },
+      "quietSend": {
+        "title": "This browser keeps sending while the room is quiet",
+        "body": "About {megabytes} MB extra data per night. Chrome, Edge or the Android app send almost nothing while it is quiet."
+      },
+      "linkDiagnostics": {
+        "rtt": "Round-trip time: {milliseconds} ms",
+        "sendLeak": "Data while quiet: about {megabytes} MB per night"
       },
       "connection": {
         "projectDisclosure": "Your devices find each other through the GuardedSleep server in Germany, which may also pass on the encrypted sound. It sees network addresses and usage times, stores neither, and can never hear the sound.",

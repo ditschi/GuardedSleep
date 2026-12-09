@@ -13,7 +13,6 @@ import org.guardedsleep.app.silence.SilenceMapping
 import org.guardedsleep.app.ui.model.AlertSettingUi
 import org.guardedsleep.app.ui.model.LinkHint
 import org.guardedsleep.app.ui.model.LinkPhase
-import org.guardedsleep.app.ui.model.LinkQuality
 import org.guardedsleep.app.ui.model.ListenMode
 import org.guardedsleep.app.ui.model.MissedEventsUi
 import org.guardedsleep.app.ui.model.NoisePause
@@ -52,8 +51,7 @@ class ParentModel(
 
     private var phase = LinkPhase.IDLE
     private var last: LinkStatus? = null
-    private var quality = LinkQuality.UNKNOWN
-    private var statsPrev: InboundAudioStats? = null
+    private val rating = LinkRating()
     private val notes = LinkNotes()
 
     private val quiet = QuietState()
@@ -104,11 +102,7 @@ class ParentModel(
      * missed alert (`parent-alerts` "Test alert"); the core decides its length and end.
      */
     private var testEventId: ULong? = null
-    private var remoteLevel = 0.0
-    private var remoteAt = ElapsedMs.NEVER
-    /** The level of the last heartbeat; null when it carried none or none arrived this run. */
-    private var heartbeatRms: Double? = null
-    private var heartbeatAt = ElapsedMs.NEVER
+    private val room = RoomLevel()
 
     /**
      * The step the sound channel of the running, unreacted event has reached; null before its first
@@ -153,6 +147,9 @@ class ParentModel(
             on<LinkEvent.PeerHeartbeat> { e, now -> onHeartbeat(e, now) }
             on<LinkEvent.ListenChanged> { e, now -> onListenChanged(e.enabled, now) }
             on<LinkEvent.NoisePaused> { e, _ -> talk.noisePaused = e.paused }
+            on<LinkEvent.QualityChanged> { e, _ -> rating.onQuality(e) }
+            // The baby's own notice; nothing for the parent to show.
+            on<LinkEvent.QuietSendLeak> { _, _ -> }
             on<LinkEvent.PeerStatus> { e, now -> onPeerStatus(e.status, now) }
             on<LinkEvent.NoiseClaimResult> { e, _ -> claim.onResult(e, raisedEventId) }
             on<LinkEvent.NoiseClaimedElsewhere> { e, _ ->
@@ -222,8 +219,7 @@ class ParentModel(
         testStartVolume = null
         phase = LinkPhase.IDLE
         last = null
-        quality = LinkQuality.UNKNOWN
-        statsPrev = null
+        rating.clear()
         quiet.reset()
         roomActiveSinceWall = null
         everConnected = false
@@ -239,9 +235,7 @@ class ParentModel(
         testEventId = null
         soundStep = null
         appliedMuted = null
-        remoteLevel = 0.0
-        heartbeatRms = null
-        heartbeatAt = ElapsedMs.NEVER
+        room.reset()
         listen = ListenMode.OFF
         monitoringSince = null
         peerStatus = null
@@ -400,7 +394,7 @@ class ParentModel(
             quiet.sinceWall = null
             roomActiveSinceWall = null
         }
-        if (next == LinkPhase.STOPPED) remoteLevel = 0.0
+        if (next == LinkPhase.STOPPED) room.stopped()
         publishLink(now)
         publish(now)
     }
@@ -408,11 +402,10 @@ class ParentModel(
     private fun onPhaseChange(prev: LinkPhase, next: LinkPhase, now: ElapsedMs, wall: Long) {
         val connected = LinkPhase.CONNECTED
         if (next == connected && prev != connected) {
-            statsPrev = null
             quiet.onConnected(prev, now, wall)
         } else if (next != connected && prev == connected) {
             quiet.onOutage()
-            quality = LinkQuality.UNKNOWN
+            rating.clear()
             notes.clearPath()
         }
     }
@@ -440,8 +433,7 @@ class ParentModel(
     }
 
     private fun onHeartbeat(e: LinkEvent.PeerHeartbeat, now: ElapsedMs) {
-        heartbeatRms = e.rms
-        heartbeatAt = now
+        room.onHeartbeat(e.rms, now)
         roomActiveSinceWall = if (e.active) roomActiveSinceWall ?: clock.wallMs() else null
     }
 
@@ -461,8 +453,7 @@ class ParentModel(
 
     @Synchronized
     fun onRemoteLevel(rms: Double, now: ElapsedMs) {
-        remoteLevel = maxOf(rms, remoteLevel * DECAY)
-        remoteAt = now
+        room.onRemote(rms, now)
         if (rms >= threshold()) {
             if (eventActive) noiseLastWall = clock.wallMs()
             // Display only: the core decides what a loud report means for the pause.
@@ -477,25 +468,25 @@ class ParentModel(
         publish(now)
     }
 
+    /** The ICE round-trip time of the live attempt, for the diagnostics line. */
+    @Synchronized
+    fun onRtt(ms: Long?) {
+        rating.onRtt(ms)
+        publishLink(ElapsedMs(clock.elapsedMs()))
+        publish(ElapsedMs(clock.elapsedMs()))
+    }
+
+    /** The core rates the link from the loss the runner hands it; the model keeps only the path. */
     @Synchronized
     fun onInboundStats(stats: InboundAudioStats, now: ElapsedMs) {
-        val prev = statsPrev
-        statsPrev = stats
         notes.onPath(stats.path)
-        if (prev != null) {
-            LinkMapping.quality(
-                    stats.packetsReceived - prev.packetsReceived,
-                    stats.packetsLost - prev.packetsLost,
-                )
-                ?.let { quality = it }
-        }
         publishLink(now)
         publish(now)
     }
 
     @Synchronized
     fun onTick(now: ElapsedMs) {
-        if (now - remoteAt > STALE_AUDIO_MS) remoteLevel *= DECAY
+        room.tick(now)
         quiet.endAwaitingIfDue(now)
         talk.tick(now)
         endListenAtLimit(now)
@@ -687,7 +678,7 @@ class ParentModel(
         val snapshot =
             LinkSnapshot(
                 phase = phase,
-                level = LinkMapping.linkUi(s, quality).level,
+                level = LinkMapping.linkUi(s, rating.quality).level,
                 acknowledged = s.acknowledgedUntil?.let { now < ElapsedMs(it.toLong()) } == true,
                 causeHint = LinkMapping.causeHint(s.cause),
                 wasConnected = everConnected,
@@ -701,42 +692,26 @@ class ParentModel(
     private fun staleHint(now: ElapsedMs): Boolean =
         peerAbsentSince?.let { now - it > STALE_PAIRING_MS } == true
 
-    private fun meter(now: ElapsedMs): Float {
-        val hb = if (heartbeatFresh(now)) heartbeatRms ?: 0.0 else 0.0
-        return maxOf(remoteLevel, hb).coerceIn(0.0, 1.0).toFloat()
-    }
-
-    /** Whether [at] is within [ms] of [now]; NEVER never is (its difference would overflow). */
-    private fun within(at: ElapsedMs, now: ElapsedMs, ms: Long, inclusive: Boolean): Boolean {
-        if (at == ElapsedMs.NEVER) return false
-        return if (inclusive) now - at <= ms else now - at < ms
-    }
-
-    private fun heartbeatFresh(now: ElapsedMs) =
-        within(heartbeatAt, now, HEARTBEAT_VISIBLE_MS, inclusive = false)
-
-    /**
-     * False when nothing says what the room sounds like: no heartbeat with a level in the last 12 s
-     * and no audio streaming. The parent's own talk keeps it known (the baby sends no level during
-     * the noise pause). `audio-monitoring` "The parent shows an unknown level".
-     */
-    private fun levelKnown(now: ElapsedMs): Boolean {
-        val streaming = within(remoteAt, now, STALE_AUDIO_MS, inclusive = true)
-        val beat = heartbeatRms != null && heartbeatFresh(now)
-        return talk.isActive() || streaming || beat
-    }
-
     private fun publish(now: ElapsedMs) {
         val connected = phase == LinkPhase.CONNECTED
         _state.value =
             ParentMonitorState(
-                link = notes.linkUi(last, quality, hints, stalePairingHint = staleHint(now)),
+                link =
+                    rating.applyTo(
+                        notes.linkUi(
+                            last,
+                            rating.quality,
+                            hints,
+                            stalePairingHint = staleHint(now),
+                        ),
+                        connected,
+                    ),
                 peer = SilenceMapping.peerStatus(peerStatus),
                 // Hidden while this parent's own link is not connected.
                 otherParent = LinkMapping.otherParent(peerStatus?.otherParent).takeIf { connected },
                 babyThreshold = peerStatus?.noiseThreshold?.toFloat(),
-                level = if (connected) meter(now) else 0f,
-                levelKnown = levelKnown(now),
+                level = if (connected) room.meter(now) else 0f,
+                levelKnown = room.known(now, talk.isActive()),
                 quietSinceWallMs = quiet.sinceWall,
                 roomActiveSinceWallMs = roomActiveSinceWall,
                 noiseAlertActive = eventActive,
@@ -778,9 +753,6 @@ class ParentModel(
     }
 
     private companion object {
-        const val DECAY = 0.85
         const val STALE_PAIRING_MS = 10 * 60_000L
-        const val STALE_AUDIO_MS = 400L
-        const val HEARTBEAT_VISIBLE_MS = 12_000L
     }
 }

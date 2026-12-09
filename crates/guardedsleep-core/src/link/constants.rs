@@ -105,7 +105,7 @@ pub(super) const NOTIFICATION_REALERTS: u8 = 5;
 /// Full volume comes at the latest this long after the sound channel starts.
 pub(super) const FULL_VOLUME_BOUND_MS: u64 = 90_000;
 /// A channel starts only while the last loud report is at most this old: the 3 s "noise recent"
-/// window plus the 10 s heartbeat interval (the core sees the level only through reports).
+/// window plus 10 s, two heartbeat intervals at the 5 s default (the core sees the level only through reports).
 pub(super) const STILL_LOUD_MS: u64 = 13_000;
 // The last step starts within the bound (tone included).
 const _: () =

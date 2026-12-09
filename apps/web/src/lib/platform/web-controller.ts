@@ -1008,6 +1008,10 @@ export class WebController implements AppController {
     this.babyModel.setKioskLocked(locked);
   }
 
+  dismissQuietSend(): void {
+    this.babyModel.dismissQuietSend();
+  }
+
   dismissSilenceRestoredNotice(): void {
     this.babyModel.setSilenceRestoredNotice(false);
   }

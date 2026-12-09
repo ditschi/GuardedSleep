@@ -307,7 +307,12 @@
         "weak": "Conexión débil — el sonido puede cortarse",
         "tryNow": "Intentar ahora",
         "pairAgain": "Emparejar de nuevo",
-        "stalePairingHint": "Si volvió a emparejar el dispositivo del bebé, escanee su nuevo código."
+        "stalePairingHint": "Si volvió a emparejar el dispositivo del bebé, escanee su nuevo código.",
+        "liveness": "Conectado · comprobado hace {seconds} s",
+        "slow": "Conexión lenta: las alertas pueden llegar unos {seconds} s tarde",
+        "slowMobileData": "Conexión lenta por datos móviles: las alertas pueden llegar unos {seconds} s tarde",
+        "slowRelayed": "Conexión lenta, retransmitida por el servidor: las alertas pueden llegar unos {seconds} s tarde",
+        "noSound": "No hay sonido del dispositivo del bebé. Las alertas siguen llegando."
       },
       "linkAlarm": {
         "stopped": {
@@ -1008,6 +1013,14 @@
         "helpFlash": "Las notificaciones con flash de Android también pueden hacer parpadear la luz de la cámara o la pantalla en cada alerta. Las encuentras en los ajustes de accesibilidad.",
         "helpTest": "Una alerta de prueba solo muestra si el reloj reacciona, no cómo se comporta en una alerta real.",
         "helpPhoneApps": "Al desactivar esto, las alertas no llegan al reloj, pero las aplicaciones del teléfono siguen viendo las alertas."
+      },
+      "quietSend": {
+        "title": "Este navegador sigue enviando datos con la habitación en silencio",
+        "body": "Unos {megabytes} MB de datos extra por noche. Chrome, Edge o la app de Android casi no envían nada en silencio."
+      },
+      "linkDiagnostics": {
+        "rtt": "Tiempo de ida y vuelta: {milliseconds} ms",
+        "sendLeak": "Datos en silencio: unos {megabytes} MB por noche"
       },
       "connection": {
         "projectDisclosure": "Tus dispositivos se encuentran a través del servidor de GuardedSleep en Alemania, que también puede transmitir el sonido cifrado. Ve direcciones de red y horas de uso, no guarda ninguna de las dos y nunca puede oír el sonido.",

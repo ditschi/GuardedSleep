@@ -132,8 +132,10 @@ Checks that need a human and real hardware. They do not block an archive; tick o
 - `IDEA` Several alert levels (soft alert at a low threshold, urgent alert at a high one).
 - `IDEA` Roaming cost warning when the internet path is first used on cellular data while roaming (communication.md "MVP", ADR-018 T2; not built).
 - `IDEA` Session data estimate (heartbeat, silence frames, listen bursts) and, later, an optional per-session data ceiling that keeps the safety path.
-- `IDEA` User settings for audio quality, bitrate or codec; show the audio delay in the parent UI. Open: which codec settings give the best quality per bandwidth for voice.
-- `IDEA` Fall back from a muted track (Opus DTX) to `replaceTrack(null)` on mobile data if measurements show high silence-frame traffic.
+- `IDEA` Audio quality setting on the parent (Data saver / Standard / Clear) and its data info sheet; show the audio delay in the parent UI. Measured levels (`quiet-link-no-rtp` design §3, Opus mono wideband, 60 ms packets, one relayed leg): Data saver 16 kbit/s, about 20 kbit/s on the wire, about 9 MB per hour of audio, about 6 MB per typical night; Standard (alpha default) 24 kbit/s, about 26 kbit/s, 12 MB, 7 MB; Clear 32 kbit/s, about 34 kbit/s (estimate), 15 MB, 8 MB. The parent's value would decide, because the receiver's SDP binds the sender; waits for the listening test (task 6.1 of that change).
+- `IDEA` Pre-roll: send the last seconds before the noise gate opened, so the parent hears the start of a cry (`quiet-link-no-rtp`).
+- `IDEA` Periodic short audio probe as an end-to-end check of the audio pipeline while the room is quiet (`quiet-link-no-rtp`, discarded as the quality source).
+- `IDEA` Optional steady-noise reduction for listening (a fan, a white-noise machine), after the listening test; capture stays raw for the noise gate. Detection filtering is the `PLANNED` item above.
 - `IDEA` Nightlight mode on the baby unit (very dim warm glow), only if it cannot wake the child.
 - `IDEA` Temperature and humidity display when the baby phone has such sensors.
 

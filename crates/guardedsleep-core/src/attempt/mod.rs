@@ -24,6 +24,8 @@
     )
 )]
 
+use std::collections::VecDeque;
+
 use crate::pairing::Fingerprint;
 use crate::protocol::DataMessage;
 use crate::time::MonoMs;
@@ -35,6 +37,7 @@ mod event;
 mod heartbeat;
 mod lifecycle;
 mod messages;
+mod opus_profile;
 mod proof;
 mod sdp;
 mod transport;
@@ -47,6 +50,7 @@ pub(crate) use config::{AttemptConfig, DEFAULT_ATTEMPT_TIMEOUT_MS};
 pub(crate) use description::SdpType;
 pub(crate) use description::{Description, PeerDescription};
 pub use event::AttemptEvent;
+pub use opus_profile::apply_opus_profile;
 pub use sdp::check_local_audio_lines;
 
 /// What outgoing heartbeats are scheduled and filled with.
@@ -57,7 +61,16 @@ struct HeartbeatState {
     rms: Option<f64>,
     loud: bool,
     active: bool,
+    /// Our recent heartbeats, `(seq, sent at)`, oldest first; bounded by [`SENT_MEMORY`].
+    sent: VecDeque<(u64, MonoMs)>,
+    /// The peer's latest heartbeat that we have not acknowledged yet, `(seq, received at)`.
+    to_ack: Option<(u64, MonoMs)>,
+    /// The latest round-trip time from a peer `ack`, in milliseconds.
+    last_rtt_ms: Option<u64>,
 }
+
+/// How many sent heartbeats are remembered to match an `ack` against (about 80 s at 5 s).
+const SENT_MEMORY: usize = 16;
 
 /// Where the attempt is in its life.
 #[derive(Debug)]
@@ -145,6 +158,9 @@ impl Attempt {
                 rms: None,
                 loud: false,
                 active: false,
+                sent: VecDeque::new(),
+                to_ack: None,
+                last_rtt_ms: None,
             },
         }
     }

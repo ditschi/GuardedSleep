@@ -1,11 +1,15 @@
 package org.guardedsleep.app.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -55,6 +59,7 @@ import org.guardedsleep.app.ui.model.BannerKind
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.theme.LocalAppColors
+import org.guardedsleep.app.ui.theme.LocalSafetyColors
 import org.guardedsleep.app.ui.theme.StateColors
 
 private const val AutoLockSeconds = 30
@@ -112,6 +117,7 @@ fun BabyMonitorScreen(controller: AppController, onSettings: () -> Unit) {
                         { controller.startPairing() },
                     )
                 }
+                b.quietSendMegabytes?.let { QuietSendNotice(it) { controller.dismissQuietSend() } }
                 LockControls(controller, left)
                 BabyFacts(b, app)
                 SilenceNotes(b, controller)
@@ -336,6 +342,34 @@ private fun BabyButtons(onSettings: () -> Unit, onStop: () -> Unit) {
             ControlLabel(stringResource(R.string.native_ui_baby_stop), "baby_stop"),
             onStop,
             destructive = true,
+        )
+    }
+}
+
+/** The browser baby keeps sending while quiet: said once, with the cost, until it is closed. */
+@Composable
+private fun QuietSendNotice(megabytes: Int, onDismiss: () -> Unit) {
+    val safety = LocalSafetyColors.current
+    Column(
+        Modifier.fillMaxWidth()
+            .background(safety.warnContainer, RoundedCornerShape(18.dp))
+            .padding(14.dp)
+            .testTag("quiet_send_notice"),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(
+            stringResource(R.string.native_ui_quiet_send_title),
+            style = MaterialTheme.typography.titleSmall,
+            color = safety.warn,
+        )
+        Text(
+            stringResource(R.string.native_ui_quiet_send_body, megabytes),
+            style = MaterialTheme.typography.bodyMedium,
+            color = safety.warn,
+        )
+        SecondaryButton(
+            ControlLabel(stringResource(R.string.native_ui_common_ok), "quiet_send_dismiss"),
+            onDismiss,
         )
     }
 }

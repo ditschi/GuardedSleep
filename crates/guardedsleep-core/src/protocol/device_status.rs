@@ -1,4 +1,5 @@
 //! The coarse baby-phone state shown to the parent (ADR-018): the `device_status` message.
+// aihealth: disable=primitive_obsession -- the status is a wire mirror of optional flags and counts; each field is one wire value
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -30,6 +31,29 @@ pub enum Dnd {
     Unknown,
 }
 
+/// The kind of the baby's local ICE candidate of the selected pair (`quiet-link-no-rtp`): never
+/// an address.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
+pub enum CandidateType {
+    Host,
+    Srflx,
+    Relay,
+}
+
+/// The baby's network type as the platform reports it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
+pub enum NetworkType {
+    Wifi,
+    Cellular,
+    Other,
+}
+
+/// Upper bound accepted for `send_leak_kbps` on the wire.
+pub const MAX_SEND_LEAK_KBPS: u64 = 1_000_000;
 pub const MAX_NEXT_ALARM_MIN: u32 = 1440;
 /// `next_alarm_min` is coarsened to this step (ADR-018 privacy: no exact alarm time).
 pub const NEXT_ALARM_STEP_MIN: u32 = 15;
@@ -110,6 +134,20 @@ pub struct DeviceStatus {
     /// The other parent device as this recipient sees it (set by the hub core).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub other_parent: Option<OtherParent>,
+    /// Baby: the send rate in kbit/s measured while the baby was meant to send nothing
+    /// (`quiet-link-no-rtp`, set by the core).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub send_leak_kbps: Option<u32>,
+    /// Baby: the kind of its local candidate (never an address).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub local_candidate: Option<CandidateType>,
+    /// Baby: the type of its network.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub network: Option<NetworkType>,
+    /// Baby: the microphone did not resume after a retry, so no sound reaches the parent (set by
+    /// the core).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub no_sound: Option<bool>,
 }
 
 fn sort_dedup_warnings(w: &mut Vec<UnitWarning>) {
@@ -169,7 +207,34 @@ impl DeviceStatus {
         self.talk_retry_in_ms = opt_uint(o, "talk_retry_in_ms", MAX_TALK_RETRY_MS)?;
         self.talk_audible = opt_word(o, "talk_audible")?;
         self.other_parent = opt_word(o, "other_parent")?;
+        // The `quiet-link-no-rtp` fields, all additive: an old peer simply omits them.
+        self.send_leak_kbps = opt_uint(o, "send_leak_kbps", MAX_SEND_LEAK_KBPS)?.map(|n| n as u32);
+        self.local_candidate = opt_word(o, "local_candidate")?;
+        self.network = opt_word(o, "network")?;
+        self.no_sound = opt_bool(o, "no_sound")?;
         Some(())
+    }
+}
+
+impl WireWord for CandidateType {
+    fn from_word(word: &str) -> Option<Self> {
+        match word {
+            "host" => Some(CandidateType::Host),
+            "srflx" => Some(CandidateType::Srflx),
+            "relay" => Some(CandidateType::Relay),
+            _ => None,
+        }
+    }
+}
+
+impl WireWord for NetworkType {
+    fn from_word(word: &str) -> Option<Self> {
+        match word {
+            "wifi" => Some(NetworkType::Wifi),
+            "cellular" => Some(NetworkType::Cellular),
+            "other" => Some(NetworkType::Other),
+            _ => None,
+        }
     }
 }
 

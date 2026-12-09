@@ -19,6 +19,7 @@ impl Link {
             self.schedule(out);
             self.mic_housekeeping(out);
         }
+        self.report_quality(out);
         self.refresh_status(out);
         self.emit_chime(out);
     }

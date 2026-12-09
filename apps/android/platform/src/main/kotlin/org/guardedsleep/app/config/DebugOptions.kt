@@ -9,6 +9,8 @@ data class DebugKnobs(
     val heartbeatMs: Long?,
     val alarmAfterMs: Long?,
     val noiseHoldMs: Long? = null,
+    /** False: the baby's level comes only from the real capture, never from [InjectedAudio]. */
+    val injectFallback: Boolean = true,
 )
 
 /**
@@ -21,6 +23,7 @@ object DebugOptions {
     @Volatile private var heartbeatMsValue: Long? = null
     @Volatile private var alarmAfterMsValue: Long? = null
     @Volatile private var noiseHoldMsValue: Long? = null
+    @Volatile private var injectFallbackValue = true
 
     val relayOnly: Boolean
         get() = BuildConfig.DEBUG && relayOnlyValue
@@ -37,7 +40,15 @@ object DebugOptions {
     val noiseHoldMs: Long?
         get() = if (BuildConfig.DEBUG) noiseHoldMsValue else null
 
+    /**
+     * True (the default, and always in a release build): the baby reads the injected level when no
+     * microphone level arrives. The gate's quiet phases turn it off to prove the capture runs.
+     */
+    val injectFallback: Boolean
+        get() = !BuildConfig.DEBUG || injectFallbackValue
+
     fun set(knobs: DebugKnobs) {
+        injectFallbackValue = knobs.injectFallback
         noiseHoldMsValue = knobs.noiseHoldMs
         relayOnlyValue = knobs.relayOnly
         autoListenValue = knobs.autoListen

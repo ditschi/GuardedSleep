@@ -307,7 +307,12 @@
         "weak": "Svag forbindelse: lyden kan hakke",
         "tryNow": "Prøv nu",
         "pairAgain": "Par igen",
-        "stalePairingHint": "Hvis du har parret babyenheden igen, så scan dens nye kode."
+        "stalePairingHint": "Hvis du har parret babyenheden igen, så scan dens nye kode.",
+        "liveness": "Forbundet · tjekket for {seconds} s siden",
+        "slow": "Langsom forbindelse — alarmer kan komme ca. {seconds} s forsinket",
+        "slowMobileData": "Langsom forbindelse via mobildata — alarmer kan komme ca. {seconds} s forsinket",
+        "slowRelayed": "Langsom forbindelse, videresendt via serveren — alarmer kan komme ca. {seconds} s forsinket",
+        "noSound": "Ingen lyd fra babyenheden. Alarmer kommer stadig frem."
       },
       "linkAlarm": {
         "stopped": {
@@ -1004,6 +1009,14 @@
         "helpFlash": "Androids blitznotifikationer kan også lade kameralyset eller skærmen blinke ved hver alarm. Du finder dem i indstillingerne for hjælpefunktioner.",
         "helpTest": "En testalarm viser kun, om uret overhovedet reagerer, ikke hvordan det opfører sig ved en rigtig alarm.",
         "helpPhoneApps": "Hvis du slår dette fra, holdes alarmer væk fra uret, men apps på telefonen kan stadig se alarmerne."
+      },
+      "quietSend": {
+        "title": "Denne browser bliver ved med at sende, mens der er stille i rummet",
+        "body": "Ca. {megabytes} MB ekstra data pr. nat. Chrome, Edge eller Android-appen sender næsten intet, når der er stille."
+      },
+      "linkDiagnostics": {
+        "rtt": "Svartid tur-retur: {milliseconds} ms",
+        "sendLeak": "Data ved stilhed: ca. {megabytes} MB pr. nat"
       },
       "connection": {
         "projectDisclosure": "Dine enheder finder hinanden via GuardedSleep-serveren i Tyskland, som også kan videregive den krypterede lyd. Den ser netværksadresser og brugstider, gemmer ingen af dem og kan aldrig høre lyden.",

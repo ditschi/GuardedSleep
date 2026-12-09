@@ -1,6 +1,9 @@
 package org.guardedsleep.app.media
 
 import java.nio.ByteBuffer
+import java.util.concurrent.atomic.AtomicLong
+import org.guardedsleep.app.diag.PocLog
+import org.guardedsleep.app.platform.BuildConfig
 import uniffi.guardedsleep_core.LinkAction
 
 /** Channel count and sample rate of a captured PCM buffer. */
@@ -27,6 +30,16 @@ class CaptureTap(
     val sinkActive: Boolean
         get() = sink != null
 
+    private val buffers = AtomicLong()
+
+    /**
+     * Buffers seen so far: the gate's proof that capture runs while the sender is idle. A buffer
+     * comes from either source, libwebrtc's record callback or the own gate recorder that covers
+     * the time that record is off (`GateCaptureHandover`).
+     */
+    val buffersSeen: Long
+        get() = buffers.get()
+
     /** The real microphone's level since the last call, without the probe tone. */
     fun drainRms(): Double? = micWindow.drain()
 
@@ -43,6 +56,9 @@ class CaptureTap(
         captureTimeNs: Long,
     ): Long {
         // The valid PCM is [0, bytesRead); the helpers read position..limit of a view.
+        val count = buffers.incrementAndGet()
+        // Gate evidence (debug only): the record callback keeps running while the link is quiet.
+        if (BuildConfig.DEBUG && count % LOG_EVERY == 0L) PocLog.event("mic_buffers", "n" to count)
         val pcm: ByteBuffer = buffer.duplicate().clear().limit(bytesRead) as ByteBuffer
         InjectedAudio.mix(pcm, format.channels)
         val (sum, n) = Pcm.sumSquares(pcm)
@@ -50,6 +66,11 @@ class CaptureTap(
         probeTone.mix(pcm, format)
         notifySink(pcm, format)
         return captureTimeNs
+    }
+
+    private companion object {
+        /** 100 buffers a second: one `mic_buffers` line every 5 s. */
+        const val LOG_EVERY = 500L
     }
 
     private fun notifySink(pcm: ByteBuffer, format: PcmFormat) {

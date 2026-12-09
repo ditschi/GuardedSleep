@@ -8,9 +8,11 @@ import type {
   AttemptPort,
   InboundAudioStats,
   MediaEngine,
+  OutboundAudioStats,
   TalkLevel,
   TalkMicResult,
 } from "../lib/platform/media-engine";
+import type { IceStatsReading } from "../lib/platform/ice-stats";
 import type { DurationMs } from "../lib/time";
 
 /** Records what the platform asked of one attempt and lets a test play the browser's part. */
@@ -50,6 +52,25 @@ export class FakeAttempt implements AttemptPort {
   inboundAudioStats(): Promise<InboundAudioStats | null> {
     this.record("inboundAudioStats");
     return Promise.resolve(this.stats);
+  }
+  /**
+   * What the browser reports about the link (`ice`: null is a browser without ICE statistics) and
+   * the sender changes the platform made. Not in `calls`, which tests compare whole.
+   */
+  readonly feed = {
+    ice: null as IceStatsReading | null,
+    outbound: { packetsSent: 0, bytesSent: 0 } as OutboundAudioStats | null,
+    sendAttached: [] as boolean[],
+  };
+  iceStats(): Promise<IceStatsReading | null> {
+    return Promise.resolve(this.feed.ice);
+  }
+  setSendAttached(attached: boolean): Promise<boolean> {
+    this.feed.sendAttached.push(attached);
+    return Promise.resolve(true);
+  }
+  outboundAudioStats(): Promise<OutboundAudioStats | null> {
+    return Promise.resolve(this.feed.outbound);
   }
   /** What the next `talkMicLevel` reports (a test sets it; null = nothing attached). */
   micLevel: number | null = null;

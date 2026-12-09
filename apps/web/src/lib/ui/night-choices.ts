@@ -26,6 +26,9 @@ export function timeValueToMinute(value: string): MinuteOfDay | null {
   return h < 24 && m < 60 ? timeOfDay(h, m) : null;
 }
 
+/** Extra data per night for a constant send rate (same figure as the core, 4.5 MB per kbit/s). */
+export const MB_PER_NIGHT_PER_KBPS = 4.5;
+
 /** The diagnostics line for the path of the last verified link (`diag_connection_path`). */
 export const CONNECTION_PATH_KEY: Record<ConnectionPath, MessageKey> = {
   lan: "webScreens.parent.connectionPath.lan",

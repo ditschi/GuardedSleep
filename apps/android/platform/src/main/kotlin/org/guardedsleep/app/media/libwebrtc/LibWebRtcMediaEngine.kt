@@ -9,8 +9,10 @@ import org.guardedsleep.app.media.AlarmVolume
 import org.guardedsleep.app.media.AndroidStreamVolume
 import org.guardedsleep.app.media.AttemptListener
 import org.guardedsleep.app.media.AttemptPort
+import org.guardedsleep.app.media.AudioRecordGateRecorder
 import org.guardedsleep.app.media.CaptureTap
 import org.guardedsleep.app.media.ChimePlayer
+import org.guardedsleep.app.media.GateCaptureHandover
 import org.guardedsleep.app.media.IceConfig
 import org.guardedsleep.app.media.IceServerEntry
 import org.guardedsleep.app.media.MediaEngine
@@ -73,6 +75,15 @@ class LibWebRtcMediaEngine(
 
     private val captureTap = CaptureTap(micWindow, sink.takeIf { role == Role.BABY })
 
+    // The baby's level must not depend on the send state: the module records only while a send
+    // stream is active, so an own reader covers the time it does not (design §0, option B).
+    private val gate: GateCaptureHandover? =
+        if (role == Role.BABY) {
+            GateCaptureHandover(AudioRecordGateRecorder(appContext, rawSource(), captureTap)) {
+                PocLog.event("failed", "reason" to "gate_capture_$it")
+            }
+        } else null
+
     private val recordCallback =
         JavaAudioDeviceModule.AudioBufferCallback {
             buffer,
@@ -121,6 +132,7 @@ class LibWebRtcMediaEngine(
                 )
         if (role == Role.BABY) applyRawCapture(builder)
         if (role == Role.BABY) builder.setAudioBufferCallback(recordCallback)
+        if (role == Role.BABY) builder.setAudioRecordStateCallback(gateHandoverCallback())
         else {
             // The parent's capture is the talk microphone: voice processing on (design §4), and
             // no record callback, so nothing can read the PCM. A capture error ends the talk.
@@ -145,6 +157,7 @@ class LibWebRtcMediaEngine(
         adm = builder.createAudioDeviceModule()
         // The baby never plays audio (ADR-018 §3): belt and braces on top of the sendonly SDP.
         if (role == Role.BABY) adm.setSpeakerMute(true)
+        gate?.begin()
         factory =
             PeerConnectionFactory.builder().setAudioDeviceModule(adm).createPeerConnectionFactory()
         talkMic = TalkMicTrack(factory)
@@ -171,15 +184,29 @@ class LibWebRtcMediaEngine(
      * JavaAudioDeviceModule.java).
      */
     private fun applyRawCapture(builder: JavaAudioDeviceModule.Builder) {
-        val unprocessed =
-            appContext
-                .getSystemService(AudioManager::class.java)
-                ?.getProperty(AudioManager.PROPERTY_SUPPORT_AUDIO_SOURCE_UNPROCESSED)
         builder
-            .setAudioSource(RawCapture.audioSource(unprocessed))
+            .setAudioSource(rawSource())
             .setUseHardwareAcousticEchoCanceler(false)
             .setUseHardwareNoiseSuppressor(false)
     }
+
+    private fun rawSource(): Int =
+        RawCapture.audioSource(
+            appContext
+                .getSystemService(AudioManager::class.java)
+                ?.getProperty(AudioManager.PROPERTY_SUPPORT_AUDIO_SOURCE_UNPROCESSED)
+        )
+
+    private fun gateHandoverCallback() =
+        object : JavaAudioDeviceModule.AudioRecordStateCallback {
+            override fun onWebRtcAudioRecordStart() {
+                gate?.onAdmStart()
+            }
+
+            override fun onWebRtcAudioRecordStop() {
+                gate?.onAdmStop()
+            }
+        }
 
     override fun createAttempt(
         offerer: Boolean,
@@ -271,6 +298,7 @@ class LibWebRtcMediaEngine(
 
     override fun release() {
         chime.stop()
+        gate?.release()
         runCatching {
             remoteTracks.forEach { it.removeSink(remoteSink) }
             remoteTracks.clear()

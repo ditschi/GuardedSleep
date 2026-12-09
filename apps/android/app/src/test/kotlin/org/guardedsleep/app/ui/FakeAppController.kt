@@ -437,6 +437,11 @@ class FakeAppController(
         calls += "dismissSilenceRestoredNotice"
     }
 
+    override fun dismissQuietSend() {
+        calls += "dismissQuietSend"
+        babyFlow.value = babyFlow.value.copy(quietSendMegabytes = null)
+    }
+
     override fun reportTestResult(heardAndFelt: Boolean) {
         calls += "reportTestResult:$heardAndFelt"
     }

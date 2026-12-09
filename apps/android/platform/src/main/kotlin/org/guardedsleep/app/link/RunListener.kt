@@ -92,6 +92,10 @@ internal class RunListener(
     override fun onEvent(event: LinkEvent, at: ElapsedMs) {
         if (!host.isCurrent(r)) return
         persist(event)
+        if (isParent && event is LinkEvent.PeerHeartbeat) {
+            // Gate evidence: liveness by heartbeats while the quiet baby sends no audio.
+            PocLog.event("heartbeat_rx", "n" to ++r.heartbeatsRx)
+        }
         if (isParent) host.parentModel.onEvent(event, at) else host.babyModel.onEvent(event, at)
         if (!isParent) host.devSound.event(event, at)
     }
@@ -156,6 +160,7 @@ internal class RunListener(
     }
 
     override fun onInboundStats(stats: InboundAudioStats, at: ElapsedMs) {
+        // The runner hands the loss to the core, which rates the link; the model keeps the path.
         if (!host.isCurrent(r)) return
         PocLog.event("stats", "packets_received" to stats.packetsReceived)
         host.parentModel.onInboundStats(stats, at)

@@ -307,7 +307,12 @@
         "weak": "连接较弱，声音可能断续",
         "tryNow": "立即重试",
         "pairAgain": "重新配对",
-        "stalePairingHint": "如果您重新配对了宝宝设备，请扫描它的新码。"
+        "stalePairingHint": "如果您重新配对了宝宝设备，请扫描它的新码。",
+        "liveness": "已连接 · {seconds} 秒前检查",
+        "slow": "连接缓慢 — 警报可能延迟约 {seconds} 秒",
+        "slowMobileData": "通过移动数据连接缓慢 — 警报可能延迟约 {seconds} 秒",
+        "slowRelayed": "连接缓慢，经服务器中转 — 警报可能延迟约 {seconds} 秒",
+        "noSound": "婴儿设备没有声音。警报仍会送达。"
       },
       "linkAlarm": {
         "stopped": {
@@ -1004,6 +1009,14 @@
         "helpFlash": "Android 的闪光通知也可以在每次警报时让相机闪光灯或屏幕闪烁。可在无障碍设置中找到。",
         "helpTest": "测试警报只能显示手表是否有反应，不能显示它在真实警报中的表现。",
         "helpPhoneApps": "关闭此项后警报不会发送到手表，但手机上的应用仍然能看到警报。"
+      },
+      "quietSend": {
+        "title": "房间安静时此浏览器仍在发送数据",
+        "body": "每晚约多用 {megabytes} MB 数据。Chrome、Edge 或 Android 应用在安静时几乎不发送任何数据。"
+      },
+      "linkDiagnostics": {
+        "rtt": "往返时间：{milliseconds} 毫秒",
+        "sendLeak": "安静时的数据：每晚约 {megabytes} MB"
       },
       "connection": {
         "projectDisclosure": "你的设备通过位于德国的 GuardedSleep 服务器互相发现，该服务器也可能转发加密后的声音。它能看到网络地址和使用时间，但两者都不保存，也永远听不到声音。",

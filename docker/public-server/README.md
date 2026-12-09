@@ -18,6 +18,10 @@ The deployment of the project server `gs.mydata.rocks`, and the working example 
 - **The host has its public IPv4 and IPv6 on the interface** (no 1:1 NAT, as on Contabo), so coturn listens and relays on them directly and no `--external-ip` mapping is needed. On a provider with NAT, see [Self-hosting variants](#self-hosting-variants).
 - **DNS:** `gs.mydata.rocks` points at the host, DNS only (no proxying CDN, which would see the traffic).
 
+## Traffic
+
+Audio flows only while the baby's room is loud or a parent listens. Per relayed leg: about 26 kbit/s while audio flows (0.2 MB per minute), about 7 MB per typical night including heartbeats and ICE checks, about 210 MB per pairing per month; 10 TB per month carry about 47,000 pairings with one relayed leg (about 23,000 when both devices relay). Details: [TURN sizing](../../docs/contributing/turn-server-vps.md#2-requirements-and-sizing).
+
 ## First deployment
 
 1. On the host: `git clone` the repository (a read-only deploy key while the repository is private) and `cd docker/public-server`.
