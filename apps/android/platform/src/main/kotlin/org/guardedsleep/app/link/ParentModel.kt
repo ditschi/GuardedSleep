@@ -8,11 +8,11 @@ import org.guardedsleep.app.alerts.LinkSnapshot
 import org.guardedsleep.app.alerts.NoiseKind
 import org.guardedsleep.app.alerts.Notice
 import org.guardedsleep.app.config.AlertPolicy
+import org.guardedsleep.app.media.InboundAudioStats
 import org.guardedsleep.app.silence.SilenceMapping
 import org.guardedsleep.app.ui.model.AlertSettingUi
 import org.guardedsleep.app.ui.model.LinkHint
 import org.guardedsleep.app.ui.model.LinkPhase
-import org.guardedsleep.app.ui.model.LinkUi
 import org.guardedsleep.app.ui.model.ListenMode
 import org.guardedsleep.app.ui.model.MissedEventsUi
 import org.guardedsleep.app.ui.model.NoisePause
@@ -52,6 +52,7 @@ class ParentModel(
     private var phase = LinkPhase.IDLE
     private var last: LinkStatus? = null
     private val rating = LinkRating()
+    private val notes = LinkNotes()
 
     private val quiet = QuietState()
 
@@ -248,6 +249,7 @@ class ParentModel(
         riskyChipDismissed = false
         security = false
         hints = emptySet()
+        notes.reset()
         lastSnapshot = null
         publish(ElapsedMs(clock.elapsedMs()))
     }
@@ -408,11 +410,13 @@ class ParentModel(
         } else if (next != connected && prev == connected) {
             quiet.onOutage()
             rating.clear()
+            notes.clearPath()
         }
     }
 
     @Synchronized
     fun onEvent(event: LinkEvent, now: ElapsedMs) {
+        notes.onEvent(event)
         eventTable.handle(event, now)
         publish(now)
     }
@@ -476,6 +480,14 @@ class ParentModel(
         rating.onRtt(ms)
         publishLink(ElapsedMs(clock.elapsedMs()))
         publish(ElapsedMs(clock.elapsedMs()))
+    }
+
+    /** The core rates the link from the loss the runner hands it; the model keeps only the path. */
+    @Synchronized
+    fun onInboundStats(stats: InboundAudioStats, now: ElapsedMs) {
+        notes.onPath(stats.path)
+        publishLink(now)
+        publish(now)
     }
 
     @Synchronized
@@ -717,13 +729,10 @@ class ParentModel(
         _state.value =
             ParentMonitorState(
                 link =
-                    if (s == null) LinkUi(hints = hints)
-                    else
-                        rating.applyTo(
-                            LinkMapping.linkUi(s, rating.quality, hints)
-                                .copy(stalePairingHint = staleHint(now)),
-                            connected,
-                        ),
+                    rating.applyTo(
+                        notes.linkUi(s, rating.quality, hints, stalePairingHint = staleHint(now)),
+                        connected,
+                    ),
                 peer = SilenceMapping.peerStatus(peerStatus),
                 // Hidden while this parent's own link is not connected.
                 otherParent = LinkMapping.otherParent(peerStatus?.otherParent).takeIf { connected },
@@ -750,6 +759,7 @@ class ParentModel(
                 missed = quiet.missed,
                 restoredAfterMs = quiet.restoredAfterMs,
                 securityWarning = security,
+                connectionPath = notes.path.takeIf { connected },
                 noiseSinceWallMs = if (eventActive) noiseSinceWall else null,
                 lastSound =
                     noiseSinceWall?.let {

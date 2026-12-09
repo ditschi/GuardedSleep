@@ -27,7 +27,12 @@ internal fun AdvancedWarningDialog(onConfirm: () -> Unit, onDismiss: () -> Unit)
 
 /** The confirmation before a saved connection is forgotten. */
 @Composable
-internal fun ForgetConnectionDialog(title: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+internal fun ForgetConnectionDialog(
+    title: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    note: String? = null,
+) {
     ConfirmDialog(
         ConfirmSpec(
             tag = "dialog_forget",
@@ -37,6 +42,7 @@ internal fun ForgetConnectionDialog(title: String, onConfirm: () -> Unit, onDism
             cancelText = stringResource(R.string.native_ui_common_cancel),
             confirmTag = "dialog_forget_confirm",
             cancelTag = "dialog_forget_cancel",
+            note = note,
         ),
         onConfirm,
         onDismiss,

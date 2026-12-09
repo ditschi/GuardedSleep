@@ -38,7 +38,9 @@ export type CauseHint =
   /** Baby: no secret for the parent and the invite is over; show a new code. */
   | "pair_again"
   /** Parent: the baby device does not recognise this device; show a new code on it. */
-  | "baby_unrecognised";
+  | "baby_unrecognised"
+  /** The connection message outgrew its sealed envelope and was never sent. */
+  | "signal_too_large";
 
 /**
  * A calm hint of the core (never an alarm): the clocks of the two devices differ by more than 10

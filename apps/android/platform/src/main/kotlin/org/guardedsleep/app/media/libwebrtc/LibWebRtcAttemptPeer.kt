@@ -17,10 +17,12 @@ import org.guardedsleep.app.media.SendCounters
 import org.guardedsleep.app.media.SendGate
 import org.guardedsleep.app.media.SendPort
 import org.guardedsleep.app.media.SendReport
+import org.guardedsleep.app.media.StatEntry
 import org.guardedsleep.app.media.TalkReceiverStats
 import org.guardedsleep.app.media.TalkSendControl
 import org.guardedsleep.app.media.TalkSendPort
 import org.guardedsleep.app.media.TalkSendStats
+import org.guardedsleep.app.media.connectionPathOf
 import org.guardedsleep.app.platform.BuildConfig
 import org.webrtc.AudioTrack
 import org.webrtc.DataChannel
@@ -453,6 +455,9 @@ internal class LibWebRtcAttemptPeer(
                     InboundAudioStats(
                         it.members["packetsReceived"].asLongOrZero(),
                         it.members["packetsLost"].asLongOrZero(),
+                        connectionPathOf(
+                            report.statsMap.mapValues { (_, v) -> StatEntry(v.type, v.members) }
+                        ),
                     )
                 }
             )

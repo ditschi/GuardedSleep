@@ -250,7 +250,8 @@
           "reconnecting": "Ponowne łączenie z urządzeniem rodzica…",
           "notResponding": "Urządzenie rodzica nie odpowiada, próbuję dalej",
           "parentStopped": "Urządzenie rodzica przestało monitorować",
-          "parentStoppedWaiting": "To urządzenie nadal nasłuchuje i czeka na urządzenie rodzica."
+          "parentStoppedWaiting": "To urządzenie nadal nasłuchuje i czeka na urządzenie rodzica.",
+          "signalTooLarge": "Brak połączenia: wiadomość połączenia jest zbyt duża"
         },
         "monitoring": "Monitorowanie",
         "parentListening": "Rodzic słucha",
@@ -459,7 +460,8 @@
         "body": "Monitorowanie zostanie zatrzymane, a aby połączyć się ponownie, trzeba będzie zeskanować nowy kod.",
         "confirm": "Zapomnij",
         "titleBabyDefault": "Zapomnieć urządzenie dziecka?",
-        "titleParentDefault": "Zapomnieć urządzenie rodzica?"
+        "titleParentDefault": "Zapomnieć urządzenie rodzica?",
+        "parentNote": "Urządzenie dziecka pozostaje sparowane, dopóki nie usuniesz tego połączenia także tam."
       },
       "connections": {
         "title": "Połączenia",
@@ -766,6 +768,10 @@
             "line": "Urządzenia nie mogą połączyć się ze sobą w tej sieci.",
             "step": "Jeśli adres urządzenia dziecka się zmienił, nadaj mu stały adres w routerze (rezerwacja DHCP) lub sparuj ponownie.",
             "more": "W sieci Wi-Fi dla gości lub w hotelu urządzenia są często odizolowane od siebie, więc połączenie lokalne jest niemożliwe. Użyj danych mobilnych lub własnej sieci."
+          },
+          "signalTooLarge": {
+            "line": "Wiadomość połączenia jest zbyt duża, aby ją wysłać.",
+            "step": "Zaktualizuj GuardedSleep na obu urządzeniach, a jeśli nadal się nie uda, sparuj je ponownie."
           }
         },
         "restored": {
@@ -982,6 +988,20 @@
       "linkDiagnostics": {
         "rtt": "Czas w obie strony: {milliseconds} ms",
         "sendLeak": "Dane w ciszy: około {megabytes} MB na noc"
+      },
+      "connection": {
+        "projectDisclosure": "Twoje urządzenia znajdują się przez serwer GuardedSleep w Niemczech, który może też przekazywać zaszyfrowany dźwięk. Widzi adresy sieciowe i czasy użycia, nie zapisuje żadnego z nich i nigdy nie słyszy dźwięku.",
+        "projectWho": "Kto go prowadzi?",
+        "projectPrivacy": "Polityka prywatności",
+        "projectImprint": "Impressum",
+        "projectOperator": "{operator}, {country}",
+        "onlyLocal": "Tylko ta sama sieć Wi-Fi lub mój serwer",
+        "onlyLocalHint": "Monitorowanie działa wtedy tylko w tej samej sieci Wi-Fi lub z Twoim serwerem.",
+        "peerHint": "Drugie urządzenie nadal używa serwera GuardedSleep. Wyłącz to ustawienie także tam, bo monitorowanie może się nie połączyć ponownie przez internet.",
+        "pathLan": "Ostatnie połączenie: bezpośrednie w tej samej sieci Wi-Fi",
+        "pathInternet": "Ostatnie połączenie: bezpośrednie przez internet",
+        "pathRelayed": "Ostatnie połączenie: przez serwer, szyfrowane",
+        "notMyDevice": "To nie moje urządzenie"
       }
     }
   },

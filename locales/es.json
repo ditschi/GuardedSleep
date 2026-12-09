@@ -250,7 +250,8 @@
           "reconnecting": "Reconectando con el dispositivo de los padres…",
           "notResponding": "El dispositivo de los padres no responde — sigue intentándolo",
           "parentStopped": "El dispositivo de los padres dejó de vigilar",
-          "parentStoppedWaiting": "Este dispositivo sigue escuchando y espera al dispositivo de los padres."
+          "parentStoppedWaiting": "Este dispositivo sigue escuchando y espera al dispositivo de los padres.",
+          "signalTooLarge": "No se puede conectar: el mensaje de conexión es demasiado grande"
         },
         "monitoring": "Vigilando",
         "parentListening": "Los padres están escuchando",
@@ -459,7 +460,8 @@
         "body": "La vigilancia se detiene y tendrá que escanear un código nuevo para volver a conectar.",
         "confirm": "Olvidar",
         "titleBabyDefault": "¿Olvidar el dispositivo del bebé?",
-        "titleParentDefault": "¿Olvidar el dispositivo de los padres?"
+        "titleParentDefault": "¿Olvidar el dispositivo de los padres?",
+        "parentNote": "El dispositivo del bebé sigue emparejado hasta que también olvides esta conexión allí."
       },
       "connections": {
         "title": "Conexiones",
@@ -770,6 +772,10 @@
             "line": "Los dispositivos no pueden comunicarse entre sí en esta red.",
             "step": "Si la dirección del dispositivo del bebé cambió, asígnale una dirección fija en tu router (reserva DHCP) o vuelve a emparejar.",
             "more": "En una Wi-Fi de invitados o de hotel, los dispositivos suelen estar aislados entre sí, por lo que una conexión local es imposible. Usa datos móviles o tu propia red."
+          },
+          "signalTooLarge": {
+            "line": "El mensaje de conexión es demasiado grande para enviarlo.",
+            "step": "Actualiza GuardedSleep en ambos dispositivos y vuelve a emparejarlos si sigue fallando."
           }
         },
         "restored": {
@@ -986,6 +992,20 @@
       "linkDiagnostics": {
         "rtt": "Tiempo de ida y vuelta: {milliseconds} ms",
         "sendLeak": "Datos en silencio: unos {megabytes} MB por noche"
+      },
+      "connection": {
+        "projectDisclosure": "Tus dispositivos se encuentran a través del servidor de GuardedSleep en Alemania, que también puede transmitir el sonido cifrado. Ve direcciones de red y horas de uso, no guarda ninguna de las dos y nunca puede oír el sonido.",
+        "projectWho": "¿Quién lo gestiona?",
+        "projectPrivacy": "Política de privacidad",
+        "projectImprint": "Aviso legal",
+        "projectOperator": "{operator}, {country}",
+        "onlyLocal": "Solo la misma Wi-Fi o mi propio servidor",
+        "onlyLocalHint": "La vigilancia solo funciona entonces en la misma Wi-Fi o con tu propio servidor.",
+        "peerHint": "El otro dispositivo sigue usando el servidor de GuardedSleep. Desactiva el ajuste también allí o la vigilancia podría no volver a conectarse por internet.",
+        "pathLan": "Última conexión: directa en la misma Wi-Fi",
+        "pathInternet": "Última conexión: directa por internet",
+        "pathRelayed": "Última conexión: retransmitida por el servidor, cifrada",
+        "notMyDevice": "No es mi dispositivo"
       }
     }
   },

@@ -250,7 +250,8 @@
           "reconnecting": "Verbindung zum Elterngerät wird neu aufgebaut …",
           "notResponding": "Elterngerät antwortet nicht — es wird weiter versucht",
           "parentStopped": "Elterngerät hat die Überwachung beendet",
-          "parentStoppedWaiting": "Dieses Gerät hört weiter zu und wartet auf das Elterngerät."
+          "parentStoppedWaiting": "Dieses Gerät hört weiter zu und wartet auf das Elterngerät.",
+          "signalTooLarge": "Keine Verbindung: Die Verbindungsnachricht ist zu groß"
         },
         "monitoring": "Überwachung läuft",
         "parentListening": "Elternteil hört zu",
@@ -459,7 +460,8 @@
         "body": "Die Überwachung endet, und Sie müssen einen neuen Code scannen, um wieder zu verbinden.",
         "confirm": "Vergessen",
         "titleBabyDefault": "Babygerät vergessen?",
-        "titleParentDefault": "Elterngerät vergessen?"
+        "titleParentDefault": "Elterngerät vergessen?",
+        "parentNote": "Das Babygerät bleibt gekoppelt, bis Sie die Verbindung auch dort vergessen."
       },
       "connections": {
         "title": "Verbindungen",
@@ -770,6 +772,10 @@
             "line": "Die Geräte erreichen sich in diesem Netzwerk nicht.",
             "step": "Hat sich die Adresse des Babygeräts geändert, geben Sie ihm im Router eine feste Adresse (DHCP-Reservierung) oder koppeln Sie erneut.",
             "more": "In Gast- oder Hotel-WLAN sind Geräte oft voneinander getrennt, eine lokale Verbindung ist dort unmöglich. Nutzen Sie mobile Daten oder ein eigenes Netzwerk."
+          },
+          "signalTooLarge": {
+            "line": "Die Verbindungsnachricht ist zu groß zum Senden.",
+            "step": "Aktualisiere GuardedSleep auf beiden Geräten und koppele sie neu, falls es weiter scheitert."
           }
         },
         "restored": {
@@ -986,6 +992,20 @@
       "linkDiagnostics": {
         "rtt": "Umlaufzeit: {milliseconds} ms",
         "sendLeak": "Daten bei Stille: etwa {megabytes} MB pro Nacht"
+      },
+      "connection": {
+        "projectDisclosure": "Ihre Geräte finden sich über den GuardedSleep-Server in Deutschland, der auch den verschlüsselten Ton weiterleiten kann. Er sieht Netzwerkadressen und Nutzungszeiten, speichert beides nicht und kann den Ton nie hören.",
+        "projectWho": "Wer betreibt ihn?",
+        "projectPrivacy": "Datenschutzerklärung",
+        "projectImprint": "Impressum",
+        "projectOperator": "{operator}, {country}",
+        "onlyLocal": "Nur im selben WLAN oder mit eigenem Server",
+        "onlyLocalHint": "Die Überwachung funktioniert dann nur im selben WLAN oder mit Ihrem eigenen Server.",
+        "peerHint": "Das andere Gerät nutzt weiterhin den GuardedSleep-Server. Schalten Sie die Einstellung dort ebenfalls aus, sonst verbindet sich die Überwachung über das Internet eventuell nicht wieder.",
+        "pathLan": "Letzte Verbindung: direkt im selben WLAN",
+        "pathInternet": "Letzte Verbindung: direkt über das Internet",
+        "pathRelayed": "Letzte Verbindung: über den Server weitergeleitet, verschlüsselt",
+        "notMyDevice": "Nicht mein Gerät"
       }
     }
   },

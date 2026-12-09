@@ -50,6 +50,11 @@
     // Pairing causes name the fix in the core's own message; there is nothing to fold.
     pair_again: { line: null, step: "core.pairAgain", more: [] },
     baby_unrecognised: { line: null, step: "core.babyUnrecognised", more: [] },
+    signal_too_large: {
+      line: "native.ui.connAlert.cause.signalTooLarge.line",
+      step: "native.ui.connAlert.cause.signalTooLarge.step",
+      more: [],
+    },
   };
   const GENERIC: Copy = {
     line: null,

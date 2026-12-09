@@ -250,7 +250,8 @@
           "reconnecting": "Menghubungkan ulang ke perangkat orang tua…",
           "notResponding": "Perangkat orang tua tidak merespons — masih mencoba",
           "parentStopped": "Perangkat orang tua berhenti memantau",
-          "parentStoppedWaiting": "Perangkat ini terus mendengarkan dan menunggu perangkat orang tua."
+          "parentStoppedWaiting": "Perangkat ini terus mendengarkan dan menunggu perangkat orang tua.",
+          "signalTooLarge": "Tidak dapat terhubung: pesan koneksi terlalu besar"
         },
         "monitoring": "Memantau",
         "parentListening": "Orang tua sedang mendengarkan",
@@ -459,7 +460,8 @@
         "body": "Pemantauan berhenti dan Anda perlu memindai kode baru untuk terhubung lagi.",
         "confirm": "Lupakan",
         "titleBabyDefault": "Lupakan perangkat bayi?",
-        "titleParentDefault": "Lupakan perangkat orang tua?"
+        "titleParentDefault": "Lupakan perangkat orang tua?",
+        "parentNote": "Perangkat bayi tetap terpasang sampai Anda juga melupakan koneksi ini di sana."
       },
       "connections": {
         "title": "Koneksi",
@@ -766,6 +768,10 @@
             "line": "Perangkat tidak dapat saling terhubung di jaringan ini.",
             "step": "Jika alamat perangkat bayi berubah, beri alamat tetap di router (reservasi DHCP) atau pasangkan ulang.",
             "more": "Pada Wi-Fi tamu atau hotel, perangkat sering diisolasi satu sama lain sehingga koneksi lokal tidak mungkin. Gunakan data seluler atau jaringan Anda sendiri."
+          },
+          "signalTooLarge": {
+            "line": "Pesan koneksi terlalu besar untuk dikirim.",
+            "step": "Perbarui GuardedSleep di kedua perangkat, lalu pasangkan ulang jika masih gagal."
           }
         },
         "restored": {
@@ -982,6 +988,20 @@
       "linkDiagnostics": {
         "rtt": "Waktu bolak-balik: {milliseconds} md",
         "sendLeak": "Data saat sunyi: sekitar {megabytes} MB per malam"
+      },
+      "connection": {
+        "projectDisclosure": "Perangkat Anda saling menemukan lewat server GuardedSleep di Jerman, yang juga dapat meneruskan suara terenkripsi. Server melihat alamat jaringan dan waktu penggunaan, tidak menyimpan keduanya, dan tidak pernah bisa mendengar suara.",
+        "projectWho": "Siapa yang menjalankannya?",
+        "projectPrivacy": "Kebijakan privasi",
+        "projectImprint": "Informasi penyelenggara",
+        "projectOperator": "{operator}, {country}",
+        "onlyLocal": "Hanya Wi-Fi yang sama atau server saya sendiri",
+        "onlyLocalHint": "Pemantauan lalu hanya berfungsi di Wi-Fi yang sama atau dengan server Anda sendiri.",
+        "peerHint": "Perangkat lainnya masih memakai server GuardedSleep. Matikan pengaturan ini di sana juga, atau pemantauan mungkin tidak tersambung kembali lewat internet.",
+        "pathLan": "Koneksi terakhir: langsung di Wi-Fi yang sama",
+        "pathInternet": "Koneksi terakhir: langsung lewat internet",
+        "pathRelayed": "Koneksi terakhir: diteruskan lewat server, terenkripsi",
+        "notMyDevice": "Bukan perangkat saya"
       }
     }
   },

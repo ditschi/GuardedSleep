@@ -1,5 +1,6 @@
 package org.guardedsleep.app.media
 
+import org.guardedsleep.app.ui.model.ConnectionPath
 import uniffi.guardedsleep_core.IceCandidate
 import uniffi.guardedsleep_core.LinkAction
 
@@ -33,7 +34,12 @@ interface AttemptListener {
     fun onAudioResumeFailed() {}
 }
 
-data class InboundAudioStats(val packetsReceived: Long, val packetsLost: Long)
+data class InboundAudioStats(
+    val packetsReceived: Long,
+    val packetsLost: Long,
+    /** The selected candidate pair's type, when the stats report one. */
+    val path: ConnectionPath? = null,
+)
 
 /** Baby: the talk receiver's inbound counters and decoded level (stats; no audio sink). */
 data class TalkReceiverStats(

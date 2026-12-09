@@ -250,7 +250,8 @@
           "reconnecting": "Se reconectează la dispozitivul părintelui…",
           "notResponding": "Dispozitivul părintelui nu răspunde, încerc în continuare",
           "parentStopped": "Dispozitivul părintelui a oprit monitorizarea",
-          "parentStoppedWaiting": "Acest dispozitiv continuă să asculte și așteaptă dispozitivul părintelui."
+          "parentStoppedWaiting": "Acest dispozitiv continuă să asculte și așteaptă dispozitivul părintelui.",
+          "signalTooLarge": "Nu se poate conecta: mesajul de conectare este prea mare"
         },
         "monitoring": "Monitorizare",
         "parentListening": "Părintele ascultă",
@@ -459,7 +460,8 @@
         "body": "Monitorizarea se oprește și va trebui să scanezi un cod nou pentru a te conecta din nou.",
         "confirm": "Șterge",
         "titleBabyDefault": "Ștergi dispozitivul bebelușului?",
-        "titleParentDefault": "Ștergi dispozitivul părintelui?"
+        "titleParentDefault": "Ștergi dispozitivul părintelui?",
+        "parentNote": "Dispozitivul bebelușului rămâne asociat până când uiți conexiunea și acolo."
       },
       "connections": {
         "title": "Conexiuni",
@@ -766,6 +768,10 @@
             "line": "Dispozitivele nu se pot contacta în această rețea.",
             "step": "Dacă adresa dispozitivului bebelușului s-a schimbat, dați-i o adresă fixă în router (rezervare DHCP) sau asociați din nou.",
             "more": "În Wi-Fi-ul pentru oaspeți sau din hotel, dispozitivele sunt adesea izolate între ele, deci o conexiune locală este imposibilă. Folosiți date mobile sau propria rețea."
+          },
+          "signalTooLarge": {
+            "line": "Mesajul de conectare este prea mare pentru a fi trimis.",
+            "step": "Actualizează GuardedSleep pe ambele dispozitive și asociază-le din nou dacă tot nu merge."
           }
         },
         "restored": {
@@ -982,6 +988,20 @@
       "linkDiagnostics": {
         "rtt": "Timp dus-întors: {milliseconds} ms",
         "sendLeak": "Date în liniște: aproximativ {megabytes} MB pe noapte"
+      },
+      "connection": {
+        "projectDisclosure": "Dispozitivele tale se găsesc prin serverul GuardedSleep din Germania, care poate transmite și sunetul criptat. Vede adrese de rețea și ore de utilizare, nu le stochează și nu poate auzi niciodată sunetul.",
+        "projectWho": "Cine îl administrează?",
+        "projectPrivacy": "Politica de confidențialitate",
+        "projectImprint": "Date legale",
+        "projectOperator": "{operator}, {country}",
+        "onlyLocal": "Doar aceeași rețea Wi-Fi sau serverul meu",
+        "onlyLocalHint": "Monitorizarea funcționează atunci doar în aceeași rețea Wi-Fi sau cu serverul tău.",
+        "peerHint": "Celălalt dispozitiv folosește încă serverul GuardedSleep. Oprește setarea și acolo, altfel monitorizarea poate să nu se reconecteze prin internet.",
+        "pathLan": "Ultima conexiune: directă în aceeași rețea Wi-Fi",
+        "pathInternet": "Ultima conexiune: directă prin internet",
+        "pathRelayed": "Ultima conexiune: retransmisă prin server, criptată",
+        "notMyDevice": "Nu este dispozitivul meu"
       }
     }
   },

@@ -250,7 +250,8 @@
           "reconnecting": "保護者用端末に再接続しています…",
           "notResponding": "保護者用端末から応答がありません。再試行中です",
           "parentStopped": "保護者用端末が見守りを停止しました",
-          "parentStoppedWaiting": "この端末は聞き続け、保護者の端末を待っています。"
+          "parentStoppedWaiting": "この端末は聞き続け、保護者の端末を待っています。",
+          "signalTooLarge": "接続できません：接続メッセージが大きすぎます"
         },
         "monitoring": "見守り中",
         "parentListening": "保護者が聞いています",
@@ -459,7 +460,8 @@
         "body": "見守りが止まり、もう一度接続するには新しいコードのスキャンが必要です。",
         "confirm": "削除",
         "titleBabyDefault": "赤ちゃん用端末を削除しますか？",
-        "titleParentDefault": "保護者用端末を削除しますか？"
+        "titleParentDefault": "保護者用端末を削除しますか？",
+        "parentNote": "赤ちゃん側の端末でもこの接続を削除するまで、ペア設定は残ります。"
       },
       "connections": {
         "title": "接続",
@@ -766,6 +768,10 @@
             "line": "このネットワークでは、デバイス同士がつながりません。",
             "step": "赤ちゃん用デバイスのアドレスが変わった場合は、ルーターで固定アドレスを割り当てる（DHCP 予約）か、もう一度ペアリングしてください。",
             "more": "ゲスト用やホテルの Wi-Fi では、デバイス同士が隔離されていることが多く、ローカル接続はできません。モバイルデータか自分のネットワークを使ってください。"
+          },
+          "signalTooLarge": {
+            "line": "接続メッセージが大きすぎて送信できません。",
+            "step": "両方の端末で GuardedSleep を更新してください。それでも失敗する場合はペア設定をやり直してください。"
           }
         },
         "restored": {
@@ -982,6 +988,20 @@
       "linkDiagnostics": {
         "rtt": "往復時間：{milliseconds} ミリ秒",
         "sendLeak": "静かな間のデータ：1 晩あたり約 {megabytes} MB"
+      },
+      "connection": {
+        "projectDisclosure": "お使いの端末は、ドイツにある GuardedSleep サーバーを通じて互いを見つけます。このサーバーは暗号化された音声を中継することもあります。ネットワークアドレスと利用時刻は見えますが、どちらも保存せず、音声を聞くことはできません。",
+        "projectWho": "運営者は？",
+        "projectPrivacy": "プライバシーポリシー",
+        "projectImprint": "運営者情報",
+        "projectOperator": "{operator}, {country}",
+        "onlyLocal": "同じ Wi-Fi または自分のサーバーのみ",
+        "onlyLocalHint": "この場合、見守りは同じ Wi-Fi か自分のサーバーでのみ動作します。",
+        "peerHint": "もう一方の端末はまだ GuardedSleep サーバーを使っています。そちらでも設定をオフにしないと、インターネット経由で見守りが再接続されないことがあります。",
+        "pathLan": "前回の接続：同じ Wi-Fi で直接",
+        "pathInternet": "前回の接続：インターネット経由で直接",
+        "pathRelayed": "前回の接続：サーバー経由（暗号化）",
+        "notMyDevice": "自分の端末ではない"
       }
     }
   },

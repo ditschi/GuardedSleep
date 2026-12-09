@@ -42,6 +42,11 @@ enum class CauseHint {
      * recovers it.
      */
     BABY_UNRECOGNISED,
+    /**
+     * The connection message outgrew its sealed envelope, so it was never sent (the core's
+     * `signal_oversized`): nothing will connect until the devices are updated or paired again.
+     */
+    SIGNAL_TOO_LARGE,
 }
 
 /**
@@ -363,8 +368,34 @@ enum class ClaimResultUi {
  */
 data class ClaimedElsewhereUi(val sinceWallMs: Long, val name: String? = null)
 
+/**
+ * How the live link runs, read by the platform from the selected ICE pair (`connection-status`
+ * "Diagnostics show the connection path"): never decided in the UI.
+ */
+enum class ConnectionPath {
+    /** Direct, both devices on the same local network. */
+    LAN,
+    /** Direct over the internet. */
+    INTERNET,
+    /** Relayed through a TURN server (encrypted end to end). */
+    RELAYED,
+}
+
+/**
+ * The operator of the project server, from `data/project-server.json` (generated list). Shown in
+ * Settings > Connections under "Who runs it?".
+ */
+data class ProjectServerUi(
+    val operator: String,
+    val country: String,
+    val privacyPolicy: String,
+    val imprint: String,
+)
+
 data class ParentMonitorState(
     val link: LinkUi = LinkUi(),
+    /** The path of the live link; null until a link is up. */
+    val connectionPath: ConnectionPath? = null,
     /**
      * Whether the other parent device is connected (`connection-status` "Other parent status");
      * null with one parent pairing, before the baby says, and while this link is not connected.
@@ -696,90 +727,6 @@ data class SettingsState(
 )
 
 /**
- * Settings › Smart home: what is saved (the password of the broker never prints) and the status.
- * [lastFailureWallMs] is the wall time of the first alert event that failed all its tries, until a
- * later event or a test event is delivered (then null).
- */
-data class SmartHomeUi(
-    val webhookUrl: String? = null,
-    val mqtt: MqttEntry? = null,
-    val mqttPasswordSaved: Boolean = false,
-    val lastFailureWallMs: Long? = null,
-    /** This device holds a parent pairing; the Smart home screen shows only then. */
-    val available: Boolean = false,
-) {
-    // The URL may carry a token and the broker a login: neither reaches a log.
-    override fun toString(): String = "SmartHomeUi(<redacted>)"
-}
-
-/** The MQTT broker fields; an empty [password] keeps the saved one while host and user stay. */
-data class MqttEntry(
-    val host: String = "",
-    val port: Int = DEFAULT_TLS_PORT,
-    val tls: Boolean = true,
-    val user: String = "",
-    val password: String = "",
-    val prefix: String = DEFAULT_PREFIX,
-    val discovery: Boolean = true,
-) {
-    override fun toString(): String = "MqttEntry(<redacted>)"
-
-    companion object {
-        const val DEFAULT_TLS_PORT = 8883
-        const val DEFAULT_CLEAR_PORT = 1883
-        const val DEFAULT_PREFIX = "guardedsleep"
-    }
-}
-
-/** One of the two smart home outputs. */
-enum class SmartHomeTarget {
-    WEBHOOK,
-    MQTT,
-}
-
-/** Why a destination was not saved; each has its own text. */
-enum class SmartHomeRefusal {
-    INVALID_ADDRESS,
-    NOT_REACHABLE,
-    INTERNET_IN_CLEAR,
-    LOOPBACK,
-}
-
-/** Outcome of saving a smart home output. */
-sealed interface SmartHomeSaveResult {
-    data object Saved : SmartHomeSaveResult
-
-    /** Saved only after the parent confirms that alerts leave the home network toward [host]. */
-    data class NeedsWarning(val host: String) : SmartHomeSaveResult
-
-    data class Refused(val reason: SmartHomeRefusal) : SmartHomeSaveResult
-}
-
-/** Why a test event failed; each has its own text. */
-enum class SmartHomeFailure {
-    NOT_REACHABLE,
-    TIMEOUT,
-    NOT_LOCAL_NOT_ENCRYPTED,
-    CERTIFICATE_ERROR,
-    CERTIFICATE_UNTRUSTED,
-    CERTIFICATE_CHANGED,
-    REJECTED,
-}
-
-/**
- * The result of "Send test event" for one output. [fingerprint] (SHA-256, lower-case hex) is set
- * for an untrusted or changed certificate: the screen shows it with "Trust this certificate".
- */
-data class SmartHomeTestOutcome(
-    val target: SmartHomeTarget,
-    val failure: SmartHomeFailure? = null,
-    val fingerprint: String? = null,
-) {
-    val delivered: Boolean
-        get() = failure == null
-}
-
-/**
  * The connection alarm tones the picker offers, in picker order. The recipes and the fallback live
  * in the core (`alarm_tones()`); a platform test keeps this list equal to it.
  */
@@ -884,6 +831,16 @@ data class AppState(
     /** A saved pairing exists (home screen shows one-tap start). */
     val paired: Boolean = false,
     val peerName: String? = null,
+    /**
+     * The project server this build uses as a mailbox; null when it is not (release builds until
+     * the owner switches it on, or the user turned it off): Settings then shows no disclosure.
+     */
+    val projectServer: ProjectServerUi? = null,
+    /**
+     * The only-local switch is on while the saved pairing names the project server (the peer could
+     * not reach it): the UI says the peer must use the same setting.
+     */
+    val onlyLocalPeerHint: Boolean = false,
     /**
      * The saved pairings of the session role (the last role while there is none), in slot order:
      * what Settings lists, renames and marks as default.

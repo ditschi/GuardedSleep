@@ -109,6 +109,8 @@ data class ConfirmSpec(
     val confirmTag: String,
     val cancelTag: String,
     val destructive: Boolean = true,
+    /** A second paragraph under the body, tagged "<tag>_note"; null shows none. */
+    val note: String? = null,
 )
 
 @Composable
@@ -116,6 +118,7 @@ fun ConfirmDialog(spec: ConfirmSpec, onConfirm: () -> Unit, onDismiss: () -> Uni
     val (tag, title, body, confirmText, cancelText, confirmTag, cancelTag, destructive) = spec
     DialogFrame(tag, title, onDismiss) {
         Body(body)
+        spec.note?.let { Body(it, tag = "${tag}_note") }
         // Safe choice first and largest; the destructive one is smaller and apart.
         PrimaryButton(ControlLabel(cancelText, cancelTag), onDismiss)
         SecondaryButton(

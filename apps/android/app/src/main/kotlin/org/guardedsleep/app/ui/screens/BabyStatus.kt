@@ -32,6 +32,7 @@ import org.guardedsleep.app.ui.common.formatDuration
 import org.guardedsleep.app.ui.common.formatTime
 import org.guardedsleep.app.ui.model.AppState
 import org.guardedsleep.app.ui.model.BabyMonitorState
+import org.guardedsleep.app.ui.model.CauseHint
 import org.guardedsleep.app.ui.model.LastTalkUi
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.LinkUi
@@ -55,6 +56,8 @@ internal fun babyStatusRes(link: LinkUi): Int =
         LinkPhase.CONNECTING,
         LinkPhase.RECONNECTING ->
             when {
+                link.causeHint == CauseHint.SIGNAL_TOO_LARGE ->
+                    R.string.native_ui_baby_status_signal_too_large
                 link.level >= 1 -> R.string.native_ui_baby_status_not_responding
                 link.lastAliveElapsedMs == null -> R.string.native_ui_baby_status_waiting
                 else -> R.string.native_ui_baby_status_reconnecting

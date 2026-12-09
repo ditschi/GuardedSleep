@@ -28,6 +28,10 @@ object WriterAllowlist {
     private const val QUIET_LINK =
         "comes from the core's quality rating or the ICE statistics; the fake media reports none " +
             "(`quiet-link-no-rtp`); proven by QuietLinkModelTest, IceStatsPollTest and QuietLinkUiTest"
+    private const val PROJECT_SERVER =
+        "set only while the settings list names the project server (a debug-build default, empty " +
+            "in release builds until the owner switches it on, alpha-connection-model 10.3); " +
+            "LinkConnectionDisclosureTest covers it"
     private const val NOT_DRIVEN = "no journey drives it yet (candidate for a later journey)"
 
     val entries: Map<String, String> =
@@ -38,6 +42,14 @@ object WriterAllowlist {
             "AppState.backgroundProtection" to
                 "false only after the foreground service was refused or lost; Robolectric cannot " +
                     "model service start rules (emulator gate)",
+            "AppState.projectServer.operator" to PROJECT_SERVER,
+            "AppState.projectServer.country" to PROJECT_SERVER,
+            "AppState.projectServer.privacyPolicy" to PROJECT_SERVER,
+            "AppState.projectServer.imprint" to PROJECT_SERVER,
+            "AppState.onlyLocalPeerHint" to
+                "needs the only-local switch on and a pairing that names the project server; " +
+                    "LinkConnectionDisclosureTest covers it, ConnectionDisclosureTests the screen",
+            "ParentMonitorState.connectionPath" to NO_STATS,
             "AppState.microphoneNeeded" to
                 "a baby start refused for the microphone needs a denied permission; " +
                     "LinkControllerTest covers it",

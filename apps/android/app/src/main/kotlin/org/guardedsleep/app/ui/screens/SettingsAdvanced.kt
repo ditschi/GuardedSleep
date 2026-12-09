@@ -11,6 +11,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -55,6 +56,7 @@ private fun SettingsTextField(value: String, onChange: (String) -> Unit, spec: F
 /** Advanced: the signaling servers, the own TURN server and the heartbeat. */
 @Composable
 internal fun AdvancedFields(controller: AppController, s: SettingsState) {
+    OnlyLocalSwitch(controller, controller.app.collectAsState().value, s)
     SignalingUrlsEditor(controller, s.signalingUrls)
     TurnEditor(controller, s)
     HeartbeatSlider(controller, s.heartbeatSeconds)

@@ -1,12 +1,12 @@
 package org.guardedsleep.app.readiness
 
-import java.net.URI
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import org.guardedsleep.app.net.hostOf
 import org.guardedsleep.app.ui.model.DeviceCheck
 import org.guardedsleep.app.ui.model.DeviceCheckReason
 import org.guardedsleep.app.ui.model.MailboxReach
@@ -207,12 +207,5 @@ class DeviceChecker(
     companion object {
         val PROBE_TIMEOUT: Duration = 10.seconds
         val MIC_SAMPLE: Duration = 1_500.milliseconds
-
-        /** The host only (no path, query or userinfo reaches the UI); null when there is none. */
-        internal fun hostOf(url: String): String? = runCatching {
-            URI(url).host
-        }
-            .getOrNull()
-            ?.takeIf { it.isNotBlank() }
     }
 }
