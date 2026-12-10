@@ -877,6 +877,8 @@ pub enum LinkEvent {
     SoftWindowOpened {
         until_ms: u64,
     },
+    /// Parent: a pause closed the open soft alert window.
+    SoftWindowClosed,
     PeerHeartbeat {
         seq: u64,
         rms: Option<f64>,

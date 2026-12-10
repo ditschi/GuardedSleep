@@ -42,6 +42,14 @@ impl Link {
         }
     }
 
+    /// A pause started: it closes the open window and the platform is told, so a restart
+    /// restores nothing. Only a later quiet end opens a new one. No event without a window.
+    pub(super) fn close_soft_window(&mut self, out: &mut Vec<LinkAction>) {
+        if self.watch.soft.until.take().is_some() {
+            emit(out, LinkEvent::SoftWindowClosed);
+        }
+    }
+
     /// Parent: the setting. A window that is not one of the choices is ignored (the UI offers
     /// only the choices; this is the second line of defence). Switching off closes the window.
     pub(super) fn on_set_soft_alert(&mut self, enabled: bool, window_ms: u64) {

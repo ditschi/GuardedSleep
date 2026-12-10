@@ -247,6 +247,10 @@ export class ParentModel {
     soft_window_opened: (e, now) => {
       this.softUntilWall = this.wallOf(e.until_ms, now);
     },
+    // The core closed the window because a pause started: one banner at a time.
+    soft_window_closed: () => {
+      this.softUntilWall = null;
+    },
     noise_gate_changed: () => {},
     // Baby-side notice that the core sent a noise event; the parent has its own noise_alert.
     noise_alert_sent: () => {},

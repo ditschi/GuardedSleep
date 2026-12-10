@@ -362,6 +362,7 @@ impl Link {
             undo_until = Some(self.now.saturating_add(window));
         }
         self.watch.pause = Some(Pause::new(until, undo_until, last_loud));
+        self.close_soft_window(out);
         emit(
             out,
             LinkEvent::PauseStarted {

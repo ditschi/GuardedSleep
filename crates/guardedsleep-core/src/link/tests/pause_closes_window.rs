@@ -1,7 +1,6 @@
 //! A pause closes the gentle window (`talk-then-listen`, design D4, requirement "A pause closes
 //! the gentle window"): the pause banner and the gentle-alerts banner never show together, and
 //! a window closed this way is not restored. Only a later quiet end opens a new one.
-//! Red until task 7.2: `on_start_pause` leaves the window open.
 
 use super::alert_sequence::{NOW, Run};
 use super::common::at;
@@ -30,12 +29,17 @@ fn paused_in_window() -> (Run, u64, u64) {
 }
 
 /// Events about the soft window that were emitted at or after `from_ms`.
-fn soft_window_events_from(r: &Run, from_ms: u64) -> Vec<String> {
+fn soft_window_events_from(r: &Run, from_ms: u64) -> Vec<&LinkEvent> {
     r.timeline
         .iter()
-        .filter(|(t, _)| *t >= from_ms)
-        .map(|(_, e)| format!("{e:?}"))
-        .filter(|s| s.contains("SoftWindow"))
+        .filter(|(t, e)| {
+            *t >= from_ms
+                && matches!(
+                    e,
+                    LinkEvent::SoftWindowOpened { .. } | LinkEvent::SoftWindowClosed
+                )
+        })
+        .map(|(_, e)| e)
         .collect()
 }
 
@@ -47,10 +51,8 @@ fn a_pause_inside_the_window_closes_it_and_says_so() {
     assert_eq!(r.l.watch.soft.until, None, "the window is closed");
     // The platform persists the state from this event, so a close must be announced.
     assert_eq!(
-        soft_window_events_from(&r, start).len(),
-        1,
-        "{:?}",
-        r.timeline
+        soft_window_events_from(&r, start),
+        vec![&LinkEvent::SoftWindowClosed]
     );
 }
 
@@ -73,12 +75,24 @@ fn a_quiet_end_after_a_pause_in_the_window_opens_a_new_one() {
         "the new window is open"
     );
     // The close came first, then the new window: the platform ends with the new end.
-    assert_eq!(
-        soft_window_events_from(&r, start).len(),
-        2,
+    assert!(
+        matches!(
+            soft_window_events_from(&r, start).as_slice(),
+            [
+                LinkEvent::SoftWindowClosed,
+                LinkEvent::SoftWindowOpened { .. }
+            ]
+        ),
         "{:?}",
         r.timeline
     );
+}
+
+#[test]
+fn a_pause_without_an_open_window_emits_no_close() {
+    let mut r = Run::quiet(&[(NOW, NOW)]);
+    r.input_at(at(0), start_pause());
+    assert_eq!(soft_window_events_from(&r, 0), Vec::<&LinkEvent>::new());
 }
 
 #[test]

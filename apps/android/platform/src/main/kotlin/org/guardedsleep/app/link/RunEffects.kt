@@ -39,6 +39,10 @@ internal class ParentRunEffects(
         settingsRepo.update { it.copy(softWindowUntilWallMs = untilWallMs) }
     }
 
+    override fun softWindowClosed() {
+        settingsRepo.update { it.copy(softWindowUntilWallMs = null) }
+    }
+
     // The tone belongs to a run: a stopped link plays nothing.
     override fun alertTone(index: Int) {
         if (currentRun() != null) {

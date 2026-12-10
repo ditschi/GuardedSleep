@@ -54,9 +54,9 @@ Scenarios: `talk-back/other-parent-keeps-alerts`, `talk-back/link-loss-during-th
 
 Scenarios: `parent-alerts/pause-during-the-gentle-window-shows-one-banner`, `parent-alerts/quiet-end-after-a-pause-in-the-window-reopens-it`, `parent-alerts/end-after-a-pause-in-the-window-leaves-it-closed`, `parent-alerts/restart-during-a-pause-restores-no-window`.
 
-- [ ] 7.1 Red: core unit tests in `link/` (pause inside the window closes it and persists the close; quiet end reopens until 04:10; End leaves it closed; restore after restart yields none) and an Android DSL test for the single banner; they fail because `on_start_pause` leaves the window open
-- [ ] 7.2 Green: design D4 in `link/noise_event.rs` and `link/soft_window.rs`; Android and web banners follow the core state with no platform rule; tests pass
-- [ ] 7.3 Commit with the tests green
+- [x] 7.1 Red: core unit tests in `link/` (pause inside the window closes it and persists the close; quiet end reopens until 04:10; End leaves it closed; restore after restart yields none) and an Android DSL test for the single banner; they fail because `on_start_pause` leaves the window open
+- [x] 7.2 Green: design D4 in `link/noise_event.rs` and `link/soft_window.rs`; Android and web banners follow the core state with no platform rule; tests pass
+- [x] 7.3 Commit with the tests green
 
 ## 8. Slice: Pause on a running soft alert (Android guard)
 

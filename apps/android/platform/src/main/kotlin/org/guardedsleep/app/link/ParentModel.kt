@@ -211,10 +211,10 @@ class ParentModel(
             on<LinkEvent.NoiseAlertStarted> { e, _ -> onEventStarted(e) }
             on<LinkEvent.StartVolumeTested> { e, _ -> setTestStartVolume(startVolumeUi(e.word)) }
             on<LinkEvent.SoftWindowOpened> { e, now ->
-                val until = wallOf(e.untilMs.toLong(), now)
-                pauseView.softUntilWall = until
-                effects.softWindowOpened(until)
+                pauseView.softOpened(wallOf(e.untilMs.toLong(), now))
             }
+            // A pause closed the window: the banner and the stored end follow the core.
+            on<LinkEvent.SoftWindowClosed> { _, _ -> pauseView.softClosed() }
         }
 
     /**

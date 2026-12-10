@@ -406,14 +406,14 @@ class ParentModelTest {
     // spec: parent-alerts/pause-during-the-gentle-window-shows-one-banner
     @Test
     fun aPauseInsideTheGentleWindowLeavesOnlyThePauseBanner() {
-        // Red until task 7.2: the contract shows the pause and the gentle window together. The
-        // core closes the window with its soft-window state event; 7.2 puts that event between
-        // these two (the model follows the core, no platform rule).
+        // The core closes the window with its own event; the model follows, no platform rule.
         connected()
         model.onEvent(LinkEvent.SoftWindowOpened((clock.now.value + 300_000L).toULong()), clock.now)
+        model.onEvent(LinkEvent.SoftWindowClosed, clock.now)
         pauseFor600s()
         assertNotNull(model.state.value.pause)
         assertNull(model.state.value.softWindowUntilWallMs)
+        assertEquals("the stored end is cleared", 1, effects.softWindowsClosed)
     }
 
     private fun pauseFor600s() =

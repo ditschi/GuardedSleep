@@ -21,6 +21,18 @@ internal class PauseView(private val clock: Clock, private val effects: ParentEf
                 ?.let { PauseUi(untilWallMs = it, noiseSeen = noiseSeen) }
     }
 
+    /** The core opened the window until [untilWall]; the effects store it for a restart. */
+    fun softOpened(untilWall: Long) {
+        softUntilWall = untilWall
+        effects.softWindowOpened(untilWall)
+    }
+
+    /** The core closed the window for a pause: nothing to show, nothing to restore. */
+    fun softClosed() {
+        softUntilWall = null
+        effects.softWindowClosed()
+    }
+
     fun showStoredSoft(untilWallMs: Long?) {
         softUntilWall = untilWallMs?.takeIf { it > clock.wallMs() }
     }

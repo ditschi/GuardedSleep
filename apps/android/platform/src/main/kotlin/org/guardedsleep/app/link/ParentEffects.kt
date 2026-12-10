@@ -20,6 +20,9 @@ interface ParentEffects {
     /** The core opened a soft alert window: its wall-clock end, for the restart restore. */
     fun softWindowOpened(untilWallMs: Long) = Unit
 
+    /** A pause closed the gentle-alert window: forget the stored end. */
+    fun softWindowClosed() = Unit
+
     /** The warning tone of the alert sequence is due (index 0 at the start, then every step). */
     fun alertTone(index: Int) = Unit
 

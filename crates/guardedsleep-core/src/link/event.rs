@@ -144,6 +144,9 @@ pub enum LinkEvent {
     SoftWindowOpened {
         until_ms: u64,
     },
+    /// Parent: a pause closed the open soft alert window (`talk-then-listen`, design D4); the
+    /// platform forgets the stored end, so a restart restores nothing.
+    SoftWindowClosed,
     PeerHeartbeat {
         seq: u64,
         rms: Option<f64>,
