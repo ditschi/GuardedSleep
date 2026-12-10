@@ -31,6 +31,9 @@ class NameStepJourneyTest : JourneyHost() {
         // The baby is on the step before its kiosk lock.
         assertNotShownKiosk()
 
+        // The title names the other device, never "this device".
+        assertEquals("Name the parent device", text(Device.BABY, "pairing_name_title"))
+        assertEquals("Name the baby device", text(Device.PARENT, "pairing_name_title"))
         assertEquals("Parent device", text(Device.BABY, "pairing_name_field"))
         assertEquals("Baby device", text(Device.PARENT, "pairing_name_field"))
         tap(Device.BABY, "pairing_name_done")
@@ -64,6 +67,24 @@ class NameStepJourneyTest : JourneyHost() {
             homeWithSavedConnections(role, 1)
             tap(device, "settings_gear")
             awaitShown(device, "settings_device_name")
+        }
+    }
+
+    // spec: device-setup/name-of-this-device-in-the-checklist
+    @Test
+    fun theChecklistOfBothRolesEditsTheSameNameAsSettings() {
+        for ((role, device) in listOf(Role.PARENT to Device.PARENT, Role.BABY to Device.BABY)) {
+            homeWithSavedConnections(role, 1)
+            tap(device, "settings_gear")
+            awaitShown(device, "settings_row_check_setup")
+            tap(device, "settings_row_check_setup")
+            awaitShown(device, "setup_device_name")
+            // Optional and never prefilled with the phone model.
+            assertEquals("", text(device, "setup_device_name"))
+            type(device, "setup_device_name", "Nursery phone")
+            val settings =
+                if (device == Device.BABY) phones.baby.settings else phones.parent.settings
+            assertEquals("Nursery phone", settings.value.deviceName)
         }
     }
 
