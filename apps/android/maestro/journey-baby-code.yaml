@@ -3,7 +3,15 @@
 appId: org.guardedsleep.app.dev
 ---
 - runFlow: dismiss-system-dialogs.yaml
-# The setup flow ends on the baby's pairing screen; from Home the button opens it.
+# The setup flow ends on the role choice (a first start, no pairing yet) and the invite starts
+# here, so its 5-minute window begins just before the parent pastes it. From Home the button opens it.
+- runFlow:
+    when:
+      visible:
+        id: "role_baby"
+    commands:
+      - tapOn:
+          id: "role_baby"
 - runFlow:
     when:
       visible:

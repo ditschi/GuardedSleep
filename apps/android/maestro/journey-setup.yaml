@@ -145,7 +145,8 @@ appId: org.guardedsleep.app.dev
     visibilityPercentage: 50
 # Back from the Advanced page lands on the Settings overview, back again on the role choice. The
 # first tap can land while the list still settles; the retry taps again only if Settings is still
-# there. The next flows start from the role's own pairing screen, so the role is chosen again.
+# there. The role is chosen by the next flow: a pairing opened here would run its 5-minute invite
+# out while the gate waits (device retries, the other phone), and the parent would join too late.
 - tapOn:
     id: "settings_back"
 - retry:
@@ -158,9 +159,3 @@ appId: org.guardedsleep.app.dev
           visible:
             id: "role_title"
           timeout: 4000
-- tapOn:
-    id: "${ROLE_TAG}"
-- extendedWaitUntil:
-    visible:
-      id: "baby_pair_title|parent_pair_title"
-    timeout: 15000

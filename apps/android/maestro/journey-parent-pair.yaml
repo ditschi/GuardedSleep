@@ -2,6 +2,14 @@
 appId: org.guardedsleep.app.dev
 ---
 - runFlow: dismiss-system-dialogs.yaml
+# After the setup flow the parent is on the role choice: choosing the role opens the scan screen.
+- runFlow:
+    when:
+      visible:
+        id: "role_parent"
+    commands:
+      - tapOn:
+          id: "role_parent"
 # The parent's empty home may have opened the scan screen on its own.
 - runFlow:
     when:
