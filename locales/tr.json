@@ -582,6 +582,7 @@
         "checkPhone": "Bu cihazın kurulumunu kontrol et",
         "deviceName": "Bu cihazın adı",
         "deviceNameHelp": "Yeni bir bağlantı kurarken diğer cihazda gösterilir.",
+        "deviceNameUse": "“{name}” kullan",
         "lang": {
           "system": "Sistemle aynı"
         },

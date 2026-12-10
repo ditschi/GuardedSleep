@@ -582,6 +582,7 @@
         "checkPhone": "Sprawdź konfigurację tego urządzenia",
         "deviceName": "Nazwa tego urządzenia",
         "deviceNameHelp": "Pokazywana na drugim urządzeniu podczas konfigurowania nowego połączenia.",
+        "deviceNameUse": "Użyj „{name}”",
         "lang": {
           "system": "Jak w systemie"
         },

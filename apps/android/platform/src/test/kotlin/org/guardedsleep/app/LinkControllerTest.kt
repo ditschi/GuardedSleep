@@ -313,6 +313,25 @@ class LinkControllerTest : LinkHarness() {
         )
     }
 
+    // spec: device-setup/the-system-name-is-only-a-suggestion
+    @Test
+    fun theSystemNameIsOnlyASuggestionAndUnconfirmedNothingIsSent() {
+        val baby = unit("baby", Role.BABY)
+        val parent = unit("parent", Role.PARENT, UnitOptions(systemDeviceName = " Anna's Pixel "))
+        val sent = CopyOnWriteArrayList<String>()
+        net.onSend = { text -> sent += text }
+        assertEquals("Anna's Pixel", parent.controller.systemDeviceNameSuggestion)
+        assertNull(baby.controller.systemDeviceNameSuggestion)
+        baby.controller.startPairing()
+        parent.controller.submitPairingCode(baby.controller.pairing.value!!.codePayload!!)
+        await("both paired") {
+            baby.controller.pairing.value?.phase == PairingPhase.PAIRED &&
+                parent.controller.pairing.value?.phase == PairingPhase.PAIRED
+        }
+        assertEquals("", parent.controller.settings.value.deviceName)
+        assertTrue("the suggestion was sent: $sent", sent.none { it.contains("Anna") })
+    }
+
     @Test
     fun aSecretThatCannotBePersistedIsNotSent() {
         val baby = unit("baby", Role.BABY)

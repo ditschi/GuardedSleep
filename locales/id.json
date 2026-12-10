@@ -582,6 +582,7 @@
         "checkPhone": "Periksa pengaturan perangkat ini",
         "deviceName": "Nama perangkat ini",
         "deviceNameHelp": "Ditampilkan di perangkat lain saat Anda menyiapkan koneksi baru.",
+        "deviceNameUse": "Gunakan “{name}”",
         "lang": {
           "system": "Ikuti sistem"
         },

@@ -582,6 +582,7 @@
         "checkPhone": "Verifică configurarea acestui dispozitiv",
         "deviceName": "Numele acestui dispozitiv",
         "deviceNameHelp": "Se afișează pe celălalt dispozitiv când configurați o conexiune nouă.",
+        "deviceNameUse": "Folosește „{name}”",
         "lang": {
           "system": "Ca în sistem"
         },

@@ -154,6 +154,7 @@ private fun SettingsPageContent(page: SettingsPage, env: SettingsEnv) {
                         else env.goTo(p)
                     },
                     { name -> env.controller.updateSettings { it.copy(deviceName = name) } },
+                    deviceNameSuggestion = controller.systemDeviceNameSuggestion,
                     hasDeveloper = controller.devSettings != null,
                 ),
             )

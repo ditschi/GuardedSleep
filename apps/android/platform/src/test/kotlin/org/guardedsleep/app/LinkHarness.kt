@@ -97,6 +97,7 @@ internal const val PIN_TYPE = "\"parent_pin\""
 internal class UnitOptions(
     val hostThrows: Boolean = false,
     val deviceName: String = "",
+    val systemDeviceName: String? = null,
     val pairingCipher: PairingCipher = FakeCipher(),
     val settings: SettingsRepository? = null,
     val pairings: RolePairings? = null,
@@ -221,6 +222,7 @@ abstract class LinkHarness {
                     if (options.deviceChecker == null) scheduler.executor() else deviceCheckWorker,
                 random = SecureRandom(),
                 deviceName = { options.deviceName },
+                systemDeviceName = { options.systemDeviceName },
                 defaultNames = org.guardedsleep.app.fixtures.ENGLISH_DEFAULT_NAMES,
                 talkGate = options.talkGate,
                 deviceChecker = options.deviceChecker,

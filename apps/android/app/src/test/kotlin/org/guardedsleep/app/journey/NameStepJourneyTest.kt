@@ -99,5 +99,26 @@ class NameStepJourneyTest : JourneyHost() {
         assertEquals("Nursery phone", phones.parent.settings.value.deviceName)
     }
 
+    // spec: device-setup/the-system-name-is-only-a-suggestion
+    @Test
+    fun theSystemNameIsOfferedAndStoredOnlyWhenTheUserTapsIt() {
+        phones.offerSystemDeviceName(Role.PARENT, "Anna's Pixel")
+        restart(Device.PARENT)
+        awaitShown(Device.PARENT, "permissions_screen")
+        // Offered, not stored: the stored name stays empty and nothing would be sent.
+        awaitShown(Device.PARENT, "permissions_device_name_use")
+        assertEquals("", phones.parent.settings.value.deviceName)
+        tap(Device.PARENT, "permissions_device_name_use")
+        assertEquals("Anna's Pixel", phones.parent.settings.value.deviceName)
+    }
+
+    // spec: device-setup/no-suggestion-without-a-system-name
+    @Test
+    fun noSuggestionIsShownWithoutASystemName() {
+        awaitShown(Device.PARENT, "permissions_screen")
+        awaitShown(Device.PARENT, "permissions_device_name")
+        assertNotShown(Device.PARENT, "permissions_device_name_use")
+    }
+
     private fun assertNotShownKiosk() = assertNotShown(Device.BABY, "baby_kiosk_unlock_zone")
 }

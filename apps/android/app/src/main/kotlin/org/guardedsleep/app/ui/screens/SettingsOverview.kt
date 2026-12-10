@@ -28,6 +28,7 @@ import org.guardedsleep.app.ui.common.Body
 import org.guardedsleep.app.ui.common.ControlLabel
 import org.guardedsleep.app.ui.common.Glyph
 import org.guardedsleep.app.ui.common.GlyphIcon
+import org.guardedsleep.app.ui.common.QuietButton
 import org.guardedsleep.app.ui.common.connectionLabel
 import org.guardedsleep.app.ui.common.limitName
 import org.guardedsleep.app.ui.common.rememberLanguageChoices
@@ -57,6 +58,8 @@ internal class OverviewNav(
     val onOpenSetup: () -> Unit,
     val onPage: (SettingsPage) -> Unit,
     val onDeviceName: (String) -> Unit,
+    /** The system's name for this phone, offered but not stored; null offers nothing. */
+    val deviceNameSuggestion: String? = null,
     /** Dev and debug builds only: the Developer row is a main row, not part of About. */
     val hasDeveloper: Boolean = false,
 )
@@ -101,7 +104,12 @@ internal fun SettingsOverview(app: AppState, s: SettingsState, nav: OverviewNav)
         if (app.viewRole == Role.BABY) BabyDeviceRows(nav.onPage)
         else ParentDeviceRows(s, nav.onPage)
         CommonDeviceRows(app, s, nav)
-        DeviceNameRow(s.deviceName, "settings_device_name", nav.onDeviceName)
+        DeviceNameRow(
+            s.deviceName,
+            "settings_device_name",
+            nav.deviceNameSuggestion,
+            nav.onDeviceName,
+        )
     }
 }
 
@@ -110,7 +118,12 @@ internal fun SettingsOverview(app: AppState, s: SettingsState, nav: OverviewNav)
  * Settings overview and the setup checklist edit the same setting through it.
  */
 @Composable
-internal fun DeviceNameRow(name: String, tag: String, onChange: (String) -> Unit) {
+internal fun DeviceNameRow(
+    name: String,
+    tag: String,
+    suggestion: String?,
+    onChange: (String) -> Unit,
+) {
     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         OutlinedTextField(
             value = name,
@@ -120,6 +133,17 @@ internal fun DeviceNameRow(name: String, tag: String, onChange: (String) -> Unit
             modifier = Modifier.fillMaxWidth().testTag(tag),
         )
         Body(stringResource(R.string.native_ui_settings_device_name_help))
+        // The system's name for this phone is only offered: nothing is stored until it is tapped.
+        val offer = suggestion?.let { limitName(it) }
+        if (name.isEmpty() && !offer.isNullOrEmpty()) {
+            QuietButton(
+                ControlLabel(
+                    stringResource(R.string.native_ui_settings_device_name_use, offer),
+                    "${tag}_use",
+                ),
+                onClick = { onChange(offer) },
+            )
+        }
     }
 }
 

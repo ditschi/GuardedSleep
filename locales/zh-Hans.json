@@ -582,6 +582,7 @@
         "checkPhone": "检查此设备的设置",
         "deviceName": "此设备的名称",
         "deviceNameHelp": "设置新连接时显示在另一台设备上。",
+        "deviceNameUse": "使用“{name}”",
         "lang": {
           "system": "跟随系统"
         },

@@ -582,6 +582,7 @@
         "checkPhone": "افحص إعداد هذا الجهاز",
         "deviceName": "اسم هذا الجهاز",
         "deviceNameHelp": "يظهر على الجهاز الآخر عند إعداد اتصال جديد.",
+        "deviceNameUse": "استخدم «{name}»",
         "lang": {
           "system": "مطابق للنظام"
         },

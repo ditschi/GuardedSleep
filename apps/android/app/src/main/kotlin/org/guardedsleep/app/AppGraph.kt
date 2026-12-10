@@ -48,6 +48,7 @@ import org.guardedsleep.app.readiness.ReadinessChecker
 import org.guardedsleep.app.service.AndroidNetworkWatcher
 import org.guardedsleep.app.service.ServiceLauncher
 import org.guardedsleep.app.settings.SettingsRepository
+import org.guardedsleep.app.settings.SystemDeviceName
 import org.guardedsleep.app.signaling.OkHttpSignalingFactory
 import org.guardedsleep.app.silence.SilenceController
 import org.guardedsleep.app.ui.model.AlertOutput
@@ -177,6 +178,7 @@ class AppGraph(context: Context) : PlatformServices {
             // The name the user typed in Settings (empty by default), shown on the other device.
             // Never the phone model (`pairing` "Names are not logged"), never an identifier.
             deviceName = { settings.current.settings.deviceName },
+            systemDeviceName = { SystemDeviceName.read(app.contentResolver) },
             defaultNames = { role, n ->
                 // The app language at pairing time; the stored name keeps it afterwards.
                 val ctx = localizedContext(app, settings.current.settings.language)

@@ -92,7 +92,11 @@ class DeviceCheckUi(
 class TalkBackUi(val enabled: Boolean, val onChange: (Boolean) -> Unit)
 
 /** This device's own name: the same setting as the Settings row (`device-setup`). */
-class DeviceNameUi(val name: String, val onChange: (String) -> Unit)
+class DeviceNameUi(
+    val name: String,
+    val suggestion: String?,
+    val onChange: (String) -> Unit,
+)
 
 /** Starts what a row's button stands for: a permission dialog or the matching system screen. */
 private class SetupRequests(
@@ -161,7 +165,10 @@ fun SetupScreen(controller: AppController, role: Role, onBack: () -> Unit) {
         TalkBackUi(controller.settings.collectAsState().value.talkBackEnabled) { on ->
             controller.updateSettings { it.copy(talkBackEnabled = on) }
         },
-        DeviceNameUi(controller.settings.collectAsState().value.deviceName) { name ->
+        DeviceNameUi(
+            controller.settings.collectAsState().value.deviceName,
+            controller.systemDeviceNameSuggestion,
+        ) { name ->
             controller.updateSettings { it.copy(deviceName = name) }
         },
     )
@@ -286,7 +293,7 @@ fun SetupContent(
             }
             deviceName?.let {
                 AppCard(Modifier.testTag("setup_row_device_name")) {
-                    DeviceNameRow(it.name, "setup_device_name", it.onChange)
+                    DeviceNameRow(it.name, "setup_device_name", it.suggestion, it.onChange)
                 }
             }
             ContinueControls(role, canContinue, actions.onContinue)

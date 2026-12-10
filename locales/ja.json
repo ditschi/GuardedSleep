@@ -582,6 +582,7 @@
         "checkPhone": "この端末の設定を確認",
         "deviceName": "この端末の名前",
         "deviceNameHelp": "新しい接続を設定するときに、相手の端末に表示されます。",
+        "deviceNameUse": "「{name}」を使う",
         "lang": {
           "system": "システムに合わせる"
         },

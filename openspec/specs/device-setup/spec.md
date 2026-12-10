@@ -534,12 +534,27 @@ After kiosk unlock, the baby unit SHALL allow renaming any saved parent device a
 
 ### Requirement: Name of this device
 
-The Settings of both roles SHALL have a row "Name of this device" that holds the device name sent to the peer, empty by default. The app SHALL NOT use the phone model or any other system name as the device name. With an empty name nothing SHALL be sent. The setting SHALL say that the name is shown on the other device when a new connection is set up.
+The Settings of both roles SHALL have a row "Name of this device" that holds the device name sent to the peer, empty by default. The app SHALL NOT read the phone model for a name. It MAY offer the name the user gave the phone in the system settings as a suggestion, stored and sent only after the user taps it. With an empty name nothing SHALL be sent. The setting SHALL say that the name is shown on the other device when a new connection is set up.
 
 #### Scenario: Phone model is never sent
 
 - **WHEN** a parent unit or baby unit that has never set "Name of this device" pairs
 - **THEN** the device name it sends is empty and the phone model appears in no message of the session
+
+#### Scenario: The system name is only a suggestion
+
+- **WHEN** the system names the phone "Anna's Pixel" and the user pairs without tapping the suggestion
+- **THEN** the field stays empty and the device name sent is empty
+
+#### Scenario: Suggestion confirmed
+
+- **WHEN** the user taps the suggestion "Use “Anna's Pixel”" and pairs
+- **THEN** the field holds "Anna's Pixel" and that name is sent as the device name
+
+#### Scenario: No suggestion without a system name
+
+- **WHEN** the system has no device name for the phone
+- **THEN** the field offers no suggestion
 
 #### Scenario: Name set by the user
 
