@@ -526,8 +526,23 @@ object BabyBattery {
     const val CRITICAL_PCT = 5
 }
 
+/**
+ * What the baby kiosk's parent chip says, derived from the core link states of all parent links
+ * (`connection-status` "Baby parent-monitoring state table"); the platform runs no timer for it.
+ */
+enum class ParentChipUi {
+    /** At least one parent link is `connected` and verified. */
+    MONITORING,
+    /** No link connected yet in this run, or the last one is reconnecting below level 2. */
+    WAITING,
+    /** The last connected link stopped on purpose, or the core raised `link_lost`. */
+    NOT_MONITORING,
+}
+
 data class BabyMonitorState(
     val link: LinkUi = LinkUi(),
+    /** The parent chip of the kiosk, set by the platform from the core link states. */
+    val parentChip: ParentChipUi = ParentChipUi.WAITING,
     /** Connected of paired parent devices; null unless two parent pairings exist. */
     val parentDevices: ParentDevicesUi? = null,
     val micLevel: Float = 0f,
@@ -678,6 +693,11 @@ data class SettingsState(
      * or TURN) and keeps it out of the invites it builds. Task 5.3 adds the control.
      */
     val onlyLocal: Boolean = false,
+    /**
+     * The host of the project server from the generated public list (`data/project-server.json`),
+     * set by the platform; null when the build names none. Only [signalingRows] reads it.
+     */
+    val projectHost: String? = null,
     /** Mirrors the sealed TURN entry; never persisted by `updateSettings`. */
     val turnUrl: String? = null,
     val turnUsername: String? = null,
@@ -721,7 +741,17 @@ data class SettingsState(
     // The device name is personal text that the other device shows: it never reaches a log. The
     // rest of this state is settings, so the name's presence is all that prints.
     override fun toString(): String = "SettingsState(deviceNameSet=${deviceName.isNotEmpty()})"
+
+    /** The signaling list as rows; the UI never compares host names itself. */
+    val signalingRows: List<SignalingRowUi>
+        get() = signalingUrls.map { url ->
+            val host = url.substringAfter("://").substringBefore('/')
+            SignalingRowUi(url, host, projectHost != null && host.equals(projectHost, true))
+        }
 }
+
+/** One signaling server of the Advanced list; [isProjectServer] has the Default chip, no trash. */
+data class SignalingRowUi(val url: String, val host: String, val isProjectServer: Boolean)
 
 /**
  * The connection alarm tones the picker offers, in picker order. The recipes and the fallback live
@@ -833,7 +863,7 @@ data class AppState(
      * while [role] is null; null only before the first choice.
      */
     val lastRole: Role? = null,
-    /** "Start mode": the role a start without monitoring opens in; null asks every time. */
+    /** The default role a start without monitoring opens in; null while no role is paired. */
     val defaultRole: Role? = null,
     val onboardingDone: Boolean = false,
     /**
@@ -906,6 +936,10 @@ data class AppState(
     /** The saved connections of [role] (Home and Settings list both roles). */
     fun connectionsOf(role: Role): List<ConnectionUi> =
         if (role == Role.PARENT) parentConnections else babyConnections
+
+    /** The roles with a saved pairing (`device-setup` "Role choice and default role"). */
+    val pairedRoles: Set<Role>
+        get() = Role.entries.filter { connectionsOf(it).isNotEmpty() }.toSet()
 }
 
 /** Baby self-test result (ADR-010) shown on the setup checklist. */

@@ -1,4 +1,4 @@
-import type { DeviceBattery, LinkUi } from "../contract";
+import type { DeviceBattery, LinkUi, ParentChipUi } from "../contract";
 import type { MessageKey } from "../i18n/keys";
 import { BABY_BATTERY_LOW_PCT, BATTERY_CRITICAL_PCT } from "./parent-view";
 
@@ -9,15 +9,15 @@ import { BABY_BATTERY_LOW_PCT, BATTERY_CRITICAL_PCT } from "./parent-view";
  */
 
 /** A short bar when fine, nothing at level 0, a dashed top edge at level 1, a pulsing frame from 2. */
-export type KioskMarkShape = "none" | "bar" | "dashed" | "frame";
+export type KioskMarkShape = "none" | "bar" | "split" | "dashed" | "frame";
 
 const STEADY_MARKS: Record<
   Exclude<LinkUi["phase"], "connecting" | "reconnecting">,
   KioskMarkShape
 > = {
   connected: "bar",
-  // Nothing is wrong, or nobody is monitoring: the words say so, no mark.
-  peer_stopped: "none",
+  // A deliberate stop shows the orange split bar; idle or stopped: the words say so, no mark.
+  peer_stopped: "split",
   idle: "none",
   stopped: "none",
   failed_needs_user: "frame",
@@ -35,6 +35,13 @@ export function kioskMarkShape(link: LinkUi): KioskMarkShape {
   }
   return STEADY_MARKS[link.phase];
 }
+
+/** The parent chip above the status line: its test id and its catalogue key. */
+export const PARENT_CHIP: Record<ParentChipUi, { id: string; key: MessageKey }> = {
+  monitoring: { id: "baby_chip_monitoring", key: "native.ui.kiosk.chipMonitoring" },
+  waiting: { id: "baby_chip_waiting", key: "native.ui.kiosk.chipWaiting" },
+  not_monitoring: { id: "baby_chip_not_monitoring", key: "native.ui.kiosk.chipNotMonitoring" },
+};
 
 /** Why the baby device needs a hand: its own battery or charger. */
 export type KioskAttention = "not_charging" | "battery_low" | "battery_critical";

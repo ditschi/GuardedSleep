@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.guardedsleep.app.config.AppDefaults
+import org.guardedsleep.app.config.PublicLists
 import org.guardedsleep.app.pairing.TurnCredentials
 import org.guardedsleep.app.pairing.TurnStore
 import org.guardedsleep.app.ui.model.AlarmTones
@@ -64,7 +65,7 @@ data class PersistedState(
     val settings: SettingsState,
     /** The session role: what the app runs as now (MonitorService resumes it while monitoring). */
     val role: Role? = null,
-    /** "Start mode": the role a cold start opens in; null asks every time. */
+    /** The default role: what a cold start opens in; null while no role is paired. */
     val defaultRole: Role? = null,
     /**
      * The role this device ran as last (kept by [SettingsRepository.update] whenever [role] is
@@ -231,8 +232,11 @@ class SettingsRepository(
             else -> enumOrNull<Role>(d)
         }
 
+    private val projectHost: String = PublicLists.projectServer.host
+
     private fun read(p: Preferences): PersistedState {
-        val defaults = SettingsState(signalingUrls = AppDefaults.signalingUrls)
+        val defaults =
+            SettingsState(signalingUrls = AppDefaults.signalingUrls, projectHost = projectHost)
         val settings =
             SettingsState(
                 theme = enumOrNull<Theme>(p[THEME]) ?: defaults.theme,
@@ -254,6 +258,7 @@ class SettingsRepository(
                 signalingUrls =
                     p[URLS]?.split('\n')?.filter { it.isNotBlank() } ?: defaults.signalingUrls,
                 onlyLocal = p[ONLY_LOCAL] ?: defaults.onlyLocal,
+                projectHost = projectHost,
                 heartbeatSeconds = p[HEARTBEAT] ?: defaults.heartbeatSeconds,
                 talkBackEnabled = p[TALK_ENABLED] ?: defaults.talkBackEnabled,
                 talkVolumePct =
@@ -420,6 +425,7 @@ class SettingsRepository(
         val LAST_ROLE = stringPreferencesKey("last_role")
         val DEFAULT_ROLE = stringPreferencesKey("default_role")
         // Stored for "Ask every time", so an absent key still means "update from a single role".
+        /** Stored for "no default role"; an older "Ask every time" wrote the same value. */
         const val ASK = "ask"
         private const val DISCREET_STYLE = "DISCREET"
         // Stored names of the old escalation delays that led to a later sound ("OFF" did not).

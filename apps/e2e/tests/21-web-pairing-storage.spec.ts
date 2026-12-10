@@ -74,6 +74,8 @@ function watchRoomIds(page: Page, roomIds: Set<string>): void {
   });
 }
 
+const SEEDED_SETTINGS_KEYS = ["guardedsleep:signaling-url", "guardedsleep:app-preferences"];
+
 test("pairing material is in memory only: pair, reload, nothing in storage", async () => {
   const roomIds = new Set<string>();
   await withDual({ timeoutMs: 150_000 }, async (dual) => {
@@ -113,11 +115,40 @@ test("pairing material is in memory only: pair, reload, nothing in storage", asy
     for (const page of [dual.babyPage, dual.parentPage]) {
       await expect(page.getByTestId("role_title")).toBeVisible({ timeout: 20_000 });
       await expectNoSecrets(page, "after the reload");
+      // spec: web-client/no-pairing-storage-added
+      // The role screen after a reload: no role, default or pairing key of any kind is stored.
+      const stored = await page.evaluate(() => [
+        ...Object.keys(localStorage),
+        ...Object.keys(sessionStorage),
+      ]);
+      // Only the two settings keys that the test harness seeds (dual-context.ts): no role,
+      // default or pairing key of any kind.
+      expect(
+        stored.filter((k) => !SEEDED_SETTINGS_KEYS.includes(k)),
+        "browser storage after the reload",
+      ).toEqual([]);
     }
 
     // Opening a monitoring address without a session does not resurrect one either.
     await dual.parentPage.goto("/parent");
     await expect(dual.parentPage.getByTestId("role_title")).toBeVisible();
     await expect(dual.parentPage).toHaveURL(/\/$/);
+  });
+});
+
+test("the connection row starts monitoring with a tap", async () => {
+  await withDual({ timeoutMs: 150_000 }, async (dual) => {
+    await pairWeb(dual);
+    const page = dual.parentPage;
+    await page.getByTestId("parent_overflow").click();
+    await page.getByTestId("parent_stop").click();
+    await page.getByTestId("dialog_stop_confirm").click();
+    const row = page.getByTestId("connection_row_parent_web");
+    await expect(row).toBeVisible({ timeout: 20_000 });
+
+    // spec: web-client/row-tap-starts-in-the-browser
+    // A tap on the row outside its pencil and trash starts the connection again.
+    await row.click();
+    await expect(page.locator('[data-screen="parent_monitor"]')).toBeVisible({ timeout: 20_000 });
   });
 });

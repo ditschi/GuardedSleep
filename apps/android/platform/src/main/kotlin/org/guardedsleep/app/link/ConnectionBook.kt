@@ -41,6 +41,31 @@ internal class ConnectionBook(
 
     fun noneSaved(role: Role): Boolean = pairings.savedIds(role).isEmpty()
 
+    /**
+     * The default role follows the pairings (`device-setup` "Default role follows the pairings"):
+     * the first saved pairing sets it, forgetting the last pairing of the default role moves it to
+     * the other paired role, and a device that stored "Ask every time" takes its role once. Only
+     * the default role is written; no pairing is touched. A running monitoring is left alone: the
+     * service resumes its own role and the default settles at the next start.
+     */
+    fun syncDefaultRole() {
+        val s = settingsRepo.current
+        if (s.monitoringActive) return
+        val paired = Role.entries.filterNot(::noneSaved).toSet()
+        val decided = StartDecision.role(paired, s.defaultRole, s.lastRole)
+        if (decided != s.defaultRole) settingsRepo.update { it.copy(defaultRole = decided) }
+    }
+
+    /**
+     * A cancelled pairing leaves a session role that has nothing saved: back to the default role's
+     * Home, or to the role choice when no role is paired at all.
+     */
+    fun leaveEmptyRole() {
+        syncDefaultRole()
+        val role = settingsRepo.current.role ?: return
+        if (noneSaved(role)) settingsRepo.update { it.copy(role = it.defaultRole) }
+    }
+
     /** The free slot a new pairing is saved to; null at the cap (a pairing is never replaced). */
     fun newPairingId(role: Role): ConnectionId? = pairings.freeId(role)
 
@@ -91,6 +116,7 @@ internal class ConnectionBook(
         pairings.completePendingForgets()
         pairings.migrateLegacy(settingsRepo.current.role)
         pairings.assignMissingIds()
+        syncDefaultRole()
         // Cold start: a running monitoring keeps its role (the service resumes it); otherwise the
         // start mode decides, and null shows Home (or the first-start choice).
         if (settingsRepo.current.monitoringActive) return

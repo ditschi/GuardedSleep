@@ -49,6 +49,9 @@ interface LinkSupervisionVerbs : DeviceContext {
     fun seesLevel(level: Int) =
         check(link.level == level) { "$role sees level ${link.level}, not $level" }
 
+    fun seesLevelAtLeast(level: Int) =
+        check(link.level >= level) { "$role sees level ${link.level}, not $level or more" }
+
     fun eventuallySees(phase: LinkPhase, within: Duration = 60.seconds) =
         driver.advanceUntil("$role sees $phase", within.inWholeMilliseconds) { link.phase == phase }
 

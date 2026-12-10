@@ -27,6 +27,7 @@
     "appName": "GuardedSleep",
     "notif": {
       "appTitle": "GuardedSleep",
+      "continuesWhenClosed": "La surveillance continue quand vous fermez l'appli",
       "silenceRuleName": "GuardedSleep",
       "channelNoise": "Alertes de bruit",
       "channelNoiseDesc": "Alertes sonores quand l'appareil bébé entend un bruit.",
@@ -134,7 +135,9 @@
           "title": "Appareil parent",
           "hint": "Reste avec vous et vous alerte."
         },
-        "orderHint": "Configurez d'abord l'appareil bébé."
+        "orderHint": "Configurez d'abord l'appareil bébé.",
+        "defaultOn": "S'ouvre en premier",
+        "defaultOff": "Ouvrir {role} en premier"
       },
       "setup": {
         "title": "Préparer cet appareil",
@@ -237,10 +240,10 @@
       },
       "home": {
         "empty": "Aucun appareil appairé pour l'instant.",
-        "start": "Démarrer",
         "startConnection": "Démarrer {name}",
-        "openAtStart": "Ouverture au démarrage: {mode} · Changer",
-        "privacy": "Le son est chiffré entre vos appareils. Pas de compte, pas d'enregistrement dans le cloud."
+        "privacy": "Le son est chiffré entre vos appareils. Pas de compte, pas d'enregistrement dans le cloud.",
+        "otherRoleParent": "Utiliser aussi cet appareil comme appareil parent",
+        "otherRoleBaby": "Utiliser aussi cet appareil comme appareil bébé"
       },
       "baby": {
         "status": {
@@ -271,6 +274,9 @@
         "micMissing": "Cet appareil bébé ne peut pas entendre votre enfant sans microphone. Autorisez-le pour afficher le code et démarrer."
       },
       "kiosk": {
+        "chipMonitoring": "Un parent surveille",
+        "chipWaiting": "En attente d'un appareil parent",
+        "chipNotMonitoring": "Aucun parent ne surveille",
         "a11yLabel": "Surveillance en cours. Écran verrouillé.",
         "unlockHint": "Maintenez et glissez vers le haut pour déverrouiller",
         "unlockZone": "Glissez ici",
@@ -423,6 +429,7 @@
         "bluetooth": "Les alertes passent par Bluetooth : {name}. Vous pouvez les manquer s'il est éteint ou non porté."
       },
       "silence": {
+        "explainer": "Les appels et messages ne feront ni sonner ni vibrer cet appareil.",
         "silent": "L'appareil bébé est en mode silencieux",
         "alarmsStillRing": "Les réveils et les alertes d'urgence dessus peuvent quand même sonner.",
         "nextAlarm": "Prochain réveil dessus dans {time}",
@@ -530,7 +537,7 @@
           "alerts": "Alertes",
           "thisPhone": "Cet appareil",
           "language": "Langue",
-          "about": "À propos et limites",
+          "about": "À propos",
           "advanced": "Avancé",
           "startMode": "Mode de démarrage",
           "display": "Affichage"
@@ -578,7 +585,6 @@
           "system": "Comme le système"
         },
         "advanced": {
-          "toggle": "Afficher les réglages avancés",
           "warning": {
             "title": "Modifier les réglages avancés ?",
             "body": "De mauvaises valeurs peuvent empêcher les appareils de se connecter. Ne les modifiez que si vous savez ce que vous faites."
@@ -600,9 +606,6 @@
           "credentialsInvalid": "Saisissez le nom d’utilisateur et le mot de passe (256 caractères maximum chacun), ou aucun des deux."
         },
         "heartbeat": "Vérification de la connexion toutes les {seconds} s",
-        "startMode": {
-          "ask": "Demander à chaque fois"
-        },
         "alarmTone": {
           "label": "Sonnerie d'alarme de connexion",
           "explanation": "Pour une connexion perdue. Les alertes sonores diffusent toujours le son de l'enfant.",
@@ -679,6 +682,16 @@
           "result": "{target}: {result}",
           "targetWebhook": "Webhook",
           "targetMqtt": "MQTT"
+        },
+        "signaling": {
+          "defaultChip": "Par défaut",
+          "projectTitle": "Serveur du projet",
+          "remove": "Supprimer {server} ?",
+          "removeBody": "Cet appareil n'utilisera plus cette adresse.",
+          "projectServerHint": "Désactiver avec “Uniquement le même Wi-Fi ou mon propre serveur”"
+        },
+        "developer": {
+          "title": "Développeur"
         }
       },
       "fgsMissing": {

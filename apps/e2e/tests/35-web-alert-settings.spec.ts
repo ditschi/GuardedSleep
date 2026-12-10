@@ -8,8 +8,9 @@ const option = (page: Page, name: string) => page.getByTestId(`alert_setting_opt
 
 /** Opens Settings on the parent page, picks a default and confirms it when asked. */
 async function chooseDefault(page: Page, name: string, confirm: boolean): Promise<void> {
-  await page.getByTestId("home_settings").click();
+  await page.getByTestId("settings_gear").click();
   await expect(page.getByTestId("settings_title")).toBeFocused();
+  await page.getByTestId("settings_row_alerts").click();
   await page.getByTestId("alert_setting_default_picker").click();
   await option(page, name).click();
   if (confirm) await page.getByTestId("alert_setting_default_confirm").click();
@@ -17,7 +18,8 @@ async function chooseDefault(page: Page, name: string, confirm: boolean): Promis
 
 /** Opens Settings and the default picker. */
 async function openPicker(page: Page): Promise<void> {
-  await page.getByTestId("home_settings").click();
+  await page.getByTestId("settings_gear").click();
+  await page.getByTestId("settings_row_alerts").click();
   await page.getByTestId("alert_setting_default_picker").click();
 }
 

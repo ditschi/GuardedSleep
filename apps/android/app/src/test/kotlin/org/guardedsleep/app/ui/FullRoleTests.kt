@@ -58,9 +58,10 @@ class FullRoleTests : ShotBase() {
         onNodeWithTag("home_new_pairing_parent")
             .performScrollTo()
             .assertTextEquals("Connect to a new baby device")
-        onNodeWithTag("home_new_pairing_baby")
+        // With only a parent pairing the baby role is one line, not a second button.
+        onNodeWithTag("role_other_line")
             .performScrollTo()
-            .assertTextEquals("Set up new connection to parent")
+            .assertTextEquals("Use this device as a baby device too")
     }
 
     // spec: device-setup/four-saved

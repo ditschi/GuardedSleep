@@ -37,7 +37,7 @@ class SettingsNavigationTests : ShotBase() {
     }
 
     private fun AndroidComposeUiTest<ComponentActivity>.assertHome() {
-        onNodeWithTag("home_settings").assertIsDisplayed()
+        onNodeWithTag("settings_gear").assertIsDisplayed()
     }
 
     // spec: device-setup/monitoring-ends-under-settings
@@ -49,10 +49,9 @@ class SettingsNavigationTests : ShotBase() {
                     twoConnectionsApp.copy(monitoring = true),
                     ParentMonitorState(link = Connected),
                 )
-            onNodeWithTag("parent_overflow").performClick()
-            onNodeWithTag("parent_settings").performClick()
+            onNodeWithTag("settings_gear").performClick()
             // A sub page (Alerts: the Connections page is read-only while monitoring).
-            onNodeWithTag("settings_nav_alerts").performScrollTo().performClick()
+            onNodeWithTag("settings_row_alerts").performScrollTo().performClick()
             onNodeWithTag("settings_group_alerts").assertIsDisplayed()
 
             c.appFlow.value = c.appFlow.value.copy(monitoring = false)
@@ -61,9 +60,54 @@ class SettingsNavigationTests : ShotBase() {
             assertHome()
             onNodeWithTag("settings_title").assertDoesNotExist()
             // Reopening Settings starts at the overview, not on the old page.
-            onNodeWithTag("home_settings").performClick()
+            onNodeWithTag("settings_gear").performClick()
             onNodeWithTag("settings_group_phone").assertIsDisplayed()
             onNodeWithTag("settings_group_alerts").assertDoesNotExist()
+        }
+
+    // spec: device-setup/gear-on-the-monitor
+    @Test
+    fun theParentMonitorGearOpensSettingsAndBackReturnsToTheMonitor() =
+        runAndroidComposeUiTest<ComponentActivity> {
+            root(twoConnectionsApp.copy(monitoring = true), ParentMonitorState(link = Connected))
+            onNodeWithTag("parent_monitor").assertIsDisplayed()
+            onNodeWithTag("settings_gear").performClick()
+            onNodeWithTag("settings_group_phone").assertIsDisplayed()
+
+            back()
+
+            onNodeWithTag("parent_monitor").assertIsDisplayed()
+            onNodeWithTag("settings_group_phone").assertDoesNotExist()
+        }
+
+    // spec: device-setup/gear-on-the-monitor
+    @Test
+    fun theBabyMonitorShowsTheGearToo() =
+        runAndroidComposeUiTest<ComponentActivity> {
+            root(BabyApp.copy(permissionsIntroDone = true, monitoring = true))
+            onNodeWithTag("baby_monitor").assertIsDisplayed()
+            onNodeWithTag("settings_gear").assertIsDisplayed()
+            onNodeWithTag("baby_settings").assertDoesNotExist()
+            onNodeWithTag("settings_gear").performClick()
+            onNodeWithTag("settings_group_phone").assertIsDisplayed()
+        }
+
+    // spec: device-setup/more-sheet-without-settings
+    // spec: ui-appearance/more-sheet-without-the-choice
+    @Test
+    fun theMoreSheetHoldsSessionActionsOnly() =
+        runAndroidComposeUiTest<ComponentActivity> {
+            root(twoConnectionsApp.copy(monitoring = true), ParentMonitorState(link = Connected))
+            onNodeWithTag("parent_overflow").performClick()
+            onNodeWithTag("sheet_more").assertIsDisplayed()
+
+            onNodeWithTag("parent_probe").assertExists()
+            onNodeWithTag("monitor_more_rename").assertExists()
+            onNodeWithTag("parent_stop").assertExists()
+            onNodeWithTag("parent_settings").assertDoesNotExist()
+            listOf("off", "on", "auto").forEach {
+                onNodeWithTag("more_night_$it").assertDoesNotExist()
+            }
         }
 
     // A guard next to the scenario: only Settings and the pages reached from it are closed.
@@ -80,14 +124,15 @@ class SettingsNavigationTests : ShotBase() {
 
     // spec: device-setup/back-after-the-open-at-start-link
     @Test
-    fun backAfterTheOpenAtStartLinkGoesHome() =
+    fun homeHasNoOpenAtStartLinkAndBackFromTheRowShowsTheSettingsList() =
         runAndroidComposeUiTest<ComponentActivity> {
             root(twoConnectionsApp)
-            onNodeWithTag("home_open_at_start").performScrollTo().performClick()
-            onNodeWithTag("settings_title").assertIsDisplayed()
+            onNodeWithTag("home_open_at_start").assertDoesNotExist()
+            onNodeWithTag("settings_gear").performClick()
+            onNodeWithTag("settings_row_open_at_start").performScrollTo().performClick()
+            onNodeWithTag("settings_group_start_mode").assertIsDisplayed()
             back()
-            assertHome()
-            onNodeWithTag("settings_title").assertDoesNotExist()
+            onNodeWithTag("settings_group_phone").assertIsDisplayed()
         }
 
     // spec: device-setup/back-inside-settings-is-unchanged
@@ -95,8 +140,8 @@ class SettingsNavigationTests : ShotBase() {
     fun backInsideSettingsStillGoesOverviewThenHome() =
         runAndroidComposeUiTest<ComponentActivity> {
             root(twoConnectionsApp)
-            onNodeWithTag("home_settings").performClick()
-            onNodeWithTag("settings_nav_alerts").performScrollTo().performClick()
+            onNodeWithTag("settings_gear").performClick()
+            onNodeWithTag("settings_row_alerts").performScrollTo().performClick()
             onNodeWithTag("settings_group_alerts").assertIsDisplayed()
             back()
             onNodeWithTag("settings_group_phone").assertIsDisplayed()
@@ -106,13 +151,12 @@ class SettingsNavigationTests : ShotBase() {
 
     // spec: device-setup/alarm-tone-picker-returns-to-settings
     @Test
-    fun backFromTheAlarmTonePickerReturnsToTheSettingsOverview() =
+    fun backFromTheAlertsPageWithTheInlineToneListReturnsToTheSettingsList() =
         runAndroidComposeUiTest<ComponentActivity> {
             root(twoConnectionsApp)
-            onNodeWithTag("home_settings").performClick()
-            onNodeWithTag("settings_nav_alerts").performScrollTo().performClick()
-            onNodeWithTag("settings_alarm_tone").performScrollTo().performClick()
-            onNodeWithTag("alarm_tone_classic").assertIsDisplayed()
+            onNodeWithTag("settings_gear").performClick()
+            onNodeWithTag("settings_row_alerts").performScrollTo().performClick()
+            onNodeWithTag("alarm_tone_classic").performScrollTo().assertIsDisplayed()
             back()
             onNodeWithTag("settings_title").assertIsDisplayed()
             onNodeWithTag("alarm_tone_classic").assertDoesNotExist()

@@ -27,6 +27,7 @@
     "appName": "GuardedSleep",
     "notif": {
       "appTitle": "GuardedSleep",
+      "continuesWhenClosed": "Uygulamayı kapatsanız da izleme sürer",
       "silenceRuleName": "GuardedSleep",
       "channelNoise": "Ses uyarıları",
       "channelNoiseDesc": "Bebek cihazı ses duyduğunda yüksek sesli uyarılar.",
@@ -134,7 +135,9 @@
           "title": "Ebeveyn cihazı",
           "hint": "Sizinle birlikte durur ve sizi uyarır."
         },
-        "orderHint": "Önce bebek cihazını kurun."
+        "orderHint": "Önce bebek cihazını kurun.",
+        "defaultOn": "İlk açılır",
+        "defaultOff": "Önce {role} açılsın"
       },
       "setup": {
         "title": "Bu cihazı hazırlayın",
@@ -237,10 +240,10 @@
       },
       "home": {
         "empty": "Henüz eşleşmiş cihaz yok.",
-        "start": "Başlat",
         "startConnection": "{name} başlat",
-        "openAtStart": "Açılışta aç: {mode} · Değiştir",
-        "privacy": "Ses cihazlarınız arasında şifrelenir. Hesap yok, bulutta kayıt yok."
+        "privacy": "Ses cihazlarınız arasında şifrelenir. Hesap yok, bulutta kayıt yok.",
+        "otherRoleParent": "Bu cihazı ebeveyn cihazı olarak da kullan",
+        "otherRoleBaby": "Bu cihazı bebek cihazı olarak da kullan"
       },
       "baby": {
         "status": {
@@ -271,6 +274,9 @@
         "micMissing": "Bu bebek cihazı mikrofon olmadan çocuğunuzu duyamaz. Kodu göstermek ve başlamak için izin verin."
       },
       "kiosk": {
+        "chipMonitoring": "Ebeveyn izliyor",
+        "chipWaiting": "Ebeveyn cihazı bekleniyor",
+        "chipNotMonitoring": "Ebeveyn izlemiyor",
         "a11yLabel": "İzleniyor. Ekran kilitli.",
         "unlockHint": "Basılı tutup yukarı kaydırarak kilidi açın",
         "unlockZone": "Buraya kaydırın",
@@ -423,6 +429,7 @@
         "bluetooth": "Uyarılar Bluetooth üzerinden çalar: {name}. Kapalıysa veya takılı değilse uyarıları kaçırabilirsiniz."
       },
       "silence": {
+        "explainer": "Aramalar ve mesajlar bu cihazı çaldırmaz veya titretmez.",
         "silent": "Bebek cihazı Sessiz modda",
         "alarmsStillRing": "Üzerindeki çalar saatler ve acil durum uyarıları yine çalabilir.",
         "nextAlarm": "Üzerindeki bir sonraki çalar saat {time} sonra",
@@ -530,7 +537,7 @@
           "alerts": "Uyarılar",
           "thisPhone": "Bu cihaz",
           "language": "Dil",
-          "about": "Hakkında ve sınırlar",
+          "about": "Hakkında",
           "advanced": "Gelişmiş",
           "startMode": "Başlangıç modu",
           "display": "Görünüm"
@@ -578,7 +585,6 @@
           "system": "Sistemle aynı"
         },
         "advanced": {
-          "toggle": "Gelişmiş ayarları göster",
           "warning": {
             "title": "Gelişmiş ayarlar değiştirilsin mi?",
             "body": "Buradaki yanlış değerler cihazların bağlanmasını engelleyebilir. Yalnızca ne yaptığınızı biliyorsanız değiştirin."
@@ -596,9 +602,6 @@
           "invalid": "Aktarma adresi turn: veya turns: ile başlamalıdır."
         },
         "heartbeat": "Her {seconds} sn'de bir bağlantı kontrolü",
-        "startMode": {
-          "ask": "Her seferinde sor"
-        },
         "alarmTone": {
           "label": "Bağlantı alarmı sesi",
           "explanation": "Kaybolan bağlantı için. Gürültü uyarıları her zaman çocuğun kendi sesini çalar.",
@@ -675,6 +678,16 @@
           "result": "{target}: {result}",
           "targetWebhook": "Webhook",
           "targetMqtt": "MQTT"
+        },
+        "signaling": {
+          "defaultChip": "Varsayılan",
+          "projectTitle": "Proje sunucusu",
+          "remove": "{server} kaldırılsın mı?",
+          "removeBody": "Bu cihaz artık bu adresi kullanmaz.",
+          "projectServerHint": "Kapatmak için “Yalnızca aynı Wi-Fi veya kendi sunucum”"
+        },
+        "developer": {
+          "title": "Geliştirici"
         }
       },
       "fgsMissing": {

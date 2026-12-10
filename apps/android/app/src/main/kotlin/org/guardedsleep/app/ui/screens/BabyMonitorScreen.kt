@@ -41,7 +41,9 @@ import org.guardedsleep.app.ui.common.BannerSpec
 import org.guardedsleep.app.ui.common.Body
 import org.guardedsleep.app.ui.common.ControlLabel
 import org.guardedsleep.app.ui.common.Glyph
+import org.guardedsleep.app.ui.common.GlyphButton
 import org.guardedsleep.app.ui.common.GlyphIcon
+import org.guardedsleep.app.ui.common.GlyphLabel
 import org.guardedsleep.app.ui.common.LocalUiEnv
 import org.guardedsleep.app.ui.common.PrimaryButton
 import org.guardedsleep.app.ui.common.QuietButton
@@ -104,7 +106,7 @@ fun BabyMonitorScreen(controller: AppController, onSettings: () -> Unit) {
     BabyQuiet {
         ScreenRoot("baby_monitor", Modifier.pointerInput(Unit) { watchTouches(timer) }) {
             ScrollColumn(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                BabyHeader(b)
+                BabyHeader(b, onSettings)
                 BabyConnectedTo(b) { confirmForget = true }
                 BabySecurityWarning(b)
                 if (!app.backgroundProtection) FgsMissing(controller)
@@ -129,7 +131,7 @@ fun BabyMonitorScreen(controller: AppController, onSettings: () -> Unit) {
                     ),
                     { controller.letAnotherParentJoin() },
                 )
-                BabyButtons(onSettings) { confirmStop = true }
+                BabyButtons { confirmStop = true }
                 Body(
                     stringResource(R.string.native_ui_kiosk_unlocked_hint),
                     tag = "baby_unlocked_hint",
@@ -193,7 +195,7 @@ private fun BabySecurityWarning(b: BabyMonitorState) {
 }
 
 @Composable
-private fun BabyHeader(b: BabyMonitorState) {
+private fun BabyHeader(b: BabyMonitorState, onSettings: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -206,6 +208,15 @@ private fun BabyHeader(b: BabyMonitorState) {
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground,
+            )
+            // The one way into Settings (`device-setup`, "Settings gear is the only route").
+            GlyphButton(
+                GlyphLabel(
+                    Glyph.GEAR,
+                    stringResource(R.string.native_ui_common_settings),
+                    "settings_gear",
+                ),
+                onSettings,
             )
         }
         if (b.link.phase == LinkPhase.PEER_STOPPED) {
@@ -339,12 +350,8 @@ private fun MicSection(b: BabyMonitorState) {
 }
 
 @Composable
-private fun BabyButtons(onSettings: () -> Unit, onStop: () -> Unit) {
+private fun BabyButtons(onStop: () -> Unit) {
     AdaptiveButtonRow {
-        SecondaryButton(
-            ControlLabel(stringResource(R.string.native_ui_common_settings), "baby_settings"),
-            onSettings,
-        )
         SecondaryButton(
             ControlLabel(stringResource(R.string.native_ui_baby_stop), "baby_stop"),
             onStop,

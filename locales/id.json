@@ -27,6 +27,7 @@
     "appName": "GuardedSleep",
     "notif": {
       "appTitle": "GuardedSleep",
+      "continuesWhenClosed": "Pemantauan tetap berjalan saat Anda menutup aplikasi",
       "silenceRuleName": "GuardedSleep",
       "channelNoise": "Peringatan kebisingan",
       "channelNoiseDesc": "Peringatan keras saat perangkat bayi mendengar suara.",
@@ -134,7 +135,9 @@
           "title": "Perangkat orang tua",
           "hint": "Tetap bersama Anda dan memberi peringatan."
         },
-        "orderHint": "Siapkan perangkat bayi terlebih dahulu."
+        "orderHint": "Siapkan perangkat bayi terlebih dahulu.",
+        "defaultOn": "Dibuka pertama",
+        "defaultOff": "Buka {role} lebih dulu"
       },
       "setup": {
         "title": "Siapkan perangkat ini",
@@ -237,10 +240,10 @@
       },
       "home": {
         "empty": "Belum ada perangkat yang dipasangkan.",
-        "start": "Mulai",
         "startConnection": "Mulai {name}",
-        "openAtStart": "Buka saat dimulai: {mode} · Ubah",
-        "privacy": "Suara dienkripsi antar perangkat Anda. Tanpa akun, tanpa rekaman di cloud."
+        "privacy": "Suara dienkripsi antar perangkat Anda. Tanpa akun, tanpa rekaman di cloud.",
+        "otherRoleParent": "Gunakan perangkat ini juga sebagai perangkat orang tua",
+        "otherRoleBaby": "Gunakan perangkat ini juga sebagai perangkat bayi"
       },
       "baby": {
         "status": {
@@ -271,6 +274,9 @@
         "micMissing": "Perangkat bayi ini tidak dapat mendengar anak Anda tanpa mikrofon. Izinkan untuk menampilkan kode dan memulai."
       },
       "kiosk": {
+        "chipMonitoring": "Orang tua memantau",
+        "chipWaiting": "Menunggu perangkat orang tua",
+        "chipNotMonitoring": "Orang tua tidak memantau",
         "a11yLabel": "Memantau. Layar terkunci.",
         "unlockHint": "Tahan dan geser ke atas untuk membuka kunci",
         "unlockZone": "Geser di sini",
@@ -423,6 +429,7 @@
         "bluetooth": "Peringatan diputar lewat Bluetooth: {name}. Anda bisa melewatkan peringatan jika perangkat mati atau tidak dipakai."
       },
       "silence": {
+        "explainer": "Panggilan dan pesan tidak akan berdering atau bergetar di perangkat ini.",
         "silent": "Perangkat bayi dalam mode tenang",
         "alarmsStillRing": "Jam alarm dan peringatan darurat di perangkat itu tetap dapat berbunyi.",
         "nextAlarm": "Alarm berikutnya di perangkat itu dalam {time}",
@@ -530,7 +537,7 @@
           "alerts": "Peringatan",
           "thisPhone": "Perangkat ini",
           "language": "Bahasa",
-          "about": "Tentang dan batasan",
+          "about": "Tentang",
           "advanced": "Lanjutan",
           "startMode": "Mode awal",
           "display": "Tampilan"
@@ -578,7 +585,6 @@
           "system": "Ikuti sistem"
         },
         "advanced": {
-          "toggle": "Tampilkan pengaturan lanjutan",
           "warning": {
             "title": "Ubah pengaturan lanjutan?",
             "body": "Nilai yang salah di sini dapat membuat perangkat tidak bisa terhubung. Ubah hanya jika Anda tahu apa yang Anda lakukan."
@@ -596,9 +602,6 @@
           "invalid": "Alamat relai harus diawali dengan turn: atau turns:."
         },
         "heartbeat": "Pemeriksaan koneksi setiap {seconds} dtk",
-        "startMode": {
-          "ask": "Tanya setiap kali"
-        },
         "alarmTone": {
           "label": "Nada alarm koneksi",
           "explanation": "Untuk koneksi yang terputus. Peringatan suara selalu memutar suara anak itu sendiri.",
@@ -675,6 +678,16 @@
           "result": "{target}: {result}",
           "targetWebhook": "Webhook",
           "targetMqtt": "MQTT"
+        },
+        "signaling": {
+          "defaultChip": "Default",
+          "projectTitle": "Server proyek",
+          "remove": "Hapus {server}?",
+          "removeBody": "Perangkat ini tidak akan lagi memakai alamat ini.",
+          "projectServerHint": "Matikan dengan “Hanya Wi-Fi yang sama atau server saya sendiri”"
+        },
+        "developer": {
+          "title": "Pengembang"
         }
       },
       "fgsMissing": {

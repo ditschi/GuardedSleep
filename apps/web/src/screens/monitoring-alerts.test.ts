@@ -306,7 +306,7 @@ describe("S11 connection alert", () => {
     expect(screen.queryByTestId("link_alarm_ack")).toBeNull();
     await fireEvent.click(screen.getByTestId("link_alarm_ok"));
     expect(await screen.findByTestId("parent_headline")).toBeInTheDocument();
-    expect(screen.getByTestId("status_bar")).toHaveTextContent("Stopped");
+    expect(screen.getByTestId("parent_bar")).toHaveTextContent("Stopped");
   });
 
   it("'OK, stop here too' acknowledges through the core and leaves for the start page", async () => {

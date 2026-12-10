@@ -7,6 +7,7 @@ import org.guardedsleep.app.ui.model.LastTalkUi
 import org.guardedsleep.app.ui.model.LinkHint
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.LinkQuality
+import org.guardedsleep.app.ui.model.ParentChipUi
 import org.guardedsleep.app.ui.model.ParentDevicesUi
 import uniffi.guardedsleep_core.HubStatus
 import uniffi.guardedsleep_core.LinkEvent
@@ -189,6 +190,7 @@ class BabyModel(private val clock: Clock) {
         _state.value =
             _state.value.copy(
                 link = notes.linkUi(s, LinkQuality.UNKNOWN, hints),
+                parentChip = parentChip(s),
                 micLevel = micLevel,
                 micSilent = silent,
                 // The name belongs to the attempt that is connected right now.
@@ -199,6 +201,22 @@ class BabyModel(private val clock: Clock) {
                 securityWarning = security,
                 firstContactElapsedMs = firstContact?.value,
             )
+    }
+
+    /**
+     * The parent chip, from the core's link states alone (`connection-status` "Baby status line"):
+     * a connected link is green; a deliberate stop, or a link lost (level 2 up) after the parent
+     * was there once, is orange; anything else (never arrived, reconnecting below level 2) is grey.
+     * No platform timer decides it.
+     */
+    private fun parentChip(status: LinkStatus?): ParentChipUi {
+        val phase = status?.let { LinkMapping.phase(it.state) }
+        return when {
+            phase == LinkPhase.CONNECTED -> ParentChipUi.MONITORING
+            phase == LinkPhase.PEER_STOPPED -> ParentChipUi.NOT_MONITORING
+            firstContact != null && (status?.level ?: 0u) >= 2u -> ParentChipUi.NOT_MONITORING
+            else -> ParentChipUi.WAITING
+        }
     }
 
     /** With a trusted seat the baby is connected, whatever the reporting run says. */

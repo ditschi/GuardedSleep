@@ -60,7 +60,7 @@ async function walkSheetsAndSettings(baby: Page, parent: Page): Promise<void> {
   await parent.keyboard.press("Escape");
   await baby.getByTestId("baby_black_open").click();
   await baby.keyboard.press("Escape");
-  await parent.getByTestId("tool_settings").click();
+  await parent.getByTestId("settings_gear").click();
   await expect(parent.getByTestId("settings_back")).toBeVisible();
   await expectNoViolations([baby, parent], "sheets, black screen and settings");
   await parent.getByTestId("settings_back").click();

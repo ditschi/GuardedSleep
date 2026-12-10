@@ -5,6 +5,7 @@ import kotlin.time.Duration.Companion.seconds
 import org.guardedsleep.app.ui.model.CauseHint
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.OtherParentUi
+import org.guardedsleep.app.ui.model.ParentChipUi
 import org.guardedsleep.app.ui.model.ParentDevicesUi
 
 /**
@@ -69,6 +70,12 @@ interface ConnectionStatusVerbs : DeviceContext {
     fun hasRaisedThePrompt(times: Int) {
         val n = feedback.prompts.count { it.atMs >= runStartMs }
         check(n == times) { "$role raised the prompt $n times, not $times" }
+    }
+
+    /** Baby: the kiosk's parent chip says [chip] (green, grey or orange). */
+    fun seesParentChip(chip: ParentChipUi) {
+        val shown = me.baby.value.parentChip
+        check(shown == chip) { "$role sees the parent chip $shown, not $chip" }
     }
 
     /** The monitor screen shows the prompt card ("Keep trying", "Stop monitoring"). */

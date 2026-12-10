@@ -208,7 +208,7 @@ class LinkController(
             parentModel,
             deviceCheck,
             ::stopMonitoring,
-            ::cancelPairing,
+            pairingFlow::cancel,
             ::refreshApp,
             runForgetter::forget,
         )
@@ -300,7 +300,7 @@ class LinkController(
      */
     private fun restartForOnlyLocal(r: Run) {
         if (r.pending != null) {
-            cancelPairing()
+            pairingFlow.cancel()
             return
         }
         r.store.load()?.let { resumeRun(r.role, r.slot, it, monitoring = r.monitoring) }
@@ -429,6 +429,7 @@ class LinkController(
     // One build-and-set at a time (the device-check thread calls it too): every build reads the
     // live state inside the lock, so an older snapshot never overwrites a newer one.
     private fun refreshApp() {
+        connections.syncDefaultRole()
         synchronized(appLock) { _app.value = appStates.build(autoStart.started, foreground.lost) }
         homeSettings.refreshAvailability()
     }
@@ -439,7 +440,11 @@ class LinkController(
 
     override fun refreshPairingCode() = pairingFlow.start()
 
-    override fun cancelPairing() = pairingFlow.cancel()
+    override fun cancelPairing() {
+        pairingFlow.cancel()
+        connections.leaveEmptyRole()
+        refreshApp()
+    }
 
     override fun submitPairingCode(payload: String) = pairingFlow.submit(payload)
 

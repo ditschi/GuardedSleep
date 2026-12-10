@@ -2,8 +2,11 @@ package org.guardedsleep.app.ui
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.unit.dp
 import org.guardedsleep.app.ui.common.BatteryReading
 import org.guardedsleep.app.ui.common.KioskAttention
+import org.guardedsleep.app.ui.common.KioskBarHeight
+import org.guardedsleep.app.ui.common.KioskBarWidth
 import org.guardedsleep.app.ui.common.KioskMarkShape
 import org.guardedsleep.app.ui.common.KioskMinBrightness
 import org.guardedsleep.app.ui.common.KioskWakeBrightness
@@ -13,7 +16,7 @@ import org.guardedsleep.app.ui.common.kioskBrightness
 import org.guardedsleep.app.ui.common.kioskMarkShape
 import org.guardedsleep.app.ui.common.setupConfirmRemaining
 import org.guardedsleep.app.ui.model.LinkPhase
-import org.guardedsleep.app.ui.theme.KioskMarks
+import org.guardedsleep.app.ui.theme.SafetyColors
 import org.guardedsleep.app.ui.theme.StateColors
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -35,15 +38,31 @@ class KioskLogicTest {
 
     @Test
     fun noKioskMarkIsBrighterThanTheCap() {
-        assertEquals(Color(0xFF5A1414), KioskMarks.Cap)
-        for (c in KioskMarks.all) {
-            assertTrue("$c is brighter than the cap", c.luminance() <= KioskMarks.Cap.luminance())
+        assertEquals(Color(0xFF5A1414), SafetyColors.kioskCap)
+        for (c in SafetyColors.kioskMarks) {
+            assertTrue(
+                "$c is brighter than the cap",
+                c.luminance() <= SafetyColors.kioskCap.luminance(),
+            )
         }
     }
 
     @Test
     fun theStatusLineIsReadableOnBlackAtTheKioskBrightness() {
         assertTrue(contrast(StateColors.KioskText, StateColors.KioskBlack) >= 4.5)
+    }
+
+    @Test
+    fun theBarsAre160By22AndTheShapesDifferWithoutColour() {
+        assertEquals(160.dp, KioskBarWidth)
+        assertEquals(22.dp, KioskBarHeight)
+        assertTrue(KioskMarkShape.SPLIT != KioskMarkShape.BAR)
+    }
+
+    @Test
+    fun shapesAreTheSameAtLevelOneAndTwoAsBefore() {
+        assertEquals(KioskMarkShape.DASHED, kioskMarkShape(link(LinkPhase.RECONNECTING, 1)))
+        assertEquals(KioskMarkShape.FRAME, kioskMarkShape(link(LinkPhase.RECONNECTING, 2)))
     }
 
     @Test
@@ -56,7 +75,8 @@ class KioskLogicTest {
         assertEquals(KioskMarkShape.FRAME, shape(LinkPhase.RECONNECTING, 2))
         assertEquals(KioskMarkShape.FRAME, shape(LinkPhase.RECONNECTING, 3))
         assertEquals(KioskMarkShape.FRAME, shape(LinkPhase.FAILED_NEEDS_USER))
-        assertEquals(KioskMarkShape.NONE, shape(LinkPhase.PEER_STOPPED))
+        // A deliberate stop shows the orange split bar, a shape of its own (never the green bar).
+        assertEquals(KioskMarkShape.SPLIT, shape(LinkPhase.PEER_STOPPED))
     }
 
     @Test

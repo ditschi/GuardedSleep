@@ -55,9 +55,9 @@ private fun plans(vibration: ChannelPlanUi, sound: ChannelPlanUi) = AlertSetting
 
 /** The parent is on Home (monitoring stopped) and opens Settings > Alerts. */
 fun JourneyHost.parentOpensTheAlertSettings() {
-    tap(Device.PARENT, "home_settings")
-    awaitShown(Device.PARENT, "settings_nav_alerts")
-    tap(Device.PARENT, "settings_nav_alerts")
+    tap(Device.PARENT, "settings_gear")
+    awaitShown(Device.PARENT, "settings_row_alerts")
+    tap(Device.PARENT, "settings_row_alerts")
     awaitShown(Device.PARENT, "alert_setting_default_picker")
 }
 

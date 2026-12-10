@@ -39,27 +39,27 @@ class StatusBarBatteryTests : ShotBase() {
     @Test
     fun connectedShowsTheSymbolBeforeThePercent() = runComposeUiTest {
         bar(BatteryReading(55, charging = false))
-        part("status_bar_battery_icon").assertIsDisplayed()
+        part("parent_bar_battery_icon").assertIsDisplayed()
         onNodeWithText("55%", useUnmergedTree = true).assertIsDisplayed()
         assertTrue(
             "the symbol sits before the percent",
-            left(part("status_bar_battery_icon")) <
+            left(part("parent_bar_battery_icon")) <
                 left(onNodeWithText("55%", useUnmergedTree = true)),
         )
-        part("status_bar_battery_bolt").assertDoesNotExist()
-        onNodeWithTag("status_bar_battery").assertContentDescriptionContains("55", substring = true)
+        part("parent_bar_battery_bolt").assertDoesNotExist()
+        onNodeWithTag("parent_bar_battery").assertContentDescriptionContains("55", substring = true)
     }
 
     // spec: connection-status/charging
     @Test
     fun chargingShowsTheBoltThenTheSymbolThenThePercent() = runComposeUiTest {
         bar(BatteryReading(80, charging = true))
-        part("status_bar_battery_bolt").assertIsDisplayed()
-        part("status_bar_battery_icon").assertIsDisplayed()
+        part("parent_bar_battery_bolt").assertIsDisplayed()
+        part("parent_bar_battery_icon").assertIsDisplayed()
         assertTrue(
             "bolt, symbol, percent in that order",
-            left(part("status_bar_battery_bolt")) < left(part("status_bar_battery_icon")) &&
-                left(part("status_bar_battery_icon")) <
+            left(part("parent_bar_battery_bolt")) < left(part("parent_bar_battery_icon")) &&
+                left(part("parent_bar_battery_icon")) <
                     left(onNodeWithText("80%", useUnmergedTree = true)),
         )
     }
@@ -68,8 +68,8 @@ class StatusBarBatteryTests : ShotBase() {
     @Test
     fun noReadingShowsNothing() = runComposeUiTest {
         bar(null)
-        part("status_bar_battery").assertDoesNotExist()
-        part("status_bar_battery_icon").assertDoesNotExist()
-        part("status_bar_battery_bolt").assertDoesNotExist()
+        part("parent_bar_battery").assertDoesNotExist()
+        part("parent_bar_battery_icon").assertDoesNotExist()
+        part("parent_bar_battery_bolt").assertDoesNotExist()
     }
 }

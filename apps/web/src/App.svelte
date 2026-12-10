@@ -14,7 +14,6 @@
   import { persistNightSettings } from "./lib/night-mode";
   import { createNightClock } from "./lib/platform/night-clock";
   import { applyTheme, resolveTheme } from "./lib/theme";
-  import AlarmToneScreen from "./screens/AlarmToneScreen.svelte";
   import BabyMonitorScreen from "./screens/BabyMonitorScreen.svelte";
   import BabyPairScreen from "./screens/BabyPairScreen.svelte";
   import ParentMonitorScreen from "./screens/ParentMonitorScreen.svelte";
@@ -128,8 +127,6 @@
     {:else}
       <ParentMonitorScreen />
     {/if}
-  {:else if $route.id === "alarmTone"}
-    <AlarmToneScreen />
   {:else}
     <SettingsScreen />
   {/if}

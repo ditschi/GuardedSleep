@@ -24,13 +24,9 @@
   import { laptopGateStage } from "../lib/ui/laptop-gate";
   import ListenButton from "../lib/ui/ListenButton.svelte";
   import RestoredCard from "../lib/ui/RestoredCard.svelte";
-  import { toggledNight, withNightMode, type NightMode } from "../lib/night-mode";
+  import { toggledNight, type NightMode } from "../lib/night-mode";
   import { localMoment } from "../lib/night-window";
-  import {
-    CONNECTION_PATH_KEY,
-    MB_PER_NIGHT_PER_KBPS,
-    NIGHT_MODE_CHOICES,
-  } from "../lib/ui/night-choices";
+  import { CONNECTION_PATH_KEY, MB_PER_NIGHT_PER_KBPS } from "../lib/ui/night-choices";
   import SoundGate from "../lib/ui/SoundGate.svelte";
   import SoundStrip from "../lib/ui/SoundStrip.svelte";
   import RenameDialog from "../lib/ui/RenameDialog.svelte";
@@ -381,7 +377,7 @@
       <button
         type="button"
         class="gs-icon-btn gs-tools__gear"
-        data-testid="tool_settings"
+        data-testid="settings_gear"
         aria-label={$t("native.ui.common.settings")}
         onclick={() => router.navigate("/settings")}
       >
@@ -503,6 +499,11 @@
         <p class="gs-meta" data-testid="parent_meta">
           {#if connected}
             <span data-testid="parent_silence_state">{$t(silenceStateKey($parent.peer))}</span>
+            {#if $parent.peer.silence === "silent" && !$parent.peer.isWebClient}
+              <!-- One line wherever Quiet mode shows (`device-setup` "Quiet mode explanation"); a
+                   browser baby reports its silence as unknown and shows none. -->
+              <span data-testid="quiet_explainer">{$t("native.ui.silence.explainer")}</span>
+            {/if}
             <span data-testid="parent_silence_caveat">{$t(notes.caveatKey)}</span>
             {#if notes.nextAlarm !== null}
               <span data-testid="parent_silence_next_alarm">{notes.nextAlarm}</span>
@@ -704,22 +705,6 @@
 
 <Dialog status bind:open={moreOpen} title={$t("native.ui.common.more")} testid="sheet_more">
   <div class="gs-stack gs-stack--tight">
-    <fieldset class="gs-group" data-testid="more_night">
-      <legend>{$t("native.ui.settings.night.title")}</legend>
-      {#each NIGHT_MODE_CHOICES as choice (choice.value)}
-        <label class="gs-choice">
-          <input
-            type="radio"
-            name="more-night"
-            value={choice.value}
-            checked={$settings.nightMode === choice.value}
-            data-testid={`more_night_${choice.value}`}
-            onchange={() => controller.updateSettings((st) => withNightMode(st, choice.value))}
-          />
-          <span>{$t(choice.label)}</span>
-        </label>
-      {/each}
-    </fieldset>
     {#if $parent.connectionPath !== null}
       <p class="gs-hint" data-testid="diag_connection_path" data-path={$parent.connectionPath}>
         {$t(CONNECTION_PATH_KEY[$parent.connectionPath])}

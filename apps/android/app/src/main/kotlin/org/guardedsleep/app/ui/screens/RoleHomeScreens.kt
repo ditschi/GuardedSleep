@@ -131,15 +131,15 @@ private fun AppState.entersParentScan(autoScanned: Boolean) =
 
 /**
  * S06: one Home with both roles (`device-setup` "Role choice"). Each role has its saved connections
- * with one Start each, and its own "Set up new devices". Start picks the role and the pairing; the
- * start mode and the automatic start live in Settings › Open at start, reached by the text button
- * at the end.
+ * with one Start each, and its own "Set up new devices". Start picks the role and the pairing. With
+ * two paired roles a star on each header marks the default role; with one, that role is the default
+ * and the other is a single line. The start mode and the automatic start live in Settings › Open at
+ * start, reached from the gear.
  */
 @Composable
 fun HomeScreen(
     controller: AppController,
     onSettings: () -> Unit,
-    onOpenAtStart: () -> Unit = onSettings,
     /** True once the parent's empty home opened the scan screen for this entry. */
     autoScanned: Boolean = true,
     onAutoScanned: () -> Unit = {},
@@ -166,39 +166,41 @@ fun HomeScreen(
                     Modifier.weight(1f),
                 )
                 // The gear sits in the header; the whole 48 dp square is the target.
-                GlyphButton(GlyphLabel(Glyph.GEAR, settingsLabel, "home_settings"), onSettings)
+                GlyphButton(GlyphLabel(Glyph.GEAR, settingsLabel, "settings_gear"), onSettings)
             }
-            HomeRole(
-                controller,
-                HomeRoleSpec(
-                    Role.PARENT,
-                    app.parentConnections,
-                    cap = app.connectionCap(Role.PARENT),
-                    riskyDefault = controller.alertSettingRisky(settings.defaultAlertSetting),
-                ),
-                dialogs,
-            )
-            HomeRole(
-                controller,
-                HomeRoleSpec(
-                    Role.BABY,
-                    app.babyConnections,
-                    cap = app.connectionCap(Role.BABY),
-                    micNeeded = app.microphoneNeeded,
-                ),
-                dialogs,
-            )
-            QuietButton(
-                ControlLabel(
-                    stringResource(
-                        R.string.native_ui_home_open_at_start,
-                        startModeLabel(app.defaultRole),
+            // With one paired role only that role shows, and the other is one line; with none
+            // paired (or both) both sections show.
+            val shown = app.pairedRoles.ifEmpty { Role.entries.toSet() }
+            val stars = app.pairedRoles.isNotEmpty()
+            if (Role.PARENT in shown) {
+                HomeRole(
+                    controller,
+                    HomeRoleSpec(
+                        Role.PARENT,
+                        app.parentConnections,
+                        cap = app.connectionCap(Role.PARENT),
+                        riskyDefault = controller.alertSettingRisky(settings.defaultAlertSetting),
+                        starred = stars,
+                        isDefault = app.defaultRole == Role.PARENT,
                     ),
-                    "home_open_at_start",
-                ),
-                onOpenAtStart,
-                modifier = Modifier.fillMaxWidth(),
-            )
+                    dialogs,
+                )
+            }
+            if (Role.BABY in shown) {
+                HomeRole(
+                    controller,
+                    HomeRoleSpec(
+                        Role.BABY,
+                        app.babyConnections,
+                        cap = app.connectionCap(Role.BABY),
+                        micNeeded = app.microphoneNeeded,
+                        starred = stars,
+                        isDefault = app.defaultRole == Role.BABY,
+                    ),
+                    dialogs,
+                )
+            }
+            Role.entries.filter { it !in shown }.forEach { OtherRoleLine(controller, it) }
             PrivacyLine("home_privacy")
         }
         // The sheet first: the forget confirmation it opens must be drawn above it.
@@ -206,17 +208,6 @@ fun HomeScreen(
         HomeDialogs(controller, dialogs)
     }
 }
-
-/** The one-word start mode: the role a start opens in, or "Ask every time". */
-@Composable
-internal fun startModeLabel(mode: Role?): String =
-    stringResource(
-        when (mode) {
-            null -> R.string.native_ui_settings_start_mode_ask
-            Role.BABY -> R.string.native_ui_role_baby_title
-            Role.PARENT -> R.string.native_ui_role_parent_title
-        }
-    )
 
 /** What a role's section shows: its role and connections and which extras apply. */
 private class HomeRoleSpec(
@@ -228,6 +219,10 @@ private class HomeRoleSpec(
     val riskyDefault: Boolean = false,
     /** The baby unit has no microphone permission: show the warning, not the start rows. */
     val micNeeded: Boolean = false,
+    /** The header carries the default-role star. */
+    val starred: Boolean = false,
+    /** This role is the default one (the star is filled). */
+    val isDefault: Boolean = false,
 )
 
 /** A role as a section header, its connections on one card, then its "Set up new devices". */
@@ -236,7 +231,7 @@ private fun HomeRole(controller: AppController, spec: HomeRoleSpec, dialogs: Row
     val role = spec.role
     val key = role.name.lowercase()
     val isParent = role == Role.PARENT
-    RoleHeader(role, key, dialogs)
+    RoleHeader(controller, spec, key, dialogs)
     // The baby unit's permission cards before it starts: the microphone one blocks the start rows.
     val micBlocked = !isParent && spec.micNeeded && !rememberMicrophoneGranted()
     if (!isParent) BabyPermissionCards(tag = "home_baby_gate")
@@ -270,7 +265,13 @@ private fun HomeRole(controller: AppController, spec: HomeRoleSpec, dialogs: Row
 }
 
 @Composable
-private fun RoleHeader(role: Role, key: String, dialogs: RowDialogs) {
+private fun RoleHeader(
+    controller: AppController,
+    spec: HomeRoleSpec,
+    key: String,
+    dialogs: RowDialogs,
+) {
+    val role = spec.role
     val isParent = role == Role.PARENT
     val focus = remember { FocusRequester() }
     // After a forget the focus lands here: the row it was on is gone.
@@ -280,26 +281,69 @@ private fun RoleHeader(role: Role, key: String, dialogs: RowDialogs) {
             focus.requestFocus()
         }
     }
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(
-            stringResource(
-                if (isParent) R.string.native_ui_role_parent_title
-                else R.string.native_ui_role_baby_title
-            ),
-            Modifier.focusRequester(focus).focusable().testTag("home_role_header_$key").semantics {
-                heading()
-            },
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
-        Body(
-            stringResource(
-                if (isParent) R.string.native_ui_role_parent_hint
-                else R.string.native_ui_role_baby_hint
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                stringResource(
+                    if (isParent) R.string.native_ui_role_parent_title
+                    else R.string.native_ui_role_baby_title
+                ),
+                Modifier.focusRequester(focus)
+                    .focusable()
+                    .testTag("home_role_header_$key")
+                    .semantics {
+                        heading()
+                    },
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onBackground,
             )
-        )
+            Body(
+                stringResource(
+                    if (isParent) R.string.native_ui_role_parent_hint
+                    else R.string.native_ui_role_baby_hint
+                )
+            )
+        }
+        if (spec.starred) DefaultStar(controller, spec, key)
     }
+}
+
+/** The star of a role header: filled when the role opens first, an outline button to make it so. */
+@Composable
+private fun DefaultStar(controller: AppController, spec: HomeRoleSpec, key: String) {
+    val title =
+        stringResource(
+            if (spec.role == Role.PARENT) R.string.native_ui_role_parent_title
+            else R.string.native_ui_role_baby_title
+        )
+    val description =
+        if (spec.isDefault) stringResource(R.string.native_ui_role_default_on)
+        else stringResource(R.string.native_ui_role_default_off, title)
+    GlyphButton(
+        GlyphLabel(
+            if (spec.isDefault) Glyph.STAR else Glyph.STAR_OUTLINE,
+            description,
+            "role_default_star_$key",
+        ),
+        { if (!spec.isDefault) controller.setDefaultRole(spec.role) },
+    )
+}
+
+/** The unpaired role as one line: tapping it sets that role up on this device. */
+@Composable
+private fun OtherRoleLine(controller: AppController, role: Role) {
+    QuietButton(
+        ControlLabel(
+            stringResource(
+                if (role == Role.PARENT) R.string.native_ui_home_other_role_parent
+                else R.string.native_ui_home_other_role_baby
+            ),
+            "role_other_line",
+        ),
+        { controller.setUpNewDevices(role) },
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 @Composable

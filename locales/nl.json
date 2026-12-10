@@ -27,6 +27,7 @@
     "appName": "GuardedSleep",
     "notif": {
       "appTitle": "GuardedSleep",
+      "continuesWhenClosed": "Het toezicht gaat door als je de app sluit",
       "silenceRuleName": "GuardedSleep",
       "channelNoise": "Geluidsmeldingen",
       "channelNoiseDesc": "Luide meldingen wanneer het babyapparaat een geluid hoort.",
@@ -134,7 +135,9 @@
           "title": "Ouderapparaat",
           "hint": "Blijft bij jou en waarschuwt je."
         },
-        "orderHint": "Stel eerst het babyapparaat in."
+        "orderHint": "Stel eerst het babyapparaat in.",
+        "defaultOn": "Opent als eerste",
+        "defaultOff": "{role} als eerste openen"
       },
       "setup": {
         "title": "Dit apparaat voorbereiden",
@@ -237,10 +240,10 @@
       },
       "home": {
         "empty": "Nog geen apparaten gekoppeld.",
-        "start": "Starten",
         "startConnection": "{name} starten",
-        "openAtStart": "Openen bij start: {mode} · Wijzigen",
-        "privacy": "Het geluid is versleuteld tussen je apparaten. Geen account, geen opname in de cloud."
+        "privacy": "Het geluid is versleuteld tussen je apparaten. Geen account, geen opname in de cloud.",
+        "otherRoleParent": "Gebruik dit apparaat ook als ouderapparaat",
+        "otherRoleBaby": "Gebruik dit apparaat ook als babyapparaat"
       },
       "baby": {
         "status": {
@@ -271,6 +274,9 @@
         "micMissing": "Dit babyapparaat kan je kind niet horen zonder microfoon. Sta het toe om de code te tonen en te starten."
       },
       "kiosk": {
+        "chipMonitoring": "Ouder luistert mee",
+        "chipWaiting": "Wachten op een ouderapparaat",
+        "chipNotMonitoring": "Ouder luistert niet mee",
         "a11yLabel": "Bewaken. Scherm vergrendeld.",
         "unlockHint": "Houd vast en veeg omhoog om te ontgrendelen",
         "unlockZone": "Veeg hier",
@@ -423,6 +429,7 @@
         "bluetooth": "Meldingen klinken via Bluetooth: {name}. Je kunt meldingen missen als het uit staat of niet gedragen wordt."
       },
       "silence": {
+        "explainer": "Gesprekken en berichten laten dit apparaat niet rinkelen of trillen.",
         "silent": "Babyapparaat staat in de stille modus",
         "alarmsStillRing": "Wekkers en noodmeldingen erop kunnen nog steeds afgaan.",
         "nextAlarm": "Volgende wekker erop over {time}",
@@ -530,7 +537,7 @@
           "alerts": "Meldingen",
           "thisPhone": "Dit apparaat",
           "language": "Taal",
-          "about": "Over en beperkingen",
+          "about": "Over",
           "advanced": "Geavanceerd",
           "startMode": "Startmodus",
           "display": "Weergave"
@@ -578,7 +585,6 @@
           "system": "Systeem volgen"
         },
         "advanced": {
-          "toggle": "Geavanceerde instellingen tonen",
           "warning": {
             "title": "Geavanceerde instellingen wijzigen?",
             "body": "Verkeerde waarden kunnen voorkomen dat de apparaten verbinden. Wijzig ze alleen als je weet wat je doet."
@@ -596,9 +602,6 @@
           "invalid": "Het relayadres moet beginnen met turn: of turns:."
         },
         "heartbeat": "Verbindingscontrole elke {seconds} s",
-        "startMode": {
-          "ask": "Elke keer vragen"
-        },
         "alarmTone": {
           "label": "Alarmtoon bij verbroken verbinding",
           "explanation": "Voor een verbroken verbinding. Geluidsmeldingen spelen altijd het geluid van het kind af.",
@@ -675,6 +678,16 @@
           "result": "{target}: {result}",
           "targetWebhook": "Webhook",
           "targetMqtt": "MQTT"
+        },
+        "signaling": {
+          "defaultChip": "Standaard",
+          "projectTitle": "Projectserver",
+          "remove": "{server} verwijderen?",
+          "removeBody": "Dit apparaat gebruikt dit adres dan niet meer.",
+          "projectServerHint": "Uitzetten met “Alleen hetzelfde wifi of mijn eigen server”"
+        },
+        "developer": {
+          "title": "Ontwikkelaar"
         }
       },
       "fgsMissing": {

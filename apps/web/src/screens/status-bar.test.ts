@@ -35,24 +35,24 @@ describe("status bar per stage", () => {
       ...p,
       link: link({ ...over, downSinceElapsedMs: elapsedAt(Date.now() - 25_000) }),
     }));
-    const bar = await screen.findByTestId("status_bar");
+    const bar = await screen.findByTestId("parent_bar");
     expect(bar).toHaveAttribute("data-tone", tone);
-    expect(bar).toHaveAttribute("data-kind", kind);
+    expect(bar).toHaveAttribute("data-state", kind);
     expect(bar).toHaveTextContent(text);
   });
 
   it("is shown on Settings while monitoring, and only the stage words are a live region", async () => {
     open("/settings", c);
-    const bar = await screen.findByTestId("status_bar");
+    const bar = await screen.findByTestId("parent_bar");
     expect(bar).toHaveTextContent("Connected · Nursery");
-    expect(screen.getByTestId("status_bar_text")).toHaveAttribute("role", "status");
+    expect(screen.getByTestId("parent_bar_text")).toHaveAttribute("role", "status");
     parentLinkDown(c, 2, 70_000);
     await waitFor(() =>
-      expect(screen.getByTestId("status_bar_text")).toHaveAttribute("role", "alert"),
+      expect(screen.getByTestId("parent_bar_text")).toHaveAttribute("role", "alert"),
     );
     // The ticking duration sits outside the live region.
-    expect(screen.getByTestId("status_bar_duration").closest("[role=alert]")).toBeNull();
-    expect(screen.getByTestId("status_bar_duration")).toHaveTextContent("1 min 10 s");
+    expect(screen.getByTestId("parent_bar_duration").closest("[role=alert]")).toBeNull();
+    expect(screen.getByTestId("parent_bar_duration")).toHaveTextContent("1 min 10 s");
   });
 
   it("stays visible and announced at the top of an open sheet", async () => {
@@ -64,13 +64,13 @@ describe("status bar per stage", () => {
     expect(within(sheet).getByTestId("sheet_status_bar_text")).toHaveAttribute("role", "status");
     // It follows the link while the sheet is open.
     parentLinkDown(c, 1, 25_000);
-    await waitFor(() => expect(bar).toHaveAttribute("data-kind", "cant_reach"));
+    await waitFor(() => expect(bar).toHaveAttribute("data-state", "cant_reach"));
   });
 
   it("has no bar before monitoring", async () => {
     c.app.update((s) => ({ ...s, monitoring: false }));
     open("/settings", c);
     await screen.findByRole("heading", { level: 1 });
-    expect(screen.queryByTestId("status_bar")).toBeNull();
+    expect(screen.queryByTestId("parent_bar")).toBeNull();
   });
 });

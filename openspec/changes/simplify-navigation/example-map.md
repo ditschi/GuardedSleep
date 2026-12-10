@@ -113,7 +113,8 @@ Robolectric UI journey with testTags; Playwright for the web gear.
 - confirmed: baby device Settings shows Sound detection, Quiet mode, Talk-back, Open at start, Name of this device, Check setup, Language, About, Advanced.
 - confirmed: About shows version and licences and no "Limits" text (it is in SetupScreen).
 - confirmed: a release build shows no Developer entry; a debug or dev build shows it as a main entry, not inside Advanced.
-- confirmed: Settings closes when monitoring ends (`fix-field-test-audio`; referenced, not repeated here).
+- confirmed: Settings closes when monitoring ends; this change modifies that requirement (no Open-at-start link on Home, Back from Settings › Open at start shows the Settings list).
+- confirmed: Name of this device is edited in place in the list, not on its own page.
 
 ### Questions
 
@@ -130,7 +131,7 @@ Robolectric UI journey (page tree walk asserting depth); Vitest for the web page
 - confirmed: opening Advanced shows one warning "Change advanced settings?" with Continue and Cancel; after Continue the page has no "Show advanced settings" switch.
 - confirmed: Cancel returns to the Settings list.
 - confirmed: signaling servers appear as rows with the server name as title, a "Default" chip on the project server and a small trash icon; the trash icon asks for confirmation and a confirmed removal deletes the row.
-- confirmed: "Restore default" puts back the project server without touching entries the user added.
+- confirmed (owner, 2026-12-09, Q1 A): the project server row has no trash icon and points to the "Only same Wi-Fi or my own server" switch in Advanced; a Connection block on top of Settings shows the project server disclosure. "Restore default" is gone, because nothing removes that row.
 - confirmed (failure): saving an invalid URL is still rejected with an error (`device-setup` "Settings in Basic and Advanced").
 
 ### Questions
@@ -165,16 +166,16 @@ Roborazzi snapshot (recorded in the pinned image only) plus a JVM token test; Vi
 
 - confirmed: a verified parent device is connected and listening → green chip "Parent is monitoring".
 - confirmed: the parent stopped monitoring on purpose → orange chip "Parent isn't monitoring" at once.
-- confirmed: no verified parent and the link at level 1 or above → orange chip "Parent isn't monitoring".
-- confirmed (owner, 2026-12-05): from the first second without a live, verified parent with a fresh heartbeat the chip is orange "Parent isn't monitoring"; there is no grace period.
-- confirmed (owner, 2026-12-05) (failure): a verified parent whose heartbeat goes stale → the chip turns orange and never stays green on stale state.
+- confirmed (owner, 2026-12-09, Q3 A): no parent connected yet, or the last connected parent reconnecting below level 2 → grey chip "Waiting for a parent device"; the last connected parent at level 2 (`link_lost`) → orange chip "Parent isn't monitoring".
+- superseded (owner, 2026-12-05, replaced 2026-12-09 by Q3 A): orange from the first second without a live, verified parent.
+- confirmed (owner, 2026-12-05) (failure): a verified parent whose heartbeat goes stale → the chip leaves green when the core leaves `connected` and never stays green on stale state.
 - confirmed: chip wording and colours are the same on the dimmed kiosk and at touch-wake brightness.
 - confirmed (owner, 2026-12-05): after unlock the baby device shows which parent device is monitoring (from `baby-hub-five-parents`); never a name in the chip.
 
 ### Questions
 
 - [x] Colours and wording (owner 15.1).
-- [x] Orange from the first second (owner Q1, option B; the 20 s grace was discarded) and no name in the chip, names only after unlock (owner Q2).
+- [x] Grey while waiting or reconnecting, orange on a deliberate stop or `link_lost` (owner, 2026-12-09, Q3 A; replaces "orange from the first second", owner Q1 of 2026-12-05) and no name in the chip, names only after unlock (owner Q2).
 
 ### Seam
 
@@ -186,7 +187,9 @@ Kotlin acceptance DSL over TestPhones (baby side status); Vitest and Playwright 
 
 - confirmed: connected with a verified parent monitoring → a green bar 160 x 22 dp in the kiosk, colour within the kiosk luminance cap, at the same brightness limit as today.
 - confirmed: level 1 → dashed top edge; level 2 → full frame with slow pulse (unchanged shapes).
-- confirmed: the parent deliberately stopped or is not live → a dimmed orange bar instead of nothing; shape: split in the middle so it differs from the green bar without colour (owner Q4).
+- confirmed: the last connected parent deliberately stopped → a dimmed orange bar instead of nothing; shape: split in the middle so it differs from the green bar without colour (owner Q4).
+- confirmed: with two parent links, the bar stays green while one of them is connected; the best link sets the mark.
+- confirmed (owner, 2026-12-09, Q3 A): one state table for chip and bar (`connection-status` "Baby parent-monitoring state table", design section 6); before the first live parent and while the last one reconnects the bar keeps the level marks and the chip is grey.
 - confirmed: the dimmed kiosk is never brighter than `KioskMinBrightness`.
 - confirmed: discarded sizes 160 x 14, 160 x 18 and 160 x 28 dp.
 
@@ -235,9 +238,10 @@ JVM test of the copy key use; Robolectric UI journey.
 
 ### Examples
 
-- confirmed: the web has no Home, no saved pairings and no default role, so the role screen is always `/` (nothing to change).
+- confirmed: the web persists no pairing and no default role, so the role screen is always `/`; its one in-memory connection row follows the Android row rules (a row tap starts, no Start pill).
 - confirmed: the web Settings page has the gear as its only route.
-- confirmed: the web parent bar, baby chip, kiosk bar and signaling list behave as on Android; Quiet mode does not exist on the web (no line).
+- confirmed: the web parent bar, baby chip, kiosk bar and signaling list behave as on Android; the "Only same Wi-Fi or my own server" switch stays.
+- confirmed: a browser parent monitoring an Android baby in Quiet mode shows the explanation line in its silence block; a browser baby has no Quiet mode and shows no line.
 
 ### Questions
 

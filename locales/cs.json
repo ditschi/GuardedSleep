@@ -27,6 +27,7 @@
     "appName": "GuardedSleep",
     "notif": {
       "appTitle": "GuardedSleep",
+      "continuesWhenClosed": "Hlídání pokračuje, i když aplikaci zavřete",
       "silenceRuleName": "GuardedSleep",
       "channelNoise": "Zvukové výstrahy",
       "channelNoiseDesc": "Hlasité výstrahy, když zařízení dítěte zachytí zvuk.",
@@ -134,7 +135,9 @@
           "title": "Zařízení rodiče",
           "hint": "Zůstává u vás a upozorňuje vás."
         },
-        "orderHint": "Nejdřív nastavte zařízení dítěte."
+        "orderHint": "Nejdřív nastavte zařízení dítěte.",
+        "defaultOn": "Otevře se první",
+        "defaultOff": "Otevírat nejdřív: {role}"
       },
       "setup": {
         "title": "Příprava tohoto zařízení",
@@ -237,10 +240,10 @@
       },
       "home": {
         "empty": "Zatím žádná spárovaná zařízení.",
-        "start": "Spustit",
         "startConnection": "Spustit {name}",
-        "openAtStart": "Otevření při spuštění: {mode} · Změnit",
-        "privacy": "Zvuk je mezi vašimi zařízeními šifrovaný. Žádný účet, žádné nahrávání v cloudu."
+        "privacy": "Zvuk je mezi vašimi zařízeními šifrovaný. Žádný účet, žádné nahrávání v cloudu.",
+        "otherRoleParent": "Používat toto zařízení i jako zařízení rodiče",
+        "otherRoleBaby": "Používat toto zařízení i jako zařízení dítěte"
       },
       "baby": {
         "status": {
@@ -271,6 +274,9 @@
         "micMissing": "Toto dětské zařízení bez mikrofonu své dítě neuslyší. Povolte ho, aby se zobrazil kód a šlo začít."
       },
       "kiosk": {
+        "chipMonitoring": "Rodič poslouchá",
+        "chipWaiting": "Čekání na zařízení rodiče",
+        "chipNotMonitoring": "Rodič neposlouchá",
         "a11yLabel": "Sledování. Obrazovka zamčena.",
         "unlockHint": "Podržte a přejeďte nahoru pro odemknutí",
         "unlockZone": "Přejeďte sem",
@@ -423,6 +429,7 @@
         "bluetooth": "Upozornění hrají přes Bluetooth: {name}. Můžete je zmeškat, když je vypnuté nebo ho nemáte na sobě."
       },
       "silence": {
+        "explainer": "Hovory a zprávy na tomto zařízení nezazvoní ani nezavibrují.",
         "silent": "Zařízení dítěte je v tichém režimu",
         "alarmsStillRing": "Budíky a nouzová upozornění na něm mohou stále zvonit.",
         "nextAlarm": "Další budík na něm za {time}",
@@ -530,7 +537,7 @@
           "alerts": "Výstrahy",
           "thisPhone": "Toto zařízení",
           "language": "Jazyk",
-          "about": "O aplikaci a omezení",
+          "about": "O aplikaci",
           "advanced": "Pokročilé",
           "startMode": "Režim po spuštění",
           "display": "Zobrazení"
@@ -578,7 +585,6 @@
           "system": "Podle systému"
         },
         "advanced": {
-          "toggle": "Zobrazit pokročilá nastavení",
           "warning": {
             "title": "Změnit pokročilá nastavení?",
             "body": "Chybné hodnoty mohou zařízením zabránit v připojení. Měňte je jen tehdy, když víte, co děláte."
@@ -596,9 +602,6 @@
           "invalid": "Adresa předávacího serveru musí začínat turn: nebo turns:."
         },
         "heartbeat": "Kontrola spojení každých {seconds} s",
-        "startMode": {
-          "ask": "Ptát se pokaždé"
-        },
         "alarmTone": {
           "label": "Tón alarmu ztráty spojení",
           "explanation": "Pro ztracené spojení. Zvukové výstrahy vždy přehrají zvuk dítěte.",
@@ -675,6 +678,16 @@
           "result": "{target}: {result}",
           "targetWebhook": "Webhook",
           "targetMqtt": "MQTT"
+        },
+        "signaling": {
+          "defaultChip": "Výchozí",
+          "projectTitle": "Server projektu",
+          "remove": "Odebrat {server}?",
+          "removeBody": "Toto zařízení přestane tuto adresu používat.",
+          "projectServerHint": "Vypnete to pomocí “Jen stejná síť Wi-Fi nebo můj server”"
+        },
+        "developer": {
+          "title": "Vývojář"
         }
       },
       "fgsMissing": {

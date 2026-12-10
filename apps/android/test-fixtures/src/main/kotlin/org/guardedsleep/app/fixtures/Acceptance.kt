@@ -65,6 +65,10 @@ class Acceptance private constructor(private val driver: AcceptanceDriver) {
             return Acceptance(driver)
         }
 
+        /** Both devices were just installed: no role chosen, nothing saved (`device-setup`). */
+        fun freshInstall(dir: File): Acceptance =
+            Acceptance(TestPhonesDriver(TestPhones.create(dir)))
+
         /**
          * Both devices have their role chosen but are not paired with each other; each already
          * holds the given number of saved pairings with other devices.

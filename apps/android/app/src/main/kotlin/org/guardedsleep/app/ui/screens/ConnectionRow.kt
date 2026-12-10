@@ -8,14 +8,10 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -47,7 +43,6 @@ import org.guardedsleep.app.ui.common.Body
 import org.guardedsleep.app.ui.common.Glyph
 import org.guardedsleep.app.ui.common.GlyphButton
 import org.guardedsleep.app.ui.common.GlyphLabel
-import org.guardedsleep.app.ui.common.MinTouch
 import org.guardedsleep.app.ui.common.lastUsedText
 import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.ConnectionUi
@@ -100,9 +95,9 @@ internal class ConnectionRowActions(
 
 /**
  * One saved connection (`manage-saved-connections` design §1): the name and the last-used line on
- * top, a strip below with the Start pill, the pencil, the trash and, on the parent, the ⋮. The row
- * outside its buttons starts the connection. Every button is 48 dp with 8 dp between them, and the
- * strip wraps instead of clipping. TalkBack gets the same three actions on the row itself.
+ * top, a strip below with the pencil, the trash and, on the parent, the ⋮. The row outside its
+ * buttons starts the connection. Every button is 48 dp with 8 dp between them, and the strip wraps
+ * instead of clipping. TalkBack gets the same three actions on the row itself.
  */
 @Composable
 internal fun ConnectionRow(spec: ConnectionRowSpec, actions: ConnectionRowActions) {
@@ -143,7 +138,10 @@ internal fun ConnectionRow(spec: ConnectionRowSpec, actions: ConnectionRowAction
             Modifier.semantics(mergeDescendants = true) {}.testTag("home_connection_name_$key"),
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            // The selected connection (the one a tap starts) is the one in the accent colour.
+            color =
+                if (spec.connection.selected) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Body(
             lastUsedText(
@@ -184,7 +182,7 @@ private fun action(label: String, run: () -> Unit) =
         true
     }
 
-/** The strip below the name: Start pill, pencil, trash and, on the parent, the ⋮ with its menu. */
+/** The strip below the name: pencil, trash and, on the parent, the ⋮ with its menu. */
 @Composable
 private fun ConnectionButtons(spec: RowButtonsSpec, actions: RowButtonsActions) {
     val key = spec.key
@@ -195,7 +193,6 @@ private fun ConnectionButtons(spec: RowButtonsSpec, actions: RowButtonsActions) 
         verticalArrangement = Arrangement.spacedBy(8.dp),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        StartPill(key, spec.row.connection.selected)
         GlyphButton(
             GlyphLabel(Glyph.PENCIL, spec.renameLabel, "connection_rename_button_$key"),
             actions.rename,
@@ -227,32 +224,6 @@ private fun ConnectionButtons(spec: RowButtonsSpec, actions: RowButtonsActions) 
                     actions.onAutoConnect,
                 )
             }
-        }
-    }
-}
-
-/** The pill names what a tap does; the selected connection is the filled one. */
-@Composable
-private fun StartPill(key: String, selected: Boolean) {
-    Surface(
-        Modifier.semantics(mergeDescendants = true) {}
-            .testTag("home_start_$key")
-            .heightIn(min = MinTouch)
-            .widthIn(min = MinTouch),
-        shape = RoundedCornerShape(50),
-        color =
-            if (selected) MaterialTheme.colorScheme.primary
-            else MaterialTheme.colorScheme.secondaryContainer,
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Text(
-                stringResource(R.string.native_ui_home_start),
-                Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
-                style = MaterialTheme.typography.titleMedium,
-                color =
-                    if (selected) MaterialTheme.colorScheme.onPrimary
-                    else MaterialTheme.colorScheme.onSecondaryContainer,
-            )
         }
     }
 }

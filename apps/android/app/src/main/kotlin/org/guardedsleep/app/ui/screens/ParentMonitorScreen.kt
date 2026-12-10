@@ -162,7 +162,7 @@ fun ParentMonitorScreen(
             // Sheets and dialogs draw inside this box, so their scrim leaves the bar readable.
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 MonitorPanes(frame, controller, ui, bars)
-                MonitorSheets(frame, controller, ui, onSettings)
+                MonitorSheets(frame, controller, ui)
             }
         }
     }

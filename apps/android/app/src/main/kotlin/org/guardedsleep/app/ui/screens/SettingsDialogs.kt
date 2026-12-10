@@ -17,7 +17,7 @@ import org.guardedsleep.app.ui.common.EqualButtons
 import org.guardedsleep.app.ui.common.SecondaryButton
 import org.guardedsleep.app.ui.model.Role
 
-/** The warning before the Advanced settings are switched on. */
+/** The one warning before the Advanced page opens (`device-setup` "Advanced warning once"). */
 @Composable
 internal fun AdvancedWarningDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
     ConfirmDialog(
@@ -27,9 +27,27 @@ internal fun AdvancedWarningDialog(onConfirm: () -> Unit, onDismiss: () -> Unit)
             body = stringResource(R.string.native_ui_settings_advanced_warning_body),
             confirmText = stringResource(R.string.native_ui_settings_advanced_confirm),
             cancelText = stringResource(R.string.native_ui_settings_advanced_cancel),
-            confirmTag = "dialog_advanced_confirm",
-            cancelTag = "dialog_advanced_cancel",
+            confirmTag = "advanced_warning_continue",
+            cancelTag = "advanced_warning_cancel",
             destructive = false,
+        ),
+        onConfirm,
+        onDismiss,
+    )
+}
+
+/** The confirmation before a signaling server row is removed: Keep first, Remove apart. */
+@Composable
+internal fun RemoveServerDialog(server: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    ConfirmDialog(
+        ConfirmSpec(
+            tag = "dialog_signaling_remove",
+            title = stringResource(R.string.native_ui_settings_signaling_remove, server),
+            body = stringResource(R.string.native_ui_settings_signaling_remove_body),
+            confirmText = stringResource(R.string.native_ui_common_remove),
+            cancelText = stringResource(R.string.native_ui_forget_keep),
+            confirmTag = "dialog_signaling_remove_confirm",
+            cancelTag = "dialog_signaling_remove_cancel",
         ),
         onConfirm,
         onDismiss,

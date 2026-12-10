@@ -78,14 +78,12 @@ class RoleStateTest {
     }
 
     @Test
-    fun askEveryTimeIsStoredAndNotMigratedAgain() {
+    fun anOldAskEveryTimeValueReadsAsNoDefaultRole() {
         val ds = dataStore()
+        runBlocking { ds.edit { it[stringPreferencesKey("default_role")] = "ask" } }
         val repo = SettingsRepository(ds, scope)
-        repo.update { it.copy(role = Role.PARENT, defaultRole = null) }
-        runBlocking { ds.edit {} }
-        val again = SettingsRepository(ds, scope)
-        assertEquals(Role.PARENT, again.current.role)
-        assertNull("an explicit Ask every time stays", again.current.defaultRole)
+        // The controller migrates it once from the saved pairings (StartModeMigrationTest).
+        assertNull("the stored value is no role", repo.current.defaultRole)
     }
 
     @Test

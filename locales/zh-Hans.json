@@ -27,6 +27,7 @@
     "appName": "GuardedSleep",
     "notif": {
       "appTitle": "GuardedSleep",
+      "continuesWhenClosed": "关闭应用后监听仍会继续",
       "silenceRuleName": "GuardedSleep",
       "channelNoise": "噪声提醒",
       "channelNoiseDesc": "宝宝设备听到声音时发出的响亮提醒。",
@@ -134,7 +135,9 @@
           "title": "家长设备",
           "hint": "留在您身边，负责提醒您。"
         },
-        "orderHint": "请先设置宝宝设备。"
+        "orderHint": "请先设置宝宝设备。",
+        "defaultOn": "优先打开",
+        "defaultOff": "优先打开{role}"
       },
       "setup": {
         "title": "准备好此设备",
@@ -237,10 +240,10 @@
       },
       "home": {
         "empty": "尚未配对任何设备。",
-        "start": "开始",
         "startConnection": "开始{name}",
-        "openAtStart": "启动时打开：{mode} · 更改",
-        "privacy": "声音在您的设备之间加密传输。无需账号，不在云端录音。"
+        "privacy": "声音在您的设备之间加密传输。无需账号，不在云端录音。",
+        "otherRoleParent": "同时将此设备用作家长设备",
+        "otherRoleBaby": "同时将此设备用作宝宝设备"
       },
       "baby": {
         "status": {
@@ -271,6 +274,9 @@
         "micMissing": "没有麦克风，这台宝宝设备听不到您的孩子。请允许使用麦克风，以显示配对码并开始。"
       },
       "kiosk": {
+        "chipMonitoring": "家长正在监听",
+        "chipWaiting": "正在等待家长设备",
+        "chipNotMonitoring": "家长未在监听",
         "a11yLabel": "监护中。屏幕已锁定。",
         "unlockHint": "按住并向上滑动以解锁",
         "unlockZone": "在此滑动",
@@ -423,6 +429,7 @@
         "bluetooth": "提醒将通过蓝牙播放：{name}。如果它已关闭或未佩戴，您可能会错过提醒。"
       },
       "silence": {
+        "explainer": "来电和消息不会让这台设备响铃或振动。",
         "silent": "宝宝设备处于安静模式",
         "alarmsStillRing": "上面的闹钟和紧急警报仍然会响。",
         "nextAlarm": "上面的下一个闹钟在 {time} 后",
@@ -530,7 +537,7 @@
           "alerts": "提醒",
           "thisPhone": "此设备",
           "language": "语言",
-          "about": "关于与限制",
+          "about": "关于",
           "advanced": "高级",
           "startMode": "启动模式",
           "display": "显示"
@@ -578,7 +585,6 @@
           "system": "跟随系统"
         },
         "advanced": {
-          "toggle": "显示高级设置",
           "warning": {
             "title": "要更改高级设置吗？",
             "body": "这里的值设错可能导致设备无法连接。请仅在您清楚自己在做什么时更改。"
@@ -596,9 +602,6 @@
           "invalid": "中继地址必须以 turn: 或 turns: 开头。"
         },
         "heartbeat": "每 {seconds} 秒检查一次连接",
-        "startMode": {
-          "ask": "每次询问"
-        },
         "alarmTone": {
           "label": "连接警报音",
           "explanation": "用于连接中断。噪音提醒始终播放孩子自己的声音。",
@@ -675,6 +678,16 @@
           "result": "{target}: {result}",
           "targetWebhook": "Webhook",
           "targetMqtt": "MQTT"
+        },
+        "signaling": {
+          "defaultChip": "默认",
+          "projectTitle": "项目服务器",
+          "remove": "移除 {server}？",
+          "removeBody": "此设备将不再使用该地址。",
+          "projectServerHint": "关闭方式：“仅限同一 Wi-Fi 或我自己的服务器”"
+        },
+        "developer": {
+          "title": "开发者"
         }
       },
       "fgsMissing": {

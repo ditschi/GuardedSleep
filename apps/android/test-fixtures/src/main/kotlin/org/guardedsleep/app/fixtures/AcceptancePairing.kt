@@ -5,6 +5,7 @@ import java.time.ZoneOffset
 import kotlin.time.Duration
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.PairingPhase
+import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.model.TurnSaveResult
 import org.guardedsleep.app.ui.model.TurnServerEntry
 
@@ -232,6 +233,47 @@ interface PairingVerbs : DeviceContext {
             driver.advance(POLL_MS)
             check(link.phase != LinkPhase.CONNECTED) { "$role showed Connected" }
         }
+    }
+
+    /**
+     * The user taps the large role choice of this device and cancels the scan or invite at once.
+     */
+    fun choosesTheRoleAndCancels() {
+        me.chooseRole(role)
+        me.cancelPairing()
+    }
+
+    /** The app shows the role choice: no role is stored and no default role is set. */
+    fun seesTheRoleChoice() {
+        val app = me.app.value
+        check(app.role == null && app.defaultRole == null) {
+            "$role shows no role choice (role ${app.role}, default ${app.defaultRole})"
+        }
+    }
+
+    /** The user makes [default] the default role of this device (Settings or the star). */
+    fun choosesDefaultRole(default: Role) = me.setDefaultRole(default)
+
+    /** The default role of this device is [expected]. */
+    fun seesDefaultRole(expected: Role) =
+        check(me.app.value.defaultRole == expected) {
+            "$role has default role ${me.app.value.defaultRole}, not $expected"
+        }
+
+    /** The app opened (or resumed) in [expected], without asking. */
+    fun seesItOpenedAs(expected: Role) =
+        check(me.app.value.role == expected) {
+            "$role opened as ${me.app.value.role}, not $expected"
+        }
+
+    /** The user marks the saved connection [name] as the one that starts automatically. */
+    fun marksAsAutomaticConnection(name: String) = me.setDefaultConnection(role, idOf(name))
+
+    /** The saved connection [name] is the automatic one, or none is when [name] is null. */
+    fun seesAutomaticConnection(name: String?) {
+        val marked = me.app.value.connections.filter { it.isDefault }.map { it.id }
+        val expected = listOfNotNull(name?.let { idOf(it) })
+        check(marked == expected) { "$role marks $marked as automatic, not $expected" }
     }
 
     private fun idOf(name: String) =

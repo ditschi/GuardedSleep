@@ -53,6 +53,7 @@ import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.ListenMode
 import org.guardedsleep.app.ui.model.OtherParentUi
+import org.guardedsleep.app.ui.model.SilenceStatus
 import org.guardedsleep.app.ui.theme.StateColors
 import org.guardedsleep.app.wiring.ScreenReader
 
@@ -185,6 +186,10 @@ private fun ColumnScope.MiddleStatus(frame: MonitorFrame, ui: MonitorUi, bars: L
     )
     metaText(p, frame.settings, frame.connected)?.let {
         MetaLine(it, { ui.sheet = ParentSheet.SILENCE })
+    }
+    // A separate row: the meta line stays one short line (`device-setup` "Quiet mode explanation").
+    if (frame.connected && p.effectiveSilence() == SilenceStatus.SILENT) {
+        Body(stringResource(R.string.native_ui_silence_explainer), tag = "quiet_explainer")
     }
     p.otherParent?.let { OtherParentLine(it) }
 }

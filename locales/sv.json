@@ -27,6 +27,7 @@
     "appName": "GuardedSleep",
     "notif": {
       "appTitle": "GuardedSleep",
+      "continuesWhenClosed": "Övervakningen fortsätter när du stänger appen",
       "silenceRuleName": "GuardedSleep",
       "channelNoise": "Ljudlarm",
       "channelNoiseDesc": "Höga larm när babyenheten hör ett ljud.",
@@ -134,7 +135,9 @@
           "title": "Föräldraenhet",
           "hint": "Stannar hos dig och larmar dig."
         },
-        "orderHint": "Ställ in babyenheten först."
+        "orderHint": "Ställ in babyenheten först.",
+        "defaultOn": "Öppnas först",
+        "defaultOff": "Öppna {role} först"
       },
       "setup": {
         "title": "Gör den här enheten redo",
@@ -237,10 +240,10 @@
       },
       "home": {
         "empty": "Inga enheter parkopplade än.",
-        "start": "Starta",
         "startConnection": "Starta {name}",
-        "openAtStart": "Öppna vid start: {mode} · Ändra",
-        "privacy": "Ljudet är krypterat mellan dina enheter. Inget konto, ingen inspelning i molnet."
+        "privacy": "Ljudet är krypterat mellan dina enheter. Inget konto, ingen inspelning i molnet.",
+        "otherRoleParent": "Använd den här enheten även som föräldraenhet",
+        "otherRoleBaby": "Använd den här enheten även som barnenhet"
       },
       "baby": {
         "status": {
@@ -271,6 +274,9 @@
         "micMissing": "Den här barnenheten kan inte höra ditt barn utan mikrofonen. Tillåt den för att visa koden och starta."
       },
       "kiosk": {
+        "chipMonitoring": "Förälder lyssnar",
+        "chipWaiting": "Väntar på en föräldraenhet",
+        "chipNotMonitoring": "Ingen förälder lyssnar",
         "a11yLabel": "Övervakar. Skärmen är låst.",
         "unlockHint": "Håll och svep uppåt för att låsa upp",
         "unlockZone": "Svep här",
@@ -423,6 +429,7 @@
         "bluetooth": "Larm spelas via Bluetooth: {name}. Du kan missa larm när den är avstängd eller inte bärs."
       },
       "silence": {
+        "explainer": "Samtal och meddelanden ringer eller vibrerar inte på den här enheten.",
         "silent": "Babyenheten är i tyst läge",
         "alarmsStillRing": "Väckarklockor och nödlarm på den kan fortfarande ringa.",
         "nextAlarm": "Nästa väckarklocka på den om {time}",
@@ -530,7 +537,7 @@
           "alerts": "Larm",
           "thisPhone": "Den här enheten",
           "language": "Språk",
-          "about": "Om och begränsningar",
+          "about": "Om",
           "advanced": "Avancerat",
           "startMode": "Startläge",
           "display": "Visning"
@@ -578,7 +585,6 @@
           "system": "Följ systemet"
         },
         "advanced": {
-          "toggle": "Visa avancerade inställningar",
           "warning": {
             "title": "Ändra avancerade inställningar?",
             "body": "Fel värden här kan hindra enheterna från att ansluta. Ändra dem bara om du vet vad du gör."
@@ -596,9 +602,6 @@
           "invalid": "Reläadressen måste börja med turn: eller turns:."
         },
         "heartbeat": "Anslutningskontroll var {seconds} s",
-        "startMode": {
-          "ask": "Fråga varje gång"
-        },
         "alarmTone": {
           "label": "Larmsignal vid förlorad anslutning",
           "explanation": "För en förlorad anslutning. Ljudlarm spelar alltid upp barnets egna ljud.",
@@ -675,6 +678,16 @@
           "result": "{target}: {result}",
           "targetWebhook": "Webhook",
           "targetMqtt": "MQTT"
+        },
+        "signaling": {
+          "defaultChip": "Standard",
+          "projectTitle": "Projektservern",
+          "remove": "Ta bort {server}?",
+          "removeBody": "Den här enheten slutar använda adressen.",
+          "projectServerHint": "Stäng av med “Bara samma Wi-Fi eller min egen server”"
+        },
+        "developer": {
+          "title": "Utvecklare"
         }
       },
       "fgsMissing": {

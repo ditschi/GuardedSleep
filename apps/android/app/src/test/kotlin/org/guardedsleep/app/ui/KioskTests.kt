@@ -77,6 +77,7 @@ class KioskTests : ShotBase() {
     private fun ComposeUiTest.onAllNodesWithTagExists(tag: String) =
         onAllNodes(androidx.compose.ui.test.hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty()
 
+    // spec: connection-status/adult-glances-at-the-tablet
     @Test
     fun connectedShowsTheShortBarAndTheStatusLineWithTheConnectionName() = runComposeUiTest {
         show(c = kioskController())
@@ -98,6 +99,7 @@ class KioskTests : ShotBase() {
         onNodeWithTag("baby_status").assertIsDisplayed()
     }
 
+    // spec: connection-status/still-trying
     @Test
     fun levelOneShowsTheDashedEdge() = runComposeUiTest {
         show(c = kioskController(BabyMonitorState(link = link(LinkPhase.RECONNECTING, 1, 40_000))))
@@ -111,6 +113,7 @@ class KioskTests : ShotBase() {
         onNodeWithTag("baby_status").assertIsDisplayed()
     }
 
+    // spec: connection-status/parent-phone-goes-away-at-night
     @Test
     fun aLongOutageShowsOnlyTheDimRedFrameWithoutSoundOrVibration() = runComposeUiTest {
         // spec: link-supervision/baby-side-during-a-long-outage
