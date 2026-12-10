@@ -23,9 +23,9 @@ Scenarios: `device-setup/first-start`, `device-setup/cancelling-the-first-pairin
 
 Scenarios: `device-setup/gear-on-the-monitor`, `device-setup/more-sheet-without-settings`, `ui-appearance/more-sheet-without-the-choice`, `web-client/gear-is-the-only-route`, `device-setup/monitoring-ends-under-settings`, `device-setup/back-after-the-open-at-start-link`, `device-setup/back-inside-settings-is-unchanged`, `device-setup/alarm-tone-picker-returns-to-settings`, `device-setup/web-monitoring-ends-under-settings`.
 
-- [ ] 2.1 Red: Robolectric journey: Home, parent monitor and baby monitor each expose `settings_gear`; the running parent More sheet lists end monitoring, test alarm and "Rename this connection" and has no settings row and no night choice; Back in Settings returns to the monitor; update `SettingsNavigationTests.kt` (marker `device-setup/back-after-the-open-at-start-link` at line 81) to the new body: no Open-at-start link on Home, Back from Settings › Open at start shows the Settings list. Playwright: the web has exactly one control opening Settings. Verify: planner confirms the red.
-- [ ] 2.2 Green: remove `home_settings` text link and `parent_settings` row from `ParentMonitorSheets.kt` (only that row and the night choice; nothing else in the file); one `settings_gear` tag on the three screens; web gets `data-testid="settings_gear"` and no second route. Maestro and Playwright updated by id. Verify: 2.1 green.
-- [ ] 2.3 Commit with the tests green.
+- [x] 2.1 Red: Robolectric journey: Home, parent monitor and baby monitor each expose `settings_gear`; the running parent More sheet lists end monitoring, test alarm and "Rename this connection" and has no settings row and no night choice; Back in Settings returns to the monitor; update `SettingsNavigationTests.kt` (marker `device-setup/back-after-the-open-at-start-link` at line 81) to the new body: no Open-at-start link on Home, Back from Settings › Open at start shows the Settings list. Playwright: the web has exactly one control opening Settings. Verify: planner confirms the red.
+- [x] 2.2 Green: remove `home_settings` text link and `parent_settings` row from `ParentMonitorSheets.kt` (only that row and the night choice; nothing else in the file); one `settings_gear` tag on the three screens; web gets `data-testid="settings_gear"` and no second route. Maestro and Playwright updated by id. Verify: 2.1 green.
+- [x] 2.3 Commit with the tests green.
 
 ## 3. Slice: flat Settings, Advanced warning, signaling list, Developer
 

@@ -166,7 +166,7 @@ fun HomeScreen(
                     Modifier.weight(1f),
                 )
                 // The gear sits in the header; the whole 48 dp square is the target.
-                GlyphButton(GlyphLabel(Glyph.GEAR, settingsLabel, "home_settings"), onSettings)
+                GlyphButton(GlyphLabel(Glyph.GEAR, settingsLabel, "settings_gear"), onSettings)
             }
             // With one paired role only that role shows, and the other is one line; with none
             // paired (or both) both sections show.

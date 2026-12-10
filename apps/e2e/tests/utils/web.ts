@@ -20,7 +20,7 @@ const SIGNALING = process.env.E2E_SIGNALING_URL ?? "wss://localhost:18788";
  */
 export async function useE2eSignaling(page: Page, url: string = SIGNALING): Promise<void> {
   await page.goto("/");
-  await page.getByTestId("home_settings").click();
+  await page.getByTestId("settings_gear").click();
   await page.getByTestId("settings_advanced_toggle").click();
   await page.getByTestId("dialog_advanced_confirm").click();
   await page.getByTestId("settings_url_input").fill(url);

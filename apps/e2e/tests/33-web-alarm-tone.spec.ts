@@ -9,7 +9,7 @@ import { expectNoAxeViolations } from "./utils/web";
  */
 /** Opens the picker from Settings: the row shows the default; the baby device has no such row. */
 async function openPicker(page: Page): Promise<void> {
-  await page.getByTestId("tool_settings").click();
+  await page.getByTestId("settings_gear").click();
   await expect(page.getByTestId("settings_alarm_tone_name")).toBeVisible();
   await page.getByTestId("settings_alarm_tone").click();
   await expect(page.getByTestId("alarm_tone_picker")).toBeVisible();

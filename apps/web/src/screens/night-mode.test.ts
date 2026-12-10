@@ -160,18 +160,6 @@ describe("the monitor's night controls", () => {
     expect(screen.getByTestId("tool_night")).toHaveTextContent("Auto");
   });
 
-  it("the More sheet has the same Off, On and Automatic choice", async () => {
-    const c = parentController();
-    open("/parent", c);
-    await fireEvent.click(await screen.findByTestId("parent_overflow"));
-    expect(screen.getByTestId("more_night_off")).toBeChecked();
-    await fireEvent.click(screen.getByTestId("more_night_auto"));
-    expect(get(c.settings).nightMode).toBe("auto");
-    await fireEvent.click(screen.getByTestId("more_night_on"));
-    expect(get(c.settings).nightMode).toBe("on");
-    expect(get(c.settings).nightOverride).toBeNull();
-  });
-
   // jsdom does not apply CSS, so the stylesheets are read as text: warning banners take the fixed
   // --safety-* tokens, and in Ember the status colours chips and hints read are the Dusk values.
   const screens = readFileSync(resolve(process.cwd(), "src/lib/ui/screens.css"), "utf8");

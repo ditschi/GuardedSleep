@@ -62,7 +62,7 @@ class NameStepJourneyTest : JourneyHost() {
     fun settingsOfBothRolesOfferTheNameOfThisDevice() {
         for ((role, device) in listOf(Role.PARENT to Device.PARENT, Role.BABY to Device.BABY)) {
             homeWithSavedConnections(role, 1)
-            tap(device, "home_settings")
+            tap(device, "settings_gear")
             awaitShown(device, "settings_device_name")
         }
     }

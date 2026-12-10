@@ -11,7 +11,7 @@ test("night mode: set in Settings, Ember before the first paint after a reload, 
 }) => {
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("data-scheme", "dusk");
-  await page.getByTestId("home_settings").click();
+  await page.getByTestId("settings_gear").click();
   await page.getByTestId("settings_night_on").click();
   await expect(page.locator("html")).toHaveAttribute("data-scheme", "ember");
   await expectNoAxeViolations(page);

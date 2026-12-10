@@ -70,7 +70,7 @@ async function walkStartAndSettings(baby: Page, lang: Language): Promise<void> {
   await expect(baby.locator("html")).toHaveAttribute("dir", lang.dir);
   await checkScreen(baby, "role");
 
-  await openAndCheck(baby, "home_settings", "settings_title", "settings");
+  await openAndCheck(baby, "settings_gear", "settings_title", "settings");
   await openAndCheck(
     baby,
     "settings_advanced_toggle",
@@ -118,7 +118,7 @@ async function walkBabyMonitoring(baby: Page): Promise<void> {
   await checkScreen(baby, "baby monitoring");
   await openAndCheck(baby, "baby_stop", "dialog_stop", "baby: stop dialog");
   await baby.getByTestId("dialog_stop_cancel").click();
-  await openAndCheck(baby, "baby_settings", "settings_sensitivity", "baby: settings");
+  await openAndCheck(baby, "settings_gear", "settings_sensitivity", "baby: settings");
   await baby.getByTestId("settings_back").click();
   await walkBlackScreen(baby, "baby_black_open", "baby");
   await baby.getByTestId("black_screen_tap").click();
@@ -144,7 +144,7 @@ async function walkParentSheets(parent: Page): Promise<void> {
   await openAndCheck(parent, "parent_probe", "sheet_probe_run", "parent: test alert sheet");
   await parent.keyboard.press("Escape");
   await expect(parent.getByTestId("sheet_probe_run")).toBeHidden();
-  await parent.getByTestId("tool_settings").click();
+  await parent.getByTestId("settings_gear").click();
   await expect(parent.getByTestId("settings_sensitivity_note")).toBeVisible();
   await checkScreen(parent, "parent: settings");
   await parent.getByTestId("settings_back").click();

@@ -61,7 +61,7 @@ async function checkTurn(page: Page): Promise<void> {
 
 /** Baby device, paired: sensitivity lives in its settings. */
 async function checkSensitivity(page: Page): Promise<void> {
-  await page.getByTestId("baby_settings").click();
+  await page.getByTestId("settings_gear").click();
   await expect(page.getByTestId("settings_sensitivity")).toBeVisible();
   await page.getByTestId("settings_sensitivity").fill("100");
   await expectNoAxeViolations(page);
@@ -71,7 +71,7 @@ async function checkSensitivity(page: Page): Promise<void> {
 
 /** Parent device, paired: stop monitoring first, then forget it from its role-screen row. */
 async function checkForget(page: Page): Promise<void> {
-  await page.getByTestId("tool_settings").click();
+  await page.getByTestId("settings_gear").click();
   await expect(page.getByTestId("settings_sensitivity_note")).toBeVisible();
   await page.getByTestId("settings_back").click();
   await stopParent(page);
@@ -84,7 +84,7 @@ test("settings: theme survives a reload, language, addresses, sensitivity, forge
   await withDual({}, async (dual) => {
     const page = dual.babyPage;
     await page.goto("/");
-    await page.getByTestId("home_settings").click();
+    await page.getByTestId("settings_gear").click();
     await expect(page.getByTestId("settings_title")).toBeFocused();
     await expectNoAxeViolations(page);
 

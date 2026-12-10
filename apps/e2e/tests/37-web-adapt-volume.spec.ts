@@ -56,7 +56,7 @@ const setState = (page: Page, state: MicProbe["state"], refuseNext = false): Pro
   );
 
 async function openSettings(page: Page): Promise<void> {
-  await page.getByTestId("tool_settings").click();
+  await page.getByTestId("settings_gear").click();
   await expect(page.getByTestId("settings_title")).toBeFocused();
 }
 

@@ -19,8 +19,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import org.guardedsleep.app.contract.R
@@ -40,8 +38,6 @@ import org.guardedsleep.app.ui.common.formatMinutes
 import org.guardedsleep.app.ui.model.AlertOutput
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.ConnectionPath
-import org.guardedsleep.app.ui.model.NightMode
-import org.guardedsleep.app.ui.model.NightSchedule
 import org.guardedsleep.app.ui.model.OutputUi
 import org.guardedsleep.app.ui.model.ParentMonitorState
 import org.guardedsleep.app.ui.model.ReadinessIssue
@@ -57,11 +53,10 @@ internal fun MonitorSheets(
     frame: MonitorFrame,
     controller: AppController,
     ui: MonitorUi,
-    onSettings: () -> Unit,
 ) {
     when (val sheet = ui.sheet) {
         null -> Unit
-        ParentSheet.MORE -> MoreSheet(frame, controller, ui, onSettings)
+        ParentSheet.MORE -> MoreSheet(frame, controller, ui)
         ParentSheet.RENAME -> RenameInUseDialog(frame, controller, ui)
         ParentSheet.STOP,
         ParentSheet.CHOOSE_OTHER -> StopSheet(sheet, frame, controller, ui)
@@ -117,23 +112,17 @@ private fun StopSheet(
 }
 
 /**
- * Monitor options: the night mode, the test alert, Settings and, after an automatic start, the way
- * back to Home. There is no connection switch while monitoring; Stop monitoring sits apart, below a
- * gap and a rule, and always confirms.
+ * Monitor session actions: the test alert, rename and, after an automatic start, the way back to
+ * Home. There is no connection switch while monitoring; Stop monitoring sits apart, below a gap and
+ * a rule, and always confirms.
  */
 @Composable
-private fun MoreSheet(
-    frame: MonitorFrame,
-    controller: AppController,
-    ui: MonitorUi,
-    onSettings: () -> Unit,
-) {
+private fun MoreSheet(frame: MonitorFrame, controller: AppController, ui: MonitorUi) {
     SheetOverlay(
         "sheet_more",
         stringResource(R.string.native_ui_common_more),
         { ui.sheet = null },
     ) {
-        NightChoices(frame.settings.nightMode, controller)
         frame.p.connectionPath?.let { path ->
             Body(
                 stringResource(connectionPathRes(path)),
@@ -167,14 +156,6 @@ private fun MoreSheet(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        SecondaryButton(
-            ControlLabel(stringResource(R.string.native_ui_common_settings), "parent_settings"),
-            {
-                ui.sheet = null
-                onSettings()
-            },
-            modifier = Modifier.fillMaxWidth(),
-        )
         if (frame.app.autoStarted && frame.verified) {
             Spacer(Modifier.height(8.dp))
             SecondaryButton(
@@ -223,25 +204,6 @@ private fun connectionPathRes(path: ConnectionPath): Int =
         ConnectionPath.INTERNET -> R.string.native_ui_connection_path_internet
         ConnectionPath.RELAYED -> R.string.native_ui_connection_path_relayed
     }
-
-/** The same Off, On, Automatic choice as Settings › Display. */
-@Composable
-private fun NightChoices(current: NightMode, controller: AppController) {
-    Text(
-        stringResource(R.string.native_ui_settings_night_title),
-        Modifier.semantics { heading() },
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.onSurface,
-    )
-    NightMode.entries.forEach { mode ->
-        ChoiceRow(
-            ControlLabel(nightModeLabel(mode), "more_night_" + mode.name.lowercase()),
-            current == mode,
-        ) {
-            controller.updateSettings { st -> NightSchedule.withMode(st, mode) }
-        }
-    }
-}
 
 /** The silence state as the sheet and the meta line see it: a web unit never reports one. */
 internal fun ParentMonitorState.effectiveSilence(): SilenceStatus =

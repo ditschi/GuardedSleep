@@ -180,7 +180,7 @@ class ConnectionRowJourneyTest : JourneyHost() {
 
         awaitShown(Device.PARENT, "home_lost_device_hint_parent")
         awaitShown(Device.PARENT, "home_forget_all_parent")
-        tap(Device.PARENT, "home_settings")
+        tap(Device.PARENT, "settings_gear")
         awaitShown(Device.PARENT, "settings")
         assertNotShown(Device.PARENT, "settings_connections")
     }

@@ -50,7 +50,7 @@ appId: org.guardedsleep.app.dev
     id: "baby_pair_cancel|parent_pair_cancel"
     point: "50%,30%"
 - tapOn:
-    id: "home_settings"
+    id: "settings_gear"
 # Settings is an overview; the server addresses are on the Advanced page.
 - scrollUntilVisible:
     element:

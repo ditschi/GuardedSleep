@@ -36,14 +36,14 @@ test("monitoring screens with fake media: content, a11y, listen, stop", async ()
     );
     await expect(parent.getByTestId("parent_silence_next_alarm")).toHaveCount(0);
     // The settings gear is the first tool and stays reachable.
-    await expect(parent.getByTestId("tool_settings")).toBeVisible();
+    await expect(parent.getByTestId("settings_gear")).toBeVisible();
 
     // Listen is at least 72 px tall and 48 px wide targets everywhere.
     const listen = parent.getByTestId("parent_listen");
     await expect(listen).toBeEnabled();
     const box = await listen.boundingBox();
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(72);
-    for (const id of ["alert_pause_button", "tool_settings", "parent_overflow"]) {
+    for (const id of ["alert_pause_button", "settings_gear", "parent_overflow"]) {
       const target = await parent.getByTestId(id).boundingBox();
       expect(target?.height ?? 0, id).toBeGreaterThanOrEqual(48);
       expect(target?.width ?? 0, id).toBeGreaterThanOrEqual(48);

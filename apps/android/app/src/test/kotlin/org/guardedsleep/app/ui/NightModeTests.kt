@@ -34,7 +34,6 @@ import org.guardedsleep.app.ui.model.SettingsState
 import org.guardedsleep.app.ui.model.Theme
 import org.guardedsleep.app.ui.screens.HomeScreen
 import org.guardedsleep.app.ui.screens.ParentMonitorScreen
-import org.guardedsleep.app.ui.screens.ParentSheet
 import org.guardedsleep.app.ui.screens.SettingsCallbacks
 import org.guardedsleep.app.ui.screens.SettingsPage
 import org.guardedsleep.app.ui.screens.SettingsScreen
@@ -296,24 +295,6 @@ class NightModeTests : ShotBase() {
         assertEquals(NightMode.AUTO, s.nightMode)
         assertEquals(false, s.nightOverride?.active)
         assertEquals(WALL + (4 * 60 + 46) * 60_000L, s.nightOverride?.untilWallMs)
-    }
-
-    @Test
-    fun theMoreSheetOffersTheSameThreeChoicesAsSettings() = runComposeUiTest {
-        val c = monitor(SettingsState())
-        setContent {
-            CompositionLocalProvider(LocalUiEnv provides TestEnv) {
-                GuardedSleepTheme(Theme.DARK) {
-                    ParentMonitorScreen(c, {}, initialSheet = ParentSheet.MORE)
-                }
-            }
-        }
-        onNodeWithTag("more_night_off").assertIsSelected()
-        onNodeWithTag("more_night_on").performClick()
-        assertEquals(NightMode.ON, c.settingsFlow.value.nightMode)
-        onNodeWithTag("more_night_auto").performClick()
-        assertEquals(NightMode.AUTO, c.settingsFlow.value.nightMode)
-        assertNull(c.settingsFlow.value.nightOverride)
     }
 
     private fun assertEmberBanner(

@@ -54,7 +54,7 @@ test("the device name is empty by default and stays out of storage", async () =>
   await withDual({ timeoutMs: 60_000 }, async (dual) => {
     const page = dual.parentPage;
     await page.goto("/");
-    await page.getByTestId("home_settings").click();
+    await page.getByTestId("settings_gear").click();
     await expect(page.getByTestId("settings_device_name")).toHaveValue("");
     await page.getByTestId("settings_device_name").fill("Zebra-device-name");
     const dump = await page.evaluate(() =>

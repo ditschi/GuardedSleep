@@ -93,7 +93,7 @@ class UiJourneyTest : JourneyHost() {
 
         // Settings > Open at start: the parent role opens at start, and the chosen connection is
         // the default. Neither sits on Home any more.
-        tap(Device.PARENT, "home_settings")
+        tap(Device.PARENT, "settings_gear")
         awaitShown(Device.PARENT, "settings_nav_open_at_start")
         tap(Device.PARENT, "settings_nav_open_at_start")
         awaitShown(Device.PARENT, "start_mode_parent")
@@ -114,7 +114,7 @@ class UiJourneyTest : JourneyHost() {
         assertFalse(phones.parent.app.value.monitoring)
 
         // Clearing the default in Settings > Open at start.
-        tap(Device.PARENT, "home_settings")
+        tap(Device.PARENT, "settings_gear")
         awaitShown(Device.PARENT, "settings_nav_open_at_start")
         tap(Device.PARENT, "settings_nav_open_at_start")
         awaitShown(Device.PARENT, "settings_auto_none")
@@ -255,7 +255,7 @@ class UiJourneyTest : JourneyHost() {
         phones.seedSavedPairings(Role.BABY, 1)
         restart(Device.BABY)
         awaitShown(Device.BABY, "home")
-        tap(Device.BABY, "home_settings")
+        tap(Device.BABY, "settings_gear")
         awaitShown(Device.BABY, "settings_open_setup")
         tap(Device.BABY, "settings_open_setup")
         awaitShown(Device.BABY, "setup_title")
@@ -363,7 +363,7 @@ class UiJourneyTest : JourneyHost() {
     fun settingsTestAlertWhileNotMonitoringSaysConnectFirst() {
         firstRunAndPair()
         stopMonitoring(Device.PARENT)
-        tap(Device.PARENT, "home_settings")
+        tap(Device.PARENT, "settings_gear")
         tap(Device.PARENT, "settings_nav_alerts")
         awaitShown(Device.PARENT, "settings_test_alert")
         tap(Device.PARENT, "settings_test_alert")

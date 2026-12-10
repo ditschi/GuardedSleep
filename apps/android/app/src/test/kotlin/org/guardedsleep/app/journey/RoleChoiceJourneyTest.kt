@@ -62,7 +62,7 @@ class RoleChoiceJourneyTest : JourneyHost() {
     @Test
     fun openAtStartOffersOnlyTheRolesThatArePaired() {
         homeWithSavedConnections(Role.PARENT, 1)
-        tap(Device.PARENT, "home_settings")
+        tap(Device.PARENT, "settings_gear")
         awaitShown(Device.PARENT, "settings_nav_open_at_start")
         tap(Device.PARENT, "settings_nav_open_at_start")
 

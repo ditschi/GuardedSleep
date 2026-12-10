@@ -47,7 +47,7 @@
         class="gs-icon-btn"
         href="/settings"
         use:link={router}
-        data-testid="home_settings"
+        data-testid="settings_gear"
         aria-label={$t("layout.settingsAria")}
       >
         <Glyph name="settings" />

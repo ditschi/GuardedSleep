@@ -294,7 +294,7 @@ describe("S09 parent monitor", () => {
   it("puts the settings gear last in the tab order and opens Settings", async () => {
     open("/parent", c);
     const night = await screen.findByTestId("parent_black_open");
-    const gear = screen.getByTestId("tool_settings");
+    const gear = screen.getByTestId("settings_gear");
     expect(gear).toHaveAccessibleName("Settings");
     expect(night.compareDocumentPosition(gear) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByTestId("parent_settings")).toBeNull();
