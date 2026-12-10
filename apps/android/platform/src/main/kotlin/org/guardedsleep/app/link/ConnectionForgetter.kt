@@ -53,7 +53,8 @@ internal class ConnectionForgetter(
      * parent in use for a role that is no baby unit stays (its session ends first, by the user).
      */
     private fun inSession(role: Role, id: ConnectionId) {
-        if (role == Role.BABY) forgetOnBaby(role, id, pairings.pairingIdOf(role, id))
+        if (role != Role.BABY) return
+        forgetOnBaby(role, id, pairings.pairingIdOf(role, id))
     }
 
     private fun forgetOnBaby(role: Role, id: ConnectionId, pairingId: PairingId?) =

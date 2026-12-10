@@ -15,8 +15,7 @@ internal class RunForgetter(
      * The running baby hub has a verified link to the parent of [slot] (`ConnectionUi.connected`).
      */
     fun connectedNow(role: Role, slot: ConnectionId): Boolean {
-        if (role != Role.BABY) return false
-        val r = babyRun() ?: return false
+        val r = babyRun(role) ?: return false
         return r.allLinks.any { it.slot == slot && it.verified }
     }
 
@@ -41,5 +40,7 @@ internal class RunForgetter(
         }
     }
 
-    private fun babyRun(): Run? = currentRun()?.takeIf { it.role == Role.BABY }
+    /** The running session when it is a baby's and [role] is the baby role (the only hub). */
+    private fun babyRun(role: Role = Role.BABY): Run? =
+        currentRun()?.takeIf { role == Role.BABY && it.role == Role.BABY }
 }
