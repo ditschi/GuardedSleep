@@ -253,3 +253,42 @@ fn keep_listening_in_the_after_talk_window_is_a_deliberate_listen_that_acknowled
         "still listening"
     );
 }
+
+/// The `LowBattery` events the parent got from the baby's battery reports.
+fn low_battery_events(w: &World) -> Vec<(u8, bool)> {
+    w.nodes[PARENT]
+        .events
+        .iter()
+        .filter_map(|e| match e {
+            LinkEvent::LowBattery { pct, critical } => Some((*pct, *critical)),
+            _ => None,
+        })
+        .collect()
+}
+
+fn battery_status(pct: u8) -> guardedsleep_core::protocol::DeviceStatus {
+    guardedsleep_core::protocol::DeviceStatus {
+        battery_pct: Some(pct),
+        charging: Some(false),
+        ..Default::default()
+    }
+}
+
+// spec: talk-back/battery-warning-during-the-after-talk-listen
+#[test]
+fn a_battery_warning_during_the_after_talk_listen_is_raised_as_without_a_listen() {
+    let mut w = talk_world();
+    talk_and_release(&mut w, 5_000);
+    room(&mut w, 10_000, 0.01);
+    assert!(
+        w.nodes[PARENT]
+            .events
+            .iter()
+            .any(|e| matches!(e, LinkEvent::AfterTalkListenStarted { .. })),
+        "the after-talk listen runs"
+    );
+    assert_eq!(w.count_events(PARENT, 0, listen_ended), 0);
+    w.status_input(BABY, battery_status(10));
+    w.status_input(BABY, battery_status(0));
+    assert_eq!(low_battery_events(&w), vec![(10, false), (0, true)]);
+}

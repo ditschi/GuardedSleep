@@ -47,8 +47,8 @@ Scenarios: `talk-back/parent-fell-asleep-after-talking`, `talk-back/cry-ends-dur
 
 Scenarios: `talk-back/other-parent-keeps-alerts`, `talk-back/link-loss-during-the-after-talk-listen`, `talk-back/battery-warning-during-the-after-talk-listen`.
 
-- [ ] 6.1 Guard: `guardedsleep-sim` scenario with two parent links for the other-parent alert and the link loss, and a core test for the battery warning during the listen; no red stop needed if they pass on the slice-5 code, a failing one is fixed here
-- [ ] 6.2 Commit with the tests green
+- [x] 6.1 Guard: `guardedsleep-sim` scenario with two parent links for the other-parent alert and the link loss, and a core test for the battery warning during the listen; no red stop needed if they pass on the slice-5 code, a failing one is fixed here
+- [x] 6.2 Commit with the tests green
 
 ## 7. Slice: a pause closes the gentle window (core + Android)
 
