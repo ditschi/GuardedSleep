@@ -946,8 +946,18 @@ export interface SignalingRowUi {
   isProjectServer: boolean;
 }
 
-/** The signaling list as rows; the UI never compares host names itself. */
-export function signalingRows(s: Pick<SettingsState, "signalingUrls" | "projectHost">) {
+/**
+ * The signaling list as rows; the UI never compares host names itself. An empty list shows the
+ * project server the next invite would use (build enables it, "Only same Wi-Fi" is off): display
+ * only, it disappears once an own server is added, like the mailbox choice of a new invite.
+ */
+export function signalingRows(
+  s: Pick<SettingsState, "signalingUrls" | "projectHost" | "projectServer" | "onlyLocal">,
+): SignalingRowUi[] {
+  if (s.signalingUrls.length === 0) {
+    if (s.projectHost === null || s.projectServer === null || s.onlyLocal) return [];
+    return [{ url: `project:${s.projectHost}`, host: s.projectHost, isProjectServer: true }];
+  }
   return s.signalingUrls.map((url): SignalingRowUi => {
     let host = url;
     try {
