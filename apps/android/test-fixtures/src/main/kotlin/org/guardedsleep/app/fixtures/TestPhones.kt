@@ -382,7 +382,8 @@ private constructor(
                         lastUsedDay = lastUsedDays.getOrNull(index),
                         pairingId = PairingId("seeded-${role.name.lowercase()}-${id.value}"),
                         parentSecretB64url =
-                            if (pinned) seededSecret(SEEDED_PSK + 1 + id.value.hashCode()) else null,
+                            if (pinned) seededSecret(SEEDED_PSK + 1 + id.value.hashCode())
+                            else null,
                     )
                 )
         }
