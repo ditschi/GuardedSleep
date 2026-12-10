@@ -47,7 +47,7 @@ function withServers() {
 }
 
 describe("flat Settings (simplify-navigation)", () => {
-  // spec: web-client/flat-settings-list
+  // spec: device-setup/rows-depend-on-the-role
   it("lists the rows of a parent device", async () => {
     open("/settings", parentController());
     for (const row of PARENT_ROWS) {
@@ -57,7 +57,7 @@ describe("flat Settings (simplify-navigation)", () => {
     expect(screen.getByTestId("settings_device_name")).toBeInTheDocument();
   });
 
-  // spec: web-client/flat-settings-list
+  // spec: device-setup/rows-depend-on-the-role
   it("lists the rows of a baby device and no Display row", async () => {
     open("/settings", babyController());
     for (const row of BABY_ROWS) {
@@ -66,14 +66,14 @@ describe("flat Settings (simplify-navigation)", () => {
     expect(screen.queryByTestId("settings_row_display")).toBeNull();
   });
 
-  // spec: web-client/flat-settings-list
+  // spec: device-setup/rows-depend-on-the-role
   it("has no Developer row in the browser", async () => {
     open("/settings", parentController());
     await screen.findByTestId("settings_row_advanced");
     expect(screen.queryByTestId("settings_row_developer")).toBeNull();
   });
 
-  // spec: web-client/advanced-warning-once
+  // spec: device-setup/opening-advanced
   it("opens Advanced behind one warning and has no second switch", async () => {
     open("/settings", parentController());
     expect(screen.queryByTestId("settings_advanced_toggle")).toBeNull();
@@ -84,7 +84,7 @@ describe("flat Settings (simplify-navigation)", () => {
     expect(screen.queryByTestId("settings_advanced_toggle")).toBeNull();
   });
 
-  // spec: web-client/advanced-warning-once
+  // spec: device-setup/opening-advanced
   it("cancelling the warning keeps the list and Advanced closed", async () => {
     open("/settings", parentController());
     await fireEvent.click(await screen.findByTestId("settings_row_advanced"));
