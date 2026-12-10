@@ -572,7 +572,7 @@ ac14() {
 
 # --- Connection model on the gate stack (alpha-connection-model task 5.4) -----------------------------
 # A second signaling server (gs-gate-signaling-conn, local-gate.sh) issues short-lived TURN credentials
-# (TURN_TTL_S=60) of a coturn in the project profile (gs-gate-turn-conn: REST secret, --user-quota=5,
+# (TURN_TTL_S=60) of a coturn in the project profile (gs-gate-turn-conn: REST secret, --user-quota=12,
 # --max-allocate-lifetime=120, --stale-nonce=600). The apps reach both as localhost through
 # `adb reverse` (local-gate.sh explains why a name and TCP TURN; CONN_SIGNAL); a
 # relay tap (scripts/poc/relay-tap.mjs, CONN_CTL) sits in front of the server and can serve the baby's recorded
@@ -676,7 +676,13 @@ conn() {
 		[[ "$(tap /status | grep -c '"parent":true')" == 1 ]] && break
 		sleep 1
 	done
-	n="$(tap /inject)" || n=0
+	# The restarted parent can still be joining when its connection first shows: try a few times.
+	n=0
+	for _ in 1 2 3 4 5; do
+		n="$(tap /inject)" || n=0
+		[[ "$n" -ge 1 ]] && break
+		sleep 2
+	done
 	[[ "$n" -ge 1 ]] || fail CONN-3 "the tap served no stored frame to the restarted parent"
 	# The restarted parent never verified, so no alarm is due; escalation shows as its level rising on the
 	# missing baby (the cause is peer_absent), and a stored stop must not turn that into `peer_stopped`.

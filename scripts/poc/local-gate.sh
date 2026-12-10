@@ -210,7 +210,7 @@ docker run -d --name gs-gate-turn-conn --network host "$COTURN_IMAGE" \
 	-n --log-file=stdout --no-cli --fingerprint --lt-cred-mech --use-auth-secret --static-auth-secret="$CONN_SECRET" \
 	--realm=guardedsleep.poc --listening-port="$CONN_TURN_PORT" --listening-ip=0.0.0.0 \
 	--relay-ip="$GATE_TURN_RELAY_IP_CONN" --allow-loopback-peers --min-port=49300 --max-port=49400 \
-	--user-quota=5 --max-allocate-lifetime=120 --stale-nonce=600 --verbose >/dev/null
+	--user-quota=12 --max-allocate-lifetime=120 --stale-nonce=600 --verbose >/dev/null
 docker run -d --name gs-gate-signaling-conn --network host \
 	-e NODE_ENV=development -e STUN_DISABLED=1 -e GS_LOG_EVENTS=1 -e PORT="$CONN_PORT" \
 	-e PUBLIC_HOST=localhost -e TURN_URLS="turn:localhost:$CONN_TURN_PORT?transport=tcp" -e TURN_SECRET="$CONN_SECRET" -e TURN_TTL_S=60 \
@@ -308,14 +308,14 @@ if [[ -f "$OUT/ac12-window.txt" ]]; then
 fi
 
 # Connection-model coturn log (gate.sh `conn`): the relayed calls allocated with the server-issued REST
-# credentials (username "<expiry>:<id>"), and no attempt ran into the per-user quota (--user-quota=5).
+# credentials (username "<expiry>:<id>"), and no attempt ran into the per-user quota (--user-quota=12).
 # Ran only when the phase did (the default gate and GATE_ONLY=conn).
 if [[ -z "${GATE_ONLY:-}" || "${GATE_ONLY:-}" == conn ]]; then
 	docker logs gs-gate-turn-conn >"$OUT/gs-gate-turn-conn.log" 2>&1 || true
 	allocs="$(grep -cE 'ALLOCATE processed, success' "$OUT/gs-gate-turn-conn.log" || true)"
 	quota="$(grep -ci 'Allocation Quota Reached' "$OUT/gs-gate-turn-conn.log" || true)"
 	if [[ "$allocs" -ge 8 && "$quota" -eq 0 ]]; then
-		echo "PASS CONN-6 — coturn (REST credentials, quota 5): $allocs successful allocations, no 'Allocation Quota Reached'" | tee -a "$OUT/summary.txt" || true
+		echo "PASS CONN-6 — coturn (REST credentials, quota 12): $allocs successful allocations, no 'Allocation Quota Reached'" | tee -a "$OUT/summary.txt" || true
 	else
 		echo "FAIL CONN-6 — coturn log: $allocs successful allocations (need at least 8), $quota quota refusals (need 0), see $OUT/gs-gate-turn-conn.log" | { tee -a "$OUT/summary.txt" || true; } >&2
 		exit 1

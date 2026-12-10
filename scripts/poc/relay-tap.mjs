@@ -183,6 +183,9 @@ http
     if (req.url === "/inject") {
       const parents = open("parent");
       const target = parents[parents.length - 1];
+      console.log(
+        `relay-tap: inject: ${parents.length} parent connection(s), ${kept.length} kept, ${kept.filter((k) => k.from).length} with a sender id`,
+      );
       if (!target) return reply("0");
       let n = 0;
       for (const k of kept) {
