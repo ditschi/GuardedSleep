@@ -186,10 +186,23 @@ running gs-gate-tls || {
 	exit 1
 }
 if [[ $REUSE == 0 ]]; then
+# The relay address coturn hands out must be one the emulators can use as a TURN peer. With rootful Docker the
+# loopback relay works. Rootless Docker runs `--network host` containers in a slirp4netns namespace whose only
+# address besides loopback is 10.0.2.100 (default of rootlesskit's slirp4netns driver), and the emulators' 10.0.2.2
+# alias reaches that namespace: loopback relays then never answer an ICE check unless relay_only hides the other
+# candidates (add-android-release release gate, 2026-12-10). Override with GATE_TURN_RELAY_IP.
+# https://docs.docker.com/engine/security/rootless/#networking-errors
+if [[ -z "${GATE_TURN_RELAY_IP:-}" ]]; then
+	if docker info --format '{{.SecurityOptions}}' 2>/dev/null | grep -q 'name=rootless'; then
+		GATE_TURN_RELAY_IP=10.0.2.100
+	else
+		GATE_TURN_RELAY_IP=127.0.0.1
+	fi
+fi
 # Test-only TURN credentials (poc/poc); loopback peers let both relay allocations reach each other.
 docker run -d --name gs-gate-turn --network host "$COTURN_IMAGE" \
 	-n --log-file=stdout --no-cli --fingerprint --lt-cred-mech --user=poc:poc --realm=guardedsleep.poc \
-	--listening-port=3478 --listening-ip=0.0.0.0 --relay-ip=127.0.0.1 --allow-loopback-peers \
+	--listening-port=3478 --listening-ip=0.0.0.0 --relay-ip="${GATE_TURN_RELAY_IP:-127.0.0.1}" --allow-loopback-peers \
 	--min-port=49160 --max-port=49260 ${GATE_TURN_EXTRA:-} >/dev/null
 fi
 
