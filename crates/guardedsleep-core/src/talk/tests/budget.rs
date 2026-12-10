@@ -159,3 +159,25 @@ mod chained {
         }
     }
 }
+
+#[test]
+fn a_used_up_budget_denies_and_noise_detection_keeps_running() {
+    // spec: talk-back/budget-used-up
+    let mut a = TalkArbiter::default();
+    let mut end = 0;
+    // Three full talks of 33.5 s each: 100.5 s of paused noise detection within 10 minutes.
+    for start in [0, 34_000, 68_000] {
+        end = pause(&mut a, start, 1_500, 30_000);
+        assert_eq!(end, start + 33_500);
+    }
+    // Long after the tail (and any wait after it), the budget alone denies the next request.
+    let now = end + 20_000;
+    assert!(
+        matches!(a.admit(at(now), HOLD), Err(TalkDenyReason::Budget { .. })),
+        "the budget denies"
+    );
+    assert!(
+        !a.is_paused(),
+        "the noise gate runs while the talk is denied"
+    );
+}

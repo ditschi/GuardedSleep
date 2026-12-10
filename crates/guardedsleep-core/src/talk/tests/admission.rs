@@ -119,3 +119,14 @@ fn a_dropped_talker_starts_no_cooldown() {
     assert!(a.tick(at(7_000), HOLD));
     assert_eq!(a.admit(at(7_000), HOLD), Ok(ms(TALK_MAX_MS)));
 }
+
+#[test]
+fn a_talk_requested_right_after_a_slip_is_granted() {
+    // spec: talk-back/talk-again-right-after-a-slip
+    let mut a = TalkArbiter::default();
+    a.begin_pause(at(0), 0);
+    // The parent let go at 00:05; the tail of the speaker runs to 00:07.
+    a.playback_ended(at(5_000));
+    // At 00:06 the parent holds again: no cooldown, no wait.
+    assert_eq!(a.admit(at(6_000), HOLD), Ok(ms(TALK_MAX_MS)));
+}
