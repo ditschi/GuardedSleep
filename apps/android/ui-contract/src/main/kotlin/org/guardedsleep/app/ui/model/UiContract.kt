@@ -833,7 +833,7 @@ data class AppState(
      * while [role] is null; null only before the first choice.
      */
     val lastRole: Role? = null,
-    /** "Start mode": the role a start without monitoring opens in; null asks every time. */
+    /** The default role a start without monitoring opens in; null while no role is paired. */
     val defaultRole: Role? = null,
     val onboardingDone: Boolean = false,
     /**
@@ -906,6 +906,10 @@ data class AppState(
     /** The saved connections of [role] (Home and Settings list both roles). */
     fun connectionsOf(role: Role): List<ConnectionUi> =
         if (role == Role.PARENT) parentConnections else babyConnections
+
+    /** The roles with a saved pairing (`device-setup` "Role choice and default role"). */
+    val pairedRoles: Set<Role>
+        get() = Role.entries.filter { connectionsOf(it).isNotEmpty() }.toSet()
 }
 
 /** Baby self-test result (ADR-010) shown on the setup checklist. */

@@ -235,7 +235,9 @@ interface PairingVerbs : DeviceContext {
         }
     }
 
-    /** The user taps the large role choice of this device and cancels the scan or invite at once. */
+    /**
+     * The user taps the large role choice of this device and cancels the scan or invite at once.
+     */
     fun choosesTheRoleAndCancels() {
         me.chooseRole(role)
         me.cancelPairing()

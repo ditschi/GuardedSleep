@@ -134,7 +134,9 @@
           "title": "Ebeveyn cihazı",
           "hint": "Sizinle birlikte durur ve sizi uyarır."
         },
-        "orderHint": "Önce bebek cihazını kurun."
+        "orderHint": "Önce bebek cihazını kurun.",
+        "defaultOn": "İlk açılır",
+        "defaultOff": "Önce {role} açılsın"
       },
       "setup": {
         "title": "Bu cihazı hazırlayın",
@@ -239,8 +241,9 @@
         "empty": "Henüz eşleşmiş cihaz yok.",
         "start": "Başlat",
         "startConnection": "{name} başlat",
-        "openAtStart": "Açılışta aç: {mode} · Değiştir",
-        "privacy": "Ses cihazlarınız arasında şifrelenir. Hesap yok, bulutta kayıt yok."
+        "privacy": "Ses cihazlarınız arasında şifrelenir. Hesap yok, bulutta kayıt yok.",
+        "otherRoleParent": "Bu cihazı ebeveyn cihazı olarak da kullan",
+        "otherRoleBaby": "Bu cihazı bebek cihazı olarak da kullan"
       },
       "baby": {
         "status": {
@@ -596,9 +599,6 @@
           "invalid": "Aktarma adresi turn: veya turns: ile başlamalıdır."
         },
         "heartbeat": "Her {seconds} sn'de bir bağlantı kontrolü",
-        "startMode": {
-          "ask": "Her seferinde sor"
-        },
         "alarmTone": {
           "label": "Bağlantı alarmı sesi",
           "explanation": "Kaybolan bağlantı için. Gürültü uyarıları her zaman çocuğun kendi sesini çalar.",

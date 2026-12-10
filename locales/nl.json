@@ -134,7 +134,9 @@
           "title": "Ouderapparaat",
           "hint": "Blijft bij jou en waarschuwt je."
         },
-        "orderHint": "Stel eerst het babyapparaat in."
+        "orderHint": "Stel eerst het babyapparaat in.",
+        "defaultOn": "Opent als eerste",
+        "defaultOff": "{role} als eerste openen"
       },
       "setup": {
         "title": "Dit apparaat voorbereiden",
@@ -239,8 +241,9 @@
         "empty": "Nog geen apparaten gekoppeld.",
         "start": "Starten",
         "startConnection": "{name} starten",
-        "openAtStart": "Openen bij start: {mode} · Wijzigen",
-        "privacy": "Het geluid is versleuteld tussen je apparaten. Geen account, geen opname in de cloud."
+        "privacy": "Het geluid is versleuteld tussen je apparaten. Geen account, geen opname in de cloud.",
+        "otherRoleParent": "Gebruik dit apparaat ook als ouderapparaat",
+        "otherRoleBaby": "Gebruik dit apparaat ook als babyapparaat"
       },
       "baby": {
         "status": {
@@ -596,9 +599,6 @@
           "invalid": "Het relayadres moet beginnen met turn: of turns:."
         },
         "heartbeat": "Verbindingscontrole elke {seconds} s",
-        "startMode": {
-          "ask": "Elke keer vragen"
-        },
         "alarmTone": {
           "label": "Alarmtoon bij verbroken verbinding",
           "explanation": "Voor een verbroken verbinding. Geluidsmeldingen spelen altijd het geluid van het kind af.",

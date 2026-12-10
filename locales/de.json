@@ -134,7 +134,9 @@
           "title": "Elterngerät",
           "hint": "Bleibt bei Ihnen und alarmiert Sie."
         },
-        "orderHint": "Richten Sie zuerst das Babygerät ein."
+        "orderHint": "Richten Sie zuerst das Babygerät ein.",
+        "defaultOn": "Öffnet zuerst",
+        "defaultOff": "{role} zuerst öffnen"
       },
       "setup": {
         "title": "Dieses Gerät vorbereiten",
@@ -239,8 +241,9 @@
         "empty": "Noch keine Geräte gekoppelt.",
         "start": "Starten",
         "startConnection": "{name} starten",
-        "openAtStart": "Beim Start öffnen: {mode} · Ändern",
-        "privacy": "Der Ton ist zwischen Ihren Geräten verschlüsselt. Kein Konto, keine Aufnahme in der Cloud."
+        "privacy": "Der Ton ist zwischen Ihren Geräten verschlüsselt. Kein Konto, keine Aufnahme in der Cloud.",
+        "otherRoleParent": "Dieses Gerät auch als Elterngerät verwenden",
+        "otherRoleBaby": "Dieses Gerät auch als Babygerät verwenden"
       },
       "baby": {
         "status": {
@@ -600,9 +603,6 @@
           "credentialsInvalid": "Geben Sie Benutzername und Passwort ein (je bis zu 256 Zeichen) oder keins von beiden."
         },
         "heartbeat": "Verbindungsprüfung alle {seconds} s",
-        "startMode": {
-          "ask": "Jedes Mal fragen"
-        },
         "alarmTone": {
           "label": "Alarmton bei Verbindungsverlust",
           "explanation": "Für eine verlorene Verbindung. Geräuschalarme spielen immer den Ton des Kindes ab.",

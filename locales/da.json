@@ -134,7 +134,9 @@
           "title": "Forældreenhed",
           "hint": "Bliver hos dig og giver dig besked."
         },
-        "orderHint": "Sæt babyenheden op først."
+        "orderHint": "Sæt babyenheden op først.",
+        "defaultOn": "Åbner først",
+        "defaultOff": "Åbn {role} først"
       },
       "setup": {
         "title": "Gør denne enhed klar",
@@ -239,8 +241,9 @@
         "empty": "Ingen enheder parret endnu.",
         "start": "Start",
         "startConnection": "Start {name}",
-        "openAtStart": "Åbn ved start: {mode} · Skift",
-        "privacy": "Lyden er krypteret mellem dine enheder. Ingen konto, ingen optagelse i skyen."
+        "privacy": "Lyden er krypteret mellem dine enheder. Ingen konto, ingen optagelse i skyen.",
+        "otherRoleParent": "Brug denne enhed også som forælderenhed",
+        "otherRoleBaby": "Brug denne enhed også som babyenhed"
       },
       "baby": {
         "status": {
@@ -596,9 +599,6 @@
           "invalid": "Relæadressen skal starte med turn: eller turns:."
         },
         "heartbeat": "Forbindelsestjek hvert {seconds} s",
-        "startMode": {
-          "ask": "Spørg hver gang"
-        },
         "alarmTone": {
           "label": "Alarmlyd ved mistet forbindelse",
           "explanation": "Ved mistet forbindelse. Lydalarmer afspiller altid barnets egen lyd.",

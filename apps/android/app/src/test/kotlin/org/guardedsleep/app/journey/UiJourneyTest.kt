@@ -93,7 +93,9 @@ class UiJourneyTest : JourneyHost() {
 
         // Settings > Open at start: the parent role opens at start, and the chosen connection is
         // the default. Neither sits on Home any more.
-        tap(Device.PARENT, "home_open_at_start")
+        tap(Device.PARENT, "home_settings")
+        awaitShown(Device.PARENT, "settings_nav_open_at_start")
+        tap(Device.PARENT, "settings_nav_open_at_start")
         awaitShown(Device.PARENT, "start_mode_parent")
         tap(Device.PARENT, "start_mode_parent")
         tap(Device.PARENT, "settings_connection_default_$chosen")
@@ -112,7 +114,9 @@ class UiJourneyTest : JourneyHost() {
         assertFalse(phones.parent.app.value.monitoring)
 
         // Clearing the default in Settings > Open at start.
-        tap(Device.PARENT, "home_open_at_start")
+        tap(Device.PARENT, "home_settings")
+        awaitShown(Device.PARENT, "settings_nav_open_at_start")
+        tap(Device.PARENT, "settings_nav_open_at_start")
         awaitShown(Device.PARENT, "settings_auto_none")
         tap(Device.PARENT, "settings_auto_none")
         assertTrue(phones.parent.app.value.connections.none { it.isDefault })
@@ -247,6 +251,9 @@ class UiJourneyTest : JourneyHost() {
         // step away in Settings.
         awaitShown(Device.BABY, "baby_pair")
         tap(Device.BABY, "baby_pair_cancel")
+        // Cancelling with nothing paired shows the role choice; a saved pairing gets Home.
+        phones.seedSavedPairings(Role.BABY, 1)
+        restart(Device.BABY)
         awaitShown(Device.BABY, "home")
         tap(Device.BABY, "home_settings")
         awaitShown(Device.BABY, "settings_open_setup")
@@ -300,12 +307,12 @@ class UiJourneyTest : JourneyHost() {
         firstRunAndPair()
         stopMonitoring(Device.PARENT)
         stopMonitoring(Device.BABY)
-        // The baby phone also becomes a parent phone: "Set up new devices" under the parent
-        // header opens the parent's own pairing entry (it has no parent connection yet).
-        tap(Device.BABY, "home_new_pairing_parent")
+        // The baby phone also becomes a parent phone: the line "Use this device as a parent device
+        // too" opens the parent's own pairing entry (it has no parent connection yet).
+        tap(Device.BABY, "role_other_line")
         awaitShown(Device.BABY, "parent_pair")
         assertEquals(Role.PARENT, phones.baby.app.value.role)
-        assertNull(phones.baby.app.value.defaultRole)
+        assertEquals(Role.BABY, phones.baby.app.value.defaultRole)
         // Cancelled: Home again, and the baby connection starts the baby role with its pairing.
         tap(Device.BABY, "parent_pair_cancel")
         awaitShown(Device.BABY, "home")

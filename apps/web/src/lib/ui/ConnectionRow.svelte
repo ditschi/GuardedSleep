@@ -10,7 +10,7 @@
   /**
    * The same connection row as on Android (`manage-saved-connections`): the name, the last used
    * line, a pencil that renames and a trash can that forgets after a question. The web keeps one
-   * in-memory pairing, so there is no menu and no start button here.
+   * in-memory pairing, so there is no menu and no start pill: a tap on the name starts it.
    */
   type Props = {
     role: Role;
@@ -63,10 +63,16 @@
 </script>
 
 <div class="gs-conn-row" data-testid={`connection_row_${tag}`}>
-  <div class="gs-conn-row__text">
+  <button
+    type="button"
+    class="gs-conn-row__text"
+    data-testid={`connection_start_${tag}`}
+    aria-label={$t("native.ui.home.startConnection", { name })}
+    onclick={() => controller.startConnection(role, connection.id)}
+  >
     <span class="gs-conn-row__name">{name}</span>
     <span class="gs-conn-row__used" data-testid={`connection_last_used_${tag}`}>{lastUsed}</span>
-  </div>
+  </button>
   <button
     type="button"
     class="gs-icon-btn"

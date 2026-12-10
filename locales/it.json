@@ -134,7 +134,9 @@
           "title": "Dispositivo del genitore",
           "hint": "Resta con te e ti avvisa."
         },
-        "orderHint": "Configura prima il dispositivo del bambino."
+        "orderHint": "Configura prima il dispositivo del bambino.",
+        "defaultOn": "Si apre per primo",
+        "defaultOff": "Apri prima {role}"
       },
       "setup": {
         "title": "Prepara questo dispositivo",
@@ -239,8 +241,9 @@
         "empty": "Ancora nessun dispositivo associato.",
         "start": "Avvia",
         "startConnection": "Avvia {name}",
-        "openAtStart": "Apri all'avvio: {mode} · Cambia",
-        "privacy": "L'audio è cifrato tra i tuoi dispositivi. Nessun account, nessuna registrazione nel cloud."
+        "privacy": "L'audio è cifrato tra i tuoi dispositivi. Nessun account, nessuna registrazione nel cloud.",
+        "otherRoleParent": "Usa questo dispositivo anche come dispositivo genitore",
+        "otherRoleBaby": "Usa questo dispositivo anche come dispositivo del bambino"
       },
       "baby": {
         "status": {
@@ -596,9 +599,6 @@
           "invalid": "L'indirizzo di inoltro deve iniziare con turn: o turns:."
         },
         "heartbeat": "Controllo della connessione ogni {seconds} s",
-        "startMode": {
-          "ask": "Chiedi ogni volta"
-        },
         "alarmTone": {
           "label": "Suono dell'allarme di connessione",
           "explanation": "Per una connessione persa. Gli avvisi di rumore riproducono sempre il suono del bambino.",

@@ -80,14 +80,15 @@ class SettingsNavigationTests : ShotBase() {
 
     // spec: device-setup/back-after-the-open-at-start-link
     @Test
-    fun backAfterTheOpenAtStartLinkGoesHome() =
+    fun homeHasNoOpenAtStartLinkAndBackFromTheRowShowsTheSettingsList() =
         runAndroidComposeUiTest<ComponentActivity> {
             root(twoConnectionsApp)
-            onNodeWithTag("home_open_at_start").performScrollTo().performClick()
-            onNodeWithTag("settings_title").assertIsDisplayed()
+            onNodeWithTag("home_open_at_start").assertDoesNotExist()
+            onNodeWithTag("home_settings").performClick()
+            onNodeWithTag("settings_nav_open_at_start").performScrollTo().performClick()
+            onNodeWithTag("settings_group_start_mode").assertIsDisplayed()
             back()
-            assertHome()
-            onNodeWithTag("settings_title").assertDoesNotExist()
+            onNodeWithTag("settings_group_phone").assertIsDisplayed()
         }
 
     // spec: device-setup/back-inside-settings-is-unchanged

@@ -134,7 +134,9 @@
           "title": "Dispositivo de los padres",
           "hint": "Se queda con usted y le avisa."
         },
-        "orderHint": "Configure primero el dispositivo del bebé."
+        "orderHint": "Configure primero el dispositivo del bebé.",
+        "defaultOn": "Se abre primero",
+        "defaultOff": "Abrir {role} primero"
       },
       "setup": {
         "title": "Preparar este dispositivo",
@@ -239,8 +241,9 @@
         "empty": "Aún no hay dispositivos emparejados.",
         "start": "Iniciar",
         "startConnection": "Iniciar {name}",
-        "openAtStart": "Abrir al iniciar: {mode} · Cambiar",
-        "privacy": "El sonido va cifrado entre sus dispositivos. Sin cuenta y sin grabación en la nube."
+        "privacy": "El sonido va cifrado entre sus dispositivos. Sin cuenta y sin grabación en la nube.",
+        "otherRoleParent": "Usar este dispositivo también como dispositivo de los padres",
+        "otherRoleBaby": "Usar este dispositivo también como dispositivo del bebé"
       },
       "baby": {
         "status": {
@@ -600,9 +603,6 @@
           "credentialsInvalid": "Introduce el nombre de usuario y la contraseña (hasta 256 caracteres cada uno), o ninguno."
         },
         "heartbeat": "Comprobación de la conexión cada {seconds} s",
-        "startMode": {
-          "ask": "Preguntar cada vez"
-        },
         "alarmTone": {
           "label": "Tono de alarma de conexión",
           "explanation": "Para una conexión perdida. Las alertas de ruido siempre reproducen el sonido del niño.",

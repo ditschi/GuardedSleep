@@ -134,7 +134,9 @@
           "title": "Zařízení rodiče",
           "hint": "Zůstává u vás a upozorňuje vás."
         },
-        "orderHint": "Nejdřív nastavte zařízení dítěte."
+        "orderHint": "Nejdřív nastavte zařízení dítěte.",
+        "defaultOn": "Otevře se první",
+        "defaultOff": "Otevírat nejdřív: {role}"
       },
       "setup": {
         "title": "Příprava tohoto zařízení",
@@ -239,8 +241,9 @@
         "empty": "Zatím žádná spárovaná zařízení.",
         "start": "Spustit",
         "startConnection": "Spustit {name}",
-        "openAtStart": "Otevření při spuštění: {mode} · Změnit",
-        "privacy": "Zvuk je mezi vašimi zařízeními šifrovaný. Žádný účet, žádné nahrávání v cloudu."
+        "privacy": "Zvuk je mezi vašimi zařízeními šifrovaný. Žádný účet, žádné nahrávání v cloudu.",
+        "otherRoleParent": "Používat toto zařízení i jako zařízení rodiče",
+        "otherRoleBaby": "Používat toto zařízení i jako zařízení dítěte"
       },
       "baby": {
         "status": {
@@ -596,9 +599,6 @@
           "invalid": "Adresa předávacího serveru musí začínat turn: nebo turns:."
         },
         "heartbeat": "Kontrola spojení každých {seconds} s",
-        "startMode": {
-          "ask": "Ptát se pokaždé"
-        },
         "alarmTone": {
           "label": "Tón alarmu ztráty spojení",
           "explanation": "Pro ztracené spojení. Zvukové výstrahy vždy přehrají zvuk dítěte.",

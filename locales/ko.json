@@ -134,7 +134,9 @@
           "title": "부모 기기",
           "hint": "내 곁에 두고 알림을 받아요."
         },
-        "orderHint": "아기 기기부터 설정하세요."
+        "orderHint": "아기 기기부터 설정하세요.",
+        "defaultOn": "가장 먼저 열림",
+        "defaultOff": "{role}을(를) 먼저 열기"
       },
       "setup": {
         "title": "이 기기 준비하기",
@@ -239,8 +241,9 @@
         "empty": "아직 페어링된 기기가 없어요.",
         "start": "시작",
         "startConnection": "{name} 시작",
-        "openAtStart": "시작할 때 열기: {mode} · 변경",
-        "privacy": "소리는 기기 사이에서 암호화돼요. 계정도, 클라우드 녹음도 없어요."
+        "privacy": "소리는 기기 사이에서 암호화돼요. 계정도, 클라우드 녹음도 없어요.",
+        "otherRoleParent": "이 기기를 부모 기기로도 사용",
+        "otherRoleBaby": "이 기기를 아기 기기로도 사용"
       },
       "baby": {
         "status": {
@@ -596,9 +599,6 @@
           "invalid": "중계 주소는 turn: 또는 turns:로 시작해야 해요."
         },
         "heartbeat": "{seconds}초마다 연결 확인",
-        "startMode": {
-          "ask": "매번 묻기"
-        },
         "alarmTone": {
           "label": "연결 알람 소리",
           "explanation": "연결이 끊겼을 때의 소리입니다. 소음 알림은 항상 아이의 소리를 재생합니다.",

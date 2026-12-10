@@ -133,10 +133,10 @@ class CalmSettingsTests : ShotBase() {
 
     @Test
     fun theOpenAtStartRowSummarisesTheStartMode() = runComposeUiTest {
-        val c = FakeAppController(app = parentApp.copy(defaultRole = Role.BABY))
+        val c = FakeAppController(app = parentApp.copy(defaultRole = Role.PARENT))
         show { SettingsScreen(c, SettingsCallbacks({}, {}, {})) }
         onNodeWithTag("settings_nav_open_at_start").performScrollTo().performClick()
-        onNodeWithTag("start_mode_baby").assertIsDisplayed()
+        onNodeWithTag("start_mode_parent").assertIsDisplayed()
         onNodeWithTag("settings_group_auto_start").performScrollTo().assertIsDisplayed()
     }
 

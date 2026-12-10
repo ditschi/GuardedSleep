@@ -145,7 +145,9 @@
           "title": "Parent device",
           "hint": "Stays with you and alerts you."
         },
-        "orderHint": "Set up the baby device first."
+        "orderHint": "Set up the baby device first.",
+        "defaultOn": "Opens first",
+        "defaultOff": "Open {role} first"
       },
       "setup": {
         "title": "Get this device ready",
@@ -250,8 +252,9 @@
         "empty": "No devices paired yet.",
         "start": "Start",
         "startConnection": "Start {name}",
-        "openAtStart": "Open at start: {mode} · Change",
-        "privacy": "Sound is encrypted between your devices. No account, no cloud recording."
+        "privacy": "Sound is encrypted between your devices. No account, no cloud recording.",
+        "otherRoleParent": "Use this device as a parent device too",
+        "otherRoleBaby": "Use this device as a baby device too"
       },
       "baby": {
         "status": {
@@ -617,9 +620,6 @@
           "credentialsInvalid": "Enter both user name and password (up to 256 characters each), or neither."
         },
         "heartbeat": "Connection check every {seconds} s",
-        "startMode": {
-          "ask": "Ask every time"
-        },
         "alarmTone": {
           "label": "Connection alarm tone",
           "explanation": "For a lost connection. Noise alerts always play the child's own sound.",

@@ -126,12 +126,6 @@ private class Navigation(
         closeSettings()
     }
 
-    fun openAtStartSettings() {
-        settingsPage = SettingsPage.OPEN_AT_START
-        entryPage = SettingsPage.OPEN_AT_START
-        overlay = Overlay.SETTINGS
-    }
-
     val inSettings: Boolean
         get() = overlay != Overlay.NONE
 }
@@ -203,7 +197,6 @@ private fun AppNavigator(controller: AppController) {
             HomeScreen(
                 controller,
                 onSettings = nav::openSettings,
-                onOpenAtStart = nav::openAtStartSettings,
                 autoScanned = autoScanned.value,
                 onAutoScanned = { autoScanned.value = true },
             )

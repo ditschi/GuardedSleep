@@ -33,7 +33,7 @@ class FullRoleJourneyTest : JourneyHost() {
         homeWithSavedConnections(Role.PARENT, 1)
 
         assertText(Device.PARENT, "home_new_pairing_parent", "Connect to a new baby device")
-        assertText(Device.PARENT, "home_new_pairing_baby", "Set up new connection to parent")
+        assertText(Device.PARENT, "role_other_line", "Use this device as a baby device too")
     }
 
     // spec: device-setup/four-saved

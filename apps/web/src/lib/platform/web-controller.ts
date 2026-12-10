@@ -428,8 +428,13 @@ export class WebController implements AppController {
     this.setApp({ role, lastRole: role });
   }
 
-  // The web client has no saved connections, so no id matches and nothing starts.
-  startConnection(_role: Role, _id: string): void {}
+  // A tap on the one in-memory connection row starts monitoring with that pairing; a running
+  // session or another id starts nothing (`web-client` "Row tap starts in the browser").
+  startConnection(role: Role, id: string): void {
+    if (this.appState.monitoring || !this.isTheConnection(role, id)) return;
+    this.chooseRole(role);
+    this.beginMonitoring();
+  }
 
   setUpNewDevices(role: Role): void {
     if (this.appState.monitoring) return;

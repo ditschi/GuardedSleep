@@ -134,7 +134,9 @@
           "title": "Föräldraenhet",
           "hint": "Stannar hos dig och larmar dig."
         },
-        "orderHint": "Ställ in babyenheten först."
+        "orderHint": "Ställ in babyenheten först.",
+        "defaultOn": "Öppnas först",
+        "defaultOff": "Öppna {role} först"
       },
       "setup": {
         "title": "Gör den här enheten redo",
@@ -239,8 +241,9 @@
         "empty": "Inga enheter parkopplade än.",
         "start": "Starta",
         "startConnection": "Starta {name}",
-        "openAtStart": "Öppna vid start: {mode} · Ändra",
-        "privacy": "Ljudet är krypterat mellan dina enheter. Inget konto, ingen inspelning i molnet."
+        "privacy": "Ljudet är krypterat mellan dina enheter. Inget konto, ingen inspelning i molnet.",
+        "otherRoleParent": "Använd den här enheten även som föräldraenhet",
+        "otherRoleBaby": "Använd den här enheten även som barnenhet"
       },
       "baby": {
         "status": {
@@ -596,9 +599,6 @@
           "invalid": "Reläadressen måste börja med turn: eller turns:."
         },
         "heartbeat": "Anslutningskontroll var {seconds} s",
-        "startMode": {
-          "ask": "Fråga varje gång"
-        },
         "alarmTone": {
           "label": "Larmsignal vid förlorad anslutning",
           "explanation": "För en förlorad anslutning. Ljudlarm spelar alltid upp barnets egna ljud.",

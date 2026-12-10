@@ -6,9 +6,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * `simplify-navigation` slice 1 (`device-setup`): the default star on each role header, the one-line
- * other role and the missing "Open at start" link, as the user sees them on the parent phone. Nodes
- * are selected by the stable ids of the design ("Test ids") only.
+ * `simplify-navigation` slice 1 (`device-setup`): the default star on each role header, the
+ * one-line other role and the missing "Open at start" link, as the user sees them on the parent
+ * phone. Nodes are selected by the stable ids of the design ("Test ids") only.
  */
 class RoleChoiceJourneyTest : JourneyHost() {
     /** The parent phone holds one parent and one baby pairing and shows its Home. */

@@ -134,7 +134,9 @@
           "title": "保護者用端末",
           "hint": "あなたのそばに置いて、アラートを受け取ります。"
         },
-        "orderHint": "先に赤ちゃん用端末を設定してください。"
+        "orderHint": "先に赤ちゃん用端末を設定してください。",
+        "defaultOn": "最初に開く",
+        "defaultOff": "{role}を最初に開く"
       },
       "setup": {
         "title": "この端末を準備する",
@@ -239,8 +241,9 @@
         "empty": "ペアリングされた端末はまだありません。",
         "start": "開始",
         "startConnection": "{name}を開始",
-        "openAtStart": "起動時に開く：{mode} · 変更",
-        "privacy": "音声は端末間で暗号化されます。アカウント不要、クラウドへの録音もありません。"
+        "privacy": "音声は端末間で暗号化されます。アカウント不要、クラウドへの録音もありません。",
+        "otherRoleParent": "この端末を保護者用としても使う",
+        "otherRoleBaby": "この端末を赤ちゃん用としても使う"
       },
       "baby": {
         "status": {
@@ -596,9 +599,6 @@
           "invalid": "中継アドレスは turn: または turns: で始まる必要があります。"
         },
         "heartbeat": "{seconds}秒ごとに接続を確認",
-        "startMode": {
-          "ask": "毎回確認する"
-        },
         "alarmTone": {
           "label": "接続アラームの音",
           "explanation": "接続が切れたときの音です。物音アラートは常に子どもの音を再生します。",

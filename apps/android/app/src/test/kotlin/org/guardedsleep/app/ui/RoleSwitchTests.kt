@@ -81,7 +81,7 @@ class RoleSwitchTests : ShotBase() {
     }
 
     @Test
-    fun aPairingInEitherRoleShowsHomeAtTheRootWhileTheStartModeAsks() = runComposeUiTest {
+    fun aPairingInEitherRoleShowsHomeAtTheRoot() = runComposeUiTest {
         setContent {
             CompositionLocalProvider(LocalUiEnv provides TestEnv) {
                 GuardedSleepRoot(
@@ -124,19 +124,17 @@ class RoleSwitchTests : ShotBase() {
     }
 
     @Test
-    fun homeShowsTheStartModeInTheOpenAtStartButton() = runComposeUiTest {
-        var opened = 0
+    fun theDefaultStarIsFilledOnTheDefaultRoleAndAnOutlineMakesTheOtherOne() = runComposeUiTest {
         val c = FakeAppController(app = twoRoles.copy(defaultRole = Role.BABY))
-        show { HomeScreen(c, {}, onOpenAtStart = { opened++ }) }
-        onNodeWithTag("home_open_at_start")
-            .performScrollTo()
-            .assertTextContains("Baby device", substring = true)
-            .performClick()
-        assertEquals(1, opened)
+        show { HomeScreen(c, {}) }
+        onNodeWithTag("role_default_star_baby").performScrollTo().performClick()
+        assertEquals(emptyList<String>(), c.calls)
+        onNodeWithTag("role_default_star_parent").performScrollTo().performClick()
+        assertEquals(listOf("setDefaultRole:PARENT"), c.calls)
     }
 
     @Test
-    fun theOpenAtStartLinkOpensSettingsOnThatPage() = runComposeUiTest {
+    fun theOpenAtStartRowOpensTheStartModeChoices() = runComposeUiTest {
         setContent {
             CompositionLocalProvider(LocalUiEnv provides TestEnv) {
                 GuardedSleepRoot(
@@ -146,8 +144,11 @@ class RoleSwitchTests : ShotBase() {
                 )
             }
         }
-        onNodeWithTag("home_open_at_start").performScrollTo().performClick()
-        onNodeWithTag("start_mode_ask").assertIsDisplayed()
+        onNodeWithTag("home_open_at_start").assertDoesNotExist()
+        onNodeWithTag("home_settings").performClick()
+        onNodeWithTag("settings_nav_open_at_start").performScrollTo().performClick()
+        onNodeWithTag("start_mode_parent").assertIsDisplayed()
+        onNodeWithTag("start_mode_ask").assertDoesNotExist()
     }
 
     @Test
@@ -180,12 +181,10 @@ class RoleSwitchTests : ShotBase() {
                 initialPage = SettingsPage.OPEN_AT_START,
             )
         }
-        onNodeWithTag("start_mode_ask").performScrollTo().assertIsDisplayed()
+        onNodeWithTag("start_mode_ask").assertDoesNotExist()
         onNodeWithTag("start_mode_baby").performScrollTo().performClick()
         assertEquals(Role.BABY, c.appFlow.value.defaultRole)
         onNodeWithTag("start_mode_parent").performScrollTo().performClick()
         assertEquals(Role.PARENT, c.appFlow.value.defaultRole)
-        onNodeWithTag("start_mode_ask").performScrollTo().performClick()
-        assertEquals(null, c.appFlow.value.defaultRole)
     }
 }

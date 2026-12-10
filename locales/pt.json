@@ -134,7 +134,9 @@
           "title": "Dispositivo dos pais",
           "hint": "Fica com você e avisa você."
         },
-        "orderHint": "Configure primeiro o dispositivo do bebê."
+        "orderHint": "Configure primeiro o dispositivo do bebê.",
+        "defaultOn": "Abre primeiro",
+        "defaultOff": "Abrir {role} primeiro"
       },
       "setup": {
         "title": "Preparar este dispositivo",
@@ -239,8 +241,9 @@
         "empty": "Nenhum dispositivo pareado ainda.",
         "start": "Iniciar",
         "startConnection": "Iniciar {name}",
-        "openAtStart": "Abrir ao iniciar: {mode} · Alterar",
-        "privacy": "O som é criptografado entre os seus dispositivos. Sem conta, sem gravação na nuvem."
+        "privacy": "O som é criptografado entre os seus dispositivos. Sem conta, sem gravação na nuvem.",
+        "otherRoleParent": "Usar este dispositivo também como dispositivo dos pais",
+        "otherRoleBaby": "Usar este dispositivo também como dispositivo do bebé"
       },
       "baby": {
         "status": {
@@ -596,9 +599,6 @@
           "invalid": "O endereço de retransmissão deve começar com turn: ou turns:."
         },
         "heartbeat": "Verificação da conexão a cada {seconds} s",
-        "startMode": {
-          "ask": "Perguntar sempre"
-        },
         "alarmTone": {
           "label": "Toque do alarme de ligação",
           "explanation": "Para uma ligação perdida. Os alertas de ruído tocam sempre o som da criança.",

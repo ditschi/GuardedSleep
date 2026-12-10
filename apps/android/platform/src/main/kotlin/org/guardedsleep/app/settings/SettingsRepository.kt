@@ -64,7 +64,7 @@ data class PersistedState(
     val settings: SettingsState,
     /** The session role: what the app runs as now (MonitorService resumes it while monitoring). */
     val role: Role? = null,
-    /** "Start mode": the role a cold start opens in; null asks every time. */
+    /** The default role: what a cold start opens in; null while no role is paired. */
     val defaultRole: Role? = null,
     /**
      * The role this device ran as last (kept by [SettingsRepository.update] whenever [role] is
@@ -420,6 +420,7 @@ class SettingsRepository(
         val LAST_ROLE = stringPreferencesKey("last_role")
         val DEFAULT_ROLE = stringPreferencesKey("default_role")
         // Stored for "Ask every time", so an absent key still means "update from a single role".
+        /** Stored for "no default role"; an older "Ask every time" wrote the same value. */
         const val ASK = "ask"
         private const val DISCREET_STYLE = "DISCREET"
         // Stored names of the old escalation delays that led to a later sound ("OFF" did not).

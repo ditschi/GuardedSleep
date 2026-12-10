@@ -134,7 +134,9 @@
           "title": "Dispozitivul părintelui",
           "hint": "Rămâne lângă tine și te alertează."
         },
-        "orderHint": "Configurează mai întâi dispozitivul bebelușului."
+        "orderHint": "Configurează mai întâi dispozitivul bebelușului.",
+        "defaultOn": "Se deschide primul",
+        "defaultOff": "Deschide mai întâi {role}"
       },
       "setup": {
         "title": "Pregătește acest dispozitiv",
@@ -239,8 +241,9 @@
         "empty": "Niciun dispozitiv asociat încă.",
         "start": "Pornește",
         "startConnection": "Pornește {name}",
-        "openAtStart": "Deschidere la pornire: {mode} · Schimbă",
-        "privacy": "Sunetul este criptat între dispozitivele tale. Fără cont, fără înregistrare în cloud."
+        "privacy": "Sunetul este criptat între dispozitivele tale. Fără cont, fără înregistrare în cloud.",
+        "otherRoleParent": "Folosește acest dispozitiv și ca dispozitiv pentru părinte",
+        "otherRoleBaby": "Folosește acest dispozitiv și ca dispozitiv pentru bebeluș"
       },
       "baby": {
         "status": {
@@ -596,9 +599,6 @@
           "invalid": "Adresa releului trebuie să înceapă cu turn: sau turns:."
         },
         "heartbeat": "Verificarea conexiunii la fiecare {seconds} s",
-        "startMode": {
-          "ask": "Întreabă de fiecare dată"
-        },
         "alarmTone": {
           "label": "Sunetul alarmei de conexiune",
           "explanation": "Pentru o conexiune pierdută. Alertele de zgomot redau întotdeauna sunetul copilului.",

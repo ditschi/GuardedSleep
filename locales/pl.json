@@ -134,7 +134,9 @@
           "title": "Urządzenie rodzica",
           "hint": "Zostaje przy Tobie i powiadamia Cię."
         },
-        "orderHint": "Najpierw skonfiguruj urządzenie dziecka."
+        "orderHint": "Najpierw skonfiguruj urządzenie dziecka.",
+        "defaultOn": "Otwiera się pierwsze",
+        "defaultOff": "Otwieraj najpierw: {role}"
       },
       "setup": {
         "title": "Przygotuj to urządzenie",
@@ -239,8 +241,9 @@
         "empty": "Nie sparowano jeszcze żadnych urządzeń.",
         "start": "Start",
         "startConnection": "Start {name}",
-        "openAtStart": "Otwieranie przy starcie: {mode} · Zmień",
-        "privacy": "Dźwięk jest szyfrowany między Twoimi urządzeniami. Bez konta, bez nagrywania w chmurze."
+        "privacy": "Dźwięk jest szyfrowany między Twoimi urządzeniami. Bez konta, bez nagrywania w chmurze.",
+        "otherRoleParent": "Używaj tego urządzenia także jako urządzenia rodzica",
+        "otherRoleBaby": "Używaj tego urządzenia także jako urządzenia dziecka"
       },
       "baby": {
         "status": {
@@ -596,9 +599,6 @@
           "invalid": "Adres serwera przekazującego musi zaczynać się od turn: lub turns:."
         },
         "heartbeat": "Sprawdzanie połączenia co {seconds} s",
-        "startMode": {
-          "ask": "Pytaj za każdym razem"
-        },
         "alarmTone": {
           "label": "Dźwięk alarmu utraty połączenia",
           "explanation": "Dla utraty połączenia. Alerty o hałasie zawsze odtwarzają dźwięk dziecka.",

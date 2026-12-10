@@ -134,7 +134,9 @@
           "title": "家长设备",
           "hint": "留在您身边，负责提醒您。"
         },
-        "orderHint": "请先设置宝宝设备。"
+        "orderHint": "请先设置宝宝设备。",
+        "defaultOn": "优先打开",
+        "defaultOff": "优先打开{role}"
       },
       "setup": {
         "title": "准备好此设备",
@@ -239,8 +241,9 @@
         "empty": "尚未配对任何设备。",
         "start": "开始",
         "startConnection": "开始{name}",
-        "openAtStart": "启动时打开：{mode} · 更改",
-        "privacy": "声音在您的设备之间加密传输。无需账号，不在云端录音。"
+        "privacy": "声音在您的设备之间加密传输。无需账号，不在云端录音。",
+        "otherRoleParent": "同时将此设备用作家长设备",
+        "otherRoleBaby": "同时将此设备用作宝宝设备"
       },
       "baby": {
         "status": {
@@ -596,9 +599,6 @@
           "invalid": "中继地址必须以 turn: 或 turns: 开头。"
         },
         "heartbeat": "每 {seconds} 秒检查一次连接",
-        "startMode": {
-          "ask": "每次询问"
-        },
         "alarmTone": {
           "label": "连接警报音",
           "explanation": "用于连接中断。噪音提醒始终播放孩子自己的声音。",

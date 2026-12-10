@@ -171,7 +171,7 @@ private fun CommonDeviceRows(app: AppState, s: SettingsState, nav: OverviewNav) 
     NavRow(
         NavItem(
             stringResource(R.string.native_ui_settings_open_at_start_title),
-            startModeLabel(app.defaultRole),
+            app.defaultRole?.let { roleTitle(it) },
             "settings_nav_open_at_start",
         )
     ) {
@@ -212,6 +212,14 @@ private fun CommonDeviceRows(app: AppState, s: SettingsState, nav: OverviewNav) 
     }
 }
 
+/** The role's one-word name: "Baby device" or "Parent device". */
+@Composable
+private fun roleTitle(role: Role): String =
+    stringResource(
+        if (role == Role.BABY) R.string.native_ui_role_baby_title
+        else R.string.native_ui_role_parent_title
+    )
+
 /**
  * Settings › Open at start: the built start mode (which role a start opens in), the parent
  * connection that starts monitoring once per app start, and the baby unit's default connection. All
@@ -221,18 +229,18 @@ private fun CommonDeviceRows(app: AppState, s: SettingsState, nav: OverviewNav) 
 internal fun OpenAtStartPage(controller: AppController, app: AppState) {
     Section(R.string.native_ui_settings_group_start_mode, "settings_group_start_mode") {
         Body(stringResource(R.string.native_ui_settings_open_at_start_mode_hint))
-        // Which role a start without running monitoring opens in; null asks every time.
-        listOf(null, Role.BABY, Role.PARENT).forEach { mode ->
-            ChoiceRow(
-                ControlLabel(
-                    startModeLabel(mode),
-                    "start_mode_" + (mode?.name?.lowercase() ?: "ask"),
-                ),
-                app.defaultRole == mode,
-            ) {
-                controller.setDefaultRole(mode)
+        // Which role a start without running monitoring opens in: only the paired roles, or both
+        // when none is paired. There is no "ask every time".
+        listOf(Role.BABY, Role.PARENT)
+            .filter { app.pairedRoles.isEmpty() || it in app.pairedRoles }
+            .forEach { mode ->
+                ChoiceRow(
+                    ControlLabel(roleTitle(mode), "start_mode_" + mode.name.lowercase()),
+                    app.defaultRole == mode,
+                ) {
+                    controller.setDefaultRole(mode)
+                }
             }
-        }
     }
     if (app.parentConnections.isNotEmpty()) {
         Section(

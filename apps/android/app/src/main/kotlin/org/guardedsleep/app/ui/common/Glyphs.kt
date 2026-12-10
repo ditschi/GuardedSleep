@@ -54,6 +54,8 @@ enum class Glyph {
     SHIELD,
     PENCIL,
     TRASH,
+    STAR,
+    STAR_OUTLINE,
 }
 
 @Composable
@@ -93,7 +95,12 @@ private val GlyphDrawers: Map<Glyph, GlyphPen.() -> Unit> =
         Glyph.SHIELD to GlyphPen::shield,
         Glyph.PENCIL to GlyphPen::pencil,
         Glyph.TRASH to GlyphPen::trash,
+        Glyph.STAR to GlyphPen::star,
+        Glyph.STAR_OUTLINE to GlyphPen::starOutline,
     )
+
+private const val STAR_PATH =
+    "M12 3 L14.6 9 L21 9.6 L16.2 13.9 L17.6 20.2 L12 17 L6.4 20.2 L7.8 13.9 L3 9.6 L9.4 9 Z"
 
 /** Parsed path data per SVG path string, so a draw does not parse again. */
 private val parsedNodes = HashMap<String, List<PathNode>>()
@@ -188,6 +195,11 @@ private class GlyphPen(scope: DrawScope, private val c: Color) : DrawScope by sc
             }
         drawPath(Path.combine(PathOperation.Difference, ring, hub), c)
     }
+
+    /** The default-role mark: filled when the role opens first, outline when a tap makes it so. */
+    fun star() = outline(STAR_PATH, Fill)
+
+    fun starOutline() = outline(STAR_PATH, st)
 
     fun bell() {
         outline("M6 17 L6 11 C6 6 18 6 18 11 L18 17 Z", st)

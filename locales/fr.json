@@ -134,7 +134,9 @@
           "title": "Appareil parent",
           "hint": "Reste avec vous et vous alerte."
         },
-        "orderHint": "Configurez d'abord l'appareil bébé."
+        "orderHint": "Configurez d'abord l'appareil bébé.",
+        "defaultOn": "S'ouvre en premier",
+        "defaultOff": "Ouvrir {role} en premier"
       },
       "setup": {
         "title": "Préparer cet appareil",
@@ -239,8 +241,9 @@
         "empty": "Aucun appareil appairé pour l'instant.",
         "start": "Démarrer",
         "startConnection": "Démarrer {name}",
-        "openAtStart": "Ouverture au démarrage: {mode} · Changer",
-        "privacy": "Le son est chiffré entre vos appareils. Pas de compte, pas d'enregistrement dans le cloud."
+        "privacy": "Le son est chiffré entre vos appareils. Pas de compte, pas d'enregistrement dans le cloud.",
+        "otherRoleParent": "Utiliser aussi cet appareil comme appareil parent",
+        "otherRoleBaby": "Utiliser aussi cet appareil comme appareil bébé"
       },
       "baby": {
         "status": {
@@ -600,9 +603,6 @@
           "credentialsInvalid": "Saisissez le nom d’utilisateur et le mot de passe (256 caractères maximum chacun), ou aucun des deux."
         },
         "heartbeat": "Vérification de la connexion toutes les {seconds} s",
-        "startMode": {
-          "ask": "Demander à chaque fois"
-        },
         "alarmTone": {
           "label": "Sonnerie d'alarme de connexion",
           "explanation": "Pour une connexion perdue. Les alertes sonores diffusent toujours le son de l'enfant.",

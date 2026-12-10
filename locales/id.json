@@ -134,7 +134,9 @@
           "title": "Perangkat orang tua",
           "hint": "Tetap bersama Anda dan memberi peringatan."
         },
-        "orderHint": "Siapkan perangkat bayi terlebih dahulu."
+        "orderHint": "Siapkan perangkat bayi terlebih dahulu.",
+        "defaultOn": "Dibuka pertama",
+        "defaultOff": "Buka {role} lebih dulu"
       },
       "setup": {
         "title": "Siapkan perangkat ini",
@@ -239,8 +241,9 @@
         "empty": "Belum ada perangkat yang dipasangkan.",
         "start": "Mulai",
         "startConnection": "Mulai {name}",
-        "openAtStart": "Buka saat dimulai: {mode} · Ubah",
-        "privacy": "Suara dienkripsi antar perangkat Anda. Tanpa akun, tanpa rekaman di cloud."
+        "privacy": "Suara dienkripsi antar perangkat Anda. Tanpa akun, tanpa rekaman di cloud.",
+        "otherRoleParent": "Gunakan perangkat ini juga sebagai perangkat orang tua",
+        "otherRoleBaby": "Gunakan perangkat ini juga sebagai perangkat bayi"
       },
       "baby": {
         "status": {
@@ -596,9 +599,6 @@
           "invalid": "Alamat relai harus diawali dengan turn: atau turns:."
         },
         "heartbeat": "Pemeriksaan koneksi setiap {seconds} dtk",
-        "startMode": {
-          "ask": "Tanya setiap kali"
-        },
         "alarmTone": {
           "label": "Nada alarm koneksi",
           "explanation": "Untuk koneksi yang terputus. Peringatan suara selalu memutar suara anak itu sendiri.",
