@@ -13,7 +13,7 @@ The role, baby unit or parent unit, SHALL be chosen per session. On the first st
 #### Scenario: First start
 
 - **WHEN** the app starts for the first time with no pairing in either role
-- **THEN** it shows the two large choices "Baby device" and "Parent device", without "Use as default"
+- **THEN** it shows the two large choices "Baby device" and "Parent device" and the settings gear, without "Use as default"; the gear opens Settings, and Back returns to the choices
 
 #### Scenario: Returning user
 

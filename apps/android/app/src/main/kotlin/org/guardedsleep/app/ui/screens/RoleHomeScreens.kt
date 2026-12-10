@@ -49,8 +49,8 @@ import org.guardedsleep.app.ui.model.connectionCap
 import org.guardedsleep.app.ui.theme.LocalAppColors
 
 /**
- * S01: the first start only, with no pairing in either role. Two large choices (120 dp each) and the
- * settings gear; the start mode is not set here but in Settings › Open at start.
+ * S01: the first start only, with no pairing in either role. Two large choices (120 dp each) and
+ * the settings gear; the start mode is not set here but in Settings › Open at start.
  */
 @Composable
 fun RoleScreen(controller: AppController, onSettings: () -> Unit = {}) {

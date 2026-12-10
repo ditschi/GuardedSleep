@@ -49,6 +49,12 @@ appId: org.guardedsleep.app.dev
 - tapOn:
     id: "baby_pair_cancel|parent_pair_cancel"
     point: "50%,30%"
+# Cancelling the first pairing returns to the role choice, whose gear opens Settings before any
+# pairing (device-setup "Role choice", "First start").
+- extendedWaitUntil:
+    visible:
+      id: "role_title"
+    timeout: 15000
 - tapOn:
     id: "settings_gear"
 # Settings is an overview; the server addresses are on the Advanced page.
@@ -137,8 +143,9 @@ appId: org.guardedsleep.app.dev
     speed: 95
     timeout: 60000
     visibilityPercentage: 50
-# Back from the Advanced page lands on the Settings overview, back again on Home. The first tap can
-# land while the list still settles; the retry taps again only if Settings is still there.
+# Back from the Advanced page lands on the Settings overview, back again on the role choice. The
+# first tap can land while the list still settles; the retry taps again only if Settings is still
+# there. The next flows start from the role's own pairing screen, so the role is chosen again.
 - tapOn:
     id: "settings_back"
 - retry:
@@ -149,5 +156,11 @@ appId: org.guardedsleep.app.dev
           optional: true
       - extendedWaitUntil:
           visible:
-            id: "home_title"
+            id: "role_title"
           timeout: 4000
+- tapOn:
+    id: "${ROLE_TAG}"
+- extendedWaitUntil:
+    visible:
+      id: "baby_pair_title|parent_pair_title"
+    timeout: 15000
