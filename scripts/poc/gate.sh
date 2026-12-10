@@ -160,9 +160,11 @@ wait_event() {
 	return 1
 }
 
-# The HOST clock (Android's toybox date has no %N). The emulators' clocks can differ from it by
-# about a second, so never compare it with a device log time; use device log times for that (AC-11).
-device_now_ms() { date +%s%3N; }
+# The DEVICE clock in ms (Android's toybox date has no %N, so: host time plus the measured skew). The
+# emulators' clocks differ from the host by about a second on CI, and every caller compares the result with
+# a device log time (`t=`), so a host time made CONN-4 miss an alert that came 0.6 s after the injection.
+# clock_skew_ms is defined further down, which is fine: bash resolves it at call time.
+device_now_ms() { echo $(($(date +%s%3N) + $(clock_skew_ms "$1"))); }
 
 # Strict runs (CI) fail without Maestro, local runs print SKIPPED and go on with the log assertions.
 if command -v maestro >/dev/null; then
