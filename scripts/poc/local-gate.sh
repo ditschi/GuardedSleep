@@ -280,7 +280,7 @@ docker run --rm --name gs-gate-maestro --network host -v "$ROOT:/workspace" -v "
 			# (https://developer.android.com/tools/adb#forwardports). TURN stays on 10.0.2.2.
 			adb -s "$serial" reverse "tcp:$TLS_PORT" "tcp:$TLS_PORT"
 			# The connection-model stack (CONN_SIGNAL, and its TURN over TCP).
-			adb -s "$serial" reverse "tcp:$CONN_TLS_PORT" "tcp:$CONN_TLS_PORT"
+			adb -s "$serial" reverse "tcp:${CONN_SIGNAL##*:}" "tcp:${CONN_SIGNAL##*:}"
 			adb -s "$serial" reverse "tcp:$CONN_TURN_PORT" "tcp:$CONN_TURN_PORT"
 			echo "local-gate: $serial booted"
 		done
