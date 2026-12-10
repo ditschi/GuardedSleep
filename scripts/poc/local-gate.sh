@@ -262,7 +262,7 @@ docker run --rm --name gs-gate-maestro --network host -v "$ROOT:/workspace" -v "
 	-e MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED="${MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED:-true}" \
 	-e MAESTRO_DISABLE_UPDATE_CHECK="${MAESTRO_DISABLE_UPDATE_CHECK:-true}" \
 	-e MAESTRO_OPTS="${GATE_MAESTRO_OPTS:--Xmx1g}" \
-	-e CONN_SIGNAL="wss://localhost:$CONN_TLS_PORT" -e CONN_CTL="http://127.0.0.1:$CONN_CTL_PORT" -e CONN_TURN_PORT -e GATE_CONN_LONG -e CONN_LONG_MINUTES \
+	-e CONN_SIGNAL="wss://localhost:$CONN_TLS_PORT" -e CONN_CTL="http://127.0.0.1:$CONN_CTL_PORT" -e CONN_TURN_PORT="$CONN_TURN_PORT" -e GATE_CONN_LONG -e CONN_LONG_MINUTES \
 	-e SIGNAL="wss://localhost:$TLS_PORT" -e SIGNAL_PORT="$SIGNAL_PORT" -e TLS_PORT="$TLS_PORT" -e APK="$APK_IN" -e OUT="$OUT_IN" -e BABY_SERIAL=emulator-5554 -e PARENT_SERIAL=emulator-5556 -e PARENT_B_SERIAL=emulator-5558 -e SERIALS="${SERIALS[*]}" \
 	--entrypoint bash "$EMU_IMAGE" -c '
 		set -euo pipefail
