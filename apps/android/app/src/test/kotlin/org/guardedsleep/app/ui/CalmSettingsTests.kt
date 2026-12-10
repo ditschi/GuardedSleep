@@ -279,11 +279,11 @@ class CalmSettingsTests : ShotBase() {
     // ---- Home ------------------------------------------------------------------------------
 
     @Test
-    fun homeShowsThePrivacyLineAndAStartButtonThatStartsWithOneTap() = runComposeUiTest {
+    fun homeShowsThePrivacyLineAndNoStartPillAndARowTapStarts() = runComposeUiTest {
         val c = FakeAppController(app = parentApp)
         show { HomeScreen(c, {}) }
         onNodeWithTag("home_privacy").performScrollTo().assertIsDisplayed()
-        onNodeWithTag("home_start_parent_1", useUnmergedTree = true).assertIsDisplayed()
+        onNodeWithTag("home_start_parent_1", useUnmergedTree = true).assertDoesNotExist()
         onNodeWithTag("connection_row_parent_1").performClick()
         assertEquals(listOf("startConnection:PARENT:1"), c.calls)
     }

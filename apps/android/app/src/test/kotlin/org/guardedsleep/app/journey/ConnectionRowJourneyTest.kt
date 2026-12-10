@@ -12,8 +12,8 @@ import org.junit.Test
 
 /**
  * The connection row on Home (`manage-saved-connections` slice 2, `device-setup` and `pairing`):
- * pencil, trash, ⋮ and Start pill in every row, the row starts the connection, the rename dialog.
- * Nodes are selected by the test ids of design §8 only; the typed names are test data.
+ * pencil, trash and ⋮ in every row, no Start pill, the row starts the connection, the rename
+ * dialog. Nodes are selected by the test ids of design §8 only; the typed names are test data.
  */
 class ConnectionRowJourneyTest : JourneyHost() {
     // spec: device-setup/rename-and-forget-are-visible-in-the-row
@@ -25,7 +25,7 @@ class ConnectionRowJourneyTest : JourneyHost() {
             awaitShown(Device.PARENT, "connection_row_parent_$id")
             assertShown(Device.PARENT, "home_connection_name_parent_$id")
             assertShown(Device.PARENT, "connection_last_used_parent_$id")
-            assertShown(Device.PARENT, "home_start_parent_$id")
+            assertNotShown(Device.PARENT, "home_start_parent_$id")
             assertShown(Device.PARENT, "connection_rename_button_parent_$id")
             assertShown(Device.PARENT, "connection_forget_button_parent_$id")
             assertShown(Device.PARENT, "connection_menu_button_parent_$id")
