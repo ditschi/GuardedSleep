@@ -746,7 +746,7 @@
       "input": {
         "type": "attempt_data_message",
         "attempt": 1,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":41250,\"seq\":9,\"ack\":9,\"ack_hold_ms\":194}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":41250,\"seq\":9,\"ack\":9,\"ack_hold_ms\":199}"
       }
     },
     { "n": 511, "now": 41400, "input": { "type": "audio_level", "rms": 0.01 } },
@@ -821,11 +821,11 @@
     { "n": 580, "now": 46300, "input": { "type": "audio_level", "rms": 0.01 } },
     {
       "n": 581,
-      "now": 46304,
+      "now": 46309,
       "input": {
         "type": "attempt_data_message",
         "attempt": 1,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":46250,\"seq\":10,\"ack\":10,\"ack_hold_ms\":191}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":46250,\"seq\":10,\"ack\":10,\"ack_hold_ms\":194}"
       }
     },
     { "n": 582, "now": 46400, "input": { "type": "audio_level", "rms": 0.01 } },
@@ -1383,7 +1383,7 @@
       {
         "type": "send_data",
         "attempt": 1,
-        "text": "{\"type\":\"device_status\",\"v\":3,\"mic_silent\":false,\"noise_threshold\":0.12,\"talk\":\"on\",\"talker\":\"none\",\"noise_paused\":true,\"talk_retry_in_ms\":12000}"
+        "text": "{\"type\":\"device_status\",\"v\":3,\"mic_silent\":false,\"noise_threshold\":0.12,\"talk\":\"on\",\"talker\":\"none\",\"noise_paused\":true}"
       }
     ],
     [],
@@ -1418,7 +1418,7 @@
       {
         "type": "send_data",
         "attempt": 1,
-        "text": "{\"type\":\"device_status\",\"v\":3,\"mic_silent\":false,\"noise_threshold\":0.12,\"talk\":\"on\",\"talker\":\"none\",\"talk_retry_in_ms\":10000}"
+        "text": "{\"type\":\"device_status\",\"v\":3,\"mic_silent\":false,\"noise_threshold\":0.12,\"talk\":\"on\",\"talker\":\"none\"}"
       }
     ],
     [],
@@ -1578,13 +1578,7 @@
     [],
     [],
     [],
-    [
-      {
-        "type": "send_data",
-        "attempt": 1,
-        "text": "{\"type\":\"device_status\",\"v\":3,\"mic_silent\":false,\"noise_threshold\":0.12,\"talk\":\"on\",\"talker\":\"none\"}"
-      }
-    ],
+    [],
     [],
     [],
     [],

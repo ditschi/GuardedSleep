@@ -272,7 +272,7 @@ pub struct BabyHub {
     /// One member per saved pairing; a forgotten member is the tombstone `None` (it holds no key
     /// material) and keeps its index, so link ids stay stable.
     links: Vec<Option<Link>>,
-    /// The one talk arbitration of the hub (one talker, cooldown, budget, noise pause), lent to
+    /// The one talk arbitration of the hub (one talker, budget, noise pause), lent to
     /// the link that is driven.
     talk: TalkArbiter,
     running: bool,

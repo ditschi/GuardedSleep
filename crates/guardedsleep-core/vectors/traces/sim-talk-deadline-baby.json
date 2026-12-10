@@ -1510,11 +1510,11 @@
     { "n": 1245, "now": 66250, "input": { "type": "tick" } },
     {
       "n": 1246,
-      "now": 66271,
+      "now": 66293,
       "input": {
         "type": "attempt_data_message",
         "attempt": 1,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":66250,\"seq\":14,\"ack\":14,\"ack_hold_ms\":207}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":66250,\"seq\":14,\"ack\":14,\"ack_hold_ms\":228}"
       }
     },
     { "n": 1247, "now": 66500, "input": { "type": "tick" } },
@@ -2635,7 +2635,7 @@
       {
         "type": "send_data",
         "attempt": 1,
-        "text": "{\"type\":\"device_status\",\"v\":3,\"mic_silent\":false,\"noise_threshold\":0.12,\"talk\":\"on\",\"talker\":\"none\",\"noise_paused\":true,\"talk_retry_in_ms\":12000}"
+        "text": "{\"type\":\"device_status\",\"v\":3,\"mic_silent\":false,\"noise_threshold\":0.12,\"talk\":\"on\",\"talker\":\"none\",\"noise_paused\":true}"
       }
     ],
     [],
@@ -2701,7 +2701,7 @@
       {
         "type": "send_data",
         "attempt": 1,
-        "text": "{\"type\":\"device_status\",\"v\":3,\"mic_silent\":false,\"noise_threshold\":0.12,\"talk\":\"on\",\"talker\":\"none\",\"talk_retry_in_ms\":10000}"
+        "text": "{\"type\":\"device_status\",\"v\":3,\"mic_silent\":false,\"noise_threshold\":0.12,\"talk\":\"on\",\"talker\":\"none\"}"
       }
     ],
     [],
@@ -2962,13 +2962,7 @@
     [],
     [],
     [],
-    [
-      {
-        "type": "send_data",
-        "attempt": 1,
-        "text": "{\"type\":\"device_status\",\"v\":3,\"mic_silent\":false,\"noise_threshold\":0.12,\"talk\":\"on\",\"talker\":\"none\"}"
-      }
-    ],
+    [],
     [],
     [],
     [],

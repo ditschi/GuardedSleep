@@ -1,4 +1,4 @@
-//! Cooldown, budget and the budget clamping the grant.
+//! The budget and the budget clamping the grant.
 
 use crate::common::*;
 use crate::support::{
@@ -17,14 +17,6 @@ fn short_talk(w: &mut World, ms: u64, after: u64) {
     room(w, after, 0.01);
 }
 
-/// The wait the baby named in its first denial, which is the cooldown.
-fn cooldown_wait_ms(w: &World) -> u64 {
-    let Some(Some(TalkDenyReason::Cooldown { retry_in_ms })) = denied(w).first().copied() else {
-        panic!("{:?}", denied(w));
-    };
-    retry_in_ms
-}
-
 /// The wait the baby named in its last denial, which is the budget.
 fn budget_wait_ms(w: &World) -> u64 {
     let Some(Some(TalkDenyReason::Budget { retry_in_ms })) = denied(w).last().copied() else {
@@ -34,42 +26,21 @@ fn budget_wait_ms(w: &World) -> u64 {
 }
 
 #[test]
-fn after_a_talk_the_baby_denies_until_the_gate_ran_unpaused_for_ten_seconds() {
+fn a_new_talk_is_granted_as_soon_as_the_last_one_ended() {
     let mut w = talk_world();
     short_talk(&mut w, 2_000, 1_000);
-    // Tail until 2 s after the playback ended, then 10 s cooldown.
-    press(&mut w);
-    let retry_in_ms = cooldown_wait_ms(&w);
-    assert!((10_000..=12_000).contains(&retry_in_ms), "{retry_in_ms}");
-    assert!(last_peer_status(&w).talk_retry_in_ms.is_some());
-    // The status goes back to no wait when the cooldown is over, and a new talk passes.
-    room(&mut w, retry_in_ms + 500, 0.01);
+    // Still inside the 2 s tail: no wait is shown and the new request is granted.
     assert_eq!(last_peer_status(&w).talk_retry_in_ms, None);
     let grants = data(&w, BABY, "talk_grant").len();
     start_talk(&mut w, 0.01);
+    assert!(denied(&w).is_empty(), "{:?}", denied(&w));
     assert_eq!(data(&w, BABY, "talk_grant").len(), grants + 1);
-}
-
-#[test]
-fn a_long_hold_time_lengthens_the_cooldown() {
-    let mut w = talk_world();
-    w.input(
-        BABY,
-        LinkInput::SetNoiseGate {
-            threshold: 0.2,
-            hold_ms: 15_000,
-        },
-    );
-    short_talk(&mut w, 1_000, 3_000);
-    press(&mut w);
-    let retry_in_ms = cooldown_wait_ms(&w);
-    assert!(retry_in_ms > 11_000, "hold + 1 s, not 10 s: {retry_in_ms}");
 }
 
 #[test]
 fn the_budget_is_ninety_seconds_of_pause_in_ten_minutes_and_the_parent_sees_when_it_frees_up() {
     let mut w = talk_world();
-    // Three talks of the full 30 s with the cooldown between them: 3 x 32 s of pause.
+    // Three talks of the full 30 s back to back: 3 x 32 s of pause.
     full_talks(&mut w, 3);
     press(&mut w);
     let retry_in_ms = budget_wait_ms(&w);
@@ -186,7 +157,9 @@ fn chained_talks_never_pause_the_gate_for_more_than_ninety_seconds_in_ten_minute
         release(&mut w);
         level(&mut w, 1_000, 0.01, None);
     }
-    assert!(pauses.len() >= 8, "{} pauses", pauses.len());
+    // Chained talks keep the gate paused without a gap, so the pauses merge into few long ones.
+    let total: u64 = pauses.iter().filter_map(|(s, e)| Some((*e)? - *s)).sum();
+    assert!(total >= 90_000, "the budget was never reached: {total} ms");
     for (start, _) in &pauses {
         let used: u64 = pauses
             .iter()

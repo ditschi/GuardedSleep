@@ -1,7 +1,7 @@
 {
   "schema": "gs-scenario/1",
   "id": "talk-chained-presses-two-parents",
-  "description": "Two parents press and release the talk button as often as the rate allows for ten minutes; the child starts crying at 180 s. Only the 90 s budget in 10 min limits the pauses, so a noise alert reaches the parents within 92 s of the cry (the budget plus the 2 s tail). The presses are granted at once, with no cooldown wait (at least 15 talks for parent A before the cry).",
+  "description": "Two parents press and release the talk button every 4 s each (offset 2 s) for ten minutes; the child starts crying at 180 s. A press inside the tail of the last talk is granted at once, so only the 90 s budget in 10 min limits the pauses: at most 90 s / (1.5 s chime + 0.7 s hold + 2 s tail) = 21 grants, and each parent gets at least 6 before the cry. A noise alert reaches the parents within 92 s of the cry (the budget plus the 2 s tail).",
   "spec": "talk-back/chained-presses-while-the-baby-cries",
   "seed": 1,
   "peers": [
@@ -66,27 +66,9 @@
       }
     },
     {
-      "at": 21000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 21700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 22000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -94,24 +76,6 @@
     },
     {
       "at": 22700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 23000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 23700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -138,27 +102,9 @@
       }
     },
     {
-      "at": 25000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 25700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 26000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -166,24 +112,6 @@
     },
     {
       "at": 26700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 27000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 27700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -210,27 +138,9 @@
       }
     },
     {
-      "at": 29000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 29700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 30000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -238,24 +148,6 @@
     },
     {
       "at": 30700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 31000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 31700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -282,27 +174,9 @@
       }
     },
     {
-      "at": 33000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 33700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 34000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -310,24 +184,6 @@
     },
     {
       "at": 34700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 35000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 35700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -354,27 +210,9 @@
       }
     },
     {
-      "at": 37000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 37700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 38000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -382,24 +220,6 @@
     },
     {
       "at": 38700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 39000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 39700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -426,27 +246,9 @@
       }
     },
     {
-      "at": 41000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 41700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 42000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -454,24 +256,6 @@
     },
     {
       "at": 42700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 43000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 43700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -498,27 +282,9 @@
       }
     },
     {
-      "at": 45000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 45700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 46000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -526,24 +292,6 @@
     },
     {
       "at": 46700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 47000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 47700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -570,27 +318,9 @@
       }
     },
     {
-      "at": 49000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 49700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 50000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -598,24 +328,6 @@
     },
     {
       "at": 50700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 51000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 51700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -642,27 +354,9 @@
       }
     },
     {
-      "at": 53000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 53700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 54000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -670,24 +364,6 @@
     },
     {
       "at": 54700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 55000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 55700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -714,27 +390,9 @@
       }
     },
     {
-      "at": 57000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 57700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 58000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -742,24 +400,6 @@
     },
     {
       "at": 58700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 59000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 59700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -786,27 +426,9 @@
       }
     },
     {
-      "at": 61000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 61700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 62000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -814,24 +436,6 @@
     },
     {
       "at": 62700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 63000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 63700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -858,27 +462,9 @@
       }
     },
     {
-      "at": 65000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 65700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 66000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -886,24 +472,6 @@
     },
     {
       "at": 66700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 67000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 67700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -930,27 +498,9 @@
       }
     },
     {
-      "at": 69000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 69700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 70000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -958,24 +508,6 @@
     },
     {
       "at": 70700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 71000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 71700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -1002,27 +534,9 @@
       }
     },
     {
-      "at": 73000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 73700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 74000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -1030,24 +544,6 @@
     },
     {
       "at": 74700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 75000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 75700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -1074,27 +570,9 @@
       }
     },
     {
-      "at": 77000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 77700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 78000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -1102,24 +580,6 @@
     },
     {
       "at": 78700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 79000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 79700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -1146,27 +606,9 @@
       }
     },
     {
-      "at": 81000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 81700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 82000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -1174,24 +616,6 @@
     },
     {
       "at": 82700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 83000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 83700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -1218,27 +642,9 @@
       }
     },
     {
-      "at": 85000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 85700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 86000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -1246,24 +652,6 @@
     },
     {
       "at": 86700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 87000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 87700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -1290,27 +678,9 @@
       }
     },
     {
-      "at": 89000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 89700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 90000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -1318,24 +688,6 @@
     },
     {
       "at": 90700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 91000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 91700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -1362,27 +714,9 @@
       }
     },
     {
-      "at": 93000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 93700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 94000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -1390,24 +724,6 @@
     },
     {
       "at": 94700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 95000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 95700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -1434,27 +750,9 @@
       }
     },
     {
-      "at": 97000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 97700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 98000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -1462,24 +760,6 @@
     },
     {
       "at": 98700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 99000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 99700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -1506,27 +786,9 @@
       }
     },
     {
-      "at": 101000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 101700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 102000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -1534,24 +796,6 @@
     },
     {
       "at": 102700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 103000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 103700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -1578,27 +822,9 @@
       }
     },
     {
-      "at": 105000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 105700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 106000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -1606,24 +832,6 @@
     },
     {
       "at": 106700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 107000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 107700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -1650,27 +858,9 @@
       }
     },
     {
-      "at": 109000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 109700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 110000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -1678,24 +868,6 @@
     },
     {
       "at": 110700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 111000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 111700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -1722,27 +894,9 @@
       }
     },
     {
-      "at": 113000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 113700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 114000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -1750,24 +904,6 @@
     },
     {
       "at": 114700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 115000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 115700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -1794,27 +930,9 @@
       }
     },
     {
-      "at": 117000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 117700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 118000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -1822,24 +940,6 @@
     },
     {
       "at": 118700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 119000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 119700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -1866,27 +966,9 @@
       }
     },
     {
-      "at": 121000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 121700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 122000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -1894,24 +976,6 @@
     },
     {
       "at": 122700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 123000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 123700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -1938,27 +1002,9 @@
       }
     },
     {
-      "at": 125000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 125700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 126000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -1966,24 +1012,6 @@
     },
     {
       "at": 126700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 127000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 127700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -2010,27 +1038,9 @@
       }
     },
     {
-      "at": 129000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 129700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 130000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -2038,24 +1048,6 @@
     },
     {
       "at": 130700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 131000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 131700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -2082,27 +1074,9 @@
       }
     },
     {
-      "at": 133000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 133700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 134000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -2110,24 +1084,6 @@
     },
     {
       "at": 134700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 135000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 135700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -2154,27 +1110,9 @@
       }
     },
     {
-      "at": 137000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 137700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 138000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -2182,24 +1120,6 @@
     },
     {
       "at": 138700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 139000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 139700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -2226,27 +1146,9 @@
       }
     },
     {
-      "at": 141000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 141700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 142000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -2254,24 +1156,6 @@
     },
     {
       "at": 142700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 143000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 143700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -2298,27 +1182,9 @@
       }
     },
     {
-      "at": 145000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 145700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 146000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -2326,24 +1192,6 @@
     },
     {
       "at": 146700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 147000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 147700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -2370,27 +1218,9 @@
       }
     },
     {
-      "at": 149000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 149700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 150000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -2398,24 +1228,6 @@
     },
     {
       "at": 150700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 151000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 151700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -2442,27 +1254,9 @@
       }
     },
     {
-      "at": 153000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 153700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 154000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -2470,24 +1264,6 @@
     },
     {
       "at": 154700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 155000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 155700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -2514,27 +1290,9 @@
       }
     },
     {
-      "at": 157000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 157700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 158000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -2542,24 +1300,6 @@
     },
     {
       "at": 158700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 159000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 159700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -2586,27 +1326,9 @@
       }
     },
     {
-      "at": 161000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 161700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 162000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -2614,24 +1336,6 @@
     },
     {
       "at": 162700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 163000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 163700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -2658,27 +1362,9 @@
       }
     },
     {
-      "at": 165000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 165700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 166000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -2686,24 +1372,6 @@
     },
     {
       "at": 166700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 167000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 167700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -2730,27 +1398,9 @@
       }
     },
     {
-      "at": 169000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 169700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 170000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -2758,24 +1408,6 @@
     },
     {
       "at": 170700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 171000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 171700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -2802,27 +1434,9 @@
       }
     },
     {
-      "at": 173000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 173700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 174000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -2830,24 +1444,6 @@
     },
     {
       "at": 174700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 175000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 175700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -2874,27 +1470,9 @@
       }
     },
     {
-      "at": 177000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 177700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 178000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -2902,24 +1480,6 @@
     },
     {
       "at": 178700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 179000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 179700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -2960,27 +1520,9 @@
       }
     },
     {
-      "at": 181000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 181700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 182000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -2988,24 +1530,6 @@
     },
     {
       "at": 182700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 183000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 183700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -3032,27 +1556,9 @@
       }
     },
     {
-      "at": 185000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 185700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 186000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -3060,24 +1566,6 @@
     },
     {
       "at": 186700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 187000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 187700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -3104,27 +1592,9 @@
       }
     },
     {
-      "at": 189000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 189700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 190000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -3132,24 +1602,6 @@
     },
     {
       "at": 190700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 191000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 191700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -3176,27 +1628,9 @@
       }
     },
     {
-      "at": 193000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 193700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 194000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -3204,24 +1638,6 @@
     },
     {
       "at": 194700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 195000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 195700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -3248,27 +1664,9 @@
       }
     },
     {
-      "at": 197000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 197700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 198000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -3276,24 +1674,6 @@
     },
     {
       "at": 198700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 199000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 199700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -3320,27 +1700,9 @@
       }
     },
     {
-      "at": 201000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 201700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 202000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -3348,24 +1710,6 @@
     },
     {
       "at": 202700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 203000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 203700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -3392,27 +1736,9 @@
       }
     },
     {
-      "at": 205000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 205700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 206000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -3420,24 +1746,6 @@
     },
     {
       "at": 206700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 207000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 207700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -3464,27 +1772,9 @@
       }
     },
     {
-      "at": 209000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 209700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 210000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -3492,24 +1782,6 @@
     },
     {
       "at": 210700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 211000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 211700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -3536,27 +1808,9 @@
       }
     },
     {
-      "at": 213000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 213700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 214000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -3564,24 +1818,6 @@
     },
     {
       "at": 214700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 215000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 215700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -3608,27 +1844,9 @@
       }
     },
     {
-      "at": 217000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 217700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 218000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -3636,24 +1854,6 @@
     },
     {
       "at": 218700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 219000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 219700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -3680,27 +1880,9 @@
       }
     },
     {
-      "at": 221000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 221700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 222000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -3708,24 +1890,6 @@
     },
     {
       "at": 222700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 223000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 223700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -3752,27 +1916,9 @@
       }
     },
     {
-      "at": 225000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 225700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 226000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -3780,24 +1926,6 @@
     },
     {
       "at": 226700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 227000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 227700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -3824,27 +1952,9 @@
       }
     },
     {
-      "at": 229000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 229700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 230000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -3852,24 +1962,6 @@
     },
     {
       "at": 230700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 231000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 231700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -3896,27 +1988,9 @@
       }
     },
     {
-      "at": 233000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 233700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 234000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -3924,24 +1998,6 @@
     },
     {
       "at": 234700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 235000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 235700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -3968,27 +2024,9 @@
       }
     },
     {
-      "at": 237000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 237700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 238000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -3996,24 +2034,6 @@
     },
     {
       "at": 238700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 239000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 239700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -4040,27 +2060,9 @@
       }
     },
     {
-      "at": 241000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 241700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 242000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -4068,24 +2070,6 @@
     },
     {
       "at": 242700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 243000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 243700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -4112,27 +2096,9 @@
       }
     },
     {
-      "at": 245000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 245700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 246000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -4140,24 +2106,6 @@
     },
     {
       "at": 246700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 247000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 247700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -4184,27 +2132,9 @@
       }
     },
     {
-      "at": 249000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 249700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 250000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -4212,24 +2142,6 @@
     },
     {
       "at": 250700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 251000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 251700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -4256,27 +2168,9 @@
       }
     },
     {
-      "at": 253000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 253700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 254000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -4284,24 +2178,6 @@
     },
     {
       "at": 254700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 255000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 255700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -4328,27 +2204,9 @@
       }
     },
     {
-      "at": 257000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 257700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 258000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -4356,24 +2214,6 @@
     },
     {
       "at": 258700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 259000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 259700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -4400,27 +2240,9 @@
       }
     },
     {
-      "at": 261000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 261700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 262000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -4428,24 +2250,6 @@
     },
     {
       "at": 262700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 263000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 263700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -4472,27 +2276,9 @@
       }
     },
     {
-      "at": 265000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 265700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 266000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -4500,24 +2286,6 @@
     },
     {
       "at": 266700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 267000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 267700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -4544,27 +2312,9 @@
       }
     },
     {
-      "at": 269000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 269700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 270000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -4572,24 +2322,6 @@
     },
     {
       "at": 270700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 271000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 271700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -4616,27 +2348,9 @@
       }
     },
     {
-      "at": 273000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 273700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 274000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -4644,24 +2358,6 @@
     },
     {
       "at": 274700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 275000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 275700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -4688,27 +2384,9 @@
       }
     },
     {
-      "at": 277000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 277700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 278000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -4716,24 +2394,6 @@
     },
     {
       "at": 278700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 279000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 279700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -4760,27 +2420,9 @@
       }
     },
     {
-      "at": 281000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 281700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 282000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -4788,24 +2430,6 @@
     },
     {
       "at": 282700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 283000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 283700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -4832,27 +2456,9 @@
       }
     },
     {
-      "at": 285000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 285700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 286000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -4860,24 +2466,6 @@
     },
     {
       "at": 286700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 287000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 287700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -4904,27 +2492,9 @@
       }
     },
     {
-      "at": 289000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 289700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 290000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -4932,24 +2502,6 @@
     },
     {
       "at": 290700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 291000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 291700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -4976,27 +2528,9 @@
       }
     },
     {
-      "at": 293000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 293700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 294000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -5004,24 +2538,6 @@
     },
     {
       "at": 294700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 295000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 295700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -5048,27 +2564,9 @@
       }
     },
     {
-      "at": 297000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 297700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 298000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -5076,24 +2574,6 @@
     },
     {
       "at": 298700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 299000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 299700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -5120,27 +2600,9 @@
       }
     },
     {
-      "at": 301000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 301700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 302000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -5148,24 +2610,6 @@
     },
     {
       "at": 302700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 303000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 303700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -5192,27 +2636,9 @@
       }
     },
     {
-      "at": 305000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 305700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 306000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -5220,24 +2646,6 @@
     },
     {
       "at": 306700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 307000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 307700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -5264,27 +2672,9 @@
       }
     },
     {
-      "at": 309000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 309700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 310000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -5292,24 +2682,6 @@
     },
     {
       "at": 310700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 311000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 311700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -5336,27 +2708,9 @@
       }
     },
     {
-      "at": 313000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 313700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 314000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -5364,24 +2718,6 @@
     },
     {
       "at": 314700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 315000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 315700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -5408,27 +2744,9 @@
       }
     },
     {
-      "at": 317000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 317700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 318000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -5436,24 +2754,6 @@
     },
     {
       "at": 318700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 319000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 319700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -5480,27 +2780,9 @@
       }
     },
     {
-      "at": 321000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 321700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 322000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -5508,24 +2790,6 @@
     },
     {
       "at": 322700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 323000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 323700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -5552,27 +2816,9 @@
       }
     },
     {
-      "at": 325000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 325700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 326000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -5580,24 +2826,6 @@
     },
     {
       "at": 326700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 327000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 327700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -5624,27 +2852,9 @@
       }
     },
     {
-      "at": 329000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 329700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 330000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -5652,24 +2862,6 @@
     },
     {
       "at": 330700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 331000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 331700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -5696,27 +2888,9 @@
       }
     },
     {
-      "at": 333000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 333700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 334000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -5724,24 +2898,6 @@
     },
     {
       "at": 334700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 335000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 335700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -5768,27 +2924,9 @@
       }
     },
     {
-      "at": 337000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 337700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 338000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -5796,24 +2934,6 @@
     },
     {
       "at": 338700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 339000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 339700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -5840,27 +2960,9 @@
       }
     },
     {
-      "at": 341000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 341700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 342000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -5868,24 +2970,6 @@
     },
     {
       "at": 342700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 343000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 343700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -5912,27 +2996,9 @@
       }
     },
     {
-      "at": 345000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 345700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 346000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -5940,24 +3006,6 @@
     },
     {
       "at": 346700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 347000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 347700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -5984,27 +3032,9 @@
       }
     },
     {
-      "at": 349000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 349700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 350000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -6012,24 +3042,6 @@
     },
     {
       "at": 350700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 351000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 351700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -6056,27 +3068,9 @@
       }
     },
     {
-      "at": 353000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 353700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 354000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -6084,24 +3078,6 @@
     },
     {
       "at": 354700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 355000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 355700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -6128,27 +3104,9 @@
       }
     },
     {
-      "at": 357000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 357700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 358000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -6156,24 +3114,6 @@
     },
     {
       "at": 358700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 359000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 359700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -6200,27 +3140,9 @@
       }
     },
     {
-      "at": 361000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 361700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 362000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -6228,24 +3150,6 @@
     },
     {
       "at": 362700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 363000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 363700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -6272,27 +3176,9 @@
       }
     },
     {
-      "at": 365000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 365700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 366000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -6300,24 +3186,6 @@
     },
     {
       "at": 366700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 367000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 367700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -6344,27 +3212,9 @@
       }
     },
     {
-      "at": 369000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 369700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 370000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -6372,24 +3222,6 @@
     },
     {
       "at": 370700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 371000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 371700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -6416,27 +3248,9 @@
       }
     },
     {
-      "at": 373000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 373700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 374000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -6444,24 +3258,6 @@
     },
     {
       "at": 374700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 375000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 375700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -6488,27 +3284,9 @@
       }
     },
     {
-      "at": 377000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 377700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 378000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -6516,24 +3294,6 @@
     },
     {
       "at": 378700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 379000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 379700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -6560,27 +3320,9 @@
       }
     },
     {
-      "at": 381000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 381700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 382000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -6588,24 +3330,6 @@
     },
     {
       "at": 382700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 383000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 383700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -6632,27 +3356,9 @@
       }
     },
     {
-      "at": 385000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 385700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 386000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -6660,24 +3366,6 @@
     },
     {
       "at": 386700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 387000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 387700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -6704,27 +3392,9 @@
       }
     },
     {
-      "at": 389000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 389700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 390000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -6732,24 +3402,6 @@
     },
     {
       "at": 390700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 391000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 391700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -6776,27 +3428,9 @@
       }
     },
     {
-      "at": 393000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 393700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 394000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -6804,24 +3438,6 @@
     },
     {
       "at": 394700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 395000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 395700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -6848,27 +3464,9 @@
       }
     },
     {
-      "at": 397000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 397700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 398000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -6876,24 +3474,6 @@
     },
     {
       "at": 398700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 399000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 399700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -6920,27 +3500,9 @@
       }
     },
     {
-      "at": 401000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 401700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 402000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -6948,24 +3510,6 @@
     },
     {
       "at": 402700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 403000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 403700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -6992,27 +3536,9 @@
       }
     },
     {
-      "at": 405000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 405700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 406000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -7020,24 +3546,6 @@
     },
     {
       "at": 406700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 407000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 407700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -7064,27 +3572,9 @@
       }
     },
     {
-      "at": 409000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 409700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 410000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -7092,24 +3582,6 @@
     },
     {
       "at": 410700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 411000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 411700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -7136,27 +3608,9 @@
       }
     },
     {
-      "at": 413000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 413700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 414000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -7164,24 +3618,6 @@
     },
     {
       "at": 414700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 415000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 415700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -7208,27 +3644,9 @@
       }
     },
     {
-      "at": 417000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 417700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 418000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -7236,24 +3654,6 @@
     },
     {
       "at": 418700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 419000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 419700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -7280,27 +3680,9 @@
       }
     },
     {
-      "at": 421000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 421700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 422000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -7308,24 +3690,6 @@
     },
     {
       "at": 422700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 423000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 423700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -7352,27 +3716,9 @@
       }
     },
     {
-      "at": 425000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 425700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 426000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -7380,24 +3726,6 @@
     },
     {
       "at": 426700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 427000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 427700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -7424,27 +3752,9 @@
       }
     },
     {
-      "at": 429000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 429700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 430000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -7452,24 +3762,6 @@
     },
     {
       "at": 430700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 431000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 431700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -7496,27 +3788,9 @@
       }
     },
     {
-      "at": 433000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 433700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 434000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -7524,24 +3798,6 @@
     },
     {
       "at": 434700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 435000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 435700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -7568,27 +3824,9 @@
       }
     },
     {
-      "at": 437000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 437700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 438000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -7596,24 +3834,6 @@
     },
     {
       "at": 438700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 439000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 439700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -7640,27 +3860,9 @@
       }
     },
     {
-      "at": 441000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 441700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 442000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -7668,24 +3870,6 @@
     },
     {
       "at": 442700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 443000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 443700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -7712,27 +3896,9 @@
       }
     },
     {
-      "at": 445000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 445700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 446000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -7740,24 +3906,6 @@
     },
     {
       "at": 446700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 447000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 447700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -7784,27 +3932,9 @@
       }
     },
     {
-      "at": 449000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 449700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 450000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -7812,24 +3942,6 @@
     },
     {
       "at": 450700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 451000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 451700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -7856,27 +3968,9 @@
       }
     },
     {
-      "at": 453000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 453700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 454000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -7884,24 +3978,6 @@
     },
     {
       "at": 454700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 455000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 455700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -7928,27 +4004,9 @@
       }
     },
     {
-      "at": 457000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 457700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 458000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -7956,24 +4014,6 @@
     },
     {
       "at": 458700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 459000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 459700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -8000,27 +4040,9 @@
       }
     },
     {
-      "at": 461000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 461700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 462000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -8028,24 +4050,6 @@
     },
     {
       "at": 462700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 463000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 463700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -8072,27 +4076,9 @@
       }
     },
     {
-      "at": 465000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 465700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 466000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -8100,24 +4086,6 @@
     },
     {
       "at": 466700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 467000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 467700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -8144,27 +4112,9 @@
       }
     },
     {
-      "at": 469000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 469700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 470000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -8172,24 +4122,6 @@
     },
     {
       "at": 470700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 471000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 471700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -8216,27 +4148,9 @@
       }
     },
     {
-      "at": 473000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 473700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 474000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -8244,24 +4158,6 @@
     },
     {
       "at": 474700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 475000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 475700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -8288,27 +4184,9 @@
       }
     },
     {
-      "at": 477000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 477700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 478000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -8316,24 +4194,6 @@
     },
     {
       "at": 478700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 479000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 479700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -8360,27 +4220,9 @@
       }
     },
     {
-      "at": 481000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 481700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 482000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -8388,24 +4230,6 @@
     },
     {
       "at": 482700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 483000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 483700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -8432,27 +4256,9 @@
       }
     },
     {
-      "at": 485000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 485700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 486000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -8460,24 +4266,6 @@
     },
     {
       "at": 486700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 487000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 487700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -8504,27 +4292,9 @@
       }
     },
     {
-      "at": 489000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 489700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 490000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -8532,24 +4302,6 @@
     },
     {
       "at": 490700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 491000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 491700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -8576,27 +4328,9 @@
       }
     },
     {
-      "at": 493000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 493700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 494000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -8604,24 +4338,6 @@
     },
     {
       "at": 494700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 495000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 495700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -8648,27 +4364,9 @@
       }
     },
     {
-      "at": 497000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 497700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 498000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -8676,24 +4374,6 @@
     },
     {
       "at": 498700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 499000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 499700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -8720,27 +4400,9 @@
       }
     },
     {
-      "at": 501000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 501700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 502000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -8748,24 +4410,6 @@
     },
     {
       "at": 502700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 503000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 503700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -8792,27 +4436,9 @@
       }
     },
     {
-      "at": 505000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 505700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 506000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -8820,24 +4446,6 @@
     },
     {
       "at": 506700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 507000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 507700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -8864,27 +4472,9 @@
       }
     },
     {
-      "at": 509000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 509700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 510000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -8892,24 +4482,6 @@
     },
     {
       "at": 510700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 511000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 511700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -8936,27 +4508,9 @@
       }
     },
     {
-      "at": 513000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 513700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 514000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -8964,24 +4518,6 @@
     },
     {
       "at": 514700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 515000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 515700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -9008,27 +4544,9 @@
       }
     },
     {
-      "at": 517000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 517700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 518000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -9036,24 +4554,6 @@
     },
     {
       "at": 518700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 519000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 519700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -9080,27 +4580,9 @@
       }
     },
     {
-      "at": 521000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 521700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 522000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -9108,24 +4590,6 @@
     },
     {
       "at": 522700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 523000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 523700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -9152,27 +4616,9 @@
       }
     },
     {
-      "at": 525000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 525700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 526000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -9180,24 +4626,6 @@
     },
     {
       "at": 526700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 527000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 527700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -9224,27 +4652,9 @@
       }
     },
     {
-      "at": 529000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 529700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 530000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -9252,24 +4662,6 @@
     },
     {
       "at": 530700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 531000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 531700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -9296,27 +4688,9 @@
       }
     },
     {
-      "at": 533000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 533700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 534000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -9324,24 +4698,6 @@
     },
     {
       "at": 534700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 535000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 535700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -9368,27 +4724,9 @@
       }
     },
     {
-      "at": 537000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 537700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 538000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -9396,24 +4734,6 @@
     },
     {
       "at": 538700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 539000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 539700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -9440,27 +4760,9 @@
       }
     },
     {
-      "at": 541000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 541700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 542000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -9468,24 +4770,6 @@
     },
     {
       "at": 542700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 543000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 543700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -9512,27 +4796,9 @@
       }
     },
     {
-      "at": 545000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 545700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 546000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -9540,24 +4806,6 @@
     },
     {
       "at": 546700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 547000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 547700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -9584,27 +4832,9 @@
       }
     },
     {
-      "at": 549000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 549700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 550000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -9612,24 +4842,6 @@
     },
     {
       "at": 550700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 551000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 551700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -9656,27 +4868,9 @@
       }
     },
     {
-      "at": 553000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 553700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 554000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -9684,24 +4878,6 @@
     },
     {
       "at": 554700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 555000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 555700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -9728,27 +4904,9 @@
       }
     },
     {
-      "at": 557000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 557700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 558000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -9756,24 +4914,6 @@
     },
     {
       "at": 558700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 559000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 559700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -9800,27 +4940,9 @@
       }
     },
     {
-      "at": 561000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 561700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 562000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -9828,24 +4950,6 @@
     },
     {
       "at": 562700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 563000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 563700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -9872,27 +4976,9 @@
       }
     },
     {
-      "at": 565000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 565700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 566000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -9900,24 +4986,6 @@
     },
     {
       "at": 566700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 567000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 567700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -9944,27 +5012,9 @@
       }
     },
     {
-      "at": 569000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 569700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 570000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -9972,24 +5022,6 @@
     },
     {
       "at": 570700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 571000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 571700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -10016,27 +5048,9 @@
       }
     },
     {
-      "at": 573000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 573700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 574000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -10044,24 +5058,6 @@
     },
     {
       "at": 574700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 575000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 575700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -10088,27 +5084,9 @@
       }
     },
     {
-      "at": 577000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 577700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 578000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -10116,24 +5094,6 @@
     },
     {
       "at": 578700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 579000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 579700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -10160,27 +5120,9 @@
       }
     },
     {
-      "at": 581000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 581700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 582000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -10188,24 +5130,6 @@
     },
     {
       "at": 582700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 583000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 583700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -10232,27 +5156,9 @@
       }
     },
     {
-      "at": 585000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 585700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 586000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -10260,24 +5166,6 @@
     },
     {
       "at": 586700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 587000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 587700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -10304,27 +5192,9 @@
       }
     },
     {
-      "at": 589000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 589700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 590000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -10332,24 +5202,6 @@
     },
     {
       "at": 590700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 591000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 591700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -10376,27 +5228,9 @@
       }
     },
     {
-      "at": 593000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 593700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 594000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -10404,24 +5238,6 @@
     },
     {
       "at": 594700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 595000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 595700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -10448,27 +5264,9 @@
       }
     },
     {
-      "at": 597000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 597700,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
       "at": 598000,
       "do": "input",
-      "peer": "parent-a",
+      "peer": "parent-b",
       "input": {
         "type": "set_talk",
         "pressed": true
@@ -10476,24 +5274,6 @@
     },
     {
       "at": 598700,
-      "do": "input",
-      "peer": "parent-a",
-      "input": {
-        "type": "set_talk",
-        "pressed": false
-      }
-    },
-    {
-      "at": 599000,
-      "do": "input",
-      "peer": "parent-b",
-      "input": {
-        "type": "set_talk",
-        "pressed": true
-      }
-    },
-    {
-      "at": 599700,
       "do": "input",
       "peer": "parent-b",
       "input": {
@@ -10543,7 +5323,7 @@
         }
       },
       "within_ms": [0, 179000],
-      "count_min": 15
+      "count_min": 6
     },
     {
       "peer": "parent-a",
@@ -10556,6 +5336,17 @@
           }
         }
       }
+    },
+    {
+      "peer": "parent-b",
+      "event": "talk_changed",
+      "where": {
+        "state": {
+          "state": "talking"
+        }
+      },
+      "within_ms": [0, 179000],
+      "count_min": 6
     }
   ],
   "max_seeds": 3

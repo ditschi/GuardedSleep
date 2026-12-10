@@ -9,7 +9,7 @@ use guardedsleep_core::link::{LinkEvent, LinkInput};
 use guardedsleep_core::protocol::{PlaybackResult, TalkAudible};
 
 /// One complete talk of 5 s with the room at `room_rms` during the chime and `voice_room` during
-/// the voice, then enough quiet for the cooldown. Returns the result the parent got, if any.
+/// the voice, then enough quiet for the tail. Returns the result the parent got, if any.
 fn checked_talk(
     w: &mut World,
     chime_room: f64,

@@ -133,7 +133,7 @@ pub(super) struct TalkCore {
     /// The attempt whose parent proved the pinned secret (or sent it). Talk needs it.
     pinned_attempt: Option<u32>,
     warned_attempt: Option<u32>,
-    /// Whether a cooldown or budget wait was shown in the last status.
+    /// Whether a budget wait was shown in the last status.
     blocked_shown: bool,
     /// The slot of this link in its baby hub (0 without a hub).
     slot: u8,
@@ -230,8 +230,8 @@ impl Link {
         }
     }
 
-    /// A baby hub lends its arbitration to this link for one call: the hub owns the one talker,
-    /// the cooldown and the budget, and every link decides through it. Swapped back by the hub
+    /// A baby hub lends its arbitration to this link for one call: the hub owns the one talker
+    /// and the budget, and every link decides through it. Swapped back by the hub
     /// afterwards, so the state is in one place between calls.
     pub(crate) fn swap_talk_arbiter(&mut self, arb: &mut TalkArbiter, slot: u8) {
         std::mem::swap(&mut self.talk.arb, arb);
@@ -243,13 +243,8 @@ impl Link {
         s.talk = Some(self.talk_status());
         s.talker = Some(self.talk_talker());
         s.noise_paused = self.talk.paused().then_some(true);
-        s.talk_retry_in_ms = match self
-            .talk
-            .arb
-            .blocked(self.clock(), self.audio.gate.params().hold)
-        {
-            Some(TalkDenyReason::Cooldown { retry_in_ms })
-            | Some(TalkDenyReason::Budget { retry_in_ms }) => Some(retry_in_ms),
+        s.talk_retry_in_ms = match self.talk.arb.blocked(self.clock()) {
+            Some(TalkDenyReason::Budget { retry_in_ms }) => Some(retry_in_ms),
             _ => None,
         };
         s.talk_audible = (self.talk.unconfirmed_streak >= TALK_UNCONFIRMED_STREAK)
@@ -630,7 +625,7 @@ impl Link {
                     },
                     out,
                 );
-                // The cooldown or budget wait just changed what the parents may see.
+                // The budget wait just changed what the parents may see.
                 self.flush_status(out);
                 return;
             }
@@ -676,7 +671,7 @@ impl Link {
     }
 
     /// The baby's answer to a request, in this order: the per-link rate, a parent without a talk
-    /// line, the switch, honest playability, then the arbitration (one talker, cooldown, budget).
+    /// line, the switch, honest playability, then the arbitration (one talker, budget).
     fn talk_verdict(&mut self) -> Result<u64, TalkDenyReason> {
         let now = self.clock();
         self.talk.rate.admit(now)?;
@@ -689,8 +684,7 @@ impl Link {
         if self.talk_muted() {
             return Err(TalkDenyReason::Muted);
         }
-        let hold = self.audio.gate.params().hold;
-        self.talk.arb.admit(now, hold).map(DurationMs::as_millis)
+        self.talk.arb.admit(now).map(DurationMs::as_millis)
     }
 
     /// The voice starts: the lease, the grant and the indicator.
@@ -932,14 +926,13 @@ impl Link {
                 _ => {}
             }
         }
-        let hold = self.audio.gate.params().hold;
         let clock = MonoMs::new(now);
-        let ended_here = self.talk.arb.tick(clock, hold);
+        let ended_here = self.talk.arb.tick(clock);
         if ended_here {
             emit(out, LinkEvent::NoisePaused { paused: false });
         }
         self.follow_hub_talk(ended_here, out);
-        let blocked = self.talk.arb.blocked(clock, hold).is_some();
+        let blocked = self.talk.arb.blocked(clock).is_some();
         if blocked != self.talk.blocked_shown {
             self.talk.blocked_shown = blocked;
             self.flush_status(out);

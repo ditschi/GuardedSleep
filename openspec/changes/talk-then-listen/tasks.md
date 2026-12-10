@@ -6,9 +6,9 @@ Markers follow `spec: <capability>/<scenario-slug>` (the kebab-case scenario tit
 
 Scenarios: `talk-back/talk-again-right-after-a-slip`, `talk-back/chained-presses-while-the-baby-cries`, `talk-back/budget-used-up`.
 
-- [ ] 1.1 Red: arbiter unit test (release at 00:05, request at 00:06 is granted), and a `guardedsleep-sim` scenario where two parents chain presses for 10 min with a cry from minute 3 and assert an alert within 92 s; both fail on today's cooldown denial (`scripts/cargo.sh test -p guardedsleep-core talk::` and `-p guardedsleep-sim`)
-- [ ] 1.2 Green: remove `TALK_COOLDOWN_MIN_MS`, `cooldown()` and the `Cooldown` deny path from `talk/arbiter.rs` and `link/talk_flow.rs`; keep `TalkDenyReason::Cooldown` in `protocol/talk_wire.rs` for parsing with a test that an old `cooldown` deny still parses; update `talk/tests/admission.rs`, `talk/tests/vocabulary.rs` and blessed vectors/traces (review the diff by hand); the tests from 1.1 pass
-- [ ] 1.3 Commit with the tests green
+- [x] 1.1 Red: arbiter unit test (release at 00:05, request at 00:06 is granted), and a `guardedsleep-sim` scenario where two parents chain presses for 10 min with a cry from minute 3 and assert an alert within 92 s; both fail on today's cooldown denial (`scripts/cargo.sh test -p guardedsleep-core talk::` and `-p guardedsleep-sim`)
+- [x] 1.2 Green: remove `TALK_COOLDOWN_MIN_MS`, `cooldown()` and the `Cooldown` deny path from `talk/arbiter.rs` and `link/talk_flow.rs`; keep `TalkDenyReason::Cooldown` in `protocol/talk_wire.rs` for parsing with a test that an old `cooldown` deny still parses; update `talk/tests/admission.rs`, `talk/tests/vocabulary.rs` and blessed vectors/traces (review the diff by hand); the tests from 1.1 pass
+- [x] 1.3 Commit with the tests green
 
 ## 2. Slice: budget denial on the parent offers Listen (Android, web)
 

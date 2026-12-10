@@ -13,8 +13,6 @@ pub const TALK_CHIME_TIMEOUT_MS: u64 = 1_500;
 pub const TALK_DRAIN_MS: u64 = 300;
 /// Noise detection stays paused this long after playback ended (the speaker's tail).
 pub const TALK_NOISE_TAIL_MS: u64 = 2_000;
-/// After every pause, new talks are denied until the gate ran unpaused for at least this long.
-pub const TALK_COOLDOWN_MIN_MS: u64 = 10_000;
 /// All talk pauses together stay within this budget ...
 pub const TALK_BUDGET_MS: u64 = 90_000;
 /// ... in any window of this length.

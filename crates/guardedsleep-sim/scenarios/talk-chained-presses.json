@@ -1,7 +1,7 @@
 {
   "schema": "gs-scenario/1",
   "id": "talk-chained-presses",
-  "description": "One parent presses and releases the talk button every 2 s for ten minutes; the child starts crying at 190 s. The cooldown and the budget keep the gate running: the alert reaches the parent within one talk limit plus the tail plus the cooldown plus the hold time.",
+  "description": "One parent presses and releases the talk button every 2 s for ten minutes; the child starts crying at 190 s. Only the budget keeps the gate running: the budget is used up long before the cry, so the alert reaches the parent within the tail of the last talk.",
   "seed": 1,
   "peers": [
     {
