@@ -16,3 +16,9 @@ file = "crates/guardedsleep-core/src/hub/grace.rs"
 function = "Grace::track"
 mutation = "delete field was_open from struct Slot expression"
 reason = "was_open only stamps down_at one step early; release_due stamps it in the same observe, and the hold state (resume) cannot coexist with an open link"
+
+[[equivalent]]
+file = "crates/guardedsleep-core/src/link/state.rs"
+function = "<impl Drop for Link>::drop"
+mutation = "replace <impl Drop for Link>::drop with ()"
+reason = "the drop wipes key bytes in memory that is freed right after; safe Rust cannot read a dropped value, so no test can see the difference"
