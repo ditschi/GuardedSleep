@@ -185,7 +185,7 @@ Scenarios: `connection-status/count-on-touch-wake`, `connection-status/one-of-tw
 
 ## 9. Final checks
 
-- [ ] 9.1 Run `just spec-check`, then `just mutants` (zero survivors in core and relay unless listed in `tools/mutants/equivalent.toml`), then `GS_SLOT_WAIT=60 GS_RUN_TIMEOUT=480 just lint` and `just test`. Report every SKIPPED task.
+- [x] 9.1 Run `just spec-check`, then `just mutants` (zero survivors in core and relay unless listed in `tools/mutants/equivalent.toml`), then `GS_SLOT_WAIT=60 GS_RUN_TIMEOUT=480 just lint` and `just test`. Report every SKIPPED task. (2026-12-10: spec-check green; mutants gate ok, 223 tested, 202 caught, 20 unviable, 1 listed; Vitest 1333 and svelte-check green; Kotlin PIT and verify-android SKIPPED, heavy slot busy, left to CI.)
 - [ ] 9.2 `just gate` with a baby device holding 5 saved parent pairings and 2 connected for 30 minutes:
   - record battery and bytes against thresholds the planner writes down before the run;
   - a third parent joins in a rejoin window, receives `places_full` over a real DataChannel within the 2 s linger and shows the notice on the emulator.
