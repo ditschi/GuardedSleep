@@ -97,9 +97,11 @@ appId: org.guardedsleep.app.dev
     timeout: 60000
 - tapOn:
     id: "settings_url_add"
+# By the relay's own row, not an index: the release build lists no project server row, so the gate relay
+# is row 0 there and row 1 in the debug build.
 - scrollUntilVisible:
     element:
-      id: "signaling_row_1"
+      text: "localhost:.*"
     centerElement: true
     visibilityPercentage: 20
 - scrollUntilVisible:
