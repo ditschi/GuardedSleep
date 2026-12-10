@@ -74,6 +74,8 @@ function watchRoomIds(page: Page, roomIds: Set<string>): void {
   });
 }
 
+const SEEDED_SETTINGS_KEYS = ["guardedsleep:signaling-url", "guardedsleep:app-preferences"];
+
 test("pairing material is in memory only: pair, reload, nothing in storage", async () => {
   const roomIds = new Set<string>();
   await withDual({ timeoutMs: 150_000 }, async (dual) => {
@@ -119,7 +121,12 @@ test("pairing material is in memory only: pair, reload, nothing in storage", asy
         ...Object.keys(localStorage),
         ...Object.keys(sessionStorage),
       ]);
-      expect(stored, "browser storage after the reload").toEqual([]);
+      // Only the two settings keys that the test harness seeds (dual-context.ts): no role,
+      // default or pairing key of any kind.
+      expect(
+        stored.filter((k) => !SEEDED_SETTINGS_KEYS.includes(k)),
+        "browser storage after the reload",
+      ).toEqual([]);
     }
 
     // Opening a monitoring address without a session does not resurrect one either.
@@ -142,6 +149,6 @@ test("the connection row starts monitoring with a tap", async () => {
     // spec: web-client/row-tap-starts-in-the-browser
     // A tap on the row outside its pencil and trash starts the connection again.
     await row.click();
-    await expect(page.getByTestId("parent_monitor")).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('[data-screen="parent_monitor"]')).toBeVisible({ timeout: 20_000 });
   });
 });
