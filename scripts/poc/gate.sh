@@ -621,6 +621,9 @@ conn() {
 		adb -s "$BABY" root >/dev/null 2>&1 || true
 		timeout 120 adb -s "$BABY" wait-for-device
 		ensure_reverse "$BABY"
+		# `adb root` restarted adbd and ended the logcat streams: start them again, or the baby's events are lost.
+		conn_stream_stop
+		conn_stream_start
 		for ipt in iptables ip6tables; do
 			adb -s "$BABY" shell "$ipt -I OUTPUT -p tcp -o lo --dport ${CONN_TURN_PORT:-3479} -j REJECT" ||
 				fail "$1" "could not block the baby's TURN port ($ipt)"
