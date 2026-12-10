@@ -20,6 +20,18 @@ appId: org.guardedsleep.app.dev
 - hideKeyboard
 - tapOn:
     id: "parent_pair_paste_submit"
+# The name step follows the pairing (NameStepScreen) and holds the monitor back until "Done".
+- extendedWaitUntil:
+    visible:
+      id: "pairing_name_done|parent_bar"
+    timeout: 90000
+- runFlow:
+    when:
+      visible:
+        id: "pairing_name_done"
+    commands:
+      - tapOn:
+          id: "pairing_name_done"
 - extendedWaitUntil:
     visible:
       id: "parent_bar"
