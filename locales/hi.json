@@ -533,7 +533,7 @@
           "alerts": "सूचनाएँ",
           "thisPhone": "यह डिवाइस",
           "language": "भाषा",
-          "about": "जानकारी और सीमाएँ",
+          "about": "जानकारी",
           "advanced": "उन्नत",
           "startMode": "शुरू करने का मोड",
           "display": "डिस्प्ले"
@@ -581,7 +581,6 @@
           "system": "सिस्टम के अनुसार"
         },
         "advanced": {
-          "toggle": "उन्नत सेटिंग दिखाएँ",
           "warning": {
             "title": "उन्नत सेटिंग बदलें?",
             "body": "यहाँ ग़लत मान डिवाइसों को जुड़ने से रोक सकते हैं। तभी बदलें जब आप जानते हों कि क्या कर रहे हैं।"
@@ -675,6 +674,15 @@
           "result": "{target}: {result}",
           "targetWebhook": "Webhook",
           "targetMqtt": "MQTT"
+        },
+        "signaling": {
+          "defaultChip": "डिफ़ॉल्ट",
+          "remove": "{server} हटाएँ?",
+          "removeBody": "यह डिवाइस इस पते का उपयोग बंद कर देगा।",
+          "projectServerHint": "बंद करने के लिए “केवल वही Wi-Fi या मेरा अपना सर्वर”"
+        },
+        "developer": {
+          "title": "डेवलपर"
         }
       },
       "fgsMissing": {

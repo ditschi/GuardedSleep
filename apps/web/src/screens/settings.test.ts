@@ -9,6 +9,7 @@ import { ENDONYMS, LOCALES } from "../lib/i18n/bundles";
 import { locale } from "../lib/i18n/store";
 import { THEME_STORAGE_KEY } from "../lib/theme";
 import { sensitivityOf } from "../lib/ui/sensitivity";
+import { openAdvancedPage, openSettingsPage } from "../test/screen-fixtures";
 
 function open(controller: FakeController) {
   window.history.replaceState(null, "", "/settings");
@@ -43,6 +44,7 @@ describe("S12 settings", () => {
 
   it("has a heading, a back button and the theme choices", async () => {
     open(c);
+    await openSettingsPage("display");
     expect(await screen.findByTestId("settings_title")).toHaveTextContent("Settings");
     expect(screen.getByTestId("settings_theme_dark")).toBeChecked();
     expect(screen.getByLabelText("Light")).toBeInTheDocument();
@@ -51,6 +53,7 @@ describe("S12 settings", () => {
 
   it("switches the theme, applies it and remembers it for the next first paint", async () => {
     open(c);
+    await openSettingsPage("display");
     await fireEvent.click(await screen.findByTestId("settings_theme_light"));
     expect(get(c.settings).theme).toBe("light");
     await waitFor(() => expect(document.documentElement.dataset.theme).toBe("light"));
@@ -62,6 +65,7 @@ describe("S12 settings", () => {
 
   it("credits the bundled typeface in the About group", async () => {
     open(c);
+    await openSettingsPage("about");
     expect(await screen.findByTestId("settings_font_credit")).toHaveTextContent(
       "Plus Jakarta Sans, SIL Open Font License 1.1",
     );
@@ -69,6 +73,7 @@ describe("S12 settings", () => {
 
   it("lists the system default first, then every shipped locale by endonym", async () => {
     open(c);
+    await openSettingsPage("language");
     const select = await screen.findByTestId("settings_language");
     const options = within(select).getAllByRole("option");
     expect(options.map((o) => (o as HTMLOptionElement).value)).toEqual(["", ...LOCALES]);
@@ -92,6 +97,7 @@ describe("S12 settings", () => {
 
   it("switches the page to right-to-left for Arabic and back", async () => {
     open(c);
+    await openSettingsPage("language");
     await fireEvent.change(await screen.findByTestId("settings_language"), {
       target: { value: "ar" },
     });
@@ -102,6 +108,7 @@ describe("S12 settings", () => {
 
   it("changes the language", async () => {
     open(c);
+    await openSettingsPage("language");
     await fireEvent.change(await screen.findByTestId("settings_language"), {
       target: { value: "de" },
     });
@@ -114,6 +121,7 @@ describe("S12 settings", () => {
   it("sets the sensitivity on the baby device only", async () => {
     c.app.update((s) => ({ ...s, role: "baby" }));
     open(c);
+    await openSettingsPage("detection");
     const slider = await screen.findByTestId("settings_sensitivity");
     expect(slider).toHaveValue(String(sensitivityOf(get(c.settings).threshold)));
     await fireEvent.change(slider, { target: { value: "100" } });
@@ -123,49 +131,37 @@ describe("S12 settings", () => {
   it("points the parent device to the baby device for sensitivity", async () => {
     c.app.update((s) => ({ ...s, role: "parent" }));
     open(c);
+    await openSettingsPage("alerts");
     expect(await screen.findByTestId("settings_sensitivity_note")).toHaveTextContent(
       "set on the baby device",
     );
     expect(screen.queryByTestId("settings_sensitivity")).toBeNull();
   });
 
-  it("hides the signaling addresses behind a warning", async () => {
+  it("hides the signaling addresses behind one warning", async () => {
     open(c);
     await screen.findByTestId("settings_title");
     expect(screen.queryByTestId("settings_url_input")).toBeNull();
-    await fireEvent.click(screen.getByTestId("settings_advanced_toggle"));
+    await fireEvent.click(screen.getByTestId("settings_row_advanced"));
     const dialog = screen.getByTestId("dialog_advanced");
     expect(dialog).toHaveTextContent("Wrong values here can stop the devices from connecting");
-    await fireEvent.click(within(dialog).getByTestId("dialog_advanced_confirm"));
-    expect(get(c.settings).advancedEnabled).toBe(true);
+    await fireEvent.click(within(dialog).getByTestId("advanced_warning_continue"));
     expect(await screen.findByTestId("settings_url_input")).toBeInTheDocument();
   });
 
-  it("puts the switch back when the warning is declined", async () => {
-    open(c);
-    await fireEvent.click(await screen.findByTestId("settings_advanced_toggle"));
-    await fireEvent.click(screen.getByTestId("dialog_advanced_cancel"));
-    expect(get(c.settings).advancedEnabled).toBe(false);
-    await waitFor(() => expect(screen.getByTestId("settings_advanced_toggle")).not.toBeChecked());
-  });
-
   describe("signaling addresses", () => {
-    beforeEach(() => {
-      c.settings.update((s) => ({ ...s, advancedEnabled: true }));
-    });
-
     it("adds a valid address and lists it", async () => {
       open(c);
+      await openAdvancedPage();
       const input = await addUrl(" ws://192.168.1.5:8787 ");
       expect(get(c.settings).signalingUrls).toEqual(["ws://192.168.1.5:8787"]);
-      expect(await screen.findByTestId("settings_url_list")).toHaveTextContent(
-        "ws://192.168.1.5:8787",
-      );
+      expect(await screen.findByTestId("settings_url_list")).toHaveTextContent("192.168.1.5:8787");
       expect(input).toHaveValue("");
     });
 
     it("rejects an address that is not ws:// or wss://", async () => {
       open(c);
+      await openAdvancedPage();
       const input = await addUrl("http://relay.example.test");
       await expectError("settings_url_error", "must start with wss:// or ws://");
       expect(get(c.settings).signalingUrls).toEqual([]);
@@ -176,18 +172,16 @@ describe("S12 settings", () => {
     it("does not list an address twice, and removes one", async () => {
       c.settings.update((s) => ({ ...s, signalingUrls: ["wss://a.test", "wss://b.test"] }));
       open(c);
+      await openAdvancedPage();
       await addUrl("wss://a.test");
       expect(get(c.settings).signalingUrls).toEqual(["wss://a.test", "wss://b.test"]);
-      await fireEvent.click(screen.getByTestId("settings_url_remove_0"));
+      await fireEvent.click(screen.getByTestId("signaling_delete_0"));
+      await fireEvent.click(await screen.findByTestId("dialog_signaling_remove_confirm"));
       expect(get(c.settings).signalingUrls).toEqual(["wss://b.test"]);
     });
   });
 
   describe("TURN server", () => {
-    beforeEach(() => {
-      c.settings.update((s) => ({ ...s, advancedEnabled: true }));
-    });
-
     async function fill(url: string, user: string, pass: string): Promise<void> {
       await fireEvent.input(await screen.findByTestId("settings_turn"), { target: { value: url } });
       await fireEvent.input(screen.getByTestId("settings_turn_user"), { target: { value: user } });
@@ -197,6 +191,7 @@ describe("S12 settings", () => {
 
     it("masks the password and offers no Remove before anything is saved", async () => {
       open(c);
+      await openAdvancedPage();
       expect(await screen.findByTestId("settings_turn_pass")).toHaveAttribute("type", "password");
       // The browser password manager must not store TURN credentials.
       expect(screen.getByTestId("settings_turn_pass")).toHaveAttribute("autocomplete", "off");
@@ -215,6 +210,7 @@ describe("S12 settings", () => {
       ],
     ])("rejects %s", async (_what, url, user, message) => {
       open(c);
+      await openAdvancedPage();
       await fill(url, user, "");
       await expectError("settings_turn_error", message);
       expect(get(c.settings).turnUrl).toBeNull();
@@ -222,6 +218,7 @@ describe("S12 settings", () => {
 
     it("saves, clears the password field and says a password is saved", async () => {
       open(c);
+      await openAdvancedPage();
       await fill(" turn:turn.example.org ", "test-only", "pw");
       expect(await screen.findByTestId("settings_turn_pass_saved")).toHaveTextContent(
         "Password saved",
@@ -238,6 +235,7 @@ describe("S12 settings", () => {
 
     it("keeps the saved password when saved again with an empty field", async () => {
       open(c);
+      await openAdvancedPage();
       await fill("turn:turn.example.org", "test-only", "pw");
       await fireEvent.click(await screen.findByTestId("settings_turn_save"));
       expect(screen.queryByTestId("settings_turn_error")).toBeNull();
@@ -246,6 +244,7 @@ describe("S12 settings", () => {
 
     it("removes the entry and empties the fields", async () => {
       open(c);
+      await openAdvancedPage();
       await fill("turn:turn.example.org", "test-only", "pw");
       await fireEvent.click(await screen.findByTestId("settings_turn_remove"));
       expect(c.calls).toContainEqual(["clearTurnServer"]);
@@ -257,6 +256,7 @@ describe("S12 settings", () => {
 
     it("never writes the entry to browser storage", async () => {
       open(c);
+      await openAdvancedPage();
       await fill("turn:turn.example.org", "turn-user-test-only", "turn-pw-test-only");
       await screen.findByTestId("settings_turn_pass_saved");
       const stored = [...Object.values(localStorage), ...Object.values(sessionStorage)].join("\n");
@@ -280,35 +280,28 @@ describe("S12 settings", () => {
   });
 
   describe("connection alarm tone", () => {
-    function openParent(controller: FakeController, path = "/settings") {
-      controller.app.update((a) => ({ ...a, role: "parent" }));
-      window.history.replaceState(null, "", path);
-      return render(App, { controller });
+    async function openAlerts(controller: FakeController, role: "parent" | "baby" = "parent") {
+      controller.app.update((a) => ({ ...a, role }));
+      window.history.replaceState(null, "", "/settings");
+      render(App, { controller });
+      if (role === "parent") await openSettingsPage("alerts");
     }
 
-    it("has a row with the current tone name on the parent device only", async () => {
-      const baby = createFakeController();
-      baby.app.update((a) => ({ ...a, role: "baby" }));
-      const first = open(baby);
+    it("has no Alerts row on the baby device", async () => {
+      await openAlerts(c, "baby");
       await screen.findByTestId("settings_title");
-      expect(screen.queryByTestId("settings_alarm_tone")).toBeNull();
-      first.unmount();
-
-      openParent(c);
-      expect(await screen.findByTestId("settings_alarm_tone")).toHaveAttribute(
-        "href",
-        "/settings/alarm-tone",
-      );
-      expect(screen.getByTestId("settings_alarm_tone_name")).toHaveTextContent("Classic");
+      expect(screen.queryByTestId("settings_row_alerts")).toBeNull();
+      expect(screen.queryByTestId("alarm_tone_list")).toBeNull();
     });
 
-    it("opens the picker with the five tones in order, Low tagged, none silent", async () => {
-      openParent(c);
-      await fireEvent.click(await screen.findByTestId("settings_alarm_tone"));
-      expect(await screen.findByTestId("alarm_tone_picker")).toBeInTheDocument();
+    it("lists the five tones inline in order, Low tagged, none silent", async () => {
+      await openAlerts(c);
+      await screen.findByTestId("alarm_tone_list");
       const ids = screen
         .getAllByRole("radio")
-        .map((r) => r.getAttribute("data-testid")?.replace("alarm_tone_", ""));
+        .map((r) => r.getAttribute("data-testid"))
+        .filter((id) => id?.startsWith("alarm_tone_"))
+        .map((id) => id?.replace("alarm_tone_", ""));
       expect(ids).toEqual(["classic", "low", "beacon", "rising", "chime"]);
       expect(screen.getByTestId("alarm_tone_classic")).toBeChecked();
       expect(screen.getByTestId("alarm_tone_tag_low")).toHaveTextContent("Hard of hearing");
@@ -318,7 +311,7 @@ describe("S12 settings", () => {
     });
 
     it("stores a choice next to the theme and previews, tests and stops", async () => {
-      openParent(c, "/settings/alarm-tone");
+      await openAlerts(c);
       await fireEvent.click(await screen.findByTestId("alarm_tone_rising"));
       expect(get(c.settings).connectionAlarmTone).toBe("rising");
       expect(localStorage.getItem("guardedsleep.alarmTone")).toBe("rising");
@@ -333,14 +326,6 @@ describe("S12 settings", () => {
       expect(c.calls).toContainEqual(["testAlarmTone", "rising"]);
       await fireEvent.click(await screen.findByTestId("alarm_tone_test_stop"));
       expect(await screen.findByTestId("alarm_tone_test")).toBeInTheDocument();
-    });
-
-    it("sends other roles back to the settings", async () => {
-      c.app.update((a) => ({ ...a, role: "baby" }));
-      window.history.replaceState(null, "", "/settings/alarm-tone");
-      render(App, { controller: c });
-      expect(await screen.findByTestId("settings_title")).toBeInTheDocument();
-      expect(window.location.pathname).toBe("/settings");
     });
   });
 });

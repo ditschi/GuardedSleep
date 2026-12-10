@@ -533,7 +533,7 @@
           "alerts": "Uyarılar",
           "thisPhone": "Bu cihaz",
           "language": "Dil",
-          "about": "Hakkında ve sınırlar",
+          "about": "Hakkında",
           "advanced": "Gelişmiş",
           "startMode": "Başlangıç modu",
           "display": "Görünüm"
@@ -581,7 +581,6 @@
           "system": "Sistemle aynı"
         },
         "advanced": {
-          "toggle": "Gelişmiş ayarları göster",
           "warning": {
             "title": "Gelişmiş ayarlar değiştirilsin mi?",
             "body": "Buradaki yanlış değerler cihazların bağlanmasını engelleyebilir. Yalnızca ne yaptığınızı biliyorsanız değiştirin."
@@ -675,6 +674,15 @@
           "result": "{target}: {result}",
           "targetWebhook": "Webhook",
           "targetMqtt": "MQTT"
+        },
+        "signaling": {
+          "defaultChip": "Varsayılan",
+          "remove": "{server} kaldırılsın mı?",
+          "removeBody": "Bu cihaz artık bu adresi kullanmaz.",
+          "projectServerHint": "Kapatmak için “Yalnızca aynı Wi-Fi veya kendi sunucum”"
+        },
+        "developer": {
+          "title": "Geliştirici"
         }
       },
       "fgsMissing": {

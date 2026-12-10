@@ -38,7 +38,6 @@ import org.guardedsleep.app.ui.model.PairingPhase
 import org.guardedsleep.app.ui.model.PairingState
 import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.model.Theme
-import org.guardedsleep.app.ui.screens.AlarmTonePickerScreen
 import org.guardedsleep.app.ui.screens.BabyKioskScreen
 import org.guardedsleep.app.ui.screens.BabyMonitorScreen
 import org.guardedsleep.app.ui.screens.BuildInfo
@@ -89,14 +88,12 @@ fun GuardedSleepRoot(controller: AppController) {
 private enum class Overlay {
     NONE,
     SETTINGS,
-    ALARM_TONE,
     SETUP,
 }
 
 /**
- * The local overlays and what they remember: the Settings page survives the alarm tone picker and
- * the set-up check, which replace it, and a test alert asked for in Settings opens the monitor's
- * test sheet once.
+ * The local overlays and what they remember: the Settings page survives the set-up check, which
+ * replaces it, and a test alert asked for in Settings opens the monitor's test sheet once.
  */
 private class Navigation(
     overlayState: MutableState<Overlay>,
@@ -279,15 +276,13 @@ private fun GateScreen(gate: Gate, controller: AppController) {
     }
 }
 
-/** Settings, the alarm tone picker and the set-up check, each under the parent's status bar. */
+/** Settings and the set-up check, each under the parent's status bar. */
 @Composable
 private fun OverlayScreen(controller: AppController, nav: Navigation, viewRole: Role) {
     WithStatusBar(controller) {
         when (nav.overlay) {
             Overlay.SETUP ->
                 SetupScreen(controller, viewRole, onBack = { nav.overlay = Overlay.SETTINGS })
-            Overlay.ALARM_TONE ->
-                AlarmTonePickerScreen(controller, onBack = { nav.overlay = Overlay.SETTINGS })
             else -> SettingsOverlay(controller, nav)
         }
     }
@@ -301,7 +296,6 @@ private fun SettingsOverlay(controller: AppController, nav: Navigation) {
             nav::closeSettings,
             { nav.overlay = Overlay.SETUP },
             nav::testAlert,
-            onOpenAlarmTone = { nav.overlay = Overlay.ALARM_TONE },
         ),
         buildInfo =
             BuildInfo(

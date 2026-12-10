@@ -1,25 +1,19 @@
 package org.guardedsleep.app.ui.screens
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role as SemRole
 import androidx.compose.ui.unit.dp
 import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.ui.common.Body
@@ -28,7 +22,6 @@ import org.guardedsleep.app.ui.common.SecondaryButton
 import org.guardedsleep.app.ui.common.SoundReading
 import org.guardedsleep.app.ui.common.formatTime
 import org.guardedsleep.app.ui.common.rememberLanguageChoices
-import org.guardedsleep.app.ui.model.AlarmToneId
 import org.guardedsleep.app.ui.model.AlertOutput
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.BabyMonitorState
@@ -166,14 +159,11 @@ private fun TalkVolumeControls(controller: AppController, s: SettingsState) {
     }
 }
 
-/** What the Alerts page can open or run: the alarm tone picker and the test alert. */
-internal class AlertsActions(val onOpenAlarmTone: () -> Unit, val onTestAlert: () -> Unit)
-
 @Composable
-internal fun AlertsPage(controller: AppController, s: SettingsState, actions: AlertsActions) {
+internal fun AlertsPage(controller: AppController, s: SettingsState, onTestAlert: () -> Unit) {
     Section(null, "settings_group_alerts") {
         DefaultAlertSettingPicker(controller, s.defaultAlertSetting)
-        AlarmToneRow(s.connectionAlarmTone, actions.onOpenAlarmTone)
+        AlarmToneSection(controller)
         AlertOutputChoice(controller, s.alertOutput)
         AlertGainSlider(controller, s.alertGainPct)
         SwitchRow(
@@ -201,7 +191,7 @@ internal fun AlertsPage(controller: AppController, s: SettingsState, actions: Al
         AdaptVolumeSetting(controller, s)
         SecondaryButton(
             ControlLabel(stringResource(R.string.native_ui_probe_button), "settings_test_alert"),
-            actions.onTestAlert,
+            onTestAlert,
         )
         Body(
             s.lastTestWallMs?.let {
@@ -209,28 +199,6 @@ internal fun AlertsPage(controller: AppController, s: SettingsState, actions: Al
             } ?: stringResource(R.string.native_ui_settings_never_tested),
             tag = "settings_last_test",
         )
-    }
-}
-
-/** The tone of the connection alarm (parent only); the picker is its own screen. */
-@Composable
-private fun AlarmToneRow(toneId: AlarmToneId, onOpen: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .clickable(role = SemRole.Button, onClick = onOpen)
-            .testTag("settings_alarm_tone"),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(
-                stringResource(R.string.native_ui_settings_alarm_tone_label),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Body(alarmToneName(toneId), tag = "settings_alarm_tone_name")
-        }
     }
 }
 
@@ -316,10 +284,6 @@ internal fun LanguagePage(controller: AppController, s: SettingsState) {
 internal fun AboutPage(buildInfo: BuildInfo) {
     Section(null, "settings_group_about") {
         Body(
-            stringResource(R.string.native_ui_setup_limits_body),
-            tag = "settings_limits",
-        )
-        Body(
             stringResource(
                 R.string.native_ui_settings_version,
                 buildInfo.version,
@@ -335,25 +299,10 @@ internal fun AboutPage(buildInfo: BuildInfo) {
     }
 }
 
+/** Advanced: the warning came before this page opened, so it shows its settings at once. */
 @Composable
-internal fun AdvancedPage(
-    controller: AppController,
-    s: SettingsState,
-    onConfirmAdvanced: () -> Unit,
-) {
-    Section(null, "settings_group_advanced") {
-        SwitchRow(
-            ControlLabel(
-                stringResource(R.string.native_ui_settings_advanced_toggle),
-                "settings_advanced_toggle",
-            ),
-            s.advancedEnabled,
-        ) { on ->
-            if (on) onConfirmAdvanced()
-            else controller.updateSettings { st -> st.copy(advancedEnabled = false) }
-        }
-        if (s.advancedEnabled) AdvancedFields(controller, s)
-    }
+internal fun AdvancedPage(controller: AppController, s: SettingsState) {
+    Section(null, "settings_group_advanced") { AdvancedFields(controller, s) }
 }
 
 @Composable

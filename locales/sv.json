@@ -533,7 +533,7 @@
           "alerts": "Larm",
           "thisPhone": "Den här enheten",
           "language": "Språk",
-          "about": "Om och begränsningar",
+          "about": "Om",
           "advanced": "Avancerat",
           "startMode": "Startläge",
           "display": "Visning"
@@ -581,7 +581,6 @@
           "system": "Följ systemet"
         },
         "advanced": {
-          "toggle": "Visa avancerade inställningar",
           "warning": {
             "title": "Ändra avancerade inställningar?",
             "body": "Fel värden här kan hindra enheterna från att ansluta. Ändra dem bara om du vet vad du gör."
@@ -675,6 +674,15 @@
           "result": "{target}: {result}",
           "targetWebhook": "Webhook",
           "targetMqtt": "MQTT"
+        },
+        "signaling": {
+          "defaultChip": "Standard",
+          "remove": "Ta bort {server}?",
+          "removeBody": "Den här enheten slutar använda adressen.",
+          "projectServerHint": "Stäng av med “Bara samma Wi-Fi eller min egen server”"
+        },
+        "developer": {
+          "title": "Utvecklare"
         }
       },
       "fgsMissing": {

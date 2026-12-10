@@ -533,7 +533,7 @@
           "alerts": "Alertas",
           "thisPhone": "Este dispositivo",
           "language": "Idioma",
-          "about": "Sobre e limites",
+          "about": "Sobre",
           "advanced": "Avançado",
           "startMode": "Modo de início",
           "display": "Exibição"
@@ -581,7 +581,6 @@
           "system": "Seguir o sistema"
         },
         "advanced": {
-          "toggle": "Mostrar configurações avançadas",
           "warning": {
             "title": "Alterar configurações avançadas?",
             "body": "Valores errados aqui podem impedir os dispositivos de se conectarem. Só altere se souber o que está fazendo."
@@ -675,6 +674,15 @@
           "result": "{target}: {result}",
           "targetWebhook": "Webhook",
           "targetMqtt": "MQTT"
+        },
+        "signaling": {
+          "defaultChip": "Padrão",
+          "remove": "Remover {server}?",
+          "removeBody": "Este dispositivo deixará de usar este endereço.",
+          "projectServerHint": "Desative com “Só a mesma rede Wi-Fi ou o meu servidor”"
+        },
+        "developer": {
+          "title": "Programador"
         }
       },
       "fgsMissing": {

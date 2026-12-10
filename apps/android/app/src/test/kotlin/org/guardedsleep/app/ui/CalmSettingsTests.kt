@@ -70,13 +70,13 @@ class CalmSettingsTests : ShotBase() {
         onNodeWithTag("settings_group_phone").performScrollTo().assertIsDisplayed()
         for (row in
             listOf(
-                "settings_nav_alerts",
-                "settings_nav_display",
-                "settings_nav_open_at_start",
-                "settings_open_setup",
-                "settings_nav_language",
-                "settings_nav_about",
-                "settings_nav_advanced",
+                "settings_row_alerts",
+                "settings_row_display",
+                "settings_row_open_at_start",
+                "settings_row_check_setup",
+                "settings_row_language",
+                "settings_row_about",
+                "settings_row_advanced",
             )) {
             onNodeWithTag(row).performScrollTo().assertIsDisplayed()
         }
@@ -85,15 +85,15 @@ class CalmSettingsTests : ShotBase() {
     @Test
     fun theAlarmToneIsUnderAlertsAndTheServerAddressesUnderAdvanced() =
         runAndroidComposeUiTest<ComponentActivity> {
-            val c =
-                FakeAppController(app = parentApp, settings = SettingsState(advancedEnabled = true))
+            val c = FakeAppController(app = parentApp, settings = SettingsState())
             show { SettingsScreen(c, SettingsCallbacks({}, {}, {})) }
-            onNodeWithTag("settings_alarm_tone").assertDoesNotExist()
-            onNodeWithTag("settings_nav_alerts").performScrollTo().performClick()
-            onNodeWithTag("settings_alarm_tone").performScrollTo().assertIsDisplayed()
+            onNodeWithTag("alarm_tone_low").assertDoesNotExist()
+            onNodeWithTag("settings_row_alerts").performScrollTo().performClick()
+            onNodeWithTag("alarm_tone_low").performScrollTo().assertIsDisplayed()
             activeBack()
             onNodeWithTag("settings_url_new").assertDoesNotExist()
-            onNodeWithTag("settings_nav_advanced").performScrollTo().performClick()
+            onNodeWithTag("settings_row_advanced").performScrollTo().performClick()
+            onNodeWithTag("advanced_warning_continue").performClick()
             onNodeWithTag("settings_url_new").performScrollTo().assertIsDisplayed()
         }
 
@@ -107,11 +107,11 @@ class CalmSettingsTests : ShotBase() {
                 paired = true,
             )
         show { SettingsScreen(FakeAppController(app = baby), SettingsCallbacks({}, {}, {})) }
-        onNodeWithTag("settings_nav_detection").performScrollTo().assertIsDisplayed()
-        onNodeWithTag("settings_nav_silence").assertIsDisplayed()
-        onNodeWithTag("settings_nav_talk").assertIsDisplayed()
-        onNodeWithTag("settings_nav_alerts").assertDoesNotExist()
-        onNodeWithTag("settings_nav_display").assertDoesNotExist()
+        onNodeWithTag("settings_row_detection").performScrollTo().assertIsDisplayed()
+        onNodeWithTag("settings_row_silence").assertIsDisplayed()
+        onNodeWithTag("settings_row_talk").assertIsDisplayed()
+        onNodeWithTag("settings_row_alerts").assertDoesNotExist()
+        onNodeWithTag("settings_row_display").assertDoesNotExist()
     }
 
     @Test
@@ -127,15 +127,15 @@ class CalmSettingsTests : ShotBase() {
                 babyConnections = listOf(ConnectionUi("1", "Travel cot", false, true)),
             )
         show { SettingsScreen(FakeAppController(app = baby), SettingsCallbacks({}, {}, {})) }
-        onNodeWithTag("settings_nav_detection").performScrollTo().assertIsDisplayed()
-        onNodeWithTag("settings_nav_alerts").assertDoesNotExist()
+        onNodeWithTag("settings_row_detection").performScrollTo().assertIsDisplayed()
+        onNodeWithTag("settings_row_alerts").assertDoesNotExist()
     }
 
     @Test
     fun theOpenAtStartRowSummarisesTheStartMode() = runComposeUiTest {
         val c = FakeAppController(app = parentApp.copy(defaultRole = Role.PARENT))
         show { SettingsScreen(c, SettingsCallbacks({}, {}, {})) }
-        onNodeWithTag("settings_nav_open_at_start").performScrollTo().performClick()
+        onNodeWithTag("settings_row_open_at_start").performScrollTo().performClick()
         onNodeWithTag("start_mode_parent").assertIsDisplayed()
         onNodeWithTag("settings_group_auto_start").performScrollTo().assertIsDisplayed()
     }

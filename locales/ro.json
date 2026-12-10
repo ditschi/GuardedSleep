@@ -533,7 +533,7 @@
           "alerts": "Alerte",
           "thisPhone": "Acest dispozitiv",
           "language": "Limbă",
-          "about": "Despre și limite",
+          "about": "Despre",
           "advanced": "Avansat",
           "startMode": "Modul de pornire",
           "display": "Afișare"
@@ -581,7 +581,6 @@
           "system": "Ca în sistem"
         },
         "advanced": {
-          "toggle": "Arată setările avansate",
           "warning": {
             "title": "Schimbi setările avansate?",
             "body": "Valorile greșite pot împiedica conectarea dispozitivelor. Schimbă-le doar dacă știi ce faci."
@@ -675,6 +674,15 @@
           "result": "{target}: {result}",
           "targetWebhook": "Webhook",
           "targetMqtt": "MQTT"
+        },
+        "signaling": {
+          "defaultChip": "Implicit",
+          "remove": "Elimini {server}?",
+          "removeBody": "Acest dispozitiv nu va mai folosi această adresă.",
+          "projectServerHint": "Dezactivează cu “Doar aceeași rețea Wi-Fi sau serverul meu”"
+        },
+        "developer": {
+          "title": "Dezvoltator"
         }
       },
       "fgsMissing": {

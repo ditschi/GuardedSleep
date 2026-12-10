@@ -533,7 +533,7 @@
           "alerts": "提醒",
           "thisPhone": "此设备",
           "language": "语言",
-          "about": "关于与限制",
+          "about": "关于",
           "advanced": "高级",
           "startMode": "启动模式",
           "display": "显示"
@@ -581,7 +581,6 @@
           "system": "跟随系统"
         },
         "advanced": {
-          "toggle": "显示高级设置",
           "warning": {
             "title": "要更改高级设置吗？",
             "body": "这里的值设错可能导致设备无法连接。请仅在您清楚自己在做什么时更改。"
@@ -675,6 +674,15 @@
           "result": "{target}: {result}",
           "targetWebhook": "Webhook",
           "targetMqtt": "MQTT"
+        },
+        "signaling": {
+          "defaultChip": "默认",
+          "remove": "移除 {server}？",
+          "removeBody": "此设备将不再使用该地址。",
+          "projectServerHint": "关闭方式：“仅限同一 Wi-Fi 或我自己的服务器”"
+        },
+        "developer": {
+          "title": "开发者"
         }
       },
       "fgsMissing": {

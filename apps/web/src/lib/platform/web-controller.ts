@@ -1205,7 +1205,7 @@ export class WebController implements AppController {
    */
   private newPairingUrls(): string[] {
     const s = this.settingsState;
-    if (s.advancedEnabled && s.signalingUrls.length > 0) return s.signalingUrls;
+    if (s.signalingUrls.length > 0) return s.signalingUrls;
     const project = this.deps.projectServer;
     if (project?.enabled && !s.onlyLocal) return [project.mailboxUrl];
     return this.deps.defaultMailboxUrls();

@@ -146,7 +146,7 @@ class RoleSwitchTests : ShotBase() {
         }
         onNodeWithTag("home_open_at_start").assertDoesNotExist()
         onNodeWithTag("settings_gear").performClick()
-        onNodeWithTag("settings_nav_open_at_start").performScrollTo().performClick()
+        onNodeWithTag("settings_row_open_at_start").performScrollTo().performClick()
         onNodeWithTag("start_mode_parent").assertIsDisplayed()
         onNodeWithTag("start_mode_ask").assertDoesNotExist()
     }

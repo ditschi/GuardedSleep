@@ -10,7 +10,7 @@
 
   const { settings } = useController();
   const usesProject = $derived($settings.projectServer !== null && !$settings.onlyLocal);
-  const noOwnServer = $derived(!$settings.advancedEnabled || $settings.signalingUrls.length === 0);
+  const noOwnServer = $derived($settings.signalingUrls.length === 0);
   const babyNeedsLan = $derived(
     role === "baby" && $settings.projectServer !== null && $settings.onlyLocal && noOwnServer,
   );

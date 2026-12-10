@@ -533,7 +533,7 @@
           "alerts": "Alarme",
           "thisPhone": "Dieses Gerät",
           "language": "Sprache",
-          "about": "Info und Grenzen",
+          "about": "Über",
           "advanced": "Erweitert",
           "startMode": "Startmodus",
           "display": "Anzeige"
@@ -581,7 +581,6 @@
           "system": "Wie System"
         },
         "advanced": {
-          "toggle": "Erweiterte Einstellungen anzeigen",
           "warning": {
             "title": "Erweiterte Einstellungen ändern?",
             "body": "Falsche Werte können verhindern, dass sich die Geräte verbinden. Ändern Sie sie nur, wenn Sie wissen, was Sie tun."
@@ -679,6 +678,15 @@
           "result": "{target}: {result}",
           "targetWebhook": "Webhook",
           "targetMqtt": "MQTT"
+        },
+        "signaling": {
+          "defaultChip": "Standard",
+          "remove": "{server} entfernen?",
+          "removeBody": "Dieses Gerät nutzt diese Adresse dann nicht mehr.",
+          "projectServerHint": "Ausschalten mit “Nur im selben WLAN oder mit eigenem Server”"
+        },
+        "developer": {
+          "title": "Entwickler"
         }
       },
       "fgsMissing": {

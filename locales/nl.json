@@ -533,7 +533,7 @@
           "alerts": "Meldingen",
           "thisPhone": "Dit apparaat",
           "language": "Taal",
-          "about": "Over en beperkingen",
+          "about": "Over",
           "advanced": "Geavanceerd",
           "startMode": "Startmodus",
           "display": "Weergave"
@@ -581,7 +581,6 @@
           "system": "Systeem volgen"
         },
         "advanced": {
-          "toggle": "Geavanceerde instellingen tonen",
           "warning": {
             "title": "Geavanceerde instellingen wijzigen?",
             "body": "Verkeerde waarden kunnen voorkomen dat de apparaten verbinden. Wijzig ze alleen als je weet wat je doet."
@@ -675,6 +674,15 @@
           "result": "{target}: {result}",
           "targetWebhook": "Webhook",
           "targetMqtt": "MQTT"
+        },
+        "signaling": {
+          "defaultChip": "Standaard",
+          "remove": "{server} verwijderen?",
+          "removeBody": "Dit apparaat gebruikt dit adres dan niet meer.",
+          "projectServerHint": "Uitzetten met “Alleen hetzelfde wifi of mijn eigen server”"
+        },
+        "developer": {
+          "title": "Ontwikkelaar"
         }
       },
       "fgsMissing": {

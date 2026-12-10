@@ -533,7 +533,7 @@
           "alerts": "アラート",
           "thisPhone": "この端末",
           "language": "言語",
-          "about": "概要と制限",
+          "about": "このアプリについて",
           "advanced": "詳細設定",
           "startMode": "起動時のモード",
           "display": "表示"
@@ -581,7 +581,6 @@
           "system": "システムに合わせる"
         },
         "advanced": {
-          "toggle": "詳細設定を表示",
           "warning": {
             "title": "詳細設定を変更しますか？",
             "body": "ここで値を間違えると、端末同士が接続できなくなることがあります。内容を理解している場合のみ変更してください。"
@@ -675,6 +674,15 @@
           "result": "{target}: {result}",
           "targetWebhook": "Webhook",
           "targetMqtt": "MQTT"
+        },
+        "signaling": {
+          "defaultChip": "既定",
+          "remove": "{server} を削除しますか？",
+          "removeBody": "この端末はこのアドレスを使わなくなります。",
+          "projectServerHint": "オフにするには“同じ Wi-Fi または自分のサーバーのみ”"
+        },
+        "developer": {
+          "title": "開発者"
         }
       },
       "fgsMissing": {

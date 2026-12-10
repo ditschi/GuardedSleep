@@ -51,7 +51,7 @@ class SettingsNavigationTests : ShotBase() {
                 )
             onNodeWithTag("settings_gear").performClick()
             // A sub page (Alerts: the Connections page is read-only while monitoring).
-            onNodeWithTag("settings_nav_alerts").performScrollTo().performClick()
+            onNodeWithTag("settings_row_alerts").performScrollTo().performClick()
             onNodeWithTag("settings_group_alerts").assertIsDisplayed()
 
             c.appFlow.value = c.appFlow.value.copy(monitoring = false)
@@ -129,7 +129,7 @@ class SettingsNavigationTests : ShotBase() {
             root(twoConnectionsApp)
             onNodeWithTag("home_open_at_start").assertDoesNotExist()
             onNodeWithTag("settings_gear").performClick()
-            onNodeWithTag("settings_nav_open_at_start").performScrollTo().performClick()
+            onNodeWithTag("settings_row_open_at_start").performScrollTo().performClick()
             onNodeWithTag("settings_group_start_mode").assertIsDisplayed()
             back()
             onNodeWithTag("settings_group_phone").assertIsDisplayed()
@@ -141,7 +141,7 @@ class SettingsNavigationTests : ShotBase() {
         runAndroidComposeUiTest<ComponentActivity> {
             root(twoConnectionsApp)
             onNodeWithTag("settings_gear").performClick()
-            onNodeWithTag("settings_nav_alerts").performScrollTo().performClick()
+            onNodeWithTag("settings_row_alerts").performScrollTo().performClick()
             onNodeWithTag("settings_group_alerts").assertIsDisplayed()
             back()
             onNodeWithTag("settings_group_phone").assertIsDisplayed()
@@ -151,13 +151,12 @@ class SettingsNavigationTests : ShotBase() {
 
     // spec: device-setup/alarm-tone-picker-returns-to-settings
     @Test
-    fun backFromTheAlarmTonePickerReturnsToTheSettingsOverview() =
+    fun backFromTheAlertsPageWithTheInlineToneListReturnsToTheSettingsList() =
         runAndroidComposeUiTest<ComponentActivity> {
             root(twoConnectionsApp)
             onNodeWithTag("settings_gear").performClick()
-            onNodeWithTag("settings_nav_alerts").performScrollTo().performClick()
-            onNodeWithTag("settings_alarm_tone").performScrollTo().performClick()
-            onNodeWithTag("alarm_tone_classic").assertIsDisplayed()
+            onNodeWithTag("settings_row_alerts").performScrollTo().performClick()
+            onNodeWithTag("alarm_tone_classic").performScrollTo().assertIsDisplayed()
             back()
             onNodeWithTag("settings_title").assertIsDisplayed()
             onNodeWithTag("alarm_tone_classic").assertDoesNotExist()

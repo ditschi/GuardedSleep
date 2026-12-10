@@ -14,25 +14,9 @@ resetScreenAfterEach();
 const PROJECT_URL = "wss://gs.mydata.rocks/signaling";
 const OWN_URL = "wss://own.example/signal";
 
-const PARENT_ROWS = [
-  "alerts",
-  "display",
-  "open_at_start",
-  "check_setup",
-  "language",
-  "about",
-  "advanced",
-];
-const BABY_ROWS = [
-  "detection",
-  "silence",
-  "talk",
-  "open_at_start",
-  "check_setup",
-  "language",
-  "about",
-  "advanced",
-];
+// The browser has no start mode, set-up check or Quiet mode page, so those rows are Android only.
+const PARENT_ROWS = ["alerts", "display", "language", "about", "advanced"];
+const BABY_ROWS = ["detection", "talk", "language", "about", "advanced"];
 
 /** Opens Advanced the way a user does: the row, then the one warning. */
 async function openAdvanced(): Promise<void> {

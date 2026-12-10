@@ -533,7 +533,7 @@
           "alerts": "Peringatan",
           "thisPhone": "Perangkat ini",
           "language": "Bahasa",
-          "about": "Tentang dan batasan",
+          "about": "Tentang",
           "advanced": "Lanjutan",
           "startMode": "Mode awal",
           "display": "Tampilan"
@@ -581,7 +581,6 @@
           "system": "Ikuti sistem"
         },
         "advanced": {
-          "toggle": "Tampilkan pengaturan lanjutan",
           "warning": {
             "title": "Ubah pengaturan lanjutan?",
             "body": "Nilai yang salah di sini dapat membuat perangkat tidak bisa terhubung. Ubah hanya jika Anda tahu apa yang Anda lakukan."
@@ -675,6 +674,15 @@
           "result": "{target}: {result}",
           "targetWebhook": "Webhook",
           "targetMqtt": "MQTT"
+        },
+        "signaling": {
+          "defaultChip": "Default",
+          "remove": "Hapus {server}?",
+          "removeBody": "Perangkat ini tidak akan lagi memakai alamat ini.",
+          "projectServerHint": "Matikan dengan “Hanya Wi-Fi yang sama atau server saya sendiri”"
+        },
+        "developer": {
+          "title": "Pengembang"
         }
       },
       "fgsMissing": {

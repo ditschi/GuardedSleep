@@ -533,7 +533,7 @@
           "alerts": "Alarmer",
           "thisPhone": "Denne enhed",
           "language": "Sprog",
-          "about": "Om og begrænsninger",
+          "about": "Om",
           "advanced": "Avanceret",
           "startMode": "Starttilstand",
           "display": "Visning"
@@ -581,7 +581,6 @@
           "system": "Følg systemet"
         },
         "advanced": {
-          "toggle": "Vis avancerede indstillinger",
           "warning": {
             "title": "Ændre avancerede indstillinger?",
             "body": "Forkerte værdier her kan forhindre enhederne i at få forbindelse. Ændr dem kun, hvis du ved, hvad du laver."
@@ -675,6 +674,15 @@
           "result": "{target}: {result}",
           "targetWebhook": "Webhook",
           "targetMqtt": "MQTT"
+        },
+        "signaling": {
+          "defaultChip": "Standard",
+          "remove": "Fjern {server}?",
+          "removeBody": "Denne enhed holder op med at bruge adressen.",
+          "projectServerHint": "Slå fra med “Kun samme Wi-Fi eller min egen server”"
+        },
+        "developer": {
+          "title": "Udvikler"
         }
       },
       "fgsMissing": {

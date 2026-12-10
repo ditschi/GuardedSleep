@@ -550,7 +550,7 @@
           "alerts": "Alerts",
           "thisPhone": "This device",
           "language": "Language",
-          "about": "About and limits",
+          "about": "About",
           "advanced": "Advanced",
           "startMode": "Start mode",
           "display": "Display"
@@ -598,7 +598,6 @@
           "system": "Match system"
         },
         "advanced": {
-          "toggle": "Show advanced settings",
           "warning": {
             "title": "Change advanced settings?",
             "body": "Wrong values here can stop the devices from connecting. Only change them if you know what you are doing."
@@ -696,6 +695,15 @@
           "result": "{target}: {result}",
           "targetWebhook": "Webhook",
           "targetMqtt": "MQTT"
+        },
+        "signaling": {
+          "defaultChip": "Default",
+          "remove": "Remove {server}?",
+          "removeBody": "This device will stop using this address.",
+          "projectServerHint": "Turn off with “Only same Wi-Fi or my own server”"
+        },
+        "developer": {
+          "title": "Developer"
         }
       },
       "fgsMissing": {

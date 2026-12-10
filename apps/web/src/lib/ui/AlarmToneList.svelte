@@ -5,23 +5,16 @@
     HARD_OF_HEARING_TONE,
     useController,
     type AlarmToneId,
-  } from "../lib/contract";
-  import { ALARM_TONE_COPY, storeAlarmToneSetting } from "../lib/alarm-tone";
-  import { t } from "../lib/i18n/store";
-  import { useRouter } from "../lib/router-context";
-  import Button from "../lib/ui/Button.svelte";
-  import ScreenHeader from "../lib/ui/ScreenHeader.svelte";
+  } from "../contract";
+  import { ALARM_TONE_COPY, storeAlarmToneSetting } from "../alarm-tone";
+  import { t } from "../i18n/store";
+  import Button from "./Button.svelte";
 
+  // The connection alarm tone as an inline list on the Alerts page (`device-setup` "Finding the
+  // alarm tone"); leaving the page stops any preview or test.
   const controller = useController();
-  const router = useRouter();
-  const { app, settings, alarmTonePlayback } = controller;
+  const { settings, alarmTonePlayback } = controller;
 
-  // Parent only: the other roles (and a reload, which forgets the role) go back to the settings.
-  $effect(() => {
-    if ($app.role !== "parent") router.navigate("/settings", { replace: true });
-  });
-
-  // Leaving the screen stops any preview or test.
   onDestroy(() => controller.stopAlarmTone());
 
   function choose(id: AlarmToneId): void {
@@ -32,19 +25,12 @@
   const previewing = (id: string): boolean =>
     $alarmTonePlayback.kind === "preview" && $alarmTonePlayback.id === id;
   const testing = $derived($alarmTonePlayback.kind === "test");
-
-  function back(): void {
-    router.navigate("/settings");
-  }
 </script>
 
-<div class="gs-screen" data-screen="alarm_tone" data-testid="alarm_tone_picker">
-  <ScreenHeader onback={back} backTestid="alarm_tone_back" />
-
-  <h1 tabindex="-1" data-route-heading data-testid="alarm_tone_title">
+<div class="gs-stack gs-stack--tight" data-testid="alarm_tone_list">
+  <span class="gs-group__title" data-testid="alarm_tone_title">
     {$t("native.ui.settings.alarmTone.label")}
-  </h1>
-
+  </span>
   <p class="gs-muted" data-testid="alarm_tone_explanation">
     {$t("native.ui.settings.alarmTone.explanation")}
   </p>

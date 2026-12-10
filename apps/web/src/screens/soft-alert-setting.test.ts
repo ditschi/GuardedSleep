@@ -1,7 +1,12 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { get } from "svelte/store";
 import { describe, expect, it } from "vitest";
-import { open, parentController, resetScreenAfterEach } from "../test/screen-fixtures";
+import {
+  open,
+  openSettingsPage,
+  parentController,
+  resetScreenAfterEach,
+} from "../test/screen-fixtures";
 
 resetScreenAfterEach();
 
@@ -9,6 +14,7 @@ describe("soft alert setting in Settings", () => {
   async function settingsOpen() {
     const c = parentController();
     open("/settings", c);
+    await openSettingsPage("alerts");
     await screen.findByTestId("soft_alert_switch");
     return c;
   }

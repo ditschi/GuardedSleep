@@ -10,15 +10,12 @@
     TALK_VOLUME_MIN_PCT,
     TALK_VOLUME_STEP_PCT,
     useController,
-    type AlarmToneId,
     type Theme,
     type TurnSaveError,
   } from "../lib/contract";
-  import { ALARM_TONE_COPY } from "../lib/alarm-tone";
   import { ENDONYMS, isLocale, LOCALES } from "../lib/i18n/bundles";
   import type { MessageKey } from "../lib/i18n/keys";
   import { locale, t } from "../lib/i18n/store";
-  import { link } from "../lib/router";
   import { useRouter } from "../lib/router-context";
   import {
     nightActive,
@@ -41,6 +38,7 @@
   import { isSignalingUrl, sensitivityOf, thresholdOf } from "../lib/ui/sensitivity";
   import ScreenHeader from "../lib/ui/ScreenHeader.svelte";
   import OnlyLocalSetting from "../lib/ui/OnlyLocalSetting.svelte";
+  import AlarmToneList from "../lib/ui/AlarmToneList.svelte";
   import ProjectServerSection from "../lib/ui/ProjectServerSection.svelte";
   import Switch from "../lib/ui/Switch.svelte";
   import { createTicker } from "../lib/ui/ticker";
@@ -104,7 +102,37 @@
     );
   });
 
+  // Settings is a list; each row opens one page that opens no further page (depth limit).
+  type Page = "alerts" | "display" | "detection" | "talk" | "language" | "about" | "advanced";
+  let page = $state<Page | null>(null);
+
+  const rows = $derived<ReadonlyArray<{ id: Page; label: MessageKey }>>([
+    ...($app.role === "baby"
+      ? ([
+          { id: "detection", label: "native.ui.settings.group.soundDetection" },
+          { id: "talk", label: "webScreens.talk.settingsTitle" },
+        ] as const)
+      : ([
+          { id: "alerts", label: "native.ui.settings.group.alerts" },
+          { id: "display", label: "native.ui.settings.group.display" },
+        ] as const)),
+    { id: "language", label: "native.ui.settings.group.language" },
+    { id: "about", label: "native.ui.settings.group.about" },
+    { id: "advanced", label: "native.ui.settings.group.advanced" },
+  ]);
+
+  const pageTitle = $derived(rows.find((r) => r.id === page)?.label ?? null);
+
+  function openRow(id: Page): void {
+    if (id === "advanced") confirmAdvanced = true;
+    else page = id;
+  }
+
   function back(): void {
+    if (page !== null) {
+      page = null;
+      return;
+    }
     const a = $app;
     router.navigate(a.monitoring && a.role !== null ? `/${a.role}` : "/");
   }
@@ -130,25 +158,30 @@
 
   // ---- advanced: signaling addresses -----------------------------------------------------
 
+  // One warning, then the page: no second switch and no stored unlock (`device-setup`
+  // "Opening Advanced").
   let confirmAdvanced = $state(false);
-  // A declined warning must put the switch back: a new key rebuilds it from the setting.
-  let switchKey = $state(0);
   let newUrl = $state("");
   let urlInvalid = $state(false);
+  let removing = $state<string | null>(null);
 
-  function toggleAdvanced(on: boolean): void {
-    if (on) confirmAdvanced = true;
-    else controller.updateSettings((s) => ({ ...s, advancedEnabled: false }));
+  // The project server row is the default one; it is switched off with the Advanced switch, never
+  // deleted. The host is named here because the web build has no other source for it.
+  const PROJECT_SERVER_HOST = "gs.mydata.rocks";
+
+  function hostOf(url: string): string {
+    try {
+      return new URL(url).host;
+    } catch {
+      return url;
+    }
   }
 
-  function declineAdvanced(): void {
-    confirmAdvanced = false;
-    switchKey++;
-  }
+  const isProject = (url: string): boolean => hostOf(url) === PROJECT_SERVER_HOST;
 
   function showAdvanced(): void {
     confirmAdvanced = false;
-    controller.updateSettings((s) => ({ ...s, advancedEnabled: true }));
+    page = "advanced";
   }
 
   function addUrl(event: SubmitEvent): void {
@@ -167,6 +200,7 @@
   }
 
   function removeUrl(url: string): void {
+    removing = null;
     controller.updateSettings((s) => ({
       ...s,
       signalingUrls: s.signalingUrls.filter((u) => u !== url),
@@ -209,373 +243,413 @@
     {$t("webShell.route.settings")}
   </h1>
 
-  <!-- The project server is disclosed where it is used; the connection itself lives on the role
-       screen (`manage-saved-connections`, "Settings > Connections is removed"). -->
-  <section class="gs-stack gs-stack--tight">
-    <ProjectServerSection />
-  </section>
-
-  <h2 class="gs-group__title" data-testid="settings_group_phone">
-    {$t("native.ui.settings.group.thisPhone")}
-  </h2>
-
-  <div class="gs-stack gs-stack--tight">
-    <label for="settings-device-name" class="gs-group__title">
-      {$t("native.ui.settings.deviceName")}
-    </label>
-    <input
-      id="settings-device-name"
-      class="gs-input"
-      type="text"
-      maxlength={MAX_NAME_LENGTH}
-      autocomplete="off"
-      aria-describedby="settings-device-name-help"
-      data-testid="settings_device_name"
-      value={$settings.deviceName}
-      oninput={(event) => {
-        const deviceName = event.currentTarget.value;
-        controller.updateSettings((st) => ({ ...st, deviceName }));
-      }}
-    />
-    <p id="settings-device-name-help" class="gs-hint" data-testid="settings_device_name_help">
-      {$t("native.ui.settings.deviceNameHelp")}
-    </p>
-  </div>
-
-  <!-- The baby device has no Display page: its screen is always the dim kiosk. -->
-  {#if $app.role !== "baby"}
-    <fieldset class="gs-group" data-testid="settings_theme">
-      <legend>{$t("native.ui.settings.group.display")}</legend>
-      {#each THEMES as theme (theme.value)}
-        <label class="gs-choice">
-          <input
-            type="radio"
-            name="theme"
-            value={theme.value}
-            checked={$settings.theme === theme.value}
-            data-testid={`settings_theme_${theme.value}`}
-            onchange={() => chooseTheme(theme.value)}
-          />
-          <span>{$t(theme.label)}</span>
-        </label>
-      {/each}
-    </fieldset>
-
-    <fieldset class="gs-group" data-testid="settings_group_night">
-      <legend>{$t("native.ui.settings.night.group")}</legend>
-      <p class="gs-night-title">{$t("native.ui.settings.night.title")}</p>
-      <p class="gs-muted">{$t("native.ui.settings.night.hint")}</p>
-      {#each NIGHT_MODE_CHOICES as mode (mode.value)}
-        <label class="gs-choice">
-          <input
-            type="radio"
-            name="night"
-            value={mode.value}
-            checked={$settings.nightMode === mode.value}
-            data-testid={`settings_night_${mode.value}`}
-            onchange={() => chooseNightMode(mode.value)}
-          />
-          <span>{$t(mode.label)}</span>
-        </label>
-      {/each}
-      {#if $settings.nightMode === "auto"}
-        <div class="gs-night-window" data-testid="settings_night_window">
-          <span>{$t("native.ui.settings.night.between")}</span>
-          <input
-            type="time"
-            class="gs-input"
-            value={minuteToTimeValue($settings.nightFromMinute)}
-            aria-label={$t("native.ui.settings.night.fromA11y", {
-              time: minuteToTimeValue($settings.nightFromMinute),
-            })}
-            data-testid="settings_night_from"
-            onchange={(event) => chooseNightTime("from", event)}
-          />
-          <span aria-hidden="true">–</span>
-          <input
-            type="time"
-            class="gs-input"
-            value={minuteToTimeValue($settings.nightToMinute)}
-            aria-label={$t("native.ui.settings.night.untilA11y", {
-              time: minuteToTimeValue($settings.nightToMinute),
-            })}
-            data-testid="settings_night_to"
-            onchange={(event) => chooseNightTime("to", event)}
-          />
-        </div>
+  {#if page === null}
+    <section class="gs-stack gs-stack--tight" data-testid="settings_connection_block">
+      <ProjectServerSection />
+      {#if $settings.projectServer && !$settings.onlyLocal}
+        <p class="gs-hint" data-testid="settings_connection_switch_hint">
+          {$t("native.ui.settings.signaling.projectServerHint")}
+        </p>
       {/if}
-      <p class="gs-muted" data-testid="settings_night_status">{nightStatus}</p>
-      <p class="gs-muted" data-testid="settings_night_note">
-        {$t("native.ui.settings.night.note")}
-      </p>
-    </fieldset>
-  {/if}
+    </section>
 
-  <div class="gs-group">
-    <label for="settings-language" class="gs-group__title">
-      {$t("native.ui.settings.group.language")}
-    </label>
-    <select
-      id="settings-language"
-      class="gs-select"
-      data-testid="settings_language"
-      value={$settings.language ?? ""}
-      onchange={chooseLanguage}
-    >
-      <option value="">{$t("native.ui.settings.lang.system")}</option>
-      {#each LOCALES as code (code)}
-        <option value={code} lang={code} dir="auto">{ENDONYMS[code]}</option>
+    <h2 class="gs-group__title" data-testid="settings_group_phone">
+      {$t("native.ui.settings.group.thisPhone")}
+    </h2>
+
+    <ul class="gs-stack gs-stack--tight" role="list">
+      {#each rows as row (row.id)}
+        <li>
+          <button
+            type="button"
+            class="gs-link-row"
+            data-testid={`settings_row_${row.id}`}
+            onclick={() => openRow(row.id)}
+          >
+            <span>{$t(row.label)}</span>
+          </button>
+        </li>
       {/each}
-    </select>
-  </div>
+    </ul>
 
-  {#if $app.role === "baby"}
-    <div class="gs-group" data-testid="settings_sound">
-      <span class="gs-group__title">{$t("native.ui.settings.group.soundDetection")}</span>
-      <label for="settings-sensitivity">{$t("native.ui.settings.sensitivity")}</label>
-      <input
-        id="settings-sensitivity"
-        class="gs-range"
-        type="range"
-        min="0"
-        max="100"
-        step="5"
-        value={sensitivityOf($settings.threshold)}
-        data-testid="settings_sensitivity"
-        onchange={chooseSensitivity}
-      />
-      <div class="gs-range-labels" aria-hidden="true">
-        <span>{$t("native.ui.settings.lessSensitive")}</span>
-        <span>{$t("native.ui.settings.moreSensitive")}</span>
-      </div>
-    </div>
-    <div class="gs-group" data-testid="settings_talk_back">
-      <span class="gs-group__title">{$t("webScreens.talk.settingsTitle")}</span>
-      <Switch
-        label={$t("webScreens.talk.settingsToggle")}
-        checked={$settings.talkBackEnabled}
-        testid="baby_talk_toggle"
-        onchange={(enabled) =>
-          controller.updateSettings((s) => ({ ...s, talkBackEnabled: enabled }))}
-      />
-      <label for="settings-talk-volume">
-        {$t("webScreens.talk.settingsVolume", { percent: talkPct })}
+    <div class="gs-stack gs-stack--tight">
+      <label for="settings-device-name" class="gs-group__title">
+        {$t("native.ui.settings.deviceName")}
       </label>
       <input
-        id="settings-talk-volume"
-        class="gs-range"
-        type="range"
-        min={TALK_VOLUME_MIN_PCT}
-        max={TALK_VOLUME_MAX_PCT}
-        step={TALK_VOLUME_STEP_PCT}
-        value={talkPct}
-        data-testid="baby_talk_volume"
-        disabled={!$settings.talkBackEnabled}
-        onchange={chooseTalkLevel}
+        id="settings-device-name"
+        class="gs-input"
+        type="text"
+        maxlength={MAX_NAME_LENGTH}
+        autocomplete="off"
+        aria-describedby="settings-device-name-help"
+        data-testid="settings_device_name"
+        value={$settings.deviceName}
+        oninput={(event) => {
+          const deviceName = event.currentTarget.value;
+          controller.updateSettings((st) => ({ ...st, deviceName }));
+        }}
       />
-      <Switch
-        label={$t("webScreens.talk.settingsChime")}
-        checked={$settings.talkChime}
-        disabled={!$settings.talkBackEnabled}
-        testid="baby_talk_chime_toggle"
-        onchange={(chime) => controller.updateSettings((s) => ({ ...s, talkChime: chime }))}
-      />
-      <Button
-        variant="outline"
-        testid="baby_talk_play_chime"
-        disabled={!$settings.talkBackEnabled}
-        onclick={() => controller.playTalkChimeSample()}
-      >
-        {$t("webScreens.talk.settingsPlayChime")}
-      </Button>
-    </div>
-  {:else if $app.role === "parent"}
-    <p class="gs-muted" data-testid="settings_sensitivity_note">
-      {$t("webScreens.settings.sensitivityBabyOnly")}
-    </p>
-    <div class="gs-group" data-testid="settings_alerts">
-      <span class="gs-group__title">{$t("native.ui.settings.group.alerts")}</span>
-      <DefaultAlertSettingPicker />
-      <a
-        class="gs-link-row"
-        href="/settings/alarm-tone"
-        use:link={router}
-        data-testid="settings_alarm_tone"
-      >
-        <span>{$t("native.ui.settings.alarmTone.label")}</span>
-        <span class="gs-hint" data-testid="settings_alarm_tone_name">
-          {$t(
-            (
-              ALARM_TONE_COPY[$settings.connectionAlarmTone as AlarmToneId] ??
-              ALARM_TONE_COPY.classic
-            ).name,
-          )}
-        </span>
-      </a>
-      <SoftAlertSetting />
-      <AdaptVolumeSetting />
+      <p id="settings-device-name-help" class="gs-hint" data-testid="settings_device_name_help">
+        {$t("native.ui.settings.deviceNameHelp")}
+      </p>
     </div>
   {:else}
-    <!-- Before a role is chosen the parent's default alert setting can already be picked. -->
-    <div class="gs-group" data-testid="settings_alerts">
-      <span class="gs-group__title">{$t("native.ui.settings.group.alerts")}</span>
-      <DefaultAlertSettingPicker />
-    </div>
-  {/if}
+    {#if pageTitle !== null}
+      <h2 class="gs-group__title" data-testid="settings_page_title">{$t(pageTitle)}</h2>
+    {/if}
 
-  <div class="gs-group" data-testid="settings_about">
-    <span class="gs-group__title">{$t("native.ui.settings.group.about")}</span>
-    <p class="gs-muted" data-testid="settings_font_credit">
-      {$t("native.ui.settings.fontCredit")}
-    </p>
-  </div>
+    {#if page === "display"}
+      <fieldset class="gs-group" data-testid="settings_theme">
+        <legend>{$t("native.ui.settings.group.display")}</legend>
+        {#each THEMES as theme (theme.value)}
+          <label class="gs-choice">
+            <input
+              type="radio"
+              name="theme"
+              value={theme.value}
+              checked={$settings.theme === theme.value}
+              data-testid={`settings_theme_${theme.value}`}
+              onchange={() => chooseTheme(theme.value)}
+            />
+            <span>{$t(theme.label)}</span>
+          </label>
+        {/each}
+      </fieldset>
 
-  <div class="gs-group" data-testid="settings_advanced">
-    {#key switchKey}
-      <Switch
-        label={$t("native.ui.settings.advanced.toggle")}
-        checked={$settings.advancedEnabled}
-        testid="settings_advanced_toggle"
-        onchange={toggleAdvanced}
-      />
-    {/key}
-    {#if $settings.advancedEnabled}
-      <OnlyLocalSetting />
-      {#if controller.localMode && $lanAddress}
-        <div class="gs-stack gs-stack--tight">
-          <span class="gs-group__title">{$t("webScreens.settings.lanAddressLabel")}</span>
-          <span data-testid="advanced_lan_address">{$lanAddress}</span>
-          <p class="gs-hint">{$t("webScreens.settings.lanAddressHint")}</p>
+      <fieldset class="gs-group" data-testid="settings_group_night">
+        <legend>{$t("native.ui.settings.night.group")}</legend>
+        <p class="gs-night-title">{$t("native.ui.settings.night.title")}</p>
+        <p class="gs-muted">{$t("native.ui.settings.night.hint")}</p>
+        {#each NIGHT_MODE_CHOICES as mode (mode.value)}
+          <label class="gs-choice">
+            <input
+              type="radio"
+              name="night"
+              value={mode.value}
+              checked={$settings.nightMode === mode.value}
+              data-testid={`settings_night_${mode.value}`}
+              onchange={() => chooseNightMode(mode.value)}
+            />
+            <span>{$t(mode.label)}</span>
+          </label>
+        {/each}
+        {#if $settings.nightMode === "auto"}
+          <div class="gs-night-window" data-testid="settings_night_window">
+            <span>{$t("native.ui.settings.night.between")}</span>
+            <input
+              type="time"
+              class="gs-input"
+              value={minuteToTimeValue($settings.nightFromMinute)}
+              aria-label={$t("native.ui.settings.night.fromA11y", {
+                time: minuteToTimeValue($settings.nightFromMinute),
+              })}
+              data-testid="settings_night_from"
+              onchange={(event) => chooseNightTime("from", event)}
+            />
+            <span aria-hidden="true">–</span>
+            <input
+              type="time"
+              class="gs-input"
+              value={minuteToTimeValue($settings.nightToMinute)}
+              aria-label={$t("native.ui.settings.night.untilA11y", {
+                time: minuteToTimeValue($settings.nightToMinute),
+              })}
+              data-testid="settings_night_to"
+              onchange={(event) => chooseNightTime("to", event)}
+            />
+          </div>
+        {/if}
+        <p class="gs-muted" data-testid="settings_night_status">{nightStatus}</p>
+        <p class="gs-muted" data-testid="settings_night_note">
+          {$t("native.ui.settings.night.note")}
+        </p>
+      </fieldset>
+    {:else if page === "language"}
+      <div class="gs-group">
+        <label for="settings-language" class="gs-group__title">
+          {$t("native.ui.settings.group.language")}
+        </label>
+        <select
+          id="settings-language"
+          class="gs-select"
+          data-testid="settings_language"
+          value={$settings.language ?? ""}
+          onchange={chooseLanguage}
+        >
+          <option value="">{$t("native.ui.settings.lang.system")}</option>
+          {#each LOCALES as code (code)}
+            <option value={code} lang={code} dir="auto">{ENDONYMS[code]}</option>
+          {/each}
+        </select>
+      </div>
+    {:else if page === "detection"}
+      <div class="gs-group" data-testid="settings_sound">
+        <span class="gs-group__title">{$t("native.ui.settings.group.soundDetection")}</span>
+        <label for="settings-sensitivity">{$t("native.ui.settings.sensitivity")}</label>
+        <input
+          id="settings-sensitivity"
+          class="gs-range"
+          type="range"
+          min="0"
+          max="100"
+          step="5"
+          value={sensitivityOf($settings.threshold)}
+          data-testid="settings_sensitivity"
+          onchange={chooseSensitivity}
+        />
+        <div class="gs-range-labels" aria-hidden="true">
+          <span>{$t("native.ui.settings.lessSensitive")}</span>
+          <span>{$t("native.ui.settings.moreSensitive")}</span>
         </div>
-      {/if}
-      <div class="gs-stack gs-stack--tight">
-        <span class="gs-group__title">{$t("native.ui.settings.urlsLabel")}</span>
-        <ul class="gs-stack gs-stack--tight" role="list" data-testid="settings_url_list">
-          {#each $settings.signalingUrls as url, i (url)}
-            <li class="gs-url-row">
-              <span>{url}</span>
-              <Button
-                variant="text"
-                testid={`settings_url_remove_${i}`}
-                onclick={() => removeUrl(url)}
+      </div>
+    {:else if page === "talk"}
+      <div class="gs-group" data-testid="settings_talk_back">
+        <span class="gs-group__title">{$t("webScreens.talk.settingsTitle")}</span>
+        <Switch
+          label={$t("webScreens.talk.settingsToggle")}
+          checked={$settings.talkBackEnabled}
+          testid="baby_talk_toggle"
+          onchange={(enabled) =>
+            controller.updateSettings((s) => ({ ...s, talkBackEnabled: enabled }))}
+        />
+        <label for="settings-talk-volume">
+          {$t("webScreens.talk.settingsVolume", { percent: talkPct })}
+        </label>
+        <input
+          id="settings-talk-volume"
+          class="gs-range"
+          type="range"
+          min={TALK_VOLUME_MIN_PCT}
+          max={TALK_VOLUME_MAX_PCT}
+          step={TALK_VOLUME_STEP_PCT}
+          value={talkPct}
+          data-testid="baby_talk_volume"
+          disabled={!$settings.talkBackEnabled}
+          onchange={chooseTalkLevel}
+        />
+        <Switch
+          label={$t("webScreens.talk.settingsChime")}
+          checked={$settings.talkChime}
+          disabled={!$settings.talkBackEnabled}
+          testid="baby_talk_chime_toggle"
+          onchange={(chime) => controller.updateSettings((s) => ({ ...s, talkChime: chime }))}
+        />
+        <Button
+          variant="outline"
+          testid="baby_talk_play_chime"
+          disabled={!$settings.talkBackEnabled}
+          onclick={() => controller.playTalkChimeSample()}
+        >
+          {$t("webScreens.talk.settingsPlayChime")}
+        </Button>
+      </div>
+    {:else if page === "alerts"}
+      <div class="gs-group" data-testid="settings_alerts">
+        {#if $app.role === "parent"}
+          <p class="gs-muted" data-testid="settings_sensitivity_note">
+            {$t("webScreens.settings.sensitivityBabyOnly")}
+          </p>
+        {/if}
+        <DefaultAlertSettingPicker />
+        <AlarmToneList />
+        <SoftAlertSetting />
+        <AdaptVolumeSetting />
+      </div>
+    {:else if page === "about"}
+      <div class="gs-group" data-testid="settings_about">
+        <p class="gs-muted" data-testid="settings_font_credit">
+          {$t("native.ui.settings.fontCredit")}
+        </p>
+      </div>
+    {:else if page === "advanced"}
+      <div class="gs-group" data-testid="settings_advanced">
+        <OnlyLocalSetting />
+        {#if controller.localMode && $lanAddress}
+          <div class="gs-stack gs-stack--tight">
+            <span class="gs-group__title">{$t("webScreens.settings.lanAddressLabel")}</span>
+            <span data-testid="advanced_lan_address">{$lanAddress}</span>
+            <p class="gs-hint">{$t("webScreens.settings.lanAddressHint")}</p>
+          </div>
+        {/if}
+        <div class="gs-stack gs-stack--tight">
+          <span class="gs-group__title">{$t("native.ui.settings.urlsLabel")}</span>
+          <ul class="gs-stack gs-stack--tight" role="list" data-testid="settings_url_list">
+            {#each $settings.signalingUrls as url, i (url)}
+              <li class="gs-url-row" data-testid={`signaling_row_${i}`}>
+                <span>{hostOf(url)}</span>
+                {#if isProject(url)}
+                  <span class="gs-tone-tag" data-testid="signaling_default_chip">
+                    {$t("native.ui.settings.signaling.defaultChip")}
+                  </span>
+                  <p class="gs-hint" data-testid="signaling_project_hint">
+                    {$t("native.ui.settings.signaling.projectServerHint")}
+                  </p>
+                {:else}
+                  <Button
+                    variant="text"
+                    testid={`signaling_delete_${i}`}
+                    label={$t("native.ui.settings.signaling.remove", { server: hostOf(url) })}
+                    onclick={() => (removing = url)}
+                  >
+                    {$t("native.ui.common.remove")}
+                  </Button>
+                {/if}
+              </li>
+            {/each}
+          </ul>
+          <form class="gs-stack gs-stack--tight" onsubmit={addUrl}>
+            <label for="settings-url" class="gs-hint">{$t("native.ui.settings.url.new")}</label>
+            <input
+              id="settings-url"
+              class="gs-input"
+              type="text"
+              inputmode="url"
+              spellcheck="false"
+              autocomplete="off"
+              autocapitalize="off"
+              data-testid="settings_url_input"
+              bind:value={newUrl}
+              oninput={() => (urlInvalid = false)}
+            />
+            {#if urlInvalid}
+              <Banner
+                tone="bad"
+                message={$t("native.ui.settings.url.invalid")}
+                testid="settings_url_error"
+              />
+            {/if}
+            <Button type="submit" variant="tonal" testid="settings_url_add">
+              {$t("native.ui.common.add")}
+            </Button>
+          </form>
+          <p class="gs-hint">{$t("webScreens.settings.urlHint")}</p>
+          <!-- autocomplete="off" on user name and password: the browser password manager must not
+             store TURN credentials; the web client keeps them in memory only (guardrail 7.2). -->
+          <form
+            class="gs-stack gs-stack--tight"
+            onsubmit={saveTurn}
+            data-testid="settings_turn_form"
+          >
+            <label for="settings-turn" class="gs-group__title">
+              {$t("native.ui.settings.turn.label")}
+            </label>
+            <input
+              id="settings-turn"
+              class="gs-input"
+              type="text"
+              inputmode="url"
+              spellcheck="false"
+              autocomplete="off"
+              autocapitalize="off"
+              data-testid="settings_turn"
+              bind:value={turnUrl}
+              oninput={() => (turnError = null)}
+            />
+            <label for="settings-turn-user" class="gs-hint">
+              {$t("native.ui.settings.turn.username")}
+            </label>
+            <input
+              id="settings-turn-user"
+              class="gs-input"
+              type="text"
+              spellcheck="false"
+              autocomplete="off"
+              autocapitalize="off"
+              data-testid="settings_turn_user"
+              bind:value={turnUser}
+              oninput={() => (turnError = null)}
+            />
+            <label for="settings-turn-pass" class="gs-hint">
+              {$t("native.ui.settings.turn.password")}
+            </label>
+            <input
+              id="settings-turn-pass"
+              class="gs-input"
+              type="password"
+              autocomplete="off"
+              aria-describedby={$settings.turnPasswordSaved
+                ? "settings-turn-pass-saved"
+                : undefined}
+              data-testid="settings_turn_pass"
+              bind:value={turnPass}
+              oninput={() => (turnError = null)}
+            />
+            {#if $settings.turnPasswordSaved}
+              <p
+                id="settings-turn-pass-saved"
+                class="gs-hint"
+                data-testid="settings_turn_pass_saved"
               >
+                {$t("native.ui.settings.turn.passwordSaved")}
+              </p>
+            {/if}
+            {#if turnError !== null}
+              <Banner
+                tone="bad"
+                message={turnError === "invalid_address"
+                  ? $t("native.ui.settings.turn.invalid")
+                  : $t("native.ui.settings.turn.credentialsInvalid")}
+                testid="settings_turn_error"
+              />
+            {/if}
+            <Button type="submit" variant="tonal" testid="settings_turn_save">
+              {$t("native.ui.common.save")}
+            </Button>
+            {#if $settings.turnUrl !== null}
+              <Button variant="text" testid="settings_turn_remove" onclick={removeTurn}>
                 {$t("native.ui.common.remove")}
               </Button>
-            </li>
-          {/each}
-        </ul>
-        <form class="gs-stack gs-stack--tight" onsubmit={addUrl}>
-          <label for="settings-url" class="gs-hint">{$t("native.ui.settings.url.new")}</label>
-          <input
-            id="settings-url"
-            class="gs-input"
-            type="text"
-            inputmode="url"
-            spellcheck="false"
-            autocomplete="off"
-            autocapitalize="off"
-            data-testid="settings_url_input"
-            bind:value={newUrl}
-            oninput={() => (urlInvalid = false)}
-          />
-          {#if urlInvalid}
-            <Banner
-              tone="bad"
-              message={$t("native.ui.settings.url.invalid")}
-              testid="settings_url_error"
-            />
-          {/if}
-          <Button type="submit" variant="tonal" testid="settings_url_add">
-            {$t("native.ui.common.add")}
-          </Button>
-        </form>
-        <p class="gs-hint">{$t("webScreens.settings.urlHint")}</p>
-        <!-- autocomplete="off" on user name and password: the browser password manager must not
-             store TURN credentials; the web client keeps them in memory only (guardrail 7.2). -->
-        <form class="gs-stack gs-stack--tight" onsubmit={saveTurn} data-testid="settings_turn_form">
-          <label for="settings-turn" class="gs-group__title">
-            {$t("native.ui.settings.turn.label")}
-          </label>
-          <input
-            id="settings-turn"
-            class="gs-input"
-            type="text"
-            inputmode="url"
-            spellcheck="false"
-            autocomplete="off"
-            autocapitalize="off"
-            data-testid="settings_turn"
-            bind:value={turnUrl}
-            oninput={() => (turnError = null)}
-          />
-          <label for="settings-turn-user" class="gs-hint">
-            {$t("native.ui.settings.turn.username")}
-          </label>
-          <input
-            id="settings-turn-user"
-            class="gs-input"
-            type="text"
-            spellcheck="false"
-            autocomplete="off"
-            autocapitalize="off"
-            data-testid="settings_turn_user"
-            bind:value={turnUser}
-            oninput={() => (turnError = null)}
-          />
-          <label for="settings-turn-pass" class="gs-hint">
-            {$t("native.ui.settings.turn.password")}
-          </label>
-          <input
-            id="settings-turn-pass"
-            class="gs-input"
-            type="password"
-            autocomplete="off"
-            aria-describedby={$settings.turnPasswordSaved ? "settings-turn-pass-saved" : undefined}
-            data-testid="settings_turn_pass"
-            bind:value={turnPass}
-            oninput={() => (turnError = null)}
-          />
-          {#if $settings.turnPasswordSaved}
-            <p id="settings-turn-pass-saved" class="gs-hint" data-testid="settings_turn_pass_saved">
-              {$t("native.ui.settings.turn.passwordSaved")}
-            </p>
-          {/if}
-          {#if turnError !== null}
-            <Banner
-              tone="bad"
-              message={turnError === "invalid_address"
-                ? $t("native.ui.settings.turn.invalid")
-                : $t("native.ui.settings.turn.credentialsInvalid")}
-              testid="settings_turn_error"
-            />
-          {/if}
-          <Button type="submit" variant="tonal" testid="settings_turn_save">
-            {$t("native.ui.common.save")}
-          </Button>
-          {#if $settings.turnUrl !== null}
-            <Button variant="text" testid="settings_turn_remove" onclick={removeTurn}>
-              {$t("native.ui.common.remove")}
-            </Button>
-          {/if}
-        </form>
+            {/if}
+          </form>
+        </div>
       </div>
     {/if}
-  </div>
+  {/if}
 </div>
 
 <Dialog
   bind:open={confirmAdvanced}
   title={$t("native.ui.settings.advanced.warning.title")}
   testid="dialog_advanced"
-  onclose={() => switchKey++}
 >
   <p>{$t("native.ui.settings.advanced.warning.body")}</p>
   {#snippet actions()}
-    <Button variant="text" testid="dialog_advanced_cancel" onclick={declineAdvanced}>
+    <Button
+      variant="text"
+      testid="advanced_warning_cancel"
+      onclick={() => (confirmAdvanced = false)}
+    >
       {$t("native.ui.settings.advanced.cancel")}
     </Button>
-    <Button testid="dialog_advanced_confirm" onclick={showAdvanced}>
+    <Button testid="advanced_warning_continue" onclick={showAdvanced}>
       {$t("native.ui.settings.advanced.confirm")}
+    </Button>
+  {/snippet}
+</Dialog>
+
+<Dialog
+  open={removing !== null}
+  title={$t("native.ui.settings.signaling.remove", {
+    server: removing === null ? "" : hostOf(removing),
+  })}
+  testid="dialog_signaling_remove"
+  onclose={() => (removing = null)}
+>
+  <p>{$t("native.ui.settings.signaling.removeBody")}</p>
+  {#snippet actions()}
+    <Button
+      variant="text"
+      testid="dialog_signaling_remove_cancel"
+      onclick={() => (removing = null)}
+    >
+      {$t("native.ui.forget.keep")}
+    </Button>
+    <Button
+      testid="dialog_signaling_remove_confirm"
+      onclick={() => removing !== null && removeUrl(removing)}
+    >
+      {$t("native.ui.common.remove")}
     </Button>
   {/snippet}
 </Dialog>

@@ -1,8 +1,8 @@
 # AC-12 step 1 (both devices): fresh app, permission screen, role, then the gate's own relay and TURN through
 # Settings -> Advanced (design: gate-ui-journeys §2). Env: ROLE_TAG (role_baby|role_parent), RELAY,
 # TURN, TURN_USER, TURN_PASS. Ids only, never copy text (ADR-016).
-# Debug builds start with the project server in the relay list: the flow removes it, so the invite
-# the baby shows carries only the gate's relay.
+# Debug builds start with the project server in the relay list; the flow adds the gate's relay next to it
+# (the project server row cannot be deleted any more).
 appId: org.guardedsleep.app.dev
 ---
 - launchApp:
@@ -54,39 +54,15 @@ appId: org.guardedsleep.app.dev
 # Settings is an overview; the server addresses are on the Advanced page.
 - scrollUntilVisible:
     element:
-      id: "settings_nav_advanced"
+      id: "settings_row_advanced"
     visibilityPercentage: 50
 - tapOn:
-    id: "settings_nav_advanced"
-- scrollUntilVisible:
-    element:
-      id: "settings_advanced_toggle"
-    visibilityPercentage: 20
-    speed: 90
-    timeout: 60000
-# The row is partly under the gesture bar at the end of the list: tap its upper part.
+    id: "settings_row_advanced"
+# The single in-app warning, not a system dialog.
 - tapOn:
-    id: "settings_advanced_toggle"
-    point: "85%,20%"
-# The in-app warning, not a system dialog.
-- tapOn:
-    id: "dialog_advanced_confirm"
-- scrollUntilVisible:
-    element:
-      id: "settings_url_remove_0"
-    centerElement: true
-    visibilityPercentage: 20
-# Remove the project server entry (this build has no off switch); the first tap can land under the gesture
-# bar, so tap the button's upper part until the entry is gone.
-- retry:
-    maxRetries: 4
-    commands:
-      - tapOn:
-          id: "settings_url_remove_0"
-          point: "50%,25%"
-          optional: true
-      - assertNotVisible:
-          id: "settings_url_remove_0"
+    id: "advanced_warning_continue"
+# The project server row has no trash (it is switched off in one place, a later change); the gate's relay
+# is added next to it.
 - scrollUntilVisible:
     element:
       id: "settings_url_new"
@@ -107,10 +83,11 @@ appId: org.guardedsleep.app.dev
     timeout: 60000
 - tapOn:
     id: "settings_url_add"
-- assertVisible:
-    id: "settings_url_0"
-- assertNotVisible:
-    id: "settings_url_1"
+- scrollUntilVisible:
+    element:
+      id: "signaling_row_1"
+    centerElement: true
+    visibilityPercentage: 20
 - scrollUntilVisible:
     element:
       id: "settings_turn"

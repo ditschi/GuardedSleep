@@ -73,16 +73,17 @@ async function walkStartAndSettings(baby: Page, lang: Language): Promise<void> {
   await openAndCheck(baby, "settings_gear", "settings_title", "settings");
   await openAndCheck(
     baby,
-    "settings_advanced_toggle",
+    "settings_row_advanced",
     "dialog_advanced",
     "settings: advanced addresses warning",
   );
   await openAndCheck(
     baby,
-    "dialog_advanced_confirm",
+    "advanced_warning_continue",
     "settings_url_input",
     "settings: advanced addresses",
   );
+  await baby.getByTestId("settings_back").click();
   await baby.getByTestId("settings_back").click();
 }
 
@@ -118,7 +119,9 @@ async function walkBabyMonitoring(baby: Page): Promise<void> {
   await checkScreen(baby, "baby monitoring");
   await openAndCheck(baby, "baby_stop", "dialog_stop", "baby: stop dialog");
   await baby.getByTestId("dialog_stop_cancel").click();
-  await openAndCheck(baby, "settings_gear", "settings_sensitivity", "baby: settings");
+  await openAndCheck(baby, "settings_gear", "settings_row_detection", "baby: settings");
+  await openAndCheck(baby, "settings_row_detection", "settings_sensitivity", "baby: detection");
+  await baby.getByTestId("settings_back").click();
   await baby.getByTestId("settings_back").click();
   await walkBlackScreen(baby, "baby_black_open", "baby");
   await baby.getByTestId("black_screen_tap").click();
@@ -145,8 +148,11 @@ async function walkParentSheets(parent: Page): Promise<void> {
   await parent.keyboard.press("Escape");
   await expect(parent.getByTestId("sheet_probe_run")).toBeHidden();
   await parent.getByTestId("settings_gear").click();
-  await expect(parent.getByTestId("settings_sensitivity_note")).toBeVisible();
   await checkScreen(parent, "parent: settings");
+  await parent.getByTestId("settings_row_alerts").click();
+  await expect(parent.getByTestId("settings_sensitivity_note")).toBeVisible();
+  await checkScreen(parent, "parent: alerts");
+  await parent.getByTestId("settings_back").click();
   await parent.getByTestId("settings_back").click();
 }
 

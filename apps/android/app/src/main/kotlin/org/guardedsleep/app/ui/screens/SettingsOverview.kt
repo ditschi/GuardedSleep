@@ -57,6 +57,8 @@ internal class OverviewNav(
     val onOpenSetup: () -> Unit,
     val onPage: (SettingsPage) -> Unit,
     val onDeviceName: (String) -> Unit,
+    /** Dev and debug builds only: the Developer row is a main row, not part of About. */
+    val hasDeveloper: Boolean = false,
 )
 
 /** One row of the overview: title, optional summary, chevron; the whole row is the target. */
@@ -88,6 +90,9 @@ internal fun NavRow(item: NavItem, onClick: () -> Unit) {
  */
 @Composable
 internal fun SettingsOverview(app: AppState, s: SettingsState, nav: OverviewNav) {
+    // The Connection block (`alpha-connection-model`) leads the list; the saved connections
+    // themselves live on Home (`manage-saved-connections`).
+    app.projectServer?.let { ProjectServerSection(it) }
     GroupHeading(
         stringResource(R.string.native_ui_settings_group_this_phone),
         "settings_group_phone",
@@ -98,9 +103,6 @@ internal fun SettingsOverview(app: AppState, s: SettingsState, nav: OverviewNav)
         CommonDeviceRows(app, s, nav)
         DeviceNameRow(s.deviceName, nav.onDeviceName)
     }
-    // The Connection section of the basic settings (`alpha-connection-model`); the saved
-    // connections themselves live on Home (`manage-saved-connections`).
-    app.projectServer?.let { ProjectServerSection(it) }
 }
 
 /** The name the other device shows for this one when a connection is set up (30 characters). */
@@ -124,7 +126,7 @@ private fun BabyDeviceRows(onPage: (SettingsPage) -> Unit) {
         NavItem(
             stringResource(R.string.native_ui_settings_group_sound_detection),
             null,
-            "settings_nav_detection",
+            "settings_row_detection",
         )
     ) {
         onPage(SettingsPage.DETECTION)
@@ -133,12 +135,12 @@ private fun BabyDeviceRows(onPage: (SettingsPage) -> Unit) {
         NavItem(
             stringResource(R.string.native_ui_settings_group_silence),
             null,
-            "settings_nav_silence",
+            "settings_row_silence",
         )
     ) {
         onPage(SettingsPage.SILENCE)
     }
-    NavRow(NavItem(stringResource(R.string.native_ui_talk_baby_title), null, "settings_nav_talk")) {
+    NavRow(NavItem(stringResource(R.string.native_ui_talk_baby_title), null, "settings_row_talk")) {
         onPage(SettingsPage.TALK)
     }
 }
@@ -149,7 +151,7 @@ private fun ParentDeviceRows(s: SettingsState, onPage: (SettingsPage) -> Unit) {
         NavItem(
             stringResource(R.string.native_ui_settings_group_alerts),
             alarmToneName(s.connectionAlarmTone),
-            "settings_nav_alerts",
+            "settings_row_alerts",
         )
     ) {
         onPage(SettingsPage.ALERTS)
@@ -158,7 +160,7 @@ private fun ParentDeviceRows(s: SettingsState, onPage: (SettingsPage) -> Unit) {
         NavItem(
             stringResource(R.string.native_ui_settings_group_display),
             themeLabel(s.theme),
-            "settings_nav_display",
+            "settings_row_display",
         )
     ) {
         onPage(SettingsPage.DISPLAY)
@@ -172,7 +174,7 @@ private fun CommonDeviceRows(app: AppState, s: SettingsState, nav: OverviewNav) 
         NavItem(
             stringResource(R.string.native_ui_settings_open_at_start_title),
             app.defaultRole?.let { roleTitle(it) },
-            "settings_nav_open_at_start",
+            "settings_row_open_at_start",
         )
     ) {
         nav.onPage(SettingsPage.OPEN_AT_START)
@@ -181,7 +183,7 @@ private fun CommonDeviceRows(app: AppState, s: SettingsState, nav: OverviewNav) 
         NavItem(
             stringResource(R.string.native_ui_settings_check_phone),
             null,
-            "settings_open_setup",
+            "settings_row_check_setup",
         ),
         nav.onOpenSetup,
     )
@@ -191,13 +193,13 @@ private fun CommonDeviceRows(app: AppState, s: SettingsState, nav: OverviewNav) 
             stringResource(R.string.native_ui_settings_group_language),
             langs.firstOrNull { it.tag == s.language }?.endonym
                 ?: stringResource(R.string.native_ui_settings_lang_system),
-            "settings_nav_language",
+            "settings_row_language",
         )
     ) {
         nav.onPage(SettingsPage.LANGUAGE)
     }
     NavRow(
-        NavItem(stringResource(R.string.native_ui_settings_group_about), null, "settings_nav_about")
+        NavItem(stringResource(R.string.native_ui_settings_group_about), null, "settings_row_about")
     ) {
         nav.onPage(SettingsPage.ABOUT)
     }
@@ -205,10 +207,21 @@ private fun CommonDeviceRows(app: AppState, s: SettingsState, nav: OverviewNav) 
         NavItem(
             stringResource(R.string.native_ui_settings_group_advanced),
             null,
-            "settings_nav_advanced",
+            "settings_row_advanced",
         )
     ) {
         nav.onPage(SettingsPage.ADVANCED)
+    }
+    if (nav.hasDeveloper) {
+        NavRow(
+            NavItem(
+                stringResource(R.string.native_ui_settings_developer_title),
+                null,
+                "settings_row_developer",
+            )
+        ) {
+            nav.onPage(SettingsPage.DEVELOPER)
+        }
     }
 }
 

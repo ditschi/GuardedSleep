@@ -19,6 +19,7 @@ import androidx.compose.ui.test.runAndroidComposeUiTest
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.guardedsleep.app.ui.common.LocalUiEnv
+import org.guardedsleep.app.ui.model.AlarmToneId
 import org.guardedsleep.app.ui.model.DevSettings
 import org.guardedsleep.app.ui.model.DevSettingsState
 import org.guardedsleep.app.ui.model.ProjectServerUi
@@ -140,7 +141,7 @@ class FlatSettingsTests : ShotBase() {
             onNodeWithTag("settings_alarm_tone").assertDoesNotExist()
             onNodeWithTag("alarm_tone_low").performScrollTo().assertIsDisplayed()
             onNodeWithTag("alarm_tone_low").performClick()
-            assertEquals("low", c.settingsFlow.value.connectionAlarmTone)
+            assertEquals(AlarmToneId("low"), c.settingsFlow.value.connectionAlarmTone)
             back()
             onNodeWithTag("settings_group_phone").assertIsDisplayed()
         }
@@ -181,6 +182,9 @@ class FlatSettingsTests : ShotBase() {
             openSettings(c)
             onNodeWithTag("settings_row_advanced").performScrollTo().performClick()
             onNodeWithTag("advanced_warning_continue").performClick()
+            // The dialog window is gone one frame after the click; back must see the page behind
+            // it.
+            onNodeWithTag("settings_url_new").assertExists()
             back()
             onNodeWithTag("settings_row_advanced").performScrollTo().performClick()
 

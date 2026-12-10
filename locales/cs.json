@@ -533,7 +533,7 @@
           "alerts": "Výstrahy",
           "thisPhone": "Toto zařízení",
           "language": "Jazyk",
-          "about": "O aplikaci a omezení",
+          "about": "O aplikaci",
           "advanced": "Pokročilé",
           "startMode": "Režim po spuštění",
           "display": "Zobrazení"
@@ -581,7 +581,6 @@
           "system": "Podle systému"
         },
         "advanced": {
-          "toggle": "Zobrazit pokročilá nastavení",
           "warning": {
             "title": "Změnit pokročilá nastavení?",
             "body": "Chybné hodnoty mohou zařízením zabránit v připojení. Měňte je jen tehdy, když víte, co děláte."
@@ -675,6 +674,15 @@
           "result": "{target}: {result}",
           "targetWebhook": "Webhook",
           "targetMqtt": "MQTT"
+        },
+        "signaling": {
+          "defaultChip": "Výchozí",
+          "remove": "Odebrat {server}?",
+          "removeBody": "Toto zařízení přestane tuto adresu používat.",
+          "projectServerHint": "Vypnete to pomocí “Jen stejná síť Wi-Fi nebo můj server”"
+        },
+        "developer": {
+          "title": "Vývojář"
         }
       },
       "fgsMissing": {

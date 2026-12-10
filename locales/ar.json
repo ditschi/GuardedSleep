@@ -533,7 +533,7 @@
           "alerts": "التنبيهات",
           "thisPhone": "هذا الجهاز",
           "language": "اللغة",
-          "about": "حول التطبيق وحدوده",
+          "about": "حول",
           "advanced": "متقدم",
           "startMode": "وضع البدء",
           "display": "العرض"
@@ -581,7 +581,6 @@
           "system": "مطابق للنظام"
         },
         "advanced": {
-          "toggle": "إظهار الإعدادات المتقدمة",
           "warning": {
             "title": "تغيير الإعدادات المتقدمة؟",
             "body": "قد تمنع القيم الخاطئة هنا الأجهزة من الاتصال. غيّرها فقط إذا كنت تعرف ما تفعله."
@@ -675,6 +674,15 @@
           "result": "{target}: {result}",
           "targetWebhook": "Webhook",
           "targetMqtt": "MQTT"
+        },
+        "signaling": {
+          "defaultChip": "افتراضي",
+          "remove": "إزالة {server}؟",
+          "removeBody": "سيتوقف هذا الجهاز عن استخدام هذا العنوان.",
+          "projectServerHint": "أوقفه عبر “نفس شبكة Wi-Fi فقط أو خادمي الخاص”"
+        },
+        "developer": {
+          "title": "المطوّر"
         }
       },
       "fgsMissing": {

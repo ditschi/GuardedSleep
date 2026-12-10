@@ -533,7 +533,7 @@
           "alerts": "알림",
           "thisPhone": "이 기기",
           "language": "언어",
-          "about": "정보 및 한계",
+          "about": "정보",
           "advanced": "고급",
           "startMode": "시작 모드",
           "display": "화면 표시"
@@ -581,7 +581,6 @@
           "system": "시스템 설정에 맞춤"
         },
         "advanced": {
-          "toggle": "고급 설정 표시",
           "warning": {
             "title": "고급 설정을 변경할까요?",
             "body": "여기서 값을 잘못 바꾸면 기기끼리 연결되지 않을 수 있어요. 무엇을 하는지 알 때만 변경하세요."
@@ -675,6 +674,15 @@
           "result": "{target}: {result}",
           "targetWebhook": "Webhook",
           "targetMqtt": "MQTT"
+        },
+        "signaling": {
+          "defaultChip": "기본",
+          "remove": "{server}을(를) 제거할까요?",
+          "removeBody": "이 기기는 더 이상 이 주소를 사용하지 않습니다.",
+          "projectServerHint": "끄는 방법:“같은 Wi-Fi 또는 내 서버만”"
+        },
+        "developer": {
+          "title": "개발자"
         }
       },
       "fgsMissing": {

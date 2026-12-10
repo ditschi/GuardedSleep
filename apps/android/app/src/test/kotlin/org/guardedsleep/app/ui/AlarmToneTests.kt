@@ -22,7 +22,6 @@ import org.guardedsleep.app.ui.model.AppState
 import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.model.SettingsState
 import org.guardedsleep.app.ui.model.Theme
-import org.guardedsleep.app.ui.screens.AlarmTonePickerScreen
 import org.guardedsleep.app.ui.screens.SettingsCallbacks
 import org.guardedsleep.app.ui.screens.SettingsPage
 import org.guardedsleep.app.ui.screens.SettingsScreen
@@ -45,20 +44,15 @@ class AlarmToneTests : ShotBase() {
             settings = SettingsState(connectionAlarmTone = tone),
         )
 
+    private fun ComposeUiTest.showTones(c: FakeAppController) = show {
+        SettingsScreen(c, SettingsCallbacks({}, {}, {}), initialPage = SettingsPage.ALERTS)
+    }
+
     @Test
-    fun settingsRowShowsTheCurrentToneAndOpensThePicker() = runComposeUiTest {
-        var opened = false
-        show {
-            SettingsScreen(
-                parent(AlarmToneId("beacon")),
-                SettingsCallbacks({}, {}, {}, onOpenAlarmTone = { opened = true }),
-                initialPage = SettingsPage.ALERTS,
-            )
-        }
-        onNodeWithTag("settings_alarm_tone").performScrollTo().assertIsDisplayed()
-        onNodeWithTag("settings_alarm_tone_name", useUnmergedTree = true).assertIsDisplayed()
-        onNodeWithTag("settings_alarm_tone").performClick()
-        assertTrue(opened)
+    fun theAlertsPageShowsTheToneListInlineWithTheCurrentToneSelected() = runComposeUiTest {
+        showTones(parent(AlarmToneId("beacon")))
+        onNodeWithTag("alarm_tone_beacon").performScrollTo().assertIsSelected()
+        onNodeWithTag("settings_alarm_tone").assertDoesNotExist()
     }
 
     @Test
@@ -71,7 +65,7 @@ class AlarmToneTests : ShotBase() {
             SettingsScreen(baby, SettingsCallbacks({}, {}, {}), initialPage = SettingsPage.TALK)
         }
         onNodeWithTag("settings_group_talk").assertIsDisplayed()
-        assertTrue(onAllNodesWithTagCount("settings_alarm_tone") == 0)
+        assertTrue(onAllNodesWithTagCount("alarm_tone_low") == 0)
     }
 
     private fun ComposeUiTest.onAllNodesWithTagCount(tag: String) =
@@ -80,7 +74,7 @@ class AlarmToneTests : ShotBase() {
     @Test
     fun theDefaultIsSelectedAndAChoiceIsStored() = runComposeUiTest {
         val c = parent()
-        show { AlarmTonePickerScreen(c, {}) }
+        showTones(c)
         onNodeWithTag("alarm_tone_classic").assertIsSelected()
         onNodeWithTag("alarm_tone_chime").performScrollTo().performClick()
         assertEquals(AlarmToneId("chime"), c.settingsFlow.value.connectionAlarmTone)
@@ -89,7 +83,7 @@ class AlarmToneTests : ShotBase() {
 
     @Test
     fun theRowsKeepTheDesignOrderAndLowCarriesTheHearingTag() = runComposeUiTest {
-        show { AlarmTonePickerScreen(parent(), {}) }
+        showTones(parent())
         assertEquals(
             listOf("classic", "low", "beacon", "rising", "chime"),
             AlarmTones.IDS.map { it.value },
@@ -108,7 +102,7 @@ class AlarmToneTests : ShotBase() {
     @Test
     fun playTurnsIntoStopWhilePlayingAndStopEndsIt() = runComposeUiTest {
         val c = parent()
-        show { AlarmTonePickerScreen(c, {}) }
+        showTones(c)
         onNodeWithTag("alarm_tone_preview_low").performScrollTo().performClick()
         assertEquals(AlarmTonePlayback.Preview(AlarmToneId("low")), c.playbackFlow.value)
         // The button of the playing tone is now a stop button with the same tag.
@@ -120,7 +114,7 @@ class AlarmToneTests : ShotBase() {
     @Test
     fun theTestPlaysTheSelectedToneAndStops() = runComposeUiTest {
         val c = parent(AlarmToneId("rising"))
-        show { AlarmTonePickerScreen(c, {}) }
+        showTones(c)
         onNodeWithTag("alarm_tone_test_warning").performScrollTo().assertIsDisplayed()
         onNodeWithTag("alarm_tone_test").performScrollTo().performClick()
         assertEquals(AlarmTonePlayback.Test(AlarmToneId("rising")), c.playbackFlow.value)
@@ -132,7 +126,11 @@ class AlarmToneTests : ShotBase() {
     fun leavingThePickerStopsAPreview() = runComposeUiTest {
         val c = parent()
         val visible = mutableStateOf(true)
-        show { if (visible.value) AlarmTonePickerScreen(c, {}) }
+        show {
+            if (visible.value) {
+                SettingsScreen(c, SettingsCallbacks({}, {}, {}), initialPage = SettingsPage.ALERTS)
+            }
+        }
         onNodeWithTag("alarm_tone_preview_beacon").performScrollTo().performClick()
         visible.value = false
         waitForIdle()

@@ -12,6 +12,7 @@ test("night mode: set in Settings, Ember before the first paint after a reload, 
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("data-scheme", "dusk");
   await page.getByTestId("settings_gear").click();
+  await page.getByTestId("settings_row_display").click();
   await page.getByTestId("settings_night_on").click();
   await expect(page.locator("html")).toHaveAttribute("data-scheme", "ember");
   await expectNoAxeViolations(page);
@@ -38,7 +39,8 @@ test("night mode: set in Settings, Ember before the first paint after a reload, 
   expect(schemes).not.toContain("dusk");
   expect(schemes).not.toContain("day");
 
-  // Off again (the reload kept the Settings route).
+  // Off again (the reload kept the Settings route, which shows the list).
+  await page.getByTestId("settings_row_display").click();
   await page.getByTestId("settings_night_off").click();
   await expect(page.locator("html")).toHaveAttribute("data-scheme", "dusk");
 });

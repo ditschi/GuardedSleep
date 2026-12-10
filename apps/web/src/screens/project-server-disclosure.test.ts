@@ -108,10 +108,8 @@ describe("settings: the off switch lives in Advanced", () => {
 
   it("appears after the advanced confirm dialog, with label and hint, and sets onlyLocal", async () => {
     openAt("/settings", c);
-    await fireEvent.click(await screen.findByTestId("settings_advanced_toggle"));
-    await fireEvent.click(
-      within(screen.getByTestId("dialog_advanced")).getByTestId("dialog_advanced_confirm"),
-    );
+    await fireEvent.click(await screen.findByTestId("settings_row_advanced"));
+    await fireEvent.click(await screen.findByTestId("advanced_warning_continue"));
     const sw = await screen.findByTestId("settings_only_local");
     expect(sw).not.toBeChecked();
     const label = sw.closest("label") ?? sw.parentElement;
@@ -121,6 +119,7 @@ describe("settings: the off switch lives in Advanced", () => {
     );
     await fireEvent.click(sw);
     await waitFor(() => expect(sw).toBeChecked());
+    await fireEvent.click(screen.getByTestId("settings_back"));
     expect(await screen.findByTestId("settings_project_off")).toBeInTheDocument();
   });
 });

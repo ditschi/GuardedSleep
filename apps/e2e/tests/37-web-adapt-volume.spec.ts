@@ -58,6 +58,7 @@ const setState = (page: Page, state: MicProbe["state"], refuseNext = false): Pro
 async function openSettings(page: Page): Promise<void> {
   await page.getByTestId("settings_gear").click();
   await expect(page.getByTestId("settings_title")).toBeFocused();
+  await page.getByTestId("settings_row_alerts").click();
 }
 
 /** Paired devices with the probe, the parent's Settings open and the browser in `state`. */
@@ -90,6 +91,7 @@ test.fixme("the prompt comes at the switch, never at an alert, and the grant is 
 
     // The browser forgets the grant while an alert arrives: nothing may ask again.
     await setState(parent, "prompt");
+    await parent.getByTestId("settings_back").click();
     await parent.getByTestId("settings_back").click();
     await expect(parent.getByTestId("alert_title")).toBeVisible({ timeout: 90_000 });
 
@@ -132,6 +134,7 @@ test.fixme("a refusal is final: the switch stays off and shows how to allow it",
     expect((await probeOf(parent)).prompts).toBe(1);
 
     // The alert still arrives and still plays at the fixed start level.
+    await parent.getByTestId("settings_back").click();
     await parent.getByTestId("settings_back").click();
     await expect(parent.getByTestId("alert_title")).toBeVisible({ timeout: 90_000 });
     expect((await probeOf(parent)).prompts).toBe(1);

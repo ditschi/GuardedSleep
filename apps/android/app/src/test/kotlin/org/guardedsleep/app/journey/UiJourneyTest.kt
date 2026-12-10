@@ -94,8 +94,8 @@ class UiJourneyTest : JourneyHost() {
         // Settings > Open at start: the parent role opens at start, and the chosen connection is
         // the default. Neither sits on Home any more.
         tap(Device.PARENT, "settings_gear")
-        awaitShown(Device.PARENT, "settings_nav_open_at_start")
-        tap(Device.PARENT, "settings_nav_open_at_start")
+        awaitShown(Device.PARENT, "settings_row_open_at_start")
+        tap(Device.PARENT, "settings_row_open_at_start")
         awaitShown(Device.PARENT, "start_mode_parent")
         tap(Device.PARENT, "start_mode_parent")
         tap(Device.PARENT, "settings_connection_default_$chosen")
@@ -115,8 +115,8 @@ class UiJourneyTest : JourneyHost() {
 
         // Clearing the default in Settings > Open at start.
         tap(Device.PARENT, "settings_gear")
-        awaitShown(Device.PARENT, "settings_nav_open_at_start")
-        tap(Device.PARENT, "settings_nav_open_at_start")
+        awaitShown(Device.PARENT, "settings_row_open_at_start")
+        tap(Device.PARENT, "settings_row_open_at_start")
         awaitShown(Device.PARENT, "settings_auto_none")
         tap(Device.PARENT, "settings_auto_none")
         assertTrue(phones.parent.app.value.connections.none { it.isDefault })
@@ -256,8 +256,8 @@ class UiJourneyTest : JourneyHost() {
         restart(Device.BABY)
         awaitShown(Device.BABY, "home")
         tap(Device.BABY, "settings_gear")
-        awaitShown(Device.BABY, "settings_open_setup")
-        tap(Device.BABY, "settings_open_setup")
+        awaitShown(Device.BABY, "settings_row_check_setup")
+        tap(Device.BABY, "settings_row_check_setup")
         awaitShown(Device.BABY, "setup_title")
         stepUntil("the first device check finishes") {
             phones.baby.app.value.deviceCheck != DeviceCheck.UNKNOWN
@@ -364,7 +364,7 @@ class UiJourneyTest : JourneyHost() {
         firstRunAndPair()
         stopMonitoring(Device.PARENT)
         tap(Device.PARENT, "settings_gear")
-        tap(Device.PARENT, "settings_nav_alerts")
+        tap(Device.PARENT, "settings_row_alerts")
         awaitShown(Device.PARENT, "settings_test_alert")
         tap(Device.PARENT, "settings_test_alert")
         // Expected once specified: a visible "connect first" message, not silence.

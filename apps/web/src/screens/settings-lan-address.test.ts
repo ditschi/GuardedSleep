@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/svelte";
+import { fireEvent, render, screen } from "@testing-library/svelte";
 import { afterEach, describe, expect, it } from "vitest";
 import App from "../App.svelte";
 import { createFakeController, type FakeController } from "../lib/contract/fake-controller";
@@ -16,9 +16,8 @@ function controller(localMode: boolean, address: string | null): FakeController 
 }
 
 async function confirmAdvanced(): Promise<void> {
-  await fireEvent.click(await screen.findByTestId("settings_advanced_toggle"));
-  const dialog = screen.getByTestId("dialog_advanced");
-  await fireEvent.click(within(dialog).getByTestId("dialog_advanced_confirm"));
+  await fireEvent.click(await screen.findByTestId("settings_row_advanced"));
+  await fireEvent.click(await screen.findByTestId("advanced_warning_continue"));
 }
 
 describe("Advanced: the PC's own LAN address", () => {
