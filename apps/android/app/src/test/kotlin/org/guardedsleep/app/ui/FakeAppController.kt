@@ -46,6 +46,7 @@ class FakeAppController(
     baby: BabyMonitorState = BabyMonitorState(),
     pairing: PairingState? = null,
     override val devSettings: DevSettings? = null,
+    override val systemDeviceNameSuggestion: String? = null,
 ) : AppController {
     val appFlow = MutableStateFlow(app)
     val settingsFlow = MutableStateFlow(settings)
