@@ -8,6 +8,9 @@ use super::state::{Link, Mode};
 use super::status::{LinkState, LinkStatus};
 use crate::mailbox::MailboxKind;
 
+/// The cause key of a baby with no place left (`places_full`).
+const PLACES_FULL_CAUSE: &str = "places_full";
+
 impl Link {
     pub fn status(&self) -> Option<&LinkStatus> {
         self.outage.last_status.as_ref()
@@ -74,6 +77,7 @@ impl Link {
             (self.outage.update_required, "update_required"),
             (self.trust.pair_again, "pair_again"),
             (self.trust.baby_unrecognised, "baby_unrecognised"),
+            (self.trust.places_full_seen, PLACES_FULL_CAUSE),
         ]
         .into_iter()
         .find_map(|(on, key)| on.then(|| key.to_owned()))
@@ -111,6 +115,9 @@ impl Link {
             Mode::Idle if !self.has_started => return None,
             Mode::Idle => LinkStatus::plain(LinkState::Stopped, None, None),
             Mode::Failed(key) => LinkStatus::plain(LinkState::FailedNeedsUser, Some(key), None),
+            Mode::PlacesFull => {
+                LinkStatus::plain(LinkState::Stopped, None, Some(PLACES_FULL_CAUSE.to_owned()))
+            }
             Mode::Running => self.running_status(hint, out),
         })
     }

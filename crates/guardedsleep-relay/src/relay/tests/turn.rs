@@ -324,3 +324,94 @@ fn welcome_carries_the_configured_stun_urls_and_nothing_secret() {
 fn welcome_with_turn_on_carries_the_stun_urls_and_no_credential() {
     assert_stun_only(&stun_welcome(Some(TTL)));
 }
+
+// `baby-hub-five-parents` design section 7: one baby device is a member of up to 5 rooms, and the
+// whole household may sit behind one address. The cap must hold 2 trusted rooms, 3 answering rooms
+// and the overlap of renewals (14 in the worst case).
+
+/// Room number 0 to 25 of the household tests.
+#[derive(Clone, Copy)]
+struct RoomNo(u8);
+
+impl RoomNo {
+    /// A valid room id.
+    fn id(self) -> String {
+        format!("{}{}", "A".repeat(21), char::from(b'A' + self.0))
+    }
+
+    /// The baby of the room is connection `2n + 1`, its parent `2n + 2`.
+    fn members(self) -> (ConnId, ConnId) {
+        let base = u64::from(self.0) * 2;
+        (ConnId(base + 1), ConnId(base + 2))
+    }
+}
+
+/// Everything behind the one shared address group.
+fn behind_one_address(id: ConnId) -> At {
+    at(id, ClientKey(7))
+}
+
+fn pair_in(t: &mut T, room: RoomNo) {
+    let (baby, parent) = room.members();
+    t.room_of_two(
+        &room.id(),
+        behind_one_address(baby),
+        behind_one_address(parent),
+    );
+}
+
+fn default_cap() -> usize {
+    RelayConfig::default().turn_max_live_per_addr
+}
+
+#[test]
+fn the_default_cap_is_sixteen() {
+    assert_eq!(default_cap(), 16);
+}
+
+#[test]
+fn five_rooms_of_one_baby_device_all_get_a_credential_and_the_trusted_links_renew() {
+    let mut t = T::new(default_cap());
+    // Rooms 0 and 1 are the trusted links, rooms 2 to 4 are answering a new parent.
+    for n in 0..5 {
+        pair_in(&mut t, RoomNo(n));
+    }
+    for id in 1..=10 {
+        assert_eq!(
+            t.issued_to(ConnId(id)),
+            1,
+            "connection {id} has no credential"
+        );
+    }
+
+    t.tick_to(TTL / 2);
+
+    for id in 1..=4 {
+        assert_eq!(
+            t.issued_to(ConnId(id)),
+            2,
+            "trusted connection {id} did not renew"
+        );
+    }
+}
+
+#[test]
+fn renewals_never_count_against_the_cap_of_two_households_behind_one_address() {
+    let mut t = T::new(default_cap());
+    // Two households, each with 2 trusted rooms and 1 answering room: 12 credentials live.
+    for n in 0..6 {
+        pair_in(&mut t, RoomNo(n));
+    }
+    t.tick_to(TTL / 2);
+    for id in 1..=12 {
+        assert_eq!(t.issued_to(ConnId(id)), 2, "connection {id} did not renew");
+    }
+
+    // The renewal of all twelve kept the count at twelve: the cap of sixteen has room for two more
+    // rooms and refuses the one after that.
+    pair_in(&mut t, RoomNo(6));
+    pair_in(&mut t, RoomNo(7));
+    pair_in(&mut t, RoomNo(8));
+    assert_eq!(t.issued_to(ConnId(16)), 1);
+    assert_eq!(t.issued_to(ConnId(17)), 0);
+}

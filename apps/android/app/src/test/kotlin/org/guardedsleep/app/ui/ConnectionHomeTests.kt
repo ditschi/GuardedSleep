@@ -38,7 +38,9 @@ class ConnectionHomeTests : ShotBase() {
         // Set-up is always offered; two of five saved is no cap line.
         onNodeWithTag("home_new_pairing_parent").assertExists()
         onNodeWithTag("home_cap_line_parent").assertDoesNotExist()
-        onNodeWithTag("home_new_pairing_baby").assertExists()
+        // Only a parent pairing: the baby role is one line, not a section.
+        onNodeWithTag("role_other_line").assertExists()
+        onNodeWithTag("home_new_pairing_baby").assertDoesNotExist()
     }
 
     @Test
@@ -83,19 +85,11 @@ class ConnectionHomeTests : ShotBase() {
     }
 
     @Test
-    fun homeHasNoDefaultOrAutoConnectControlsOnlyAnOpenAtStartLink() = runComposeUiTest {
-        var opened = false
-        show {
-            HomeScreen(
-                FakeAppController(app = twoConnectionsApp),
-                {},
-                onOpenAtStart = { opened = true },
-            )
-        }
+    fun homeHasNoDefaultOrAutoConnectControlsAndNoOpenAtStartLink() = runComposeUiTest {
+        show { HomeScreen(FakeAppController(app = twoConnectionsApp), {}) }
         onNodeWithTag("home_auto_connect").assertDoesNotExist()
         onNodeWithTag("role_default_toggle").assertDoesNotExist()
         onNodeWithTag("switch_mode").assertDoesNotExist()
-        onNodeWithTag("home_open_at_start").performScrollTo().assertIsDisplayed().performClick()
-        assertEquals(true, opened)
+        onNodeWithTag("home_open_at_start").assertDoesNotExist()
     }
 }

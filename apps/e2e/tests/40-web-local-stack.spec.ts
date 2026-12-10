@@ -49,11 +49,14 @@ test("a mailbox drop during setup still verifies with a second local relay", asy
   }
 });
 
-/** Baby device: adds one more own relay in the settings (the advanced section is already open). */
+/** Baby device: adds one more own relay in the settings (Advanced opens behind its warning). */
 async function addRelay(page: Page, url: string): Promise<void> {
-  await page.getByTestId("home_settings").click();
+  await page.getByTestId("settings_gear").click();
+  await page.getByTestId("settings_row_advanced").click();
+  await page.getByTestId("advanced_warning_continue").click();
   await page.getByTestId("settings_url_input").fill(url);
   await page.getByTestId("settings_url_add").click();
+  await page.getByTestId("settings_back").click();
   await page.getByTestId("settings_back").click();
 }
 

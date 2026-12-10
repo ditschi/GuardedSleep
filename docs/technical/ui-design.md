@@ -57,14 +57,14 @@ In code: Android `SafetyColors` (a `CompositionLocal` independent of the scheme)
 > `STATUS: BUILT` (Android); web see the note below
 
 ```
-Home (both roles, up to 2 connections each, "Start") ──▶ Parent monitor │ Baby kiosk
- └ Settings: Connections · This device
+Home (both roles, saved connections with pencil, trash and ⋮; a tap on a row starts it) ──▶ Parent monitor │ Baby kiosk
+ └ Settings: one flat list (Connection block, then the rows of the device role)
 Monitor: status bar · tool row [Alert chip][night][gear] · hero line · sound strip · meta line
          dock: Listen (tap) · Hold to talk · Pause noise alerts · More (sheet; Stop monitoring apart)
 ```
 
 - **One Home with both roles** ("Parent device", "Baby device"), each with its saved connections. Starting a connection chooses the role. The first start shows two large choices without "Use as default".
-- **Settings** has two groups. **Connections**: saved connections per role with rename and forget; read-only while monitoring ("Stop monitoring to change connections"). **This device**: parent rows Alerts, Display, Open at start, Check setup, Language, About, Advanced; baby rows Sound detection, Quiet mode, Talk-back, Open at start, Check setup, Language, About, Advanced (no Display). Risky settings stay in Advanced. The connection alarm tone is in This device › Alerts.
+- **Settings** is one flat list with at most 2 levels: a Connection block (project server disclosure), then the rows of the device role. Parent: Alerts, Display, Open at start, Name of this device, Check setup, Language, About, Advanced. Baby: Sound detection, Quiet mode, Talk-back, Open at start, Name of this device, Check setup, Language, About, Advanced (no Display). Connections are renamed and forgotten on Home (pencil and trash in each row; the ⋮ holds only "Connect automatically"). Risky settings stay in Advanced, behind one warning dialog. The connection alarm tone is an inline list on Alerts.
 - **Open at start**: _Ask every time_ (default), _Baby unit_, _Parent unit_, and the parent's automatic-start connection, which starts monitoring once per app start. "Choose another connection" stops that start and shows Home.
 - **No switching while monitoring.** The way out is Stop monitoring (confirm) → Home → choose. The stop confirmation silences and acknowledges nothing.
 - **Back:** monitor → app to background (monitoring continues); full-screen alert → nothing; sheet → closes; Settings → monitor. Web: confirm before leaving while monitoring.
@@ -127,21 +127,22 @@ Renames: "Discreet" → **"Vibrate only"** (one reminder line on Home while it i
 
 Near-black at minimum brightness, no sound or vibration, no night mode setting. A dim status line (`#7D7671`, 4.7:1) is always visible ("Listening · Travel cot", "Parent device not responding — still trying", "Needs attention: not charging · 12 %"). **Marks by shape**, readable at arm's length without hue:
 
-| State                            | Mark                                                    |
-| -------------------------------- | ------------------------------------------------------- |
-| fine                             | short solid bar, 44 × 6 dp, centred                     |
-| waiting, or first 20 s of a drop | no mark                                                 |
-| still trying (20–60 s)           | dashed top edge                                         |
-| no connection (from 1 min)       | 5 dp frame, slow 4 s pulse (static with reduced motion) |
-| needs attention                  | bar plus a separate 10 dp square                        |
+| State                             | Mark                                                    |
+| --------------------------------- | ------------------------------------------------------- |
+| fine (a verified parent monitors) | solid green bar, 160 × 22 dp, centred                   |
+| parent stopped on purpose         | orange split bar, 160 × 22 dp                           |
+| waiting, or first 20 s of a drop  | no mark                                                 |
+| still trying (20–60 s)            | dashed top edge                                         |
+| no connection (from 1 min)        | 5 dp frame, slow 4 s pulse (static with reduced motion) |
+| needs attention                   | bar plus a separate 10 dp square                        |
 
-No mark is brighter than `#5A1414` (relative luminance cap). For up to 60 s after the first verified contact and on every touch-wake, a set-up confirmation shows at wake brightness: "Connected to Anna's phone · Listening" (fallback "Connected to the parent device"). During a talk only the talk indicator shows. Unlocking has an accessibility action with confirmation.
+A chip above the status line says "Parent is monitoring" (green), "Waiting for a parent device" (grey) or "Parent isn't monitoring" (orange). No mark is brighter than `#5A1414` (relative luminance cap); the dim green and orange are fixed safety tokens. For up to 60 s after the first verified contact and on every touch-wake, a set-up confirmation shows at wake brightness: "Connected to Anna's phone · Listening" (fallback "Connected to the parent device"). During a talk only the talk indicator shows. Unlocking has an accessibility action with confirmation.
 
 ## 9. Night mode
 
 > `STATUS: BUILT`
 
-- **Off · On · Automatic**, Off by default, on the **parent device only**. Controls: the monitor tool row, the More sheet and Settings › Display.
+- **Off · On · Automatic**, Off by default, on the **parent device only**. Controls: the monitor tool row and Settings › Display.
 - **Automatic uses a daily time window only** (device clock, no light sensor; the sensor is a backlog `IDEA`). A manual change wins until the next start or end of the window.
 - Night mode applies Ember. It **never** applies to full-screen alerts, the status bar from 20 s on and in grey or red states, warning banners or safety chips: they keep the fixed safety colours.
 

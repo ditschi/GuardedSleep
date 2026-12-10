@@ -1,7 +1,7 @@
 {
   "schema": "gs-scenario/1",
   "id": "talk-unpinned-ignored",
-  "description": "The baby's attempt verified but the parent's secret never reached it: the baby ignores a talk request, plays nothing and pauses nothing; the parent gives up after 3 s.",
+  "description": "The baby's attempt verified but the parent's secret never reached it: the parent waits for the pin acknowledgement and never shows connected, so its talk press does nothing; the baby plays nothing and pauses nothing. The baby-side gate itself is the core test a_verified_attempt_before_the_pin_gets_no_talk.",
   "seed": 1,
   "peers": [
     {
@@ -64,15 +64,12 @@
   "assert": [
     {
       "peer": "parent",
-      "event": "talk_changed",
+      "never": "status",
       "where": {
-        "state": {
-          "state": "ended",
-          "reason": "no_answer"
+        "status": {
+          "state": "connected"
         }
-      },
-      "count": 1,
-      "within_ms": [22500, 24500]
+      }
     },
     {
       "peer": "baby",
@@ -88,6 +85,15 @@
       "where": {
         "state": {
           "state": "talking"
+        }
+      }
+    },
+    {
+      "peer": "parent",
+      "never": "talk_changed",
+      "where": {
+        "state": {
+          "state": "requesting"
         }
       }
     }

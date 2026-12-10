@@ -2,6 +2,7 @@ package org.guardedsleep.app.ui.screens
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
@@ -27,9 +28,13 @@ import androidx.compose.ui.unit.dp
 import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.ui.common.Body
 import org.guardedsleep.app.ui.common.ControlLabel
+import org.guardedsleep.app.ui.common.Glyph
+import org.guardedsleep.app.ui.common.GlyphButton
+import org.guardedsleep.app.ui.common.GlyphLabel
 import org.guardedsleep.app.ui.common.SecondaryButton
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.SettingsState
+import org.guardedsleep.app.ui.model.SignalingRowUi
 import org.guardedsleep.app.ui.model.TurnSaveResult
 import org.guardedsleep.app.ui.model.TurnServerEntry
 
@@ -57,21 +62,34 @@ private fun SettingsTextField(value: String, onChange: (String) -> Unit, spec: F
 @Composable
 internal fun AdvancedFields(controller: AppController, s: SettingsState) {
     OnlyLocalSwitch(controller, controller.app.collectAsState().value, s)
-    SignalingUrlsEditor(controller, s.signalingUrls)
+    SignalingUrlsEditor(controller, s.signalingRows)
     TurnEditor(controller, s)
     HeartbeatSlider(controller, s.heartbeatSeconds)
     if (s.smartHome.available) SmartHomeEditor(controller, s.smartHome)
 }
 
 @Composable
-private fun SignalingUrlsEditor(controller: AppController, urls: List<String>) {
+private fun SignalingUrlsEditor(controller: AppController, rows: List<SignalingRowUi>) {
     var newUrl by remember { mutableStateOf("") }
     var urlError by remember { mutableStateOf(false) }
+    var removing by remember { mutableStateOf<Int?>(null) }
     Body(
         stringResource(R.string.native_ui_settings_urls_label),
         color = MaterialTheme.colorScheme.onSurface,
     )
-    urls.withIndex().forEach { UrlRow(controller, it) }
+    rows.withIndex().forEach { ServerRow(it) { removing = it.index } }
+    removing?.let { index ->
+        RemoveServerDialog(
+            rows.getOrNull(index)?.host.orEmpty(),
+            onConfirm = {
+                controller.updateSettings { st ->
+                    st.copy(signalingUrls = st.signalingUrls.filterIndexed { j, _ -> j != index })
+                }
+                removing = null
+            },
+            onDismiss = { removing = null },
+        )
+    }
     SettingsTextField(
         newUrl,
         {
@@ -96,30 +114,55 @@ private fun SignalingUrlsEditor(controller: AppController, urls: List<String>) {
     )
 }
 
+/**
+ * One signaling server: the host as title; the project server gets the Default chip and a hint to
+ * the switch instead of a trash button, every other row a 48 dp trash that asks first.
+ */
 @Composable
-private fun UrlRow(controller: AppController, entry: IndexedValue<String>) {
-    val (index, url) = entry
+private fun ServerRow(entry: IndexedValue<SignalingRowUi>, onRemove: () -> Unit) {
+    val (index, row) = entry
+    val isProject = row.isProjectServer
     Row(
+        Modifier.fillMaxWidth().testTag("signaling_row_$index"),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(
-            url,
-            Modifier.weight(1f).testTag("settings_url_$index"),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        SecondaryButton(
-            ControlLabel(
-                stringResource(R.string.native_ui_common_remove),
-                "settings_url_remove_$index",
-            ),
-            {
-                controller.updateSettings { st ->
-                    st.copy(signalingUrls = st.signalingUrls.filterIndexed { j, _ -> j != index })
-                }
-            },
-        )
+        Column(Modifier.weight(1f)) {
+            Text(
+                if (isProject) stringResource(R.string.native_ui_settings_signaling_project_title)
+                else row.host,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            if (isProject) {
+                Text(
+                    row.host,
+                    Modifier.testTag("signaling_project_host"),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (isProject) {
+                Body(
+                    stringResource(R.string.native_ui_settings_signaling_project_server_hint),
+                    tag = "signaling_project_hint",
+                )
+            }
+        }
+        if (isProject) {
+            Text(
+                stringResource(R.string.native_ui_settings_signaling_default_chip),
+                Modifier.testTag("signaling_default_chip"),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        } else {
+            val label = stringResource(R.string.native_ui_settings_signaling_remove, row.host)
+            GlyphButton(
+                GlyphLabel(Glyph.TRASH, label, "signaling_delete_$index"),
+                { onRemove() },
+            )
+        }
     }
 }
 

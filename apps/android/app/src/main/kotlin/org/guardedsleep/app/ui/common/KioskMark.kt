@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -32,7 +33,7 @@ import androidx.compose.ui.unit.dp
 import org.guardedsleep.app.ui.model.BabyBattery
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.LinkUi
-import org.guardedsleep.app.ui.theme.KioskMarks
+import org.guardedsleep.app.ui.theme.SafetyColors
 
 /**
  * The baby kiosk's link mark, told by shape so it reads without hue (`connection-status` "Baby unit
@@ -42,6 +43,8 @@ import org.guardedsleep.app.ui.theme.KioskMarks
 enum class KioskMarkShape {
     NONE,
     BAR,
+    /** The orange bar split in the middle: the parent stopped on purpose. */
+    SPLIT,
     DASHED,
     FRAME,
 }
@@ -50,8 +53,8 @@ enum class KioskMarkShape {
 fun kioskMarkShape(link: LinkUi): KioskMarkShape =
     when (link.phase) {
         LinkPhase.CONNECTED -> KioskMarkShape.BAR
-        // Nothing is wrong, or nobody is monitoring: the words say so, no mark.
-        LinkPhase.PEER_STOPPED,
+        // A deliberate stop shows the split bar; idle or stopped: the words say so, no mark.
+        LinkPhase.PEER_STOPPED -> KioskMarkShape.SPLIT
         LinkPhase.IDLE,
         LinkPhase.STOPPED -> KioskMarkShape.NONE
         LinkPhase.FAILED_NEEDS_USER -> KioskMarkShape.FRAME
@@ -109,8 +112,13 @@ const val KioskWakeBrightness = 0.1f
 fun kioskBrightness(awake: Boolean, talking: Boolean): Float =
     if (awake && !talking) KioskWakeBrightness else KioskMinBrightness
 
+/** Size of the verified-parent bar (`connection-status` "Baby unit edge indicator"). */
+val KioskBarWidth = 160.dp
+val KioskBarHeight = 22.dp
+
 private val FrameWidth = 5.dp
 private val EdgeHeight = 6.dp
+private val SplitGap = 12.dp
 
 /** Draws [shape] (and the needs-attention square) along the top and edge of the kiosk. */
 @Composable
@@ -119,9 +127,12 @@ fun KioskMark(
     attention: Boolean,
     reduceMotion: Boolean,
     modifier: Modifier = Modifier,
+    split: Boolean = false,
 ) {
     Box(modifier.fillMaxSize().testTag("baby_kiosk_edge")) {
-        if (shape == KioskMarkShape.BAR || attention) KioskBar(attention)
+        // [split]: the last parent is gone (chip orange), also when the frame already shows.
+        if (shape == KioskMarkShape.SPLIT || split) KioskBar(attention, split = true)
+        else if (shape == KioskMarkShape.BAR || attention) KioskBar(attention)
         if (shape == KioskMarkShape.DASHED) KioskDashed()
         if (shape == KioskMarkShape.FRAME) KioskFrame(reduceMotion)
     }
@@ -129,22 +140,39 @@ fun KioskMark(
 
 /** Needs attention keeps the bar and adds a square, both in the warn mark colour. */
 @Composable
-private fun BoxScope.KioskBar(attention: Boolean) {
-    val barColor = if (attention) KioskMarks.Warn else KioskMarks.Ok
+private fun BoxScope.KioskBar(attention: Boolean, split: Boolean = false) {
+    val barColor = if (attention || split) SafetyColors.kioskWarn else SafetyColors.kioskOk
     Row(
         Modifier.align(Alignment.TopCenter).padding(top = 24.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            Modifier.size(width = 44.dp, height = EdgeHeight)
-                .background(barColor, RoundedCornerShape(3.dp))
-                .testTag("baby_kiosk_mark_bar")
-        )
+        if (split) {
+            // Two halves with a gap: a shape of its own, so it reads without hue.
+            Row(
+                Modifier.size(width = KioskBarWidth, height = KioskBarHeight)
+                    .testTag("baby_kiosk_mark_split"),
+                horizontalArrangement = Arrangement.spacedBy(SplitGap),
+            ) {
+                repeat(2) {
+                    Box(
+                        Modifier.weight(1f)
+                            .fillMaxHeight()
+                            .background(barColor, RoundedCornerShape(5.dp))
+                    )
+                }
+            }
+        } else {
+            Box(
+                Modifier.size(width = KioskBarWidth, height = KioskBarHeight)
+                    .background(barColor, RoundedCornerShape(5.dp))
+                    .testTag("baby_kiosk_mark_bar")
+            )
+        }
         if (attention) {
             Box(
                 Modifier.size(10.dp)
-                    .background(KioskMarks.Warn, RoundedCornerShape(2.dp))
+                    .background(SafetyColors.kioskWarn, RoundedCornerShape(2.dp))
                     .testTag("baby_kiosk_mark_attention")
             )
         }
@@ -161,7 +189,7 @@ private fun BoxScope.KioskDashed() {
     ) {
         val y = size.height / 2
         drawLine(
-            KioskMarks.Warn,
+            SafetyColors.kioskWarn,
             Offset(0f, y),
             Offset(size.width, y),
             strokeWidth = size.height,
@@ -193,7 +221,7 @@ private fun KioskFrame(reduceMotion: Boolean) {
     Canvas(Modifier.fillMaxSize().testTag("baby_kiosk_mark_frame")) {
         val w = FrameWidth.toPx()
         drawRoundRect(
-            KioskMarks.Alert,
+            SafetyColors.kioskAlert,
             topLeft = Offset(w / 2, w / 2),
             size = Size(size.width - w, size.height - w),
             cornerRadius = CornerRadius(24.dp.toPx()),

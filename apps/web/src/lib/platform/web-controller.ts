@@ -283,6 +283,7 @@ export class WebController implements AppController {
     this.localMode = deps.localMode ?? false;
     this.localOrigin = deps.localOrigin ?? null;
     this.updateSettingsState({
+      projectHost: deps.projectServer?.host ?? null,
       projectServer: deps.projectServer?.enabled ? (deps.projectServer.info ?? null) : null,
     });
     this.admission = this.localMode ? deps.admission : undefined;
@@ -428,8 +429,13 @@ export class WebController implements AppController {
     this.setApp({ role, lastRole: role });
   }
 
-  // The web client has no saved connections, so no id matches and nothing starts.
-  startConnection(_role: Role, _id: string): void {}
+  // A tap on the one in-memory connection row starts monitoring with that pairing; a running
+  // session or another id starts nothing (`web-client` "Row tap starts in the browser").
+  startConnection(role: Role, id: string): void {
+    if (this.appState.monitoring || !this.isTheConnection(role, id)) return;
+    this.chooseRole(role);
+    this.beginMonitoring();
+  }
 
   setUpNewDevices(role: Role): void {
     if (this.appState.monitoring) return;
@@ -882,6 +888,17 @@ export class WebController implements AppController {
     r.driver?.input({ type: "acknowledge_peer_stopped" });
   }
 
+  /** OK on the places-full notice: the run ends and the device is back on Home, still paired. */
+  acknowledgePlacesFull(): void {
+    this.parentModel.acknowledgePlacesFull();
+    this.stopMonitoring();
+  }
+
+  /** The core decides whether a place opens; a refusal changes nothing here. */
+  letAnotherParentJoin(): void {
+    this.run?.driver?.input({ type: "request_rejoin" });
+  }
+
   requestSilenceBaby(): void {
     const driver = this.run?.driver;
     if (!driver) return;
@@ -1096,6 +1113,9 @@ export class WebController implements AppController {
       onConnectedOnce: () => {
         this.connectedSinceStart = true;
       },
+      onResumeCleared: () => {
+        this.connectedSinceStart = false;
+      },
     });
   }
 
@@ -1186,7 +1206,7 @@ export class WebController implements AppController {
    */
   private newPairingUrls(): string[] {
     const s = this.settingsState;
-    if (s.advancedEnabled && s.signalingUrls.length > 0) return s.signalingUrls;
+    if (s.signalingUrls.length > 0) return s.signalingUrls;
     const project = this.deps.projectServer;
     if (project?.enabled && !s.onlyLocal) return [project.mailboxUrl];
     return this.deps.defaultMailboxUrls();
@@ -1238,6 +1258,7 @@ export class WebController implements AppController {
               isDefault: false,
               selected: true,
               lastUsedDay: this.lastUsedDay,
+              connected: false,
             },
           ];
     return {

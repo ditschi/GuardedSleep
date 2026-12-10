@@ -16,18 +16,20 @@ The owner decided the answers on 2026-12-05 (decision list in the example map). 
 
 - **Role choice and start.**
   - Nothing paired: always the role choice; Cancel in pairing returns to it; the default role is stored only with the first pairing.
-  - Exactly one role paired: Home shows the other role as one line.
+  - Exactly one role paired: Home shows the other role as one line, and Open at start offers only the paired role. Forgetting the last pairing of the default role moves the default to the other paired role.
   - The default role is a star on the role header (filled = opens first, outline on the other role = tap to make it default). The "Open at start - Change" link on Home goes. "Ask every time" goes (migration: design section 3).
-- **One way into Settings.** The gear at the top right is the only route on Home and on both monitors. The Settings entry in the parent More sheet goes; the More sheet keeps session actions only (end, test alarm, "Rename this connection" from `manage-saved-connections`). Settings has no Connections page.
-- **Flat Settings.** At most 2 levels. Advanced opens with one warning and has no second in-page switch. "Limits" leaves About. Developer becomes its own main entry in debug and dev builds. Signaling servers become a list with a title, a default chip and a small trash icon (with confirmation) instead of the large "Remove" button, plus "Restore default".
+- **One way into Settings.** The gear at the top right is the only route on Home and on both monitors. The Settings entry in the parent More sheet goes; the More sheet keeps session actions only (end, test alarm, "Rename this connection", already built). Settings has no Connections page.
+- **Flat Settings.** At most 2 levels. Advanced opens with one warning and has no second in-page switch. "Limits" leaves About. Developer becomes its own main entry in debug and dev builds. Signaling servers become a list with a title, a default chip and a small trash icon (with confirmation) instead of the large "Remove" button; the project server row has no trash and points to the "Only same Wi-Fi or my own server" switch, and a Connection block on top shows the project server disclosure. The alarm tone becomes an inline list on Alerts.
 - **Parent bar, connected.** Green frame and green background from the safety tokens, one symbol (the link glyph next to the dot goes). Changes `connection-status` "Parent ambient bar".
-- **Baby device tells whether the parent listens.** A green "Parent is monitoring" (live verified parent, fresh heartbeat) or, from the first second otherwise, orange "Parent isn't monitoring" chip with fixed safety colours and the same wording bright and dimmed. Which parent device monitors is shown after unlock (`baby-hub-five-parents`).
+- **Baby device tells whether the parent listens.** A green "Parent is monitoring" chip while at least one verified parent link is connected, driven only by the core link states, with fixed safety colours and the same wording bright and dimmed; it sits above the status line. Otherwise it is grey "Waiting for a parent device" while no parent has connected yet or the last one reconnects, and orange "Parent isn't monitoring" when the last parent stopped on purpose or the core raised `link_lost`. Which parent device monitors is shown after unlock (`baby-hub-five-parents`).
 - **Kiosk bar 160 x 22 dp** (today 44 x 6), same brightness limit; when the parent is not monitoring the dimmed kiosk shows an orange bar instead of nothing.
 - **Parent monitoring after swipe-away** keeps running with a clear hint: the notification says so.
 - **Quiet mode** gets one explanation line wherever the state is shown: "Calls and messages won't ring or buzz this device."
-- **Web client:** the same rules where the web has the matching surface (role screen, Settings entry, chip, bar, kiosk bar, signaling list); design section 6 has the parity table.
+- **Web client:** the same rules where the web has the matching surface (role screen, Settings entry, the in-memory connection row, chip, bar, kiosk bar, signaling list, the Quiet mode line in the parent's silence block); no persisted pairing and no default role; design "Web parity" has the table.
 
-Out of scope, owned elsewhere (referenced, not edited): the alert-setting chip, pause/resume and the More sheet's alert items (`rework-noise-alerting`, PR #152); rename and delete icons, default names, button labels, the device name sent to the peer (`manage-saved-connections`); start warning tones (`quiet-until-first-connection`); gear and battery glyphs and the level freeze (`fix-field-test-audio`). The night-mode quick toggle stays as is.
+Out of scope, already built by archived changes (referenced, not edited): the alert-setting chip, pause/resume and the More sheet's alert items (`rework-noise-alerting`); rename and delete icons, default names, button labels, the device name sent to the peer (`manage-saved-connections`); gear and battery glyphs and the level freeze (`fix-field-test-audio`). Start warning tones stay with `quiet-until-first-connection`.
+
+Open owner questions (review round 2): Q1 where the alarm tone picker lives (I2); Q2 where the project server disclosure sits in the flat list and how the trash on its row relates to the "Only same Wi-Fi or my own server" switch (I3); Q3 grey or orange before the first live parent (I4). The night-mode quick toggle stays as is.
 
 ## Capabilities
 
@@ -37,15 +39,16 @@ None.
 
 ### Modified Capabilities
 
-- `device-setup`: "Role choice", "Start mode", "Parent pairing entry" and "Settings structure" are modified; ADDED are the role default star, the other-role line, the single Settings route, Advanced and signaling-list behaviour, the Developer entry and the Quiet mode explanation.
-- `connection-status`: "Parent ambient bar", "Baby unit edge indicator" and "Monitoring notification text" are modified; ADDED are the baby parent-monitoring chip and the not-monitored kiosk bar.
-- `ui-appearance`: "Night mode" no longer lists the More sheet.
-- `web-client`: ADDED "Navigation parity with the app".
+- `device-setup`: "Role choice", "Start mode", "Parent pairing entry", "Automatic start with the default connection", "Baby kiosk", "Settings structure", "Settings closes when monitoring ends" and "Buttons in the connection row" are modified; ADDED are the default role following the pairings, the role default star, the other-role line, the single Settings route, Advanced and signaling-list behaviour, the Developer entry and the Quiet mode explanation.
+- `connection-status`: "Parent ambient bar", "Baby unit edge indicator", "Monitoring notification text" and "Baby status line" are modified; ADDED are the baby parent-monitoring chip, the not-monitored kiosk bar and the baby parent-monitoring state table.
+- `link-supervision`: "Escalation feedback per device" and "Deliberate stop is not an outage" are modified so the baby side points to the chip and bar of `connection-status`.
+- `ui-appearance`: "Night mode" no longer lists the More sheet; "Fixed safety colours" adds the dim kiosk tokens; "Night mode never hides safety signals" covers the green bar and the chip.
+- `web-client`: ADDED "Navigation parity with the app" and "Quiet mode explanation in the browser".
 
 ## Impact
 
 - Android: `RoleHomeScreens.kt`, `SettingsScreen.kt`, `SettingsAdvanced.kt`, `ParentMonitorSheets.kt` (only the Settings row), `BabyMonitorScreen.kt`, `StatusBar.kt`, `KioskMark.kt`, `UiContract.kt` (new models), the monitoring notification text, the policy store (start mode migration).
 - Web: `apps/web` role screen, Settings page, `ParentMonitorScreen.svelte`, kiosk, stores mirroring the contract.
 - `locales/*.json` (new keys, `critical.json` for chip and notification keys); `docs/technical/ui-design.md` sections 8, 9 and 12.
-- No core, relay or protocol change, no new dependency, no new permission. The baby chip reads the verified-parent state the core already exposes.
+- No core, relay or protocol change, no new dependency, no new permission. The baby chip reads the link states the core already exposes.
 - Sequencing with active changes: design "Overlaps" and tasks section 0.

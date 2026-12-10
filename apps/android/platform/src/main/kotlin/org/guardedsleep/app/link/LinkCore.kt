@@ -10,6 +10,7 @@ import uniffi.guardedsleep_core.CoreLink
 import uniffi.guardedsleep_core.HubAction
 import uniffi.guardedsleep_core.HubConfig
 import uniffi.guardedsleep_core.HubEvent
+import uniffi.guardedsleep_core.HubInput
 import uniffi.guardedsleep_core.HubStatus
 import uniffi.guardedsleep_core.LinkAction
 import uniffi.guardedsleep_core.LinkConfig
@@ -20,6 +21,9 @@ import uniffi.guardedsleep_core.LinkResume
 /** What a [LinkRunner] needs from the core: its input in, the actions for its own platform out. */
 interface LinkCore {
     fun handle(nowMs: ULong, input: LinkInput): List<LinkAction>
+
+    /** Baby hub: the unlocked baby UI opens a rejoin window; a core of one link has none. */
+    fun reopenJoin(nowMs: ULong): List<LinkAction> = emptyList()
 
     fun close()
 }
@@ -37,6 +41,15 @@ internal class SingleLinkCore(private val core: CoreLink) : LinkCore {
  * phone: the clock, the ticks, the microphone, the device status and the media engine.
  */
 class HubSeat(val core: LinkCore, val primary: Boolean)
+
+/** What the hub answered to a forget of one link. */
+internal enum class HubForget {
+    FORGOTTEN,
+    REFUSED,
+
+    /** The hub does not know the link (already forgotten). */
+    UNKNOWN,
+}
 
 /**
  * The core baby hub of a baby unit with several parent pairings, shared by one [LinkRunner] per
@@ -69,31 +82,63 @@ internal class BabyHubHost(
         deliver[index] = executeOnRunner
     }
 
-    private inner class SeatCore(private val link: LinkId) : LinkCore {
-        override fun handle(nowMs: ULong, input: LinkInput): List<LinkAction> {
-            val mine = ArrayList<LinkAction>()
-            for (a in hub.handleLink(nowMs, link, input)) {
-                if (a is HubAction.Emit) {
-                    when (val e = a.event) {
-                        is HubEvent.Resume -> onResume(e.links)
-                        is HubEvent.Status -> onStatus(e.status)
-                        else -> Unit
-                    }
-                    continue
-                }
-                val (target, action) = target(a) ?: continue
-                if (target == link) mine += action else deliver[target.toInt()]?.invoke(action)
+    /**
+     * Forgets the link of [seat] for good, if the hub allows it (never a trusted link). Safe from
+     * any thread (the hub is locked); the actions it causes run on the runners' thread.
+     */
+    fun forget(seat: HubSeat, now: ElapsedMs): HubForget {
+        val link = seats.indexOf(seat).takeIf { it >= 0 }?.toUByte() ?: return HubForget.UNKNOWN
+        var result = HubForget.UNKNOWN
+        val actions = hub.handle(now.value.toULong(), HubInput.ForgetLink(link))
+        route(link, actions) { e ->
+            when (e) {
+                is HubEvent.LinkForgotten -> result = HubForget.FORGOTTEN
+                is HubEvent.ForgetRefused -> result = HubForget.REFUSED
+                else -> Unit
             }
-            return mine
+        }
+        return result
+    }
+
+    /**
+     * The hub's actions for the runner of [origin] come back; the others go to their runners. Hub
+     * events are handled here, [seen] sees them too.
+     */
+    private fun route(
+        origin: LinkId,
+        actions: List<HubAction>,
+        seen: (HubEvent) -> Unit = {},
+    ): List<LinkAction> {
+        val mine = ArrayList<LinkAction>()
+        for (a in actions) {
+            if (a is HubAction.Emit) {
+                when (val e = a.event) {
+                    is HubEvent.Resume -> onResume(e.links)
+                    is HubEvent.Status -> onStatus(e.status)
+                    else -> seen(e)
+                }
+                continue
+            }
+            val (target, action) = target(a) ?: continue
+            if (target == origin) mine += action else deliver[target.toInt()]?.invoke(action)
+        }
+        return mine
+    }
+
+    /** The hub's mic switch is per link: the runner of that link gates its own sender. */
+    private fun target(a: HubAction): Pair<LinkId, LinkAction>? =
+        when (a) {
+            is HubAction.Link -> a.link to a.action
+            is HubAction.SetMic -> a.link to LinkAction.SetMicEnabled(a.enabled)
+            is HubAction.Emit -> null // handled before; only Link and SetMic carry a target
         }
 
-        /** The hub's mic switch is per link: the runner of that link gates its own sender. */
-        private fun target(a: HubAction): Pair<LinkId, LinkAction>? =
-            when (a) {
-                is HubAction.Link -> a.link to a.action
-                is HubAction.SetMic -> a.link to LinkAction.SetMicEnabled(a.enabled)
-                is HubAction.Emit -> null // handled before; only Link and SetMic carry a target
-            }
+    private inner class SeatCore(private val link: LinkId) : LinkCore {
+        override fun handle(nowMs: ULong, input: LinkInput): List<LinkAction> =
+            route(link, hub.handleLink(nowMs, link, input))
+
+        override fun reopenJoin(nowMs: ULong): List<LinkAction> =
+            route(link, hub.handle(nowMs, HubInput.ReopenJoin))
 
         override fun close() {
             if (--open == 0) hub.close()

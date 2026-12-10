@@ -14,6 +14,17 @@ export function open(path: string, controller: FakeController) {
   return render(App, { controller });
 }
 
+/** Opens one page of the flat Settings list (`settings_row_<row>`). */
+export async function openSettingsPage(row: string): Promise<void> {
+  await fireEvent.click(await screen.findByTestId(`settings_row_${row}`));
+}
+
+/** Opens Advanced the way a user does: the row, then the one warning. */
+export async function openAdvancedPage(): Promise<void> {
+  await openSettingsPage("advanced");
+  await fireEvent.click(await screen.findByTestId("advanced_warning_continue"));
+}
+
 export const link = (over: Partial<LinkUi>): LinkUi => ({ ...defaultLinkUi(), ...over });
 
 export function babyController(): FakeController {

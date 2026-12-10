@@ -242,7 +242,7 @@ fun ToolRow(
         ToolIconButton(
             Glyph.GEAR,
             stringResource(R.string.native_ui_common_settings),
-            "tool_settings",
+            "settings_gear",
             onSettings,
         )
     }

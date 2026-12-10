@@ -1,7 +1,12 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/svelte";
 import { get } from "svelte/store";
 import { describe, expect, it } from "vitest";
-import { open, parentController, resetScreenAfterEach } from "../test/screen-fixtures";
+import {
+  open,
+  openSettingsPage,
+  parentController,
+  resetScreenAfterEach,
+} from "../test/screen-fixtures";
 
 resetScreenAfterEach();
 
@@ -11,6 +16,7 @@ describe("default alert setting in Settings", () => {
   async function pickerOpen() {
     const c = parentController();
     open("/settings", c);
+    await openSettingsPage("alerts");
     await fireEvent.click(await screen.findByTestId("alert_setting_default_picker"));
     return c;
   }

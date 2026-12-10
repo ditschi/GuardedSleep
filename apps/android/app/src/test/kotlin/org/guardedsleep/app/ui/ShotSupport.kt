@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.runComposeUiTest
@@ -54,9 +55,17 @@ data class ShotLook(
     val scheme: AppScheme? = null,
 )
 
-/** Sets [content] with the test environment and captures it to src/test/screenshots/<name>.png. */
+/**
+ * Sets [content] with the test environment and captures it to src/test/screenshots/<name>.png,
+ * after [interact] has driven the screen (a click, a scroll) into the state to record.
+ */
 @OptIn(ExperimentalTestApi::class)
-fun shot(name: String, look: ShotLook = ShotLook(), content: @Composable () -> Unit) {
+fun shotAfter(
+    name: String,
+    look: ShotLook = ShotLook(),
+    interact: ComposeUiTest.() -> Unit,
+    content: @Composable () -> Unit,
+) {
     val (locale, role, theme, fontScale, scheme) = look
     TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
     RuntimeEnvironment.setQualifiers("+$locale")
@@ -75,10 +84,16 @@ fun shot(name: String, look: ShotLook = ShotLook(), content: @Composable () -> U
                 )
             }
         }
+        interact()
         val suffix = if (locale == "en") "" else "_$locale"
         onRoot().captureRoboImage("src/test/screenshots/$name$suffix.png")
     }
 }
+
+/** Sets [content] and captures it to src/test/screenshots/<name>.png (see [shotAfter]). */
+@OptIn(ExperimentalTestApi::class)
+fun shot(name: String, look: ShotLook = ShotLook(), content: @Composable () -> Unit) =
+    shotAfter(name, look, {}, content)
 
 /** A monitoring parent whose link dropped half a minute ago (level 1). */
 fun disconnectedParent(app: AppState) =

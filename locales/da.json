@@ -27,6 +27,7 @@
     "appName": "GuardedSleep",
     "notif": {
       "appTitle": "GuardedSleep",
+      "continuesWhenClosed": "Overvågningen fortsætter, når du lukker appen",
       "silenceRuleName": "GuardedSleep",
       "channelNoise": "Lydalarmer",
       "channelNoiseDesc": "Høje alarmer, når babyenheden hører en lyd.",
@@ -134,7 +135,9 @@
           "title": "Forældreenhed",
           "hint": "Bliver hos dig og giver dig besked."
         },
-        "orderHint": "Sæt babyenheden op først."
+        "orderHint": "Sæt babyenheden op først.",
+        "defaultOn": "Åbner først",
+        "defaultOff": "Åbn {role} først"
       },
       "setup": {
         "title": "Gør denne enhed klar",
@@ -237,10 +240,10 @@
       },
       "home": {
         "empty": "Ingen enheder parret endnu.",
-        "start": "Start",
         "startConnection": "Start {name}",
-        "openAtStart": "Åbn ved start: {mode} · Skift",
-        "privacy": "Lyden er krypteret mellem dine enheder. Ingen konto, ingen optagelse i skyen."
+        "privacy": "Lyden er krypteret mellem dine enheder. Ingen konto, ingen optagelse i skyen.",
+        "otherRoleParent": "Brug denne enhed også som forælderenhed",
+        "otherRoleBaby": "Brug denne enhed også som babyenhed"
       },
       "baby": {
         "status": {
@@ -271,6 +274,9 @@
         "micMissing": "Denne babyenhed kan ikke høre dit barn uden mikrofonen. Tillad den for at vise koden og starte."
       },
       "kiosk": {
+        "chipMonitoring": "Forælder lytter med",
+        "chipWaiting": "Venter på en forælderenhed",
+        "chipNotMonitoring": "Ingen forælder lytter med",
         "a11yLabel": "Overvåger. Skærmen er låst.",
         "unlockHint": "Hold og stryg opad for at låse op",
         "unlockZone": "Stryg her",
@@ -352,7 +358,10 @@
           "wakeLockOff": "Babyenheden falder muligvis i søvn: skærmen holdes ikke tændt",
           "resumedFromSleep": "Babyenheden vågnede af dvale: lyde kan være gået tabt",
           "micPermissionLost": "Babyenheden mistede adgangen til mikrofonen"
-        }
+        },
+        "placesFull": "To andre forældreenheder bruger babyenheden.",
+        "placesFullNotification": "Ingen overvågning: to andre forældreenheder bruger babyenheden.",
+        "placesTakenCause": "To andre forældreenheder bruger babyenheden."
       },
       "battery": {
         "babyLow": "Babyenhedens batteri {percent}%: sæt den i opladeren",
@@ -420,6 +429,7 @@
         "bluetooth": "Alarmer afspilles via Bluetooth: {name}. Du kan gå glip af alarmer, når den er slukket eller ikke båret."
       },
       "silence": {
+        "explainer": "Opkald og beskeder ringer eller vibrerer ikke på denne enhed.",
         "silent": "Babyenheden er i stille tilstand",
         "alarmsStillRing": "Vækkeure og nødalarmer på den kan stadig ringe.",
         "nextAlarm": "Næste vækkeur på den om {time}",
@@ -500,7 +510,7 @@
         "usedYesterday": "Brugt i går",
         "usedDaysAgo": "{count, plural, one {Sidst brugt for # dag siden} other {Sidst brugt for # dage siden}}",
         "forgotten": "{name} glemt",
-        "babyMonitoringLocked": "Stop overvågningen for at glemme en forældreenhed."
+        "letAnotherJoin": "Lad en anden forældreenhed deltage"
       },
       "missed": {
         "some": "Under afbrydelsen: {count, plural, one {1 lyd} other {# lyde}} mellem {start} og {end}. Højeste: {level}.",
@@ -527,7 +537,7 @@
           "alerts": "Alarmer",
           "thisPhone": "Denne enhed",
           "language": "Sprog",
-          "about": "Om og begrænsninger",
+          "about": "Om",
           "advanced": "Avanceret",
           "startMode": "Starttilstand",
           "display": "Visning"
@@ -575,7 +585,6 @@
           "system": "Følg systemet"
         },
         "advanced": {
-          "toggle": "Vis avancerede indstillinger",
           "warning": {
             "title": "Ændre avancerede indstillinger?",
             "body": "Forkerte værdier her kan forhindre enhederne i at få forbindelse. Ændr dem kun, hvis du ved, hvad du laver."
@@ -593,9 +602,6 @@
           "invalid": "Relæadressen skal starte med turn: eller turns:."
         },
         "heartbeat": "Forbindelsestjek hvert {seconds} s",
-        "startMode": {
-          "ask": "Spørg hver gang"
-        },
         "alarmTone": {
           "label": "Alarmlyd ved mistet forbindelse",
           "explanation": "Ved mistet forbindelse. Lydalarmer afspiller altid barnets egen lyd.",
@@ -672,6 +678,16 @@
           "result": "{target}: {result}",
           "targetWebhook": "Webhook",
           "targetMqtt": "MQTT"
+        },
+        "signaling": {
+          "defaultChip": "Standard",
+          "projectTitle": "Projektserveren",
+          "remove": "Fjern {server}?",
+          "removeBody": "Denne enhed holder op med at bruge adressen.",
+          "projectServerHint": "Slå fra med “Kun samme Wi-Fi eller min egen server”"
+        },
+        "developer": {
+          "title": "Udvikler"
         }
       },
       "fgsMissing": {
@@ -1031,6 +1047,9 @@
         "pathInternet": "Sidste forbindelse: direkte over internettet",
         "pathRelayed": "Sidste forbindelse: videregivet via serveren, krypteret",
         "notMyDevice": "Ikke min enhed"
+      },
+      "troubleshoot": {
+        "askToJoin": "Hvis babyenheden er tændt, og andre forældreenheder er forbundet, så bed en af dem, eller babyenheden, om at lade dig deltage."
       }
     }
   },

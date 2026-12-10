@@ -31,7 +31,7 @@ describe("S01 role screen", () => {
     expect(screen.getByTestId("role_order_hint")).toHaveTextContent("Set up the baby device first");
     expect(screen.getByTestId("role_baby")).toHaveTextContent("Baby device");
     expect(screen.getByTestId("role_parent")).toHaveTextContent("Parent device");
-    expect(screen.getByTestId("home_settings")).toHaveAttribute("href", "/settings");
+    expect(screen.getByTestId("settings_gear")).toHaveAttribute("href", "/settings");
   });
 
   it("sets the role and opens the matching pairing screen", async () => {

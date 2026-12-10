@@ -126,6 +126,14 @@ internal class Run(
 
     /** Baby with several parent pairings: the runs of the other pairings under the same hub. */
     var extras: List<Run> = emptyList()
+
+    /** The primary and its extras: every link the baby session serves. */
+    val allLinks: List<Run>
+        get() = listOf(this) + extras
+
+    /** The shared hub of this run and its seat in it; null for a run of one link. */
+    var hub: BabyHubHost? = null
+    var seatIndex = 0
     var autoListenDone = false
 
     /** Parent: heartbeats received from the baby in this run (gate log only). */

@@ -6,7 +6,7 @@ use super::LinkAction;
 use super::constants::{CLOSED_ATTEMPTS_REMEMBERED, FIRST_PAIRING_MISMATCHES};
 use super::event::{LinkEvent, emit};
 use super::message_keys::HINT_RECOVERY;
-use super::state::{ClosedAttempt, Link, Live, Mode};
+use super::state::{ClosedAttempt, Link, Live, Mode, Phase};
 use crate::attempt::{Attempt, AttemptConfig, AttemptEvent, DEFAULT_ATTEMPT_TIMEOUT_MS};
 use crate::protocol::{Role, SignalPayload};
 use crate::time::DurationMs;
@@ -134,6 +134,12 @@ impl Link {
         // the live attempt (loss, mismatch, stop, release, re-pair, the close before a create).
         self.teardown_talk(out);
         self.trust.proof_due = None;
+        // However a refused attempt ends (linger over, the parent hung up, a stop), the refusal is
+        // over; the hub releases the link if it still runs.
+        if matches!(self.trust.phase, Phase::Refusing { .. }) {
+            self.trust.phase = Phase::Open;
+            self.trust.refusal_over = true;
+        }
         self.env.resend = None;
         self.ice.buf = None;
         if let Some(l) = self.flow.live.take() {

@@ -38,7 +38,6 @@ class ConnectionRowNarrowJourneyTest : JourneyHost() {
                 "connection_rename_button_parent_$id",
                 "connection_forget_button_parent_$id",
                 "connection_menu_button_parent_$id",
-                "home_start_parent_$id",
             )
             .forEach { tag ->
                 val bounds = node(Device.PARENT, tag).fetchSemanticsNode().boundsInRoot

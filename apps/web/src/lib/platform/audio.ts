@@ -438,7 +438,7 @@ export class AlertPlayer implements AlertSink, AlarmToneControl {
 
   notice(notice: Notice): void {
     // One soft tone, no loop: the baby device stopped on purpose.
-    if (notice.type === "peer_stopped") this.softTone();
+    if (notice.type === "peer_stopped" || notice.type === "places_full") this.softTone();
   }
 
   clear(): void {

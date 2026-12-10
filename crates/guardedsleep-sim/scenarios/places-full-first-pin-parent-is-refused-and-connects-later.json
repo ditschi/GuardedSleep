@@ -1,0 +1,145 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "places-full-first-pin-parent-is-refused-and-connects-later",
+  "description": "Mum and dad connect; grandma's phone scans the code at 30 s and is the first-pin parent. The baby unit keeps the pin she was given, answers with places_full instead of the pin acknowledgement and never starts the proof, so grandma's phone shows nothing connected and persists no resume. Dad's phone leaves at 100 s, grandma's app restarts (it never sends the raw secret again) and a rejoin at 120 s lets her connect without a new code.",
+  "spec": "link-supervision/new-parent-paired-a-minute-ago-failure",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "baby-c",
+      "role": "baby",
+      "psk": "C",
+      "hub": "H"
+    },
+    {
+      "id": "baby-d",
+      "role": "baby",
+      "psk": "D",
+      "hub": "H"
+    },
+    {
+      "id": "baby-e",
+      "role": "baby",
+      "psk": "E",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    },
+    {
+      "id": "parent-c",
+      "role": "parent",
+      "psk": "C"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "network_down",
+      "peer": "parent-c"
+    },
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 30000,
+      "do": "network_up",
+      "peer": "parent-c"
+    },
+    {
+      "at": 100000,
+      "do": "stop",
+      "peer": "parent-b"
+    },
+    {
+      "at": 110000,
+      "do": "restart_process",
+      "peer": "parent-c"
+    },
+    {
+      "at": 120000,
+      "do": "reopen_join",
+      "peer": "parent-a"
+    },
+    {
+      "at": 200000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-c",
+      "event": "places_full",
+      "within_ms": [30000, 70000],
+      "count": 1
+    },
+    {
+      "peer": "baby-c",
+      "event": "refused_places_full",
+      "within_ms": [30000, 70000],
+      "count": 1
+    },
+    {
+      "peer": "baby-c",
+      "event": "parent_pinned",
+      "within_ms": [30000, 70000],
+      "count_min": 1
+    },
+    {
+      "peer": "parent-c",
+      "event": "parent_pinned",
+      "within_ms": [30000, 70000],
+      "count_min": 1
+    },
+    {
+      "peer": "parent-c",
+      "never": "persist_connected",
+      "within_ms": [0, 119000]
+    },
+    {
+      "peer": "parent-c",
+      "never": "status",
+      "where": {
+        "status": {
+          "state": "connected"
+        }
+      },
+      "within_ms": [0, 119000]
+    },
+    {
+      "peer": "parent-c",
+      "never": "failed",
+      "within_ms": [0, 119000]
+    },
+    {
+      "peer": "parent-c",
+      "state": "connected",
+      "at_ms": 195000
+    },
+    {
+      "peer": "parent-c",
+      "event": "parent_pinned",
+      "count_max": 2
+    }
+  ]
+}

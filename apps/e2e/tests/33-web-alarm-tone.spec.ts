@@ -7,13 +7,11 @@ import { expectNoAxeViolations } from "./utils/web";
  * Settings > Alerts, the choice is stored next to the theme setting, and a preview plays after the
  * click that unlocks the sound (the sound gate). Select by test id, never by copy.
  */
-/** Opens the picker from Settings: the row shows the default; the baby device has no such row. */
+/** Opens the inline tone list on the Alerts page; the baby device has no Alerts row. */
 async function openPicker(page: Page): Promise<void> {
-  await page.getByTestId("tool_settings").click();
-  await expect(page.getByTestId("settings_alarm_tone_name")).toBeVisible();
-  await page.getByTestId("settings_alarm_tone").click();
-  await expect(page.getByTestId("alarm_tone_picker")).toBeVisible();
-  await expect(page.getByTestId("alarm_tone_title")).toBeFocused();
+  await page.getByTestId("settings_gear").click();
+  await page.getByTestId("settings_row_alerts").click();
+  await expect(page.getByTestId("alarm_tone_list")).toBeVisible();
   await expect(page.getByTestId("alarm_tone_classic")).toBeChecked();
   await expect(page.getByTestId("alarm_tone_tag_low")).toBeVisible();
   await expect(page.getByTestId("alarm_tone_hint")).toBeVisible();
@@ -53,7 +51,7 @@ test("alarm tone: pick a tone, then preview and test it after the sound gate", a
     await previewBeacon(page);
     await testBeacon(page);
 
-    await page.getByTestId("alarm_tone_back").click();
-    await expect(page.getByTestId("settings_alarm_tone")).toBeVisible();
+    await page.getByTestId("settings_back").click();
+    await expect(page.getByTestId("settings_row_alerts")).toBeVisible();
   });
 });

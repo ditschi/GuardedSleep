@@ -28,10 +28,6 @@ object WriterAllowlist {
     private const val QUIET_LINK =
         "comes from the core's quality rating or the ICE statistics; the fake media reports none " +
             "(`quiet-link-no-rtp`); proven by QuietLinkModelTest, IceStatsPollTest and QuietLinkUiTest"
-    private const val CAP =
-        "the cap is a constant and no journey saves five baby devices; the cap rules are proven " +
-            "by RolePairingsTest and SavedConnectionsAcceptanceTest, the screens come in " +
-            "manage-saved-connections slice 6"
     private const val PROJECT_SERVER =
         "set only while the settings list names the project server (a debug-build default, empty " +
             "in release builds until the owner switches it on, alpha-connection-model 10.3); " +
@@ -57,7 +53,6 @@ object WriterAllowlist {
             "AppState.microphoneNeeded" to
                 "a baby start refused for the microphone needs a denied permission; " +
                     "LinkControllerTest covers it",
-            "AppState.connectionCaps" to CAP,
             "AppState.coachPending" to
                 "product gap: the first-run coach is never wired (docs/backlog.md IDEA \"First-run " +
                     "coach marks\"); the journey for it is @Ignored",
@@ -87,6 +82,9 @@ object WriterAllowlist {
             "ParentMonitorState.talkUnconfirmed" to TALK,
             "BabyMonitorState.link.acknowledgedUntilElapsedMs" to
                 "acknowledging an alarm exists on the parent's link only",
+            "BabyMonitorState.link.placesTaken" to
+                "\"places full\" is answered to a parent link only; the baby's link never carries " +
+                    "it (PlacesFullJourneyTest writes it on the parent's)",
             "BabyMonitorState.link.hints" to HINTS,
             "ParentMonitorState.link.hints" to HINTS,
             "BabyMonitorState.link.quality" to "link quality $NO_STATS",

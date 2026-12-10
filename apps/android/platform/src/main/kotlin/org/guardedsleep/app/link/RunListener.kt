@@ -30,12 +30,21 @@ internal interface RunHost {
 
     fun stopMonitoring()
 
+    /**
+     * The core ended the session without a user stop (`places_full`): monitoring is off and no
+     * resume state is left, but the run stays until its notice is acknowledged.
+     */
+    fun clearResume()
+
     fun publishPairing(state: PairingState)
 
     /** The pairing link became the monitoring run of [slot]. */
     fun pairingCompleted(slot: ConnectionId)
 
     fun refreshReadiness()
+
+    /** A parent link of the baby hub became (or stopped being) verified: the lists show it. */
+    fun connectionsChanged()
 
     /** Re-checks the parent's readiness when the last check is old enough. */
     fun recheckReadinessIfDue(at: ElapsedMs)
@@ -60,7 +69,10 @@ internal class RunListener(
         if (!host.isCurrent(r)) return
         if (isParent) host.parentModel.onStatus(status, at) else host.babyModel.onStatus(status, at)
         onPairingStatus(status)
-        r.verified = status.state == LinkState.CONNECTED
+        val verified = status.state == LinkState.CONNECTED
+        val changed = r.verified != verified
+        r.verified = verified
+        if (changed && r.role == Role.BABY) host.connectionsChanged()
         host.lastUsed.touch(r)
         if (r.ackStopPending) resolveAckStop(status)
         if (shouldAutoListen(status)) {
@@ -167,6 +179,10 @@ internal class RunListener(
     }
 
     override fun onTornDown() = Unit
+
+    override fun onClearResume() {
+        if (host.isCurrent(r)) host.clearResume()
+    }
 
     private fun onPairingStatus(status: LinkStatus) {
         val pending = r.pending ?: return

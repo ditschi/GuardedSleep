@@ -12,9 +12,17 @@ pub const SYNTH_FP_PREFIX_HEX: &str = "53594e54";
 /// a real one.
 pub const SYNTH_SEED_PREFIX: &[u8; 16] = b"GS-SYNTH-SEED-v1";
 
+/// The names a scenario can give a pairing: one fill byte each, so a baby with up to five parent
+/// devices (`baby-hub-five-parents`) has five distinct, recognisable secrets and rooms. Any other
+/// name falls back to "A".
+pub const SYNTH_PSK_NAMES: [&str; 5] = ["A", "B", "C", "D", "E"];
+
 pub fn synthetic_psk(name: &str) -> Vec<u8> {
     let fill = match name {
         "B" => 0xB2,
+        "C" => 0xC3,
+        "D" => 0xD4,
+        "E" => 0xE5,
         _ => 0xA1,
     };
     let mut k = SYNTH_PSK_PREFIX.to_vec();

@@ -85,7 +85,7 @@ class StatusAndAlertTests : ShotBase() {
         )
 
     private fun ComposeUiTest.barText(text: String) =
-        onNode(hasText(text, substring = true) and hasAnyAncestor(hasTestTag("status_bar")))
+        onNode(hasText(text, substring = true) and hasAnyAncestor(hasTestTag("parent_bar")))
 
     // ---- status bar ------------------------------------------------------------------------
 
@@ -125,7 +125,7 @@ class StatusAndAlertTests : ShotBase() {
     @Test
     fun normalNightIsNeutralWithTheConnectionName() = runComposeUiTest {
         show { StatusBar(Connected, "Nursery") }
-        onNodeWithTag("status_bar").assertIsDisplayed()
+        onNodeWithTag("parent_bar").assertIsDisplayed()
         barText("Connected · Nursery").assertIsDisplayed()
     }
 
@@ -134,7 +134,7 @@ class StatusAndAlertTests : ShotBase() {
     fun shortDropIsBlueAndSaysReconnectingWithoutATimer() = runComposeUiTest {
         show { StatusBar(outage(LinkPhase.RECONNECTING, 0, 10_000), "Nursery") }
         barText("Reconnecting · Nursery").assertIsDisplayed()
-        onNodeWithTag("status_bar_duration").assertDoesNotExist()
+        onNodeWithTag("parent_bar_duration").assertDoesNotExist()
     }
 
     @Test
@@ -151,7 +151,7 @@ class StatusAndAlertTests : ShotBase() {
     fun outagePassingOneMinuteIsRedWithTheDurationOutsideTheLiveRegion() = runComposeUiTest {
         show { StatusBar(outage(LinkPhase.RECONNECTING, 2, 70_000), "Nursery") }
         barText("No connection · Nursery").assertIsDisplayed()
-        onNodeWithTag("status_bar_duration").assertTextContains("1 min 10 s")
+        onNodeWithTag("parent_bar_duration").assertTextContains("1 min 10 s")
         // Only the stage words are announced, assertively from level 2; the duration is not.
         onNode(hasText("No connection · Nursery", substring = true))
             .assert(
@@ -161,7 +161,7 @@ class StatusAndAlertTests : ShotBase() {
                         LiveRegionMode.Assertive,
                     )
             )
-        onNodeWithTag("status_bar_duration")
+        onNodeWithTag("parent_bar_duration")
             .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.LiveRegion))
     }
 
@@ -174,7 +174,7 @@ class StatusAndAlertTests : ShotBase() {
     fun theBarStaysOnSettingsWhileMonitoring() = runComposeUiTest {
         val c = FakeAppController(app = monitoring, parent = ParentMonitorState(link = Connected))
         show { WithStatusBar(c) { SettingsScreen(c, SettingsCallbacks({}, {}, {})) } }
-        onNodeWithTag("status_bar").assertIsDisplayed()
+        onNodeWithTag("parent_bar").assertIsDisplayed()
         barText("Connected · Nursery").assertIsDisplayed()
     }
 

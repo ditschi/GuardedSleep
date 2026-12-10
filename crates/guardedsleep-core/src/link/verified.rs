@@ -31,6 +31,10 @@ impl Link {
     /// untrusted until the parent proves the secret (no microphone path, no status, nothing that
     /// counts as recovery); everything else is trusted at once.
     pub(super) fn on_verified(&mut self, out: &mut Vec<LinkAction>) {
+        // A first pairing draws its secret now: the parent is no link until the baby pinned it.
+        if self.cfg.role == Role::Parent && self.trust.pin.is_none() {
+            self.draw_parent_secret();
+        }
         if !self.awaits_proof() {
             return self.on_trusted(out);
         }
@@ -45,13 +49,15 @@ impl Link {
 
     /// A pinned pairing proves the secret in both directions before either side trusts the
     /// attempt: the baby waits for the parent proof, the parent for the baby proof. A parent whose
-    /// secret the baby has not acknowledged yet is still in the first pairing.
+    /// secret the baby has not acknowledged yet is still in the first pairing: it waits for the
+    /// `pin_ack` (or a `places_full`) and shows no connection before.
     fn awaits_proof(&self) -> bool {
         match self.cfg.role {
-            // An unpinned baby outside the first-pairing window grants no trust to anybody: it
-            // waits for a proof it cannot check and refuses like a missing parent proof.
-            Role::Baby => self.trust.pin.is_some() || !self.baby_window_open(),
-            Role::Parent => self.trust.pin.is_some() && !self.parent_unacked(),
+            // An unpinned baby inside the first-pairing window waits for the parent's pin and
+            // answers it before it sends anything; outside the window it waits for a proof it
+            // cannot check and refuses like a missing parent proof.
+            Role::Baby => true,
+            Role::Parent => self.trust.pin.is_some(),
         }
     }
 

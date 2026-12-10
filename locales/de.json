@@ -27,6 +27,7 @@
     "appName": "GuardedSleep",
     "notif": {
       "appTitle": "GuardedSleep",
+      "continuesWhenClosed": "Die Überwachung läuft weiter, wenn Sie die App schließen",
       "silenceRuleName": "GuardedSleep",
       "channelNoise": "Geräusch-Alarme",
       "channelNoiseDesc": "Laute Alarme, wenn das Babygerät ein Geräusch hört.",
@@ -134,7 +135,9 @@
           "title": "Elterngerät",
           "hint": "Bleibt bei Ihnen und alarmiert Sie."
         },
-        "orderHint": "Richten Sie zuerst das Babygerät ein."
+        "orderHint": "Richten Sie zuerst das Babygerät ein.",
+        "defaultOn": "Öffnet zuerst",
+        "defaultOff": "{role} zuerst öffnen"
       },
       "setup": {
         "title": "Dieses Gerät vorbereiten",
@@ -237,10 +240,10 @@
       },
       "home": {
         "empty": "Noch keine Geräte gekoppelt.",
-        "start": "Starten",
         "startConnection": "{name} starten",
-        "openAtStart": "Beim Start öffnen: {mode} · Ändern",
-        "privacy": "Der Ton ist zwischen Ihren Geräten verschlüsselt. Kein Konto, keine Aufnahme in der Cloud."
+        "privacy": "Der Ton ist zwischen Ihren Geräten verschlüsselt. Kein Konto, keine Aufnahme in der Cloud.",
+        "otherRoleParent": "Dieses Gerät auch als Elterngerät verwenden",
+        "otherRoleBaby": "Dieses Gerät auch als Babygerät verwenden"
       },
       "baby": {
         "status": {
@@ -271,6 +274,9 @@
         "micMissing": "Dieses Babygerät kann Ihr Kind ohne Mikrofon nicht hören. Erlauben Sie es, um den Code zu zeigen und zu starten."
       },
       "kiosk": {
+        "chipMonitoring": "Elternteil hört zu",
+        "chipWaiting": "Warte auf ein Elterngerät",
+        "chipNotMonitoring": "Elternteil hört nicht zu",
         "a11yLabel": "Überwachung läuft. Bildschirm gesperrt.",
         "unlockHint": "Gedrückt halten und nach oben wischen zum Entsperren",
         "unlockZone": "Hier wischen",
@@ -352,7 +358,10 @@
           "wakeLockOff": "Babygerät kann einschlafen – Bildschirm wird nicht wachgehalten",
           "resumedFromSleep": "Babygerät war im Ruhezustand – Geräusche könnten verpasst worden sein",
           "micPermissionLost": "Babygerät hat den Mikrofonzugriff verloren"
-        }
+        },
+        "placesFull": "Zwei andere Elterngeräte nutzen das Babygerät.",
+        "placesFullNotification": "Keine Überwachung: Zwei andere Elterngeräte nutzen das Babygerät.",
+        "placesTakenCause": "Zwei andere Elterngeräte nutzen das Babygerät."
       },
       "battery": {
         "babyLow": "Babygerät-Akku {percent} % — bitte anschließen",
@@ -420,6 +429,7 @@
         "bluetooth": "Alarme laufen über Bluetooth: {name}. Sie verpassen Alarme womöglich, wenn es aus ist oder nicht getragen wird."
       },
       "silence": {
+        "explainer": "Anrufe und Nachrichten klingeln oder vibrieren auf diesem Gerät nicht.",
         "silent": "Babygerät ist im Ruhemodus",
         "alarmsStillRing": "Wecker und Notfallwarnungen darauf können weiterhin klingeln.",
         "nextAlarm": "Nächster Wecker darauf in {time}",
@@ -500,7 +510,7 @@
         "usedYesterday": "Gestern benutzt",
         "usedDaysAgo": "{count, plural, one {Zuletzt vor # Tag benutzt} other {Zuletzt vor # Tagen benutzt}}",
         "forgotten": "{name} vergessen",
-        "babyMonitoringLocked": "Beende die Überwachung, um ein Elterngerät zu vergessen."
+        "letAnotherJoin": "Weiteres Elterngerät beitreten lassen"
       },
       "missed": {
         "some": "Während der Unterbrechung: {count, plural, one {1 Geräusch} other {# Geräusche}} zwischen {start} und {end}. Am lautesten: {level}.",
@@ -527,7 +537,7 @@
           "alerts": "Alarme",
           "thisPhone": "Dieses Gerät",
           "language": "Sprache",
-          "about": "Info und Grenzen",
+          "about": "Über",
           "advanced": "Erweitert",
           "startMode": "Startmodus",
           "display": "Anzeige"
@@ -575,7 +585,6 @@
           "system": "Wie System"
         },
         "advanced": {
-          "toggle": "Erweiterte Einstellungen anzeigen",
           "warning": {
             "title": "Erweiterte Einstellungen ändern?",
             "body": "Falsche Werte können verhindern, dass sich die Geräte verbinden. Ändern Sie sie nur, wenn Sie wissen, was Sie tun."
@@ -597,9 +606,6 @@
           "credentialsInvalid": "Geben Sie Benutzername und Passwort ein (je bis zu 256 Zeichen) oder keins von beiden."
         },
         "heartbeat": "Verbindungsprüfung alle {seconds} s",
-        "startMode": {
-          "ask": "Jedes Mal fragen"
-        },
         "alarmTone": {
           "label": "Alarmton bei Verbindungsverlust",
           "explanation": "Für eine verlorene Verbindung. Geräuschalarme spielen immer den Ton des Kindes ab.",
@@ -676,6 +682,16 @@
           "result": "{target}: {result}",
           "targetWebhook": "Webhook",
           "targetMqtt": "MQTT"
+        },
+        "signaling": {
+          "defaultChip": "Standard",
+          "projectTitle": "Projektserver",
+          "remove": "{server} entfernen?",
+          "removeBody": "Dieses Gerät nutzt diese Adresse dann nicht mehr.",
+          "projectServerHint": "Ausschalten mit “Nur im selben WLAN oder mit eigenem Server”"
+        },
+        "developer": {
+          "title": "Entwickler"
         }
       },
       "fgsMissing": {
@@ -1035,6 +1051,9 @@
         "pathInternet": "Letzte Verbindung: direkt über das Internet",
         "pathRelayed": "Letzte Verbindung: über den Server weitergeleitet, verschlüsselt",
         "notMyDevice": "Nicht mein Gerät"
+      },
+      "troubleshoot": {
+        "askToJoin": "Wenn das Babygerät an ist und andere Elterngeräte verbunden sind, bitten Sie eines davon oder das Babygerät, Sie beitreten zu lassen."
       }
     }
   },

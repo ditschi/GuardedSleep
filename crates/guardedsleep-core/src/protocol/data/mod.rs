@@ -115,6 +115,11 @@ pub enum DataMessage {
         mac: String,
         name: String,
     },
+    /// Baby to parent, the "places full" outcome with its attempt-bound tag
+    /// (`PinPurpose::PlacesFull`, `pairing::places_full_mac`).
+    PlacesFull {
+        mac: String,
+    },
     /// Baby to a pinned parent, right after the parent proof checked out: the baby's own proof of
     /// the secret, bound to both DTLS fingerprints (`pairing::baby_proof_mac`), and the baby's
     /// current device name (display data, outside the MAC).

@@ -176,6 +176,17 @@ function make(offerer: boolean, send: boolean = false) {
 let attempt_: ReturnType<typeof createRtcAttempt>;
 
 describe("createRtcAttempt", () => {
+  // Guard (baby-hub-five-parents 4.6): every attempt is a new connection with its own fresh
+  // certificate, so a parent that joins a full-then-freed baby device never reuses a fingerprint.
+  // Already holds: the adapter passes no `certificates`, and the browser makes one per connection.
+  it("every attempt gets its own connection and no pinned certificate", () => {
+    const first = make(true);
+    const second = make(true);
+    expect(second.pc).not.toBe(first.pc);
+    expect(first.pc.config).not.toHaveProperty("certificates");
+    expect(second.pc.config).not.toHaveProperty("certificates");
+  });
+
   it("uses only the given ICE servers", () => {
     const { pc } = make(true);
     expect(pc.config.iceServers).toEqual([{ urls: ["stun:relay.test:3478"] }]);

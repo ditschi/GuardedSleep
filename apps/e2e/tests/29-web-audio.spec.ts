@@ -64,8 +64,10 @@ test("listen: audio reaches the parent only while Listen is on", async () => {
   await withPairedDual(PULSING, async ({ babyPage: baby, parentPage: parent }) => {
     // The pulses (-17 dBFS) are loud enough for the default threshold. This test is about Listen, so
     // make the baby device least sensitive (-15 dBFS, above the pulse level): no alert takes the screen.
-    await baby.getByTestId("baby_settings").click();
+    await baby.getByTestId("settings_gear").click();
+    await baby.getByTestId("settings_row_detection").click();
     await baby.getByTestId("settings_sensitivity").fill("0");
+    await baby.getByTestId("settings_back").click();
     await baby.getByTestId("settings_back").click();
 
     // Nobody listens: no packets flow at all (the link is kept alive by the DataChannel).

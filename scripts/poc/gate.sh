@@ -20,6 +20,9 @@
 #      emulator-5558; local-gate.sh starts it when the phase is requested). MULTI_DROP_MINUTES (6): how long
 #      parent B is offline before it escalates; MULTI_ABSENT_MINUTES (30): the measurement window with B
 #      absent (bytes and battery of the baby and parent A land in $OUT/multi-measure.txt),
+#      MULTI_CONNECTED_MINUTES (30): the AC-13f window with A and B both connected (gated: the baby's
+#      device rx+tx <= 4 MB, A's <= 2 MB, no link_lost on A or B); AC-13g then fills the places and
+#      checks that a third parent gets the "places full" notice,
 #      GATE_SECRET_DIR (where the AC-12 code lives for the canary, see ac12),
 #      GATE_UI_JOURNEY (1 = run AC-12 after AC-4, the default; 0 = skip it with a NOTE; CI sets 0 unless
 #      dispatched with ui_journey, see gate-ui-journeys design §6a)
@@ -70,7 +73,9 @@ DOZE_MINUTES="${DOZE_MINUTES:-30}"
 }
 MULTI_DROP_MINUTES="${MULTI_DROP_MINUTES:-6}"
 MULTI_ABSENT_MINUTES="${MULTI_ABSENT_MINUTES:-30}"
-for v in MULTI_DROP_MINUTES MULTI_ABSENT_MINUTES; do
+# AC-13f: how long A and B stay connected with the baby and A asleep (bytes and battery are measured).
+MULTI_CONNECTED_MINUTES="${MULTI_CONNECTED_MINUTES:-30}"
+for v in MULTI_DROP_MINUTES MULTI_ABSENT_MINUTES MULTI_CONNECTED_MINUTES; do
 	[[ "${!v}" =~ ^[0-9]{1,3}$ ]] || {
 		echo "gate: $v must be an integer (got '${!v}')" >&2
 		exit 2
@@ -257,9 +262,10 @@ maestro_assert() {
 # RTP, which AC-2 and AC-3b measure. inject_fallback false: the baby's level comes only from the real record
 # buffers (CaptureTap still mixes the injected cry into them), so a stopped capture cannot hide.
 LAUNCH_LISTEN=false
-launch() { # serial role psk [psk2: the baby's second parent pairing, AC-13]
+launch() { # serial role psk [psk2: the baby's second parent pairing, AC-13] [psk_more: comma list, slots 2-5, AC-13]
 	local serial=$1 role=$2 psk=$3 more=()
 	if [[ -n "${4:-}" ]]; then more=(--es psk2_b64url "$4"); fi
+	if [[ -n "${5:-}" ]]; then more+=(--es psk_more_b64url "$5"); fi
 	# LAUNCH_LISTEN=false starts a parent that does not listen: a listening parent has reacted to the event, so
 	# the core starts no alert sound for it (AC-14 needs the sound path).
 	# LAUNCH_ADAPT=true|false sets the parent's "Adapt start volume to surroundings" (AC-14), before the service starts.
@@ -287,6 +293,37 @@ wait_event_after() {
 		sleep 1
 	done
 	return 1
+}
+
+# The checks read one-shot GS_POC lines with `logcat -d`, and the default ring of a busy emulator holds
+# well under a minute, so an early line (QL-2.1's send_gate) was gone when its check ran. Sets every buffer
+# (`-b all`; a bare -G only touches the default set), reads the size back with `logcat -g` and fails loudly
+# when a buffer is still small: a silent `|| true` here made the evictions look like a flaky check.
+LOGCAT_RING_BYTES=$((16 * 1024 * 1024))
+# Prints the smallest ring size in bytes over all buffers `logcat -g` reports ("main: ring buffer is 16 MiB ...").
+logcat_ring_min_bytes() {
+	adb -s "$1" logcat -b all -g 2>&1 | awk '
+		/ring buffer is/ {
+			for (i = 1; i < NF; i++) if ($i == "is") { n = $(i + 1); u = $(i + 2); break }
+			if (n ~ /[KkMmGg]i?B?$/) { u = n; sub(/[^0-9.].*$/, "", n); sub(/^[0-9.]+/, "", u) }
+			m = 1; if (u ~ /^[Kk]/) m = 1024; else if (u ~ /^[Mm]/) m = 1048576; else if (u ~ /^[Gg]/) m = 1073741824
+			b = n * m; if (min == "" || b < min) min = b
+		}
+		END { if (min != "") printf "%d\n", min }'
+}
+enlarge_logcat_ring() { # serial
+	local have="" attempt
+	for attempt in 1 2 3; do
+		adb -s "$1" logcat -b all -G 16M >/dev/null 2>&1 || log "NOTE: logcat -G failed on $1 (attempt $attempt)"
+		have="$(logcat_ring_min_bytes "$1")"
+		if [[ -n "$have" && "$have" -ge "$LOGCAT_RING_BYTES" ]]; then
+			log "logcat ring on $1: $(adb -s "$1" logcat -b all -g 2>&1 | tr '\n' ';')"
+			return 0
+		fi
+		sleep 5
+	done
+	adb -s "$1" logcat -b all -g >&2 || true
+	fail logcat-ring "logcat ring on $1 is ${have:-unknown} bytes after three tries, wanted $LOGCAT_RING_BYTES"
 }
 
 reset_app() {
@@ -680,7 +717,7 @@ for s in "${DEVICES[@]}"; do
 	adb -s "$s" shell appops set "$PKG" USE_FULL_SCREEN_INTENT allow || true
 	# The checks read GS_POC lines with `logcat -d`: the default ring holds well under a minute of a busy
 	# emulator, so an early line (QL-2.1's send_gate) was gone when its check ran.
-	adb -s "$s" logcat -G 16M || true
+	enlarge_logcat_ring "$s"
 	adb -s "$s" shell settings put global stay_on_while_plugged_in 0
 	adb -s "$s" shell input keyevent KEYCODE_WAKEUP
 	adb -s "$s" shell wm dismiss-keyguard || true
@@ -723,7 +760,9 @@ fi
 # B rejoins; one injected cry alerts both parents, A claims "going to the baby" and B shows that the
 # other parent is on the way (its tone stops); the log canary then looks for BOTH PSKs. Last, B is
 # absent for MULTI_ABSENT_MINUTES with the screens off, and the baby's and A's network bytes and battery
-# estimate go to $OUT/multi-measure.txt (the emulator's battery model is an approximation).
+# estimate go to $OUT/multi-measure.txt (the emulator's battery model is an approximation). AC-13f then
+# measures A and B both connected for MULTI_CONNECTED_MINUTES against byte bounds, and AC-13g fills the
+# places (the baby holds 5 saved pairings) and shows a third parent the places-full notice.
 # The claim and the claimed-elsewhere answer are asserted in the UI by id (claim_action, claim_result,
 # claim_elsewhere): the platform logs no claim events.
 MEASURE="$OUT/multi-measure.txt"
@@ -766,13 +805,14 @@ measure_end() { # serial label "start snapshot"
 }
 ac13_start() {
 	local s n=0
-	log "AC-13 baby with two parent pairings, parents A and B"
+	log "AC-13 baby with five saved parent pairings, parents A and B connected"
 	LAUNCH_LISTEN=true # the phase counts audio packets at parent A
 	for s in "${DEVICES[@]}"; do
 		ui_clear "$s"
 		grant_all "$s"
 	done
-	launch "$BABY" baby "$GATE_PSK" "$GATE_PSK_B"
+	# Saved: A, B and three more (C, D, E) that never run, so the baby holds five pairings.
+	launch "$BABY" baby "$GATE_PSK" "" "$GATE_PSK_B,$GATE_PSK_C,$GATE_PSK_D,$GATE_PSK_E"
 	launch "$PARENT" parent "$GATE_PSK"
 	launch "$PARENT_B" parent "$GATE_PSK_B"
 	wait_event "$PARENT" 'pairing_verified' 120 || fail AC-13 "parent A did not verify pairing"
@@ -786,7 +826,7 @@ ac13_start() {
 	maestro_assert "$BABY" assert-verified-baby.yaml || fail AC-13 "baby UI not verified"
 	maestro_assert "$PARENT" assert-verified.yaml || fail AC-13 "parent A UI not verified"
 	maestro_assert "$PARENT_B" assert-verified.yaml || fail AC-13 "parent B UI not verified"
-	pass AC-13a "baby, parent A and parent B verified, one pairing per parent (two PSKs)"
+	pass AC-13a "baby (5 saved pairings), parent A and parent B verified, one pairing per parent"
 }
 ac13_drop_and_rejoin() {
 	local t0 t_lost t_back waited stats0 stats1
@@ -853,14 +893,81 @@ ac13_measure() {
 	cat "$MEASURE"
 	pass AC-13e "${MULTI_ABSENT_MINUTES} min with B absent measured, A never lost the link (numbers in multi-measure.txt)"
 }
+# AC-13f: A and B both connected for MULTI_CONNECTED_MINUTES, baby and A asleep and unplugged. The bounds
+# are the planner's thresholds for two connected parents (baby 4 MB, A 2 MB of device rx+tx); battery is
+# recorded only, the emulator's model is too coarse to gate.
+CONNECTED_BABY_MAX_BYTES=4194304
+CONNECTED_PARENT_MAX_BYTES=2097152
+ac13_connected_measure() {
+	local s b_start a_start t_begin first brx btx arx atx
+	log "AC-13f measurement: A and B connected for ${MULTI_CONNECTED_MINUTES} min, baby and A screens off"
+	{
+		echo
+		echo "AC-13f measurement, A and B both connected for ${MULTI_CONNECTED_MINUTES} min, baby and A unplugged and screens off"
+		echo "Gate: baby device rx+tx <= ${CONNECTED_BABY_MAX_BYTES} B, parent A <= ${CONNECTED_PARENT_MAX_BYTES} B; battery recorded only."
+	} >>"$MEASURE"
+	for s in "$PARENT" "$PARENT_B"; do adb -s "$s" shell input keyevent KEYCODE_WAKEUP; done
+	b_start="$(measure_start "$BABY")"
+	a_start="$(measure_start "$PARENT")"
+	t_begin="$(device_now_ms "$PARENT")"
+	for s in "$BABY" "$PARENT"; do adb -s "$s" shell input keyevent KEYCODE_SLEEP; done
+	sleep $((MULTI_CONNECTED_MINUTES * 60))
+	# Only what this phase appended to the file: AC-13e's lines above carry the same labels.
+	first=$(($(wc -l <"$MEASURE") + 1))
+	measure_end "$BABY" baby "$b_start"
+	measure_end "$PARENT" parentA "$a_start"
+	for s in "$BABY" "$PARENT"; do adb -s "$s" shell dumpsys battery reset >/dev/null 2>&1 || true; done
+	read -r brx btx <<<"$(tail -n +"$first" "$MEASURE" | grep -E '^baby \(' | sed -E 's/.*rx ([0-9]+) B, tx ([0-9]+) B.*/\1 \2/')"
+	read -r arx atx <<<"$(tail -n +"$first" "$MEASURE" | grep -E '^parentA \(' | sed -E 's/.*rx ([0-9]+) B, tx ([0-9]+) B.*/\1 \2/')"
+	[[ -n "${brx:-}" && -n "${arx:-}" ]] || fail AC-13f "could not read the measured bytes back from $MEASURE"
+	cat "$MEASURE"
+	if [[ -n "$(event_after "$PARENT" 'alert .*kind=link_lost' "$t_begin")" ]]; then
+		fail AC-13f "parent A raised link_lost with A and B connected"
+	fi
+	if [[ -n "$(event_after "$PARENT_B" 'alert .*kind=link_lost' "$t_begin")" ]]; then
+		fail AC-13f "parent B raised link_lost with A and B connected"
+	fi
+	[[ $((brx + btx)) -le $CONNECTED_BABY_MAX_BYTES ]] ||
+		fail AC-13f "the baby moved $((brx + btx)) B (rx $brx, tx $btx) in ${MULTI_CONNECTED_MINUTES} min, bound $CONNECTED_BABY_MAX_BYTES B"
+	[[ $((arx + atx)) -le $CONNECTED_PARENT_MAX_BYTES ]] ||
+		fail AC-13f "parent A moved $((arx + atx)) B (rx $arx, tx $atx) in ${MULTI_CONNECTED_MINUTES} min, bound $CONNECTED_PARENT_MAX_BYTES B"
+	pass AC-13f "${MULTI_CONNECTED_MINUTES} min with A and B connected: baby $((brx + btx)) B (bound $CONNECTED_BABY_MAX_BYTES), parent A $((arx + atx)) B (bound $CONNECTED_PARENT_MAX_BYTES), no link_lost on A or B"
+}
+# AC-13g: both places are held (A connected, B force-stopped without a goodbye, so B keeps its place for
+# the 300 s grace). A third parent (the PSK of saved pairing C, on B's emulator) asks to join in a rejoin
+# window that the baby parent opens by tapping baby_let_another_join, and must get the places-full notice
+# over a real DataChannel. The platform logs no places_full event, so the UI id is the evidence.
+ac13_places_full() {
+	local t_stop t_tap
+	log "AC-13g third parent asks to join when both places are held"
+	if [[ "$HAVE_MAESTRO" != 1 ]]; then
+		log "AC-13g skipped: no maestro"
+		return 0
+	fi
+	t_stop="$(device_now_ms "$PARENT")"
+	adb -s "$PARENT_B" shell am force-stop "$PKG"
+	launch "$PARENT_B" parent "$GATE_PSK_C"
+	sleep 5
+	adb -s "$BABY" shell input keyevent KEYCODE_WAKEUP
+	t_tap="$(date +%s%3N)"
+	maestro_run "$BABY" open-rejoin-window.yaml || fail AC-13g "the baby's let-another-join button (baby_let_another_join) could not be tapped"
+	maestro_assert "$PARENT_B" assert-places-full.yaml || fail AC-13g "parent B did not show the places-full notice (parent_places_full_screen) within 30 s of the tap"
+	log "AC-13g places-full notice on screen $(($(date +%s%3N) - t_tap)) ms after the tap (includes Maestro start)"
+	if [[ -n "$(event_after "$PARENT" 'alert .*kind=link_lost' "$t_stop")" ]]; then
+		fail AC-13g "parent A raised link_lost after parent B was stopped"
+	fi
+	pass AC-13g "a third parent got the places-full notice with A and B holding the places; A kept the link"
+}
 ac13() {
 	local s
 	ac13_start
 	ac13_drop_and_rejoin
 	ac13_claim
 	ac13_measure
+	ac13_connected_measure
+	ac13_places_full
 	for s in "${DEVICES[@]}"; do ui_clear "$s"; done
-	pass AC-13 "multi-parent: two pairings, B drop and escalation, rejoin, claim, measurement"
+	pass AC-13 "multi-parent: five saved pairings, B drop and escalation, rejoin, claim, measurements, places full"
 }
 if [[ "${GATE_ONLY:-}" == multi ]]; then
 	ac13

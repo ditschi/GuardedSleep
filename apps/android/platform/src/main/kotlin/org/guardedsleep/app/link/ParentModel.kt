@@ -133,6 +133,9 @@ class ParentModel(
 
     private val chain = NotConnectedChain(sink)
 
+    /** The baby device refused this start: two other parents use it. Until OK. */
+    private var placesFull = false
+
     /** One handler per core event; a test compares the keys with the core's variants. */
     internal val eventTable =
         dispatch<LinkEvent, ElapsedMs> {
@@ -179,8 +182,15 @@ class ParentModel(
             onIgnored<LinkEvent.MailboxesUpdated>()
             // The not-connected chain and the connection chime (`quiet-until-first-connection`):
             // the core decides when; the model only passes them on and keeps the prompt flag.
-            on<LinkEvent.ChainTone> { e, _ -> chain.onTone(e.tone == ChainToneKind.URGENT) }
-            on<LinkEvent.ChainPrompt> { _, _ -> chain.onPrompt() }
+            on<LinkEvent.ChainTone> { e, _ ->
+                if (!placesFull) chain.onTone(e.tone == ChainToneKind.URGENT)
+            }
+            on<LinkEvent.ChainPrompt> { _, _ -> if (!placesFull) chain.onPrompt() }
+            // `baby-hub-five-parents`: the refusal replaces the chain with one notice. The core
+            // stops the session itself and clears the resume state (`LinkAction.ClearResume`).
+            on<LinkEvent.PlacesFull> { _, _ -> onPlacesFull() }
+            // Baby-side only.
+            onIgnored<LinkEvent.RefusedPlacesFull>()
             on<LinkEvent.ConnectedChime> { _, _ -> chain.onChime() }
             onIgnored<LinkEvent.Failed>()
             on<LinkEvent.AlertChannelDue> { e, _ -> onChannelDue(e.channel) }
@@ -225,6 +235,7 @@ class ParentModel(
         everConnected = false
         peerAbsentSince = null
         chain.reset()
+        placesFull = false
         eventActive = false
         claim.clear()
         raisedEventId = null
@@ -415,6 +426,22 @@ class ParentModel(
         notes.onEvent(event)
         eventTable.handle(event, now)
         publish(now)
+    }
+
+    private fun onPlacesFull() {
+        chain.end()
+        if (placesFull) return
+        placesFull = true
+        sink.placesFullNotification(true)
+    }
+
+    /** OK on the notice: it and its notification end; the controller returns to Home. */
+    @Synchronized
+    fun acknowledgePlacesFull() {
+        if (!placesFull) return
+        placesFull = false
+        sink.placesFullNotification(false)
+        publish(ElapsedMs(clock.elapsedMs()))
     }
 
     private fun onRestored(e: LinkEvent.LinkRestored) {
@@ -720,6 +747,7 @@ class ParentModel(
                 claimedElsewhere = claim.elsewhere,
                 alertSetting = alertSetting,
                 connectionPrompt = chain.prompt,
+                placesFull = placesFull,
                 riskyChipDismissed = riskyChipDismissed,
                 listen = listen,
                 monitoringSinceElapsedMs = monitoringSince?.value,

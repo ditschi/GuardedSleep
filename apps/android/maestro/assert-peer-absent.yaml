@@ -12,7 +12,7 @@ appId: org.guardedsleep.app.dev
       notifications: allow
 - extendedWaitUntil:
     visible:
-      id: "status_bar"
+      id: "parent_bar"
     timeout: 15000
 # The reconnect help sits below the headline; the monitor scrolls on a phone.
 - scrollUntilVisible:

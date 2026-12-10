@@ -5,12 +5,13 @@ use chacha20::rand_core::Rng;
 use zeroize::Zeroize;
 
 use super::LinkAction;
-use super::constants::BABY_UNRECOGNISED_AFTER;
+use super::constants::{BABY_UNRECOGNISED_AFTER, REFUSE_LINGER_MS};
 use super::event::{LinkEvent, emit};
 use super::secret::SecretBytes;
-use super::state::Link;
+use super::state::{Link, Mode, Phase};
 use crate::pairing::{
     PARENT_SECRET_LEN, ParentSecret, PinSecret, baby_proof_mac, macs_equal, parent_proof_mac,
+    places_full_mac,
 };
 use crate::protocol::{DataMessage, DeviceName, Role, clean_device_name};
 
@@ -42,7 +43,7 @@ impl Link {
     /// The first pairing, and only inside the window the invite allows: draws the secret and tags
     /// every envelope from now on (the baby may pin before the acknowledgement arrives). `false`
     /// when no secret may be drawn.
-    fn draw_parent_secret(&mut self) -> bool {
+    pub(super) fn draw_parent_secret(&mut self) -> bool {
         let until = self.cfg.pin_window_until_s;
         if until.is_some() && !self.window_open_for(until) {
             return false;
@@ -160,8 +161,13 @@ impl Link {
             },
         );
         self.trust.pin = Some(pinned);
-        self.mark_talk_trusted();
         self.sync_session_pin();
+        // The pairing is saved (the invite is used) even when both places are taken.
+        if self.trust.places_full {
+            self.refuse_places_full(out);
+            return;
+        }
+        self.mark_talk_trusted();
         emit(
             out,
             LinkEvent::ParentConnected {
@@ -169,6 +175,11 @@ impl Link {
             },
         );
         self.send_pin_ack(out);
+        // The parent of a first pairing trusts the attempt only after the acknowledgement, so it
+        // goes first: whatever the baby sends next would be ignored by a parent still waiting.
+        if self.trust.proof_due.take().is_some() {
+            self.on_trusted(out);
+        }
     }
 
     /// The acknowledgement carries this baby's own device name (display data, outside every proof).
@@ -179,6 +190,10 @@ impl Link {
 
     /// The parent repeats the secret this baby already holds (its acknowledgement was lost).
     fn repeat_parent_pin(&mut self, name: ParentName, out: &mut Vec<LinkAction>) {
+        if self.trust.places_full {
+            self.refuse_places_full(out);
+            return;
+        }
         self.mark_talk_trusted();
         if self.trust.proof_due.is_some() {
             self.trust_parent(name, out);
@@ -188,6 +203,10 @@ impl Link {
 
     /// Baby: the parent proved the secret; the attempt becomes a link.
     pub(super) fn trust_parent(&mut self, name: ParentName, out: &mut Vec<LinkAction>) {
+        if self.trust.places_full {
+            self.refuse_places_full(out);
+            return;
+        }
         self.trust.proof_due = None;
         self.mark_talk_trusted();
         // The pinned parent trusts this attempt only after this proof, so it goes first: whatever
@@ -206,6 +225,83 @@ impl Link {
             },
         );
         self.on_trusted(out);
+    }
+
+    /// Hub: whether the places of the hub are full for this link (`baby-hub-five-parents`).
+    pub(crate) fn set_places_full(&mut self, full: bool) {
+        self.trust.places_full = full;
+    }
+
+    /// Baby hub member: a proven parent meets full places (`baby-hub-five-parents`). The attempt
+    /// ends before any trust: no talk rights, no baby proof, no pin acknowledgement, no warning
+    /// (the parent is a known one). The outcome goes out with its attempt-bound tag; the attempt
+    /// then lingers for [`REFUSE_LINGER_MS`] so the message arrives, and the hub releases the link.
+    fn refuse_places_full(&mut self, out: &mut Vec<LinkAction>) {
+        if self.trust.phase != Phase::Open {
+            return;
+        }
+        let tag = self.trust.pin.as_ref().and_then(|pin| {
+            let (fp_parent, fp_baby) = self.parent_baby_fingerprints()?;
+            places_full_mac(&PinSecret(&pin.0), &fp_baby, &fp_parent)
+        });
+        let Some(mac) = tag else {
+            // No pin or fingerprints to tag with: an untagged outcome would be worthless.
+            self.close_live(out);
+            self.hold_after_refusal();
+            return;
+        };
+        // Untrusted for the whole linger: nothing but the proofs goes out, nothing is acted on.
+        let until = self.now.saturating_add(REFUSE_LINGER_MS);
+        self.trust.proof_due = Some(until);
+        self.trust.phase = Phase::Refusing { until };
+        self.send_app(&DataMessage::PlacesFull { mac }, out);
+        emit(out, LinkEvent::RefusedPlacesFull);
+        self.hold_after_refusal();
+    }
+
+    /// Hub: whether a refusal ended since the last call; the hub then releases this link.
+    pub(crate) fn take_refusal_over(&mut self) -> bool {
+        std::mem::take(&mut self.trust.refusal_over)
+    }
+
+    /// Parent: the baby says it has no place for this parent. Only a tag over this attempt's two
+    /// fingerprints counts; anything else is a bad baby proof.
+    pub(super) fn on_places_full(&mut self, mac: &str, out: &mut Vec<LinkAction>) {
+        if self.cfg.role != Role::Parent {
+            return;
+        }
+        let expected = self.trust.pin.as_ref().and_then(|pin| {
+            let (fp_parent, fp_baby) = self.parent_baby_fingerprints()?;
+            places_full_mac(&PinSecret(&pin.0), &fp_baby, &fp_parent)
+        });
+        if !expected.is_some_and(|e| macs_equal(&e, mac)) {
+            return self.refuse_baby("baby_proof_mismatch", out);
+        }
+        // The baby pinned the secret before it refused: the first pairing is over for good.
+        self.acknowledge_pin(out);
+        if self.connected_once() {
+            self.keep_running_after_places_full(out);
+        } else {
+            self.stop_after_places_full(out);
+        }
+    }
+
+    /// A parent that was connected since its start is not told to stop: its phone keeps escalating
+    /// (the baby may have been reset), and the cause line says why.
+    fn keep_running_after_places_full(&mut self, out: &mut Vec<LinkAction>) {
+        self.trust.places_full_seen = true;
+        self.close_live(out);
+        self.try_failed();
+    }
+
+    /// A parent that never connected since its start stops, without an alarm and without a retry:
+    /// the next start must not resume it either.
+    fn stop_after_places_full(&mut self, out: &mut Vec<LinkAction>) {
+        self.close_live(out);
+        self.close_all_relays(out);
+        self.mode = Mode::PlacesFull;
+        out.push(LinkAction::ClearResume);
+        emit(out, LinkEvent::PlacesFull);
     }
 
     /// Baby: an attempt whose parent could not prove the secret is closed, warned about (rate
@@ -233,13 +329,18 @@ impl Link {
             baby_proof_mac(&PinSecret(&pin.0), &fp_baby, &fp_parent)
         });
         match expected {
-            Some(expected) if macs_equal(&expected, mac) => {
-                self.trust.proof_due = None;
-                self.trust.baby_missing = 0;
-                self.on_trusted(out);
-            }
+            Some(expected) if macs_equal(&expected, mac) => self.trust_baby(out),
             _ => self.refuse_baby("baby_proof_mismatch", out),
         }
+    }
+
+    /// Parent: the baby proved the secret (or acknowledged the first pin); the attempt becomes a
+    /// link.
+    pub(super) fn trust_baby(&mut self, out: &mut Vec<LinkAction>) {
+        self.trust.proof_due = None;
+        self.trust.baby_missing = 0;
+        self.trust.places_full_seen = false;
+        self.on_trusted(out);
     }
 
     /// Parent: an attempt whose baby could not prove the secret is closed and is no contact: the

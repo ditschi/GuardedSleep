@@ -27,6 +27,7 @@
     "appName": "GuardedSleep",
     "notif": {
       "appTitle": "GuardedSleep",
+      "continuesWhenClosed": "앱을 닫아도 모니터링은 계속됩니다",
       "silenceRuleName": "GuardedSleep",
       "channelNoise": "소리 알림",
       "channelNoiseDesc": "아기 기기가 소리를 감지하면 울리는 큰 알림이에요.",
@@ -134,7 +135,9 @@
           "title": "부모 기기",
           "hint": "내 곁에 두고 알림을 받아요."
         },
-        "orderHint": "아기 기기부터 설정하세요."
+        "orderHint": "아기 기기부터 설정하세요.",
+        "defaultOn": "가장 먼저 열림",
+        "defaultOff": "{role}을(를) 먼저 열기"
       },
       "setup": {
         "title": "이 기기 준비하기",
@@ -237,10 +240,10 @@
       },
       "home": {
         "empty": "아직 페어링된 기기가 없어요.",
-        "start": "시작",
         "startConnection": "{name} 시작",
-        "openAtStart": "시작할 때 열기: {mode} · 변경",
-        "privacy": "소리는 기기 사이에서 암호화돼요. 계정도, 클라우드 녹음도 없어요."
+        "privacy": "소리는 기기 사이에서 암호화돼요. 계정도, 클라우드 녹음도 없어요.",
+        "otherRoleParent": "이 기기를 부모 기기로도 사용",
+        "otherRoleBaby": "이 기기를 아기 기기로도 사용"
       },
       "baby": {
         "status": {
@@ -271,6 +274,9 @@
         "micMissing": "마이크가 없으면 이 아기 기기는 아이의 소리를 들을 수 없습니다. 코드를 표시하고 시작하려면 허용해 주세요."
       },
       "kiosk": {
+        "chipMonitoring": "부모님이 모니터링 중입니다",
+        "chipWaiting": "부모 기기를 기다리는 중",
+        "chipNotMonitoring": "부모님이 모니터링하지 않습니다",
         "a11yLabel": "지켜보는 중. 화면이 잠겨 있어요.",
         "unlockHint": "길게 누르고 위로 밀어서 잠금 해제",
         "unlockZone": "여기를 밀기",
@@ -352,7 +358,10 @@
           "wakeLockOff": "아기 기기가 절전 상태가 될 수 있어요. 화면이 켜진 상태로 유지되지 않아요",
           "resumedFromSleep": "아기 기기가 절전에서 깨어났어요. 소리를 놓쳤을 수 있어요",
           "micPermissionLost": "아기 기기의 마이크 접근 권한이 사라졌어요"
-        }
+        },
+        "placesFull": "다른 부모 기기 두 대가 아기 기기를 사용 중입니다.",
+        "placesFullNotification": "모니터링 중이 아님: 다른 부모 기기 두 대가 아기 기기를 사용 중입니다.",
+        "placesTakenCause": "다른 부모 기기 두 대가 아기 기기를 사용 중입니다."
       },
       "battery": {
         "babyLow": "아기 기기 배터리 {percent}% — 충전하세요",
@@ -420,6 +429,7 @@
         "bluetooth": "알림이 Bluetooth로 재생됩니다: {name}. 꺼져 있거나 착용하지 않으면 알림을 놓칠 수 있습니다."
       },
       "silence": {
+        "explainer": "전화와 메시지가 이 기기에서 울리거나 진동하지 않습니다.",
         "silent": "아기 기기가 조용 모드예요",
         "alarmsStillRing": "아기 기기의 알람 시계와 긴급 알림은 계속 울릴 수 있어요.",
         "nextAlarm": "아기 기기의 다음 알람까지 {time}",
@@ -500,7 +510,7 @@
         "usedYesterday": "어제 사용함",
         "usedDaysAgo": "{count, plural, other {마지막 사용: #일 전}}",
         "forgotten": "{name} 삭제됨",
-        "babyMonitoringLocked": "부모 기기를 삭제하려면 모니터링을 중지하세요."
+        "letAnotherJoin": "다른 부모 기기의 참여 허용"
       },
       "missed": {
         "some": "연결이 끊긴 동안: {start}~{end} 사이에 소리 {count, plural, other {#번}}. 가장 큰 소리: {level}.",
@@ -527,7 +537,7 @@
           "alerts": "알림",
           "thisPhone": "이 기기",
           "language": "언어",
-          "about": "정보 및 한계",
+          "about": "정보",
           "advanced": "고급",
           "startMode": "시작 모드",
           "display": "화면 표시"
@@ -575,7 +585,6 @@
           "system": "시스템 설정에 맞춤"
         },
         "advanced": {
-          "toggle": "고급 설정 표시",
           "warning": {
             "title": "고급 설정을 변경할까요?",
             "body": "여기서 값을 잘못 바꾸면 기기끼리 연결되지 않을 수 있어요. 무엇을 하는지 알 때만 변경하세요."
@@ -593,9 +602,6 @@
           "invalid": "중계 주소는 turn: 또는 turns:로 시작해야 해요."
         },
         "heartbeat": "{seconds}초마다 연결 확인",
-        "startMode": {
-          "ask": "매번 묻기"
-        },
         "alarmTone": {
           "label": "연결 알람 소리",
           "explanation": "연결이 끊겼을 때의 소리입니다. 소음 알림은 항상 아이의 소리를 재생합니다.",
@@ -672,6 +678,16 @@
           "result": "{target}: {result}",
           "targetWebhook": "Webhook",
           "targetMqtt": "MQTT"
+        },
+        "signaling": {
+          "defaultChip": "기본",
+          "projectTitle": "프로젝트 서버",
+          "remove": "{server}을(를) 제거할까요?",
+          "removeBody": "이 기기는 더 이상 이 주소를 사용하지 않습니다.",
+          "projectServerHint": "끄는 방법:“같은 Wi-Fi 또는 내 서버만”"
+        },
+        "developer": {
+          "title": "개발자"
         }
       },
       "fgsMissing": {
@@ -1031,6 +1047,9 @@
         "pathInternet": "마지막 연결: 인터넷으로 직접",
         "pathRelayed": "마지막 연결: 서버를 거쳐 중계됨, 암호화됨",
         "notMyDevice": "내 기기가 아님"
+      },
+      "troubleshoot": {
+        "askToJoin": "아기 기기가 켜져 있고 다른 부모 기기가 연결되어 있으면, 그중 한 기기나 아기 기기에서 참여를 허용해 달라고 하세요."
       }
     }
   },

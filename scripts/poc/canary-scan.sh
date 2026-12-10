@@ -23,4 +23,5 @@ cd "$ROOT"
 }
 exec scripts/cargo.sh run -q -p guardedsleep-sim --bin gs-sim -- canary-scan \
 	--psk-b64url "$GATE_PSK" --psk-b64url "$GATE_PSK_OTHER" \
-	--psk-b64url "$GATE_PSK_B" "$@"
+	--psk-b64url "$GATE_PSK_B" --psk-b64url "$GATE_PSK_C" \
+	--psk-b64url "$GATE_PSK_D" --psk-b64url "$GATE_PSK_E" "$@"

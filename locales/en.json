@@ -37,6 +37,7 @@
     },
     "notif": {
       "appTitle": "GuardedSleep",
+      "continuesWhenClosed": "Monitoring continues when you close the app",
       "silenceRuleName": "GuardedSleep",
       "channelNoise": "Noise alerts",
       "channelNoiseDesc": "Loud alerts when the baby device hears a sound.",
@@ -145,7 +146,9 @@
           "title": "Parent device",
           "hint": "Stays with you and alerts you."
         },
-        "orderHint": "Set up the baby device first."
+        "orderHint": "Set up the baby device first.",
+        "defaultOn": "Opens first",
+        "defaultOff": "Open {role} first"
       },
       "setup": {
         "title": "Get this device ready",
@@ -248,10 +251,10 @@
       },
       "home": {
         "empty": "No devices paired yet.",
-        "start": "Start",
         "startConnection": "Start {name}",
-        "openAtStart": "Open at start: {mode} · Change",
-        "privacy": "Sound is encrypted between your devices. No account, no cloud recording."
+        "privacy": "Sound is encrypted between your devices. No account, no cloud recording.",
+        "otherRoleParent": "Use this device as a parent device too",
+        "otherRoleBaby": "Use this device as a baby device too"
       },
       "baby": {
         "status": {
@@ -282,6 +285,9 @@
         "micMissing": "This baby device can't hear your child without the microphone. Allow it to show the code and start."
       },
       "kiosk": {
+        "chipMonitoring": "Parent is monitoring",
+        "chipWaiting": "Waiting for a parent device",
+        "chipNotMonitoring": "Parent isn't monitoring",
         "a11yLabel": "Monitoring. Screen locked.",
         "unlockHint": "Hold and slide up to unlock",
         "unlockZone": "Slide here",
@@ -363,7 +369,10 @@
           "wakeLockOff": "Baby device may fall asleep — its screen isn't kept on",
           "resumedFromSleep": "Baby device woke from sleep — sounds may have been missed",
           "micPermissionLost": "Baby device lost microphone access"
-        }
+        },
+        "placesFull": "Two other parent devices are using the baby device.",
+        "placesFullNotification": "Not monitoring: two other parent devices are using the baby device.",
+        "placesTakenCause": "Two other parent devices are using the baby device."
       },
       "battery": {
         "babyLow": "Baby device battery {percent}% — plug it in",
@@ -432,6 +441,7 @@
         "bluetooth": "Alerts play on Bluetooth: {name}. You may miss alerts when it is off or not worn."
       },
       "silence": {
+        "explainer": "Calls and messages won't ring or buzz this device.",
         "silent": "Baby device is in Quiet mode",
         "alarmsStillRing": "Alarm clocks and emergency alerts on it can still ring.",
         "nextAlarm": "Next alarm clock on it in {time}",
@@ -516,7 +526,8 @@
         "usedYesterday": "Used yesterday",
         "usedDaysAgo": "{count, plural, one {Last used # day ago} other {Last used # days ago}}",
         "forgotten": "{name} forgotten",
-        "babyMonitoringLocked": "Stop monitoring to forget a parent device."
+        "connectedLocked": "Connected now. You can forget it when it is not connected.",
+        "letAnotherJoin": "Let another parent device join"
       },
       "missed": {
         "some": "While disconnected: {count, plural, one {1 sound} other {# sounds}} between {start} and {end}. Loudest: {level}.",
@@ -543,7 +554,7 @@
           "alerts": "Alerts",
           "thisPhone": "This device",
           "language": "Language",
-          "about": "About and limits",
+          "about": "About",
           "advanced": "Advanced",
           "startMode": "Start mode",
           "display": "Display"
@@ -591,7 +602,6 @@
           "system": "Match system"
         },
         "advanced": {
-          "toggle": "Show advanced settings",
           "warning": {
             "title": "Change advanced settings?",
             "body": "Wrong values here can stop the devices from connecting. Only change them if you know what you are doing."
@@ -613,9 +623,6 @@
           "credentialsInvalid": "Enter both user name and password (up to 256 characters each), or neither."
         },
         "heartbeat": "Connection check every {seconds} s",
-        "startMode": {
-          "ask": "Ask every time"
-        },
         "alarmTone": {
           "label": "Connection alarm tone",
           "explanation": "For a lost connection. Noise alerts always play the child's own sound.",
@@ -692,6 +699,16 @@
           "result": "{target}: {result}",
           "targetWebhook": "Webhook",
           "targetMqtt": "MQTT"
+        },
+        "signaling": {
+          "defaultChip": "Default",
+          "projectTitle": "Project server",
+          "remove": "Remove {server}?",
+          "removeBody": "This device will stop using this address.",
+          "projectServerHint": "Turn off with “Only same Wi-Fi or my own server”"
+        },
+        "developer": {
+          "title": "Developer"
         }
       },
       "fgsMissing": {
@@ -1056,6 +1073,9 @@
         "pathInternet": "Last connection: direct over the internet",
         "pathRelayed": "Last connection: relayed through the server, encrypted",
         "notMyDevice": "Not my device"
+      },
+      "troubleshoot": {
+        "askToJoin": "If the baby device is on and other parent devices are connected, ask one of them, or the baby device, to let you join."
       }
     }
   },

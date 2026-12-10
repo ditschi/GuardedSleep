@@ -8,7 +8,7 @@ use guardedsleep_core::alarm_tone::{
 };
 use guardedsleep_core::hub::{
     HubAction, HubConfig, HubEvent, HubInput, HubLinkState, HubLinkStatus, HubStatus, LinkId,
-    LinkResume,
+    LinkResume, ReleaseReason,
 };
 use guardedsleep_core::ice::IceServer;
 use guardedsleep_core::invite::InviteMailbox;
@@ -732,6 +732,7 @@ pub enum LinkAction {
         until_ms: u64,
     },
     PersistConnected,
+    ClearResume,
     Emit {
         event: LinkEvent,
     },
@@ -779,6 +780,8 @@ pub enum LinkEvent {
     },
     ChainPrompt,
     ConnectedChime,
+    PlacesFull,
+    RefusedPlacesFull,
     /// Escalation reached level 2: this must reach the user as an alarm. Once per outage.
     LinkLost {
         down_ms: u64,
@@ -1145,6 +1148,7 @@ pub enum HubInput {
     Stop,
     Tick,
     ReopenJoin,
+    ForgetLink { link: LinkId },
     AudioLevel { rms: f64 },
     Shared { input: LinkInput },
     Link { link: LinkId, input: LinkInput },
@@ -1159,15 +1163,33 @@ pub enum HubAction {
 
 #[uniffi::remote(Enum)]
 pub enum HubEvent {
-    Status { status: HubStatus },
-    LinkReleased { link: LinkId },
-    Resume { links: Vec<LinkResume> },
+    Status {
+        status: HubStatus,
+    },
+    LinkReleased {
+        link: LinkId,
+        reason: Option<ReleaseReason>,
+    },
+    LinkForgotten {
+        link: LinkId,
+    },
+    ForgetRefused {
+        link: LinkId,
+    },
+    Resume {
+        links: Vec<LinkResume>,
+    },
 }
 
 #[uniffi::remote(Record)]
 pub struct LinkResume {
     pub in_grace: bool,
     pub trusted_in_session: bool,
+}
+
+#[uniffi::remote(Enum)]
+pub enum ReleaseReason {
+    PlacesFull,
 }
 
 #[uniffi::remote(Enum)]

@@ -22,6 +22,7 @@ import {
   type MissedEventsUi,
   type PairingError,
   type PairingPhase,
+  type ParentChipUi,
   type PairingState,
   type ReadinessIssue,
   type Role,
@@ -127,6 +128,7 @@ const ENUMS = {
   ] satisfies ReadinessIssue[],
   ListenMode: ["off", "on"] satisfies ListenMode[],
   SilenceRequest: ["idle", "pending", "applied", "failed"] satisfies SilenceRequest[],
+  ParentChipUi: ["monitoring", "waiting", "not_monitoring"] satisfies ParentChipUi[],
   PairingPhase: [
     "needs_microphone",
     "showing_code",
@@ -246,7 +248,14 @@ describe("data classes mirror UiContract.kt", () => {
     PairingState: pairing,
     SettingsState: defaultSettings(),
     AppState: defaultAppState(),
-    ConnectionUi: { id: "1", name: null, isDefault: true, selected: true, lastUsedDay: null },
+    ConnectionUi: {
+      id: "1",
+      name: null,
+      isDefault: true,
+      selected: true,
+      lastUsedDay: null,
+      connected: false,
+    },
     NightOverride: { active: true, untilWallMs: 0 } satisfies NightOverride,
   };
 

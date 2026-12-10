@@ -180,6 +180,10 @@ pub enum LinkEvent {
     ListenChanged {
         enabled: bool,
     },
+    /// Parent, never connected since its start: a verified `places_full` ended the session.
+    PlacesFull,
+    /// Baby: this link was refused with `places_full`.
+    RefusedPlacesFull,
     /// Diagnostic reason of a failed or ended attempt; not a UI key.
     Failed {
         reason: String,

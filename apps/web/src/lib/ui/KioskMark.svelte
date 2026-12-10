@@ -8,15 +8,22 @@
    * than the cap; the pulse is static with reduced motion (CSS). Decorative: the status line says it
    * in words.
    */
-  type Props = { shape: KioskMarkShape; attention: boolean };
+  type Props = { shape: KioskMarkShape; attention: boolean; split?: boolean };
 
-  let { shape, attention }: Props = $props();
+  // `split`: the last parent is gone (chip orange), also while the frame shows.
+  let { shape, attention, split = false }: Props = $props();
+  const showSplit = $derived(shape === "split" || split);
 </script>
 
 <div class="gs-kiosk-edge" aria-hidden="true" data-testid="baby_kiosk_edge" data-shape={shape}>
-  {#if shape === "bar" || attention}
-    <div class="gs-kiosk-bar" data-attention={attention || undefined}>
-      <span class="gs-kiosk-bar__line" data-testid="baby_kiosk_mark_bar"></span>
+  {#if showSplit || shape === "bar" || attention}
+    <div class="gs-kiosk-bar" data-attention={attention || showSplit || undefined}>
+      {#if showSplit}
+        <span class="gs-kiosk-bar__line gs-kiosk-bar__split" data-testid="baby_kiosk_mark_split"
+        ></span>
+      {:else}
+        <span class="gs-kiosk-bar__line" data-testid="baby_kiosk_mark_bar"></span>
+      {/if}
       {#if attention}
         <span class="gs-kiosk-bar__square" data-testid="baby_kiosk_mark_attention"></span>
       {/if}

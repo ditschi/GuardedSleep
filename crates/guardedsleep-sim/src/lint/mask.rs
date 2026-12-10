@@ -6,20 +6,18 @@ use guardedsleep_core::testing::{decode_message, seal_key};
 use serde_json::json;
 
 use super::Lint;
-use crate::world::{SYNTH_FP_PREFIX_HEX, synthetic_psk};
+use crate::world::{SYNTH_FP_PREFIX_HEX, SYNTH_PSK_NAMES, synthetic_psk};
 
 impl Lint<'_> {
     /// Replaces every sealed envelope (`"env":"<base64url>"` of a relay `signal`) by `ENV` after
-    /// checking that it decrypts under a synthetic PSK (the declared one, or the other one a
-    /// scenario uses for its second pairing). Ciphertext of a synthetic key says nothing about a
+    /// checking that it decrypts under a synthetic PSK (the declared one, or any of the named
+    /// ones a scenario uses for its other pairings). Ciphertext of a synthetic key says nothing about a
     /// real pairing; ciphertext that opens under none of them might.
     pub(super) fn mask_envelopes(&mut self, text: &str) -> String {
         const KEY: &str = "\"env\":\"";
-        let keys = [
-            decode_psk(self.psk).unwrap_or_default(),
-            synthetic_psk("A"),
-            synthetic_psk("B"),
-        ];
+        let keys: Vec<Vec<u8>> = std::iter::once(decode_psk(self.psk).unwrap_or_default())
+            .chain(SYNTH_PSK_NAMES.iter().map(|n| synthetic_psk(n)))
+            .collect();
         let mut out = String::new();
         let mut rest = text;
         while let Some(i) = rest.find(KEY) {

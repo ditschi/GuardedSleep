@@ -14,6 +14,7 @@ const VERBS: &[(&str, VerbFn)] = &[
     ("acknowledge", World::verb_acknowledge),
     ("input", World::verb_input),
     ("reopen_join", World::verb_reopen_join),
+    ("forget_link", World::verb_forget_link),
     ("levels", World::verb_levels),
     ("talk_levels", World::verb_talk_levels),
     ("network_down", World::verb_network_down),
@@ -159,6 +160,17 @@ impl World {
             self.deliver_hub_input(h, a, HubInput::ReopenJoin);
         } else {
             self.deliver(a, LinkInput::RequestRejoin);
+        }
+    }
+
+    /// `forget_link`: the baby unit's platform asks the hub to forget the pairing of a baby peer
+    /// of a hub (`baby-hub-five-parents`, design section 5).
+    fn verb_forget_link(&mut self, st: &Step) {
+        let Some(a) = self.peer_ix(st) else {
+            return;
+        };
+        if let Some((h, link)) = self.actors[a].hub {
+            self.deliver_hub_input(h, a, HubInput::ForgetLink { link });
         }
     }
 }
