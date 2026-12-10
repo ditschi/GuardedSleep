@@ -274,6 +274,9 @@
         "micMissing": "Acest dispozitiv al copilului nu își poate auzi copilul fără microfon. Permite-l pentru a afișa codul și a porni."
       },
       "kiosk": {
+        "chipMonitoring": "Părintele monitorizează",
+        "chipWaiting": "Se așteaptă un dispozitiv de părinte",
+        "chipNotMonitoring": "Părintele nu monitorizează",
         "a11yLabel": "Se monitorizează. Ecran blocat.",
         "unlockHint": "Ține apăsat și glisează în sus pentru a debloca",
         "unlockZone": "Glisează aici",

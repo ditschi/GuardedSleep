@@ -274,6 +274,9 @@
         "micMissing": "Cet appareil bébé ne peut pas entendre votre enfant sans microphone. Autorisez-le pour afficher le code et démarrer."
       },
       "kiosk": {
+        "chipMonitoring": "Un parent surveille",
+        "chipWaiting": "En attente d'un appareil parent",
+        "chipNotMonitoring": "Aucun parent ne surveille",
         "a11yLabel": "Surveillance en cours. Écran verrouillé.",
         "unlockHint": "Maintenez et glissez vers le haut pour déverrouiller",
         "unlockZone": "Glissez ici",

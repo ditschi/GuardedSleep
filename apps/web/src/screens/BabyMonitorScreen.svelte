@@ -17,6 +17,7 @@
     KIOSK_ATTENTION_KEY,
     kioskAttention,
     kioskMarkShape,
+    PARENT_CHIP,
     kioskStatusLine,
   } from "../lib/ui/kiosk";
   import KioskMark from "../lib/ui/KioskMark.svelte";
@@ -80,6 +81,7 @@
   // edge indicator"): always visible while monitoring, hidden during a talk.
   const connection = $derived($app.connections.find((c) => c.selected)?.name ?? null);
   const statusLine = $derived(kioskStatusLine($t, $baby.link, status.key, connection));
+  const chip = $derived(PARENT_CHIP[$baby.parentChip]);
   const markShape = $derived(kioskMarkShape($baby.link));
   const attention = $derived(kioskAttention($deviceBattery, $baby.chargerSeen));
 
@@ -140,7 +142,15 @@
   </ScreenHeader>
 
   {#if !$baby.parentTalking}
-    <KioskMark shape={markShape} attention={attention !== null} />
+    <KioskMark
+      shape={markShape}
+      attention={attention !== null}
+      split={$baby.parentChip === "not_monitoring"}
+    />
+    <p class="gs-kiosk-chip" data-chip={$baby.parentChip} data-testid={chip.id}>
+      <span class="gs-kiosk-chip__dot" aria-hidden="true"></span>
+      <span>{$t(chip.key)}</span>
+    </p>
     <div class="gs-kiosk-status" data-testid="baby_kiosk_status_line">
       <p>
         <Glyph name={status.icon} />

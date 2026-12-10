@@ -274,6 +274,9 @@
         "micMissing": "Dit babyapparaat kan je kind niet horen zonder microfoon. Sta het toe om de code te tonen en te starten."
       },
       "kiosk": {
+        "chipMonitoring": "Ouder luistert mee",
+        "chipWaiting": "Wachten op een ouderapparaat",
+        "chipNotMonitoring": "Ouder luistert niet mee",
         "a11yLabel": "Bewaken. Scherm vergrendeld.",
         "unlockHint": "Houd vast en veeg omhoog om te ontgrendelen",
         "unlockZone": "Veeg hier",

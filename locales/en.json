@@ -285,6 +285,9 @@
         "micMissing": "This baby device can't hear your child without the microphone. Allow it to show the code and start."
       },
       "kiosk": {
+        "chipMonitoring": "Parent is monitoring",
+        "chipWaiting": "Waiting for a parent device",
+        "chipNotMonitoring": "Parent isn't monitoring",
         "a11yLabel": "Monitoring. Screen locked.",
         "unlockHint": "Hold and slide up to unlock",
         "unlockZone": "Slide here",

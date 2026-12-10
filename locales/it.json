@@ -274,6 +274,9 @@
         "micMissing": "Questo dispositivo del bambino non può sentire tuo figlio senza il microfono. Consentilo per mostrare il codice e avviare."
       },
       "kiosk": {
+        "chipMonitoring": "Un genitore sta monitorando",
+        "chipWaiting": "In attesa di un dispositivo genitore",
+        "chipNotMonitoring": "Nessun genitore sta monitorando",
         "a11yLabel": "Monitoraggio in corso. Schermo bloccato.",
         "unlockHint": "Tieni premuto e scorri verso l'alto per sbloccare",
         "unlockZone": "Scorri qui",

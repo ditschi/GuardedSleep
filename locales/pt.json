@@ -274,6 +274,9 @@
         "micMissing": "Este aparelho do bebê não consegue ouvir o seu filho sem o microfone. Permita-o para mostrar o código e iniciar."
       },
       "kiosk": {
+        "chipMonitoring": "Um responsável está monitorando",
+        "chipWaiting": "À espera de um dispositivo dos pais",
+        "chipNotMonitoring": "Nenhum responsável está monitorando",
         "a11yLabel": "Monitorando. Tela bloqueada.",
         "unlockHint": "Mantenha pressionado e deslize para cima para desbloquear",
         "unlockZone": "Deslize aqui",

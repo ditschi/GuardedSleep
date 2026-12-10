@@ -274,6 +274,9 @@
         "micMissing": "Dieses Babygerät kann Ihr Kind ohne Mikrofon nicht hören. Erlauben Sie es, um den Code zu zeigen und zu starten."
       },
       "kiosk": {
+        "chipMonitoring": "Elternteil hört zu",
+        "chipWaiting": "Warte auf ein Elterngerät",
+        "chipNotMonitoring": "Elternteil hört nicht zu",
         "a11yLabel": "Überwachung läuft. Bildschirm gesperrt.",
         "unlockHint": "Gedrückt halten und nach oben wischen zum Entsperren",
         "unlockZone": "Hier wischen",

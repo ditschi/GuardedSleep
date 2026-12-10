@@ -274,6 +274,9 @@
         "micMissing": "To urządzenie dziecka nie usłyszy Twojego dziecka bez mikrofonu. Zezwól na niego, aby pokazać kod i zacząć."
       },
       "kiosk": {
+        "chipMonitoring": "Rodzic nasłuchuje",
+        "chipWaiting": "Czekam na urządzenie rodzica",
+        "chipNotMonitoring": "Rodzic nie nasłuchuje",
         "a11yLabel": "Monitorowanie. Ekran zablokowany.",
         "unlockHint": "Przytrzymaj i przesuń w górę, aby odblokować",
         "unlockZone": "Przesuń tutaj",

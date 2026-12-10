@@ -274,6 +274,9 @@
         "micMissing": "没有麦克风，这台宝宝设备听不到您的孩子。请允许使用麦克风，以显示配对码并开始。"
       },
       "kiosk": {
+        "chipMonitoring": "家长正在监听",
+        "chipWaiting": "正在等待家长设备",
+        "chipNotMonitoring": "家长未在监听",
         "a11yLabel": "监护中。屏幕已锁定。",
         "unlockHint": "按住并向上滑动以解锁",
         "unlockZone": "在此滑动",

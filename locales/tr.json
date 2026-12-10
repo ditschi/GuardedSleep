@@ -274,6 +274,9 @@
         "micMissing": "Bu bebek cihazı mikrofon olmadan çocuğunuzu duyamaz. Kodu göstermek ve başlamak için izin verin."
       },
       "kiosk": {
+        "chipMonitoring": "Ebeveyn izliyor",
+        "chipWaiting": "Ebeveyn cihazı bekleniyor",
+        "chipNotMonitoring": "Ebeveyn izlemiyor",
         "a11yLabel": "İzleniyor. Ekran kilitli.",
         "unlockHint": "Basılı tutup yukarı kaydırarak kilidi açın",
         "unlockZone": "Buraya kaydırın",

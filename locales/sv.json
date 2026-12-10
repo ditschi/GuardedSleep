@@ -274,6 +274,9 @@
         "micMissing": "Den här barnenheten kan inte höra ditt barn utan mikrofonen. Tillåt den för att visa koden och starta."
       },
       "kiosk": {
+        "chipMonitoring": "Förälder lyssnar",
+        "chipWaiting": "Väntar på en föräldraenhet",
+        "chipNotMonitoring": "Ingen förälder lyssnar",
         "a11yLabel": "Övervakar. Skärmen är låst.",
         "unlockHint": "Håll och svep uppåt för att låsa upp",
         "unlockZone": "Svep här",

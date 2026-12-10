@@ -274,6 +274,9 @@
         "micMissing": "마이크가 없으면 이 아기 기기는 아이의 소리를 들을 수 없습니다. 코드를 표시하고 시작하려면 허용해 주세요."
       },
       "kiosk": {
+        "chipMonitoring": "부모님이 모니터링 중입니다",
+        "chipWaiting": "부모 기기를 기다리는 중",
+        "chipNotMonitoring": "부모님이 모니터링하지 않습니다",
         "a11yLabel": "지켜보는 중. 화면이 잠겨 있어요.",
         "unlockHint": "길게 누르고 위로 밀어서 잠금 해제",
         "unlockZone": "여기를 밀기",

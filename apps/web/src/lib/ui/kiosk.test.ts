@@ -16,7 +16,7 @@ describe("kioskMarkShape", () => {
     [link("reconnecting", 2), "frame"],
     [link("reconnecting", 3), "frame"],
     [link("failed_needs_user"), "frame"],
-    [link("peer_stopped"), "none"],
+    [link("peer_stopped"), "split"],
     [link("idle"), "none"],
     [link("stopped"), "none"],
   ])("%j is %s", (l, shape) => {

@@ -274,6 +274,9 @@
         "micMissing": "Denne babyenhed kan ikke høre dit barn uden mikrofonen. Tillad den for at vise koden og starte."
       },
       "kiosk": {
+        "chipMonitoring": "Forælder lytter med",
+        "chipWaiting": "Venter på en forælderenhed",
+        "chipNotMonitoring": "Ingen forælder lytter med",
         "a11yLabel": "Overvåger. Skærmen er låst.",
         "unlockHint": "Hold og stryg opad for at låse op",
         "unlockZone": "Stryg her",

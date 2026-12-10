@@ -3,6 +3,8 @@
 package org.guardedsleep.app.ui
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertHeightIsEqualTo
@@ -52,10 +54,14 @@ class BabyChipTests : ShotBase() {
     private fun state(chip: ParentChipUi, phase: LinkPhase = LinkPhase.CONNECTED) =
         BabyMonitorState(link = link(phase, 0, 0), parentChip = chip, kioskLocked = true)
 
-    private fun ComposeUiTest.showKiosk(b: BabyMonitorState) = setContent {
+    private fun ComposeUiTest.showKiosk(b: BabyMonitorState) = showKiosk(mutableStateOf(b))
+
+    private fun ComposeUiTest.showKiosk(b: MutableState<BabyMonitorState>) = setContent {
         CompositionLocalProvider(LocalUiEnv provides TestEnv) {
             GuardedSleepTheme(Theme.DARK, forceDark = true) {
-                BabyKioskScreen(FakeAppController(app = BabyApp.copy(role = Role.BABY), baby = b))
+                BabyKioskScreen(
+                    FakeAppController(app = BabyApp.copy(role = Role.BABY), baby = b.value)
+                )
             }
         }
     }
@@ -67,8 +73,11 @@ class BabyChipTests : ShotBase() {
     // spec: connection-status/chip-above-the-status-line
     @Test
     fun theDimmedKioskShowsExactlyTheChipOfTheState() = runComposeUiTest {
+        val shown = mutableStateOf(state(ParentChipUi.MONITORING))
+        showKiosk(shown)
         for ((chip, ids) in chips) {
-            showKiosk(state(chip))
+            shown.value = state(chip)
+            waitForIdle()
             assertEquals(listOf(chip), shownChips().keys.toList())
             onNodeWithTag(ids.first).assertIsDisplayed()
         }

@@ -274,6 +274,9 @@
         "micMissing": "Toto dětské zařízení bez mikrofonu své dítě neuslyší. Povolte ho, aby se zobrazil kód a šlo začít."
       },
       "kiosk": {
+        "chipMonitoring": "Rodič poslouchá",
+        "chipWaiting": "Čekání na zařízení rodiče",
+        "chipNotMonitoring": "Rodič neposlouchá",
         "a11yLabel": "Sledování. Obrazovka zamčena.",
         "unlockHint": "Podržte a přejeďte nahoru pro odemknutí",
         "unlockZone": "Přejeďte sem",

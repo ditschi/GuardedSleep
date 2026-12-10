@@ -4,6 +4,7 @@ import {
   defaultLinkUi,
   type BabyMonitorState,
   type LinkHint,
+  type ParentChipUi,
   type SettingsState,
 } from "../contract";
 import type { Clock } from "./clock";
@@ -27,6 +28,8 @@ export class BabyModel {
   private hints: LinkHint[] = [];
   private parentName = "";
   private security = false;
+  /** The parent was connected at least once in this run (the chip stays grey until then). */
+  private contacted = false;
   private state: BabyMonitorState = defaultBabyMonitor();
 
   constructor(
@@ -47,6 +50,7 @@ export class BabyModel {
     this.hints = [];
     this.parentName = "";
     this.security = false;
+    this.contacted = false;
     this.state = {
       ...defaultBabyMonitor(),
       threshold: this.state.threshold,
@@ -134,14 +138,27 @@ export class BabyModel {
 
   private publish(now: ElapsedMs): void {
     const s = this.last;
+    if (s?.state === "connected") this.contacted = true;
     const silent = this.zeroSince !== null && now - this.zeroSince >= MIC_SILENT_MS;
     this.update({
       link: s ? linkUiOf(s, NO_RATING, this.hints) : { ...defaultLinkUi(), hints: this.hints },
+      parentChip: this.parentChip(s),
       micLevel: this.micLevel,
       micSilent: silent,
       // The name belongs to the attempt that is connected right now.
       parentName: s?.state === "connected" ? this.parentName : null,
       securityWarning: this.security,
     });
+  }
+
+  /**
+   * The chip from the core's link states alone (`connection-status` "Baby status line"): green
+   * while connected, orange after a deliberate stop or a lost link (level 2 up) once the parent was
+   * there, grey otherwise. No timer of its own.
+   */
+  private parentChip(s: LinkStatus | null): ParentChipUi {
+    if (s?.state === "connected") return "monitoring";
+    if (s?.state === "peer_stopped") return "not_monitoring";
+    return this.contacted && (s?.level ?? 0) >= 2 ? "not_monitoring" : "waiting";
   }
 }

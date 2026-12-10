@@ -274,6 +274,9 @@
         "micMissing": "Perangkat bayi ini tidak dapat mendengar anak Anda tanpa mikrofon. Izinkan untuk menampilkan kode dan memulai."
       },
       "kiosk": {
+        "chipMonitoring": "Orang tua memantau",
+        "chipWaiting": "Menunggu perangkat orang tua",
+        "chipNotMonitoring": "Orang tua tidak memantau",
         "a11yLabel": "Memantau. Layar terkunci.",
         "unlockHint": "Tahan dan geser ke atas untuk membuka kunci",
         "unlockZone": "Geser di sini",
