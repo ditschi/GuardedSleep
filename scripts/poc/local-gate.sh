@@ -108,7 +108,7 @@ MULTI=0
 if [[ "${GATE_ONLY:-}" == multi || "${GATE_MULTI:-0}" == 1 ]]; then MULTI=1; fi
 SERIALS=(emulator-5554 emulator-5556)
 if [[ $MULTI == 1 ]]; then SERIALS+=(emulator-5558); fi
-CONTAINERS=(gs-gate-baby gs-gate-parent gs-gate-parent-b gs-gate-signaling gs-gate-tls gs-gate-turn)
+CONTAINERS=(gs-gate-baby gs-gate-parent gs-gate-parent-b gs-gate-signaling gs-gate-tls gs-gate-turn gs-gate-maestro)
 # The canary scans these too: the signaling server must not log a key, room id or SDP.
 save_logs() {
 	for c in "${CONTAINERS[@]}"; do docker logs "$c" >"$OUT/$c.log" 2>&1 || true; done
@@ -122,6 +122,7 @@ cleanup() {
 keep_cleanup() {
 	save_logs
 	drop_secret
+	docker rm -f gs-gate-maestro >/dev/null 2>&1 || true
 }
 KEEP_ENV="${KEEP_ENV:-0}"
 running() { [[ "$(docker inspect -f '{{.State.Running}}' "$1" 2>/dev/null)" == "true" ]]; }
@@ -130,6 +131,10 @@ if [[ "$KEEP_ENV" == "1" ]]; then
 else
 	trap cleanup EXIT
 fi
+# GS_RUN_TIMEOUT's kill (TERM) and Ctrl-C must run the EXIT trap too; a bash that dies on the signal
+# skips it and leaves the containers behind (an orphaned Maestro container held the heavy slot for hours).
+trap 'exit 143' TERM
+trap 'exit 130' INT
 REUSE=0
 if [[ "$KEEP_ENV" == "1" ]] && running gs-gate-baby && running gs-gate-parent && running gs-gate-signaling && running gs-gate-turn; then
 	REUSE=1
@@ -194,7 +199,9 @@ MAESTRO_MOUNT=()
 if [[ -n "$MAESTRO_HOME" ]]; then MAESTRO_MOUNT=(-v "$MAESTRO_HOME:/opt/maestro:ro"); fi
 # Maestro: no analytics, no update check (AGENTS.md §7.5; the same names as mise.toml [env]); a 1 GB
 # heap (gate-ui-journeys design §6). Its debug output stays inside this --rm container.
-docker run --rm --network host -v "$ROOT:/workspace" -v "$ANDROID_HOME_DIR:/root/.android" "${MAESTRO_MOUNT[@]}" \
+# Named, so the EXIT trap removes it even when the docker client was killed (--rm alone does not).
+docker rm -f gs-gate-maestro >/dev/null 2>&1 || true
+docker run --rm --name gs-gate-maestro --network host -v "$ROOT:/workspace" -v "$ANDROID_HOME_DIR:/root/.android" "${MAESTRO_MOUNT[@]}" \
 	-e GATE_ONLY -e GATE_MULTI -e MULTI_DROP_MINUTES -e MULTI_ABSENT_MINUTES -e GATE_UI_JOURNEY -e DOZE_MINUTES -e ALERT_MAX_MS -e HB_INTERVAL_MS -e ALARM_AFTER_MS -e GS_STRICT -e GATE_SECRET_DIR="/workspace/${SECRET_DIR#"$ROOT"/}" \
 	-e MAESTRO_CLI_NO_ANALYTICS="${MAESTRO_CLI_NO_ANALYTICS:-1}" \
 	-e MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED="${MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED:-true}" \
