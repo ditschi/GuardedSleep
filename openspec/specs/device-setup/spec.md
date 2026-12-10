@@ -13,7 +13,7 @@ The role, baby unit or parent unit, SHALL be chosen per session. On the first st
 #### Scenario: First start
 
 - **WHEN** the app starts for the first time with no pairing in either role
-- **THEN** it shows the two large choices "Baby device" and "Parent device", without "Use as default"
+- **THEN** it shows the two large choices "Baby device" and "Parent device" and the settings gear, without "Use as default"; the gear opens Settings, and Back returns to the choices
 
 #### Scenario: Returning user
 
@@ -197,7 +197,7 @@ There SHALL be no separate "Switch mode" action: while monitoring is not active,
 
 ### Requirement: Parent pairing entry
 
-"Set up new devices" on Home SHALL lead to the parent scan screen whenever fewer than the cap of parent pairings are saved; the camera permission SHALL come from the first-start permission screen and be asked there only if still missing. With no saved parent pairing, choosing "Parent device" on the first start SHALL open the scan screen directly; cancelling it SHALL return to Home with "Set up new devices" and SHALL NOT reopen the scan screen until Home is entered again.
+"Set up new devices" on Home SHALL lead to the parent scan screen whenever fewer than the cap of parent pairings are saved; the camera permission SHALL come from the first-start permission screen and be asked there only if still missing. With no saved parent pairing, choosing "Parent device" on the first start SHALL open the scan screen directly.
 
 #### Scenario: First parent start
 
@@ -207,7 +207,8 @@ There SHALL be no separate "Switch mode" action: while monitoring is not active,
 #### Scenario: Scanning cancelled
 
 - **WHEN** the parent cancels the scan screen with no saved pairing
-- **THEN** Home is shown and "Set up new devices" opens the scan screen again
+- **THEN** with no pairing saved the role choice is shown, otherwise Home is shown and "Set up new devices" opens the scan screen again
+- **AND** the scan screen does not reopen until Home is entered again
 
 ### Requirement: Automatic start with the default connection
 

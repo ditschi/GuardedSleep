@@ -20,6 +20,28 @@ const awayStub = (): void => {
   (window as unknown as { Notification: unknown }).Notification = FakeNotification;
 };
 
+// A desktop window: the alert fills it (no page left or right of it), and the monitor's status bar
+// sits in the same column as the content below.
+test("wide window: the alert fills the screen, the monitor bar lines up with its content", async () => {
+  await withDual({ baby: PULSES }, async (dual) => {
+    const parent = dual.parentPage;
+    await parent.setViewportSize({ width: 1400, height: 900 });
+    await pairWeb(dual);
+    await expect(parent.getByTestId("alert_title")).toBeVisible({ timeout: 90_000 });
+    const strip = await parent.getByTestId("alert_strip").boundingBox();
+    expect(strip?.x).toBe(0);
+    expect(strip?.width).toBe(1400);
+
+    await parent.getByTestId("alert_pause_button").click();
+    await expect(parent.getByTestId("parent_headline")).toBeVisible();
+    const bar = await parent.getByTestId("parent_bar").boundingBox();
+    const headline = await parent.getByTestId("parent_headline").boundingBox();
+    // The headline carries a small inner padding of its own.
+    expect(Math.abs((headline?.x ?? 0) - (bar?.x ?? 99))).toBeLessThanOrEqual(8);
+    expect(bar?.width).toBeLessThan(600);
+  });
+});
+
 test("noise alert: full screen, flashing title, notification, pause", async () => {
   await withDual({ baby: PULSES }, async (dual) => {
     await dual.parentPage.addInitScript(awayStub);

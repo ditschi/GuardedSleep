@@ -97,6 +97,19 @@ fn a_never_connected_link_runs_the_chain_and_stays_at_level_1() {
 }
 
 #[test]
+fn a_baby_whose_parent_never_arrives_escalates_without_the_chain() {
+    // spec: link-supervision/parent-device-never-arrives-at-the-baby
+    // The level 1 cap before a first connection is the parent's: the baby never sounds.
+    let mut w = World::pair(&PSK_A, &PSK_A);
+    w.start(BABY, 2);
+    let mark = w.mark(BABY);
+    watch(&mut w, BABY, 600_000);
+    assert_eq!(w.status(BABY).level, 3);
+    assert_eq!(chain_events(&w, BABY, mark), 0, "no chain on the baby");
+    assert_eq!(w.state(BABY), LinkState::Connecting);
+}
+
+#[test]
 fn a_never_connected_link_raises_level_1_at_20_seconds() {
     // spec: link-supervision/baby-device-not-started
     let (mut w, t0) = lonely_parent();

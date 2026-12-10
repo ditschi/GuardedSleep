@@ -65,6 +65,7 @@ RUN pnpm install --frozen-lockfile --ignore-scripts
 COPY packages/core-wasm/src packages/core-wasm/src
 COPY --from=wasm /out packages/core-wasm/pkg
 COPY apps/web apps/web
+COPY apps/android/version.properties apps/android/
 COPY --from=i18n /out apps/web/src/lib/i18n/generated
 COPY --from=lists /out/lists apps/web/src/lib/public-lists/generated
 
@@ -78,6 +79,10 @@ ARG WEB_BUILD_MODE=production
 ARG VITE_GS_OFFICIAL_DEPLOYMENT=false
 # Exported for `vite build` and for the CSP plugin, which reads process.env at build time.
 ENV VITE_GS_OFFICIAL_DEPLOYMENT=${VITE_GS_OFFICIAL_DEPLOYMENT}
+# Build identity for Settings > About (vite.config.ts `define`): the context has no .git. Last, so
+# a new commit invalidates only the vite build layer. Empty means "dev" / "unknown".
+ARG GS_GIT_COMMIT=
+ARG GS_GIT_COMMIT_TIME=
 RUN case "$WEB_BUILD_MODE" in production|staging) ;; \
 		*) echo "WEB_BUILD_MODE must be production or staging, got: $WEB_BUILD_MODE" >&2; exit 1 ;; \
 	esac \

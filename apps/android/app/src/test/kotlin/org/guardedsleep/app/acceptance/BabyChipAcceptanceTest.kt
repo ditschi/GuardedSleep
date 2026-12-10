@@ -77,6 +77,8 @@ class BabyChipAcceptanceTest {
 
         world.baby.isMonitoring()
         world.baby.sees(LinkPhase.CONNECTING)
+        // The kiosk frame follows the level: the cap before a first connection is the parent's.
+        world.baby.seesLevel(3)
 
         world.baby.seesParentChip(ParentChipUi.WAITING)
     }

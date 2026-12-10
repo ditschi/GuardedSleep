@@ -70,8 +70,11 @@ jobs:
       dockerfile: docker/web/Dockerfile
       title: GuardedSleep Web (PWA)
       description: Static PWA host (nginx) for GuardedSleep – Privacy Baby Monitor.
+      # head_commit is empty on manual runs (workflow_dispatch); pushed_at is the fallback.
       build-args: |
         TLS_EXTRA_SAN=
+        GS_GIT_COMMIT=${{ github.sha }}
+        GS_GIT_COMMIT_TIME=${{ github.event.head_commit.timestamp || github.event.repository.pushed_at }}
 
   image-staging:
     # The test deployment build (project server in new invites, not a release): published from main
@@ -89,7 +92,10 @@ jobs:
       dockerfile: docker/web/Dockerfile
       title: GuardedSleep Web (staging, test deployment)
       description: Test-deployment build of the GuardedSleep web client with the project server in new invites. Not a release.
+      # head_commit is empty on manual runs (workflow_dispatch); pushed_at is the fallback.
       build-args: |
         TLS_EXTRA_SAN=
+        GS_GIT_COMMIT=${{ github.sha }}
+        GS_GIT_COMMIT_TIME=${{ github.event.head_commit.timestamp || github.event.repository.pushed_at }}
         WEB_BUILD_MODE=staging
         VITE_GS_OFFICIAL_DEPLOYMENT=true
