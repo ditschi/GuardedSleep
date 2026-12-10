@@ -17,6 +17,7 @@ class RoleChoiceJourneyTest : JourneyHost() {
         phones.seedSavedPairings(Role.BABY, 1, onDeviceOf = Role.PARENT)
         restart(Device.PARENT)
         awaitShown(Device.PARENT, "home")
+        awaitShown(Device.PARENT, "home_connections_baby")
     }
 
     // spec: device-setup/making-baby-the-default
@@ -77,7 +78,8 @@ class RoleChoiceJourneyTest : JourneyHost() {
         assertShown(Device.PARENT, "home_role_header_parent")
         assertShown(Device.PARENT, "home_role_header_baby")
 
-        tap(Device.PARENT, "connection_row_baby_1")
+        val babyId = phones.parent.app.value.babyConnections.single().id.value
+        tap(Device.PARENT, "connection_row_baby_$babyId")
 
         awaitShown(Device.PARENT, "baby_monitor")
         assertEquals(Role.BABY, phones.parent.app.value.role)

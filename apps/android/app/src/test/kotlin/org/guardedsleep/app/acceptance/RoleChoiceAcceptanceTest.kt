@@ -56,6 +56,7 @@ class RoleChoiceAcceptanceTest {
         val app =
             Acceptance.withSavedConnections(tmp.newFolder("last"), babySaved = 0, parentSaved = 1)
                 .also { world = it }
+        app.parent.choosesDefaultRole(Role.PARENT)
         app.parent.forgetsSavedConnection(0)
         app.parent.restarts()
         app.parent.seesTheRoleChoice()
