@@ -222,6 +222,9 @@ export class ParentModel {
     listen_changed: (e) => {
       if (!e.enabled && this.listen.turnOff()) this.effects.listenStopped();
     },
+    // The after-talk window is the talk model's; the parent model has nothing to show.
+    after_talk_listen_started: () => undefined,
+    after_talk_listen_ended: () => undefined,
     hint: (e) => {
       this.hints = withHint(this.hints, e.key, e.active);
     },

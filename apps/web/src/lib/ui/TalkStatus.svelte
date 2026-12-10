@@ -4,6 +4,7 @@
   import Button from "./Button.svelte";
   import {
     budgetWaitUntil,
+    listeningLine,
     mayAnnounce,
     noiseLine,
     stateLine,
@@ -26,12 +27,14 @@
     nowMs: ElapsedMs;
     hint: TalkHint | null;
     onkeeplisten: () => void;
+    onstoplisten: () => void;
   };
 
-  let { talk, web, nowMs, hint, onkeeplisten }: Props = $props();
+  let { talk, web, nowMs, hint, onkeeplisten, onstoplisten }: Props = $props();
 
   const unavailable = $derived(unavailableLine(talk, web, nowMs));
   const stateText = $derived(stateLine(talk, nowMs));
+  const listening = $derived(listeningLine(talk, nowMs));
   const noise = $derived(noiseLine(talk));
   const busy = $derived(talk.talk.kind === "requesting" || talk.talk.kind === "talking");
   // A line the user must read after the talk; never while the microphone is open.
@@ -95,7 +98,10 @@
 
   {#if talk.afterTalkListenUntilElapsedMs !== null && !busy}
     <Button variant="text" testid="parent_talk_after_listen" onclick={onkeeplisten}>
-      {$t("webScreens.talk.afterListen")}
+      {$t("webScreens.talk.afterListen", { seconds: listening?.args?.seconds ?? 0 })}
+    </Button>
+    <Button variant="text" testid="talk_after_listen_stop" onclick={onstoplisten}>
+      {$t("native.ui.talk.stopButton")}
     </Button>
   {/if}
 </div>

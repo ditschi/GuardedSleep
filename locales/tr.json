@@ -1161,7 +1161,7 @@
       "coach": "Çocuğunuzla konuşmak için basılı tutun.",
       "unconfirmed": "Sesiniz bebek cihazında duyulmayabilir.",
       "audibleUncertain": "Son mesajlar bebek cihazında duyulmamış olabilir. Ses düzeyini kontrol edin.",
-      "afterListen": "10 sn dinleniyor · dinlemeye devam için dokunun",
+      "afterListen": "{seconds} sn dinleniyor · dinlemeye devam için dokunun",
       "permissionTitle": "Konuşma için mikrofon",
       "permissionBody": "Çocukla konuşmak için düğmeyi basılı tuttuğunuz sürece GuardedSleep'in mikrofona ihtiyacı var.",
       "permissionAllow": "Mikrofona izin ver",

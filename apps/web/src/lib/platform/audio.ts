@@ -318,6 +318,8 @@ export function tonePlanForLink(snapshot: LinkSnapshot): TonePlan {
 
 /** Vibrate, pause, vibrate: short enough not to be mistaken for a call. */
 const VIBRATION_PATTERN_MS = [400, 200, 400];
+/** One short pulse, felt in a pocket without being mistaken for the alert. */
+const PULSE_MS = [150];
 
 export interface AlertPlayerDeps {
   gate: SoundGate;
@@ -431,6 +433,15 @@ export class AlertPlayer implements AlertSink, AlarmToneControl {
       this.deps.vibrate?.(VIBRATION_PATTERN_MS);
     } catch {
       // A browser may refuse haptics (no user activation yet); the other channels still run.
+    }
+  }
+
+  /** One short pulse where the browser has haptics; nothing, and no error, elsewhere. */
+  pulseOnce(): void {
+    try {
+      this.deps.vibrate?.(PULSE_MS);
+    } catch {
+      // Refused haptics change nothing else.
     }
   }
 

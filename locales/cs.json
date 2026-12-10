@@ -1161,7 +1161,7 @@
       "coach": "Podržte a promluvte na své dítě.",
       "unconfirmed": "Váš hlas nemusí být na dětském zařízení slyšet.",
       "audibleUncertain": "Poslední zprávy nemusely být na dětském zařízení slyšet. Zkontrolujte jeho hlasitost.",
-      "afterListen": "Poslech 10 s · klepnutím pokračujte v poslechu",
+      "afterListen": "Poslech {seconds} s · klepnutím pokračujte v poslechu",
       "permissionTitle": "Mikrofon pro mluvení",
       "permissionBody": "Abyste mohli s dítětem mluvit, potřebuje GuardedSleep mikrofon, dokud držíte tlačítko.",
       "permissionAllow": "Povolit mikrofon",

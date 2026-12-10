@@ -1161,7 +1161,7 @@
       "coach": "Tahan untuk berbicara dengan anak Anda.",
       "unconfirmed": "Suara Anda mungkin tidak terdengar di perangkat bayi.",
       "audibleUncertain": "Pesan terakhir mungkin tidak terdengar di perangkat bayi. Periksa volumenya.",
-      "afterListen": "Mendengarkan 10 dtk · ketuk untuk terus mendengarkan",
+      "afterListen": "Mendengarkan {seconds} dtk · ketuk untuk terus mendengarkan",
       "permissionTitle": "Mikrofon untuk bicara",
       "permissionBody": "Untuk berbicara dengan anak, GuardedSleep memerlukan mikrofon selama Anda menahan tombol.",
       "permissionAllow": "Izinkan mikrofon",

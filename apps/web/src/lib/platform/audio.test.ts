@@ -692,3 +692,32 @@ describe("AlertPlayer vibration", () => {
     expect(() => make2(undefined).vibrate()).not.toThrow();
   });
 });
+
+describe("AlertPlayer end pulse (talk-then-listen D3)", () => {
+  const player = (vibrate?: (pattern: number[]) => boolean) => {
+    const core = loadCoreNode();
+    return new AlertPlayer({
+      gate: gateOf(new FakeAudioContext()),
+      timers: new FakeTime(),
+      resolveTone: core.resolveAlarmTone,
+      alarmToneDemo: core.alarmToneDemo,
+      urgentTone: core.urgentTone,
+      connectedChime: core.connectedChime,
+      vibrate,
+    });
+  };
+
+  // spec: talk-back/end-of-the-listen-is-felt
+  it("pulses once through navigator.vibrate", () => {
+    const calls: number[][] = [];
+    player((p) => {
+      calls.push(p);
+      return true;
+    }).pulseOnce();
+    expect(calls).toHaveLength(1);
+  });
+
+  it("does nothing, and does not throw, where the browser cannot vibrate", () => {
+    expect(() => player(undefined).pulseOnce()).not.toThrow();
+  });
+});

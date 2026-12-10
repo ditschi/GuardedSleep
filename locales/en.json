@@ -1196,7 +1196,7 @@
       "coach": "Hold to talk to your child.",
       "unconfirmed": "Your voice may not be audible on the baby device.",
       "audibleUncertain": "Recent messages may not have been audible on the baby device. Check its volume.",
-      "afterListen": "Listening for 10 s · tap to keep listening",
+      "afterListen": "Listening for {seconds} s · tap to keep listening",
       "permissionTitle": "Microphone for talk-back",
       "permissionBody": "To speak to the child, GuardedSleep needs the microphone while you hold the button.",
       "permissionAllow": "Allow microphone",

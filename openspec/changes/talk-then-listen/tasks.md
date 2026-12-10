@@ -30,9 +30,9 @@ Scenarios: `talk-back/reaction-after-the-talk`, `talk-back/hold-5-s`, `talk-back
 
 Scenario: `talk-back/web-shows-after-talk-listening`.
 
-- [ ] 4.1 Red: Vitest on the web talk store (60 s countdown, Stop, restart); Playwright selector check by test id if the e2e talk spec covers the tile
-- [ ] 4.2 Green: Svelte tile and store follow the new contract; `navigator.vibrate` where available; tests pass
-- [ ] 4.3 Commit with the tests green
+- [x] 4.1 Red: Vitest on the web talk store (60 s countdown, Stop, restart); Playwright selector check by test id if the e2e talk spec covers the tile
+- [x] 4.2 Green: Svelte tile and store follow the new contract; `navigator.vibrate` where available; tests pass
+- [x] 4.3 Commit with the tests green
 
 ## 5. Slice: after-talk listen does not acknowledge; its end starts the alert chain (core)
 

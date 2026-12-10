@@ -561,6 +561,7 @@
       nowMs={$everySecond.elapsedMs}
       hint={talkHint}
       onkeeplisten={() => controller.setListen("on")}
+      onstoplisten={() => controller.setListen("off")}
     />
 
     <div class="gs-dock">

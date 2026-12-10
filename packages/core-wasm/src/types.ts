@@ -121,6 +121,8 @@ export const LINK_EVENT_TYPES = {
   noise_gate_changed: true,
   noise_alert_sent: true,
   listen_changed: true,
+  after_talk_listen_started: true,
+  after_talk_listen_ended: true,
   failed: true,
   parent_pinned: true,
   parent_connected: true,

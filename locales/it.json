@@ -1161,7 +1161,7 @@
       "coach": "Tieni premuto per parlare al tuo bambino.",
       "unconfirmed": "La tua voce potrebbe non essere udibile sul dispositivo del bambino.",
       "audibleUncertain": "Gli ultimi messaggi potrebbero non essere stati udibili sul dispositivo del bambino. Controlla il volume.",
-      "afterListen": "Ascolto per 10 s · tocca per continuare",
+      "afterListen": "Ascolto per {seconds} s · tocca per continuare",
       "permissionTitle": "Microfono per parlare",
       "permissionBody": "Per parlare al bambino, GuardedSleep ha bisogno del microfono mentre tieni premuto il pulsante.",
       "permissionAllow": "Consenti microfono",

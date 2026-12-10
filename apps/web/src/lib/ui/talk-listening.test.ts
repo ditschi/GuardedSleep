@@ -5,8 +5,8 @@ import TalkHarness from "../../test/TalkTestHarness.svelte";
 import { elapsedAt } from "../time";
 import type { TalkView } from "./talk-view";
 
-// The listen runs from 5.0 s to 15.0 s on the page clock of these tests.
-const LISTEN_END = elapsedAt(15_000);
+// The listen runs from 5.0 s to 65.0 s on the page clock of these tests.
+const LISTEN_END = elapsedAt(65_000);
 
 describe("after-talk listening on the tile (fix-field-test-audio group 8)", () => {
   beforeEach(() => vi.useFakeTimers());
@@ -15,6 +15,7 @@ describe("after-talk listening on the tile (fix-field-test-audio group 8)", () =
   function mount(nowMs: number, over: Partial<TalkView> = {}) {
     const onpress = vi.fn();
     const onkeeplisten = vi.fn();
+    const onstoplisten = vi.fn();
     render(TalkHarness, {
       talk: { ...defaultParentTalkFields(), afterTalkListenUntilElapsedMs: LISTEN_END, ...over },
       web: defaultWebTalk(),
@@ -23,23 +24,24 @@ describe("after-talk listening on the tile (fix-field-test-audio group 8)", () =
       onpress,
       onrelease: vi.fn(),
       onkeeplisten,
+      onstoplisten,
     });
-    return { onpress, onkeeplisten, tile: screen.getByTestId("parent_talk") };
+    return { onpress, onkeeplisten, onstoplisten, tile: screen.getByTestId("parent_talk") };
   }
 
   // spec: talk-back/web-shows-after-talk-listening
   it("reads 'Listening · {seconds} s' on the tile after the release", () => {
-    expect(mount(5_000).tile).toHaveTextContent("Listening · 10 s");
+    expect(mount(5_000).tile).toHaveTextContent("Listening · 60 s");
   });
 
   // spec: talk-back/web-shows-after-talk-listening
   it("counts the listen down second by second", () => {
-    expect(mount(8_000).tile).toHaveTextContent("Listening · 7 s");
+    expect(mount(8_000).tile).toHaveTextContent("Listening · 57 s");
   });
 
   // spec: talk-back/web-shows-after-talk-listening
   it("reads 'Hold to talk' when no listen window runs", () => {
-    const { tile } = mount(15_000, { afterTalkListenUntilElapsedMs: null });
+    const { tile } = mount(65_000, { afterTalkListenUntilElapsedMs: null });
     expect(tile).toHaveTextContent("Hold to talk");
     expect(tile).not.toHaveTextContent("Listening");
   });
@@ -64,5 +66,18 @@ describe("after-talk listening on the tile (fix-field-test-audio group 8)", () =
     const { onkeeplisten } = mount(8_000);
     await fireEvent.click(screen.getByText(/tap to keep listening/));
     expect(onkeeplisten).toHaveBeenCalledOnce();
+  });
+
+  // spec: talk-back/stop-the-after-talk-listen
+  it("shows a Stop control that ends the listen", async () => {
+    const { onstoplisten } = mount(8_000);
+    await fireEvent.click(screen.getByTestId("talk_after_listen_stop"));
+    expect(onstoplisten).toHaveBeenCalledOnce();
+  });
+
+  // spec: talk-back/stop-the-after-talk-listen
+  it("shows no Stop control without a listen window", () => {
+    mount(65_000, { afterTalkListenUntilElapsedMs: null });
+    expect(screen.queryByTestId("talk_after_listen_stop")).toBeNull();
   });
 });

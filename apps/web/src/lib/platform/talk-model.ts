@@ -14,12 +14,7 @@ import type { AlertSink } from "./alert-sink";
 import { tonePlanForLink } from "./audio";
 import type { Clock } from "./clock";
 import { durationOf, elapsedAt, type ElapsedMs } from "../time";
-import {
-  TALK_AFTER_LISTEN_MS,
-  TALK_MIC_SILENT_BELOW,
-  TALK_MIC_SILENT_MS,
-  TALK_RESULT_VISIBLE_MS,
-} from "./policy";
+import { TALK_MIC_SILENT_BELOW, TALK_MIC_SILENT_MS, TALK_RESULT_VISIBLE_MS } from "./policy";
 
 /** The microphone step as the controller knows it; the contract shows `none` for the first two. */
 export type MicStep = "unknown" | "granted" | "sheet" | "done" | "refused";
@@ -59,7 +54,6 @@ export class ParentTalkModel {
   private paused = false;
   private resultUntil: ElapsedMs | null = null;
   private retryAt: ElapsedMs | null = null;
-  private endedAt: ElapsedMs | null = null;
   private lastJson = "";
   /**
    * The elapsed time of the input being handled: set at each entry point, read by the steps below
@@ -70,6 +64,8 @@ export class ParentTalkModel {
   constructor(
     private readonly clock: Clock,
     private readonly onChange: (fields: ParentTalkFields) => void,
+    /** The core's window ended by itself (not by Stop): the platform gives one short pulse. */
+    private readonly onListenWindowEnded: () => void = () => undefined,
   ) {}
 
   get state(): ParentTalkFields {
@@ -92,7 +88,6 @@ export class ParentTalkModel {
     this.paused = false;
     this.resultUntil = null;
     this.retryAt = null;
-    this.endedAt = null;
     this.syncClock();
     this.publish();
   }
@@ -172,15 +167,13 @@ export class ParentTalkModel {
       case "peer_status":
         this.onPeerStatus(event.status);
         break;
-      case "listen_changed":
-        // The after-talk listen starts in the same step in which the talk ended; its end arrives
-        // as `enabled: false`.
-        if (event.enabled) {
-          if (this.endedAt === now && !this.busy)
-            this.afterListenUntil = elapsedAt(now + TALK_AFTER_LISTEN_MS);
-        } else {
-          this.afterListenUntil = null;
-        }
+      case "after_talk_listen_started":
+        // The end is the core's own clock; the page adds nothing.
+        this.afterListenUntil = elapsedAt(event.until_ms);
+        break;
+      case "after_talk_listen_ended":
+        this.afterListenUntil = null;
+        this.onListenWindowEnded();
         break;
       default:
         break;
@@ -206,6 +199,7 @@ export class ParentTalkModel {
       case "talking":
         this.phase = "talking";
         this.until = elapsedAt(state.until_ms);
+        this.afterListenUntil = null;
         return;
       case "ended":
         return this.onEnded(state.reason);
@@ -226,7 +220,6 @@ export class ParentTalkModel {
   }
 
   private onEnded(reason: TalkEnd): void {
-    this.endedAt = this.now;
     this.phase = "idle";
     this.until = null;
     this.clearMicSilent();
@@ -241,7 +234,6 @@ export class ParentTalkModel {
   private onDenied(reason: TalkDenyReason): void {
     if (reason !== null && "retry_in_ms" in reason)
       this.retryAt = elapsedAt(this.now + reason.retry_in_ms);
-    this.endedAt = null;
     this.resultUntil = elapsedAt(this.now + TALK_RESULT_VISIBLE_MS);
     this.phase = "denied";
     this.until = null;
@@ -405,6 +397,7 @@ export function preemptingAlerts(inner: AlertSink, onSound: () => void): AlertSi
     },
     noiseEnded: () => inner.noiseEnded(),
     vibrate: () => inner.vibrate(),
+    pulseOnce: () => inner.pulseOnce?.(),
     stopNoiseSound: () => inner.stopNoiseSound(),
     chainTone: (kind) => inner.chainTone(kind),
     connectedChime: () => inner.connectedChime(),

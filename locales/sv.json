@@ -1161,7 +1161,7 @@
       "coach": "Håll för att prata med ditt barn.",
       "unconfirmed": "Din röst hörs kanske inte på babyenheten.",
       "audibleUncertain": "De senaste meddelandena hördes kanske inte på babyenheten. Kontrollera dess volym.",
-      "afterListen": "Lyssnar i 10 s · tryck för att fortsätta lyssna",
+      "afterListen": "Lyssnar i {seconds} s · tryck för att fortsätta lyssna",
       "permissionTitle": "Mikrofon för prat",
       "permissionBody": "För att prata med barnet behöver GuardedSleep mikrofonen medan du håller knappen.",
       "permissionAllow": "Tillåt mikrofon",

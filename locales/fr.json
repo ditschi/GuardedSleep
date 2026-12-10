@@ -1150,7 +1150,7 @@
       "coach": "Maintenez pour parler à votre enfant.",
       "unconfirmed": "Votre voix n'est peut-être pas audible sur l'appareil bébé.",
       "audibleUncertain": "Les derniers messages n'étaient peut-être pas audibles sur l'appareil bébé. Vérifiez son volume.",
-      "afterListen": "Écoute pendant 10 s · touchez pour continuer",
+      "afterListen": "Écoute pendant {seconds} s · touchez pour continuer",
       "permissionTitle": "Micro pour parler",
       "permissionBody": "Pour parler à l'enfant, GuardedSleep a besoin du micro tant que vous maintenez le bouton.",
       "permissionAllow": "Autoriser le micro",

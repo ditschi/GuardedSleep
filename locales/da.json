@@ -1161,7 +1161,7 @@
       "coach": "Hold for at tale med dit barn.",
       "unconfirmed": "Din stemme er måske ikke hørbar på babyenheden.",
       "audibleUncertain": "De seneste beskeder var måske ikke hørbare på babyenheden. Tjek dens lydstyrke.",
-      "afterListen": "Lytter i 10 s · tryk for at blive ved med at lytte",
+      "afterListen": "Lytter i {seconds} s · tryk for at blive ved med at lytte",
       "permissionTitle": "Mikrofon til tale",
       "permissionBody": "For at tale med barnet har GuardedSleep brug for mikrofonen, mens du holder knappen.",
       "permissionAllow": "Tillad mikrofon",
