@@ -182,7 +182,10 @@ private fun AppNavigator(controller: AppController) {
         // First: the baby's step comes before its kiosk lock, and a fresh pairing may already
         // be monitoring.
         nameStep.showing -> NameStepScreen(controller, app, onDone = nameStep.done)
-        gate != null -> GateScreen(gate, controller)
+        // Settings before any pairing: opened from the role choice, closed back to it.
+        gate == Gate.ROLE && nav.overlay != Overlay.NONE ->
+            OverlayScreen(controller, nav, app.viewRole)
+        gate != null -> GateScreen(gate, controller, nav)
         // Before the monitoring screen: the core stopped this parent, so it must never look
         // monitored, even while `app.monitoring` still reads true.
         parent.placesFull -> PlacesFullScreen(controller)
@@ -268,10 +271,10 @@ private fun BabyInviteEffect(controller: AppController, app: AppState, pairing: 
 }
 
 @Composable
-private fun GateScreen(gate: Gate, controller: AppController) {
+private fun GateScreen(gate: Gate, controller: AppController, nav: Navigation) {
     when (gate) {
         Gate.PERMISSIONS -> PermissionsScreen(controller)
-        Gate.ROLE -> RoleScreen(controller)
+        Gate.ROLE -> RoleScreen(controller, onSettings = nav::openSettings)
         Gate.KIOSK -> BabyKioskScreen(controller)
     }
 }
