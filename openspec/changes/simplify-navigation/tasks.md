@@ -76,7 +76,7 @@ Example map rule "A Home connection row starts on a tap and has no Start pill"; 
 
 ## 8. Wrap-up (planner)
 
-- [ ] 8.1 `refactor-scout` in diff mode against `origin/main`; accepted findings to the `implementer`; re-run checks.
+- [x] 8.1 `refactor-scout` in diff mode against `origin/main`; accepted findings to the `implementer`; re-run checks.
 - [ ] 8.2 Full `just lint` and `just test` once; `just e2e` and `just gate` as the planner names; report SKIPPED tasks as skips.
 - [ ] 8.3 After the owner's I3 answer and the archive of `alpha-connection-model`: align "Settings in Basic and Advanced" with the flat list (review round 2, MINOR 9) and the project server row with the switch. Verify: `openspec validate --all --strict --no-interactive`.
 - [ ] 8.4 Archive with `/openspec-archive-change` after a rebase on `main` (re-run validate), once 8.3 is done.
