@@ -4,10 +4,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -53,6 +56,38 @@ internal data class ConnectionRef(val role: Role, val id: ConnectionId)
 
 internal fun Role.tagKey(): String = name.lowercase()
 
+/** The role's one-word name: "Baby device" or "Parent device". */
+@Composable
+internal fun roleTitle(role: Role): String =
+    stringResource(
+        if (role == Role.BABY) R.string.native_ui_role_baby_title
+        else R.string.native_ui_role_parent_title
+    )
+
+/** The Home card title: "As baby device" or "As parent device". */
+@Composable
+internal fun homeRoleTitle(role: Role): String =
+    stringResource(
+        if (role == Role.PARENT) R.string.native_ui_home_as_parent
+        else R.string.native_ui_home_as_baby
+    )
+
+/** What the role does, under its card title. */
+@Composable
+internal fun roleHint(role: Role): String =
+    stringResource(
+        if (role == Role.PARENT) R.string.native_ui_role_parent_hint
+        else R.string.native_ui_role_baby_hint
+    )
+
+/** The label above a card's list: it names the role of the rows, the other device kind. */
+@Composable
+internal fun listLabel(role: Role): String =
+    stringResource(
+        if (role == Role.PARENT) R.string.native_ui_home_list_babies
+        else R.string.native_ui_home_list_parents
+    )
+
 /**
  * The dialogs the connection rows open and the focus they hand back; a screen shows them once, at
  * its root, because a dialog is a full-size overlay and cannot sit inside a row.
@@ -94,11 +129,13 @@ internal class ConnectionRowActions(
 )
 
 /**
- * One saved connection (`manage-saved-connections` design §1): the name and the last-used line on
- * top, a strip below with the pencil, the trash and, on the parent, the ⋮. The row outside its
- * buttons starts the connection. Every button is 48 dp with 8 dp between them, and the strip wraps
- * instead of clipping. TalkBack gets the same three actions on the row itself.
+ * One saved connection on one line (`device-setup` "Buttons in the connection row"): the name and
+ * the last-used line, then the pencil, the trash and, on the parent, the ⋮. The row outside its
+ * buttons starts the connection. Every button is 48 dp with 8 dp between them; at a large font the
+ * buttons wrap to a second line instead of clipping. TalkBack gets the same three actions on the
+ * row itself.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ConnectionRow(spec: ConnectionRowSpec, actions: ConnectionRowActions) {
     val ref = ConnectionRef(spec.role, spec.connection.id)
@@ -118,7 +155,7 @@ internal fun ConnectionRow(spec: ConnectionRowSpec, actions: ConnectionRowAction
     }
     val rename = { actions.dialogs.renaming = ref }
     val forget = { actions.dialogs.forgetting = ref }
-    Column(
+    FlowRow(
         Modifier.fillMaxWidth()
             .heightIn(min = 64.dp)
             .clickable(role = SemanticsRole.Button, onClick = actions.onStart)
@@ -129,32 +166,51 @@ internal fun ConnectionRow(spec: ConnectionRowSpec, actions: ConnectionRowAction
                         if (isParent) listOf(action(moreLabel) { menu.value = true })
                         else emptyList()
             }
+            .padding(vertical = 8.dp)
             .testTag("connection_row_$key"),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.Center,
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            spec.label,
-            // Its own merging node, so the row's click merge does not swallow the name's tag.
-            Modifier.semantics(mergeDescendants = true) {}.testTag("home_connection_name_$key"),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.SemiBold,
-            // The selected connection (the one a tap starts) is the one in the accent colour.
-            color =
-                if (spec.connection.selected) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Body(
-            lastUsedText(
-                LocalResources.current,
-                spec.connection.lastUsedDay,
-                spec.today,
-            ),
-            Modifier.semantics(mergeDescendants = true) {},
-            tag = "connection_last_used_$key",
-        )
+        // The actions drop to a second line when the text would get narrower than 120 dp.
+        Column(
+            Modifier.weight(1f).widthIn(min = 120.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            ConnectionTexts(spec, key)
+        }
         ConnectionButtons(
             RowButtonsSpec(key, spec, renameLabel, forgetLabel, moreLabel),
             RowButtonsActions(rename, forget, pencilFocus, menu, actions.onAutoConnect),
+        )
+    }
+}
+
+/** The name, the last-used line and, while the hub holds the parent, why it is not forgotten. */
+@Composable
+private fun ConnectionTexts(spec: ConnectionRowSpec, key: String) {
+    Text(
+        spec.label,
+        // Its own merging node, so the row's click merge does not swallow the name's tag.
+        Modifier.semantics(mergeDescendants = true) {}.testTag("home_connection_name_$key"),
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.SemiBold,
+        // The selected connection (the one a tap starts) is the one in the accent colour.
+        color =
+            if (spec.connection.selected) MaterialTheme.colorScheme.primary
+            else MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Text(
+        lastUsedText(LocalResources.current, spec.connection.lastUsedDay, spec.today),
+        Modifier.semantics(mergeDescendants = true) {}.testTag("connection_last_used_$key"),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    if (spec.connection.connected) {
+        Body(
+            stringResource(R.string.native_ui_connections_connected_locked),
+            Modifier.semantics(mergeDescendants = true) {},
+            tag = "connection_connected_note_$key",
         )
     }
 }
@@ -182,30 +238,22 @@ private fun action(label: String, run: () -> Unit) =
         true
     }
 
-/** The strip below the name: pencil, trash and, on the parent, the ⋮ with its menu. */
+/** The buttons at the end of the row: pencil, trash and, on the parent, the ⋮ with its menu. */
 @Composable
 private fun ConnectionButtons(spec: RowButtonsSpec, actions: RowButtonsActions) {
     val key = spec.key
     var menuOpen by actions.menu
-    FlowRow(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        itemVerticalAlignment = Alignment.CenterVertically,
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         GlyphButton(
             GlyphLabel(Glyph.PENCIL, spec.renameLabel, "connection_rename_button_$key"),
             actions.rename,
             Modifier.focusRequester(actions.pencilFocus),
         )
-        // A parent that the hub has connected right now is not forgotten; it says why instead.
-        if (spec.row.connection.connected) {
-            Body(
-                stringResource(R.string.native_ui_connections_connected_locked),
-                Modifier.semantics(mergeDescendants = true) {},
-                tag = "connection_connected_note_$key",
-            )
-        } else {
+        // A parent that the hub has connected right now is not forgotten (the note says why).
+        if (!spec.row.connection.connected) {
             GlyphButton(
                 GlyphLabel(Glyph.TRASH, spec.forgetLabel, "connection_forget_button_$key"),
                 actions.forget,

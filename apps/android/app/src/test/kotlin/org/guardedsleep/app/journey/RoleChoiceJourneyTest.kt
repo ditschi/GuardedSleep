@@ -27,7 +27,7 @@ class RoleChoiceJourneyTest : JourneyHost() {
         bothRolesHome()
         awaitShown(Device.PARENT, "role_default_star_parent")
         assertShown(Device.PARENT, "role_default_star_baby")
-        assertNotShown(Device.PARENT, "role_other_line")
+        assertShown(Device.PARENT, "home_new_pairing_baby")
 
         tap(Device.PARENT, "role_default_star_baby")
         step(0)
@@ -47,13 +47,14 @@ class RoleChoiceJourneyTest : JourneyHost() {
 
     // spec: device-setup/parent-only
     @Test
-    fun withOnlyAParentPairingHomeShowsTheOtherRoleAsOneLine() {
+    fun withOnlyAParentPairingHomeShowsTheBabyCardWithItsAddButton() {
         homeWithSavedConnections(Role.PARENT, 1)
-        awaitShown(Device.PARENT, "role_other_line")
-        assertShown(Device.PARENT, "role_default_star_parent")
+        awaitShown(Device.PARENT, "home_new_pairing_baby")
+        // One paired role: no favourite to choose, so no star.
+        assertNotShown(Device.PARENT, "role_default_star_parent")
         assertNotShown(Device.PARENT, "role_default_star_baby")
 
-        tap(Device.PARENT, "role_other_line")
+        tap(Device.PARENT, "home_new_pairing_baby")
 
         awaitShown(Device.PARENT, "baby_pair")
     }
@@ -102,8 +103,8 @@ class RoleChoiceJourneyTest : JourneyHost() {
         phones.seedSavedPairings(Role.BABY, 1)
         restart(Device.BABY)
         awaitShown(Device.BABY, "home")
-        awaitShown(Device.BABY, "role_other_line")
-        tap(Device.BABY, "role_other_line")
+        awaitShown(Device.BABY, "home_new_pairing_parent")
+        tap(Device.BABY, "home_new_pairing_parent")
 
         awaitShown(Device.BABY, "parent_pair_cancel")
     }

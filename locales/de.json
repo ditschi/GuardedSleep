@@ -136,6 +136,7 @@
           "hint": "Bleibt bei Ihnen und alarmiert Sie."
         },
         "orderHint": "Richten Sie zuerst das Babygerät ein.",
+        "favourite": "Favorit",
         "defaultOn": "Öffnet zuerst",
         "defaultOff": "{role} zuerst öffnen"
       },
@@ -239,11 +240,12 @@
         }
       },
       "home": {
-        "empty": "Noch keine Geräte gekoppelt.",
+        "asBaby": "Als Babygerät",
+        "asParent": "Als Elterngerät",
+        "listBabies": "Gekoppelte Babygeräte",
+        "listParents": "Gekoppelte Elterngeräte",
         "startConnection": "{name} starten",
-        "privacy": "Der Ton ist zwischen Ihren Geräten verschlüsselt. Kein Konto, keine Aufnahme in der Cloud.",
-        "otherRoleParent": "Dieses Gerät auch als Elterngerät verwenden",
-        "otherRoleBaby": "Dieses Gerät auch als Babygerät verwenden"
+        "privacy": "Der Ton ist zwischen Ihren Geräten verschlüsselt. Kein Konto, keine Aufnahme in der Cloud."
       },
       "baby": {
         "status": {
@@ -499,8 +501,10 @@
         "renameCancel": "Abbrechen",
         "autoConnect": "Automatisch verbinden",
         "lostDeviceHint": "Damit ein verlorenes Gerät nicht mehr mithört, vergessen Sie es auf dem Babygerät.",
-        "newBaby": "Mit neuem Babygerät verbinden",
-        "newParent": "Neue Verbindung zum Elterngerät einrichten",
+        "addBaby": "Babygerät hinzufügen",
+        "addBabyMore": "Weiteres Babygerät hinzufügen",
+        "addParent": "Elterngerät hinzufügen",
+        "addParentMore": "Weiteres Elterngerät hinzufügen",
         "capLine": "{max} von {max} gespeichert",
         "capTitleParent": "Dieses Gerät hat schon {max} Babygeräte",
         "capTitleBaby": "Dieses Gerät hat schon {max} Elterngeräte",

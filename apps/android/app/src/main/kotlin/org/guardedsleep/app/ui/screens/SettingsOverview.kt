@@ -246,14 +246,6 @@ private fun CommonDeviceRows(app: AppState, s: SettingsState, nav: OverviewNav) 
     }
 }
 
-/** The role's one-word name: "Baby device" or "Parent device". */
-@Composable
-private fun roleTitle(role: Role): String =
-    stringResource(
-        if (role == Role.BABY) R.string.native_ui_role_baby_title
-        else R.string.native_ui_role_parent_title
-    )
-
 /**
  * Settings › Open at start: the built start mode (which role a start opens in), the parent
  * connection that starts monitoring once per app start, and the baby unit's default connection. All

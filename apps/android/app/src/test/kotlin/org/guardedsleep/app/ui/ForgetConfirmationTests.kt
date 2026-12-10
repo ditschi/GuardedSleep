@@ -136,8 +136,8 @@ class ForgetConfirmationTests : ShotBase() {
     fun theEndOfEachHomeListSaysHowToCutOffALostDevice() = runComposeUiTest {
         show { HomeScreen(FakeAppController(app = bothRolesConnectionsApp), {}) }
         val hint = "To stop a lost device from listening, forget it on the baby device."
-        onNodeWithTag("home_lost_device_hint_parent").performScrollTo().assertTextEquals(hint)
-        onNodeWithTag("home_lost_device_hint_baby").performScrollTo().assertTextEquals(hint)
+        onNodeWithTag("home_lost_device_hint").performScrollTo().assertTextEquals(hint)
+        onNodeWithTag("home_lost_device_hint").performScrollTo().assertTextEquals(hint)
     }
 
     private fun announcements(): List<String> =

@@ -239,11 +239,8 @@
         }
       },
       "home": {
-        "empty": "Belum ada perangkat yang dipasangkan.",
         "startConnection": "Mulai {name}",
-        "privacy": "Suara dienkripsi antar perangkat Anda. Tanpa akun, tanpa rekaman di cloud.",
-        "otherRoleParent": "Gunakan perangkat ini juga sebagai perangkat orang tua",
-        "otherRoleBaby": "Gunakan perangkat ini juga sebagai perangkat bayi"
+        "privacy": "Suara dienkripsi antar perangkat Anda. Tanpa akun, tanpa rekaman di cloud."
       },
       "baby": {
         "status": {
@@ -499,8 +496,6 @@
         "renameCancel": "Batal",
         "autoConnect": "Sambungkan otomatis",
         "lostDeviceHint": "Agar perangkat yang hilang tidak bisa mendengarkan, lupakan perangkat itu di perangkat bayi.",
-        "newBaby": "Hubungkan ke perangkat bayi baru",
-        "newParent": "Siapkan koneksi baru ke perangkat orang tua",
         "capLine": "{max} dari {max} tersimpan",
         "capTitleParent": "Perangkat ini sudah punya {max} perangkat bayi",
         "capTitleBaby": "Perangkat ini sudah punya {max} perangkat orang tua",

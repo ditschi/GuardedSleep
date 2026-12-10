@@ -239,11 +239,8 @@
         }
       },
       "home": {
-        "empty": "Niciun dispozitiv asociat încă.",
         "startConnection": "Pornește {name}",
-        "privacy": "Sunetul este criptat între dispozitivele tale. Fără cont, fără înregistrare în cloud.",
-        "otherRoleParent": "Folosește acest dispozitiv și ca dispozitiv pentru părinte",
-        "otherRoleBaby": "Folosește acest dispozitiv și ca dispozitiv pentru bebeluș"
+        "privacy": "Sunetul este criptat între dispozitivele tale. Fără cont, fără înregistrare în cloud."
       },
       "baby": {
         "status": {
@@ -499,8 +496,6 @@
         "renameCancel": "Anulează",
         "autoConnect": "Conectează automat",
         "lostDeviceHint": "Ca un dispozitiv pierdut să nu mai poată asculta, uită-l pe dispozitivul bebelușului.",
-        "newBaby": "Conectează-te la un dispozitiv nou al bebelușului",
-        "newParent": "Configurează o conexiune nouă cu părintele",
         "capLine": "{max} din {max} salvate",
         "capTitleParent": "Acest dispozitiv are deja {max} dispozitive ale bebelușului",
         "capTitleBaby": "Acest dispozitiv are deja {max} dispozitive ale părintelui",

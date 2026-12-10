@@ -6,14 +6,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.unit.dp
 import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.screens.HomeScreen
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** The connection rows on the parent and baby home (`device-setup` scenarios). */
@@ -38,9 +43,33 @@ class ConnectionHomeTests : ShotBase() {
         // Set-up is always offered; two of five saved is no cap line.
         onNodeWithTag("home_new_pairing_parent").assertExists()
         onNodeWithTag("home_cap_line_parent").assertDoesNotExist()
-        // Only a parent pairing: the baby role is one line, not a section.
-        onNodeWithTag("role_other_line").assertExists()
-        onNodeWithTag("home_new_pairing_baby").assertDoesNotExist()
+        // Only a parent pairing: the baby role is a card of its own with its set-up button.
+        onNodeWithTag("home_role_card_baby").assertExists()
+        onNodeWithTag("home_new_pairing_baby").assertExists()
+    }
+
+    @Test
+    fun theRowButtonsSitOnTheSameLineAsTheNameAndTheRowStaysLow() = runComposeUiTest {
+        show { HomeScreen(FakeAppController(app = oneConnectionApp), {}) }
+        val row =
+            onNodeWithTag("connection_row_parent_1").performScrollTo().getUnclippedBoundsInRoot()
+        val name =
+            onNodeWithTag("home_connection_name_parent_1", useUnmergedTree = true)
+                .getUnclippedBoundsInRoot()
+        listOf("connection_rename_button_parent_1", "connection_forget_button_parent_1").forEach {
+            val b = onNodeWithTag(it, useUnmergedTree = true).getUnclippedBoundsInRoot()
+            assertTrue("$it starts at the name's line: $b vs $name", b.top < name.bottom)
+            assertTrue("$it is at least 48 dp high", b.bottom - b.top >= 48.dp)
+        }
+        assertTrue("the row is at most 72 dp high: $row", row.bottom - row.top <= 72.dp)
+    }
+
+    @Test
+    fun theDefaultRoleStarExposesTheSelectedState() = runComposeUiTest {
+        val app = bothRolesConnectionsApp.copy(defaultRole = Role.BABY)
+        show { HomeScreen(FakeAppController(app = app), {}) }
+        onNodeWithTag("role_default_star_baby").performScrollTo().assertIsOn()
+        onNodeWithTag("role_default_star_parent").performScrollTo().assertIsOff()
     }
 
     @Test

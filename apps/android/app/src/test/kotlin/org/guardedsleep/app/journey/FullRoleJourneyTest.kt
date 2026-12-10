@@ -32,8 +32,8 @@ class FullRoleJourneyTest : JourneyHost() {
     fun theAddButtonsNameWhatTheyDo() {
         homeWithSavedConnections(Role.PARENT, 1)
 
-        assertText(Device.PARENT, "home_new_pairing_parent", "Connect to a new baby device")
-        assertText(Device.PARENT, "role_other_line", "Use this device as a baby device too")
+        assertText(Device.PARENT, "home_new_pairing_parent", "Add another baby device")
+        assertText(Device.PARENT, "home_new_pairing_baby", "Add parent device")
     }
 
     // spec: device-setup/four-saved
@@ -109,7 +109,7 @@ class FullRoleJourneyTest : JourneyHost() {
         assertText(
             Device.PARENT,
             "cap_sheet_new_pairing_parent",
-            "Connect to a new baby device",
+            "Add another baby device",
         )
         assertEquals(true, isEnabled(Device.PARENT, "cap_sheet_new_pairing_parent"))
         assertNotShown(Device.PARENT, "parent_pair_cancel")
