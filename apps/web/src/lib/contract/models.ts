@@ -274,8 +274,12 @@ export interface ParentDevicesUi {
   total: number;
 }
 
+/** What the baby kiosk's parent chip says (`connection-status` "Baby parent-monitoring state table"). */
+export type ParentChipUi = "monitoring" | "waiting" | "not_monitoring";
+
 export interface BabyMonitorState {
   link: LinkUi;
+  parentChip: ParentChipUi;
   micLevel: number;
   threshold: number;
   holdSeconds: number;
@@ -806,6 +810,7 @@ export const DEFAULT_THRESHOLD = 0.016;
 export function defaultBabyMonitor(): BabyMonitorState {
   return {
     link: defaultLinkUi(),
+    parentChip: "waiting",
     micLevel: 0,
     threshold: DEFAULT_THRESHOLD,
     holdSeconds: 5,

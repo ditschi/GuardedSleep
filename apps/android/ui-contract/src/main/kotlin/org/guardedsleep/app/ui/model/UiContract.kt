@@ -526,8 +526,23 @@ object BabyBattery {
     const val CRITICAL_PCT = 5
 }
 
+/**
+ * What the baby kiosk's parent chip says, derived from the core link states of all parent links
+ * (`connection-status` "Baby parent-monitoring state table"); the platform runs no timer for it.
+ */
+enum class ParentChipUi {
+    /** At least one parent link is `connected` and verified. */
+    MONITORING,
+    /** No link connected yet in this run, or the last one is reconnecting below level 2. */
+    WAITING,
+    /** The last connected link stopped on purpose, or the core raised `link_lost`. */
+    NOT_MONITORING,
+}
+
 data class BabyMonitorState(
     val link: LinkUi = LinkUi(),
+    /** The parent chip of the kiosk, set by the platform from the core link states. */
+    val parentChip: ParentChipUi = ParentChipUi.WAITING,
     /** Connected of paired parent devices; null unless two parent pairings exist. */
     val parentDevices: ParentDevicesUi? = null,
     val micLevel: Float = 0f,

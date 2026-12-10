@@ -42,6 +42,8 @@ import org.guardedsleep.app.ui.theme.KioskMarks
 enum class KioskMarkShape {
     NONE,
     BAR,
+    /** The orange bar split in the middle: the parent stopped on purpose. */
+    SPLIT,
     DASHED,
     FRAME,
 }
@@ -108,6 +110,10 @@ const val KioskWakeBrightness = 0.1f
 /** A talk keeps the minimum: only the dim talk indicator shows (`device-setup` "Baby kiosk"). */
 fun kioskBrightness(awake: Boolean, talking: Boolean): Float =
     if (awake && !talking) KioskWakeBrightness else KioskMinBrightness
+
+/** Size of the verified-parent bar (`connection-status` "Baby unit edge indicator"). */
+val KioskBarWidth = 44.dp
+val KioskBarHeight = 6.dp
 
 private val FrameWidth = 5.dp
 private val EdgeHeight = 6.dp

@@ -2,8 +2,11 @@ package org.guardedsleep.app.ui
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.unit.dp
 import org.guardedsleep.app.ui.common.BatteryReading
 import org.guardedsleep.app.ui.common.KioskAttention
+import org.guardedsleep.app.ui.common.KioskBarHeight
+import org.guardedsleep.app.ui.common.KioskBarWidth
 import org.guardedsleep.app.ui.common.KioskMarkShape
 import org.guardedsleep.app.ui.common.KioskMinBrightness
 import org.guardedsleep.app.ui.common.KioskWakeBrightness
@@ -47,6 +50,19 @@ class KioskLogicTest {
     }
 
     @Test
+    fun theBarsAre160By22AndTheShapesDifferWithoutColour() {
+        assertEquals(160.dp, KioskBarWidth)
+        assertEquals(22.dp, KioskBarHeight)
+        assertTrue(KioskMarkShape.SPLIT != KioskMarkShape.BAR)
+    }
+
+    @Test
+    fun shapesAreTheSameAtLevelOneAndTwoAsBefore() {
+        assertEquals(KioskMarkShape.DASHED, kioskMarkShape(link(LinkPhase.RECONNECTING, 1)))
+        assertEquals(KioskMarkShape.FRAME, kioskMarkShape(link(LinkPhase.RECONNECTING, 2)))
+    }
+
+    @Test
     fun theMarkTellsTheStateByShape() {
         fun shape(phase: LinkPhase, level: Int = 0) = kioskMarkShape(link(phase, level))
         assertEquals(KioskMarkShape.BAR, shape(LinkPhase.CONNECTED))
@@ -56,7 +72,8 @@ class KioskLogicTest {
         assertEquals(KioskMarkShape.FRAME, shape(LinkPhase.RECONNECTING, 2))
         assertEquals(KioskMarkShape.FRAME, shape(LinkPhase.RECONNECTING, 3))
         assertEquals(KioskMarkShape.FRAME, shape(LinkPhase.FAILED_NEEDS_USER))
-        assertEquals(KioskMarkShape.NONE, shape(LinkPhase.PEER_STOPPED))
+        // A deliberate stop shows the orange split bar, a shape of its own (never the green bar).
+        assertEquals(KioskMarkShape.SPLIT, shape(LinkPhase.PEER_STOPPED))
     }
 
     @Test
