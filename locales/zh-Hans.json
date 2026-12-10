@@ -239,11 +239,8 @@
         }
       },
       "home": {
-        "empty": "尚未配对任何设备。",
         "startConnection": "开始{name}",
-        "privacy": "声音在您的设备之间加密传输。无需账号，不在云端录音。",
-        "otherRoleParent": "同时将此设备用作家长设备",
-        "otherRoleBaby": "同时将此设备用作宝宝设备"
+        "privacy": "声音在您的设备之间加密传输。无需账号，不在云端录音。"
       },
       "baby": {
         "status": {
@@ -499,8 +496,6 @@
         "renameCancel": "取消",
         "autoConnect": "自动连接",
         "lostDeviceHint": "要让丢失的设备无法再收听，请在宝宝设备上忘记它。",
-        "newBaby": "连接新的宝宝设备",
-        "newParent": "设置与家长设备的新连接",
         "capLine": "已保存 {max}/{max}",
         "capTitleParent": "此设备已有 {max} 台宝宝设备",
         "capTitleBaby": "此设备已有 {max} 台家长设备",

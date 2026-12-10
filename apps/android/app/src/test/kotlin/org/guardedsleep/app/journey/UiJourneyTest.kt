@@ -307,9 +307,9 @@ class UiJourneyTest : JourneyHost() {
         firstRunAndPair()
         stopMonitoring(Device.PARENT)
         stopMonitoring(Device.BABY)
-        // The baby phone also becomes a parent phone: the line "Use this device as a parent device
-        // too" opens the parent's own pairing entry (it has no parent connection yet).
-        tap(Device.BABY, "role_other_line")
+        // The baby phone also becomes a parent phone: the parent card's add button
+        // opens the parent's own pairing entry (it has no parent connection yet).
+        tap(Device.BABY, "home_new_pairing_parent")
         awaitShown(Device.BABY, "parent_pair")
         assertEquals(Role.PARENT, phones.baby.app.value.role)
         assertEquals(Role.BABY, phones.baby.app.value.defaultRole)

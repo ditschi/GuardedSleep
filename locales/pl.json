@@ -239,11 +239,8 @@
         }
       },
       "home": {
-        "empty": "Nie sparowano jeszcze żadnych urządzeń.",
         "startConnection": "Start {name}",
-        "privacy": "Dźwięk jest szyfrowany między Twoimi urządzeniami. Bez konta, bez nagrywania w chmurze.",
-        "otherRoleParent": "Używaj tego urządzenia także jako urządzenia rodzica",
-        "otherRoleBaby": "Używaj tego urządzenia także jako urządzenia dziecka"
+        "privacy": "Dźwięk jest szyfrowany między Twoimi urządzeniami. Bez konta, bez nagrywania w chmurze."
       },
       "baby": {
         "status": {
@@ -499,8 +496,6 @@
         "renameCancel": "Anuluj",
         "autoConnect": "Łącz automatycznie",
         "lostDeviceHint": "Aby zgubione urządzenie nie mogło słuchać, zapomnij je na urządzeniu dziecka.",
-        "newBaby": "Połącz z nowym urządzeniem dziecka",
-        "newParent": "Skonfiguruj nowe połączenie z urządzeniem rodzica",
         "capLine": "Zapisano {max} z {max}",
         "capTitleParent": "To urządzenie ma już maksymalną liczbę urządzeń dziecka: {max}",
         "capTitleBaby": "To urządzenie ma już maksymalną liczbę urządzeń rodzica: {max}",

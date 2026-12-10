@@ -239,11 +239,8 @@
         }
       },
       "home": {
-        "empty": "Ingen enheder parret endnu.",
         "startConnection": "Start {name}",
-        "privacy": "Lyden er krypteret mellem dine enheder. Ingen konto, ingen optagelse i skyen.",
-        "otherRoleParent": "Brug denne enhed også som forælderenhed",
-        "otherRoleBaby": "Brug denne enhed også som babyenhed"
+        "privacy": "Lyden er krypteret mellem dine enheder. Ingen konto, ingen optagelse i skyen."
       },
       "baby": {
         "status": {
@@ -499,8 +496,6 @@
         "renameCancel": "Annuller",
         "autoConnect": "Forbind automatisk",
         "lostDeviceHint": "Glem en bortkommet enhed på babyenheden, så den ikke kan lytte med.",
-        "newBaby": "Opret forbindelse til en ny babyenhed",
-        "newParent": "Opsæt ny forbindelse til forælder",
         "capLine": "{max} af {max} gemt",
         "capTitleParent": "Denne enhed har allerede {max} babyenheder",
         "capTitleBaby": "Denne enhed har allerede {max} forældreenheder",

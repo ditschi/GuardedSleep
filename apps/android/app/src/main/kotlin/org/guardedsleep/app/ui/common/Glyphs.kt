@@ -56,6 +56,7 @@ enum class Glyph {
     TRASH,
     STAR,
     STAR_OUTLINE,
+    PLUS,
 }
 
 @Composable
@@ -97,6 +98,7 @@ private val GlyphDrawers: Map<Glyph, GlyphPen.() -> Unit> =
         Glyph.TRASH to GlyphPen::trash,
         Glyph.STAR to GlyphPen::star,
         Glyph.STAR_OUTLINE to GlyphPen::starOutline,
+        Glyph.PLUS to GlyphPen::plus,
     )
 
 private const val STAR_PATH =
@@ -214,6 +216,11 @@ private class GlyphPen(scope: DrawScope, private val c: Color) : DrawScope by sc
     }
 
     fun check() = outline("M4 12.5 L10 18 L20 6", heavy)
+
+    fun plus() {
+        line(Offset(12f, 5f), Offset(12f, 19f), 2.6f)
+        line(Offset(5f, 12f), Offset(19f, 12f), 2.6f)
+    }
 
     fun cross() {
         line(Offset(6f, 6f), Offset(18f, 18f), 2.6f)

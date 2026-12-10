@@ -29,7 +29,7 @@ class ForgetAllConfirmationTests : ShotBase() {
 
     private fun androidx.compose.ui.test.ComposeUiTest.openForgetAll(c: FakeAppController) {
         show { HomeScreen(c, {}) }
-        onNodeWithTag("home_forget_all_parent").performScrollTo().performClick()
+        onNodeWithTag("home_forget_all").performScrollTo().performClick()
     }
 
     // spec: device-setup/forget-all-confirmation

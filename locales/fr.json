@@ -239,11 +239,8 @@
         }
       },
       "home": {
-        "empty": "Aucun appareil appairé pour l'instant.",
         "startConnection": "Démarrer {name}",
-        "privacy": "Le son est chiffré entre vos appareils. Pas de compte, pas d'enregistrement dans le cloud.",
-        "otherRoleParent": "Utiliser aussi cet appareil comme appareil parent",
-        "otherRoleBaby": "Utiliser aussi cet appareil comme appareil bébé"
+        "privacy": "Le son est chiffré entre vos appareils. Pas de compte, pas d'enregistrement dans le cloud."
       },
       "baby": {
         "status": {
@@ -499,8 +496,6 @@
         "renameCancel": "Annuler",
         "autoConnect": "Se connecter automatiquement",
         "lostDeviceHint": "Pour empêcher un appareil perdu d'écouter, oubliez-le sur l'appareil bébé.",
-        "newBaby": "Se connecter à un nouvel appareil bébé",
-        "newParent": "Configurer une nouvelle connexion avec le parent",
         "capLine": "{max} sur {max} enregistrés",
         "capTitleParent": "Cet appareil a déjà {max} appareils bébé",
         "capTitleBaby": "Cet appareil a déjà {max} appareils parent",

@@ -239,11 +239,8 @@
         }
       },
       "home": {
-        "empty": "ペアリングされた端末はまだありません。",
         "startConnection": "{name}を開始",
-        "privacy": "音声は端末間で暗号化されます。アカウント不要、クラウドへの録音もありません。",
-        "otherRoleParent": "この端末を保護者用としても使う",
-        "otherRoleBaby": "この端末を赤ちゃん用としても使う"
+        "privacy": "音声は端末間で暗号化されます。アカウント不要、クラウドへの録音もありません。"
       },
       "baby": {
         "status": {
@@ -499,8 +496,6 @@
         "renameCancel": "キャンセル",
         "autoConnect": "自動的に接続",
         "lostDeviceHint": "紛失した端末に聞かれないようにするには、赤ちゃん用端末でその端末を削除してください。",
-        "newBaby": "新しい赤ちゃん端末に接続",
-        "newParent": "保護者端末との新しい接続を設定",
         "capLine": "{max} 件中 {max} 件を保存済み",
         "capTitleParent": "この端末にはすでに赤ちゃん端末が {max} 台あります",
         "capTitleBaby": "この端末にはすでに保護者端末が {max} 台あります",

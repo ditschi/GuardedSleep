@@ -147,6 +147,7 @@
           "hint": "Stays with you and alerts you."
         },
         "orderHint": "Set up the baby device first.",
+        "favourite": "Favourite",
         "defaultOn": "Opens first",
         "defaultOff": "Open {role} first"
       },
@@ -250,11 +251,12 @@
         }
       },
       "home": {
-        "empty": "No devices paired yet.",
+        "asBaby": "As baby device",
+        "asParent": "As parent device",
+        "listBabies": "Paired baby devices",
+        "listParents": "Paired parent devices",
         "startConnection": "Start {name}",
-        "privacy": "Sound is encrypted between your devices. No account, no cloud recording.",
-        "otherRoleParent": "Use this device as a parent device too",
-        "otherRoleBaby": "Use this device as a baby device too"
+        "privacy": "Sound is encrypted between your devices. No account, no cloud recording."
       },
       "baby": {
         "status": {
@@ -515,8 +517,10 @@
         "renameCancel": "Cancel",
         "autoConnect": "Connect automatically",
         "lostDeviceHint": "To stop a lost device from listening, forget it on the baby device.",
-        "newBaby": "Connect to a new baby device",
-        "newParent": "Set up new connection to parent",
+        "addBaby": "Add baby device",
+        "addBabyMore": "Add another baby device",
+        "addParent": "Add parent device",
+        "addParentMore": "Add another parent device",
         "capLine": "{max} of {max} saved",
         "capTitleParent": "This device already has {max} baby devices",
         "capTitleBaby": "This device already has {max} parent devices",

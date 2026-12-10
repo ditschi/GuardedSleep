@@ -239,11 +239,8 @@
         }
       },
       "home": {
-        "empty": "Aún no hay dispositivos emparejados.",
         "startConnection": "Iniciar {name}",
-        "privacy": "El sonido va cifrado entre sus dispositivos. Sin cuenta y sin grabación en la nube.",
-        "otherRoleParent": "Usar este dispositivo también como dispositivo de los padres",
-        "otherRoleBaby": "Usar este dispositivo también como dispositivo del bebé"
+        "privacy": "El sonido va cifrado entre sus dispositivos. Sin cuenta y sin grabación en la nube."
       },
       "baby": {
         "status": {
@@ -499,8 +496,6 @@
         "renameCancel": "Cancelar",
         "autoConnect": "Conectar automáticamente",
         "lostDeviceHint": "Para que un dispositivo perdido deje de escuchar, olvídalo en el dispositivo del bebé.",
-        "newBaby": "Conectar con un dispositivo de bebé nuevo",
-        "newParent": "Configurar una nueva conexión con el padre o la madre",
         "capLine": "{max} de {max} guardados",
         "capTitleParent": "Este dispositivo ya tiene {max} dispositivos de bebé",
         "capTitleBaby": "Este dispositivo ya tiene {max} dispositivos de padres",
