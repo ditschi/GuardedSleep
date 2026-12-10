@@ -49,14 +49,24 @@ import org.guardedsleep.app.ui.model.connectionCap
 import org.guardedsleep.app.ui.theme.LocalAppColors
 
 /**
- * S01: the first start only, with no pairing in either role. Two large choices (120 dp each); the
- * start mode is not set here but in Settings › Open at start.
+ * S01: the first start only, with no pairing in either role. Two large choices (120 dp each) and
+ * the settings gear; the start mode is not set here but in Settings › Open at start.
  */
 @Composable
-fun RoleScreen(controller: AppController) {
+fun RoleScreen(controller: AppController, onSettings: () -> Unit = {}) {
+    val settingsLabel = stringResource(R.string.native_ui_common_settings)
     ScreenRoot("role") {
         ScrollColumn(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Title(stringResource(R.string.native_ui_role_title), "role_title")
+            // The gear is the only way to the own relay, TURN and the only-local switch before
+            // the first pairing (`device-setup` "Role choice").
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Title(
+                    stringResource(R.string.native_ui_role_title),
+                    "role_title",
+                    Modifier.weight(1f),
+                )
+                GlyphButton(GlyphLabel(Glyph.GEAR, settingsLabel, "settings_gear"), onSettings)
+            }
             RoleCard(
                 RoleCardSpec(
                     "role_baby",

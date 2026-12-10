@@ -3,8 +3,22 @@
 appId: org.guardedsleep.app.dev
 ---
 - runFlow: dismiss-system-dialogs.yaml
-- tapOn:
-    id: "home_new_pairing_baby"
+# The setup flow ends on the role choice (a first start, no pairing yet) and the invite starts
+# here, so its 5-minute window begins just before the parent pastes it. From Home the button opens it.
+- runFlow:
+    when:
+      visible:
+        id: "role_baby"
+    commands:
+      - tapOn:
+          id: "role_baby"
+- runFlow:
+    when:
+      visible:
+        id: "home_new_pairing_baby"
+    commands:
+      - tapOn:
+          id: "home_new_pairing_baby"
 - extendedWaitUntil:
     visible:
       id: "baby_pair_title"
