@@ -1,0 +1,123 @@
+//! A pause closes the gentle window (`talk-then-listen`, design D4, requirement "A pause closes
+//! the gentle window"): the pause banner and the gentle-alerts banner never show together, and
+//! a window closed this way is not restored. Only a later quiet end opens a new one.
+//! Red until task 7.2: `on_start_pause` leaves the window open.
+
+use super::alert_sequence::{NOW, Run};
+use super::common::at;
+use super::pause::alerts_started;
+use super::pause_end::start_pause;
+use super::soft_window::{a_run, soft_windows};
+use crate::link::constants::SOFT_WINDOW_MS;
+use crate::link::*;
+
+/// The pause starts this long after the quiet end that opened the window ("03:45" in a window
+/// that runs until "03:50": halfway through the 10 minutes).
+const PAUSE_AFTER_MS: u64 = 300_000;
+/// A loud report during the pause, so that a quiet end can follow.
+const NOISE_AFTER_MS: u64 = 10_000;
+/// The quiet end comes 2 minutes after that loud report.
+const QUIET_AFTER_MS: u64 = 120_000;
+
+/// A run whose gentle window is open; the pause starts inside it. Returns the run, the pause
+/// start and the window end.
+fn paused_in_window() -> (Run, u64, u64) {
+    let (mut r, ended) = a_run(&[(NOW, NOW)]);
+    let until = ended + SOFT_WINDOW_MS;
+    let start = ended + PAUSE_AFTER_MS;
+    r.input_at(at(start), start_pause());
+    (r, start, until)
+}
+
+/// Events about the soft window that were emitted at or after `from_ms`.
+fn soft_window_events_from(r: &Run, from_ms: u64) -> Vec<String> {
+    r.timeline
+        .iter()
+        .filter(|(t, _)| *t >= from_ms)
+        .map(|(_, e)| format!("{e:?}"))
+        .filter(|s| s.contains("SoftWindow"))
+        .collect()
+}
+
+#[test]
+// spec: parent-alerts/pause-during-the-gentle-window-shows-one-banner
+fn a_pause_inside_the_window_closes_it_and_says_so() {
+    let (r, start, until) = paused_in_window();
+    assert!(start < until);
+    assert_eq!(r.l.watch.soft.until, None, "the window is closed");
+    // The platform persists the state from this event, so a close must be announced.
+    assert_eq!(
+        soft_window_events_from(&r, start).len(),
+        1,
+        "{:?}",
+        r.timeline
+    );
+}
+
+#[test]
+// spec: parent-alerts/quiet-end-after-a-pause-in-the-window-reopens-it
+fn a_quiet_end_after_a_pause_in_the_window_opens_a_new_one() {
+    let (mut r, start, _) = paused_in_window();
+    r.noise_alert_at(at(start + NOISE_AFTER_MS));
+    r.advance_to(start + NOISE_AFTER_MS + QUIET_AFTER_MS + 5_000);
+    let ended = start + NOISE_AFTER_MS + QUIET_AFTER_MS;
+    let opened = soft_windows(&r);
+    assert_eq!(
+        opened.last(),
+        Some(&(ended, ended + SOFT_WINDOW_MS)),
+        "{opened:?}"
+    );
+    assert_eq!(
+        r.l.watch.soft.until,
+        Some(ended + SOFT_WINDOW_MS),
+        "the new window is open"
+    );
+    // The close came first, then the new window: the platform ends with the new end.
+    assert_eq!(
+        soft_window_events_from(&r, start).len(),
+        2,
+        "{:?}",
+        r.timeline
+    );
+}
+
+#[test]
+// spec: parent-alerts/end-after-a-pause-in-the-window-leaves-it-closed
+fn end_after_a_pause_in_the_window_leaves_it_closed_and_the_next_alert_is_full() {
+    let (mut r, start, until) = paused_in_window();
+    let end = start + 120_000;
+    assert!(end < until, "the End comes inside the old window");
+    r.input_at(at(end), LinkInput::EndPause);
+    assert_eq!(r.l.watch.soft.until, None);
+    let noise = end + 5_000;
+    r.noise_alert_at(at(noise));
+    r.advance_to(noise + 3_000);
+    let started: Vec<_> = alerts_started(&r)
+        .into_iter()
+        .filter(|(t, _, _)| *t >= noise)
+        .collect();
+    assert!(
+        matches!(started.as_slice(), [(t, _, false)] if *t == noise),
+        "{started:?}"
+    );
+}
+
+#[test]
+// spec: parent-alerts/restart-during-a-pause-restores-no-window
+fn a_restart_during_a_pause_restores_no_window() {
+    let (r, start, _) = paused_in_window();
+    // What the platform persisted is the core's own end; a restart feeds it back at start.
+    let persisted = r.l.watch.soft.until;
+    let mut restarted = Run::quiet(&[(NOW, NOW)]);
+    if let Some(until_ms) = persisted {
+        restarted.input_at(at(start + 1_000), LinkInput::RestoreSoftWindow { until_ms });
+    }
+    let noise = start + 2_000;
+    restarted.noise_alert_at(at(noise));
+    restarted.advance_to(noise + 3_000);
+    let started = alerts_started(&restarted);
+    assert!(
+        matches!(started.as_slice(), [(t, _, false)] if *t == noise),
+        "{started:?}"
+    );
+}

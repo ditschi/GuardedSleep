@@ -33,6 +33,7 @@ mod only_local;
 mod pause;
 mod pause_breakthrough;
 mod pause_cap;
+mod pause_closes_window;
 mod pause_end;
 mod quality;
 mod redaction;
