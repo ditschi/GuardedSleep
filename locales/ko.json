@@ -27,6 +27,7 @@
     "appName": "GuardedSleep",
     "notif": {
       "appTitle": "GuardedSleep",
+      "continuesWhenClosed": "앱을 닫아도 모니터링은 계속됩니다",
       "silenceRuleName": "GuardedSleep",
       "channelNoise": "소리 알림",
       "channelNoiseDesc": "아기 기기가 소리를 감지하면 울리는 큰 알림이에요.",
@@ -429,6 +430,7 @@
         "bluetooth": "알림이 Bluetooth로 재생됩니다: {name}. 꺼져 있거나 착용하지 않으면 알림을 놓칠 수 있습니다."
       },
       "silence": {
+        "explainer": "전화와 메시지가 이 기기에서 울리거나 진동하지 않습니다.",
         "silent": "아기 기기가 조용 모드예요",
         "alarmsStillRing": "아기 기기의 알람 시계와 긴급 알림은 계속 울릴 수 있어요.",
         "nextAlarm": "아기 기기의 다음 알람까지 {time}",

@@ -27,6 +27,7 @@
     "appName": "GuardedSleep",
     "notif": {
       "appTitle": "GuardedSleep",
+      "continuesWhenClosed": "Uygulamayı kapatsanız da izleme sürer",
       "silenceRuleName": "GuardedSleep",
       "channelNoise": "Ses uyarıları",
       "channelNoiseDesc": "Bebek cihazı ses duyduğunda yüksek sesli uyarılar.",
@@ -429,6 +430,7 @@
         "bluetooth": "Uyarılar Bluetooth üzerinden çalar: {name}. Kapalıysa veya takılı değilse uyarıları kaçırabilirsiniz."
       },
       "silence": {
+        "explainer": "Aramalar ve mesajlar bu cihazı çaldırmaz veya titretmez.",
         "silent": "Bebek cihazı Sessiz modda",
         "alarmsStillRing": "Üzerindeki çalar saatler ve acil durum uyarıları yine çalabilir.",
         "nextAlarm": "Üzerindeki bir sonraki çalar saat {time} sonra",

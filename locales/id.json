@@ -27,6 +27,7 @@
     "appName": "GuardedSleep",
     "notif": {
       "appTitle": "GuardedSleep",
+      "continuesWhenClosed": "Pemantauan tetap berjalan saat Anda menutup aplikasi",
       "silenceRuleName": "GuardedSleep",
       "channelNoise": "Peringatan kebisingan",
       "channelNoiseDesc": "Peringatan keras saat perangkat bayi mendengar suara.",
@@ -429,6 +430,7 @@
         "bluetooth": "Peringatan diputar lewat Bluetooth: {name}. Anda bisa melewatkan peringatan jika perangkat mati atau tidak dipakai."
       },
       "silence": {
+        "explainer": "Panggilan dan pesan tidak akan berdering atau bergetar di perangkat ini.",
         "silent": "Perangkat bayi dalam mode tenang",
         "alarmsStillRing": "Jam alarm dan peringatan darurat di perangkat itu tetap dapat berbunyi.",
         "nextAlarm": "Alarm berikutnya di perangkat itu dalam {time}",

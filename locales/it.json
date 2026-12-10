@@ -27,6 +27,7 @@
     "appName": "GuardedSleep",
     "notif": {
       "appTitle": "GuardedSleep",
+      "continuesWhenClosed": "Il monitoraggio continua quando chiudi l'app",
       "silenceRuleName": "GuardedSleep",
       "channelNoise": "Avvisi sonori",
       "channelNoiseDesc": "Avvisi forti quando il dispositivo del bambino sente un suono.",
@@ -429,6 +430,7 @@
         "bluetooth": "Gli avvisi suonano su Bluetooth: {name}. Potresti perdere gli avvisi se è spento o non indossato."
       },
       "silence": {
+        "explainer": "Chiamate e messaggi non faranno suonare né vibrare questo dispositivo.",
         "silent": "Il dispositivo del bambino è in modalità silenziosa",
         "alarmsStillRing": "Le sveglie e gli avvisi di emergenza su di esso possono ancora suonare.",
         "nextAlarm": "Prossima sveglia su di esso tra {time}",

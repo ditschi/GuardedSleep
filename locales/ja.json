@@ -27,6 +27,7 @@
     "appName": "GuardedSleep",
     "notif": {
       "appTitle": "GuardedSleep",
+      "continuesWhenClosed": "アプリを閉じても見守りは続きます",
       "silenceRuleName": "GuardedSleep",
       "channelNoise": "音のアラート",
       "channelNoiseDesc": "赤ちゃん用端末が音を検知したときの大きなアラートです。",
@@ -429,6 +430,7 @@
         "bluetooth": "アラートはBluetoothで再生されます：{name}。電源が切れているか装着していないと、アラートを聞き逃すことがあります。"
       },
       "silence": {
+        "explainer": "通話やメッセージでこの端末は鳴ったり振動したりしません。",
         "silent": "赤ちゃん用端末は静音モードです",
         "alarmsStillRing": "目覚まし時計と緊急速報は鳴ります。",
         "nextAlarm": "次の目覚ましまで {time}",

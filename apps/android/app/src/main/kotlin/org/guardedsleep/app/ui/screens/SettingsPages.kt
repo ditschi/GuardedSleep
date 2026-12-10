@@ -107,6 +107,7 @@ internal fun SilencePage(controller: AppController, s: SettingsState, b: BabyMon
             ),
             tag = "settings_silence_status",
         )
+        Body(stringResource(R.string.native_ui_silence_explainer), tag = "quiet_explainer")
     }
 }
 

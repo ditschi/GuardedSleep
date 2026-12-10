@@ -509,6 +509,13 @@ private fun ColumnScope.KioskPanelRows(frame: KioskFrame) {
     if (b.parentListening) {
         KioskListening()
     }
+    if (b.silenceApplied == true) {
+        KioskText(
+            stringResource(R.string.native_ui_silence_explainer),
+            "quiet_explainer",
+            MaterialTheme.typography.bodyMedium,
+        )
+    }
     Spacer(Modifier.weight(1f))
     KioskText(
         stringResource(R.string.native_ui_kiosk_unlock_hint),

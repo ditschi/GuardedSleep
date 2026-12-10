@@ -499,6 +499,11 @@
         <p class="gs-meta" data-testid="parent_meta">
           {#if connected}
             <span data-testid="parent_silence_state">{$t(silenceStateKey($parent.peer))}</span>
+            {#if $parent.peer.silence === "silent" && !$parent.peer.isWebClient}
+              <!-- One line wherever Quiet mode shows (`device-setup` "Quiet mode explanation"); a
+                   browser baby reports its silence as unknown and shows none. -->
+              <span data-testid="quiet_explainer">{$t("native.ui.silence.explainer")}</span>
+            {/if}
             <span data-testid="parent_silence_caveat">{$t(notes.caveatKey)}</span>
             {#if notes.nextAlarm !== null}
               <span data-testid="parent_silence_next_alarm">{notes.nextAlarm}</span>

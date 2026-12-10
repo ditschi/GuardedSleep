@@ -27,6 +27,7 @@
     "appName": "GuardedSleep",
     "notif": {
       "appTitle": "GuardedSleep",
+      "continuesWhenClosed": "Nasłuch trwa dalej po zamknięciu aplikacji",
       "silenceRuleName": "GuardedSleep",
       "channelNoise": "Alerty o hałasie",
       "channelNoiseDesc": "Głośne alerty, gdy urządzenie dziecka usłyszy dźwięk.",
@@ -429,6 +430,7 @@
         "bluetooth": "Alerty są odtwarzane przez Bluetooth: {name}. Możesz je przegapić, gdy urządzenie jest wyłączone lub niezałożone."
       },
       "silence": {
+        "explainer": "Połączenia i wiadomości nie zadzwonią ani nie zawibrują na tym urządzeniu.",
         "silent": "Urządzenie dziecka jest w trybie ciszy",
         "alarmsStillRing": "Budziki i alerty alarmowe na nim nadal mogą dzwonić.",
         "nextAlarm": "Następny budzik na nim za {time}",

@@ -27,6 +27,7 @@
     "appName": "GuardedSleep",
     "notif": {
       "appTitle": "GuardedSleep",
+      "continuesWhenClosed": "Hlídání pokračuje, i když aplikaci zavřete",
       "silenceRuleName": "GuardedSleep",
       "channelNoise": "Zvukové výstrahy",
       "channelNoiseDesc": "Hlasité výstrahy, když zařízení dítěte zachytí zvuk.",
@@ -429,6 +430,7 @@
         "bluetooth": "Upozornění hrají přes Bluetooth: {name}. Můžete je zmeškat, když je vypnuté nebo ho nemáte na sobě."
       },
       "silence": {
+        "explainer": "Hovory a zprávy na tomto zařízení nezazvoní ani nezavibrují.",
         "silent": "Zařízení dítěte je v tichém režimu",
         "alarmsStillRing": "Budíky a nouzová upozornění na něm mohou stále zvonit.",
         "nextAlarm": "Další budík na něm za {time}",

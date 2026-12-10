@@ -37,6 +37,7 @@
     },
     "notif": {
       "appTitle": "GuardedSleep",
+      "continuesWhenClosed": "Monitoring continues when you close the app",
       "silenceRuleName": "GuardedSleep",
       "channelNoise": "Noise alerts",
       "channelNoiseDesc": "Loud alerts when the baby device hears a sound.",
@@ -441,6 +442,7 @@
         "bluetooth": "Alerts play on Bluetooth: {name}. You may miss alerts when it is off or not worn."
       },
       "silence": {
+        "explainer": "Calls and messages won't ring or buzz this device.",
         "silent": "Baby device is in Quiet mode",
         "alarmsStillRing": "Alarm clocks and emergency alerts on it can still ring.",
         "nextAlarm": "Next alarm clock on it in {time}",

@@ -57,9 +57,15 @@ class StatusNotifier(
             .setSmallIcon(NotificationIcons.forRole(role))
             .setContentTitle(context.getString(R.string.native_notif_app_title))
             .setContentText(
-                context.getString(
-                    if (baby) R.string.native_notif_baby_monitoring else parentText(link)
-                )
+                if (baby) context.getString(R.string.native_notif_baby_monitoring)
+                else
+                // The state, and that closing the app does not stop it (`connection-status`
+                // "Monitoring notification text").
+                listOf(
+                            context.getString(parentText(link)),
+                            context.getString(R.string.native_notif_continues_when_closed),
+                        )
+                        .joinToString(" · ")
             )
             .setSubText(extraLine)
             .setOngoing(true)

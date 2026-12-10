@@ -57,8 +57,8 @@ Scenarios: `connection-status/parent-listening`, `connection-status/parent-stopp
 Scenarios: `connection-status/reconnecting-in-the-background`, `device-setup/parent-sees-quiet-mode`, `device-setup/awake-screen-not-duplicated`.
 
 - [x] 6.1 Red: JVM test of the notification text builder (state plus "Monitoring continues when you close the app"); a test that the link service outlives the activity; Robolectric journey for the Quiet mode line on Settings › Quiet mode, the parent meta line and the baby touch-wake detail, and that the awake screen shows no second line (`quiet_explainer` ids). Verify: planner confirms the red.
-- [ ] 6.2 Green: notification string and critical key; `native.ui.silence.explainer` shown on the three surfaces from `ParentMonitorParts.kt` `MetaLine`/touch-wake detail (the line is a separate row); the web parent's silence block (`parent_silence_state`) shows the same line when the baby reports Quiet mode (marker `web-client/quiet-mode-explained-in-the-browser`), and a browser baby shows none. Verify: 6.1 green, Vitest for the web line.
-- [ ] 6.3 Commit with the tests green.
+- [x] 6.2 Green: notification string and critical key; `native.ui.silence.explainer` shown on the three surfaces from `ParentMonitorParts.kt` `MetaLine`/touch-wake detail (the line is a separate row); the web parent's silence block (`parent_silence_state`) shows the same line when the baby reports Quiet mode (marker `web-client/quiet-mode-explained-in-the-browser`), and a browser baby shows none. Verify: 6.1 green, Vitest for the web line.
+- [x] 6.3 Commit with the tests green.
 
 ## 6a. Slice: Home rows without a Start pill (owner, 2026-12-09)
 

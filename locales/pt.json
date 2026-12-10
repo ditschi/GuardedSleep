@@ -27,6 +27,7 @@
     "appName": "GuardedSleep",
     "notif": {
       "appTitle": "GuardedSleep",
+      "continuesWhenClosed": "A monitorização continua quando fecha a app",
       "silenceRuleName": "GuardedSleep",
       "channelNoise": "Alertas de ruído",
       "channelNoiseDesc": "Alertas altos quando o dispositivo do bebê ouve um som.",
@@ -429,6 +430,7 @@
         "bluetooth": "Os alertas tocam por Bluetooth: {name}. Pode perder alertas se estiver desligado ou não estiver a ser usado."
       },
       "silence": {
+        "explainer": "Chamadas e mensagens não tocam nem vibram neste dispositivo.",
         "silent": "O dispositivo do bebê está em modo silencioso",
         "alarmsStillRing": "Os despertadores e os alertas de emergência nele ainda podem tocar.",
         "nextAlarm": "Próximo despertador nele em {time}",

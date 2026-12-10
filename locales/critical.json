@@ -62,6 +62,7 @@
     { "pattern": "native.ui.baby.micSilent", "budget": 130 },
     { "pattern": "native.ui.baby.micMissing", "budget": 150 },
     { "pattern": "native.ui.kiosk.listening", "budget": 40 },
+    { "pattern": "native.notif.continuesWhenClosed", "budget": 60 },
     { "pattern": "native.ui.kiosk.chipMonitoring", "budget": 40 },
     { "pattern": "native.ui.kiosk.chipWaiting", "budget": 40 },
     { "pattern": "native.ui.kiosk.chipNotMonitoring", "budget": 40 },

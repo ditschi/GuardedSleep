@@ -27,6 +27,7 @@
     "appName": "GuardedSleep",
     "notif": {
       "appTitle": "GuardedSleep",
+      "continuesWhenClosed": "تستمر المراقبة عند إغلاق التطبيق",
       "silenceRuleName": "GuardedSleep",
       "channelNoise": "تنبيهات الضجيج",
       "channelNoiseDesc": "تنبيهات عالية عندما يسمع جهاز الطفل صوتًا.",
@@ -429,6 +430,7 @@
         "bluetooth": "تُشغَّل التنبيهات عبر البلوتوث: {name}. قد تفوتك التنبيهات إذا كان مطفأً أو غير مرتدى."
       },
       "silence": {
+        "explainer": "لن تُصدر المكالمات والرسائل رنينًا أو اهتزازًا على هذا الجهاز.",
         "silent": "جهاز الطفل في الوضع الهادئ",
         "alarmsStillRing": "تبقى المنبّهات وتنبيهات الطوارئ عليه قادرة على الرنين.",
         "nextAlarm": "المنبّه التالي عليه خلال {time}",

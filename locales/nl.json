@@ -27,6 +27,7 @@
     "appName": "GuardedSleep",
     "notif": {
       "appTitle": "GuardedSleep",
+      "continuesWhenClosed": "Het toezicht gaat door als je de app sluit",
       "silenceRuleName": "GuardedSleep",
       "channelNoise": "Geluidsmeldingen",
       "channelNoiseDesc": "Luide meldingen wanneer het babyapparaat een geluid hoort.",
@@ -429,6 +430,7 @@
         "bluetooth": "Meldingen klinken via Bluetooth: {name}. Je kunt meldingen missen als het uit staat of niet gedragen wordt."
       },
       "silence": {
+        "explainer": "Gesprekken en berichten laten dit apparaat niet rinkelen of trillen.",
         "silent": "Babyapparaat staat in de stille modus",
         "alarmsStillRing": "Wekkers en noodmeldingen erop kunnen nog steeds afgaan.",
         "nextAlarm": "Volgende wekker erop over {time}",

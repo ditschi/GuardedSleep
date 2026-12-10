@@ -27,6 +27,7 @@
     "appName": "GuardedSleep",
     "notif": {
       "appTitle": "GuardedSleep",
+      "continuesWhenClosed": "ऐप बंद करने पर भी निगरानी जारी रहती है",
       "silenceRuleName": "GuardedSleep",
       "channelNoise": "आवाज़ की सूचनाएँ",
       "channelNoiseDesc": "बच्चे के डिवाइस को आवाज़ सुनाई देने पर तेज़ सूचना।",
@@ -429,6 +430,7 @@
         "bluetooth": "अलर्ट ब्लूटूथ पर बजते हैं: {name}। यदि यह बंद है या पहना नहीं गया है, तो आप अलर्ट चूक सकते हैं।"
       },
       "silence": {
+        "explainer": "कॉल और संदेश इस डिवाइस को बजाएंगे या कंपन नहीं करेंगे।",
         "silent": "बच्चे का डिवाइस शांत मोड में है",
         "alarmsStillRing": "उस पर अलार्म घड़ियाँ और आपातकालीन अलर्ट फिर भी बज सकते हैं।",
         "nextAlarm": "उस पर अगला अलार्म {time} में",

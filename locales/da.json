@@ -27,6 +27,7 @@
     "appName": "GuardedSleep",
     "notif": {
       "appTitle": "GuardedSleep",
+      "continuesWhenClosed": "Overvågningen fortsætter, når du lukker appen",
       "silenceRuleName": "GuardedSleep",
       "channelNoise": "Lydalarmer",
       "channelNoiseDesc": "Høje alarmer, når babyenheden hører en lyd.",
@@ -429,6 +430,7 @@
         "bluetooth": "Alarmer afspilles via Bluetooth: {name}. Du kan gå glip af alarmer, når den er slukket eller ikke båret."
       },
       "silence": {
+        "explainer": "Opkald og beskeder ringer eller vibrerer ikke på denne enhed.",
         "silent": "Babyenheden er i stille tilstand",
         "alarmsStillRing": "Vækkeure og nødalarmer på den kan stadig ringe.",
         "nextAlarm": "Næste vækkeur på den om {time}",

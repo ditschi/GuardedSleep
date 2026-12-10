@@ -27,6 +27,7 @@
     "appName": "GuardedSleep",
     "notif": {
       "appTitle": "GuardedSleep",
+      "continuesWhenClosed": "Monitorizarea continuă când închizi aplicația",
       "silenceRuleName": "GuardedSleep",
       "channelNoise": "Alerte de zgomot",
       "channelNoiseDesc": "Alerte puternice când dispozitivul bebelușului aude un sunet.",
@@ -429,6 +430,7 @@
         "bluetooth": "Alertele se aud prin Bluetooth: {name}. Le puteți rata dacă este oprit sau nu este purtat."
       },
       "silence": {
+        "explainer": "Apelurile și mesajele nu vor suna și nu vor vibra pe acest dispozitiv.",
         "silent": "Dispozitivul bebelușului este în modul silențios",
         "alarmsStillRing": "Alarmele de ceas și alertele de urgență de pe el pot suna în continuare.",
         "nextAlarm": "Următoarea alarmă de pe el peste {time}",

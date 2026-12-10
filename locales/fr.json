@@ -27,6 +27,7 @@
     "appName": "GuardedSleep",
     "notif": {
       "appTitle": "GuardedSleep",
+      "continuesWhenClosed": "La surveillance continue quand vous fermez l'appli",
       "silenceRuleName": "GuardedSleep",
       "channelNoise": "Alertes de bruit",
       "channelNoiseDesc": "Alertes sonores quand l'appareil bébé entend un bruit.",
@@ -429,6 +430,7 @@
         "bluetooth": "Les alertes passent par Bluetooth : {name}. Vous pouvez les manquer s'il est éteint ou non porté."
       },
       "silence": {
+        "explainer": "Les appels et messages ne feront ni sonner ni vibrer cet appareil.",
         "silent": "L'appareil bébé est en mode silencieux",
         "alarmsStillRing": "Les réveils et les alertes d'urgence dessus peuvent quand même sonner.",
         "nextAlarm": "Prochain réveil dessus dans {time}",

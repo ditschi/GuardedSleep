@@ -170,6 +170,17 @@ describe("S09 parent monitor", () => {
     );
   });
 
+  // spec: web-client/quiet-mode-explained-in-the-browser
+  it("explains Quiet mode of an Android baby device and shows no line for a browser baby", async () => {
+    c.parent.update((p) => ({ ...p, peer: { ...p.peer, isWebClient: false, silence: "silent" } }));
+    open("/parent", c);
+    expect(await screen.findByTestId("quiet_explainer")).toHaveTextContent(
+      "Calls and messages won't ring or buzz this device.",
+    );
+    c.parent.update((p) => ({ ...p, peer: { ...p.peer, isWebClient: true, silence: "unknown" } }));
+    await waitFor(() => expect(screen.queryByTestId("quiet_explainer")).toBeNull());
+  });
+
   it("words the silence of a browser baby device as unknown and offers no silence request", async () => {
     c.parent.update((p) => ({
       ...p,
