@@ -143,7 +143,7 @@ private enum class Gate {
     KIOSK,
 }
 
-private fun gateOf(app: AppState, baby: BabyMonitorState): Gate? {
+private fun gateOf(app: AppState, baby: BabyMonitorState, settingsOpen: Boolean): Gate? {
     // The first start: no pairing in either role and no role chosen yet.
     val firstStart =
         app.role == null && app.parentConnections.isEmpty() && app.babyConnections.isEmpty()
@@ -151,7 +151,8 @@ private fun gateOf(app: AppState, baby: BabyMonitorState): Gate? {
         // One permission screen before anything else, once (`device-setup` "Permissions on first
         // start"); the role choice and the pairing follow without another checklist.
         !app.permissionsIntroDone -> Gate.PERMISSIONS
-        firstStart -> Gate.ROLE
+        // Settings opened from the role choice (before any pairing) shows over it; Back returns.
+        firstStart -> if (settingsOpen) null else Gate.ROLE
         isLockedKiosk(app, baby) -> Gate.KIOSK
         else -> null
     }
@@ -176,15 +177,12 @@ private fun AppNavigator(controller: AppController) {
     val autoScanned = rememberAutoScanned(app, pairing)
     BabyInviteEffect(controller, app, pairing)
     CloseSettingsWhenMonitoringEnds(app.monitoring, nav)
-    val gate = gateOf(app, baby)
+    val gate = gateOf(app, baby, nav.inSettings)
     val nameStep = rememberNameStep(app, pairing)
     when {
         // First: the baby's step comes before its kiosk lock, and a fresh pairing may already
         // be monitoring.
         nameStep.showing -> NameStepScreen(controller, app, onDone = nameStep.done)
-        // Settings before any pairing: opened from the role choice, closed back to it.
-        gate == Gate.ROLE && nav.overlay != Overlay.NONE ->
-            OverlayScreen(controller, nav, app.viewRole)
         gate != null -> GateScreen(gate, controller, nav)
         // Before the monitoring screen: the core stopped this parent, so it must never look
         // monitored, even while `app.monitoring` still reads true.

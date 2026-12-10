@@ -197,7 +197,7 @@ There SHALL be no separate "Switch mode" action: while monitoring is not active,
 
 ### Requirement: Parent pairing entry
 
-"Set up new devices" on Home SHALL lead to the parent scan screen whenever fewer than the cap of parent pairings are saved; the camera permission SHALL come from the first-start permission screen and be asked there only if still missing. With no saved parent pairing, choosing "Parent device" on the first start SHALL open the scan screen directly; cancelling it SHALL return to Home with "Set up new devices" and SHALL NOT reopen the scan screen until Home is entered again.
+"Set up new devices" on Home SHALL lead to the parent scan screen whenever fewer than the cap of parent pairings are saved; the camera permission SHALL come from the first-start permission screen and be asked there only if still missing. With no saved parent pairing, choosing "Parent device" on the first start SHALL open the scan screen directly; cancelling it with no pairing saved SHALL return to the role choice, and with another role paired to Home with "Set up new devices"; either SHALL NOT reopen the scan screen until Home is entered again.
 
 #### Scenario: First parent start
 
