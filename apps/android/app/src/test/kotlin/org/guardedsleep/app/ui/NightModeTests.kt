@@ -120,6 +120,7 @@ class NightModeTests : ShotBase() {
         }
     }
 
+    // spec: ui-appearance/green-bar-at-night
     @Test
     fun theConnectedBarKeepsTheSafetyGreenInNightMode() = runComposeUiTest {
         showEmber { StatusBar(Connected, "Nursery") }

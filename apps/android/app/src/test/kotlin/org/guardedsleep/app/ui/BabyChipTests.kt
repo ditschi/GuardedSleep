@@ -70,6 +70,10 @@ class BabyChipTests : ShotBase() {
         onAllNodes(hasTestTag(v.first)).fetchSemanticsNodes().isNotEmpty()
     }
 
+    // spec: connection-status/same-wording-dimmed
+
+    // spec: device-setup/status-line-at-night
+
     // spec: connection-status/chip-above-the-status-line
     @Test
     fun theDimmedKioskShowsExactlyTheChipOfTheState() = runComposeUiTest {
@@ -95,6 +99,7 @@ class BabyChipTests : ShotBase() {
         assertEquals("Parent is monitoring", text)
     }
 
+    // spec: connection-status/parent-stopped-kiosk-at-touch-wake
     @Test
     fun theTouchWokenKioskShowsTheSameWords() = runComposeUiTest {
         showKiosk(state(ParentChipUi.NOT_MONITORING, LinkPhase.PEER_STOPPED))
@@ -117,6 +122,7 @@ class BabyChipTests : ShotBase() {
             .assertHeightIsEqualTo(22.dp)
     }
 
+    // spec: connection-status/parent-stopped-kiosk-dimmed
     @Test
     fun aDeliberateStopShowsTheOrangeSplitBarOfTheSameSize() = runComposeUiTest {
         showKiosk(state(ParentChipUi.NOT_MONITORING, LinkPhase.PEER_STOPPED))
@@ -124,6 +130,17 @@ class BabyChipTests : ShotBase() {
             .assertWidthIsEqualTo(160.dp)
             .assertHeightIsEqualTo(22.dp)
     }
+
+    // spec: connection-status/needs-attention-keeps-the-chip
+    @Test
+    fun aLowBatteryKeepsTheGreenChipAndAddsTheSquare() = runComposeUiTest {
+        showKiosk(state(ParentChipUi.MONITORING).copy(ownBatteryPct = 10))
+        onNodeWithTag("baby_chip_monitoring").assertIsDisplayed()
+        onNodeWithTag("baby_kiosk_mark_bar").assertIsDisplayed()
+        onNodeWithTag("baby_kiosk_attention").assertIsDisplayed()
+    }
+
+    // spec: connection-status/talk-running
 
     // spec: connection-status/talk-hides-chip-and-bar
     @Test

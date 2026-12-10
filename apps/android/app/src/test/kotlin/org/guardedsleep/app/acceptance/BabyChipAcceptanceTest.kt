@@ -42,6 +42,8 @@ class BabyChipAcceptanceTest {
     private fun two() =
         Acceptance.withSeveralParents(tmp.newFolder("two"), count = 2).also { world = it }
 
+    // spec: connection-status/parent-listening
+
     // spec: connection-status/two-parents-listening
     @Test
     fun aVerifiedParentMakesTheChipGreen() {
@@ -60,6 +62,8 @@ class BabyChipAcceptanceTest {
 
         world.baby.seesParentChip(ParentChipUi.MONITORING)
     }
+
+    // spec: connection-status/start-without-a-verified-parent
 
     // spec: connection-status/parent-never-arrives
     @Test
@@ -88,6 +92,8 @@ class BabyChipAcceptanceTest {
         world.baby.seesParentChip(ParentChipUi.WAITING)
     }
 
+    // spec: connection-status/last-parent-link-lost
+
     // spec: connection-status/last-parent-lost
     @Test
     fun theLastParentLostMakesTheChipOrange() {
@@ -98,6 +104,8 @@ class BabyChipAcceptanceTest {
         world.baby.seesLevelAtLeast(2)
         world.baby.seesParentChip(ParentChipUi.NOT_MONITORING)
     }
+
+    // spec: connection-status/parent-stopped-on-purpose
 
     // The table row for a deliberate stop has no scenario of its own (design section 6).
     @Test
@@ -110,6 +118,8 @@ class BabyChipAcceptanceTest {
         world.baby.seesParentChip(ParentChipUi.NOT_MONITORING)
     }
 
+    // spec: connection-status/one-of-two-parents-stops
+
     // spec: connection-status/best-link-drives-the-bar
     @Test
     fun oneOfTwoParentsStoppingKeepsTheChipGreen() {
@@ -120,6 +130,8 @@ class BabyChipAcceptanceTest {
 
         world.baby.seesParentChip(ParentChipUi.MONITORING)
     }
+
+    // spec: connection-status/one-of-two-parents-drops
 
     // spec: connection-status/best-link-drives-the-bar
     @Test
@@ -132,6 +144,8 @@ class BabyChipAcceptanceTest {
         world.baby.seesParentChip(ParentChipUi.MONITORING)
     }
 
+    // spec: connection-status/last-parent-stops
+
     // The table row for the last of two links; design section 6.
     @Test
     fun theLastOfTwoParentsStoppingMakesTheChipOrange() {
@@ -143,6 +157,8 @@ class BabyChipAcceptanceTest {
 
         world.baby.seesParentChip(ParentChipUi.NOT_MONITORING)
     }
+
+    // spec: connection-status/stale-heartbeat
 
     // The stale heartbeat is the core leaving `connected`; no platform timer (design section 6).
     @Test

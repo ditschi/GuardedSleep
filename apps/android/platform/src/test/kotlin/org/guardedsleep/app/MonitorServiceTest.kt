@@ -74,6 +74,8 @@ class MonitorServiceTest : LinkHarness() {
         assertEquals(android.app.Service.START_NOT_STICKY, service.onStartCommand(stop, 0, 2))
     }
 
+    // spec: connection-status/swiped-away-parent-app
+
     // The swipe-away: removing the task ends the activity, never the link service
     // (`connection-status` "Swiped-away parent app"); a guard, the behaviour is built.
     @Test

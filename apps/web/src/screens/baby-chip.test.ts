@@ -31,6 +31,7 @@ describe("web baby: parent chip and bar", () => {
     locale.set("en");
   });
 
+  // spec: web-client/web-baby-chip
   it.each(CHIPS)(
     "chip %s shows its own id and words, and no other chip",
     async (chip, id, words) => {
