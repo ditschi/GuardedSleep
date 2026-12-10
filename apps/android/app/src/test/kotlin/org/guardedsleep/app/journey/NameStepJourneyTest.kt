@@ -88,5 +88,16 @@ class NameStepJourneyTest : JourneyHost() {
         }
     }
 
+    // spec: device-setup/name-of-this-device-at-the-first-start
+    @Test
+    fun theFirstStartPermissionStepOffersTheSameName() {
+        awaitShown(Device.PARENT, "permissions_screen")
+        assertEquals("", text(Device.PARENT, "permissions_device_name"))
+        type(Device.PARENT, "permissions_device_name", "Nursery phone")
+        tap(Device.PARENT, "permissions_continue")
+        awaitShown(Device.PARENT, "role_title")
+        assertEquals("Nursery phone", phones.parent.settings.value.deviceName)
+    }
+
     private fun assertNotShownKiosk() = assertNotShown(Device.BABY, "baby_kiosk_unlock_zone")
 }

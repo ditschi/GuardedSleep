@@ -10,17 +10,21 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import org.guardedsleep.app.contract.R
+import org.guardedsleep.app.ui.common.AppCard
 import org.guardedsleep.app.ui.common.Body
 import org.guardedsleep.app.ui.common.ControlLabel
 import org.guardedsleep.app.ui.common.PrimaryButton
@@ -211,6 +215,9 @@ fun PermissionsScreen(controller: AppController) {
             onLater = { later = later + it.tag },
             onContinue = { controller.completePermissionsIntro() },
         ),
+        DeviceNameUi(controller.settings.collectAsState().value.deviceName) { name ->
+            controller.updateSettings { it.copy(deviceName = name) }
+        },
     )
 }
 
@@ -229,6 +236,8 @@ fun PermissionsContent(
     states: Map<PermissionRow, RowState>,
     later: Set<String>,
     actions: PermissionActions,
+    /** The row for this device's own name; null hides it (previews). */
+    deviceName: DeviceNameUi? = null,
 ) {
     val allDone = rows.all { states[it] == RowState.DONE }
     ScreenRoot("permissions_screen") {
@@ -240,6 +249,11 @@ fun PermissionsContent(
             )
             for (row in rows) {
                 PermissionRowCard(row, states[row] ?: RowState.TODO, row.tag in later, actions)
+            }
+            deviceName?.let {
+                AppCard(Modifier.testTag("permissions_row_device_name")) {
+                    DeviceNameRow(it.name, "permissions_device_name", it.onChange)
+                }
             }
             if (!allDone) {
                 PrimaryButton(

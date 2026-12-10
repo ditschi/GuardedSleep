@@ -46,7 +46,7 @@ Settings › This device › Open at start SHALL offer _Ask every time_ (default
 
 ### Requirement: Setup checklist per role
 
-Each role SHALL have one checklist screen, reachable from Settings, whose rows show a state and open the matching system setting. On both roles it SHALL also offer the field "Name of this device", the same setting as in Settings; the field is optional, empty by default, never prefilled with the phone model and never blocks Continue.
+Each role SHALL have one checklist screen, reachable from Settings, whose rows show a state and open the matching system setting. On both roles it, and the permission step of the first start, SHALL also offer the field "Name of this device", the same setting as in Settings; the field is optional, empty by default, never prefilled with the phone model and never blocks Continue.
 
 #### Scenario: Battery optimisation still on
 
@@ -62,6 +62,11 @@ Each role SHALL have one checklist screen, reachable from Settings, whose rows s
 
 - **WHEN** an adult types "Nursery phone" into the field "Name of this device" on the checklist of either role
 - **THEN** Settings shows "Nursery phone" in its row "Name of this device", and the next first verification sends it to the other device as before
+
+#### Scenario: Name of this device at the first start
+
+- **WHEN** an adult types "Nursery phone" into the field "Name of this device" on the permission step of the first start and continues
+- **THEN** Settings shows "Nursery phone" in its row "Name of this device", and the field was empty and optional before
 
 #### Scenario: Role chosen after first start
 
