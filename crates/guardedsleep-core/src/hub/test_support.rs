@@ -6,7 +6,7 @@ use crate::invite::InviteMailbox;
 use crate::mailbox::MailboxKind;
 use crate::pairing::encode_psk;
 
-fn link_config(i: u8) -> LinkConfig {
+pub(super) fn link_config(i: u8) -> LinkConfig {
     let mut c = LinkConfig::with_defaults(Role::Baby, encode_psk(&[0x40 + i; 32]), &[8 + i; 32]);
     c.mailboxes = vec![InviteMailbox {
         kind: MailboxKind::Relay,
