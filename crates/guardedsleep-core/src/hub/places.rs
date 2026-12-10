@@ -68,25 +68,13 @@ pub(super) fn places(slots: &[SlotView], link: LinkId, now: u64) -> Decision {
 mod tests {
     use super::*;
     use proptest::prelude::*;
+    use std::time::Duration;
 
     const NOW: u64 = 10_000_000;
 
-    fn slot_strategy() -> impl Strategy<Value = SlotView> {
-        (any::<bool>(), proptest::option::of(0u64..=NOW + 1_000)).prop_map(|(trusted, down)| {
-            SlotView {
-                trusted,
-                down_since: if trusted { None } else { down },
-            }
-        })
-    }
-
-    fn others(slots: &[SlotView], link: usize) -> impl Iterator<Item = &SlotView> {
-        slots
-            .iter()
-            .enumerate()
-            .filter(move |(i, _)| *i != link)
-            .map(|(_, s)| s)
-    }
+    /// 1 s: the time most links of the examples went down before `NOW`.
+    const A_SECOND: Duration = Duration::from_secs(1);
+    const GRACE: Duration = Duration::from_millis(PARENT_GRACE_MS);
 
     const TRUSTED: SlotView = SlotView {
         trusted: true,
@@ -97,16 +85,44 @@ mod tests {
         down_since: None,
     };
 
-    /// A link that went down `ago` ms before `NOW`.
-    fn down(ago: u64) -> SlotView {
+    /// A link that went down `ago` before `NOW`.
+    fn down(ago: Duration) -> SlotView {
         SlotView {
             trusted: false,
-            down_since: Some(NOW - ago),
+            down_since: Some(NOW - u64::try_from(ago.as_millis()).unwrap_or(u64::MAX)),
         }
     }
 
-    fn decide(slots: &[SlotView], link: u8) -> Decision {
-        places(slots, LinkId(link), NOW)
+    fn decide(slots: &[SlotView], link: LinkId) -> Decision {
+        places(slots, link, NOW)
+    }
+
+    /// 1 to 5 saved links with one of them as the proven link.
+    fn fleet_and_link(
+        slot: impl Strategy<Value = SlotView> + 'static,
+    ) -> impl Strategy<Value = (Vec<SlotView>, LinkId)> {
+        proptest::collection::vec(slot, 3..=5).prop_flat_map(|slots| {
+            let n = u8::try_from(slots.len()).unwrap_or(u8::MAX);
+            (Just(slots), (0..n).prop_map(LinkId))
+        })
+    }
+
+    fn any_slot() -> impl Strategy<Value = SlotView> {
+        (any::<bool>(), proptest::option::of(0u64..=NOW + 1_000)).prop_map(|(trusted, down)| {
+            SlotView {
+                trusted,
+                down_since: if trusted { None } else { down },
+            }
+        })
+    }
+
+    fn trusted_others(slots: &[SlotView], link: LinkId) -> usize {
+        let me = usize::from(link.0);
+        slots
+            .iter()
+            .enumerate()
+            .filter(|(i, s)| *i != me && s.trusted)
+            .count()
     }
 
     #[test]
@@ -114,29 +130,33 @@ mod tests {
         // Another parent is trusted and a third link holds a claim too: without a claim of its
         // own link 0 would find the two places full.
         assert_eq!(
-            decide(&[down(1_000), TRUSTED, down(1_000)], 0),
+            decide(&[down(A_SECOND), TRUSTED, down(A_SECOND)], LinkId(0)),
             Decision::Admit
         );
     }
 
     #[test]
     fn a_link_without_a_claim_is_refused_when_a_trusted_link_and_a_claim_holder_fill_the_places() {
-        assert_eq!(decide(&[NEVER, TRUSTED, down(1_000)], 0), Decision::Refuse);
+        assert_eq!(
+            decide(&[NEVER, TRUSTED, down(A_SECOND)], LinkId(0)),
+            Decision::Refuse
+        );
     }
 
     #[test]
     fn a_claim_lasts_until_the_grace_period_is_over_to_the_millisecond() {
-        let slots = |ago| [down(ago), TRUSTED, down(1_000)];
-        assert_eq!(decide(&slots(PARENT_GRACE_MS - 1), 0), Decision::Admit);
-        assert_eq!(decide(&slots(PARENT_GRACE_MS), 0), Decision::Refuse);
-        assert_eq!(decide(&slots(PARENT_GRACE_MS + 1), 0), Decision::Refuse);
+        let ms = Duration::from_millis(1);
+        let slots = |ago| [down(ago), TRUSTED, down(A_SECOND)];
+        assert_eq!(decide(&slots(GRACE - ms), LinkId(0)), Decision::Admit);
+        assert_eq!(decide(&slots(GRACE), LinkId(0)), Decision::Refuse);
+        assert_eq!(decide(&slots(GRACE + ms), LinkId(0)), Decision::Refuse);
     }
 
     #[test]
     fn a_down_link_holds_no_place_while_nobody_is_trusted() {
         // Nobody is trusted, so the two links that are down hold nothing against the third.
         assert_eq!(
-            decide(&[NEVER, down(1_000), down(2_000)], 0),
+            decide(&[NEVER, down(A_SECOND), down(2 * A_SECOND)], LinkId(0)),
             Decision::Admit
         );
     }
@@ -144,7 +164,7 @@ mod tests {
     #[test]
     fn a_claim_holder_beside_two_places_taken_by_trusted_links_is_refused() {
         assert_eq!(
-            decide(&[down(1_000), TRUSTED, TRUSTED], 0),
+            decide(&[down(A_SECOND), TRUSTED, TRUSTED], LinkId(0)),
             Decision::Refuse
         );
     }
@@ -153,11 +173,15 @@ mod tests {
     fn a_link_that_is_trusted_holds_no_claim_even_with_a_down_time() {
         // A trusted link that still carries an old down time must not count twice.
         let both = SlotView {
-            trusted: true,
-            down_since: Some(NOW - 1_000),
+            down_since: down(A_SECOND).down_since,
+            ..TRUSTED
         };
-        assert_eq!(decide(&[NEVER, both, down(1_000)], 0), Decision::Refuse);
-        assert_eq!(decide(&[NEVER, both, NEVER], 0), Decision::Admit);
+        let proven = LinkId(0);
+        assert_eq!(
+            decide(&[NEVER, both, down(A_SECOND)], proven),
+            Decision::Refuse
+        );
+        assert_eq!(decide(&[NEVER, both, NEVER], proven), Decision::Admit);
     }
 
     #[test]
@@ -170,46 +194,40 @@ mod tests {
         // spec: link-supervision/grace-keeps-dad-s-place
         #[test]
         fn a_third_link_is_never_admitted_beside_two_trusted(
-            slots in proptest::collection::vec(slot_strategy(), 3..=5),
-            link in 0usize..5,
+            (slots, link) in fleet_and_link(any_slot()),
         ) {
-            let link = link % slots.len();
-            let trusted_others = others(&slots, link).filter(|s| s.trusted).count();
-            let d = places(&slots, LinkId(link as u8), NOW);
-            if trusted_others >= 2 {
-                prop_assert_eq!(d, Decision::Refuse);
+            if trusted_others(&slots, link) >= MAX_TRUSTED_PARENT_LINKS {
+                prop_assert_eq!(decide(&slots, link), Decision::Refuse);
             }
         }
 
         #[test]
         fn nobody_trusted_means_the_proven_link_is_admitted(
-            n in 1usize..=5,
-            link in 0usize..5,
+            (slots, link) in fleet_and_link(Just(down(Duration::from_millis(1)))),
         ) {
-            prop_assert_eq!(decide(&vec![down(1); n], (link % n) as u8), Decision::Admit);
+            prop_assert_eq!(decide(&slots, link), Decision::Admit);
         }
 
         #[test]
         fn a_grace_claim_counts_only_while_another_link_is_trusted(
-            n in 2usize..=5,
-            link in 0usize..5,
+            (slots, link) in fleet_and_link(Just(down(A_SECOND))),
         ) {
             // Nobody is trusted: every down link's claim is void, so any proven link is admitted.
-            prop_assert_eq!(decide(&vec![down(1_000); n], (link % n) as u8), Decision::Admit);
+            prop_assert_eq!(decide(&slots, link), Decision::Admit);
         }
 
         #[test]
         fn proven_links_in_any_order_never_yield_three_trusted(
-            n in 3usize..=5,
-            order in proptest::collection::vec(0usize..5, 3..12),
+            (mut slots, _) in fleet_and_link(Just(NEVER)),
+            order in proptest::collection::vec(0u8..5, 3..12),
         ) {
-            let mut slots = vec![SlotView { trusted: false, down_since: None }; n];
-            for l in order {
-                let l = l % n;
-                if places(&slots, LinkId(l as u8), NOW) == Decision::Admit {
-                    slots[l].trusted = true;
+            let n = u8::try_from(slots.len()).unwrap_or(u8::MAX);
+            for pick in order {
+                let link = LinkId(pick % n);
+                if decide(&slots, link) == Decision::Admit {
+                    slots[usize::from(link.0)].trusted = true;
                 }
-                prop_assert!(slots.iter().filter(|s| s.trusted).count() <= 2);
+                prop_assert!(slots.iter().filter(|s| s.trusted).count() <= MAX_TRUSTED_PARENT_LINKS);
             }
         }
     }

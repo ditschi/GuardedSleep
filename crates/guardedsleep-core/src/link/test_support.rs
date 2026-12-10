@@ -3,6 +3,8 @@
 //! its own handlers (`on_trusted`, `on_attempt_ended`), so every flag that makes a link trusted
 //! is set by production code; only the DTLS and proof exchange that precede it are skipped.
 
+// aihealth: disable=low_cohesion -- test-only accessors that each drive a different production handler of Link, they share no state of their own
+
 use super::LinkAction;
 use super::attempt::AttemptIds;
 use super::state::{Link, Phase};
