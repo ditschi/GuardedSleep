@@ -326,9 +326,7 @@ private constructor(
      * what "Pair again" answers. Restart both apps afterwards to load it.
      */
     fun seedUnverifiedPairing() {
-        val psk = ByteArray(PSK_BYTES).also(java.util.Random(SEEDED_PSK)::nextBytes)
-        seededPsks += psk
-        val b64 = Base64.getUrlEncoder().withoutPadding().encodeToString(psk)
+        val b64 = seededPsk(SEEDED_PSK)
         listOf(babyPhone, parentPhone).forEach {
             val id = it.pairings.ids(it.role).first()
             it.pairings
@@ -343,6 +341,18 @@ private constructor(
                 )
         }
     }
+
+    /** 32 reproducible bytes for [seed], as base64url without padding. */
+    private fun seededSecret(seed: Long): String =
+        Base64.getUrlEncoder()
+            .withoutPadding()
+            .encodeToString(ByteArray(PSK_BYTES).also(java.util.Random(seed)::nextBytes))
+
+    /** A seeded PSK, registered with the log canary. */
+    private fun seededPsk(seed: Long): String =
+        seededSecret(seed).also {
+            seededPsks += Base64.getUrlDecoder().decode(it)
+        }
 
     /**
      * Saves [count] more verified pairings with made-up peers on [role]'s phone, into its free
@@ -360,33 +370,19 @@ private constructor(
         val phone = phone(onDeviceOf)
         repeat(count) { index ->
             val id = checkNotNull(phone.pairings.freeId(role)) { "no free slot for $role" }
-            val psk =
-                ByteArray(PSK_BYTES)
-                    .also(java.util.Random(SEEDED_PSK + id.value.hashCode())::nextBytes)
-            seededPsks += psk
+            val psk = seededPsk(SEEDED_PSK + id.value.hashCode())
             phone.pairings
                 .store(role, id)
                 .save(
                     StoredPairing(
-                        Base64.getUrlEncoder().withoutPadding().encodeToString(psk),
+                        psk,
                         listOf("wss://fake.example"),
                         true,
                         mailboxes = storedMailboxesFor(listOf("wss://fake.example")),
                         lastUsedDay = lastUsedDays.getOrNull(index),
                         pairingId = PairingId("seeded-${role.name.lowercase()}-${id.value}"),
                         parentSecretB64url =
-                            if (pinned) {
-                                Base64.getUrlEncoder()
-                                    .withoutPadding()
-                                    .encodeToString(
-                                        ByteArray(PSK_BYTES)
-                                            .also(
-                                                java.util.Random(
-                                                    SEEDED_PSK + 1 + id.value.hashCode()
-                                                )::nextBytes
-                                            )
-                                    )
-                            } else null,
+                            if (pinned) seededSecret(SEEDED_PSK + 1 + id.value.hashCode()) else null,
                     )
                 )
         }
