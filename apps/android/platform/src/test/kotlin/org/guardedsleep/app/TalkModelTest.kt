@@ -127,6 +127,16 @@ class TalkModelTest {
         assertEquals(TalkUi.Idle, ui.talk)
     }
 
+    // spec: talk-back/budget-used-up
+    @Test
+    fun aBudgetDenialAndAnOldBabysCooldownDenialAreOneWaitWithTheirRetryTime() {
+        connected()
+        talk(TalkState.Denied(TalkDenyReason.Budget(30_000u)))
+        assertEquals(TalkUi.Denied(TalkDeny.BUDGET, clock.elapsed + 30_000), ui.talk)
+        talk(TalkState.Denied(TalkDenyReason.Cooldown(12_000u)))
+        assertEquals(TalkUi.Denied(TalkDeny.BUDGET, clock.elapsed + 12_000), ui.talk)
+    }
+
     @Test
     fun anEndReasonAndADenialStayForEightSeconds() {
         connected()

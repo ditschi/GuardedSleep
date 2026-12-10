@@ -203,6 +203,13 @@ describe("Talk tile and status lines", () => {
     expect(slot).toHaveTextContent(/at \d/);
   });
 
+  // spec: talk-back/budget-used-up
+  it("offers Listen next to the wait after a budget denial", () => {
+    mount({ talk: { kind: "denied", reason: "budget", retryAtElapsedMs: elapsedAt(9_500) } });
+    expect(screen.getByTestId("parent_talk")).toHaveTextContent("Talk again");
+    expect(screen.getByTestId("parent_talk_listen_offer")).toBeInTheDocument();
+  });
+
   it("words the tile for not connected and for a request in flight", () => {
     mount({ talk: unavailable("not_connected") });
     expect(screen.getByTestId("parent_talk")).toHaveTextContent("Talk when connected");

@@ -1,3 +1,4 @@
+import type { LinkEvent } from "@guardedsleep/core-wasm";
 import { describe, expect, it, vi } from "vitest";
 import type { AlertSink } from "./alert-sink";
 import { BabyTalkModel, ParentTalkModel, preemptingAlerts } from "./talk-model";
@@ -137,6 +138,28 @@ describe("ParentTalkModel: result notices", () => {
     expect(m.state.talk.kind).toBe("denied");
     wait(time, m, 1);
     expect(m.state.talk.kind).not.toBe("denied");
+  });
+
+  // spec: talk-back/budget-used-up
+  it("shows a budget denial and an old baby's cooldown denial as one wait with its retry time", () => {
+    const { time, m } = model();
+    const deny = (reason: object) =>
+      m.onEvent(
+        { type: "talk_changed", state: { state: "denied", reason } } as LinkEvent,
+        elapsedAt(time.now),
+      );
+    deny({ kind: "budget", retry_in_ms: 30_000 });
+    expect(m.state.talk).toEqual({
+      kind: "denied",
+      reason: "budget",
+      retryAtElapsedMs: elapsedAt(time.now + 30_000),
+    });
+    deny({ kind: "cooldown", retry_in_ms: 12_000 });
+    expect(m.state.talk).toEqual({
+      kind: "denied",
+      reason: "budget",
+      retryAtElapsedMs: elapsedAt(time.now + 12_000),
+    });
   });
 
   it("starts no timer for a release or a stop", () => {
