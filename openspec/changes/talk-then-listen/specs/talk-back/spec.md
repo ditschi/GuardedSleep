@@ -104,8 +104,8 @@ The acknowledgment by a talk press SHALL last only while the talk runs. The afte
 
 #### Scenario: Cry ends during the after-talk listen
 
-- **WHEN** the parent talked during a noise event and the child stops crying 30 s into the after-talk listen so the event ends
-- **THEN** no alert starts when the listen ends
+- **WHEN** the parent talked during a noise event and the child stops crying 30 s into the after-talk listen and stays quiet
+- **THEN** no alert sound or vibration starts when the listen ends, because the child has not been loud for more than 13 s
 
 #### Scenario: Stop while the cry goes on
 
