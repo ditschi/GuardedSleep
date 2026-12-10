@@ -669,9 +669,12 @@ conn() {
 	done
 	n="$(tap /inject)" || n=0
 	[[ "$n" -ge 1 ]] || fail CONN-3 "the tap served no stored frame to the restarted parent"
-	wait_event "$PARENT" 'alert .*kind=link_lost' $(((ALARM_AFTER_MS + 20000) / 1000)) ||
-		fail CONN-3 "the restarted parent raised no link_lost after the stored stop was served (escalation must continue)"
-	pass CONN-3 "the baby's stop reached the mailbox; the tap served $n stored frame(s) to the restarted parent, which ignored them and escalated link_lost"
+	# The restarted parent never verified, so no alarm is due; escalation shows as its level rising on the
+	# missing baby (the cause is peer_absent), and a stored stop must not turn that into `peer_stopped`.
+	wait_event_after "$PARENT" 'state t=[0-9]+ state=[a-z_]+ level=[1-9]' "$t0" 60 ||
+		fail CONN-3 "the restarted parent did not escalate after the stored stop was served"
+	[[ -z "$(event_after "$PARENT" 'state=peer_stopped' "$t0")" ]] || fail CONN-3 "the restarted parent accepted the stored stop (peer_stopped)"
+	pass CONN-3 "the baby's stop reached the mailbox; the tap served $n stored frame(s) to the restarted parent, which ignored them and kept escalating (level up, no peer_stopped)"
 
 	if [[ "${GATE_CONN_LONG:-1}" == 1 ]]; then
 		log "CONN-4 relayed call on a 60 s credential, ${CONN_LONG_MINUTES} min (coturn --stale-nonce=600)"
