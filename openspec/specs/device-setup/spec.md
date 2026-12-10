@@ -46,7 +46,7 @@ Settings › This device › Open at start SHALL offer _Ask every time_ (default
 
 ### Requirement: Setup checklist per role
 
-Each role SHALL have one checklist screen, reachable from Settings, whose rows show a state and open the matching system setting.
+Each role SHALL have one checklist screen, reachable from Settings, whose rows show a state and open the matching system setting. On both roles it SHALL also offer the field "Name of this device", the same setting as in Settings; the field is optional, empty by default, never prefilled with the phone model and never blocks Continue.
 
 #### Scenario: Battery optimisation still on
 
@@ -57,6 +57,11 @@ Each role SHALL have one checklist screen, reachable from Settings, whose rows s
 
 - **WHEN** an adult opens the baby unit's checklist
 - **THEN** the talk-back row shows whether parent devices can speak through this device and lets the adult change it
+
+#### Scenario: Name of this device in the checklist
+
+- **WHEN** an adult types "Nursery phone" into the field "Name of this device" on the checklist of either role
+- **THEN** Settings shows "Nursery phone" in its row "Name of this device", and the next first verification sends it to the other device as before
 
 #### Scenario: Role chosen after first start
 
@@ -333,17 +338,17 @@ The Rename button SHALL open a dialog with the current name, a name of 1 to 30 c
 
 ### Requirement: Name step at the end of pairing
 
-The pairing flow SHALL end, after the pairing is saved and on both roles, with a step "Name this device" that shows the stored name and offers "Done"; leaving it unchanged or leaving the screen SHALL keep the stored name.
+The pairing flow SHALL end, after the pairing is saved and on both roles, with a step that names the other device ("Name the baby device" on the parent unit, "Name the parent device" on the baby unit), shows the stored name and offers "Done"; leaving it unchanged or leaving the screen SHALL keep the stored name.
 
 #### Scenario: Name at the end of pairing
 
 - **WHEN** a pairing has just been saved with the default name "Baby device 2"
-- **THEN** the step "Name this device" shows "Baby device 2" and Done keeps it, and leaving the screen without Done also keeps it
+- **THEN** the step "Name the baby device" (parent unit) shows "Baby device 2" and Done keeps it, and leaving the screen without Done also keeps it
 
 #### Scenario: Name step on the baby device
 
 - **WHEN** a baby device has just saved a parent device
-- **THEN** the step "Name this device" is shown before the kiosk lock and keeps the stored name if left unchanged
+- **THEN** the step "Name the parent device" is shown before the kiosk lock and keeps the stored name if left unchanged
 
 ### Requirement: Connection choice per role
 
