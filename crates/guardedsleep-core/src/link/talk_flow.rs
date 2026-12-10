@@ -596,7 +596,10 @@ impl Link {
             self.send_app(&DataMessage::Listen { enabled: true }, out);
             emit(out, LinkEvent::ListenChanged { enabled: true });
         }
-        self.talk.listen_until = Some(now + TALK_AFTER_LISTEN_MS);
+        let until_ms = now + TALK_AFTER_LISTEN_MS;
+        self.talk.listen_until = Some(until_ms);
+        // The one clock of the countdown: the platforms only show this end and never compute it.
+        emit(out, LinkEvent::AfterTalkListenStarted { until_ms });
     }
 
     // ---- baby: requests --------------------------------------------------------------------
@@ -850,12 +853,15 @@ impl Link {
     fn parent_talk_housekeeping(&mut self, out: &mut Vec<LinkAction>) {
         self.parent_talk_timers(out);
         let now = self.now;
-        if self.talk.listen_until.is_some_and(|u| now >= u) {
+        // A running talk holds the listen: its release re-arms the full length.
+        let expired = self.talk.listen_until.is_some_and(|u| now >= u) && !self.parent_talking();
+        if expired {
             self.talk.listen_until = None;
             if self.watch.listen_intent {
                 self.watch.listen_intent = false;
                 self.send_app(&DataMessage::Listen { enabled: false }, out);
                 emit(out, LinkEvent::ListenChanged { enabled: false });
+                emit(out, LinkEvent::AfterTalkListenEnded);
             }
         }
     }

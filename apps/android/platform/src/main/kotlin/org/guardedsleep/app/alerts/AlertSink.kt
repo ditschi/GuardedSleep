@@ -64,6 +64,9 @@ interface AlertSink {
     /** The core's warning tone of the alert sequence is due (the first one and every step). */
     fun warningTone() {}
 
+    /** One short vibration, apart from the noise haptics and not silenced by a claim. */
+    fun pulseOnce() {}
+
     /**
      * The core's notification re-alert is due (`NotificationRealertDue`, at the alert start and
      * every 20 s, at most 5 per event): the notification is posted again with alerting so a paired

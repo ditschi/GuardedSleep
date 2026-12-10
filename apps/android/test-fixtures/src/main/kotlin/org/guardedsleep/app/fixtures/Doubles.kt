@@ -88,6 +88,8 @@ sealed interface SinkEvent {
 
     data object Vibrated : SinkEvent
 
+    data object Pulsed : SinkEvent
+
     data class ClaimedElsewhere(val active: Boolean) : SinkEvent
 
     data class ClaimOffer(val offered: Boolean) : SinkEvent
@@ -193,6 +195,9 @@ class RecordingSink(private val nowMs: () -> Long = { 0L }) : AlertSink {
     val vibrations: Int
         get() = count(SinkEvent.Vibrated)
 
+    val pulses: Int
+        get() = count(SinkEvent.Pulsed)
+
     /** Times the core's warning tone of the alert sequence was due. */
     val warningTones: Int
         get() = count(SinkEvent.WarningTone)
@@ -218,6 +223,10 @@ class RecordingSink(private val nowMs: () -> Long = { 0L }) : AlertSink {
 
     override fun vibrate() {
         log += SinkEvent.Vibrated
+    }
+
+    override fun pulseOnce() {
+        log += SinkEvent.Pulsed
     }
 
     override fun claimOffered(offered: Boolean) {

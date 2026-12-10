@@ -912,8 +912,12 @@ pub enum LinkEvent {
     ListenChanged {
         enabled: bool,
     },
-    /// Parent: the after-talk listen ran out (`talk-then-listen` D3). Stub for the red tests; the
-    /// core emits it from slice 3.2.
+    /// Parent: an after-talk listen runs until `until_ms` (core clock). Emitted at every release
+    /// that starts or restarts it; never for a listen the parent chose (`talk-then-listen` D3).
+    AfterTalkListenStarted {
+        until_ms: u64,
+    },
+    /// Parent: the after-talk listen ran out. Not emitted for Stop or a deliberate listen.
     AfterTalkListenEnded,
     /// Diagnostic reason of a failed or ended attempt; not a UI key.
     Failed {

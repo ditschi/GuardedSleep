@@ -5,10 +5,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -90,6 +92,7 @@ class TalkStatusView(
 /** What the notices and the permission sheet can do. */
 class TalkStatusActions(
     val onKeepListening: () -> Unit,
+    val onStopListening: () -> Unit,
     val onPermissionResult: (Boolean) -> Unit,
     val onPermissionDismiss: () -> Unit,
     val onCoachDismiss: () -> Unit,
@@ -98,7 +101,7 @@ class TalkStatusActions(
 /**
  * What the talk panel says above the dock: the status line "Listening is paused while you talk",
  * why talk is unavailable or was denied, how the last talk ended, the noise pause, the silent
- * microphone and unconfirmed notices, the coach mark and the 10 s listen after a talk. A visible
+ * microphone and unconfirmed notices, the coach mark and the 60 s listen after a talk. A visible
  * text only: no live region, so nothing is spoken into the open microphone.
  */
 @Composable
@@ -117,7 +120,7 @@ fun TalkStatus(
         TalkSideNotices(p)
         if (p.talk.budgetWaitUntil() != null) ListenOffer(actions.onKeepListening)
         p.afterTalkListenUntilElapsedMs?.let {
-            AfterTalkListen(it, view.clocks, actions.onKeepListening)
+            AfterTalkListen(it, view.clocks, actions.onKeepListening, actions.onStopListening)
         }
     }
     if (p.talkPermission != TalkPermission.NONE) {
@@ -217,16 +220,29 @@ private fun ListenOffer(onListen: () -> Unit) {
 }
 
 @Composable
-private fun AfterTalkListen(untilElapsedMs: Long, clocks: Clocks, onKeepListening: () -> Unit) {
-    Text(
-        stringResource(R.string.native_ui_talk_after_listen, secondsLeft(untilElapsedMs, clocks)),
-        Modifier.clickable(onClick = onKeepListening)
-            .padding(8.dp)
-            .testTag("parent_talk_after_listen"),
-        style = MaterialTheme.typography.bodyLarge,
-        color = LocalAppColors.current.ok,
-        textAlign = TextAlign.Center,
-    )
+private fun AfterTalkListen(
+    untilElapsedMs: Long,
+    clocks: Clocks,
+    onKeepListening: () -> Unit,
+    onStopListening: () -> Unit,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            stringResource(
+                R.string.native_ui_talk_after_listen,
+                secondsLeft(untilElapsedMs, clocks),
+            ),
+            Modifier.clickable(onClick = onKeepListening)
+                .padding(8.dp)
+                .testTag("parent_talk_after_listen"),
+            style = MaterialTheme.typography.bodyLarge,
+            color = LocalAppColors.current.ok,
+            textAlign = TextAlign.Center,
+        )
+        TextButton(onClick = onStopListening, Modifier.testTag("talk_after_listen_stop")) {
+            Text(stringResource(R.string.native_ui_talk_stop_button))
+        }
+    }
 }
 
 /**

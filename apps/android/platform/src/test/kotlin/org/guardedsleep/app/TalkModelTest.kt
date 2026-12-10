@@ -231,8 +231,11 @@ class TalkModelTest {
     fun theListenAfterATalkStartsAndEndsWithTheCoresEvents() {
         connected()
         model.onEvent(LinkEvent.ListenChanged(true), clock.now)
-        assertEquals(clock.elapsed + 60_000, ui.afterTalkListenUntilElapsedMs)
+        model.onEvent(LinkEvent.AfterTalkListenStarted(untilMs = 90_000u), clock.now)
+        // The end is the core's own clock; the platform adds nothing.
+        assertEquals(90_000L, ui.afterTalkListenUntilElapsedMs)
         model.onEvent(LinkEvent.ListenChanged(false), clock.now)
+        model.onEvent(LinkEvent.AfterTalkListenEnded, clock.now)
         assertNull(ui.afterTalkListenUntilElapsedMs)
     }
 
@@ -240,33 +243,34 @@ class TalkModelTest {
     @Test
     fun theReleaseOfARePressRestartsTheSixtySeconds() {
         connected()
-        model.onEvent(LinkEvent.ListenChanged(true), clock.now)
-        clock.advance(30_000)
+        model.onEvent(LinkEvent.AfterTalkListenStarted(untilMs = 90_000u), clock.now)
         model.talkPressed()
-        talk(TalkState.Ended(TalkEndReason.RELEASED))
-        assertEquals(clock.elapsed + 60_000, ui.afterTalkListenUntilElapsedMs)
+        talk(TalkState.Talking(untilMs = 100_000u))
+        assertNull(ui.afterTalkListenUntilElapsedMs)
+        model.onEvent(LinkEvent.AfterTalkListenStarted(untilMs = 170_000u), clock.now)
+        assertEquals(170_000L, ui.afterTalkListenUntilElapsedMs)
     }
 
     // spec: talk-back/end-of-the-listen-is-felt
     @Test
-    fun theCoresEndEventClosesTheWindowAndVibratesOnce() {
+    fun theCoresEndEventClosesTheWindowAndPulsesOnce() {
         connected()
-        model.onEvent(LinkEvent.ListenChanged(true), clock.now)
-        model.onEvent(LinkEvent.AfterTalkListenEnded, clock.now)
+        model.onEvent(LinkEvent.AfterTalkListenStarted(untilMs = 90_000u), clock.now)
         model.onEvent(LinkEvent.ListenChanged(false), clock.now)
+        model.onEvent(LinkEvent.AfterTalkListenEnded, clock.now)
         assertNull(ui.afterTalkListenUntilElapsedMs)
-        // The seam is the parent sink's vibration (the one haptics path of the platform).
-        assertEquals(1, sink.vibrations)
+        assertEquals(1, sink.pulses)
+        assertEquals(0, sink.vibrations)
     }
 
     // spec: talk-back/stop-the-after-talk-listen
     @Test
-    fun stopClosesTheWindowAtOnceWithoutAVibration() {
+    fun stopClosesTheWindowAtOnceWithoutAPulse() {
         connected()
-        model.onEvent(LinkEvent.ListenChanged(true), clock.now)
+        model.onEvent(LinkEvent.AfterTalkListenStarted(untilMs = 90_000u), clock.now)
         model.setListen(ListenMode.OFF, clock.now)
         assertNull(ui.afterTalkListenUntilElapsedMs)
-        assertEquals(0, sink.vibrations)
+        assertEquals(0, sink.pulses)
     }
 
     // spec: talk-back/parent-was-already-listening
@@ -283,6 +287,7 @@ class TalkModelTest {
     fun keepListeningClosesTheAfterTalkWindowAndTurnsListenOn() {
         connected()
         model.onEvent(LinkEvent.ListenChanged(true), clock.now)
+        model.onEvent(LinkEvent.AfterTalkListenStarted(untilMs = 90_000u), clock.now)
         model.setListen(ListenMode.ON, clock.now)
         assertNull(ui.afterTalkListenUntilElapsedMs)
         assertEquals(ListenMode.ON, ui.listen)

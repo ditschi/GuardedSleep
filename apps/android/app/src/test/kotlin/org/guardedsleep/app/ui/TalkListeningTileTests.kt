@@ -125,7 +125,7 @@ class TalkListeningTileTests : ShotBase() {
                 GuardedSleepTheme(Theme.DARK) {
                     TalkStatus(
                         TalkStatusView(listening(), Clocks(8_000, 8_000), null, false),
-                        TalkStatusActions({ kept++ }, {}, {}, {}),
+                        TalkStatusActions({ kept++ }, {}, {}, {}, {}),
                     )
                 }
             }

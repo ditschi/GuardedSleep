@@ -22,9 +22,9 @@ Scenario: `talk-back/budget-used-up` (parent side), plus an old baby's `cooldown
 
 Scenarios: `talk-back/reaction-after-the-talk`, `talk-back/hold-5-s`, `talk-back/hold-12-s`, `talk-back/talk-again-while-listening`, `talk-back/stop-the-after-talk-listen`, `talk-back/end-of-the-listen-is-felt`, `talk-back/locked-phone-keeps-listening`, `talk-back/parent-was-already-listening`, `talk-back/keep-listening`.
 
-- [ ] 3.1 Red: core unit tests in `link/` for the 60 s length, the restart after a re-press, an untouched deliberate listen and the end event; Android DSL tests for the tile ("Listening · 60 s", Stop, end vibration, lock keeps it); they fail on 10 s and the missing Stop/event
-- [ ] 3.2 Green: `TALK_AFTER_LISTEN_MS = 60_000`; the release after a re-press re-arms `listen_until`; a new end event (design D3) through `ffi`/`wasm` (`just api-snapshot`, review the snapshot diff); `ui-contract` field for the remaining seconds; `app` tile with a Stop control (testTag `talk_after_listen_stop`) and one short vibration on the end event; copy in all locales; tests pass
-- [ ] 3.3 Commit with the tests green
+- [x] 3.1 Red: core unit tests in `link/` for the 60 s length, the restart after a re-press, an untouched deliberate listen and the end event; Android DSL tests for the tile ("Listening · 60 s", Stop, end vibration, lock keeps it); they fail on 10 s and the missing Stop/event
+- [x] 3.2 Green: `TALK_AFTER_LISTEN_MS = 60_000`; the release after a re-press re-arms `listen_until`; a new end event (design D3) through `ffi`/`wasm` (`just api-snapshot`, review the snapshot diff); `ui-contract` field for the remaining seconds; `app` tile with a Stop control (testTag `talk_after_listen_stop`) and one short vibration on the end event; copy in all locales; tests pass
+- [x] 3.3 Commit with the tests green
 
 ## 4. Slice: after-talk listening on the web parent
 

@@ -523,7 +523,7 @@
     { "n": 222, "now": 60750, "input": { "type": "tick" } },
     {
       "n": 223,
-      "now": 61046,
+      "now": 61028,
       "input": {
         "type": "attempt_data_message",
         "attempt": 1,
@@ -546,11 +546,11 @@
     { "n": 237, "now": 65750, "input": { "type": "tick" } },
     {
       "n": 238,
-      "now": 66022,
+      "now": 66037,
       "input": {
         "type": "attempt_data_message",
         "attempt": 1,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":66000,\"seq\":14,\"rms\":0.05,\"ack\":13,\"ack_hold_ms\":4713}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":66000,\"seq\":14,\"rms\":0.05,\"ack\":13,\"ack_hold_ms\":4704}"
       }
     },
     { "n": 239, "now": 66250, "input": { "type": "tick" } },
@@ -1024,6 +1024,7 @@
         "text": "{\"type\":\"listen\",\"v\":3,\"enabled\":true}"
       },
       { "type": "emit", "event": { "type": "listen_changed", "enabled": true } },
+      { "type": "emit", "event": { "type": "after_talk_listen_started", "until_ms": 110699 } },
       {
         "type": "emit",
         "event": { "type": "talk_changed", "state": { "state": "ended", "reason": "limit" } }
@@ -1111,14 +1112,7 @@
     [],
     [],
     [],
-    [
-      {
-        "type": "send_data",
-        "attempt": 1,
-        "text": "{\"type\":\"listen\",\"v\":3,\"enabled\":false}"
-      },
-      { "type": "emit", "event": { "type": "listen_changed", "enabled": false } }
-    ],
+    [],
     [
       {
         "type": "emit",
@@ -1129,7 +1123,7 @@
       {
         "type": "send_data",
         "attempt": 1,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":61250,\"seq\":13,\"ack\":13,\"ack_hold_ms\":204}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":61250,\"seq\":13,\"ack\":13,\"ack_hold_ms\":222}"
       }
     ],
     [],
@@ -1155,7 +1149,7 @@
       {
         "type": "send_data",
         "attempt": 1,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":66250,\"seq\":14,\"ack\":14,\"ack_hold_ms\":228}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":66250,\"seq\":14,\"ack\":14,\"ack_hold_ms\":213}"
       }
     ],
     [],

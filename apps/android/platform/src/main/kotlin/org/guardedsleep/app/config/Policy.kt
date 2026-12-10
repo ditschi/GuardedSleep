@@ -33,9 +33,6 @@ object AlertPolicy {
      */
     const val RESTORED_NOTICE_MS = 10_000L
 
-    /** The listen the core starts after a talk (`TALK_AFTER_LISTEN_MS`), for the countdown line. */
-    const val TALK_AFTER_LISTEN_MS = 10_000L
-
     /** The own-microphone hint appears after this long without sound while talking. */
     const val TALK_MIC_SILENT_MS = 2_000L
 

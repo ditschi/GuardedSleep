@@ -105,3 +105,21 @@ fn stop_ends_the_listen_at_once_and_no_end_event_follows() {
         "Stop is not an expiry"
     );
 }
+
+// spec: talk-back/talk-again-while-listening
+#[test]
+fn every_release_announces_the_end_of_the_window_on_the_core_clock() {
+    let mut w = talk_world();
+    let started = |e: &LinkEvent| match e {
+        LinkEvent::AfterTalkListenStarted { until_ms } => Some(*until_ms),
+        _ => None,
+    };
+    let ends =
+        |w: &World| -> Vec<u64> { w.nodes[PARENT].events.iter().filter_map(started).collect() };
+    talk_and_release(&mut w, 5_000);
+    assert_eq!(ends(&w), vec![w.now + 60_000]);
+    room(&mut w, 20_000, 0.01);
+    talk_and_release(&mut w, 3_000);
+    assert_eq!(ends(&w).len(), 2);
+    assert_eq!(ends(&w)[1], w.now + 60_000);
+}
