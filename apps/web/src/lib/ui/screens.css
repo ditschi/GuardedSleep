@@ -414,7 +414,10 @@
   }
   /* The status bar sits above the screens while the parent monitors (App.svelte). */
   .gs-statusbar-slot {
-    padding: var(--gs-space-1) var(--gs-space-3) 0;
+    /* Same column as the screens below, so bar and content line up on wide windows. */
+    max-width: 32rem;
+    margin-inline: auto;
+    padding: var(--gs-space-1) var(--gs-space-4) 0;
   }
   .gs-headline {
     padding-inline: var(--gs-space-1);
@@ -1363,13 +1366,13 @@
     --alert-slab: var(--safety-lost-slab);
     --alert-on-slab: var(--safety-lost-on-slab);
     --alert-slab-border: var(--safety-lost-slab-border);
+    /* The colour fills the viewport; content keeps a centred column of at most 40rem. */
+    --gs-alert-gutter: max(var(--gs-space-5), calc((100% - 40rem) / 2));
     position: fixed;
     inset: 0;
     z-index: 5;
     display: flex;
     flex-direction: column;
-    max-width: 32rem;
-    margin-inline: auto;
     background: var(--alert-bg);
     color: var(--alert-on);
   }
@@ -1419,7 +1422,7 @@
     align-items: center;
     gap: var(--gs-space-3);
     min-height: 3rem;
-    padding: var(--gs-space-2) var(--gs-space-5);
+    padding: var(--gs-space-2) var(--gs-alert-gutter);
     font-weight: 600;
   }
   .gs-alert__strip .gs-glyph {
@@ -1431,7 +1434,7 @@
     flex-direction: column;
     gap: var(--gs-space-4);
     min-height: 0;
-    padding: var(--gs-space-4) var(--gs-space-5);
+    padding: var(--gs-space-4) var(--gs-alert-gutter);
     overflow-y: auto;
   }
   .gs-alert__label {
@@ -1522,7 +1525,7 @@
   }
   .gs-alert__action {
     flex: none;
-    padding: var(--gs-space-2) var(--gs-space-5) var(--gs-space-4);
+    padding: var(--gs-space-2) var(--gs-alert-gutter) var(--gs-space-4);
   }
   .gs-alert__row {
     display: flex;
