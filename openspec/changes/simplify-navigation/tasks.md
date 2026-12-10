@@ -71,8 +71,8 @@ Example map rule "A Home connection row starts on a tap and has no Start pill"; 
 ## 7. Locales and docs
 
 - [ ] 7.1 New keys in `locales/en.json` per design "Copy keys planned"; all other locales `machineTranslated`; `critical.json` for chip, bar and notification keys; remove the keys of the deleted link, option and switch. Verify: `just gen`, `scripts/lint-ui-literals.sh`, `just lint-text`.
-- [ ] 7.2 Docs sync: `docs/technical/ui-design.md` section 8 (kiosk marks table: 160 x 22 dp, orange bar, chip), section 9 (night mode controls without the More sheet), section 12 (Settings tree). `docs/ci-gates.md` unchanged (no new job). Verify: `just lint-text`.
-- [ ] 7.3 Commit.
+- [x] 7.2 Docs sync: `docs/technical/ui-design.md` section 8 (kiosk marks table: 160 x 22 dp, orange bar, chip), section 9 (night mode controls without the More sheet), section 12 (Settings tree). `docs/ci-gates.md` unchanged (no new job). Verify: `just lint-text`.
+- [x] 7.3 Commit.
 
 ## 8. Wrap-up (planner)
 
