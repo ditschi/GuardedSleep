@@ -104,7 +104,30 @@ fail() {
 	fi
 	echo "FAIL $1 — $2" | tee -a "$OUT/summary.txt"
 	dump_logs
+	if [[ $RELEASE_MODE == 1 ]]; then
+		# What the screen showed when the check failed (a selector miss and a missing link look alike in Maestro).
+		local d
+		for d in "$BABY" "$PARENT"; do
+			adb -s "$d" exec-out screencap -p >"$OUT/fail-screen-$d.png" 2>/dev/null || true
+			adb -s "$d" shell uiautomator dump /sdcard/fail-ui.xml >/dev/null 2>&1 || true
+			adb -s "$d" pull /sdcard/fail-ui.xml "$OUT/fail-ui-$d.xml" >/dev/null 2>&1 || true
+		done
+	fi
 	exit 1
+}
+# `logcat -d` holds only what the ring still has: the emulator's audio HAL logs several lines per 16 ms and evicts
+# everything older than about a minute even with `logcat -G 16M`. A background stream per emulator keeps the
+# whole run in logcat-stream-<serial>.txt (release gate only; the debug gate reads the ring as before).
+STREAM_PIDS=()
+start_log_streams() {
+	local s
+	for s in "$@"; do
+		adb -s "$s" logcat -v threadtime >"$OUT/logcat-stream-$s.txt" 2>&1 &
+		STREAM_PIDS+=("$!")
+	done
+}
+stop_log_streams() {
+	if [[ ${#STREAM_PIDS[@]} -gt 0 ]]; then kill "${STREAM_PIDS[@]}" 2>/dev/null || true; fi
 }
 dump_logs() {
 	adb -s "$BABY" logcat -d >"$OUT/logcat-baby.txt" 2>&1 || true
@@ -281,7 +304,7 @@ wifi() { # serial on|off
 wifi_all_on() {
 	for s in "${DEVICES[@]}"; do wifi "$s" on || true; done
 }
-trap 'wifi_all_on; restore_power; dump_logs; if [[ $RELEASE_MODE == 1 ]]; then rm -rf "$FLOWS"; fi' EXIT
+trap 'wifi_all_on; restore_power; dump_logs; stop_log_streams; if [[ $RELEASE_MODE == 1 ]]; then rm -rf "$FLOWS"; fi' EXIT
 
 # --- AC-12: UI journey on two emulators (gate-ui-journeys) ---------------------------------------
 # Both devices go through onboarding in the real UI, take the gate's own relay and TURN from Settings ->
@@ -526,6 +549,8 @@ if [[ $RELEASE_MODE == 1 ]]; then
 		install_system_ca "$s"
 		block_host_ice "$s"
 	done
+	# After install_system_ca: its `adb root` restarts adbd and would end a stream started earlier.
+	start_log_streams "${DEVICES[@]}"
 	ac12
 	cat "$OUT/summary.txt"
 	exit 0

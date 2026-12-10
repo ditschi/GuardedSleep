@@ -9,6 +9,19 @@ appId: org.guardedsleep.app.dev
     # the emulator's adb transport on a busy runner (#203). gate.sh grants the permissions with pm grant.
     permissions:
       notifications: allow
+# After pairing the baby asks for a name for the parent (NameStepScreen) and holds the monitoring screen back until
+# "Done"; the release gate showed that step on screen when this check timed out.
+- extendedWaitUntil:
+    visible:
+      id: "pairing_name_done|baby_status|baby_kiosk_edge|baby_kiosk"
+    timeout: 45000
+- runFlow:
+    when:
+      visible:
+        id: "pairing_name_done"
+    commands:
+      - tapOn:
+          id: "pairing_name_done"
 - extendedWaitUntil:
     visible:
       id: "baby_status|baby_kiosk_edge|baby_kiosk"
