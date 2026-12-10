@@ -187,9 +187,10 @@ running gs-gate-tls || {
 }
 # Connection-model stack (alpha-connection-model task 5.4, gate.sh `conn`): a second signaling server that
 # issues 60-second TURN credentials of a REST-secret coturn in the project profile, a relay tap in front of
-# it, all reachable by the apps at 10.0.2.2 (`adb reverse` is TCP only, so the TURN host must be 10.0.2.2 and
-# the TLS side listens on every interface; the test certificate carries IP:10.0.2.2). Ports sit next to the
-# main server's. The secret is per run, never printed; coturn's `--verbose` log is what the checks below read.
+# it. The core refuses an IPv4 literal as the host of a wss:// mailbox (`invite/address.rs`) and accepts a TURN
+# set only from the host of the mailbox that sent it (`ice/relay_ice.rs`), so the apps dial wss://localhost and
+# the issued TURN URL is `turn:localhost:<port>?transport=tcp`; both ports are `adb reverse`d (TCP only) to this
+# namespace. Ports sit next to the main server's. The secret is per run, never printed; coturn's `--verbose` log is what the checks below read.
 CONN_PORT=$((SIGNAL_PORT + 10))
 CONN_TLS_PORT=$((SIGNAL_PORT + 11))
 CONN_CTL_PORT=$((SIGNAL_PORT + 12))
@@ -212,7 +213,7 @@ docker run -d --name gs-gate-turn-conn --network host "$COTURN_IMAGE" \
 	--user-quota=5 --max-allocate-lifetime=120 --stale-nonce=600 --verbose >/dev/null
 docker run -d --name gs-gate-signaling-conn --network host \
 	-e NODE_ENV=development -e STUN_DISABLED=1 -e GS_LOG_EVENTS=1 -e PORT="$CONN_PORT" \
-	-e PUBLIC_HOST=10.0.2.2 -e TURN_URLS="turn:10.0.2.2:$CONN_TURN_PORT" -e TURN_SECRET="$CONN_SECRET" -e TURN_TTL_S=60 \
+	-e PUBLIC_HOST=localhost -e TURN_URLS="turn:localhost:$CONN_TURN_PORT?transport=tcp" -e TURN_SECRET="$CONN_SECRET" -e TURN_TTL_S=60 \
 	-e TURN_MAX_LIVE_PER_ADDR=20 -e SIGNALING_ALLOWED_ORIGINS=http://localhost "$SIG_IMAGE" >/dev/null
 docker run -d --name gs-gate-tls-conn --network host -v "$ROOT/target/dev-tls:/tls:ro" \
 	-v "$ROOT/scripts/poc/relay-tap.mjs:/tap.mjs:ro" "$NODE_IMAGE" \
@@ -261,7 +262,7 @@ docker run --rm --name gs-gate-maestro --network host -v "$ROOT:/workspace" -v "
 	-e MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED="${MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED:-true}" \
 	-e MAESTRO_DISABLE_UPDATE_CHECK="${MAESTRO_DISABLE_UPDATE_CHECK:-true}" \
 	-e MAESTRO_OPTS="${GATE_MAESTRO_OPTS:--Xmx1g}" \
-	-e CONN_SIGNAL="wss://10.0.2.2:$CONN_TLS_PORT" -e CONN_CTL="http://127.0.0.1:$CONN_CTL_PORT" -e CONN_TURN_PORT -e GATE_CONN_LONG -e CONN_LONG_MINUTES \
+	-e CONN_SIGNAL="wss://localhost:$CONN_TLS_PORT" -e CONN_CTL="http://127.0.0.1:$CONN_CTL_PORT" -e CONN_TURN_PORT -e GATE_CONN_LONG -e CONN_LONG_MINUTES \
 	-e SIGNAL="wss://localhost:$TLS_PORT" -e SIGNAL_PORT="$SIGNAL_PORT" -e TLS_PORT="$TLS_PORT" -e APK="$APK_IN" -e OUT="$OUT_IN" -e BABY_SERIAL=emulator-5554 -e PARENT_SERIAL=emulator-5556 -e PARENT_B_SERIAL=emulator-5558 -e SERIALS="${SERIALS[*]}" \
 	--entrypoint bash "$EMU_IMAGE" -c '
 		set -euo pipefail
@@ -278,6 +279,9 @@ docker run --rm --name gs-gate-maestro --network host -v "$ROOT:/workspace" -v "
 			# The apps dial wss://localhost:$TLS_PORT: reverse it to the TLS front in this namespace
 			# (https://developer.android.com/tools/adb#forwardports). TURN stays on 10.0.2.2.
 			adb -s "$serial" reverse "tcp:$TLS_PORT" "tcp:$TLS_PORT"
+			# The connection-model stack (CONN_SIGNAL, and its TURN over TCP).
+			adb -s "$serial" reverse "tcp:$CONN_TLS_PORT" "tcp:$CONN_TLS_PORT"
+			adb -s "$serial" reverse "tcp:$CONN_TURN_PORT" "tcp:$CONN_TURN_PORT"
 			echo "local-gate: $serial booted"
 		done
 		curl -sf http://127.0.0.1:$SIGNAL_PORT/healthz >/dev/null && echo "local-gate: signaling healthy"

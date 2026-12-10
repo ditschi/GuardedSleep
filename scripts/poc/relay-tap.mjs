@@ -112,6 +112,7 @@ const server = tls.createServer(
   { cert: fs.readFileSync(args.cert), key: fs.readFileSync(args.key) },
   (client) => {
     const state = { role: null, clientId: null, socket: client };
+    console.log("relay-tap: client connected");
     conns.add(state);
     const upstream = net.connect(Number(args.target), "127.0.0.1");
     const fromClient = frameReader((m) => {
@@ -139,6 +140,9 @@ const server = tls.createServer(
     client.on("error", done).on("close", done);
     upstream.on("error", done).on("close", done);
   },
+);
+server.on("tlsClientError", (e) =>
+  console.log(`relay-tap: tls client error ${e.code ?? e.message}`),
 );
 server.listen(Number(args.listen), "0.0.0.0", () =>
   console.log(`relay-tap: listening on ${args.listen}`),

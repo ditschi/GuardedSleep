@@ -203,6 +203,10 @@ ensure_reverse() { # serial
 	adb -s "$1" reverse --list 2>/dev/null | grep -q "tcp:$TLS_PORT tcp:$TLS_PORT" && return 0
 	log "adb reverse tcp:$TLS_PORT was gone on $1 (adb reconnected); setting it again"
 	adb -s "$1" reverse "tcp:$TLS_PORT" "tcp:$TLS_PORT" >/dev/null 2>&1 || true
+	if [[ -n "${CONN_SIGNAL:-}" ]]; then # the connection-model stack's two ports (local-gate.sh)
+		adb -s "$1" reverse "tcp:${CONN_SIGNAL##*:}" "tcp:${CONN_SIGNAL##*:}" >/dev/null 2>&1 || true
+		adb -s "$1" reverse "tcp:${CONN_TURN_PORT:-3479}" "tcp:${CONN_TURN_PORT:-3479}" >/dev/null 2>&1 || true
+	fi
 }
 
 # Whole logcat of both emulators (no tail limit) after a failed Maestro attempt, so the lines before an adb
@@ -529,7 +533,8 @@ ac14() {
 # --- Connection model on the gate stack (alpha-connection-model task 5.4) -----------------------------
 # A second signaling server (gs-gate-signaling-conn, local-gate.sh) issues short-lived TURN credentials
 # (TURN_TTL_S=60) of a coturn in the project profile (gs-gate-turn-conn: REST secret, --user-quota=5,
-# --max-allocate-lifetime=120, --stale-nonce=600). The apps reach both at 10.0.2.2 (CONN_SIGNAL); a
+# --max-allocate-lifetime=120, --stale-nonce=600). The apps reach both as localhost through
+# `adb reverse` (local-gate.sh explains why a name and TCP TURN; CONN_SIGNAL); a
 # relay tap (scripts/poc/relay-tap.mjs, CONN_CTL) sits in front of the server and can serve the baby's recorded
 # signal frames to a restarted parent. The apps take no static TURN here: the credential comes from the server,
 # and relay_only makes it the only path, so a connected link IS a relayed one (coturn's log, checked by
@@ -623,14 +628,22 @@ conn() {
 		echo "NOTE CONN-4 — long relayed call not run (GATE_CONN_LONG=0)" | tee -a "$OUT/summary.txt"
 	fi
 
+	unblock_turn() {
+		local ipt
+		for ipt in iptables ip6tables; do
+			adb -s "$BABY" shell "$ipt -D OUTPUT -p tcp -o lo --dport ${CONN_TURN_PORT:-3479} -j REJECT" || true
+		done
+	}
 	log "CONN-5 repeated failed relayed attempts across a network switch still allocate"
 	conn_pair CONN-5
 	# The baby cannot reach the TURN port (root adbd, iptables): the parent allocates on every attempt, the pair never forms.
 	adb -s "$BABY" root >/dev/null 2>&1 || true
 	timeout 120 adb -s "$BABY" wait-for-device
 	ensure_reverse "$BABY"
-	adb -s "$BABY" shell "iptables -I OUTPUT -p udp -d 10.0.2.2 --dport ${CONN_TURN_PORT:-3479} -j DROP" ||
-		fail CONN-5 "could not block the baby's TURN UDP (iptables)"
+	for ipt in iptables ip6tables; do
+		adb -s "$BABY" shell "$ipt -I OUTPUT -p tcp -o lo --dport ${CONN_TURN_PORT:-3479} -j REJECT" ||
+			fail CONN-5 "could not block the baby's TURN port ($ipt)"
+	done
 	t0="$(device_now_ms "$BABY")"
 	adb -s "$BABY" shell am force-stop "$PKG"
 	launch_conn "$BABY" baby "$GATE_PSK"
@@ -640,10 +653,10 @@ conn() {
 	wifi "$PARENT" on
 	sleep 70
 	[[ -z "$(event_after "$BABY" 'pairing_verified' "$t0")" ]] || {
-		adb -s "$BABY" shell "iptables -D OUTPUT -p udp -d 10.0.2.2 --dport ${CONN_TURN_PORT:-3479} -j DROP" || true
+		unblock_turn
 		fail CONN-5 "the baby verified while its TURN path was blocked (the block did not work)"
 	}
-	adb -s "$BABY" shell "iptables -D OUTPUT -p udp -d 10.0.2.2 --dport ${CONN_TURN_PORT:-3479} -j DROP" || true
+	unblock_turn
 	wait_event_after "$BABY" 'pairing_verified' "$t0" 120 || fail CONN-5 "no verification after the block was lifted (allocation quota?)"
 	pass CONN-5 "about 150 s of failed relayed attempts across a network switch, then connected once the block was lifted; the coturn log is checked for Allocation Quota Reached by local-gate.sh"
 	conn_stream_stop
