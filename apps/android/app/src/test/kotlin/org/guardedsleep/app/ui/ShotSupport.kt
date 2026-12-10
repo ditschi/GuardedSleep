@@ -60,10 +60,10 @@ data class ShotLook(
  * after [interact] has driven the screen (a click, a scroll) into the state to record.
  */
 @OptIn(ExperimentalTestApi::class)
-fun shot(
+fun shotAfter(
     name: String,
     look: ShotLook = ShotLook(),
-    interact: ComposeUiTest.() -> Unit = {},
+    interact: ComposeUiTest.() -> Unit,
     content: @Composable () -> Unit,
 ) {
     val (locale, role, theme, fontScale, scheme) = look
@@ -89,6 +89,11 @@ fun shot(
         onRoot().captureRoboImage("src/test/screenshots/$name$suffix.png")
     }
 }
+
+/** Sets [content] and captures it to src/test/screenshots/<name>.png (see [shotAfter]). */
+@OptIn(ExperimentalTestApi::class)
+fun shot(name: String, look: ShotLook = ShotLook(), content: @Composable () -> Unit) =
+    shotAfter(name, look, {}, content)
 
 /** A monitoring parent whose link dropped half a minute ago (level 1). */
 fun disconnectedParent(app: AppState) =
