@@ -17,7 +17,6 @@ import org.guardedsleep.app.ui.model.ProjectServerUi
 import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.model.SettingsState
 import org.guardedsleep.app.ui.screens.BabyMonitorScreen
-import org.guardedsleep.app.ui.screens.LinkAlarmScreen
 import org.guardedsleep.app.ui.screens.ParentMonitorScreen
 import org.guardedsleep.app.ui.screens.ParentSheet
 import org.guardedsleep.app.ui.screens.SettingsCallbacks
@@ -41,7 +40,7 @@ class ConnectionShots : ShotBase() {
 
     @Test
     fun settingsDisclosureAndWhoRunsIt() {
-        shot(
+        shotAfter(
             "connection/settings_disclosure",
             interact = { onNodeWithTag("settings_project_who").performScrollTo().performClick() },
         ) {
