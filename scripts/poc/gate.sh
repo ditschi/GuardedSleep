@@ -23,6 +23,8 @@
 #      GATE_SECRET_DIR (where the AC-12 code lives for the canary, see ac12),
 #      GATE_UI_JOURNEY (1 = run AC-12 after AC-4, the default; 0 = skip it with a NOTE; CI sets 0 unless
 #      dispatched with ui_journey, see gate-ui-journeys design §6a)
+#      GATE_ONLY=conn: the connection-model scenarios CONN-1 … CONN-5 only (conn above); GATE_CONN_LONG=0 skips the
+#      11-minute relayed call CONN-4 (CONN_LONG_MINUTES, default 11).
 #      GATE_ONLY=release: the R8 release APK (APK, signed with a throwaway key by scripts/poc/release-gate-sign.sh)
 #      goes through the AC-12 journey on its own package: pairing through the UI, a test alert over the
 #      established link, stop (add-android-release D4). The release APK has no debug activity, no GS_POC
@@ -523,6 +525,131 @@ ac14() {
 	for s in "$BABY" "$PARENT"; do reset_app "$s"; done
 }
 
+
+# --- Connection model on the gate stack (alpha-connection-model task 5.4) -----------------------------
+# A second signaling server (gs-gate-signaling-conn, local-gate.sh) issues short-lived TURN credentials
+# (TURN_TTL_S=60) of a coturn in the project profile (gs-gate-turn-conn: REST secret, --user-quota=5,
+# --max-allocate-lifetime=120, --stale-nonce=600). The apps reach both at 10.0.2.2 (CONN_SIGNAL); a
+# relay tap (scripts/poc/relay-tap.mjs, CONN_CTL) sits in front of the server and can serve the baby's recorded
+# signal frames to a restarted parent. The apps take no static TURN here: the credential comes from the server,
+# and relay_only makes it the only path, so a connected link IS a relayed one (coturn's log, checked by
+# local-gate.sh, shows the REST-user allocations; the emulators share 10.0.2.15, so no direct path exists).
+# Evidence of a relayed pair is the REST-user allocation count and the absence of "Allocation Quota Reached"
+# in that coturn log, asserted by local-gate.sh after the run.
+CONN_SIGNAL="${CONN_SIGNAL:-}"
+CONN_CTL="${CONN_CTL:-}"
+CONN_LONG_MINUTES="${CONN_LONG_MINUTES:-11}"
+launch_conn() { # serial role psk
+	adb -s "$1" shell am start -n "$PKG/$DEBUG_LAUNCH" \
+		--es role "$2" --es psk_b64url "$3" --es signal_urls "$CONN_SIGNAL" --es relay_only true \
+		--es auto_listen false --es inject_fallback false --es talk_volume high --es heartbeat_interval_ms "$HB_INTERVAL_MS" \
+		--es alarm_after_ms "$ALARM_AFTER_MS" --es noise_hold_ms "${NOISE_HOLD_MS:-500}" >/dev/null
+}
+tap() { curl -sf --max-time 5 "$CONN_CTL$1"; }
+conn_stream_start() { # GS_POC lines only: the whole logcat of 11 minutes is far too large
+	local s
+	for s in "$BABY" "$PARENT"; do
+		adb -s "$s" logcat -v threadtime 'GS_POC:I' '*:S' >"$OUT/logcat-conn-$s.txt" 2>&1 &
+		STREAM_PIDS+=("$!")
+	done
+}
+conn_stream_stop() {
+	stop_log_streams
+	STREAM_PIDS=()
+}
+conn_pair() { # label: fresh apps, both launched against the connection-model server, link verified
+	local s
+	for s in "$BABY" "$PARENT"; do reset_app "$s"; done
+	launch_conn "$BABY" baby "$GATE_PSK"
+	launch_conn "$PARENT" parent "$GATE_PSK"
+	wait_event "$BABY" 'pairing_verified' 90 || fail "$1" "baby did not verify pairing through the server"
+	wait_event "$PARENT" 'pairing_verified' 30 || fail "$1" "parent did not verify pairing through the server"
+}
+conn() {
+	[[ -n "$CONN_SIGNAL" && -n "$CONN_CTL" ]] || fail CONN "CONN_SIGNAL and CONN_CTL are not set (local-gate.sh starts the connection-model stack)"
+	local s t0 n
+	for s in "$BABY" "$PARENT"; do grant_all "$s"; done
+	conn_stream_start
+
+	log "CONN-1 pairing through the server (server-issued 60 s TURN credential, relay only)"
+	conn_pair CONN-1
+	pass CONN-1 "both phones verified the pairing through the server with its own TURN credential, relay_only"
+
+	log "CONN-2 network switch during monitoring (parent Wi-Fi off 20 s, then on)"
+	t0="$(device_now_ms "$PARENT")"
+	wifi "$PARENT" off
+	sleep 20
+	wifi "$PARENT" on
+	wait_event_after "$PARENT" 'pairing_verified' "$t0" 90 || fail CONN-2 "no re-verification after the network switch"
+	[[ -z "$(event_after "$PARENT" 'alert .*kind=link_lost' "$t0")" ]] || fail CONN-2 "link_lost after a 20 s switch"
+	pass CONN-2 "the parent re-verified through the server after a 20 s network switch, no alarm"
+
+	log "CONN-3 a stored stop replayed after a parent restart"
+	adb -s "$PARENT" shell am force-stop "$PKG"
+	sleep 45 # the baby's link is unverified now (consent checks time out), so its stop goes to the mailboxes
+	tap /record/start >/dev/null || fail CONN-3 "relay tap not reachable"
+	maestro_run "$BABY" journey-stop-baby.yaml || fail CONN-3 "Stop monitoring on the baby did not return to Home"
+	sleep 3
+	n="$(tap /record/stop)" || n=0
+	[[ "$n" -ge 1 ]] || fail CONN-3 "the baby sealed no signal frame for the mailbox after its stop (recorded $n)"
+	t0="$(device_now_ms "$PARENT")"
+	adb -s "$PARENT" logcat -c
+	launch_conn "$PARENT" parent "$GATE_PSK"
+	for _ in $(seq 1 30); do
+		[[ "$(tap /status | grep -c '"parent":true')" == 1 ]] && break
+		sleep 1
+	done
+	n="$(tap /inject)" || n=0
+	[[ "$n" -ge 1 ]] || fail CONN-3 "the tap served no stored frame to the restarted parent"
+	wait_event "$PARENT" 'alert .*kind=link_lost' $(((ALARM_AFTER_MS + 20000) / 1000)) ||
+		fail CONN-3 "the restarted parent raised no link_lost after the stored stop was served (escalation must continue)"
+	pass CONN-3 "the baby stopped over the mailbox path; the tap served $n stored frame(s) to the restarted parent, which ignored them and escalated link_lost"
+
+	if [[ "${GATE_CONN_LONG:-1}" == 1 ]]; then
+		log "CONN-4 relayed call on a 60 s credential, ${CONN_LONG_MINUTES} min (coturn --stale-nonce=600)"
+		conn_pair CONN-4
+		conn_stream_stop
+		conn_stream_start
+		for m in $(seq 1 "$CONN_LONG_MINUTES"); do
+			sleep 60
+			grep -q 'kind=link_lost' "$OUT/logcat-conn-$PARENT.txt" && fail CONN-4 "link_lost after about $m min on the relayed call"
+		done
+		sleep 15
+		t0="$(device_now_ms "$PARENT")"
+		adb -s "$BABY" shell am broadcast -a "$INJECT_ACTION" -n "$PKG/$DEBUG_INJECT" --ef rms 0.6 --el duration_ms 5000 >/dev/null
+		wait_event_after "$PARENT" 'alert .*kind=noise' "$t0" 30 || fail CONN-4 "no noise alert over the relayed link after ${CONN_LONG_MINUTES} min"
+		pass CONN-4 "relayed call stayed connected for ${CONN_LONG_MINUTES} min on 60 s credentials, past --stale-nonce=600, and delivered an alert at the end"
+	else
+		echo "NOTE CONN-4 — long relayed call not run (GATE_CONN_LONG=0)" | tee -a "$OUT/summary.txt"
+	fi
+
+	log "CONN-5 repeated failed relayed attempts across a network switch still allocate"
+	conn_pair CONN-5
+	# The baby cannot reach the TURN port (root adbd, iptables): the parent allocates on every attempt, the pair never forms.
+	adb -s "$BABY" root >/dev/null 2>&1 || true
+	timeout 120 adb -s "$BABY" wait-for-device
+	ensure_reverse "$BABY"
+	adb -s "$BABY" shell "iptables -I OUTPUT -p udp -d 10.0.2.2 --dport ${CONN_TURN_PORT:-3479} -j DROP" ||
+		fail CONN-5 "could not block the baby's TURN UDP (iptables)"
+	t0="$(device_now_ms "$BABY")"
+	adb -s "$BABY" shell am force-stop "$PKG"
+	launch_conn "$BABY" baby "$GATE_PSK"
+	sleep 70
+	wifi "$PARENT" off
+	sleep 10
+	wifi "$PARENT" on
+	sleep 70
+	[[ -z "$(event_after "$BABY" 'pairing_verified' "$t0")" ]] || {
+		adb -s "$BABY" shell "iptables -D OUTPUT -p udp -d 10.0.2.2 --dport ${CONN_TURN_PORT:-3479} -j DROP" || true
+		fail CONN-5 "the baby verified while its TURN path was blocked (the block did not work)"
+	}
+	adb -s "$BABY" shell "iptables -D OUTPUT -p udp -d 10.0.2.2 --dport ${CONN_TURN_PORT:-3479} -j DROP" || true
+	wait_event_after "$BABY" 'pairing_verified' "$t0" 120 || fail CONN-5 "no verification after the block was lifted (allocation quota?)"
+	pass CONN-5 "about 150 s of failed relayed attempts across a network switch, then connected once the block was lifted; the coturn log is checked for Allocation Quota Reached by local-gate.sh"
+	conn_stream_stop
+	for s in "$BABY" "$PARENT"; do reset_app "$s"; done
+}
+
 log "installing $APK"
 for s in "${DEVICES[@]}"; do
 	# A reused emulator (KEEP_ENV=1) may hold a build signed with another debug key.
@@ -558,6 +685,12 @@ fi
 
 if [[ "${GATE_ONLY:-}" == ui ]]; then
 	ac12
+	cat "$OUT/summary.txt"
+	exit 0
+fi
+
+if [[ "${GATE_ONLY:-}" == conn ]]; then
+	conn
 	cat "$OUT/summary.txt"
 	exit 0
 fi
@@ -1090,6 +1223,9 @@ else
 	# Opt-in on CI until emulators stop dropping off adb on the hosted runner (design §6a).
 	echo "NOTE AC-12 — UI journey not run (GATE_UI_JOURNEY=0)" | tee -a "$OUT/summary.txt"
 fi
+
+# --- Connection model scenarios (CONN-1 … CONN-5), see conn above ---
+conn
 
 # --- AC-13: multi-parent, opt-in (GATE_ONLY=multi or GATE_MULTI=1), runs after the UI journey ---
 if [[ $MULTI == 1 ]]; then ac13; fi

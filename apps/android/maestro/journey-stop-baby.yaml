@@ -1,0 +1,13 @@
+# Gate (conn phase): "Stop monitoring" on the baby with its confirmation, back on the home screen.
+# The baby seals a stop notice for the parent; when the link is unverified it goes to the mailboxes.
+appId: org.guardedsleep.app.dev
+---
+- runFlow: dismiss-system-dialogs.yaml
+- tapOn:
+    id: "baby_stop"
+- tapOn:
+    id: "dialog_stop_confirm"
+- extendedWaitUntil:
+    visible:
+      id: "home_title"
+    timeout: 15000

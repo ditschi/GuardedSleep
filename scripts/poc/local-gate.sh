@@ -108,7 +108,7 @@ MULTI=0
 if [[ "${GATE_ONLY:-}" == multi || "${GATE_MULTI:-0}" == 1 ]]; then MULTI=1; fi
 SERIALS=(emulator-5554 emulator-5556)
 if [[ $MULTI == 1 ]]; then SERIALS+=(emulator-5558); fi
-CONTAINERS=(gs-gate-baby gs-gate-parent gs-gate-parent-b gs-gate-signaling gs-gate-tls gs-gate-turn gs-gate-maestro)
+CONTAINERS=(gs-gate-baby gs-gate-parent gs-gate-parent-b gs-gate-signaling gs-gate-tls gs-gate-turn gs-gate-signaling-conn gs-gate-tls-conn gs-gate-turn-conn gs-gate-maestro)
 # The canary scans these too: the signaling server must not log a key, room id or SDP.
 save_logs() {
 	for c in "${CONTAINERS[@]}"; do docker logs "$c" >"$OUT/$c.log" 2>&1 || true; done
@@ -185,6 +185,47 @@ running gs-gate-tls || {
 	docker logs gs-gate-tls >&2 || true
 	exit 1
 }
+# Connection-model stack (alpha-connection-model task 5.4, gate.sh `conn`): a second signaling server that
+# issues 60-second TURN credentials of a REST-secret coturn in the project profile, a relay tap in front of
+# it, all reachable by the apps at 10.0.2.2 (`adb reverse` is TCP only, so the TURN host must be 10.0.2.2 and
+# the TLS side listens on every interface; the test certificate carries IP:10.0.2.2). Ports sit next to the
+# main server's. The secret is per run, never printed; coturn's `--verbose` log is what the checks below read.
+CONN_PORT=$((SIGNAL_PORT + 10))
+CONN_TLS_PORT=$((SIGNAL_PORT + 11))
+CONN_CTL_PORT=$((SIGNAL_PORT + 12))
+CONN_TURN_PORT=3479
+CONN_SECRET="$(openssl rand -hex 16)"
+docker rm -f gs-gate-signaling-conn gs-gate-tls-conn gs-gate-turn-conn >/dev/null 2>&1 || true
+GATE_TURN_RELAY_IP_CONN="${GATE_TURN_RELAY_IP:-}"
+if [[ -z "$GATE_TURN_RELAY_IP_CONN" ]]; then
+	if docker info --format '{{.SecurityOptions}}' 2>/dev/null | grep -q 'name=rootless'; then
+		GATE_TURN_RELAY_IP_CONN=10.0.2.100
+	else
+		GATE_TURN_RELAY_IP_CONN=127.0.0.1
+	fi
+fi
+# The image entrypoint evals its arguments: no shell characters in the values (hex only here).
+docker run -d --name gs-gate-turn-conn --network host "$COTURN_IMAGE" \
+	-n --log-file=stdout --no-cli --fingerprint --lt-cred-mech --use-auth-secret --static-auth-secret="$CONN_SECRET" \
+	--realm=guardedsleep.poc --listening-port="$CONN_TURN_PORT" --listening-ip=0.0.0.0 \
+	--relay-ip="$GATE_TURN_RELAY_IP_CONN" --allow-loopback-peers --min-port=49300 --max-port=49400 \
+	--user-quota=5 --max-allocate-lifetime=120 --stale-nonce=600 --verbose >/dev/null
+docker run -d --name gs-gate-signaling-conn --network host \
+	-e NODE_ENV=development -e STUN_DISABLED=1 -e GS_LOG_EVENTS=1 -e PORT="$CONN_PORT" \
+	-e PUBLIC_HOST=10.0.2.2 -e TURN_URLS="turn:10.0.2.2:$CONN_TURN_PORT" -e TURN_SECRET="$CONN_SECRET" -e TURN_TTL_S=60 \
+	-e TURN_MAX_LIVE_PER_ADDR=20 -e SIGNALING_ALLOWED_ORIGINS=http://localhost "$SIG_IMAGE" >/dev/null
+docker run -d --name gs-gate-tls-conn --network host -v "$ROOT/target/dev-tls:/tls:ro" \
+	-v "$ROOT/scripts/poc/relay-tap.mjs:/tap.mjs:ro" "$NODE_IMAGE" \
+	node /tap.mjs --listen "$CONN_TLS_PORT" --target "$CONN_PORT" --cert /tls/leaf.crt --key /tls/leaf.key --control "$CONN_CTL_PORT" >/dev/null
+sleep 2
+for c in gs-gate-turn-conn gs-gate-signaling-conn gs-gate-tls-conn; do
+	running "$c" || {
+		echo "local-gate: $c exited:" >&2
+		docker logs "$c" >&2 || true
+		exit 1
+	}
+done
+
 if [[ $REUSE == 0 ]]; then
 # The relay address coturn hands out must be one the emulators can use as a TURN peer. With rootful Docker the
 # loopback relay works. Rootless Docker runs `--network host` containers in a slirp4netns namespace whose only
@@ -220,6 +261,7 @@ docker run --rm --name gs-gate-maestro --network host -v "$ROOT:/workspace" -v "
 	-e MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED="${MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED:-true}" \
 	-e MAESTRO_DISABLE_UPDATE_CHECK="${MAESTRO_DISABLE_UPDATE_CHECK:-true}" \
 	-e MAESTRO_OPTS="${GATE_MAESTRO_OPTS:--Xmx1g}" \
+	-e CONN_SIGNAL="wss://10.0.2.2:$CONN_TLS_PORT" -e CONN_CTL="http://127.0.0.1:$CONN_CTL_PORT" -e CONN_TURN_PORT -e GATE_CONN_LONG -e CONN_LONG_MINUTES \
 	-e SIGNAL="wss://localhost:$TLS_PORT" -e SIGNAL_PORT="$SIGNAL_PORT" -e TLS_PORT="$TLS_PORT" -e APK="$APK_IN" -e OUT="$OUT_IN" -e BABY_SERIAL=emulator-5554 -e PARENT_SERIAL=emulator-5556 -e PARENT_B_SERIAL=emulator-5558 -e SERIALS="${SERIALS[*]}" \
 	--entrypoint bash "$EMU_IMAGE" -c '
 		set -euo pipefail
@@ -255,6 +297,21 @@ if [[ -f "$OUT/ac12-window.txt" ]]; then
 		echo "PASS AC-12b — $joined members joined on the gate's own signaling server during the UI journey" | tee -a "$OUT/summary.txt" || true # CI: the runner writes summary.txt as root, the host cannot append
 	else
 		echo "FAIL AC-12b — only $joined member join(s) on the gate's signaling server during the UI journey (did a device use another relay?)" | { tee -a "$OUT/summary.txt" || true; } >&2
+		exit 1
+	fi
+fi
+
+# Connection-model coturn log (gate.sh `conn`): the relayed calls allocated with the server-issued REST
+# credentials (username "<expiry>:<id>"), and no attempt ran into the per-user quota (--user-quota=5).
+# Ran only when the phase did (the default gate and GATE_ONLY=conn).
+if [[ -z "${GATE_ONLY:-}" || "${GATE_ONLY:-}" == conn ]]; then
+	docker logs gs-gate-turn-conn >"$OUT/gs-gate-turn-conn.log" 2>&1 || true
+	allocs="$(grep -cE 'ALLOCATE processed, success' "$OUT/gs-gate-turn-conn.log" || true)"
+	quota="$(grep -ci 'Allocation Quota Reached' "$OUT/gs-gate-turn-conn.log" || true)"
+	if [[ "$allocs" -ge 8 && "$quota" -eq 0 ]]; then
+		echo "PASS CONN-6 — coturn (REST credentials, quota 5): $allocs successful allocations, no 'Allocation Quota Reached'" | tee -a "$OUT/summary.txt" || true
+	else
+		echo "FAIL CONN-6 — coturn log: $allocs successful allocations (need at least 8), $quota quota refusals (need 0), see $OUT/gs-gate-turn-conn.log" | { tee -a "$OUT/summary.txt" || true; } >&2
 		exit 1
 	fi
 fi
