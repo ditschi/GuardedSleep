@@ -216,6 +216,7 @@ Checks that need a human and real hardware. They do not block an archive; tick o
 - `IDEA` Discreet alert style in the browser once the browser can vibrate (today a browser parent always plays the child's audio; `add-discreet-alert-profile` offers the style on Android only).
 - `IDEA` Baby device check in the browser (microphone level, mic permission, battery where the Battery Status API exists, mailbox reachability). The `device-setup` spec is scoped "as built on Android", and the web contract has only a no-op `runDeviceCheck`. Building this triggers moving the device-check rules into the core (see `device-setup`).
 - `IDEA` Web-client parity for the Android role model (`alternate-roles-and-apk-size`): session role with "Start mode" and "Switch mode", and one pairing per role. The web client keeps its current role flow and holds pairings in memory only.
+- `IDEA` Settings parity between Android and web (owner, 2026-12-10): same sections, order and wording where both platforms have the setting, and one documented list of platform-only settings. Known difference to settle first: on Android an own signaling server supplements the project server, on web it replaces it in new invites.
 
 ### i18n
 
