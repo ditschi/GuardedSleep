@@ -35,6 +35,11 @@ impl HubGate {
         self.gate.set_params(params);
     }
 
+    #[cfg(test)]
+    pub(super) fn params_for_test(&self) -> GateParams {
+        self.gate.params()
+    }
+
     pub(super) fn restart_hold(&mut self, now: u64) {
         self.gate.restart_hold(MonoMs::new(now));
     }

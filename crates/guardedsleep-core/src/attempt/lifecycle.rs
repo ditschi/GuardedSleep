@@ -9,6 +9,20 @@ impl Attempt {
         self.life.verified
     }
 
+    /// Test support: the attempt counts as verified with its data channel open, as after a
+    /// matching proof.
+    #[cfg(test)]
+    pub(crate) fn mark_verified_for_test(&mut self) {
+        self.life.verified = true;
+        self.life.dc_open = true;
+    }
+
+    /// Test support: the peer was heard at `now`, so the next tick finds the attempt alive.
+    #[cfg(test)]
+    pub(crate) fn mark_alive_for_test(&mut self, now: crate::time::MonoMs) {
+        self.life.last_alive = now;
+    }
+
     pub fn is_finished(&self) -> bool {
         self.life.finished
     }

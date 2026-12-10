@@ -432,3 +432,11 @@ mod chain_tones {
         assert!(loud(&chime) < loud(&urgent));
     }
 }
+
+#[cfg(test)]
+mod saved_parent_links {
+    #[test]
+    fn a_baby_device_saves_five_parent_links() {
+        assert_eq!(super::max_saved_parent_links(), 5);
+    }
+}

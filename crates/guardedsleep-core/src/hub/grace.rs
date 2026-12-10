@@ -644,4 +644,79 @@ mod tests {
         assert_eq!(g.refuse(third), None, "once");
         assert_eq!(g.refuse(LinkId(9)), None, "an unknown link");
     }
+
+    /// The links that a release at the end of the join window would touch, from a start at 0 in
+    /// which only link 0 is trusted.
+    fn released_after_the_join_window(g: &mut Grace) -> Vec<Step> {
+        g.observe(At(10), &[UP, DOWN, DOWN]);
+        g.observe(At(10).plus(JOIN_WINDOW_MS), &[UP, DOWN, DOWN])
+    }
+
+    #[test]
+    fn a_fresh_start_forgets_what_the_run_before_knew_but_not_a_forgotten_member() {
+        let mut g = Grace::new(3);
+        g.clear(At(0));
+        g.forget(LinkId(2));
+        released_after_the_join_window(&mut g);
+        assert!(g.is_released(LinkId(1)));
+        g.clear(At(1_000_000));
+        assert!(
+            !g.is_released(LinkId(1)),
+            "the release belongs to the run before"
+        );
+        g.observe(At(1_000_010), &[UP, DOWN, DOWN]);
+        let steps = g.observe(At(1_000_010).plus(JOIN_WINDOW_MS), &[UP, DOWN, DOWN]);
+        assert_eq!(
+            steps,
+            vec![Step::Release(LinkId(1))],
+            "the forgotten member is not released again"
+        );
+    }
+
+    #[test]
+    fn a_forgotten_member_is_no_longer_released_and_no_rule_touches_it_again() {
+        let mut g = Grace::new(3);
+        g.clear(At(0));
+        released_after_the_join_window(&mut g);
+        assert!(g.is_released(LinkId(1)) && g.is_released(LinkId(2)));
+        g.forget(LinkId(2));
+        assert!(!g.is_released(LinkId(2)));
+        assert!(g.is_released(LinkId(1)), "the others keep their state");
+        assert_eq!(g.reopen_join(At(500_000)), vec![Step::Open(LinkId(1))]);
+    }
+
+    #[test]
+    fn a_member_forgotten_before_the_join_window_ends_is_not_released_with_it() {
+        let mut g = Grace::new(3);
+        g.clear(At(0));
+        g.forget(LinkId(2));
+        assert_eq!(
+            released_after_the_join_window(&mut g),
+            vec![Step::Release(LinkId(1))]
+        );
+    }
+
+    #[test]
+    fn a_trusted_link_that_went_down_reports_since_when_and_a_link_that_never_did_reports_none() {
+        let mut g = both_trusted();
+        assert_eq!(g.down_since(LinkId(0)), None);
+        g.observe(At(5_000), &[DOWN, UP]);
+        assert_eq!(g.down_since(LinkId(0)), Some(5_000));
+        assert_eq!(g.down_since(LinkId(1)), None);
+        assert_eq!(g.down_since(LinkId(7)), None, "an unknown link");
+    }
+
+    #[test]
+    fn a_rejoin_is_possible_only_with_a_link_released_and_no_window_open() {
+        let g = both_trusted();
+        assert!(!g.can_rejoin(At(1_000)), "nothing is released");
+        let mut g = b_never_trusted_and_released();
+        let at = At(10).plus(JOIN_WINDOW_MS);
+        assert!(g.can_rejoin(at));
+        g.reopen_join(at);
+        let end = at.plus(REJOIN_WINDOW_MS);
+        assert!(!g.can_rejoin(at.plus(1)), "a window is open");
+        assert!(!g.can_rejoin(At(end.0 - 1)));
+        assert!(g.can_rejoin(end), "the window ends exactly at its end");
+    }
 }

@@ -282,4 +282,17 @@ mod tests {
                 .any(|e| matches!(e, LanRelayEffect::Close { conn: 5, .. }))
         );
     }
+
+    #[test]
+    fn removing_a_pairings_key_closes_the_sockets_admitted_under_it() {
+        let r = relay();
+        r.register("h".into(), PSK.to_vec()).unwrap();
+        join_with(&r, PSK);
+        let out = r.unregister("h".into());
+        assert!(
+            out.iter()
+                .any(|e| matches!(e, LanRelayEffect::Close { conn: 1, .. })),
+            "{out:?}"
+        );
+    }
 }

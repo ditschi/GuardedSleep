@@ -17,6 +17,7 @@ mod common;
 mod config;
 mod escalation;
 mod fault_alerts;
+mod hub_proofs;
 mod ice;
 mod lan_admission;
 mod lan_candidates;
