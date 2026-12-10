@@ -5,8 +5,10 @@
 # path; nothing of it is written to the repository or printed (AGENTS.md section 7.7). The signed APK is the
 # unsigned release APK byte for byte apart from alignment and signature, so the gate tests what the release
 # job builds. This key is NOT the release key: the gate APK is for the throwaway emulators only, never published.
-# Tools: apksigner, zipalign and keytool from PATH or RELEASE_GATE_TOOLS (a directory); without them the build
-# image runs this script itself (RELEASE_GATE_IN_IMAGE=1 marks that run).
+# Tools: apksigner, zipalign and keytool from PATH, RELEASE_GATE_TOOLS (a directory) or the SDK in ANDROID_HOME
+# when its zipalign is executable for this user (CI: the runner's SDK from setup-android, like the release job);
+# otherwise the build image runs this script itself (RELEASE_GATE_IN_IMAGE=1 marks that run). The image's SDK
+# is not executable for a rootful Docker uid, so the image path serves rootless local runs.
 # Doc: https://developer.android.com/tools/apksigner
 set -euo pipefail
 
@@ -33,6 +35,13 @@ case "$(basename "$OUT_APK")" in
 	exit 2
 	;;
 esac
+
+if [[ -z "${RELEASE_GATE_TOOLS:-}" && -z "${RELEASE_GATE_IN_IMAGE:-}" && -n "${ANDROID_HOME:-}" ]] && command -v keytool >/dev/null 2>&1; then
+	host_bt="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 2>/dev/null | sort -V | tail -1 || true)"
+	if [[ -n "$host_bt" && -x "$host_bt/zipalign" && -x "$host_bt/apksigner" ]]; then
+		RELEASE_GATE_TOOLS="$host_bt"
+	fi
+fi
 
 if [[ -z "${RELEASE_GATE_TOOLS:-}" && -z "${RELEASE_GATE_IN_IMAGE:-}" ]] && ! command -v apksigner >/dev/null 2>&1; then
 	# shellcheck source=../lib/build-image.sh
