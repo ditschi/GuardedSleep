@@ -704,12 +704,16 @@ conn() {
 	fi
 
 	log "CONN-5 repeated failed relayed attempts across a network switch still allocate"
-	conn_pair CONN-5
-	# The baby cannot reach the TURN port: the parent allocates on every attempt, the pair never forms.
+	# The baby cannot reach the TURN port: the parent allocates on every attempt, the pair never forms. Both apps
+	# start fresh under the block (a baby restarted alone next to a running parent is a different case).
 	block_turn CONN-5
+	for s in "$BABY" "$PARENT"; do
+		ensure_reverse "$s"
+		reset_app "$s"
+	done
 	t0="$(device_now_ms "$BABY")"
-	adb -s "$BABY" shell am force-stop "$PKG"
 	launch_conn "$BABY" baby "$GATE_PSK"
+	launch_conn "$PARENT" parent "$GATE_PSK"
 	sleep 70
 	wifi "$PARENT" off
 	sleep 10
