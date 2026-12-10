@@ -3,6 +3,11 @@
 appId: org.guardedsleep.app.dev
 ---
 - runFlow: dismiss-system-dialogs.yaml
+- scrollUntilVisible:
+    element:
+      id: "baby_stop"
+    visibilityPercentage: 20
+    timeout: 20000
 - tapOn:
     id: "baby_stop"
 - tapOn:
