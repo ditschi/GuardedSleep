@@ -2,6 +2,7 @@
 
 package org.guardedsleep.app.ui
 
+import android.app.Application
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
@@ -15,9 +16,12 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.test.core.app.ApplicationProvider
 import kotlin.math.max
 import kotlin.math.min
+import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.ui.common.LocalUiEnv
 import org.guardedsleep.app.ui.common.StatusBar
 import org.guardedsleep.app.ui.model.Theme
@@ -125,9 +129,10 @@ class ParentBarTests : ShotBase() {
         showIn(Theme.DARK, null) { StatusBar(Connected, "Nursery") }
         val node = onNode(hasTestTag("parent_bar")).fetchSemanticsNode()
         val state = node.config.getOrNull(SemanticsProperties.StateDescription)
-        assertTrue("state was $state", state.equals("connected", ignoreCase = true))
-        val text =
-            node.config.getOrNull(SemanticsProperties.Text)?.joinToString { it.text }.orEmpty()
-        assertTrue("words were $text", text.contains("Connected · Nursery"))
+        val word =
+            ApplicationProvider.getApplicationContext<Application>()
+                .getString(R.string.native_ui_status_connected)
+        assertEquals(word, state)
+        onNodeWithText("Connected · Nursery").assertExists()
     }
 }

@@ -20,6 +20,11 @@ test("monitoring screens with fake media: content, a11y, listen, stop", async ()
     // ---- parent device
     await expect(parent.getByTestId("parent_headline")).toContainText(/All quiet since|Monitoring/);
     await expect(parent.getByTestId("parent_meter")).toBeVisible();
+    // The green parent bar: the state is an attribute and words, one symbol, no colour needed.
+    // spec: connection-status/normal-night
+    await waitForBarKind(parent, "connected");
+    await expect(parent.getByTestId("parent_bar")).toContainText("Connected");
+    await expect(parent.getByTestId("parent_bar").locator(".gs-glyph").first()).toBeVisible();
     // The plain note, or its warning variant when the browser gives no screen wake lock.
     await expect(parent.locator('[data-kind="browser_keep_open"]')).toBeVisible();
     await expect(parent.getByTestId("parent_overflow")).toBeVisible();

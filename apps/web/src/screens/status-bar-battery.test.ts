@@ -13,18 +13,18 @@ describe("baby battery in the parent bar (fix-field-test-audio group 7)", () => 
     const c = parentController();
     c.parent.update((p) => ({ ...p, peer: { ...p.peer, batteryPct: 55, charging: false } }));
     open("/parent", c);
-    const battery = await screen.findByTestId("status_bar_battery");
-    const icon = within(battery).getByTestId("status_bar_battery_icon");
+    const battery = await screen.findByTestId("parent_bar_battery");
+    const icon = within(battery).getByTestId("parent_bar_battery_icon");
     expect(before(icon, within(battery).getByText("55%"))).toBe(true);
-    expect(within(battery).queryByTestId("status_bar_battery_bolt")).toBeNull();
+    expect(within(battery).queryByTestId("parent_bar_battery_bolt")).toBeNull();
     expect(battery).toHaveTextContent("Baby device battery 55 percent");
 
     c.parent.update((p) => ({ ...p, peer: { ...p.peer, batteryPct: 80, charging: true } }));
     await waitFor(() =>
-      expect(within(battery).getByTestId("status_bar_battery_bolt")).toBeInTheDocument(),
+      expect(within(battery).getByTestId("parent_bar_battery_bolt")).toBeInTheDocument(),
     );
-    const bolt = within(battery).getByTestId("status_bar_battery_bolt");
-    const chargingIcon = within(battery).getByTestId("status_bar_battery_icon");
+    const bolt = within(battery).getByTestId("parent_bar_battery_bolt");
+    const chargingIcon = within(battery).getByTestId("parent_bar_battery_icon");
     expect(before(bolt, chargingIcon)).toBe(true);
     expect(before(chargingIcon, within(battery).getByText("80%"))).toBe(true);
   });
@@ -34,8 +34,8 @@ describe("baby battery in the parent bar (fix-field-test-audio group 7)", () => 
     const c = parentController();
     c.parent.update((p) => ({ ...p, peer: { ...p.peer, batteryPct: null } }));
     open("/parent", c);
-    await screen.findByTestId("status_bar");
-    expect(screen.queryByTestId("status_bar_battery")).toBeNull();
-    expect(screen.queryByTestId("status_bar_battery_icon")).toBeNull();
+    await screen.findByTestId("parent_bar");
+    expect(screen.queryByTestId("parent_bar_battery")).toBeNull();
+    expect(screen.queryByTestId("parent_bar_battery_icon")).toBeNull();
   });
 });

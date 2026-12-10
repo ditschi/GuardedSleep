@@ -22,5 +22,5 @@ appId: org.guardedsleep.app.dev
     id: "parent_pair_paste_submit"
 - extendedWaitUntil:
     visible:
-      id: "status_bar"
+      id: "parent_bar"
     timeout: 90000

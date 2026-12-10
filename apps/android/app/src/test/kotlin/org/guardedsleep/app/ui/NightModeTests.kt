@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
@@ -67,15 +68,21 @@ class NightModeTests : ShotBase() {
         }
     }
 
-    /** The bar's background: the colour most pixels of the bar have (text and icons are few). */
-    private fun ComposeUiTest.barColor(tag: String = "status_bar"): Color {
-        val image = onNodeWithTag(tag).captureToImage().toPixelMap()
+    private fun dominantColor(node: SemanticsNodeInteraction): Color {
+        val image = node.captureToImage().toPixelMap()
         val counts = HashMap<Int, Int>()
         for (x in 0 until image.width) {
             for (y in 0 until image.height) counts.merge(image[x, y].toArgb(), 1, Int::plus)
         }
         return Color(counts.maxByOrNull { it.value }!!.key)
     }
+
+    /** The screen's background: the colour most pixels have (text and icons are few). */
+    private fun ComposeUiTest.rootColor(): Color = dominantColor(onRoot())
+
+    /** The bar's background, by the same rule. */
+    private fun ComposeUiTest.barColor(tag: String = "parent_bar"): Color =
+        dominantColor(onNodeWithTag(tag))
 
     private fun assertSameColor(expected: Color, actual: Color) =
         assertEquals(expected.toArgb().toUInt().toString(16), actual.toArgb().toUInt().toString(16))
@@ -114,15 +121,15 @@ class NightModeTests : ShotBase() {
     }
 
     @Test
-    fun theCalmBarAtLevelZeroFollowsTheNightScheme() = runComposeUiTest {
+    fun theConnectedBarKeepsTheSafetyGreenInNightMode() = runComposeUiTest {
         showEmber { StatusBar(Connected, "Nursery") }
-        assertSameColor(EmberScheme.surfaceContainer, barColor())
+        assertSameColor(SafetyColors.okContainer, barColor())
     }
 
     // ---- the root picks the scheme
     // ---------------------------------------------------------------
 
-    private fun rootBarColor(settings: SettingsState): Color {
+    private fun schemeOf(settings: SettingsState): Color {
         var color = Color.Unspecified
         runAndroidComposeUiTest<ComponentActivity> {
             val c =
@@ -135,7 +142,8 @@ class NightModeTests : ShotBase() {
                 CompositionLocalProvider(LocalUiEnv provides TestEnv) { GuardedSleepRoot(c) }
             }
             waitForIdle()
-            color = barColor()
+            // The bar is green in every scheme now; the screen behind it shows the scheme.
+            color = rootColor()
         }
         return color
     }
@@ -143,12 +151,12 @@ class NightModeTests : ShotBase() {
     @Test
     fun nightModeOnMakesTheRootUseEmberAndOffKeepsDusk() {
         assertSameColor(
-            EmberScheme.surfaceContainer,
-            rootBarColor(SettingsState(nightMode = NightMode.ON)),
+            EmberScheme.background,
+            schemeOf(SettingsState(nightMode = NightMode.ON)),
         )
         assertSameColor(
-            DuskScheme.surfaceContainer,
-            rootBarColor(SettingsState(nightMode = NightMode.OFF)),
+            DuskScheme.background,
+            schemeOf(SettingsState(nightMode = NightMode.OFF)),
         )
     }
 
@@ -156,12 +164,12 @@ class NightModeTests : ShotBase() {
     fun automaticFollowsTheWindowAtTheTestClock() {
         // The fake's clock is 02:14 UTC: inside the default window 21:00 to 07:00.
         assertSameColor(
-            EmberScheme.surfaceContainer,
-            rootBarColor(SettingsState(nightMode = NightMode.AUTO)),
+            EmberScheme.background,
+            schemeOf(SettingsState(nightMode = NightMode.AUTO)),
         )
         assertSameColor(
-            DuskScheme.surfaceContainer,
-            rootBarColor(
+            DuskScheme.background,
+            schemeOf(
                 SettingsState(
                     nightMode = NightMode.AUTO,
                     nightFromMinute = 20 * 60,
@@ -353,10 +361,10 @@ class NightModeTests : ShotBase() {
                 initialPage = SettingsPage.DISPLAY,
             )
         }
-        shot("status_bar/cant_reach_ember", ShotLook(scheme = AppScheme.EMBER)) {
+        shot("parent_bar/cant_reach_ember", ShotLook(scheme = AppScheme.EMBER)) {
             StatusBar(bar(LinkPhase.RECONNECTING, 1, 25_000), "Nursery")
         }
-        shot("status_bar/stopped_ember", ShotLook(scheme = AppScheme.EMBER)) {
+        shot("parent_bar/stopped_ember", ShotLook(scheme = AppScheme.EMBER)) {
             StatusBar(link(LinkPhase.PEER_STOPPED, 0, 3_000), "Nursery")
         }
         shot("parent_monitor/connected_ember", ShotLook(scheme = AppScheme.EMBER)) {

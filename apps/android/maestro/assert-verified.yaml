@@ -11,5 +11,5 @@ appId: org.guardedsleep.app.dev
       notifications: allow
 - extendedWaitUntil:
     visible:
-      id: "status_bar"
+      id: "parent_bar"
     timeout: 15000

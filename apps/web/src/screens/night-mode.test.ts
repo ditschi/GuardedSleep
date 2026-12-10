@@ -105,7 +105,7 @@ describe("status bar in night mode", () => {
 
   it("is the orange stage at level 1 while the page is Ember", async () => {
     open("/parent", monitoring(1));
-    const bar = await screen.findByTestId("status_bar");
+    const bar = await screen.findByTestId("parent_bar");
     expect(bar).toHaveAttribute("data-tone", "orange");
     await waitFor(() => expect(document.documentElement.dataset.scheme).toBe("ember"));
   });

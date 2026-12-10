@@ -124,7 +124,7 @@ describe("S09 parent monitor", () => {
     open("/parent", c);
     const card = await screen.findByTestId("parent_connection_prompt");
     expect(card).toHaveTextContent(get(t)("native.notif.promptTitle"));
-    expect(screen.getByTestId("status_bar")).toHaveAttribute("data-tone", "orange");
+    expect(screen.getByTestId("parent_bar")).toHaveAttribute("data-tone", "orange");
     await clickExpectingCall(c, "parent_prompt_keep_trying", ["keepTrying"]);
     await clickExpectingCall(c, "parent_prompt_stop", ["stopMonitoring"]);
     // Stops without a confirmation, like the notification action.
@@ -139,7 +139,7 @@ describe("S09 parent monitor", () => {
       link: link({ phase: "connecting", level: 1, causeHint: "peer_absent" }),
     }));
     open("/parent", c);
-    expect(await screen.findByTestId("status_bar")).toHaveAttribute("data-tone", "orange");
+    expect(await screen.findByTestId("parent_bar")).toHaveAttribute("data-tone", "orange");
     await fireEvent.click(screen.getByTestId("parent_help_reconnect"));
     const sheet = screen.getByTestId("sheet_help_reconnect");
     expect(within(sheet).getByTestId("help_reconnect_cause")).toHaveTextContent(
@@ -151,14 +151,14 @@ describe("S09 parent monitor", () => {
   it("shows no connection question before the core asks for it", async () => {
     c.parent.update((p) => ({ ...p, link: link({ phase: "connecting", level: 1 }) }));
     open("/parent", c);
-    await screen.findByTestId("status_bar");
+    await screen.findByTestId("parent_bar");
     expect(screen.queryByTestId("parent_connection_prompt")).toBeNull();
   });
 
   it("shows the status bar, the headline and the quiet meter", async () => {
     c.app.update((s) => ({ ...s, peerName: "Nursery" }));
     open("/parent", c);
-    const bar = await screen.findByTestId("status_bar");
+    const bar = await screen.findByTestId("parent_bar");
     // Neutral, with the connection name after the state; colour only ever means a change.
     expect(bar).toHaveTextContent("Connected · Nursery");
     expect(bar).toHaveAttribute("data-tone", "ok");
@@ -179,8 +179,8 @@ describe("S09 parent monitor", () => {
     expect(await screen.findByTestId("parent_silence_state")).toHaveTextContent(
       "Quiet mode unknown · turn it on at the baby device",
     );
-    expect(screen.getByTestId("status_bar_battery")).toHaveTextContent("80%");
-    expect(screen.getByTestId("status_bar_battery")).toHaveTextContent(
+    expect(screen.getByTestId("parent_bar_battery")).toHaveTextContent("80%");
+    expect(screen.getByTestId("parent_bar_battery")).toHaveTextContent(
       "Baby device battery 80 percent",
     );
     expect(screen.queryByTestId("parent_banner_silence")).toBeNull();
@@ -255,11 +255,11 @@ describe("S09 parent monitor", () => {
   it("shows the baby battery with a bolt while it charges, and nothing while unknown", async () => {
     c.parent.update((p) => ({ ...p, peer: { ...p.peer, batteryPct: 82, charging: true } }));
     open("/parent", c);
-    const battery = await screen.findByTestId("status_bar_battery");
+    const battery = await screen.findByTestId("parent_bar_battery");
     expect(battery.querySelector("svg")).not.toBeNull();
     expect(battery).toHaveTextContent("charging");
     c.parent.update((p) => ({ ...p, peer: { ...p.peer, batteryPct: null } }));
-    await waitFor(() => expect(screen.queryByTestId("status_bar_battery")).toBeNull());
+    await waitFor(() => expect(screen.queryByTestId("parent_bar_battery")).toBeNull());
   });
 
   it("never says 'All quiet' while the microphone is silent, and hatches the strip", async () => {
@@ -348,7 +348,7 @@ describe("S09 parent monitor", () => {
     expect(gate).toHaveTextContent("Alert sound is off");
     expect(screen.getByTestId("sound_gate_unlock")).toHaveTextContent("Tap to turn on alert sound");
     // The status bar and the dock are still there; the hero and the strip are covered.
-    expect(screen.getByTestId("status_bar")).toBeInTheDocument();
+    expect(screen.getByTestId("parent_bar")).toBeInTheDocument();
     expect(screen.getByTestId("parent_listen")).toBeInTheDocument();
     expect(screen.queryByTestId("parent_headline")).toBeNull();
     expect(screen.queryByTestId("parent_banner_browser_sound_gate")).toBeNull();
@@ -501,7 +501,7 @@ describe("S09 parent monitor", () => {
       link: link({ phase: "reconnecting", level: 0, downSinceElapsedMs: elapsedAt(Date.now()) }),
     }));
     await waitFor(() => expect(screen.queryByTestId("restored_card")).toBeNull());
-    expect(screen.getByTestId("status_bar")).toHaveAttribute("data-kind", "reconnecting");
+    expect(screen.getByTestId("parent_bar")).toHaveAttribute("data-state", "reconnecting");
   });
 
   it("shows at most two notices and folds the rest into a list", async () => {
@@ -510,7 +510,7 @@ describe("S09 parent monitor", () => {
       peer: { ...p.peer, unitWarnings: ["page_hidden", "wake_lock_off", "resumed_from_sleep"] },
     }));
     open("/parent", c);
-    await screen.findByTestId("status_bar");
+    await screen.findByTestId("parent_bar");
     // The baby device's warnings come first; the plain keep-open note folds before any of them.
     expect(screen.getByTestId("parent_banner_unit_warning_page_hidden")).toBeInTheDocument();
     expect(screen.getByTestId("parent_banner_unit_warning_wake_lock_off")).toBeInTheDocument();

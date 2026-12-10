@@ -51,4 +51,16 @@ class GearJourneyTest : JourneyHost() {
             "no Settings row or night choice in $tags"
         }
     }
+
+    // spec: connection-status/settings-opened-while-monitoring
+    @Test
+    fun theBarStaysInSettingsWhileMonitoring() {
+        val id = homeWithSavedConnections(Role.PARENT, 1).first()
+        startFromHome(Device.PARENT, id)
+        awaitShown(Device.PARENT, "parent_bar")
+
+        tap(Device.PARENT, "settings_gear")
+        awaitShown(Device.PARENT, "settings_this_device")
+        assertShown(Device.PARENT, "parent_bar")
+    }
 }

@@ -84,7 +84,7 @@ export async function waitForBarKind(
   kind: string | RegExp,
   timeout = 60_000,
 ): Promise<void> {
-  await expect(page.getByTestId("status_bar")).toHaveAttribute("data-kind", kind, {
+  await expect(page.getByTestId("parent_bar")).toHaveAttribute("data-state", kind, {
     timeout,
   });
 }
