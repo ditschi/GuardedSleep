@@ -3,6 +3,7 @@
   import { t } from "../i18n/store";
   import Button from "./Button.svelte";
   import {
+    budgetWaitUntil,
     mayAnnounce,
     noiseLine,
     stateLine,
@@ -83,6 +84,13 @@
     <p class="gs-talk__line" data-tone="warn" data-testid="parent_talk_uncertain">
       {$t("webScreens.talk.audibleUncertain")}
     </p>
+  {/if}
+
+  <!-- The wait for the budget is no dead end: the parent can listen to the room meanwhile. -->
+  {#if budgetWaitUntil(talk) !== null}
+    <Button variant="text" testid="parent_talk_listen_offer" onclick={onkeeplisten}>
+      {$t("native.ui.listen.idle")}
+    </Button>
   {/if}
 
   {#if talk.afterTalkListenUntilElapsedMs !== null && !busy}

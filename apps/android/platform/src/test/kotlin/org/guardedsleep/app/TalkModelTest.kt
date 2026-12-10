@@ -119,7 +119,7 @@ class TalkModelTest {
     fun aDenialCarriesItsReasonAndRetryAndFadesAfterAWhile() {
         connected()
         talk(TalkState.Denied(TalkDenyReason.Cooldown(12_000u)))
-        assertEquals(TalkUi.Denied(TalkDeny.COOLDOWN, clock.elapsed + 12_000), ui.talk)
+        assertEquals(TalkUi.Denied(TalkDeny.BUDGET, clock.elapsed + 12_000), ui.talk)
         talk(TalkState.Denied(null))
         assertEquals(TalkUi.Denied(TalkDeny.UNKNOWN), ui.talk)
         clock.advance(9_000)

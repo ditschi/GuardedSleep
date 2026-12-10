@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.withTimeoutOrNull
 import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.ui.model.ParentMonitorState
+import org.guardedsleep.app.ui.model.TalkDeny
 import org.guardedsleep.app.ui.model.TalkEnd
 import org.guardedsleep.app.ui.model.TalkUi
 import org.guardedsleep.app.ui.model.TalkUnavailable
@@ -132,10 +133,7 @@ private fun talkColors(talk: TalkUi, status: Boolean): Pair<Color, Color> {
 
 @Composable
 private fun talkLook(talk: TalkUi, clocks: Clocks, listenUntil: Long?): TalkLook {
-    val retryAt =
-        (talk as? TalkUi.Unavailable)
-            ?.takeIf { it.reason == TalkUnavailable.COOLDOWN }
-            ?.retryAtElapsedMs
+    val retryAt = talk.budgetWaitUntil()
     val againAt = retryAt?.let { formatTime(elapsedToWall(it, clocks.elapsedMs, clocks.wallMs)) }
     val status = againAt != null
     val (container, content) = talkColors(talk, status)
@@ -377,3 +375,13 @@ private suspend fun AwaitPointerEventScope.followHold(
         change.consume()
     }
 }
+
+/**
+ * The elapsed time at which talk is available again, while the budget (or an old cooldown) waits.
+ */
+internal fun TalkUi.budgetWaitUntil(): Long? =
+    when (this) {
+        is TalkUi.Unavailable -> retryAtElapsedMs.takeIf { reason == TalkUnavailable.COOLDOWN }
+        is TalkUi.Denied -> retryAtElapsedMs.takeIf { reason == TalkDeny.BUDGET }
+        else -> null
+    }

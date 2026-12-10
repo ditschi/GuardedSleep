@@ -27,7 +27,7 @@ internal object TalkMapping {
             TalkEndReason.STOPPED -> TalkEnd.STOPPED
         }
 
-    /** The reason and the retry delay in ms for cooldown and budget. */
+    /** The reason and the retry delay in ms for budget and an old baby's cooldown. */
     fun deny(r: TalkDenyReason?): Pair<TalkDeny, Long?> =
         when (r) {
             null -> TalkDeny.UNKNOWN to null
@@ -36,7 +36,8 @@ internal object TalkMapping {
             TalkDenyReason.Muted -> TalkDeny.MUTED to null
             TalkDenyReason.Busy -> TalkDeny.BUSY to null
             TalkDenyReason.Rate -> TalkDeny.RATE to null
-            is TalkDenyReason.Cooldown -> TalkDeny.COOLDOWN to r.retryInMs.toLong()
+            // An old baby's cooldown is shown like a budget wait (`talk-then-listen` D1).
+            is TalkDenyReason.Cooldown -> TalkDeny.BUDGET to r.retryInMs.toLong()
             is TalkDenyReason.Budget -> TalkDeny.BUDGET to r.retryInMs.toLong()
         }
 

@@ -166,7 +166,6 @@ const ENUMS = {
     "unsupported",
     "muted",
     "busy",
-    "cooldown",
     "budget",
     "rate",
     "unknown",

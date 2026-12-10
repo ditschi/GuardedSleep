@@ -14,9 +14,9 @@ Scenarios: `talk-back/talk-again-right-after-a-slip`, `talk-back/chained-presses
 
 Scenario: `talk-back/budget-used-up` (parent side), plus an old baby's `cooldown` shown like a budget wait.
 
-- [ ] 2.1 Red: DSL test on Android (budget used up → "available again at …" and the Listen offer); Vitest for the web store mapping of a `cooldown` deny to the budget wait
-- [ ] 2.2 Green: map both deny reasons to one contract state in `platform` and the web link driver; any new copy in `locales/en.json` plus all 20 locales (`just gen`); tests pass
-- [ ] 2.3 Commit with the tests green
+- [x] 2.1 Red: DSL test on Android (budget used up → "available again at …" and the Listen offer); Vitest for the web store mapping of a `cooldown` deny to the budget wait
+- [x] 2.2 Green: map both deny reasons to one contract state in `platform` and the web link driver; any new copy in `locales/en.json` plus all 20 locales (`just gen`); tests pass
+- [x] 2.3 Commit with the tests green
 
 ## 3. Slice: 60 s after-talk listen with countdown, Stop, restart and end vibration (core + Android)
 

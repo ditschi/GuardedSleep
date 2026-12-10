@@ -11,6 +11,7 @@
     TALK_LOCK_DISTANCE,
   } from "./talk-constants";
   import {
+    budgetWaitUntil,
     listeningLine,
     stateLine,
     unavailableLine,
@@ -60,11 +61,7 @@
   const disabled = $derived(unavailable !== null);
   const busy = $derived(talk.talk.kind === "requesting" || talk.talk.kind === "talking");
   // Unavailable for a known time: an outlined status slot at full contrast, not a dead button.
-  const retryAt = $derived(
-    talk.talk.kind === "unavailable" && talk.talk.reason === "cooldown" && !web.micUnsupported
-      ? talk.talk.retryAtElapsedMs
-      : null,
-  );
+  const retryAt = $derived(web.micUnsupported ? null : budgetWaitUntil(talk));
   const notConnected = $derived(
     talk.talk.kind === "unavailable" && talk.talk.reason === "not_connected",
   );

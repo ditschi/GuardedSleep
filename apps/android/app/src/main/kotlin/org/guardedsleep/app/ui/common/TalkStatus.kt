@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import org.guardedsleep.app.contract.R
@@ -114,6 +115,7 @@ fun TalkStatus(
     ) {
         TalkLeadNotices(view, actions.onCoachDismiss)
         TalkSideNotices(p)
+        if (p.talk.budgetWaitUntil() != null) ListenOffer(actions.onKeepListening)
         p.afterTalkListenUntilElapsedMs?.let {
             AfterTalkListen(it, view.clocks, actions.onKeepListening)
         }
@@ -198,6 +200,20 @@ private fun TalkSideNotices(p: ParentMonitorState) {
     } else if (p.talkAudibleUncertain && !active) {
         Body(stringResource(R.string.native_ui_talk_msg_uncertain), tag = "parent_talk_unconfirmed")
     }
+}
+
+/** The wait for the budget is no dead end: the parent can listen to the room meanwhile. */
+@Composable
+private fun ListenOffer(onListen: () -> Unit) {
+    Text(
+        stringResource(R.string.native_ui_listen_idle),
+        Modifier.clickable(role = Role.Button, onClick = onListen)
+            .padding(8.dp)
+            .testTag("parent_talk_listen_offer"),
+        style = MaterialTheme.typography.bodyLarge,
+        color = LocalAppColors.current.ok,
+        textAlign = TextAlign.Center,
+    )
 }
 
 @Composable

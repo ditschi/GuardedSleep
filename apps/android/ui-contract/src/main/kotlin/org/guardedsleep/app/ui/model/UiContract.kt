@@ -289,7 +289,6 @@ enum class TalkDeny {
     UNSUPPORTED,
     MUTED,
     BUSY,
-    COOLDOWN,
     BUDGET,
     RATE,
     UNKNOWN,

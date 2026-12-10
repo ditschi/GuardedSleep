@@ -245,7 +245,8 @@ export class ParentTalkModel {
     this.resultUntil = elapsedAt(this.now + TALK_RESULT_VISIBLE_MS);
     this.phase = "denied";
     this.until = null;
-    this.denied = reason?.kind ?? "unknown";
+    // An old baby's cooldown is shown like a budget wait (`talk-then-listen` D1).
+    this.denied = reason?.kind === "cooldown" ? "budget" : (reason?.kind ?? "unknown");
   }
 
   /** "May not be audible" stays until the next press (`requesting` clears it), like Android. */
@@ -283,8 +284,11 @@ export class ParentTalkModel {
 
   private deniedUi(): TalkUi {
     const reason = this.denied ?? "unknown";
-    const waits = reason === "cooldown" || reason === "budget";
-    return { kind: "denied", reason, retryAtElapsedMs: waits ? this.pendingRetry() : null };
+    return {
+      kind: "denied",
+      reason,
+      retryAtElapsedMs: reason === "budget" ? this.pendingRetry() : null,
+    };
   }
 
   private idleUi(): TalkUi {
