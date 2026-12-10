@@ -201,10 +201,19 @@ private fun ConnectionButtons(spec: RowButtonsSpec, actions: RowButtonsActions) 
             actions.rename,
             Modifier.focusRequester(actions.pencilFocus),
         )
-        GlyphButton(
-            GlyphLabel(Glyph.TRASH, spec.forgetLabel, "connection_forget_button_$key"),
-            actions.forget,
-        )
+        // A parent that the hub has connected right now is not forgotten; it says why instead.
+        if (spec.row.connection.connected) {
+            Body(
+                stringResource(R.string.native_ui_connections_connected_locked),
+                Modifier.semantics(mergeDescendants = true) {},
+                tag = "connection_connected_note_$key",
+            )
+        } else {
+            GlyphButton(
+                GlyphLabel(Glyph.TRASH, spec.forgetLabel, "connection_forget_button_$key"),
+                actions.forget,
+            )
+        }
         if (spec.row.role == Role.PARENT) {
             Box {
                 GlyphButton(

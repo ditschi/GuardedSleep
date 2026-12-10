@@ -1,0 +1,146 @@
+//! The place rule of `baby-hub-five-parents`: at most [`MAX_TRUSTED_PARENT_LINKS`] parent links are
+//! trusted at once, the first proven link wins, and a link that is down keeps its place for the
+//! grace period while another link is trusted.
+
+use super::LinkId;
+use super::grace::PARENT_GRACE_MS;
+
+/// How many parent links may be trusted at the same time (design section 1).
+pub const MAX_TRUSTED_PARENT_LINKS: usize = 2;
+
+/// What the rule sees of one saved link: whether it is trusted now (a live, verified connection)
+/// and, if not, since when it is down.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct SlotView {
+    pub(super) trusted: bool,
+    pub(super) down_since: Option<u64>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Decision {
+    Admit,
+    Refuse,
+}
+
+/// Whether `slot` (the `index`-th) holds a grace claim at `now`: it is down for less than the
+/// grace period, and some other link is trusted (with nobody trusted no place is held).
+fn holds_claim(slots: &[SlotView], index: usize, now: u64) -> bool {
+    let Some(slot) = slots.get(index) else {
+        return false;
+    };
+    let alive = slot
+        .down_since
+        .is_some_and(|t| !slot.trusted && now.saturating_sub(t) < PARENT_GRACE_MS);
+    alive
+        && slots
+            .iter()
+            .enumerate()
+            .any(|(i, s)| i != index && s.trusted)
+}
+
+/// Whether the proven link `link` may take a trusted place at `now`: refused when two other links
+/// are trusted, or when it holds no claim of its own and the trusted links plus the other
+/// claim holders fill the places.
+pub(super) fn places(slots: &[SlotView], link: LinkId, now: u64) -> Decision {
+    let me = usize::from(link.0);
+    let trusted_others = slots
+        .iter()
+        .enumerate()
+        .filter(|(i, s)| *i != me && s.trusted)
+        .count();
+    if trusted_others >= MAX_TRUSTED_PARENT_LINKS {
+        return Decision::Refuse;
+    }
+    if holds_claim(slots, me, now) {
+        return Decision::Admit;
+    }
+    let holders = (0..slots.len())
+        .filter(|i| *i != me && holds_claim(slots, *i, now))
+        .count();
+    if trusted_others + holders >= MAX_TRUSTED_PARENT_LINKS {
+        Decision::Refuse
+    } else {
+        Decision::Admit
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use proptest::prelude::*;
+
+    const NOW: u64 = 10_000_000;
+
+    fn slot_strategy() -> impl Strategy<Value = SlotView> {
+        (any::<bool>(), proptest::option::of(0u64..=NOW + 1_000)).prop_map(|(trusted, down)| {
+            SlotView {
+                trusted,
+                down_since: if trusted { None } else { down },
+            }
+        })
+    }
+
+    fn others(slots: &[SlotView], link: usize) -> impl Iterator<Item = &SlotView> {
+        slots
+            .iter()
+            .enumerate()
+            .filter(move |(i, _)| *i != link)
+            .map(|(_, s)| s)
+    }
+
+    #[test]
+    fn the_constants_keep_their_documented_relations() {
+        assert_eq!(super::super::MAX_SAVED_PARENT_LINKS, 5);
+        assert_eq!(MAX_TRUSTED_PARENT_LINKS, 2);
+    }
+
+    proptest! {
+        // spec: link-supervision/grace-keeps-dad-s-place
+        #[test]
+        fn a_third_link_is_never_admitted_beside_two_trusted(
+            slots in proptest::collection::vec(slot_strategy(), 3..=5),
+            link in 0usize..5,
+        ) {
+            let link = link % slots.len();
+            let trusted_others = others(&slots, link).filter(|s| s.trusted).count();
+            let d = places(&slots, LinkId(link as u8), NOW);
+            if trusted_others >= 2 {
+                prop_assert_eq!(d, Decision::Refuse);
+            }
+        }
+
+        #[test]
+        fn nobody_trusted_means_the_proven_link_is_admitted(
+            n in 1usize..=5,
+            link in 0usize..5,
+        ) {
+            let slots = vec![SlotView { trusted: false, down_since: Some(NOW - 1) }; n];
+            prop_assert_eq!(places(&slots, LinkId((link % n) as u8), NOW), Decision::Admit);
+        }
+
+        #[test]
+        fn a_grace_claim_counts_only_while_another_link_is_trusted(
+            n in 2usize..=5,
+            link in 0usize..5,
+        ) {
+            // Nobody is trusted: every down link's claim is void, so any proven link is admitted.
+            let slots = vec![SlotView { trusted: false, down_since: Some(NOW - 1_000) }; n];
+            prop_assert_eq!(places(&slots, LinkId((link % n) as u8), NOW), Decision::Admit);
+        }
+
+        #[test]
+        fn proven_links_in_any_order_never_yield_three_trusted(
+            n in 3usize..=5,
+            order in proptest::collection::vec(0usize..5, 3..12),
+        ) {
+            let mut slots = vec![SlotView { trusted: false, down_since: None }; n];
+            for l in order {
+                let l = l % n;
+                if places(&slots, LinkId(l as u8), NOW) == Decision::Admit {
+                    slots[l].trusted = true;
+                }
+                prop_assert!(slots.iter().filter(|s| s.trusted).count() <= 2);
+            }
+        }
+    }
+}

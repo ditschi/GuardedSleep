@@ -52,6 +52,7 @@ fn family_of(m: &DataMessage) -> Family {
         DataMessage::ParentPin { .. }
         | DataMessage::PinAck { .. }
         | DataMessage::ParentProof { .. }
+        | DataMessage::PlacesFull { .. }
         | DataMessage::BabyProof { .. } => Family::Pairing,
         DataMessage::TalkRequest { .. }
         | DataMessage::TalkGrant { .. }
@@ -214,6 +215,10 @@ fn pairing_fields(m: &DataMessage) -> Option<Map<String, Value>> {
         )),
         DataMessage::BabyProof { mac, name } => Some(proof_message("baby_proof", mac, name)),
         DataMessage::ParentProof { mac, name } => Some(proof_message("parent_proof", mac, name)),
+        DataMessage::PlacesFull { mac } => Some(message_with(
+            "places_full",
+            [("mac", Some(mac.as_str().into()))],
+        )),
         _ => None,
     }
 }

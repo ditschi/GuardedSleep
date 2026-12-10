@@ -154,6 +154,19 @@ private fun MoreSheet(
             { ui.sheet = ParentSheet.RENAME },
             modifier = Modifier.fillMaxWidth(),
         )
+        if (frame.connected) {
+            SecondaryButton(
+                ControlLabel(
+                    stringResource(R.string.native_ui_connections_let_another_join),
+                    "parent_let_another_join",
+                ),
+                {
+                    ui.sheet = null
+                    controller.letAnotherParentJoin()
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
         SecondaryButton(
             ControlLabel(stringResource(R.string.native_ui_common_settings), "parent_settings"),
             {
@@ -620,6 +633,11 @@ internal fun HelpSheet(onDismiss: () -> Unit) {
                 R.string.native_ui_help_reconnect_step3,
             )
             .forEach { Body(stringResource(it), color = MaterialTheme.colorScheme.onSurface) }
+        Body(
+            stringResource(R.string.native_ui_troubleshoot_ask_to_join),
+            tag = "help_ask_to_join",
+            color = MaterialTheme.colorScheme.onSurface,
+        )
         QuietButton(
             ControlLabel(stringResource(R.string.native_ui_common_ok), "sheet_help_ok"),
             onDismiss,

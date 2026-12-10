@@ -16,9 +16,11 @@
     ontrynow: () => void;
     /** The page is the local GuardedSleep app (local PC mode), not the hosted web app. */
     localMode?: boolean;
+    /** The core's cause is `places_full`: the line names it, with no connection name. */
+    placesTaken?: boolean;
   };
 
-  let { hint, ontrynow, localMode = false }: Props = $props();
+  let { hint, ontrynow, localMode = false, placesTaken = false }: Props = $props();
 
   interface Copy {
     line: MessageKey | null;
@@ -86,7 +88,16 @@
       {$t(copy.line)}
     </p>
   {/if}
+  {#if placesTaken}
+    <span class="gs-alert__card-label">{$t("native.ui.connAlert.causeLabel")}</span>
+    <p class="gs-alert__card-line" data-testid="link_alarm_places_taken_line">
+      {$t("native.ui.parent.placesTakenCause")}
+    </p>
+  {/if}
   <p data-testid="link_alarm_step" data-cause={hint}>{$t(copy.step)}</p>
+  {#if placesTaken || hint === "peer_absent"}
+    <p data-testid="link_alarm_ask_to_join">{$t("native.ui.troubleshoot.askToJoin")}</p>
+  {/if}
   {#if hint === "server_unreachable" && !localMode}
     <!-- offline-lan "Laptop without internet": a hosted tab cannot work without internet. -->
     <p data-testid="link_alarm_laptop_offline">{$t("webScreens.laptop.offlineNeedsApp")}</p>

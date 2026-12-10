@@ -41,7 +41,7 @@ internal class AppStateFactory(
             todayEpochDay = connections.today(),
             parentConnections = connections.connectionsOf(Role.PARENT),
             babyConnections = connections.connectionsOf(Role.BABY),
-            connectionCaps = RolePairings.CAPS,
+            connectionCaps = pairings.caps,
             monitoring = p.monitoringActive,
             autoStarted = autoStarted && p.monitoringActive,
             backgroundProtection = !(p.monitoringActive && fgsLost),

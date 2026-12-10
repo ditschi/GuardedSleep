@@ -36,6 +36,7 @@ import org.guardedsleep.app.outputs.OutputHealthReadiness
 import org.guardedsleep.app.outputs.OutputSettingsStore
 import org.guardedsleep.app.outputs.SmartHomeOutputs
 import org.guardedsleep.app.pairing.DefaultPairingMarker
+import org.guardedsleep.app.pairing.ForgetMarker
 import org.guardedsleep.app.pairing.KeystorePairingCipher
 import org.guardedsleep.app.pairing.PairingStore
 import org.guardedsleep.app.pairing.RolePairings
@@ -93,6 +94,8 @@ class AppGraph(context: Context) : PlatformServices {
             },
             legacy = PairingStore(File(app.filesDir, "pairing.bin"), KeystorePairingCipher()),
             defaults = DefaultPairingMarker.Files(app.filesDir),
+            // No-backup dir: the marker names a pairing and must never be restored on a new phone.
+            forgetMarker = ForgetMarker.Files(app.noBackupFilesDir),
         )
     override val entryPoints: EntryPoints = AppEntryPoints
     val silence = SilenceController(app, settings, entryPoints)

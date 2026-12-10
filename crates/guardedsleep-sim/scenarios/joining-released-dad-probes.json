@@ -1,0 +1,155 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "joining-released-dad-probes",
+  "description": "Mum and dad are trusted; dad loses the network at 5 min and is released after his 5 min grace (between 10 and 10.5 min). A released dad opens his mailbox 60 s every 10 min; a probe takes no place and a rejoin at the second probe is not extended by it.",
+  "spec": "link-supervision/parent-returns-by-itself",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "baby-c",
+      "role": "baby",
+      "psk": "C",
+      "hub": "H"
+    },
+    {
+      "id": "baby-d",
+      "role": "baby",
+      "psk": "D",
+      "hub": "H"
+    },
+    {
+      "id": "baby-e",
+      "role": "baby",
+      "psk": "E",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    },
+    {
+      "id": "parent-c",
+      "role": "parent",
+      "psk": "C"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "network_down",
+      "peer": "parent-c"
+    },
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 300000,
+      "do": "network_down",
+      "peer": "parent-b"
+    },
+    {
+      "at": 1000000,
+      "do": "network_up",
+      "peer": "parent-c"
+    },
+    {
+      "at": 1230000,
+      "do": "reopen_join",
+      "peer": "baby-a"
+    },
+    {
+      "at": 2500000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "baby-b",
+      "joined": true,
+      "within_ms": [600000, 640000]
+    },
+    {
+      "peer": "baby-b",
+      "joined": false,
+      "within_ms": [720000, 1190000]
+    },
+    {
+      "peer": "baby-b",
+      "joined": true,
+      "within_ms": [1200000, 1300000]
+    },
+    {
+      "peer": "baby-c",
+      "joined": false,
+      "within_ms": [1000000, 1225000]
+    },
+    {
+      "peer": "baby-c",
+      "joined": true,
+      "within_ms": [1230000, 1240000]
+    },
+    {
+      "peer": "baby-c",
+      "joined": false,
+      "within_ms": [1360000, 1790000]
+    },
+    {
+      "peer": "baby-a",
+      "event": "hub_resume",
+      "where": {
+        "links": [
+          {
+            "in_grace": true,
+            "trusted_in_session": true
+          },
+          {
+            "in_grace": false,
+            "trusted_in_session": true
+          },
+          {
+            "in_grace": false,
+            "trusted_in_session": false
+          },
+          {
+            "in_grace": false,
+            "trusted_in_session": false
+          },
+          {
+            "in_grace": false,
+            "trusted_in_session": false
+          }
+        ]
+      },
+      "within_ms": [600000, 700000],
+      "count_min": 1
+    },
+    {
+      "peer": "baby-a",
+      "never": "hub_status",
+      "where": {
+        "status": {
+          "connected": 3
+        }
+      }
+    }
+  ]
+}

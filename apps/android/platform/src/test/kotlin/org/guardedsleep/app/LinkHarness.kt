@@ -14,6 +14,7 @@ import org.guardedsleep.app.fixtures.FakeNet
 import org.guardedsleep.app.fixtures.FakeSilence
 import org.guardedsleep.app.fixtures.FakeTransport
 import org.guardedsleep.app.fixtures.ManualScheduler
+import org.guardedsleep.app.fixtures.PairingSlotsAt
 import org.guardedsleep.app.fixtures.RecordingSink
 import org.guardedsleep.app.fixtures.rolePairings
 import org.guardedsleep.app.fixtures.testSettings
@@ -170,7 +171,8 @@ abstract class LinkHarness {
         val dir = tmp.newFolder(name)
         val settings = options.settings ?: testSettings(dir)
         val pairings =
-            options.pairings ?: rolePairings(dir, role ?: Role.BABY, options.pairingCipher)
+            options.pairings
+                ?: rolePairings(PairingSlotsAt(dir, role ?: Role.BABY), options.pairingCipher)
         val store = pairings[role ?: Role.BABY]
         val turnStore = TurnStore(java.io.File(dir, "turn.bin"), FakeCipher())
         val sink = RecordingSink()

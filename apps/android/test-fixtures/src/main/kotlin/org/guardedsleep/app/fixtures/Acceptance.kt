@@ -7,9 +7,14 @@ import org.guardedsleep.app.outputs.MqttConfig
 import org.guardedsleep.app.outputs.MqttEndpoint
 import org.guardedsleep.app.outputs.OutputDestination
 import org.guardedsleep.app.outputs.SendOutcome
+import org.guardedsleep.app.pairing.PairingId
+import org.guardedsleep.app.pairing.RolePairings
 import org.guardedsleep.app.ui.model.AppController
+import org.guardedsleep.app.ui.model.ConnectionCap
+import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.Role
+import org.guardedsleep.app.ui.model.RoleCaps
 
 /**
  * Layer 2 of the acceptance tests (`dev-toolchain` "Acceptance tests at agreed seams"): domain
@@ -19,6 +24,20 @@ import org.guardedsleep.app.ui.model.Role
 class Acceptance private constructor(private val driver: AcceptanceDriver) {
     val baby = AcceptanceDevice(driver, Role.BABY)
     val parent = AcceptanceDevice(driver, Role.PARENT)
+
+    /**
+     * Every parent phone, in pairing order; [parent] is the first. Each is its own device over its
+     * own view of the same harness (`baby-hub-five-parents`).
+     */
+    val parents: List<AcceptanceDevice> =
+        listOf(parent) +
+            (driver as? TestPhonesDriver)
+                ?.let { d ->
+                    List(d.otherParentCount) { i ->
+                        AcceptanceDevice(TestPhonesDriver(d.phones, i + 1), Role.PARENT)
+                    }
+                }
+                .orEmpty()
 
     /** Time passes on both devices. */
     fun passes(duration: Duration) = driver.advance(duration.inWholeMilliseconds)
@@ -50,9 +69,14 @@ class Acceptance private constructor(private val driver: AcceptanceDriver) {
          * Both devices have their role chosen but are not paired with each other; each already
          * holds the given number of saved pairings with other devices.
          */
-        fun withSavedConnections(dir: File, babySaved: Int, parentSaved: Int): Acceptance {
+        fun withSavedConnections(
+            dir: File,
+            babySaved: Int,
+            parentSaved: Int,
+            pinned: Boolean = false,
+        ): Acceptance {
             val phones = TestPhones.create(dir)
-            phones.seedSavedPairings(Role.BABY, babySaved)
+            phones.seedSavedPairings(Role.BABY, babySaved, pinned = pinned)
             phones.seedSavedPairings(Role.PARENT, parentSaved)
             val driver = TestPhonesDriver(phones)
             driver.chooseRoles()
@@ -92,6 +116,27 @@ class Acceptance private constructor(private val driver: AcceptanceDriver) {
             return Acceptance(driver).also {
                 it.baby.beginsHere()
                 it.parent.beginsHere()
+            }
+        }
+
+        /**
+         * One baby phone paired with [count] parent phones (under a raised cap) and holding
+         * [alsoSaved] more saved parent pairings with made-up devices; nobody is connected yet.
+         * Parent phones are [Acceptance.parents], in pairing order.
+         */
+        fun withSeveralParents(dir: File, count: Int, alsoSaved: Int = 0): Acceptance {
+            val phones =
+                TestPhones.create(
+                    dir,
+                    parentCount = count,
+                    caps = RoleCaps(RolePairings.CAPS.parent, ConnectionCap(count + alsoSaved)),
+                )
+            phones.seedSavedPairings(Role.BABY, alsoSaved)
+            val driver = TestPhonesDriver(phones)
+            driver.pairAndConnectAll()
+            return Acceptance(driver).also { a ->
+                a.baby.beginsHere()
+                a.parents.forEach { it.beginsHere() }
             }
         }
 
@@ -269,8 +314,18 @@ interface AcceptanceDriver {
     /** Every Keystore key the device used for a pairing is deleted. */
     fun allKeysDeleted(role: Role): Boolean = unsupported("seesAllKeysDeleted")
 
+    /** The PSK and pin of each saved pairing of the device (secret: never printed). */
+    fun savedSecrets(role: Role): List<SavedSecret> = unsupported("seesSavedPairingsKept")
+
     /** How many sealed pairing records the device's storage holds. */
     fun storedPairings(role: Role): Int = unsupported("hasStoredPairings")
+
+    fun crashAfterForgetMarker(role: Role): Unit = unsupported("diesAfterTheForgetMarker")
+
+    fun pendingForgetMarkers(role: Role): Set<PairingId> = unsupported("hasAForgetMarker")
+
+    fun replaceSlotWithNewPairing(role: Role, id: ConnectionId): Unit =
+        unsupported("getsANewPairingInTheSlotOf")
 
     /** The slot numbers (1 first) of the device's pairings whose Keystore key was deleted. */
     fun deletedKeySlots(role: Role): Set<Int> = unsupported("seesKeyDeletedAt")
@@ -283,8 +338,14 @@ interface AcceptanceDriver {
 }
 
 /** [AcceptanceDriver] over the two-device harness. */
-class TestPhonesDriver(private val phones: TestPhones) : AcceptanceDriver {
-    override fun controller(role: Role) = if (role == Role.BABY) phones.baby else phones.parent
+class TestPhonesDriver(internal val phones: TestPhones, private val parentIndex: Int = 0) :
+    AcceptanceDriver {
+    /** How many parent phones the harness has besides the first (for [Acceptance.parents]). */
+    internal val otherParentCount: Int
+        get() = phones.parents.size - 1
+
+    override fun controller(role: Role) =
+        if (role == Role.BABY) phones.baby else phones.parents[parentIndex]
 
     override fun advance(ms: Long) = phones.advance(ms)
 
@@ -301,7 +362,7 @@ class TestPhonesDriver(private val phones: TestPhones) : AcceptanceDriver {
 
     override fun linkLostAlarms(role: Role): Int {
         check(role == Role.PARENT) { "only the parent raises alarms" }
-        return phones.parentLinkLostAlarms
+        return phones.linkLostAlarmsOf(parentIndex)
     }
 
     override fun noiseAlerts(role: Role): Int {
@@ -343,7 +404,7 @@ class TestPhonesDriver(private val phones: TestPhones) : AcceptanceDriver {
 
     override fun liveAttempts(role: Role) = phones.liveAttempts(role)
 
-    override fun kill(role: Role) = phones.killDevice(role)
+    override fun kill(role: Role) = phones.killDevice(role, parentIndex)
 
     override fun failSealedWrites(role: Role, fail: Boolean) = phones.failSealedWrites(role, fail)
 
@@ -352,6 +413,15 @@ class TestPhonesDriver(private val phones: TestPhones) : AcceptanceDriver {
     override fun lastUsedDay(role: Role) = phones.lastUsedDayOf(role)
 
     override fun storedPairings(role: Role) = phones.storedPairingsOf(role)
+
+    override fun crashAfterForgetMarker(role: Role) = phones.crashAfterForgetMarker(role)
+
+    override fun pendingForgetMarkers(role: Role) = phones.pendingForgetMarkers(role)
+
+    override fun replaceSlotWithNewPairing(role: Role, id: ConnectionId) =
+        phones.replaceSlotWithNewPairing(role, id)
+
+    override fun savedSecrets(role: Role) = phones.savedSecretsOf(role)
 
     override fun damageStorage(role: Role, damage: StorageDamage) =
         phones.damageStorage(role, damage)
@@ -364,10 +434,10 @@ class TestPhonesDriver(private val phones: TestPhones) : AcceptanceDriver {
 
     override fun elapsedMs() = phones.elapsedMs()
 
-    override fun feedback(role: Role) = phones.feedbackOf(role)
+    override fun feedback(role: Role) = phones.feedbackOf(role, parentIndex)
 
     override fun restart(role: Role) =
-        if (role == Role.BABY) phones.restartBaby() else phones.restartParent()
+        if (role == Role.BABY) phones.restartBaby() else phones.restartParent(parentIndex)
 
     override fun turnOnWebhook(url: String) = phones.parentOutputs.configure(OutputDestination(url))
 
@@ -414,6 +484,26 @@ class TestPhonesDriver(private val phones: TestPhones) : AcceptanceDriver {
         }
     }
 
+    /**
+     * As [pairAndConnect] for every parent phone, one after the other, without waiting for a
+     * connection: each new invite ended the baby's session, and the baby serves only two parents at
+     * once, so what is connected afterwards is the test's story.
+     */
+    fun pairAndConnectAll() {
+        chooseRoles()
+        phones.parents.drop(1).forEach {
+            it.completePermissionsIntro()
+            it.chooseRole(Role.PARENT)
+        }
+        phones.parents.forEach { parent ->
+            phones.baby.startPairing()
+            val code =
+                checkNotNull(phones.baby.pairing.value?.codePayload) { "the baby shows no code" }
+            parent.submitPairingCode(code)
+            phones.advance(PAIRING_WINDOW_MS)
+        }
+    }
+
     /** Both phones leave the first-start screens as their role. */
     fun chooseRoles() {
         listOf(phones.baby to Role.BABY, phones.parent to Role.PARENT).forEach { (c, r) ->
@@ -425,6 +515,7 @@ class TestPhonesDriver(private val phones: TestPhones) : AcceptanceDriver {
     private companion object {
         const val STEP_MS = 500L
         const val CONNECT_TIMEOUT_MS = 30_000L
+        const val PAIRING_WINDOW_MS = 30_000L
     }
 }
 
@@ -444,4 +535,9 @@ enum class StorageDamage {
 
     /** The third baby device's file cannot be deleted. */
     UNDELETABLE_BABY_DEVICE,
+}
+
+/** The PSK and the pinned parent secret of one saved pairing; [toString] never shows them. */
+data class SavedSecret(val pskB64url: String, val pinB64url: String?) {
+    override fun toString(): String = "SavedSecret(<redacted>)"
 }

@@ -352,7 +352,10 @@
           "wakeLockOff": "Babyenheten kan somna: skärmen hålls inte på",
           "resumedFromSleep": "Babyenheten vaknade ur viloläge: ljud kan ha missats",
           "micPermissionLost": "Babyenheten förlorade åtkomst till mikrofonen"
-        }
+        },
+        "placesFull": "Två andra föräldraenheter använder barnenheten.",
+        "placesFullNotification": "Ingen övervakning: två andra föräldraenheter använder barnenheten.",
+        "placesTakenCause": "Två andra föräldraenheter använder barnenheten."
       },
       "battery": {
         "babyLow": "Babyenhetens batteri {percent}%: sätt i laddaren",
@@ -500,7 +503,7 @@
         "usedYesterday": "Använd igår",
         "usedDaysAgo": "{count, plural, one {Senast använd för # dag sedan} other {Senast använd för # dagar sedan}}",
         "forgotten": "{name} glömd",
-        "babyMonitoringLocked": "Avsluta övervakningen för att glömma en föräldraenhet."
+        "letAnotherJoin": "Låt en annan föräldraenhet ansluta"
       },
       "missed": {
         "some": "Under avbrottet: {count, plural, one {1 ljud} other {# ljud}} mellan {start} och {end}. Högst: {level}.",
@@ -1031,6 +1034,9 @@
         "pathInternet": "Senaste anslutning: direkt via internet",
         "pathRelayed": "Senaste anslutning: vidarebefordrad via servern, krypterad",
         "notMyDevice": "Inte min enhet"
+      },
+      "troubleshoot": {
+        "askToJoin": "Om barnenheten är på och andra föräldraenheter är anslutna, be en av dem, eller barnenheten, att låta dig ansluta."
       }
     }
   },

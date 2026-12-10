@@ -108,6 +108,8 @@ sealed interface SinkEvent {
     data class ConnectedChime(val atMs: Long) : SinkEvent
 
     data class NotConnectedNotification(val shown: Boolean) : SinkEvent
+
+    data class PlacesFullNotification(val shown: Boolean) : SinkEvent
 }
 
 /** Records every sink call into one event log; the per-kind views below are read from it. */
@@ -158,6 +160,18 @@ class RecordingSink(private val nowMs: () -> Long = { 0L }) : AlertSink {
                 }
             ) {
                 is SinkEvent.NotConnectedNotification -> last.shown
+                else -> false
+            }
+
+    /** The "places full" notification is up: shown last, not hidden or cleared since. */
+    val placesFullNotificationShown: Boolean
+        get() =
+            when (
+                val last = log.lastOrNull {
+                    it is SinkEvent.PlacesFullNotification || it == SinkEvent.Cleared
+                }
+            ) {
+                is SinkEvent.PlacesFullNotification -> last.shown
                 else -> false
             }
 
@@ -252,6 +266,10 @@ class RecordingSink(private val nowMs: () -> Long = { 0L }) : AlertSink {
 
     override fun notConnectedNotification(shown: Boolean) {
         log += SinkEvent.NotConnectedNotification(shown)
+    }
+
+    override fun placesFullNotification(shown: Boolean) {
+        log += SinkEvent.PlacesFullNotification(shown)
     }
 }
 

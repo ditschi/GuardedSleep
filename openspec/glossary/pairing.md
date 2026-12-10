@@ -19,30 +19,36 @@ Rows of the acceptance vocabulary for this capability (see [`openspec/glossary.m
 
 ## Observations
 
-| Term                | DSL                           | Meaning                                                           |
-| ------------------- | ----------------------------- | ----------------------------------------------------------------- |
-| saved connections   | `seesSavedConnections`        | The device lists exactly this many saved connections.             |
-| invite shown        | `seesInvite`                  | The device shows an invite for another device.                    |
-| no invite shown     | `seesNoInvite`                | The device shows no invite.                                       |
-| last used today     | `recordsTodayAsLastUsed`      | The saved pairing records today's local day as its last used day. |
-| quiet mode restored | `seesQuietModeRestored`       | The phone's quiet mode is back to what it was before the app.     |
-| quiet mode still on | `seesQuietModeStillOn`        | The phone's quiet mode is still the app's.                        |
-| connection named at | `seesSavedConnectionNamedAt`  | The saved connection at a position of the list carries this name. |
-| connections named   | `seesSavedConnectionsNamed`   | The saved connections carry exactly these names, in list order.   |
-| records on disk     | `hasStoredPairings`           | The device keeps exactly this many sealed pairing records.        |
-| keys deleted        | `hasDeletedKeysOfSlots`       | Exactly the Keystore keys of these saved slots are deleted.       |
-| never connected     | `staysNotConnectedFor`        | The device never shows "Connected" while the time passes.         |
-| legacy pairing file | `hasALegacyPairingFile`       | The device still keeps the old single `pairing.bin` record.       |
-| interrupted writes  | `hasInterruptedWrites`        | A `.tmp` sibling sits next to every record file.                  |
-| unreadable record   | `hasARecordThatCannotBeRead`  | A saved parent device's record cannot be decrypted.               |
-| undeletable file    | `hasAFileThatCannotBeDeleted` | A saved baby device's record file cannot be deleted.              |
-| forget all          | `forgetsAllConnections`       | The device forgets every saved connection of both roles.          |
-| forget all done     | `seesForgetAllSucceeded`      | The forget all reported success.                                  |
-| forget all failed   | `seesForgetAllFailed`         | The forget all reported failure.                                  |
-| no files left       | `seesNoPairingFilesLeft`      | No pairing record, `.tmp` or legacy file remains.                 |
-| record files        | `seesPairingRecordFiles`      | Exactly this many record files remain.                            |
-| all keys deleted    | `seesAllKeysDeleted`          | Every Keystore alias of the pairing slots is gone.                |
-| TURN entry          | `hasATurnServer`              | The device has a saved TURN server.                               |
-| TURN kept           | `keepsItsTurnServer`          | The saved TURN server is still there.                             |
-| device name set     | `hasDeviceNameSetTo`          | The device name in Settings is this text (empty means none).      |
-| connected           | `seesConnected`               | The device shows the link as connected (first verification done). |
+| Term                | DSL                                                      | Meaning                                                                                               |
+| ------------------- | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| saved connections   | `seesSavedConnections`                                   | The device lists exactly this many saved connections.                                                 |
+| saved pairings kept | `seesSavedPairingsKept`                                  | Each saved connection of before still has its PSK and pin.                                            |
+| invite shown        | `seesInvite`                                             | The device shows an invite for another device.                                                        |
+| no invite shown     | `seesNoInvite`                                           | The device shows no invite.                                                                           |
+| last used today     | `recordsTodayAsLastUsed`                                 | The saved pairing records today's local day as its last used day.                                     |
+| quiet mode restored | `seesQuietModeRestored`                                  | The phone's quiet mode is back to what it was before the app.                                         |
+| quiet mode still on | `seesQuietModeStillOn`                                   | The phone's quiet mode is still the app's.                                                            |
+| connection named at | `seesSavedConnectionNamedAt`                             | The saved connection at a position of the list carries this name.                                     |
+| connections named   | `seesSavedConnectionsNamed`                              | The saved connections carry exactly these names, in list order.                                       |
+| records on disk     | `hasStoredPairings`                                      | The device keeps exactly this many sealed pairing records.                                            |
+| keys deleted        | `hasDeletedKeysOfSlots`                                  | Exactly the Keystore keys of these saved slots are deleted.                                           |
+| never connected     | `staysNotConnectedFor`                                   | The device never shows "Connected" while the time passes.                                             |
+| legacy pairing file | `hasALegacyPairingFile`                                  | The device still keeps the old single `pairing.bin` record.                                           |
+| interrupted writes  | `hasInterruptedWrites`                                   | A `.tmp` sibling sits next to every record file.                                                      |
+| unreadable record   | `hasARecordThatCannotBeRead`                             | A saved parent device's record cannot be decrypted.                                                   |
+| undeletable file    | `hasAFileThatCannotBeDeleted`                            | A saved baby device's record file cannot be deleted.                                                  |
+| forget all          | `forgetsAllConnections`                                  | The device forgets every saved connection of both roles.                                              |
+| forget all done     | `seesForgetAllSucceeded`                                 | The forget all reported success.                                                                      |
+| forget all failed   | `seesForgetAllFailed`                                    | The forget all reported failure.                                                                      |
+| no files left       | `seesNoPairingFilesLeft`                                 | No pairing record, `.tmp` or legacy file remains.                                                     |
+| record files        | `seesPairingRecordFiles`                                 | Exactly this many record files remain.                                                                |
+| all keys deleted    | `seesAllKeysDeleted`                                     | Every Keystore alias of the pairing slots is gone.                                                    |
+| TURN entry          | `hasATurnServer`                                         | The device has a saved TURN server.                                                                   |
+| TURN kept           | `keepsItsTurnServer`                                     | The saved TURN server is still there.                                                                 |
+| device name set     | `hasDeviceNameSetTo`                                     | The device name in Settings is this text (empty means none).                                          |
+| connected           | `seesConnected`                                          | The device shows the link as connected (first verification done).                                     |
+| forget, then die    | `forgetsSavedConnectionNamedAndDiesAfterTheForgetMarker` | The user forgets the connection; the process dies right after the forget marker, before the deletion. |
+| new pairing in slot | `getsANewPairingInTheSlotOf`                             | The slot of the named connection holds a new pairing with another pairing id.                         |
+| forget marker       | `hasAForgetMarker`                                       | A forget marker ("forgetting <pairing id>") is on disk.                                               |
+| no forget marker    | `hasNoForgetMarker`                                      | No forget marker is on disk.                                                                          |
+| saved secrets now   | `savedSecretsNow`                                        | The PSK and pin of each saved connection now, to compare later.                                       |

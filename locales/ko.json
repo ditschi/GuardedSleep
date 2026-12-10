@@ -352,7 +352,10 @@
           "wakeLockOff": "아기 기기가 절전 상태가 될 수 있어요. 화면이 켜진 상태로 유지되지 않아요",
           "resumedFromSleep": "아기 기기가 절전에서 깨어났어요. 소리를 놓쳤을 수 있어요",
           "micPermissionLost": "아기 기기의 마이크 접근 권한이 사라졌어요"
-        }
+        },
+        "placesFull": "다른 부모 기기 두 대가 아기 기기를 사용 중입니다.",
+        "placesFullNotification": "모니터링 중이 아님: 다른 부모 기기 두 대가 아기 기기를 사용 중입니다.",
+        "placesTakenCause": "다른 부모 기기 두 대가 아기 기기를 사용 중입니다."
       },
       "battery": {
         "babyLow": "아기 기기 배터리 {percent}% — 충전하세요",
@@ -500,7 +503,7 @@
         "usedYesterday": "어제 사용함",
         "usedDaysAgo": "{count, plural, other {마지막 사용: #일 전}}",
         "forgotten": "{name} 삭제됨",
-        "babyMonitoringLocked": "부모 기기를 삭제하려면 모니터링을 중지하세요."
+        "letAnotherJoin": "다른 부모 기기의 참여 허용"
       },
       "missed": {
         "some": "연결이 끊긴 동안: {start}~{end} 사이에 소리 {count, plural, other {#번}}. 가장 큰 소리: {level}.",
@@ -1031,6 +1034,9 @@
         "pathInternet": "마지막 연결: 인터넷으로 직접",
         "pathRelayed": "마지막 연결: 서버를 거쳐 중계됨, 암호화됨",
         "notMyDevice": "내 기기가 아님"
+      },
+      "troubleshoot": {
+        "askToJoin": "아기 기기가 켜져 있고 다른 부모 기기가 연결되어 있으면, 그중 한 기기나 아기 기기에서 참여를 허용해 달라고 하세요."
       }
     }
   },

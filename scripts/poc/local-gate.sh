@@ -18,7 +18,7 @@
 # GATE_ONLY=ui runs the install and the AC-12 journey only, GATE_ONLY=ambient the install and the AC-14 adaptive start volume phase only, GATE_ONLY=ac1 stops after AC-1.
 # Opt-in AC-13 multi-parent phase (three emulators; the default gate never starts the third): GATE_ONLY=multi,
 # or GATE_MULTI=1 to run it after the other phases. The third emulator is gs-gate-parent-b (5558/8558); it
-# needs about 2 GB more RAM. MULTI_DROP_MINUTES (6) and MULTI_ABSENT_MINUTES (30) shape the phase, see gate.sh.
+# needs about 2 GB more RAM. MULTI_DROP_MINUTES (6), MULTI_ABSENT_MINUTES (30) and MULTI_CONNECTED_MINUTES (30) shape the phase, see gate.sh.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -185,7 +185,7 @@ if [[ -n "$MAESTRO_HOME" ]]; then MAESTRO_MOUNT=(-v "$MAESTRO_HOME:/opt/maestro:
 # Maestro: no analytics, no update check (AGENTS.md §7.5; the same names as mise.toml [env]); a 1 GB
 # heap (gate-ui-journeys design §6). Its debug output stays inside this --rm container.
 docker run --rm --network host -v "$ROOT:/workspace" -v "$ANDROID_HOME_DIR:/root/.android" "${MAESTRO_MOUNT[@]}" \
-	-e GATE_ONLY -e GATE_MULTI -e MULTI_DROP_MINUTES -e MULTI_ABSENT_MINUTES -e GATE_UI_JOURNEY -e DOZE_MINUTES -e ALERT_MAX_MS -e HB_INTERVAL_MS -e ALARM_AFTER_MS -e GS_STRICT -e GATE_SECRET_DIR="/workspace/${SECRET_DIR#"$ROOT"/}" \
+	-e GATE_ONLY -e GATE_MULTI -e MULTI_DROP_MINUTES -e MULTI_ABSENT_MINUTES -e MULTI_CONNECTED_MINUTES -e GATE_UI_JOURNEY -e DOZE_MINUTES -e ALERT_MAX_MS -e HB_INTERVAL_MS -e ALARM_AFTER_MS -e GS_STRICT -e GATE_SECRET_DIR="/workspace/${SECRET_DIR#"$ROOT"/}" \
 	-e MAESTRO_CLI_NO_ANALYTICS="${MAESTRO_CLI_NO_ANALYTICS:-1}" \
 	-e MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED="${MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED:-true}" \
 	-e MAESTRO_DISABLE_UPDATE_CHECK="${MAESTRO_DISABLE_UPDATE_CHECK:-true}" \

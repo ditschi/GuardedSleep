@@ -39,6 +39,18 @@ interface PairingVerbs : DeviceContext {
             "$role lists ${me.app.value.connections.size} saved connections, not $count"
         }
 
+    /** The PSK and pin of each saved connection now, to compare after something changed. */
+    fun savedSecretsNow(): List<SavedSecret> = driver.savedSecrets(role)
+
+    /** Every saved connection in [before] is still saved with the same PSK and pin. */
+    fun seesSavedPairingsKept(before: List<SavedSecret>) {
+        val now = savedSecretsNow()
+        val lost = before.filter { it !in now }
+        check(lost.isEmpty()) {
+            "$role lost or changed ${lost.size} of ${before.size} saved pairings"
+        }
+    }
+
     /** The device shows an invite for another device. */
     fun seesInvite() =
         check(me.pairing.value?.phase == PairingPhase.SHOWING_CODE) {
@@ -100,6 +112,39 @@ interface PairingVerbs : DeviceContext {
     /** The user taps the trash of every saved connection and the device carries out what it may. */
     fun triesToForgetEverySavedConnection() =
         me.app.value.connections.map { it.id }.forEach { me.forgetConnection(role, it) }
+
+    /**
+     * The user forgets the saved connection called [name]; the process dies right after the forget
+     * marker is written, before the record is deleted.
+     */
+    fun forgetsSavedConnectionNamedAndDiesAfterTheForgetMarker(name: String) {
+        val id = idOf(name)
+        driver.crashAfterForgetMarker(role)
+        try {
+            me.forgetConnection(role, id)
+        } catch (_: ProcessDied) {
+            // The process is gone; only the files are left.
+        }
+    }
+
+    /**
+     * The slot of the saved connection [name] holds a new pairing with another pairing id: the old
+     * one is gone, as if its deletion had finished before the process died.
+     */
+    fun getsANewPairingInTheSlotOf(name: String) =
+        driver.replaceSlotWithNewPairing(role, idOf(name))
+
+    /** A forget marker ("forgetting <pairing id>") is on disk. */
+    fun hasAForgetMarker() {
+        val pending = driver.pendingForgetMarkers(role)
+        check(pending.size == 1) { "$role keeps ${pending.size} forget markers, not 1" }
+    }
+
+    /** No forget marker is on disk. */
+    fun hasNoForgetMarker() {
+        val pending = driver.pendingForgetMarkers(role)
+        check(pending.isEmpty()) { "$role keeps ${pending.size} forget markers" }
+    }
 
     /** The saved connections are named exactly [names], in list order. */
     fun seesSavedConnectionsNamed(vararg names: String) {

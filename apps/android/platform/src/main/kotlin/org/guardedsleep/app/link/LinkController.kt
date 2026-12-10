@@ -140,7 +140,10 @@ class LinkController(
 
     private val foreground = ForegroundGuard(host, alerts, settingsRepo, ::refreshApp)
     private val lastUsed = LastUsedKeeper(persistIo, clock, localOffsetMs)
-    private val connections = ConnectionBook(settingsRepo, pairings, lastUsed::today)
+    private val babyModel = BabyModel(clock)
+    private val runForgetter = RunForgetter({ synchronized(this) { run } }, clock)
+    private val connections =
+        ConnectionBook(settingsRepo, pairings, lastUsed::today, runForgetter::connectedNow)
 
     private val appStates =
         AppStateFactory(settingsRepo, pairings, connections, talkGate, deviceCheck)
@@ -193,7 +196,6 @@ class LinkController(
         ParentModel(clock, preemptingAlerts, parentEffects) {
             _settings.value.threshold.toDouble()
         }
-    private val babyModel = BabyModel(clock)
     private val babySilence = BabySilence(silence, babyModel)
 
     private val forgetter =
@@ -208,6 +210,7 @@ class LinkController(
             ::stopMonitoring,
             ::cancelPairing,
             ::refreshApp,
+            runForgetter::forget,
         )
 
     @Volatile private var lastReadinessAt = clock.elapsedMs()
@@ -220,16 +223,7 @@ class LinkController(
         babyModel.setSettings(_settings.value.threshold, _settings.value.holdSeconds)
         babySilence.publishInactive()
         babyModel.setSilenceRestoredNotice(silence.restoreLeftover())
-        showStoredParentState()
-    }
-
-    /**
-     * The pause and the soft window of an earlier run, shown again after a start or role change.
-     */
-    private fun showStoredParentState() {
-        val s = settingsRepo.current
-        parentModel.showStoredPause(s.pauseUntilWallMs, s.pauseNoiseSeen)
-        parentModel.showStoredSoftWindow(s.softWindowUntilWallMs)
+        parentModel.showStored(settingsRepo)
     }
 
     // ---- app ---------------------------------------------------------------------------------
@@ -247,7 +241,7 @@ class LinkController(
             parentModel.clearPause()
             settingsRepo.update { it.copy(role = role) }
         }
-        showStoredParentState()
+        parentModel.showStored(settingsRepo)
         deviceCheck.invalidate()
         refreshApp()
     }
@@ -524,6 +518,20 @@ class LinkController(
         foreground.stop()
     }
 
+    /**
+     * The core refused this parent (`places_full`): nothing to resume; the notice keeps the run.
+     */
+    private fun clearResume() {
+        settingsRepo.update { it.copy(monitoringActive = false, pairingId = null) }
+        refreshApp()
+    }
+
+    /** OK on the notice: the run it kept is released, then the notice and its notification end. */
+    override fun acknowledgePlacesFull() =
+        stopMonitoring().also { parentModel.acknowledgePlacesFull() }
+
+    override fun letAnotherParentJoin() = parentIntents.letAnotherParentJoin()
+
     private fun resumeRun(
         role: Role,
         slot: ConnectionId,
@@ -627,9 +635,7 @@ class LinkController(
         for (x in r.extras + r) if (userStop) x.runner.stop() else x.runner.abort()
         parentModel.reset()
         babyModel.reset()
-        if (r.role == Role.BABY) {
-            babySilence.deactivate()
-        }
+        if (r.role == Role.BABY) babySilence.deactivate()
         alerts.clear()
         outputs?.stop()
     }
@@ -759,6 +765,8 @@ class LinkController(
 
             override fun stopMonitoring() = this@LinkController.stopMonitoring()
 
+            override fun clearResume() = this@LinkController.clearResume()
+
             override fun publishPairing(state: PairingState) = _pairing.update { state }
 
             override fun pairingCompleted(slot: ConnectionId) {
@@ -768,6 +776,8 @@ class LinkController(
             }
 
             override fun refreshReadiness() = this@LinkController.refreshReadiness()
+
+            override fun connectionsChanged() = refreshApp()
 
             override fun recheckReadinessIfDue(at: ElapsedMs) {
                 if (at.value - lastReadinessAt < ReadinessChecker.RECHECK_MS) return

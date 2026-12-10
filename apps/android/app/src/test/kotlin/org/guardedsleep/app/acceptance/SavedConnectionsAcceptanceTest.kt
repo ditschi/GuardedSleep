@@ -29,10 +29,9 @@ class SavedConnectionsAcceptanceTest {
 
     @After fun tearDown() = world?.close() ?: Unit
 
-    private fun worldWith(babySaved: Int, parentSaved: Int) =
-        Acceptance.withSavedConnections(tmp.newFolder("phones"), babySaved, parentSaved).also {
-            world = it
-        }
+    private fun worldWith(babySaved: Int, parentSaved: Int, pinned: Boolean = false) =
+        Acceptance.withSavedConnections(tmp.newFolder("phones"), babySaved, parentSaved, pinned)
+            .also { world = it }
 
     // spec: pairing/third-baby-device-on-a-parent-device
     @Test
@@ -44,13 +43,27 @@ class SavedConnectionsAcceptanceTest {
         world.parent.seesSavedConnections(3)
     }
 
+    // spec: pairing/babysitter-as-fifth-parent-device
+    @Test
+    fun aBabyDeviceWithFourSavedParentDevicesPairsAFifthAndKeepsTheFour() {
+        val world = worldWith(babySaved = 4, parentSaved = 0, pinned = true)
+        val before = world.baby.savedSecretsNow()
+        world.baby.setsUpNewDevice()
+        world.baby.seesInvite()
+        world.parent.scansTheInviteOf(world.baby)
+        world.baby.seesSavedConnections(5)
+        world.baby.seesSavedPairingsKept(before)
+    }
+
     // spec: pairing/new-pairing-never-replaces-a-saved-one-failure
     @Test
-    fun aBabyDeviceWithTwoSavedParentDevicesShowsNoInviteAndKeepsBoth() {
-        val world = worldWith(babySaved = 2, parentSaved = 0)
+    fun aBabyDeviceWithFiveSavedParentDevicesShowsNoInviteAndKeepsAll() {
+        val world = worldWith(babySaved = 5, parentSaved = 0, pinned = true)
+        val before = world.baby.savedSecretsNow()
         world.baby.setsUpNewDevice()
         world.baby.seesNoInvite()
-        world.baby.seesSavedConnections(2)
+        world.baby.seesSavedConnections(5)
+        world.baby.seesSavedPairingsKept(before)
     }
 
     // spec: device-setup/add-the-partner-s-phone

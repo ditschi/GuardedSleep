@@ -20,6 +20,8 @@ pub enum PinPurpose {
     ParentProof,
     /// The baby's proof over the DataChannel (`gs-baby-proof/1`).
     BabyProof,
+    /// The baby's "places full" tag over the attempt's fingerprints (`gs-places-full/1`).
+    PlacesFull,
 }
 
 impl PinPurpose {
@@ -29,6 +31,7 @@ impl PinPurpose {
             PinPurpose::BabyTag => b"gs-baby-tag/1",
             PinPurpose::ParentProof => b"gs-parent-proof/1",
             PinPurpose::BabyProof => b"gs-baby-proof/1",
+            PinPurpose::PlacesFull => b"gs-places-full/1",
         }
     }
 
@@ -38,6 +41,7 @@ impl PinPurpose {
             "baby_tag" => PinPurpose::BabyTag,
             "parent_proof" => PinPurpose::ParentProof,
             "baby_proof" => PinPurpose::BabyProof,
+            "places_full" => PinPurpose::PlacesFull,
             _ => return None,
         })
     }
@@ -74,6 +78,8 @@ pub fn pin_subkey(secret: &[u8], purpose: PinPurpose) -> Option<[u8; 32]> {
 enum Prover {
     Parent,
     Baby,
+    /// The baby's refusal of a proven parent whose place does not exist.
+    PlacesFull,
 }
 
 impl Prover {
@@ -92,6 +98,7 @@ impl Prover {
         match self {
             Prover::Parent => PinPurpose::ParentProof,
             Prover::Baby => PinPurpose::BabyProof,
+            Prover::PlacesFull => PinPurpose::PlacesFull,
         }
     }
 
@@ -99,6 +106,7 @@ impl Prover {
         match self {
             Prover::Parent => b"gs-parent-proof/1|",
             Prover::Baby => b"gs-baby-proof/1|",
+            Prover::PlacesFull => b"gs-places-full/1|",
         }
     }
 }
@@ -125,4 +133,15 @@ pub(crate) fn baby_proof_mac(
     fp_parent: &Fingerprint,
 ) -> Option<String> {
     Prover::Baby.mac(secret, fp_baby, fp_parent)
+}
+
+/// The `places_full` tag of an attempt, `HMAC-SHA256(HKDF(parent_secret, "gs-places-full/1"),
+/// "gs-places-full/1|" || fp_baby || fp_parent)` as lowercase hex. It binds the notice to this
+/// attempt's two certificates, so a recorded notice never verifies on another attempt.
+pub(crate) fn places_full_mac(
+    secret: &PinSecret<'_>,
+    fp_baby: &Fingerprint,
+    fp_parent: &Fingerprint,
+) -> Option<String> {
+    Prover::PlacesFull.mac(secret, fp_baby, fp_parent)
 }

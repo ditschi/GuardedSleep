@@ -65,6 +65,9 @@ interface LinkListener {
 
     /** The run is fully torn down. */
     fun onTornDown()
+
+    /** Parent: the core cleared the resume state (`ClearResume`), so a restart never resumes. */
+    fun onClearResume() {}
 }
 
 /**
@@ -220,6 +223,13 @@ class LinkRunner(
             reportWallClock()
             listener.onTick(ElapsedMs(now))
         }
+    }
+
+    /** Baby: the unlocked baby UI opens a rejoin window; the hub decides and acts. */
+    fun reopenJoin() = post {
+        if (tornDown || !::link.isInitialized) return@post
+        val now = ElapsedMs(clock.elapsedMs())
+        for (a in link.reopenJoin(now.value.toULong())) execute(a, now)
     }
 
     /** An action the hub produced for this link from a neighbour's input. */
@@ -465,6 +475,7 @@ class LinkRunner(
                 else emit(a.event, now)
             }
             on<LinkAction.PersistConnected> { _, _ -> persistConnectedFlag() }
+            on<LinkAction.ClearResume> { _, _ -> listener.onClearResume() }
             // After the alert effects of the same input (the core orders them); never awaited.
             on<LinkAction.Output> { a, _ ->
                 outputs?.offer(renderOutputJson(a.event, clock.wallMs().toULong()))

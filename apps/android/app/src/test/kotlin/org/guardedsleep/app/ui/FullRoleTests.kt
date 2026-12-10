@@ -138,15 +138,15 @@ class FullRoleTests : ShotBase() {
 
     // spec: device-setup/baby-device-full
     @Test
-    fun aBabyWithTwoSavedShowsTheCountAndACapSheetThatSaysShowANewCode() = runComposeUiTest {
-        val app = parentWith(rows(1)).copy(babyConnections = rows(2))
+    fun aBabyWithFiveSavedShowsTheCountAndACapSheetThatSaysShowANewCode() = runComposeUiTest {
+        val app = parentWith(rows(1)).copy(babyConnections = rows(5))
         val c = home(app)
 
-        onNodeWithTag("home_cap_line_baby").performScrollTo().assertTextEquals("2 of 2 saved")
+        onNodeWithTag("home_cap_line_baby").performScrollTo().assertTextEquals("5 of 5 saved")
         onNodeWithTag("home_new_pairing_baby").performScrollTo().performClick()
 
         onNodeWithTag("cap_sheet_baby").assertExists()
-        onNodeWithText("This device already has 2 parent devices", substring = true).assertExists()
+        onNodeWithText("This device already has 5 parent devices", substring = true).assertExists()
         onNodeWithText("show a new code", substring = true).assertExists()
         assertEquals(emptyList<String>(), setUps(c))
         onNodeWithTag("cap_sheet_new_pairing_baby").assertIsNotEnabled()

@@ -352,7 +352,10 @@
           "wakeLockOff": "El dispositivo del bebé puede dormirse — su pantalla no se mantiene encendida",
           "resumedFromSleep": "El dispositivo del bebé salió de la suspensión — pudo perderse algún sonido",
           "micPermissionLost": "El dispositivo del bebé perdió el acceso al micrófono"
-        }
+        },
+        "placesFull": "Otros dos dispositivos de padres usan el dispositivo del bebé.",
+        "placesFullNotification": "Sin vigilancia: otros dos dispositivos de padres usan el dispositivo del bebé.",
+        "placesTakenCause": "Otros dos dispositivos de padres usan el dispositivo del bebé."
       },
       "battery": {
         "babyLow": "Batería del dispositivo del bebé {percent} % — enchúfelo",
@@ -500,7 +503,7 @@
         "usedYesterday": "Usado ayer",
         "usedDaysAgo": "{count, plural, one {Último uso hace # día} many {Último uso hace # de días} other {Último uso hace # días}}",
         "forgotten": "{name} olvidado",
-        "babyMonitoringLocked": "Detén la vigilancia para olvidar un dispositivo de padres."
+        "letAnotherJoin": "Dejar que otro dispositivo de padres se una"
       },
       "missed": {
         "some": "Durante la desconexión: {count, plural, one {1 sonido} many {# de sonidos} other {# sonidos}} entre las {start} y las {end}. El más fuerte: {level}.",
@@ -1035,6 +1038,9 @@
         "pathInternet": "Última conexión: directa por internet",
         "pathRelayed": "Última conexión: retransmitida por el servidor, cifrada",
         "notMyDevice": "No es mi dispositivo"
+      },
+      "troubleshoot": {
+        "askToJoin": "Si el dispositivo del bebé está encendido y hay otros dispositivos de padres conectados, pide a uno de ellos, o al dispositivo del bebé, que te deje unirte."
       }
     }
   },

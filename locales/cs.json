@@ -352,7 +352,10 @@
           "wakeLockOff": "Zařízení dítěte může usnout: displej se neudržuje zapnutý",
           "resumedFromSleep": "Zařízení dítěte se probudilo ze spánku: zvuky mohly uniknout",
           "micPermissionLost": "Zařízení dítěte ztratilo přístup k mikrofonu"
-        }
+        },
+        "placesFull": "Dvě další rodičovská zařízení používají dětské zařízení.",
+        "placesFullNotification": "Nesledujete: dvě další rodičovská zařízení používají dětské zařízení.",
+        "placesTakenCause": "Dvě další rodičovská zařízení používají dětské zařízení."
       },
       "battery": {
         "babyLow": "Baterie zařízení dítěte {percent} %: připojte nabíječku",
@@ -500,7 +503,7 @@
         "usedYesterday": "Použito včera",
         "usedDaysAgo": "{count, plural, one {Naposledy použito před # dnem} few {Naposledy použito před # dny} many {Naposledy použito před # dne} other {Naposledy použito před # dny}}",
         "forgotten": "{name} zapomenuto",
-        "babyMonitoringLocked": "Zastavte sledování, abyste zapomněli zařízení rodiče."
+        "letAnotherJoin": "Nechat připojit další rodičovské zařízení"
       },
       "missed": {
         "some": "Během výpadku: {count, plural, one {1 zvuk} few {# zvuky} many {# zvuku} other {# zvuků}} mezi {start} a {end}. Nejhlasitější: {level}.",
@@ -1031,6 +1034,9 @@
         "pathInternet": "Poslední spojení: přímé přes internet",
         "pathRelayed": "Poslední spojení: přes server, šifrované",
         "notMyDevice": "Není to moje zařízení"
+      },
+      "troubleshoot": {
+        "askToJoin": "Pokud je dětské zařízení zapnuté a jsou připojena další rodičovská zařízení, požádejte jedno z nich nebo dětské zařízení, aby vás nechalo připojit."
       }
     }
   },

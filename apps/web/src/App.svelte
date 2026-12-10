@@ -18,6 +18,7 @@
   import BabyMonitorScreen from "./screens/BabyMonitorScreen.svelte";
   import BabyPairScreen from "./screens/BabyPairScreen.svelte";
   import ParentMonitorScreen from "./screens/ParentMonitorScreen.svelte";
+  import PlacesFullScreen from "./screens/PlacesFullScreen.svelte";
   import ParentPairScreen from "./screens/ParentPairScreen.svelte";
   import RoleScreen from "./screens/RoleScreen.svelte";
   import SettingsScreen from "./screens/SettingsScreen.svelte";
@@ -29,7 +30,7 @@
   // svelte-ignore state_referenced_locally -- the controller prop is fixed for the page's life
   provideController(controller);
   // svelte-ignore state_referenced_locally -- the controller prop is fixed for the page's life
-  const { app, settings } = controller;
+  const { app, settings, parent } = controller;
 
   // svelte-ignore state_referenced_locally -- the scanner prop is fixed for the page's life
   provideScanner(scanner);
@@ -63,7 +64,9 @@
   $effect(() => {
     const id = $route.id;
     const role = id === "baby" ? "baby" : id === "parent" ? "parent" : null;
-    if (role !== null && !($app.role === role && $app.monitoring)) {
+    // The places-full notice stands in for the monitor and needs no running session.
+    const noticeUp = role === "parent" && $parent.placesFull;
+    if (role !== null && !noticeUp && !($app.role === role && $app.monitoring)) {
       router.navigate("/", { replace: true });
     }
   });
@@ -107,7 +110,7 @@
 <PageAttention />
 <a class="gs-skip" href="#main">{$t("webShell.skipToContent")}</a>
 <main id="main" bind:this={main}>
-  {#if $app.role === "parent" && $app.monitoring && ($route.id === "parent" || $route.id === "settings")}
+  {#if $app.role === "parent" && $app.monitoring && !$parent.placesFull && ($route.id === "parent" || $route.id === "settings")}
     <!-- Every parent screen shows the status bar while monitoring, Settings and sheets included. -->
     <div class="gs-statusbar-slot"><StatusBar /></div>
   {/if}
@@ -120,7 +123,11 @@
   {:else if $route.id === "parentPair"}
     <ParentPairScreen />
   {:else if $route.id === "parent"}
-    <ParentMonitorScreen />
+    {#if $parent.placesFull}
+      <PlacesFullScreen />
+    {:else}
+      <ParentMonitorScreen />
+    {/if}
   {:else if $route.id === "alarmTone"}
     <AlarmToneScreen />
   {:else}

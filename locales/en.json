@@ -363,7 +363,10 @@
           "wakeLockOff": "Baby device may fall asleep — its screen isn't kept on",
           "resumedFromSleep": "Baby device woke from sleep — sounds may have been missed",
           "micPermissionLost": "Baby device lost microphone access"
-        }
+        },
+        "placesFull": "Two other parent devices are using the baby device.",
+        "placesFullNotification": "Not monitoring: two other parent devices are using the baby device.",
+        "placesTakenCause": "Two other parent devices are using the baby device."
       },
       "battery": {
         "babyLow": "Baby device battery {percent}% — plug it in",
@@ -516,7 +519,8 @@
         "usedYesterday": "Used yesterday",
         "usedDaysAgo": "{count, plural, one {Last used # day ago} other {Last used # days ago}}",
         "forgotten": "{name} forgotten",
-        "babyMonitoringLocked": "Stop monitoring to forget a parent device."
+        "connectedLocked": "Connected now. You can forget it when it is not connected.",
+        "letAnotherJoin": "Let another parent device join"
       },
       "missed": {
         "some": "While disconnected: {count, plural, one {1 sound} other {# sounds}} between {start} and {end}. Loudest: {level}.",
@@ -1056,6 +1060,9 @@
         "pathInternet": "Last connection: direct over the internet",
         "pathRelayed": "Last connection: relayed through the server, encrypted",
         "notMyDevice": "Not my device"
+      },
+      "troubleshoot": {
+        "askToJoin": "If the baby device is on and other parent devices are connected, ask one of them, or the baby device, to let you join."
       }
     }
   },

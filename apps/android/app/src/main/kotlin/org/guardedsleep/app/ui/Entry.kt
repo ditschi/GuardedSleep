@@ -51,6 +51,7 @@ import org.guardedsleep.app.ui.screens.PairParentScreen
 import org.guardedsleep.app.ui.screens.ParentMonitorScreen
 import org.guardedsleep.app.ui.screens.ParentSheet
 import org.guardedsleep.app.ui.screens.PermissionsScreen
+import org.guardedsleep.app.ui.screens.PlacesFullScreen
 import org.guardedsleep.app.ui.screens.RoleScreen
 import org.guardedsleep.app.ui.screens.SettingsCallbacks
 import org.guardedsleep.app.ui.screens.SettingsPage
@@ -177,6 +178,7 @@ private fun AppNavigator(controller: AppController) {
     val app by controller.app.collectAsState()
     val pairing by controller.pairing.collectAsState()
     val baby by controller.baby.collectAsState()
+    val parent by controller.parent.collectAsState()
     val nav = rememberNavigation()
     // Lives above the home so a cancelled auto-scan does not reopen; a new role or a saved
     // connection starts a fresh entry.
@@ -190,6 +192,9 @@ private fun AppNavigator(controller: AppController) {
         // be monitoring.
         nameStep.showing -> NameStepScreen(controller, app, onDone = nameStep.done)
         gate != null -> GateScreen(gate, controller)
+        // Before the monitoring screen: the core stopped this parent, so it must never look
+        // monitored, even while `app.monitoring` still reads true.
+        parent.placesFull -> PlacesFullScreen(controller)
         nav.overlay != Overlay.NONE -> OverlayScreen(controller, nav, app.viewRole)
         app.monitoring -> MonitoringScreen(controller, nav, app.role)
         pairing != null ->

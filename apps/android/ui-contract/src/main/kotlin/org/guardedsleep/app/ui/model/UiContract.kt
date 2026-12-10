@@ -80,6 +80,11 @@ data class LinkUi(
     /** "I'm checking" mute end (parent, level ≥ 2). */
     val acknowledgedUntilElapsedMs: Long? = null,
     val causeHint: CauseHint? = null,
+    /**
+     * A connected-since-start parent learns that two other parent devices hold the baby device
+     * (core cause `places_full`); the alarm shows that cause line without any connection name.
+     */
+    val placesTaken: Boolean = false,
     /** Message key of a terminal failure, e.g. `pairing_key_mismatch`, `update_required`. */
     val failureKey: String? = null,
     /** The core's rating of the link; SLOW and POOR show a chip, GOOD and UNKNOWN none. */
@@ -372,6 +377,11 @@ data class ClaimedElsewhereUi(val sinceWallMs: Long, val name: String? = null)
 
 data class ParentMonitorState(
     val link: LinkUi = LinkUi(),
+    /**
+     * The baby device refused this parent because two other parent devices are using it; the notice
+     * screen shows until OK.
+     */
+    val placesFull: Boolean = false,
     /** The path of the live link; null until a link is up. */
     val connectionPath: ConnectionPath? = null,
     /**
@@ -797,6 +807,11 @@ data class ConnectionUi(
      * reads "Never used". Not part of [toString].
      */
     val lastUsedDay: Int? = null,
+    /**
+     * The baby hub has a verified link to this parent device right now; it cannot be forgotten then
+     * (`baby-hub-five-parents` §5). False on the parent side.
+     */
+    val connected: Boolean = false,
 ) {
     override fun toString(): String =
         "ConnectionUi(id=$id, isDefault=$isDefault, selected=$selected)"
@@ -858,7 +873,7 @@ data class AppState(
     /** Home: the saved baby connections, independent of the session role. */
     val babyConnections: List<ConnectionUi> = emptyList(),
     /** The cap of saved connections per role (filled by the platform). */
-    val connectionCaps: RoleCaps = RoleCaps(ConnectionCap(5), ConnectionCap(2)),
+    val connectionCaps: RoleCaps = RoleCaps(ConnectionCap(5), ConnectionCap(5)),
     val monitoring: Boolean = false,
     /** Parent: the running monitoring session was started by the automatic start. */
     val autoStarted: Boolean = false,
@@ -1120,6 +1135,17 @@ interface AppController {
      * the baby device started again changes nothing.
      */
     fun acknowledgePeerStopped()
+
+    /** OK on the "places full" notice: it and its notification end, Home shows. */
+    fun acknowledgePlacesFull()
+
+    /**
+     * "Let another parent device join" (`baby-hub-five-parents`): a connected parent asks the baby
+     * device, and the unlocked baby device asks its own core, to open the places for a rejoin
+     * window. The core decides: it ignores a request while a window is open, past its limit or with
+     * nothing waiting.
+     */
+    fun letAnotherParentJoin()
 
     // Baby
     fun setKioskLocked(locked: Boolean)

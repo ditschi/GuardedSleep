@@ -82,6 +82,7 @@ export function linkUiOf(status: LinkStatus, rating: LinkRating, hints: LinkHint
     nextLevelAtElapsedMs: elapsedAtOrNull(status.next_level_at_ms),
     acknowledgedUntilElapsedMs: elapsedAtOrNull(status.acknowledged_until),
     causeHint: causeHintOf(status.cause),
+    placesTaken: status.cause === "places_full",
     // update_required also arrives as a sticky cause while connected or reconnecting.
     failureKey:
       phase === "failed_needs_user"

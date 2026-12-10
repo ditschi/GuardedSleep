@@ -1,0 +1,93 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "five-parents-grandma-alone",
+  "description": "A baby unit with five saved parent pairings starts; only grandma (C) connects, a minute in: she is trusted alone and nothing is chosen on the baby unit. The other four links are never trusted and are released after the join window.",
+  "spec": "link-supervision/grandma-alone",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "baby-c",
+      "role": "baby",
+      "psk": "C",
+      "hub": "H"
+    },
+    {
+      "id": "baby-d",
+      "role": "baby",
+      "psk": "D",
+      "hub": "H"
+    },
+    {
+      "id": "baby-e",
+      "role": "baby",
+      "psk": "E",
+      "hub": "H"
+    },
+    {
+      "id": "parent-c",
+      "role": "parent",
+      "psk": "C"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "network_down",
+      "peer": "parent-c"
+    },
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 60000,
+      "do": "network_up",
+      "peer": "parent-c"
+    },
+    {
+      "at": 300000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-c",
+      "state": "connected",
+      "at_ms": 100000
+    },
+    {
+      "peer": "baby-a",
+      "event": "hub_status",
+      "where": {
+        "status": {
+          "connected": 1,
+          "total": 5
+        }
+      },
+      "within_ms": [60000, 300000],
+      "count_min": 1
+    },
+    {
+      "peer": "baby-a",
+      "never": "hub_status",
+      "where": {
+        "status": {
+          "connected": 2
+        }
+      },
+      "within_ms": [0, 300000]
+    }
+  ]
+}

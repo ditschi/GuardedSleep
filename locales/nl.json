@@ -352,7 +352,10 @@
           "wakeLockOff": "Babyapparaat valt mogelijk in slaap: het scherm blijft niet aan",
           "resumedFromSleep": "Babyapparaat werd wakker uit slaap: geluiden zijn mogelijk gemist",
           "micPermissionLost": "Babyapparaat heeft geen microfoontoegang meer"
-        }
+        },
+        "placesFull": "Twee andere ouderapparaten gebruiken het babyapparaat.",
+        "placesFullNotification": "Geen bewaking: twee andere ouderapparaten gebruiken het babyapparaat.",
+        "placesTakenCause": "Twee andere ouderapparaten gebruiken het babyapparaat."
       },
       "battery": {
         "babyLow": "Batterij babyapparaat {percent}%: sluit het aan op de lader",
@@ -500,7 +503,7 @@
         "usedYesterday": "Gisteren gebruikt",
         "usedDaysAgo": "{count, plural, one {Laatst # dag geleden gebruikt} other {Laatst # dagen geleden gebruikt}}",
         "forgotten": "{name} vergeten",
-        "babyMonitoringLocked": "Stop het bewaken om een ouderapparaat te vergeten."
+        "letAnotherJoin": "Een ander ouderapparaat laten meedoen"
       },
       "missed": {
         "some": "Tijdens de onderbreking: {count, plural, one {1 geluid} other {# geluiden}} tussen {start} en {end}. Luidst: {level}.",
@@ -1031,6 +1034,9 @@
         "pathInternet": "Laatste verbinding: direct via internet",
         "pathRelayed": "Laatste verbinding: doorgegeven via de server, versleuteld",
         "notMyDevice": "Niet mijn apparaat"
+      },
+      "troubleshoot": {
+        "askToJoin": "Als het babyapparaat aan staat en andere ouderapparaten verbonden zijn, vraag er dan een van, of het babyapparaat, om je te laten meedoen."
       }
     }
   },

@@ -1,6 +1,7 @@
 package org.guardedsleep.app.pairing
 
 import java.io.File
+import java.security.SecureRandom
 import org.guardedsleep.app.ui.model.ConnectionCap
 import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.ConnectionUi
@@ -10,6 +11,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import uniffi.guardedsleep_core.InviteMailbox
 import uniffi.guardedsleep_core.MailboxKind
+import uniffi.guardedsleep_core.maxSavedParentLinks
 
 data class TurnCredentials(val url: String, val username: String, val credential: String) {
     // The password must never reach logs through string templates.
@@ -98,6 +100,12 @@ data class StoredPairing(
      * (`last-used-day`). Sealed with the record only; never sent, never logged.
      */
     val lastUsedDay: Int? = null,
+    /**
+     * The random id of this pairing (16 bytes, base64url), the key of the forget marker
+     * (`baby-hub-five-parents` §5); null on a record that has none yet. Sealed with the record,
+     * never sent, never logged.
+     */
+    val pairingId: PairingId? = null,
 ) {
     /** Something that only a user start, a user stop or forgetting ends. */
     val hasSessionState: Boolean
@@ -198,6 +206,7 @@ class PairingStore(file: File, cipher: PairingCipher) {
                         o.optLong("lu", -1L)
                             .takeIf { it in LastUsedDay.MIN..Int.MAX_VALUE }
                             ?.toInt(),
+                        o.optString("pi").ifEmpty { null }?.let(::PairingId),
                     )
                 )
             }
@@ -222,6 +231,7 @@ class PairingStore(file: File, cipher: PairingCipher) {
         if (pairing.resumeInGrace) o.put("rg", true)
         if (pairing.trustedInSession) o.put("ts", true)
         pairing.lastUsedDay?.let { o.put("lu", it) }
+        pairing.pairingId?.let { o.put("pi", it.value) }
         if (pairing.mailboxes.isNotEmpty()) {
             o.put(
                 "m",
@@ -319,6 +329,75 @@ interface DefaultPairingMarker {
     }
 }
 
+/** The random id of one pairing, base64url of 16 bytes: the key of the forget marker. */
+@JvmInline
+value class PairingId(val value: String) {
+    // Never printed: it names a pairing.
+    override fun toString(): String = "PairingId(<redacted>)"
+
+    companion object {
+        private const val BYTES = 16
+
+        /** A fresh random id: 16 bytes of [random] (a CSPRNG), base64url without padding. */
+        fun random(random: SecureRandom = SecureRandom()): PairingId =
+            PairingId(PairingPayload.b64(ByteArray(BYTES).also(random::nextBytes)))
+    }
+}
+
+/**
+ * "Forgetting <pairing_id>": written after the hub confirmed the forget and before the record is
+ * deleted, so a crash in between is completed at the next start (`baby-hub-five-parents` §5). It
+ * names the pairing by its random id, never by slot, because slots are reused. Plain files hold no
+ * secret.
+ */
+interface ForgetMarker {
+    /** The pairing ids whose forgetting started and has not finished. */
+    fun pending(): Set<PairingId>
+
+    fun write(pairingId: PairingId)
+
+    fun clear(pairingId: PairingId)
+
+    /** Kept in memory only (tests). */
+    class InMemory : ForgetMarker {
+        private val ids = linkedSetOf<PairingId>()
+
+        override fun pending(): Set<PairingId> = ids.toSet()
+
+        override fun write(pairingId: PairingId) {
+            ids += pairingId
+        }
+
+        override fun clear(pairingId: PairingId) {
+            ids -= pairingId
+        }
+    }
+
+    /** One small plain file per pairing id under [dir]. */
+    class Files(private val dir: File) : ForgetMarker {
+        private fun file(id: PairingId) = File(dir, "$PREFIX${id.value}")
+
+        override fun pending(): Set<PairingId> =
+            dir.list()
+                .orEmpty()
+                .filter { it.startsWith(PREFIX) }
+                .map { PairingId(it.removePrefix(PREFIX)) }
+                .toSet()
+
+        override fun write(pairingId: PairingId) {
+            file(pairingId).writeText("")
+        }
+
+        override fun clear(pairingId: PairingId) {
+            file(pairingId).delete()
+        }
+
+        private companion object {
+            const val PREFIX = "pairing-forgetting-"
+        }
+    }
+}
+
 /** One saved pairing of a role as the lists show it. The name is never part of [toString]. */
 class SavedPairing(
     /** The stable local id: the slot the record lives in. */
@@ -343,9 +422,13 @@ class RolePairings(
     /** The single-role file of the oldest layout; null when there is none to migrate. */
     private val legacy: PairingStore? = null,
     private val defaults: DefaultPairingMarker = DefaultPairingMarker.InMemory(),
+    /** The caps these slots were sized for; tests build a graph with other caps than [CAPS]. */
+    val caps: RoleCaps = CAPS,
+    /** The marker of the forget order: written after the hub confirmed, cleared after deletion. */
+    val forgetMarker: ForgetMarker = ForgetMarker.InMemory(),
 ) {
     init {
-        require(slots.all { (role, list) -> list.size == capOf(role) }) { "one slot per cap" }
+        require(slots.all { (role, list) -> list.size == caps[role].count }) { "one slot per cap" }
     }
 
     /** The store of [role]'s default pairing, or the first slot while there is none. */
@@ -436,6 +519,75 @@ class RolePairings(
         if (defaults.get(role) == id) defaults.set(role, null)
     }
 
+    /**
+     * The random id of the pairing in [id]'s slot; a record without one gets it now. Null while the
+     * record cannot be read or written.
+     */
+    @Synchronized
+    fun pairingIdOf(role: Role, id: ConnectionId): PairingId? {
+        val store = store(role, id)
+        val stored = store.load() ?: return null
+        stored.pairingId?.let {
+            return it
+        }
+        val fresh = PairingId.random()
+        return fresh.takeIf {
+            runCatching { store.update { s -> s.copy(pairingId = fresh) } }.getOrDefault(false)
+        }
+    }
+
+    /** Gives every readable record without a pairing id one (the first start after an update). */
+    @Synchronized
+    fun assignMissingIds() {
+        Role.entries.forEach { role -> savedIds(role).forEach { pairingIdOf(role, it) } }
+    }
+
+    /**
+     * The order after the hub confirmed the forget (`baby-hub-five-parents` §5): marker, then the
+     * record and its Keystore key, then the marker goes. A crash in between is completed by
+     * [completePendingForgets]. [pairingId] null (an unreadable record) forgets without a marker.
+     */
+    @Synchronized
+    fun forgetMarked(role: Role, id: ConnectionId, pairingId: PairingId?) {
+        pairingId?.let(forgetMarker::write)
+        forget(role, id)
+        if (pairingId != null && !store(role, id).exists()) forgetMarker.clear(pairingId)
+    }
+
+    /**
+     * Completes every forget that a process death cut short, before a hub runs: the record that
+     * carries the marked pairing id is deleted (never a new pairing in the same slot), then the
+     * marker goes. Returns the slots that were deleted.
+     */
+    @Synchronized
+    fun completePendingForgets(): List<Pair<Role, ConnectionId>> {
+        val done = mutableListOf<Pair<Role, ConnectionId>>()
+        for (marked in forgetMarker.pending()) {
+            val complete = completeForget(marked, done)
+            // An unreadable record may be the marked one: keep the marker for the next start.
+            if (complete) forgetMarker.clear(marked)
+        }
+        return done
+    }
+
+    /**
+     * Deletes the record(s) of [marked] into [done]; false when one could not be read or deleted.
+     */
+    private fun completeForget(
+        marked: PairingId,
+        done: MutableList<Pair<Role, ConnectionId>>,
+    ): Boolean {
+        var complete = true
+        for ((role, id) in Role.entries.flatMap { r -> savedIds(r).map { r to it } }) {
+            val loaded = store(role, id).loadResult()
+            if (loaded is PairingLoad.Unreadable) complete = false
+            if ((loaded as? PairingLoad.Loaded)?.pairing?.pairingId != marked) continue
+            forget(role, id)
+            if (store(role, id).exists()) complete = false else done += role to id
+        }
+        return complete
+    }
+
     /** Every slot id of either role (a handle of the LAN listener is per slot id). */
     fun allIds(): List<ConnectionId> = Role.entries.flatMap(::ids).distinct()
 
@@ -477,10 +629,11 @@ class RolePairings(
     companion object {
         /**
          * The cap of saved pairings by the role of this phone (`manage-saved-connections`): a
-         * parent device keeps 5 baby devices, a baby device 2 parent devices. Growing a cap only
-         * adds empty slots; the files of existing slots stay.
+         * parent device keeps 5 baby devices, a baby device as many parent devices as the core's
+         * hub saves ([maxSavedParentLinks]), so the two cannot drift. Growing a cap only adds empty
+         * slots; the files of existing slots stay.
          */
-        val CAPS = RoleCaps(ConnectionCap(5), ConnectionCap(2))
+        val CAPS = RoleCaps(ConnectionCap(5), ConnectionCap(maxSavedParentLinks().toInt()))
 
         fun capOf(role: Role): Int = CAPS[role].count
 

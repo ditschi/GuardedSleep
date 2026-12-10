@@ -383,10 +383,6 @@ private fun HomeDialogs(controller: AppController, dialogs: RowDialogs) {
             LaunchedEffect(ref) { dialogs.forgetting = null }
             return@let
         }
-        if (ref.role == Role.BABY && app.monitoring) {
-            BabyMonitoringLockedDialog { dialogs.forgetting = null }
-            return@let
-        }
         val label = connectionLabel(c, list, ref.role)
         val forgotten = stringResource(R.string.native_ui_connections_forgotten, label)
         ForgetConnectionDialog(

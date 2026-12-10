@@ -1,0 +1,9 @@
+# AC-13g: the baby parent opens a rejoin window with the "let another parent join" button. Ids only.
+appId: org.guardedsleep.app.dev
+---
+- extendedWaitUntil:
+    visible:
+      id: "baby_let_another_join"
+    timeout: 20000
+- tapOn:
+    id: "baby_let_another_join"

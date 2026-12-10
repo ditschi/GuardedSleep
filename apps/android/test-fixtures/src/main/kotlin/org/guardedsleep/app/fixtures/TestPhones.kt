@@ -25,7 +25,9 @@ import org.guardedsleep.app.outputs.OutputHealthReadiness
 import org.guardedsleep.app.outputs.SmartHomePort
 import org.guardedsleep.app.pairing.DefaultNames
 import org.guardedsleep.app.pairing.DefaultPairingMarker
+import org.guardedsleep.app.pairing.ForgetMarker
 import org.guardedsleep.app.pairing.PairingCipher
+import org.guardedsleep.app.pairing.PairingId
 import org.guardedsleep.app.pairing.PairingStore
 import org.guardedsleep.app.pairing.RolePairings
 import org.guardedsleep.app.pairing.StoredPairing
@@ -35,19 +37,27 @@ import org.guardedsleep.app.readiness.DeviceChecker
 import org.guardedsleep.app.signaling.SignalingFactory
 import org.guardedsleep.app.ui.model.AlertSettingUi
 import org.guardedsleep.app.ui.model.AppController
+import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.OutputUi
 import org.guardedsleep.app.ui.model.ReadinessIssue
 import org.guardedsleep.app.ui.model.Role
+import org.guardedsleep.app.ui.model.RoleCaps
 
 /**
- * A baby phone and a parent phone, each a real [LinkController] with its real core, joined by an
- * in-memory relay and fake media on one [ManualScheduler]. Only signaling, media, audio, time and
- * system services are replaced. The public surface is contract types only, so UI tests built on it
- * never see a UniFFI type.
+ * A baby phone and one or more parent phones (each with its own seed, storage and pairings). Every
+ * phone is a real [LinkController] with its real core, joined by an in-memory relay and fake media
+ * on one [ManualScheduler]. Only signaling, media, audio, time and system services are replaced.
+ * The public surface is contract types only, so UI tests built on it never see a UniFFI type.
  *
  * Nothing moves until the test thread calls [advance].
  */
-class TestPhones private constructor(dir: File, private val babyDevSound: DevSoundHook?) {
+class TestPhones
+private constructor(
+    dir: File,
+    private val babyDevSound: DevSoundHook?,
+    parentCount: Int,
+    private val caps: RoleCaps,
+) {
     private val scheduler = ManualScheduler()
     private val net = FakeNet(scheduler)
     private val babyMedia = CopyOnWriteArrayList<FakeMedia>()
@@ -131,6 +141,9 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
         lateinit var pairings: RolePairings
             private set
 
+        /** The forget marker files; can end the process right after a marker is written. */
+        val forgetMarker = CrashingForgetMarker(ForgetMarker.Files(dir)) { kill() }
+
         /** The single-role file of the oldest layout, under its own (fake) key. */
         val legacyCipher = FakeCipher()
         val legacy by lazy { PairingStore(File(dir, LEGACY_FILE), legacyCipher) }
@@ -163,12 +176,12 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
             lateinit var c: LinkController
             pairings =
                 rolePairings(
-                    dir,
-                    role,
+                    PairingSlotsAt(dir, role, caps),
                     cipher,
                     legacy = legacy,
                     defaults = DefaultPairingMarker.Files(dir),
                     ciphers = ciphers,
+                    forgetMarker = forgetMarker,
                 )
             c =
                 LinkController(
@@ -258,13 +271,23 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
     }
 
     private val babyPhone = Phone(Role.BABY, File(dir, "baby").apply { mkdirs() }, BABY_SEED)
-    private val parentPhone =
-        Phone(Role.PARENT, File(dir, "parent").apply { mkdirs() }, PARENT_SEED)
+
+    /** The parent phones: the first one is "the" parent of every older fixture. */
+    private val parentPhones =
+        List(parentCount) { i ->
+            val name = if (i == 0) "parent" else "parent${i + 1}"
+            Phone(Role.PARENT, File(dir, name).apply { mkdirs() }, PARENT_SEED + i)
+        }
+    private val parentPhone = parentPhones.first()
 
     init {
         babyPhone.boot(first = true)
-        parentPhone.boot(first = true)
+        parentPhones.forEach { it.boot(first = true) }
     }
+
+    /** The controllers of all parent phones, in the order they were created. */
+    val parents: List<AppController>
+        get() = parentPhones.map { it.controller }
 
     val baby: AppController
         get() = babyPhone.controller
@@ -303,9 +326,7 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
      * what "Pair again" answers. Restart both apps afterwards to load it.
      */
     fun seedUnverifiedPairing() {
-        val psk = ByteArray(PSK_BYTES).also(java.util.Random(SEEDED_PSK)::nextBytes)
-        seededPsks += psk
-        val b64 = Base64.getUrlEncoder().withoutPadding().encodeToString(psk)
+        val b64 = seededPsk(SEEDED_PSK)
         listOf(babyPhone, parentPhone).forEach {
             val id = it.pairings.ids(it.role).first()
             it.pairings
@@ -321,6 +342,18 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
         }
     }
 
+    /** 32 reproducible bytes for [seed], as base64url without padding. */
+    private fun seededSecret(seed: Long): String =
+        Base64.getUrlEncoder()
+            .withoutPadding()
+            .encodeToString(ByteArray(PSK_BYTES).also(java.util.Random(seed)::nextBytes))
+
+    /** A seeded PSK, registered with the log canary. */
+    private fun seededPsk(seed: Long): String =
+        seededSecret(seed).also {
+            seededPsks += Base64.getUrlDecoder().decode(it)
+        }
+
     /**
      * Saves [count] more verified pairings with made-up peers on [role]'s phone, into its free
      * slots. Call it before the role is chosen, so the first screen already lists them.
@@ -332,23 +365,25 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
         count: Int,
         lastUsedDays: List<Int?> = emptyList(),
         onDeviceOf: Role = role,
+        pinned: Boolean = false,
     ) {
         val phone = phone(onDeviceOf)
         repeat(count) { index ->
             val id = checkNotNull(phone.pairings.freeId(role)) { "no free slot for $role" }
-            val psk =
-                ByteArray(PSK_BYTES)
-                    .also(java.util.Random(SEEDED_PSK + id.value.hashCode())::nextBytes)
-            seededPsks += psk
+            val psk = seededPsk(SEEDED_PSK + id.value.hashCode())
             phone.pairings
                 .store(role, id)
                 .save(
                     StoredPairing(
-                        Base64.getUrlEncoder().withoutPadding().encodeToString(psk),
+                        psk,
                         listOf("wss://fake.example"),
                         true,
                         mailboxes = storedMailboxesFor(listOf("wss://fake.example")),
                         lastUsedDay = lastUsedDays.getOrNull(index),
+                        pairingId = PairingId("seeded-${role.name.lowercase()}-${id.value}"),
+                        parentSecretB64url =
+                            if (pinned) seededSecret(SEEDED_PSK + 1 + id.value.hashCode())
+                            else null,
                     )
                 )
         }
@@ -456,7 +491,10 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
         get() = parentPhone.controller.parent.value.alertSetting
 
     /** What the device's alert layer was asked to play and show for the chain and the chime. */
-    fun feedbackOf(role: Role): RecordingSink = phone(role).sink
+    fun feedbackOf(role: Role, parentIndex: Int = 0): RecordingSink = phone(role, parentIndex).sink
+
+    /** Link-loss alarms the parent phone number [parentIndex] raised. */
+    fun linkLostAlarmsOf(parentIndex: Int): Int = parentPhones[parentIndex].sink.lost.size
 
     /** Link-loss alarms the parent phone raised. */
     val parentLinkLostAlarms: Int
@@ -475,6 +513,16 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
         val phone = phone(role)
         val id = phone.pairings.ids(role).firstOrNull() ?: return null
         return phone.pairings.store(role, id).load()?.lastUsedDay
+    }
+
+    /** The PSK and pin of every readable saved pairing of [role], in slot order. */
+    fun savedSecretsOf(role: Role): List<SavedSecret> {
+        val phone = phone(role)
+        return phone.pairings.ids(role).mapNotNull { id ->
+            phone.pairings.store(role, id).load()?.let {
+                SavedSecret(it.pskB64url, it.parentSecretB64url)
+            }
+        }
     }
 
     /** How many pairing slots of [role] hold a readable record. */
@@ -561,7 +609,8 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
         phone(role).signalNetworkAvailable()
     }
 
-    private fun phone(role: Role) = if (role == Role.BABY) babyPhone else parentPhone
+    private fun phone(role: Role, parentIndex: Int = 0) =
+        if (role == Role.BABY) babyPhone else parentPhones[parentIndex]
 
     /** How often the device's network watcher reported a restored network. */
     fun networkAvailableSignals(role: Role): Int = phone(role).availableSignals.get()
@@ -576,7 +625,7 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
     /** The network is back: the cores' next attempts connect again. */
     fun restoreNetwork() {
         net.outage = false
-        listOf(babyPhone, parentPhone).forEach { it.signalNetworkAvailable() }
+        (listOf(babyPhone) + parentPhones).forEach { it.signalNetworkAvailable() }
     }
 
     /**
@@ -585,8 +634,32 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
      */
     fun restartBaby() = babyPhone.boot(first = false)
 
-    /** The device's process dies without a clean stop; [restartBaby] or [restartParent] resumes. */
-    fun killDevice(role: Role) = phone(role).kill()
+    /**
+     * The device's process dies without a clean stop; [restartBaby] or [restartParent] resumes.
+     * [parentIndex] picks the parent phone (0, the default, is "the" parent of older fixtures).
+     */
+    fun killDevice(role: Role, parentIndex: Int = 0) =
+        (if (role == Role.BABY) babyPhone else parentPhones[parentIndex]).kill()
+
+    /** The next forget marker [role]'s phone writes ends its process right after the write. */
+    fun crashAfterForgetMarker(role: Role) {
+        phone(role).forgetMarker.armed = true
+    }
+
+    /** The pairing ids whose forget marker is on [role]'s phone (forgetting not finished). */
+    fun pendingForgetMarkers(role: Role): Set<PairingId> = phone(role).forgetMarker.pending()
+
+    /**
+     * The saved pairing in [id]'s slot is replaced by a new one with another pairing id, as if its
+     * deletion had finished and a new pairing took the free slot before the marker was cleared.
+     */
+    fun replaceSlotWithNewPairing(role: Role, id: ConnectionId) {
+        val store = phone(role).pairings.store(role, id)
+        val old = checkNotNull(store.load()) { "slot ${id.value} holds no pairing" }
+        store.save(
+            old.copy(pairingId = PairingId("replacement-${role.name.lowercase()}-${id.value}"))
+        )
+    }
 
     /** The device's sealed pairing record cannot be written until [failSealedWrites] is false. */
     fun failSealedWrites(role: Role, fail: Boolean) {
@@ -597,10 +670,12 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
     fun failedSealedWriteTimesMs(role: Role): List<Long> = phone(role).cipher.failedAtMs
 
     /** As [restartBaby], for the parent app. */
-    fun restartParent() = parentPhone.boot(first = false)
+    fun restartParent(parentIndex: Int = 0) = parentPhones[parentIndex].boot(first = false)
 
     fun close() {
-        listOf(babyPhone, parentPhone).forEach { runCatching { it.controller.stopMonitoring() } }
+        (listOf(babyPhone) + parentPhones).forEach {
+            runCatching { it.controller.stopMonitoring() }
+        }
         scheduler.runUntilIdle()
     }
 
@@ -609,8 +684,15 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
          * [babyDevSound]: the dev-only sound collector hook of the baby (null: none, as in
          * release).
          */
-        fun create(dir: File, babyDevSound: DevSoundHook? = null): TestPhones =
-            TestPhones(dir, babyDevSound)
+        fun create(
+            dir: File,
+            babyDevSound: DevSoundHook? = null,
+            parentCount: Int = 1,
+            caps: RoleCaps = RolePairings.CAPS,
+        ): TestPhones {
+            require(parentCount >= 1) { "at least one parent phone" }
+            return TestPhones(dir, babyDevSound, parentCount, caps)
+        }
 
         private const val PSK_BYTES = 32
         private const val LEGACY_FILE = "pairing.bin"
@@ -644,4 +726,21 @@ private class RecordingRandom(seed: Long) : SecureRandom() {
 val ENGLISH_DEFAULT_NAMES = DefaultNames { role, n ->
     val base = if (role == Role.PARENT) "Baby device" else "Parent device"
     if (n == 1) base else "$base $n"
+}
+
+/** The process died: thrown by [CrashingForgetMarker] to cut the forget short. */
+class ProcessDied : RuntimeException("simulated process death")
+
+/** A [ForgetMarker] that, when armed, ends the process right after the next write. */
+class CrashingForgetMarker(private val inner: ForgetMarker, private val die: () -> Unit) :
+    ForgetMarker by inner {
+    @Volatile var armed = false
+
+    override fun write(pairingId: PairingId) {
+        inner.write(pairingId)
+        if (!armed) return
+        armed = false
+        die()
+        throw ProcessDied()
+    }
 }

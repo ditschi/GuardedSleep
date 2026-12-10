@@ -16,8 +16,10 @@ import org.guardedsleep.app.ui.model.Role
 /**
  * Starts monitoring as if the phones were paired, for the emulator gate. Extras: role
  * (baby|parent), psk_b64url, psk2_b64url (baby only: a second parent pairing in slot 2, for the
- * three-device gate phase AC-13), signal_urls (comma separated), turn_url/turn_user/turn_pass,
- * relay_only, auto_listen, heartbeat_interval_ms, alarm_after_ms, noise_hold_ms, talk_volume,
+ * three-device gate phase AC-13), psk_more_b64url (baby only: a comma separated list of up to 4
+ * more parent pairings for slots 2 to 5, so the baby holds 5 saved parents; not together with
+ * psk2_b64url), signal_urls (comma separated), turn_url/turn_user/turn_pass, relay_only,
+ * auto_listen, heartbeat_interval_ms, alarm_after_ms, noise_hold_ms, talk_volume,
  * adapt_start_volume (true|false: the parent's "Adapt start volume to surroundings", set before the
  * service starts; AC-14), inject_fallback (default true; false: the baby's level never falls back
  * to the injected cry, see `DebugOptions.injectFallback`). With only `relay_only` set (no role, psk
@@ -59,7 +61,7 @@ class DebugLaunchActivity : Activity() {
         val role: Role,
         val psk: String,
         val urls: List<String>,
-        val psk2: String?,
+        val morePsks: List<String>,
         val turn: TurnCredentials?,
         val knobs: DebugKnobs,
         val talkVolumePct: Int?,
@@ -71,18 +73,37 @@ class DebugLaunchActivity : Activity() {
         val psk = e.getString("psk_b64url")?.takeIf { it.isNotBlank() } ?: return null
         val urls = parseUrls(e)
         if (urls.isEmpty() || PairingPayload.decodePsk(psk)?.size != 32) return null
-        val psk2 = e.getString("psk2_b64url")?.takeIf { role == Role.BABY && it.isNotBlank() }
-        if (psk2 != null && PairingPayload.decodePsk(psk2)?.size != 32) return null
+        val morePsks = parseMorePsks(e, role) ?: return null
         return Launch(
             role = role,
             psk = psk,
             urls = urls,
-            psk2 = psk2,
+            morePsks = morePsks,
             turn = parseTurn(e),
             knobs = parseKnobs(e),
             talkVolumePct = parseTalkVolume(e),
             adaptStartVolume = parseAdapt(e),
         )
+    }
+
+    /**
+     * Baby only: psk2_b64url (slot 2) or psk_more_b64url (slots 2 to 5); null rejects the launch.
+     */
+    private fun parseMorePsks(e: Bundle, role: Role): List<String>? {
+        if (role != Role.BABY) return emptyList()
+        val psk2 = e.getString("psk2_b64url")?.takeIf { it.isNotBlank() }
+        val more =
+            e.getString("psk_more_b64url")
+                ?.split(',')
+                ?.map { it.trim() }
+                ?.filter { it.isNotEmpty() }
+                .orEmpty()
+        if (psk2 != null && more.isNotEmpty()) return null
+        val all = listOfNotNull(psk2) + more
+        if (all.size > MAX_MORE_PSKS || all.any { PairingPayload.decodePsk(it)?.size != 32 }) {
+            return null
+        }
+        return all
     }
 
     private fun parseRole(e: Bundle): Role? =
@@ -160,24 +181,27 @@ class DebugLaunchActivity : Activity() {
                 mailboxes = storedMailboxesFor(launch.urls),
             )
         )
-        // The baby keeps one pairing per parent device: the second PSK goes into the next free
-        // slot.
-        launch.psk2?.let { psk2 ->
-            val id = graph.pairings.freeId(launch.role)
-            if (id != null) {
-                graph.pairings
-                    .store(launch.role, id)
-                    .save(
-                        StoredPairing(
-                            psk2,
-                            launch.urls,
-                            pairedBefore = false,
-                            turn = launch.turn,
-                            mailboxes = storedMailboxesFor(launch.urls),
-                        )
+        // The baby keeps one pairing per parent device: each further PSK goes into the next free
+        // slot, the same store calls as the first.
+        for (extra in launch.morePsks) {
+            val id = graph.pairings.freeId(launch.role) ?: break
+            graph.pairings
+                .store(launch.role, id)
+                .save(
+                    StoredPairing(
+                        extra,
+                        launch.urls,
+                        pairedBefore = false,
+                        turn = launch.turn,
+                        mailboxes = storedMailboxesFor(launch.urls),
                     )
-            }
+                )
         }
         controller.startMonitoring()
+    }
+
+    private companion object {
+        /** The baby holds 5 parent pairings: the one in psk_b64url plus at most 4 more. */
+        const val MAX_MORE_PSKS = 4
     }
 }

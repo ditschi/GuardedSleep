@@ -1,0 +1,82 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "multi-parent-five-parents-smoke",
+  "description": "Fixture smoke for five parent devices of one baby device (own seeds, secrets and rooms): the core still caps a hub at two links, so the baby serves A and B and both connect; C, D and E are saved on their own phones but nobody answers in their rooms. Replaced by the real five-link scenarios of baby-hub-five-parents.",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    },
+    {
+      "id": "parent-c",
+      "role": "parent",
+      "psk": "C"
+    },
+    {
+      "id": "parent-d",
+      "role": "parent",
+      "psk": "D"
+    },
+    {
+      "id": "parent-e",
+      "role": "parent",
+      "psk": "E"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 100000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 30000
+    },
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 30000
+    },
+    {
+      "peer": "baby-a",
+      "event": "hub_status",
+      "where": {
+        "status": {
+          "connected": 2,
+          "total": 2
+        }
+      },
+      "count_min": 1
+    },
+    {
+      "peer": "baby-a",
+      "never": "hub_link_released"
+    }
+  ]
+}

@@ -141,8 +141,11 @@ impl World {
             | LinkAction::ProbeTone { .. }
             | LinkAction::MeasureAmbient { .. }
             | LinkAction::ApplyQuiet
-            | LinkAction::PersistConnected
             | LinkAction::Output { .. } => {}
+            LinkAction::PersistConnected => {
+                self.record_json(a, json!({"type": "persist_connected"}))
+            }
+            LinkAction::ClearResume => self.record_json(a, json!({"type": "clear_resume"})),
         }
     }
 
@@ -172,7 +175,10 @@ impl World {
                 ice_servers,
                 ..
             } => self.create_attempt(PcRef::new(a, attempt.into()), ice_servers),
-            LinkAction::CloseAttempt { attempt } => self.close_attempt(a, attempt.into()),
+            LinkAction::CloseAttempt { attempt } => {
+                self.record_json(a, json!({"type": "close_attempt"}));
+                self.close_attempt(a, attempt.into());
+            }
             LinkAction::CreateOffer { attempt } => {
                 self.schedule_local_desc(PcRef::new(a, attempt.into()), SdpKind::Offer);
             }
@@ -283,7 +289,9 @@ fn hub_event_json(event: &HubEvent) -> Value {
             "link_states": status.links.iter()
                 .map(|l| (l.link.0.to_string(), json!(l.state)))
                 .collect::<serde_json::Map<String, Value>>()}}),
-        HubEvent::LinkReleased { link } => json!({"type": "hub_link_released", "link": link.0}),
+        HubEvent::LinkReleased { link, .. } => json!({"type": "hub_link_released", "link": link.0}),
+        HubEvent::LinkForgotten { link } => json!({"type": "hub_link_forgotten", "link": link.0}),
+        HubEvent::ForgetRefused { link } => json!({"type": "hub_forget_refused", "link": link.0}),
         HubEvent::Resume { links } => json!({"type": "hub_resume", "links": links.iter()
             .map(|r| json!({"in_grace": r.in_grace, "trusted_in_session": r.trusted_in_session}))
             .collect::<Vec<Value>>()}),

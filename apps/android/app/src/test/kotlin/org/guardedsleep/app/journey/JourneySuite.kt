@@ -21,6 +21,7 @@ import org.junit.runners.Suite
     ForgetConfirmationJourneyTest::class,
     FullRoleJourneyTest::class,
     NameStepJourneyTest::class,
+    PlacesFullJourneyTest::class,
     WriterCheckTest::class,
 )
 class JourneySuite {

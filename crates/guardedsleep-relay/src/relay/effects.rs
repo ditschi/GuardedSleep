@@ -24,6 +24,8 @@ pub enum CloseReason {
     Capacity,
     /// A newer parent was admitted into the room (Required mode).
     Replaced,
+    /// The pairing's admission key was removed (the pairing was forgotten).
+    Revoked,
 }
 
 /// The close reason, its text and WebSocket close code on one row.
@@ -43,7 +45,7 @@ const POLICY_VIOLATION: u16 = 1008;
 const MESSAGE_TOO_BIG: u16 = 1009;
 const GOING_AWAY: u16 = 1001;
 
-const CLOSE_REASONS: usize = CloseReason::Replaced as usize + 1;
+const CLOSE_REASONS: usize = CloseReason::Revoked as usize + 1;
 
 /// Row `n` belongs to the variant with discriminant `n`.
 const CLOSE_TABLE: [CloseRow; CLOSE_REASONS] = [
@@ -80,6 +82,7 @@ const CLOSE_TABLE: [CloseRow; CLOSE_REASONS] = [
     CloseRow::new(CloseReason::Stale, GOING_AWAY, "stale"),
     CloseRow::new(CloseReason::Capacity, POLICY_VIOLATION, "server full"),
     CloseRow::new(CloseReason::Replaced, GOING_AWAY, "replaced"),
+    CloseRow::new(CloseReason::Revoked, GOING_AWAY, "revoked"),
 ];
 
 // A missing, duplicated or misordered row fails the build, so the lookups below always hit.

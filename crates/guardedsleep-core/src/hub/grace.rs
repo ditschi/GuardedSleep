@@ -19,6 +19,10 @@ pub const RELEASED_PROBE_OPEN_MS: u64 = 60_000;
 /// ... every this long (start to start), so its parent can come back alone.
 pub const RELEASED_PROBE_EVERY_MS: u64 = 600_000;
 
+/// How many rejoins the parent links may ask for per session; the unlocked baby UI is not limited
+/// (`baby-hub-five-parents`, design section 3, "Limits").
+pub const MAX_PARENT_REJOINS: u8 = 6;
+
 /// A moment on the hub's monotonic millisecond clock.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) struct At(pub u64);
@@ -50,6 +54,9 @@ pub(super) enum Step {
     Release(LinkId),
     /// Start it again for good: no parent is trusted any more, so any connection beats none.
     Reopen(LinkId),
+    /// A refused link (its parent heard `places_full`): released like a link whose time is up, but
+    /// the platform learns why, and its window ends.
+    Refuse(LinkId),
     /// Start a released link for a probe or rejoin window.
     Open(LinkId),
     /// The window of a released link is over: close it again, quietly.
@@ -64,10 +71,19 @@ struct Slot {
     /// The grace period of a trusted link that went down, from when the hub saw it down.
     down_at: Option<At>,
     released: bool,
+    /// The member was forgotten: a tombstone that no rule looks at again.
+    forgotten: bool,
     /// A released link whose mailboxes are open until then (probe or rejoin window).
     open_until: Option<At>,
     /// When a released link that was trusted opens its mailboxes next.
     next_probe: Option<At>,
+}
+
+impl Slot {
+    /// Not trusted yet, not released and not forgotten: the join window's end releases it.
+    fn never_trusted_and_live(&self) -> bool {
+        !self.trusted && !self.released && !self.forgotten
+    }
 }
 
 #[derive(Default)]
@@ -93,7 +109,12 @@ impl Grace {
 
     /// A fresh start: everything forgotten, the join window opens.
     pub fn clear(&mut self, now: At) {
-        self.slots.fill(Slot::default());
+        for slot in &mut self.slots {
+            *slot = Slot {
+                forgotten: slot.forgotten,
+                ..Slot::default()
+            };
+        }
         self.join_until = Some(now.plus(JOIN_WINDOW_MS));
         self.had_open = false;
         self.hold = false;
@@ -111,7 +132,12 @@ impl Grace {
             return;
         }
         self.join_until = None;
-        for (slot, r) in self.slots.iter_mut().zip(resume) {
+        for (slot, r) in self
+            .slots
+            .iter_mut()
+            .zip(resume)
+            .filter(|(s, _)| !s.forgotten)
+        {
             slot.trusted = r.in_grace || r.trusted_in_session;
             if r.in_grace {
                 slot.down_at = Some(now);
@@ -134,6 +160,16 @@ impl Grace {
             .collect()
     }
 
+    /// The member is forgotten for good: no rule releases, opens or counts it again.
+    pub fn forget(&mut self, link: LinkId) {
+        if let Some(slot) = self.slots.get_mut(usize::from(link.0)) {
+            *slot = Slot {
+                forgotten: true,
+                ..Slot::default()
+            };
+        }
+    }
+
     pub fn is_released(&self, link: LinkId) -> bool {
         self.slot(link).is_some_and(|s| s.released)
     }
@@ -142,6 +178,11 @@ impl Grace {
     pub fn is_parked(&self, link: LinkId) -> bool {
         self.slot(link)
             .is_some_and(|s| s.released && s.open_until.is_none())
+    }
+
+    /// Since when a trusted link that is not released is down (its grace period runs).
+    pub fn down_since(&self, link: LinkId) -> Option<u64> {
+        self.slot(link).and_then(|s| s.down_at).map(|t| t.0)
     }
 
     fn slot(&self, link: LinkId) -> Option<&Slot> {
@@ -174,7 +215,12 @@ impl Grace {
 
     /// An open link is trusted from now on; one that was open and is not any more starts down.
     fn track(&mut self, now: At, views: &[View]) {
-        for (slot, view) in self.slots.iter_mut().zip(views) {
+        for (slot, view) in self
+            .slots
+            .iter_mut()
+            .zip(views)
+            .filter(|(s, _)| !s.forgotten)
+        {
             if view.open {
                 *slot = Slot {
                     was_open: true,
@@ -193,6 +239,11 @@ impl Grace {
     fn extend_join_window(&mut self, now: At) {
         let end = now.plus(JOIN_WINDOW_MS);
         self.join_until = Some(self.join_until.map_or(end, |u| u.max(end)));
+    }
+
+    /// Whether `reopen_join` would open a window now (none open, something released).
+    pub fn can_rejoin(&self, now: At) -> bool {
+        now >= self.rejoin_until && self.slots.iter().any(|s| s.released)
     }
 
     /// `reopen_join`: the released links open for [`REJOIN_WINDOW_MS`], unless a rejoin window is
@@ -214,6 +265,20 @@ impl Grace {
             slot.open_until = Some(slot.open_until.map_or(end, |u| u.max(end)));
         }
         steps
+    }
+
+    /// The refusal of `link` ended: the link is released and its window is over, so a retrying
+    /// parent costs one handshake per window. A probe it already had keeps its cadence; a link that
+    /// was never trusted gets none. Nothing happens for a link that is released already or unknown.
+    pub fn refuse(&mut self, link: LinkId) -> Option<Step> {
+        let slot = self.slots.get_mut(usize::from(link.0))?;
+        if slot.released && slot.open_until.is_none() {
+            return None;
+        }
+        slot.released = true;
+        slot.down_at = None;
+        slot.open_until = None;
+        Some(Step::Refuse(link))
     }
 
     /// Some link is trusted: a trusted link that is down gets its grace period (a new one when
@@ -250,7 +315,7 @@ impl Grace {
             return;
         }
         for (i, slot) in self.slots.iter_mut().enumerate() {
-            if !slot.trusted && !slot.released {
+            if slot.never_trusted_and_live() {
                 slot.released = true;
                 steps.extend(link_at(i).map(Step::Release));
             }
@@ -281,13 +346,14 @@ impl Grace {
         }
     }
 
-    /// No link is trusted: running grace timers are cancelled, nothing is released and the links
-    /// released before reopen.
+    /// No link is trusted: running grace timers are cancelled and the links released before that
+    /// were trusted tonight reopen at once. A link never trusted in this session stays closed, so a
+    /// parent who never joined cannot take a place during a baby Wi-Fi blip.
     fn last_parent_gone(&mut self) -> Vec<Step> {
         let mut steps = Vec::new();
         for (i, slot) in self.slots.iter_mut().enumerate() {
             slot.down_at = None;
-            if slot.released {
+            if slot.released && slot.trusted {
                 slot.released = false;
                 slot.next_probe = None;
                 // A link inside its window runs already.
@@ -360,7 +426,7 @@ mod tests {
     proptest! {
         /// Whatever the order of drops and returns, no link is released at a moment when no link
         /// is trusted, a released link is never released twice without a reopen between, and no
-        /// link stays released while no link is trusted.
+        /// link trusted tonight stays released while no link is trusted.
         #[test]
         fn no_link_is_released_while_no_link_is_trusted(
             steps in proptest::collection::vec(
@@ -394,6 +460,7 @@ mod tests {
                         Step::Open(id) | Step::Close(id) => {
                             prop_assert!(g.is_released(id) || !any_open);
                         }
+                        Step::Refuse(_) => prop_assert!(false, "only `refuse` refuses"),
                     }
                 }
                 if any_open {
@@ -402,11 +469,14 @@ mod tests {
                         if open { released[i] = false; }
                     }
                 } else {
-                    prop_assert!(
-                        !g.is_released(LinkId(0)) && !g.is_released(LinkId(1)),
-                        "released links stay closed with no parent"
-                    );
-                    released = [false; 2];
+                    // Only a link never trusted in this session stays released.
+                    for (i, slot) in g.slots.iter().enumerate() {
+                        prop_assert!(
+                            !(slot.released && slot.trusted),
+                            "a link trusted tonight stays closed with no parent"
+                        );
+                        released[i] = slot.released;
+                    }
                 }
             }
         }
@@ -451,14 +521,24 @@ mod tests {
     }
 
     #[test]
-    fn a_closed_released_link_starts_again_when_no_link_is_trusted_any_more() {
+    fn a_never_trusted_released_link_stays_closed_when_no_link_is_trusted_any_more() {
         let mut g = b_never_trusted_and_released();
+        assert!(g.is_released(LinkId(1)));
+        assert!(g.observe(At(200_000), &[DOWN, DOWN]).is_empty());
+        assert!(g.is_released(LinkId(1)));
+    }
+
+    #[test]
+    fn a_link_trusted_tonight_and_released_starts_again_when_no_link_is_trusted_any_more() {
+        let mut g = both_trusted();
+        g.observe(At(5), &[UP, STOPPED]);
+        // Its probe window ran out; the link is closed.
+        g.observe(At(5).plus(RELEASED_PROBE_OPEN_MS), &[UP, DOWN]);
         assert!(g.is_released(LinkId(1)));
         assert_eq!(
             g.observe(At(200_000), &[DOWN, DOWN]),
             vec![Step::Reopen(LinkId(1))]
         );
-        assert!(!g.is_released(LinkId(1)));
     }
 
     #[test]
@@ -550,5 +630,18 @@ mod tests {
         assert_eq!(g.observe(At(0), &[DOWN; 3]), vec![Step::Open(LinkId(1))]);
         // The link in grace connects: its own grace is not touched by the join window.
         assert!(g.observe(At(10_000), &[UP, DOWN, DOWN]).is_empty());
+    }
+
+    #[test]
+    fn a_refused_link_is_released_and_its_window_ends() {
+        let mut g = b_never_trusted_and_released();
+        let third = LinkId(1);
+        let at = At(10).plus(JOIN_WINDOW_MS);
+        assert_eq!(g.reopen_join(at), vec![Step::Open(third)]);
+        assert!(!g.is_parked(third), "the rejoin window is open");
+        assert_eq!(g.refuse(third), Some(Step::Refuse(third)));
+        assert!(g.is_parked(third), "no window is left open");
+        assert_eq!(g.refuse(third), None, "once");
+        assert_eq!(g.refuse(LinkId(9)), None, "an unknown link");
     }
 }

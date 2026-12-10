@@ -1,7 +1,11 @@
 package org.guardedsleep.app.fixtures
 
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import org.guardedsleep.app.ui.model.CauseHint
+import org.guardedsleep.app.ui.model.LinkPhase
+import org.guardedsleep.app.ui.model.OtherParentUi
+import org.guardedsleep.app.ui.model.ParentDevicesUi
 
 /**
  * Acceptance verbs of the `connection-status` capability (Chain tones, the 5-minute prompt,
@@ -92,4 +96,86 @@ interface ConnectionStatusVerbs : DeviceContext {
         check(link.downSinceElapsedMs == runStartMs) {
             "$role counts the outage from ${link.downSinceElapsedMs}, not from $runStartMs"
         }
+
+    /** The "places full" notice is up: two other parent devices are using the baby device. */
+    fun seesPlacesFullNotice() =
+        check(me.parent.value.placesFull) { "$role sees no places-full notice" }
+
+    /** The notice shows within [within] of the start (the attempt, the refusal and the stop). */
+    fun eventuallySeesPlacesFullNotice(within: Duration = 60.seconds) =
+        driver.advanceUntil("$role sees the places-full notice", within.inWholeMilliseconds) {
+            me.parent.value.placesFull
+        }
+
+    fun seesNoPlacesFullNotice() =
+        check(!me.parent.value.placesFull) { "$role sees the places-full notice" }
+
+    /** Parent: OK on the notice. */
+    fun acknowledgesPlacesFull() = me.acknowledgePlacesFull()
+
+    /** The one soft "places full" notification is up (kept until OK, no connection name). */
+    fun seesPlacesFullNotification() =
+        check(feedback.placesFullNotificationShown) { "$role shows no places-full notification" }
+
+    fun seesNoPlacesFullNotification() =
+        check(!feedback.placesFullNotificationShown) { "$role shows the places-full notification" }
+
+    /** The device is monitoring: the monitoring screen would show. */
+    fun isMonitoring() = check(me.app.value.monitoring) { "$role is not monitoring" }
+
+    fun isNotMonitoring() = check(!me.app.value.monitoring) { "$role is monitoring" }
+
+    /** The alarm's cause line says the places are taken, without a connection name. */
+    fun seesPlacesTakenCause() = check(link.placesTaken) { "$role sees no places-taken cause line" }
+
+    /**
+     * Baby touch-wake: the screen says "[connected] of 2 parent devices connected"; the 2 is the
+     * number of places, never the number of saved parent devices.
+     */
+    fun seesParentDevicesConnected(connected: Int) {
+        val shown = me.baby.value.parentDevices
+        check(shown == ParentDevicesUi(connected, PARENT_PLACES)) {
+            "$role says $shown, not $connected of $PARENT_PLACES parent devices connected"
+        }
+    }
+
+    /** Baby touch-wake: the unauthenticated screen names no parent device. */
+    fun seesNoParentNamesOnTouchWake() =
+        check(me.baby.value.parentName.isNullOrEmpty()) { "$role shows a parent device name" }
+
+    /** Baby: the connection list marks exactly the connections called [names] as connected. */
+    fun seesConnectedMarkedOn(vararg names: String) {
+        val marked = me.app.value.connections.filter { it.connected }.map { it.name }
+        check(marked.toSet() == names.toSet()) {
+            "$role marks $marked connected, not ${names.toList()}"
+        }
+    }
+
+    /** Parent: the quiet line says whether another parent device is connected. */
+    fun seesOtherParentLine(line: OtherParentUi) =
+        check(me.parent.value.otherParent == line) {
+            "$role shows the other-parent line ${me.parent.value.otherParent}, not $line"
+        }
+
+    /** Parent: no other-parent line shows. */
+    fun seesNoOtherParentLine() =
+        check(me.parent.value.otherParent == null) {
+            "$role shows the other-parent line ${me.parent.value.otherParent}"
+        }
+
+    /** Time passes; the device shows "Connected" at every moment of it. */
+    fun staysConnectedFor(duration: Duration) {
+        var left = duration.inWholeMilliseconds
+        while (left > 0) {
+            val step = minOf(left, CONNECTED_STEP_MS)
+            driver.advance(step)
+            left -= step
+            check(link.phase == LinkPhase.CONNECTED) { "$role showed ${link.phase}" }
+        }
+    }
+
+    private companion object {
+        const val PARENT_PLACES = 2
+        const val CONNECTED_STEP_MS = 5_000L
+    }
 }

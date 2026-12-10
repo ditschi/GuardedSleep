@@ -428,6 +428,16 @@ class FakeAppController(
         calls += "acknowledgePeerStopped"
     }
 
+    override fun acknowledgePlacesFull() {
+        calls += "acknowledgePlacesFull"
+        parentFlow.value = parentFlow.value.copy(placesFull = false)
+        appFlow.value = appFlow.value.copy(monitoring = false)
+    }
+
+    override fun letAnotherParentJoin() {
+        calls += "letAnotherParentJoin"
+    }
+
     override fun setKioskLocked(locked: Boolean) {
         calls += "setKioskLocked:$locked"
         babyFlow.value = babyFlow.value.copy(kioskLocked = locked)

@@ -352,7 +352,10 @@
           "wakeLockOff": "Babyenheden falder muligvis i søvn: skærmen holdes ikke tændt",
           "resumedFromSleep": "Babyenheden vågnede af dvale: lyde kan være gået tabt",
           "micPermissionLost": "Babyenheden mistede adgangen til mikrofonen"
-        }
+        },
+        "placesFull": "To andre forældreenheder bruger babyenheden.",
+        "placesFullNotification": "Ingen overvågning: to andre forældreenheder bruger babyenheden.",
+        "placesTakenCause": "To andre forældreenheder bruger babyenheden."
       },
       "battery": {
         "babyLow": "Babyenhedens batteri {percent}%: sæt den i opladeren",
@@ -500,7 +503,7 @@
         "usedYesterday": "Brugt i går",
         "usedDaysAgo": "{count, plural, one {Sidst brugt for # dag siden} other {Sidst brugt for # dage siden}}",
         "forgotten": "{name} glemt",
-        "babyMonitoringLocked": "Stop overvågningen for at glemme en forældreenhed."
+        "letAnotherJoin": "Lad en anden forældreenhed deltage"
       },
       "missed": {
         "some": "Under afbrydelsen: {count, plural, one {1 lyd} other {# lyde}} mellem {start} og {end}. Højeste: {level}.",
@@ -1031,6 +1034,9 @@
         "pathInternet": "Sidste forbindelse: direkte over internettet",
         "pathRelayed": "Sidste forbindelse: videregivet via serveren, krypteret",
         "notMyDevice": "Ikke min enhed"
+      },
+      "troubleshoot": {
+        "askToJoin": "Hvis babyenheden er tændt, og andre forældreenheder er forbundet, så bed en af dem, eller babyenheden, om at lade dig deltage."
       }
     }
   },

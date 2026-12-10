@@ -1,0 +1,110 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "joining-rejoin-from-the-baby-ui",
+  "description": "Mum and dad are trusted, grandma never joined and is monitoring from 3 min. At 5 min a rejoin (unlocked baby UI) opens every released link for 2 minutes: grandma's mailbox opens, then closes again.",
+  "spec": "link-supervision/join-from-the-baby-device",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "baby-c",
+      "role": "baby",
+      "psk": "C",
+      "hub": "H"
+    },
+    {
+      "id": "baby-d",
+      "role": "baby",
+      "psk": "D",
+      "hub": "H"
+    },
+    {
+      "id": "baby-e",
+      "role": "baby",
+      "psk": "E",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    },
+    {
+      "id": "parent-c",
+      "role": "parent",
+      "psk": "C"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "network_down",
+      "peer": "parent-c"
+    },
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 180000,
+      "do": "network_up",
+      "peer": "parent-c"
+    },
+    {
+      "at": 300000,
+      "do": "reopen_join",
+      "peer": "baby-a"
+    },
+    {
+      "at": 700000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "baby-c",
+      "joined": false,
+      "within_ms": [130000, 290000]
+    },
+    {
+      "peer": "baby-c",
+      "joined": true,
+      "within_ms": [300000, 310000]
+    },
+    {
+      "peer": "baby-c",
+      "joined": false,
+      "within_ms": [330000, 419000]
+    },
+    {
+      "peer": "baby-c",
+      "joined": false,
+      "within_ms": [425000, 700000]
+    },
+    {
+      "peer": "baby-a",
+      "never": "hub_status",
+      "where": {
+        "status": {
+          "connected": 3
+        }
+      }
+    }
+  ]
+}

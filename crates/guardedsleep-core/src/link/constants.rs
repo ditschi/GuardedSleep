@@ -7,6 +7,9 @@ pub(super) const CAP_MS: u64 = 15_000;
 pub(super) const LONG_OUTAGE_MS: u64 = 600_000;
 pub(super) const LONG_CAP_MS: u64 = 30_000;
 pub(super) const MISMATCH_HOLD_MS: u64 = 15_000;
+/// How long the baby keeps an attempt open after it sent `places_full`, so a real DataChannel
+/// delivers the message before the close (`baby-hub-five-parents`, design section 2).
+pub const REFUSE_LINGER_MS: u64 = 2_000;
 pub(super) const SIGNALING_PING_MS: u64 = 15_000;
 pub(super) const SIGNALING_DEAD_MS: u64 = 35_000;
 pub(super) const SIGNALING_OPEN_TIMEOUT_MS: u64 = 15_000;

@@ -7,6 +7,8 @@ export type NoiseKind = "new" | "continue";
 /** One-shot parent notices (alpha-ux-flows 4.13): none repeats, none loops. */
 export type Notice =
   | { type: "peer_stopped" }
+  /** The baby device is full (`baby-hub-five-parents`): one soft tone, no system notification. */
+  | { type: "places_full" }
   | { type: "link_restored"; downMs: number }
   | { type: "low_battery"; pct: number; critical: boolean }
   | { type: "charger_unplugged" }

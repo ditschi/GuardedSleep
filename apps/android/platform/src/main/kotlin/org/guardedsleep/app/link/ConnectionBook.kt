@@ -14,6 +14,8 @@ internal class ConnectionBook(
     private val pairings: RolePairings,
     /** Today as a local epoch day. */
     val today: () -> Int = { 0 },
+    /** The hub of the running session has a verified link to this parent right now. */
+    private val connectedNow: (Role, ConnectionId) -> Boolean = { _, _ -> false },
 ) {
     /**
      * The pairing this session uses: the user's choice while it still exists, else the default
@@ -70,6 +72,7 @@ internal class ConnectionBook(
                 it.isDefault,
                 it.id == active,
                 LastUsedDay.clamped(it.lastUsedDay, today),
+                connected = connectedNow(role, it.id),
             )
         }
     }
@@ -83,7 +86,11 @@ internal class ConnectionBook(
     /** Cold start: the pre-roles pairing migrates, a stopped session forgets its choices. */
     fun startFresh() {
         // The pre-roles single pairing belongs to the role that install had chosen.
+        // A forget that a process death cut short ends before any hub runs (`baby-hub-five-parents`
+        // §5); then a record from before the pairing id existed gets one.
+        pairings.completePendingForgets()
         pairings.migrateLegacy(settingsRepo.current.role)
+        pairings.assignMissingIds()
         // Cold start: a running monitoring keeps its role (the service resumes it); otherwise the
         // start mode decides, and null shows Home (or the first-start choice).
         if (settingsRepo.current.monitoringActive) return

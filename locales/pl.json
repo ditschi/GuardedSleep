@@ -352,7 +352,10 @@
           "wakeLockOff": "Urządzenie dziecka może zasnąć: jego ekran nie jest podtrzymywany",
           "resumedFromSleep": "Urządzenie dziecka obudziło się: mogły umknąć dźwięki",
           "micPermissionLost": "Urządzenie dziecka utraciło dostęp do mikrofonu"
-        }
+        },
+        "placesFull": "Dwa inne urządzenia rodzica korzystają z urządzenia dziecka.",
+        "placesFullNotification": "Brak monitorowania: dwa inne urządzenia rodzica korzystają z urządzenia dziecka.",
+        "placesTakenCause": "Dwa inne urządzenia rodzica korzystają z urządzenia dziecka."
       },
       "battery": {
         "babyLow": "Bateria urządzenia dziecka: {percent}%. Podłącz je do ładowania",
@@ -500,7 +503,7 @@
         "usedYesterday": "Używano wczoraj",
         "usedDaysAgo": "{count, plural, one {Ostatnio używano # dzień temu} few {Ostatnio używano # dni temu} many {Ostatnio używano # dni temu} other {Ostatnio używano # dnia temu}}",
         "forgotten": "Zapomniano: {name}",
-        "babyMonitoringLocked": "Zatrzymaj monitorowanie, aby zapomnieć urządzenie rodzica."
+        "letAnotherJoin": "Pozwól dołączyć innemu urządzeniu rodzica"
       },
       "missed": {
         "some": "W czasie braku połączenia: {count, plural, one {1 dźwięk} few {# dźwięki} many {# dźwięków} other {# dźwięku}} między {start} a {end}. Najgłośniej: {level}.",
@@ -1031,6 +1034,9 @@
         "pathInternet": "Ostatnie połączenie: bezpośrednie przez internet",
         "pathRelayed": "Ostatnie połączenie: przez serwer, szyfrowane",
         "notMyDevice": "To nie moje urządzenie"
+      },
+      "troubleshoot": {
+        "askToJoin": "Jeśli urządzenie dziecka jest włączone, a inne urządzenia rodzica są połączone, poproś jedno z nich lub urządzenie dziecka o dołączenie."
       }
     }
   },
