@@ -240,7 +240,6 @@
       },
       "home": {
         "empty": "Noch keine Geräte gekoppelt.",
-        "start": "Starten",
         "startConnection": "{name} starten",
         "privacy": "Der Ton ist zwischen Ihren Geräten verschlüsselt. Kein Konto, keine Aufnahme in der Cloud.",
         "otherRoleParent": "Dieses Gerät auch als Elterngerät verwenden",

@@ -240,7 +240,6 @@
       },
       "home": {
         "empty": "아직 페어링된 기기가 없어요.",
-        "start": "시작",
         "startConnection": "{name} 시작",
         "privacy": "소리는 기기 사이에서 암호화돼요. 계정도, 클라우드 녹음도 없어요.",
         "otherRoleParent": "이 기기를 부모 기기로도 사용",

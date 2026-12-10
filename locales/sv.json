@@ -240,7 +240,6 @@
       },
       "home": {
         "empty": "Inga enheter parkopplade än.",
-        "start": "Starta",
         "startConnection": "Starta {name}",
         "privacy": "Ljudet är krypterat mellan dina enheter. Inget konto, ingen inspelning i molnet.",
         "otherRoleParent": "Använd den här enheten även som föräldraenhet",

@@ -240,7 +240,6 @@
       },
       "home": {
         "empty": "Nog geen apparaten gekoppeld.",
-        "start": "Starten",
         "startConnection": "{name} starten",
         "privacy": "Het geluid is versleuteld tussen je apparaten. Geen account, geen opname in de cloud.",
         "otherRoleParent": "Gebruik dit apparaat ook als ouderapparaat",

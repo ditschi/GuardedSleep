@@ -240,7 +240,6 @@
       },
       "home": {
         "empty": "Ingen enheder parret endnu.",
-        "start": "Start",
         "startConnection": "Start {name}",
         "privacy": "Lyden er krypteret mellem dine enheder. Ingen konto, ingen optagelse i skyen.",
         "otherRoleParent": "Brug denne enhed også som forælderenhed",

@@ -240,7 +240,6 @@
       },
       "home": {
         "empty": "Niciun dispozitiv asociat încă.",
-        "start": "Pornește",
         "startConnection": "Pornește {name}",
         "privacy": "Sunetul este criptat între dispozitivele tale. Fără cont, fără înregistrare în cloud.",
         "otherRoleParent": "Folosește acest dispozitiv și ca dispozitiv pentru părinte",

@@ -240,7 +240,6 @@
       },
       "home": {
         "empty": "Nie sparowano jeszcze żadnych urządzeń.",
-        "start": "Start",
         "startConnection": "Start {name}",
         "privacy": "Dźwięk jest szyfrowany między Twoimi urządzeniami. Bez konta, bez nagrywania w chmurze.",
         "otherRoleParent": "Używaj tego urządzenia także jako urządzenia rodzica",

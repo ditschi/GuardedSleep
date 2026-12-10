@@ -240,7 +240,6 @@
       },
       "home": {
         "empty": "Nenhum dispositivo pareado ainda.",
-        "start": "Iniciar",
         "startConnection": "Iniciar {name}",
         "privacy": "O som é criptografado entre os seus dispositivos. Sem conta, sem gravação na nuvem.",
         "otherRoleParent": "Usar este dispositivo também como dispositivo dos pais",

@@ -240,7 +240,6 @@
       },
       "home": {
         "empty": "Aún no hay dispositivos emparejados.",
-        "start": "Iniciar",
         "startConnection": "Iniciar {name}",
         "privacy": "El sonido va cifrado entre sus dispositivos. Sin cuenta y sin grabación en la nube.",
         "otherRoleParent": "Usar este dispositivo también como dispositivo de los padres",

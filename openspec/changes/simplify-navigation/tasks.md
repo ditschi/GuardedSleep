@@ -65,8 +65,8 @@ Scenarios: `connection-status/reconnecting-in-the-background`, `device-setup/par
 Example map rule "A Home connection row starts on a tap and has no Start pill"; design section 10; `device-setup` "Buttons in the connection row".
 
 - [x] 6a.1 Red: `ConnectionRowJourneyTest` asserts each parent row shows the pencil, trash and ⋮ and no `home_start_parent_<id>` node, and that a tap on the row outside its buttons starts that connection (`spec: device-setup/rename-and-forget-are-visible-in-the-row`); `ConnectionRowNarrowJourneyTest` and `CalmSettingsTests` drop the pill. Verify: the tests fail on the current pill.
-- [ ] 6a.2 Green: remove `StartPill` and its strip slot from `ConnectionRow.kt`; keep a cue for the selected connection on the row; the unused `native.ui.home.start` key goes if nothing else uses it. Roborazzi baselines only re-recorded in the pinned image. Verify: `just test-android app ConnectionRowJourneyTest ConnectionRowNarrowJourneyTest CalmSettingsTests`.
-- [ ] 6a.3 Commit with the tests green.
+- [x] 6a.2 Green: remove `StartPill` and its strip slot from `ConnectionRow.kt`; keep a cue for the selected connection on the row; the unused `native.ui.home.start` key goes if nothing else uses it. Roborazzi baselines only re-recorded in the pinned image. Verify: `just test-android app ConnectionRowJourneyTest ConnectionRowNarrowJourneyTest CalmSettingsTests`.
+- [x] 6a.3 Commit with the tests green.
 
 ## 7. Locales and docs
 

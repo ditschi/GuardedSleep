@@ -240,7 +240,6 @@
       },
       "home": {
         "empty": "Zatím žádná spárovaná zařízení.",
-        "start": "Spustit",
         "startConnection": "Spustit {name}",
         "privacy": "Zvuk je mezi vašimi zařízeními šifrovaný. Žádný účet, žádné nahrávání v cloudu.",
         "otherRoleParent": "Používat toto zařízení i jako zařízení rodiče",

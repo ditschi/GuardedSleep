@@ -240,7 +240,6 @@
       },
       "home": {
         "empty": "Belum ada perangkat yang dipasangkan.",
-        "start": "Mulai",
         "startConnection": "Mulai {name}",
         "privacy": "Suara dienkripsi antar perangkat Anda. Tanpa akun, tanpa rekaman di cloud.",
         "otherRoleParent": "Gunakan perangkat ini juga sebagai perangkat orang tua",

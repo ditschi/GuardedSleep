@@ -240,7 +240,6 @@
       },
       "home": {
         "empty": "Ancora nessun dispositivo associato.",
-        "start": "Avvia",
         "startConnection": "Avvia {name}",
         "privacy": "L'audio è cifrato tra i tuoi dispositivi. Nessun account, nessuna registrazione nel cloud.",
         "otherRoleParent": "Usa questo dispositivo anche come dispositivo genitore",

@@ -240,7 +240,6 @@
       },
       "home": {
         "empty": "尚未配对任何设备。",
-        "start": "开始",
         "startConnection": "开始{name}",
         "privacy": "声音在您的设备之间加密传输。无需账号，不在云端录音。",
         "otherRoleParent": "同时将此设备用作家长设备",

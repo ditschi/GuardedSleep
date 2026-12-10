@@ -240,7 +240,6 @@
       },
       "home": {
         "empty": "Henüz eşleşmiş cihaz yok.",
-        "start": "Başlat",
         "startConnection": "{name} başlat",
         "privacy": "Ses cihazlarınız arasında şifrelenir. Hesap yok, bulutta kayıt yok.",
         "otherRoleParent": "Bu cihazı ebeveyn cihazı olarak da kullan",

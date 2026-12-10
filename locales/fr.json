@@ -240,7 +240,6 @@
       },
       "home": {
         "empty": "Aucun appareil appairé pour l'instant.",
-        "start": "Démarrer",
         "startConnection": "Démarrer {name}",
         "privacy": "Le son est chiffré entre vos appareils. Pas de compte, pas d'enregistrement dans le cloud.",
         "otherRoleParent": "Utiliser aussi cet appareil comme appareil parent",

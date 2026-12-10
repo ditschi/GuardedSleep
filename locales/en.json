@@ -251,7 +251,6 @@
       },
       "home": {
         "empty": "No devices paired yet.",
-        "start": "Start",
         "startConnection": "Start {name}",
         "privacy": "Sound is encrypted between your devices. No account, no cloud recording.",
         "otherRoleParent": "Use this device as a parent device too",
