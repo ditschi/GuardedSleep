@@ -66,19 +66,20 @@ internal class ConnectionForgetter(
         }
 
     private fun onForgotten(role: Role, id: ConnectionId, pairingId: PairingId?) {
+        val last = leavesNone(role)
         pairings.forgetMarked(role, id, pairingId)
         // The last parent leaves nothing to monitor: the session ends like a forgotten one.
-        if (connections.noneSaved(role)) return pairing(role, id)
+        if (last) return pairing(role, id)
         lanSession.forgotten(id)
         refreshApp()
     }
 
     /** No session runs yet (the service has not started): the record goes alone. */
     private fun onNoRun(role: Role, id: ConnectionId) =
-        if (onlyOneLeft(role)) pairing(role, id) else record(role, id)
+        if (leavesNone(role)) pairing(role, id) else record(role, id)
 
-    /** Tested before the delete; after it the answer is `connections.noneSaved`. */
-    private fun onlyOneLeft(role: Role) = pairings.savedIds(role).size <= 1
+    /** True when forgetting one more connection leaves [role] none; tested before the delete. */
+    private fun leavesNone(role: Role) = pairings.savedIds(role).size <= 1
 
     private fun record(role: Role, id: ConnectionId) {
         pairings.forget(role, id)
