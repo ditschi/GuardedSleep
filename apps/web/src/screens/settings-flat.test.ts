@@ -5,6 +5,8 @@ import { createFakeController } from "../lib/contract/fake-controller";
 import {
   babyController,
   open,
+  openAdvancedPage,
+  openSettingsPage,
   parentController,
   resetScreenAfterEach,
 } from "../test/screen-fixtures";
@@ -17,12 +19,6 @@ const OWN_URL = "wss://own.example/signal";
 // The browser has no start mode, set-up check or Quiet mode page, so those rows are Android only.
 const PARENT_ROWS = ["alerts", "display", "language", "about", "advanced"];
 const BABY_ROWS = ["detection", "talk", "language", "about", "advanced"];
-
-/** Opens Advanced the way a user does: the row, then the one warning. */
-async function openAdvanced(): Promise<void> {
-  await fireEvent.click(await screen.findByTestId("settings_row_advanced"));
-  await fireEvent.click(await screen.findByTestId("advanced_warning_continue"));
-}
 
 function withServers() {
   const c = parentController();
@@ -65,7 +61,7 @@ describe("flat Settings (simplify-navigation)", () => {
   it("opens Advanced behind one warning and has no second switch", async () => {
     open("/settings", parentController());
     expect(screen.queryByTestId("settings_advanced_toggle")).toBeNull();
-    await fireEvent.click(await screen.findByTestId("settings_row_advanced"));
+    await openSettingsPage("advanced");
     expect(await screen.findByTestId("advanced_warning_continue")).toBeInTheDocument();
     await fireEvent.click(screen.getByTestId("advanced_warning_continue"));
     expect(await screen.findByTestId("settings_only_local")).toBeInTheDocument();
@@ -75,7 +71,7 @@ describe("flat Settings (simplify-navigation)", () => {
   // spec: device-setup/opening-advanced
   it("cancelling the warning keeps the list and Advanced closed", async () => {
     open("/settings", parentController());
-    await fireEvent.click(await screen.findByTestId("settings_row_advanced"));
+    await openSettingsPage("advanced");
     await fireEvent.click(await screen.findByTestId("advanced_warning_cancel"));
     expect(screen.queryByTestId("settings_only_local")).toBeNull();
     expect(screen.getByTestId("settings_row_advanced")).toBeInTheDocument();
@@ -84,7 +80,7 @@ describe("flat Settings (simplify-navigation)", () => {
   // spec: device-setup/project-server-row-cannot-be-removed
   it("shows the project server with a Default chip, a hint and no trash", async () => {
     open("/settings", withServers());
-    await openAdvanced();
+    await openAdvancedPage();
     expect(await screen.findByTestId("signaling_row_0")).toBeInTheDocument();
     expect(screen.getByTestId("signaling_default_chip")).toBeInTheDocument();
     expect(screen.getByTestId("signaling_project_host")).toHaveTextContent("gs.mydata.rocks");
@@ -98,7 +94,7 @@ describe("flat Settings (simplify-navigation)", () => {
   it("removes a server only after the confirmation", async () => {
     const c = withServers();
     open("/settings", c);
-    await openAdvanced();
+    await openAdvancedPage();
     await fireEvent.click(await screen.findByTestId("signaling_delete_1"));
     await fireEvent.click(await screen.findByTestId("dialog_signaling_remove_cancel"));
     expect(get(c.settings).signalingUrls).toEqual([PROJECT_URL, OWN_URL]);
@@ -112,7 +108,7 @@ describe("flat Settings (simplify-navigation)", () => {
   it("still rejects an address that is not a WebSocket URL", async () => {
     const c = withServers();
     open("/settings", c);
-    await openAdvanced();
+    await openAdvancedPage();
     await fireEvent.input(await screen.findByTestId("settings_url_input"), {
       target: { value: "http://not-a-websocket" },
     });
@@ -124,7 +120,7 @@ describe("flat Settings (simplify-navigation)", () => {
   // spec: device-setup/finding-the-alarm-tone
   it("keeps the alarm tone as an inline list on the Alerts section", async () => {
     open("/settings", createFakeController());
-    await fireEvent.click(await screen.findByTestId("settings_row_alerts"));
+    await openSettingsPage("alerts");
     expect(await screen.findByTestId("alarm_tone_low")).toBeInTheDocument();
   });
 });

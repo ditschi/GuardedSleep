@@ -142,7 +142,7 @@ describe("S12 settings", () => {
     open(c);
     await screen.findByTestId("settings_title");
     expect(screen.queryByTestId("settings_url_input")).toBeNull();
-    await fireEvent.click(screen.getByTestId("settings_row_advanced"));
+    await openSettingsPage("advanced");
     const dialog = screen.getByTestId("dialog_advanced");
     expect(dialog).toHaveTextContent("Wrong values here can stop the devices from connecting");
     await fireEvent.click(within(dialog).getByTestId("advanced_warning_continue"));
