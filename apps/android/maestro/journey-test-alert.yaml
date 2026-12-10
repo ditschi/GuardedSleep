@@ -4,6 +4,14 @@
 appId: org.guardedsleep.app.dev
 ---
 - runFlow: dismiss-system-dialogs.yaml
+# The parent also asks for a name for the baby after pairing (NameStepScreen) and hides the app bar until "Done".
+- runFlow:
+    when:
+      visible:
+        id: "pairing_name_done"
+    commands:
+      - tapOn:
+          id: "pairing_name_done"
 - tapOn:
     id: "parent_overflow"
 - tapOn:
