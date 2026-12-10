@@ -101,20 +101,23 @@ internal fun SettingsOverview(app: AppState, s: SettingsState, nav: OverviewNav)
         if (app.viewRole == Role.BABY) BabyDeviceRows(nav.onPage)
         else ParentDeviceRows(s, nav.onPage)
         CommonDeviceRows(app, s, nav)
-        DeviceNameRow(s.deviceName, nav.onDeviceName)
+        DeviceNameRow(s.deviceName, "settings_device_name", nav.onDeviceName)
     }
 }
 
-/** The name the other device shows for this one when a connection is set up (30 characters). */
+/**
+ * The name the other device shows for this one when a connection is set up (30 characters). The
+ * Settings overview and the setup checklist edit the same setting through it.
+ */
 @Composable
-private fun DeviceNameRow(name: String, onChange: (String) -> Unit) {
+internal fun DeviceNameRow(name: String, tag: String, onChange: (String) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         OutlinedTextField(
             value = name,
             onValueChange = { onChange(limitName(it)) },
             label = { Text(stringResource(R.string.native_ui_settings_device_name)) },
             singleLine = true,
-            modifier = Modifier.fillMaxWidth().testTag("settings_device_name"),
+            modifier = Modifier.fillMaxWidth().testTag(tag),
         )
         Body(stringResource(R.string.native_ui_settings_device_name_help))
     }

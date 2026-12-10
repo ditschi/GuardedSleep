@@ -91,6 +91,9 @@ class DeviceCheckUi(
 /** The talk-back switch of the baby's checklist row (hidden in previews). */
 class TalkBackUi(val enabled: Boolean, val onChange: (Boolean) -> Unit)
 
+/** This device's own name: the same setting as the Settings row (`device-setup`). */
+class DeviceNameUi(val name: String, val onChange: (String) -> Unit)
+
 /** Starts what a row's button stands for: a permission dialog or the matching system screen. */
 private class SetupRequests(
     private val ctx: Context,
@@ -157,6 +160,9 @@ fun SetupScreen(controller: AppController, role: Role, onBack: () -> Unit) {
         ),
         TalkBackUi(controller.settings.collectAsState().value.talkBackEnabled) { on ->
             controller.updateSettings { it.copy(talkBackEnabled = on) }
+        },
+        DeviceNameUi(controller.settings.collectAsState().value.deviceName) { name ->
+            controller.updateSettings { it.copy(deviceName = name) }
         },
     )
 }
@@ -253,6 +259,8 @@ fun SetupContent(
     deviceCheck: DeviceCheckUi = DeviceCheckUi(DeviceCheck.UNKNOWN),
     /** Baby: the talk-back switch of the checklist row; null hides the row (previews). */
     talkBack: TalkBackUi? = null,
+    /** The row for this device's own name; null hides it (previews). */
+    deviceName: DeviceNameUi? = null,
 ) {
     val required = if (role == Role.BABY) SetupRow.MIC else SetupRow.NOTIFICATIONS
     var skipped by rememberSaveable { mutableStateOf(setOf<String>()) }
@@ -274,6 +282,11 @@ fun SetupContent(
                         stringResource(R.string.native_ui_setup_limits_body),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                }
+            }
+            deviceName?.let {
+                AppCard(Modifier.testTag("setup_row_device_name")) {
+                    DeviceNameRow(it.name, "setup_device_name", it.onChange)
                 }
             }
             ContinueControls(role, canContinue, actions.onContinue)

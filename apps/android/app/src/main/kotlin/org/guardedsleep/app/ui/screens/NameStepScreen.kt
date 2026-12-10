@@ -22,6 +22,7 @@ import org.guardedsleep.app.ui.common.Title
 import org.guardedsleep.app.ui.common.limitName
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.AppState
+import org.guardedsleep.app.ui.model.Role
 
 /**
  * The step after a pairing on both roles: the connection already has a name (the peer's device name
@@ -35,7 +36,11 @@ internal fun NameStepScreen(controller: AppController, app: AppState, onDone: ()
     ScreenRoot("pairing_name_step") {
         ScrollColumn(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Title(
-                stringResource(R.string.native_ui_connections_name_step_title),
+                stringResource(
+                    if (app.viewRole == Role.BABY)
+                        R.string.native_ui_connections_name_step_title_parent
+                    else R.string.native_ui_connections_name_step_title_baby
+                ),
                 "pairing_name_title",
             )
             OutlinedTextField(
