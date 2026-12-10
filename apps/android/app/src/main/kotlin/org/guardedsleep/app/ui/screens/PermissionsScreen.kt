@@ -10,7 +10,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -214,13 +213,7 @@ fun PermissionsScreen(controller: AppController) {
             onAllow = requests::allow,
             onLater = { later = later + it.tag },
             onContinue = { controller.completePermissionsIntro() },
-            deviceName =
-                DeviceNameUi(
-                    controller.settings.collectAsState().value.deviceName,
-                    controller.systemDeviceNameSuggestion,
-                ) { name ->
-                    controller.updateSettings { it.copy(deviceName = name) }
-                },
+            deviceName = rememberDeviceNameUi(controller),
         ),
     )
 }
