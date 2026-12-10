@@ -87,3 +87,17 @@ fn the_resume_bits_set_before_a_start_put_that_link_back_in_its_grace_period() {
     assert!(bits[0].in_grace && bits[0].trusted_in_session);
     assert!(!bits[1].trusted_in_session);
 }
+
+#[test]
+fn each_link_has_its_own_room_id_and_a_forgotten_one_has_none() {
+    let mut hub = started_hub(2);
+    let a = hub.room_id(id(0)).map(str::to_owned);
+    let b = hub.room_id(id(1)).map(str::to_owned);
+    assert!(a.as_deref().is_some_and(|r| !r.is_empty()));
+    assert!(b.is_some());
+    assert_ne!(a, b);
+    assert_eq!(hub.room_id(id(5)), None);
+    let mut out = Vec::new();
+    hub.forget_link(id(1), 1_000, &mut out);
+    assert_eq!(hub.room_id(id(1)), None);
+}
