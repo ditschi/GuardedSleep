@@ -74,13 +74,19 @@ fn a_parent_without_a_secret_and_without_a_pairing_window_trusts_a_verified_atte
     assert!(l.trust.proof_due.is_none());
 }
 
-#[test]
-fn places_that_are_full_refuse_the_proof_of_a_parent_and_close_the_attempt() {
+/// A baby whose verified attempt is proven by a parent while the places are (not) full.
+fn baby_proven_by_parent(places_full: bool) -> (Link, Vec<LinkAction>) {
     let mut l = baby();
     l.verify_without_proof_for_test();
-    l.set_places_full(true);
+    l.set_places_full(places_full);
     let mut out = Vec::new();
     l.trust_parent(ParentName("Mum".into()), &mut out);
+    (l, out)
+}
+
+#[test]
+fn places_that_are_full_refuse_the_proof_of_a_parent_and_close_the_attempt() {
+    let (l, out) = baby_proven_by_parent(true);
     assert!(
         out.iter()
             .any(|a| matches!(a, LinkAction::CloseAttempt { .. })),
@@ -91,11 +97,7 @@ fn places_that_are_full_refuse_the_proof_of_a_parent_and_close_the_attempt() {
 
 #[test]
 fn places_that_are_not_full_trust_the_proof_of_a_parent() {
-    let mut l = baby();
-    l.verify_without_proof_for_test();
-    l.set_places_full(false);
-    let mut out = Vec::new();
-    l.trust_parent(ParentName("Mum".into()), &mut out);
+    let (l, _) = baby_proven_by_parent(false);
     assert!(l.peer_open());
 }
 

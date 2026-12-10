@@ -186,8 +186,7 @@ mod tests {
             n in 1usize..=5,
             link in 0usize..5,
         ) {
-            let slots = vec![SlotView { trusted: false, down_since: Some(NOW - 1) }; n];
-            prop_assert_eq!(places(&slots, LinkId((link % n) as u8), NOW), Decision::Admit);
+            prop_assert_eq!(decide(&vec![down(1); n], (link % n) as u8), Decision::Admit);
         }
 
         #[test]
@@ -196,8 +195,7 @@ mod tests {
             link in 0usize..5,
         ) {
             // Nobody is trusted: every down link's claim is void, so any proven link is admitted.
-            let slots = vec![SlotView { trusted: false, down_since: Some(NOW - 1_000) }; n];
-            prop_assert_eq!(places(&slots, LinkId((link % n) as u8), NOW), Decision::Admit);
+            prop_assert_eq!(decide(&vec![down(1_000); n], (link % n) as u8), Decision::Admit);
         }
 
         #[test]
