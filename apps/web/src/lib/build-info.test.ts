@@ -1,6 +1,18 @@
 import { describe, expect, it } from "vitest";
 
-import { buildInfoParts } from "./build-info";
+import { buildInfoParts, versionNameOf } from "./build-info";
+
+describe("versionNameOf", () => {
+  it("reads versionName from version.properties text", () => {
+    expect(versionNameOf("# comment\nversionName=0.1.0-alpha.1\n")).toBe("0.1.0-alpha.1");
+    expect(versionNameOf("versionName = 1.2.3\r\n")).toBe("1.2.3");
+  });
+
+  it("is null without a versionName", () => {
+    expect(versionNameOf("# versionName=9\nother=1\n")).toBeNull();
+    expect(versionNameOf("versionName=\n")).toBeNull();
+  });
+});
 
 describe("buildInfoParts", () => {
   it("shortens the commit to 8 characters and keeps the date only", () => {

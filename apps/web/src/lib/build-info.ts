@@ -17,12 +17,18 @@ export function buildInfoParts(
   commit: string,
   commitTime: string,
 ): BuildInfoParts {
+  const time = commitTime.trim();
   return {
     version,
     commit: commit.trim().slice(0, 8) || "unknown",
     // ISO 8601 ("2026-12-10T08:15:00+01:00") and "2026-12-10 08:15 UTC" both start with the date.
-    date: /^\d{4}-\d{2}-\d{2}/.exec(commitTime.trim())?.[0] ?? (commitTime.trim() || "unknown"),
+    date: /^\d{4}-\d{2}-\d{2}/.exec(time)?.[0] ?? (time || "unknown"),
   };
+}
+
+/** `versionName` of apps/android/version.properties, the one product version (AGENTS.md section 8). */
+export function versionNameOf(properties: string): string | null {
+  return /^versionName\s*=\s*(\S+)\s*$/m.exec(properties)?.[1] ?? null;
 }
 
 export function currentBuildInfo(): BuildInfoParts {

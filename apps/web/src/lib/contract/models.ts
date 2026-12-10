@@ -956,6 +956,8 @@ export function signalingRows(
 ): SignalingRowUi[] {
   if (s.signalingUrls.length === 0) {
     if (s.projectHost === null || s.projectServer === null || s.onlyLocal) return [];
+    // Never a real URL and never removable: the key only keeps the row apart from own servers
+    // (SettingsScreen offers removal only for rows that are not isProjectServer).
     return [{ url: `project:${s.projectHost}`, host: s.projectHost, isProjectServer: true }];
   }
   return s.signalingUrls.map((url): SignalingRowUi => {
