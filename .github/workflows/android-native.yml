@@ -431,6 +431,9 @@ jobs:
     permissions:
       contents: read
     env:
+      # `mise exec` must not install the rest of mise.toml (ktfmt from Maven Central answers HTTP 429); this job
+      # installs "uv java node" above. https://mise.jdx.dev/configuration/settings.html#exec_auto_install
+      MISE_EXEC_AUTO_INSTALL: "0"
       # Public SHA-256 of the repository certificate, printed by scripts/dev-repo-key.sh; the job
       # verifies the live index against it before it reuses older APKs, and refuses the new index if
       # the key does not match. A key rotation changes it here and in docs/contributing/development.md.
