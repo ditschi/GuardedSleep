@@ -19,9 +19,11 @@
     today: number;
     /** Called after a forget, for the screen to move the focus to its heading. */
     onforgotten?: () => void;
+    /** Called after a tap started the connection, for the screen to follow it to the monitor. */
+    onstarted?: () => void;
   };
 
-  let { role, connection, today, onforgotten }: Props = $props();
+  let { role, connection, today, onforgotten, onstarted }: Props = $props();
 
   const controller = useController();
 
@@ -68,7 +70,10 @@
     class="gs-conn-row__text"
     data-testid={`connection_start_${tag}`}
     aria-label={$t("native.ui.home.startConnection", { name })}
-    onclick={() => controller.startConnection(role, connection.id)}
+    onclick={() => {
+      controller.startConnection(role, connection.id);
+      onstarted?.();
+    }}
   >
     <span class="gs-conn-row__name">{name}</span>
     <span class="gs-conn-row__used" data-testid={`connection_last_used_${tag}`}>{lastUsed}</span>

@@ -168,6 +168,17 @@ describe("the connection row on the role screen", () => {
     expect(screen.getByTestId("dialog_forget")).not.toHaveAttribute("open");
   });
 
+  it("a tap on the name starts the connection and opens the monitor of that role", async () => {
+    const c = homeController("parent");
+    const start = vi.spyOn(c, "startConnection").mockImplementation(() => {
+      c.app.update((s) => ({ ...s, monitoring: true }));
+    });
+    open("/", c);
+    await fireEvent.click(await screen.findByTestId(`connection_start_parent_${ID}`));
+    expect(start).toHaveBeenCalledWith("parent", ID);
+    await waitFor(() => expect(window.location.pathname).toBe("/parent"));
+  });
+
   it("Forget forgets exactly this connection and moves the focus to the heading", async () => {
     const c = homeController("parent");
     const forget = vi.spyOn(c, "forgetConnection").mockImplementation(() => {

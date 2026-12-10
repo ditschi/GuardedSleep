@@ -24,6 +24,16 @@
 
   let heading: HTMLHeadingElement | undefined = $state();
 
+  // A row tap starts monitoring, at once or after the baby's microphone check; Home follows it
+  // to the monitor screen of that role.
+  let startRequested = $state(false);
+  $effect(() => {
+    if (startRequested && $app.monitoring && $app.role !== null) {
+      startRequested = false;
+      router.navigate(`/${$app.role}`);
+    }
+  });
+
   // The forgotten row is gone, so the focus goes to the screen heading.
   function focusHeading(): void {
     void tick().then(() => heading?.focus());
@@ -66,7 +76,13 @@
     <section class="gs-stack gs-stack--tight" aria-labelledby="role-connections">
       <h2 id="role-connections" class="gs-group__title">{$t("native.ui.connections.title")}</h2>
       {#each rows as { role, connection } (`${role}_${connection.id}`)}
-        <ConnectionRow {role} {connection} today={$app.todayEpochDay} onforgotten={focusHeading} />
+        <ConnectionRow
+          {role}
+          {connection}
+          today={$app.todayEpochDay}
+          onforgotten={focusHeading}
+          onstarted={() => (startRequested = true)}
+        />
       {/each}
     </section>
   {/if}
