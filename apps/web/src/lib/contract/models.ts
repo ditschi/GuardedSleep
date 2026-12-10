@@ -946,6 +946,11 @@ export interface SignalingRowUi {
   isProjectServer: boolean;
 }
 
+/** Whether a new invite would carry the project server (known to this build and not local-only). */
+function projectServerInUse(s: Pick<SettingsState, "projectServer" | "onlyLocal">): boolean {
+  return s.projectServer !== null && !s.onlyLocal;
+}
+
 /**
  * The signaling list as rows; the UI never compares host names itself. An empty list shows the
  * project server the next invite would use (build enables it, "Only same Wi-Fi" is off): display
@@ -955,7 +960,7 @@ export function signalingRows(
   s: Pick<SettingsState, "signalingUrls" | "projectHost" | "projectServer" | "onlyLocal">,
 ): SignalingRowUi[] {
   if (s.signalingUrls.length === 0) {
-    if (s.projectHost === null || s.projectServer === null || s.onlyLocal) return [];
+    if (!projectServerInUse(s) || s.projectHost === null) return [];
     // Never a real URL and never removable: the key only keeps the row apart from own servers
     // (SettingsScreen offers removal only for rows that are not isProjectServer).
     return [{ url: `project:${s.projectHost}`, host: s.projectHost, isProjectServer: true }];
