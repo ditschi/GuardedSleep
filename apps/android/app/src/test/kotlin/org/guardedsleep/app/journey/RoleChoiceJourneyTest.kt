@@ -118,4 +118,19 @@ class RoleChoiceJourneyTest : JourneyHost() {
         awaitShown(Device.PARENT, "parent_monitor")
         assertEquals(Role.PARENT, phones.parent.app.value.role)
     }
+
+    // spec: device-setup/first-start
+    @Test
+    fun theFirstStartRoleChoiceOffersSettingsAndBackReturnsToIt() {
+        awaitShown(Device.PARENT, "permissions_screen")
+        tap(Device.PARENT, "permissions_continue")
+        awaitShown(Device.PARENT, "role_title")
+        assertShown(Device.PARENT, "settings_gear")
+
+        tap(Device.PARENT, "settings_gear")
+        awaitShown(Device.PARENT, "settings_this_device")
+        tap(Device.PARENT, "settings_back")
+
+        awaitShown(Device.PARENT, "role_title")
+    }
 }
