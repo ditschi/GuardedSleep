@@ -21,14 +21,14 @@ import org.guardedsleep.app.ui.model.ProjectServerUi
 import org.guardedsleep.app.ui.model.SettingsState
 
 /**
- * The Connection section of the Settings overview: what the project server sees and who runs it
+ * The Connection block on top of the Settings list: what the project server sees and who runs it
  * (`device-setup` "The Connection section"). Hidden while the build does not use the project
  * server.
  */
 @Composable
 internal fun ProjectServerSection(server: ProjectServerUi) {
     var showOperator by rememberSaveable { mutableStateOf(false) }
-    Section(null, "settings_project") {
+    Section(null, "settings_connection_block") {
         Body(
             stringResource(R.string.native_ui_connection_project_disclosure),
             tag = "settings_project_disclosure",
@@ -42,6 +42,11 @@ internal fun ProjectServerSection(server: ProjectServerUi) {
             { showOperator = !showOperator },
         )
         if (showOperator) OperatorLines(server)
+        // The one control that turns the project server off is the switch in Advanced.
+        Body(
+            stringResource(R.string.native_ui_settings_signaling_project_server_hint),
+            tag = "settings_connection_switch_hint",
+        )
     }
 }
 

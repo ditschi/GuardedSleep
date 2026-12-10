@@ -1,6 +1,5 @@
 package org.guardedsleep.app.ui.screens
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -25,14 +24,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.guardedsleep.app.contract.R
-import org.guardedsleep.app.ui.common.AppCard
 import org.guardedsleep.app.ui.common.Body
 import org.guardedsleep.app.ui.common.ControlLabel
-import org.guardedsleep.app.ui.common.Glyph
-import org.guardedsleep.app.ui.common.GlyphButton
-import org.guardedsleep.app.ui.common.GlyphLabel
-import org.guardedsleep.app.ui.common.ScreenRoot
-import org.guardedsleep.app.ui.common.ScrollColumn
 import org.guardedsleep.app.ui.common.SecondaryButton
 import org.guardedsleep.app.ui.model.AlarmToneId
 import org.guardedsleep.app.ui.model.AlarmTonePlayback
@@ -82,77 +75,57 @@ private fun toneCopy(id: AlarmToneId): ToneCopy =
 private fun alarmToneDescription(id: AlarmToneId): String = stringResource(toneCopy(id).desc)
 
 /**
- * Settings > Alerts > Connection alarm tone (parent only): one radio row per built-in tone with a
- * preview button, the explanation that noise alerts keep the child's sound, and the full-volume
- * test. Leaving the screen stops any preview or test.
+ * Settings > Alerts: the connection alarm tone as an inline list (parent only): one radio row per
+ * built-in tone with a preview button, the explanation that noise alerts keep the child's sound,
+ * and the full-volume test. Leaving the page stops any preview or test.
  */
 @Composable
-fun AlarmTonePickerScreen(controller: AppController, onBack: () -> Unit) {
+internal fun AlarmToneSection(controller: AppController) {
     val settings by controller.settings.collectAsState()
     val playback by controller.alarmTonePlayback.collectAsState()
     DisposableEffect(Unit) { onDispose { controller.stopAlarmTone() } }
-    BackHandler(onBack = onBack)
-    ScreenRoot("alarm_tone_picker") {
-        ScrollColumn(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                GlyphButton(
-                    GlyphLabel(
-                        Glyph.BACK,
-                        stringResource(R.string.native_ui_common_back),
-                        "alarm_tone_back",
-                    ),
-                    onBack,
-                )
-                Text(
-                    stringResource(R.string.native_ui_settings_alarm_tone_label),
-                    Modifier.testTag("alarm_tone_title").semantics { heading() },
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onBackground,
-                )
-            }
-            Body(
-                stringResource(R.string.native_ui_settings_alarm_tone_explanation),
-                tag = "alarm_tone_explanation",
-            )
-            AlarmToneRows(
-                selected = settings.connectionAlarmTone,
-                playback = playback,
-                actions =
-                    ToneActions(
-                        onSelect = { id ->
-                            controller.updateSettings { st -> st.copy(connectionAlarmTone = id) }
-                        },
-                        onPlay = controller::previewAlarmTone,
-                        onStop = controller::stopAlarmTone,
-                    ),
-            )
-            val testing = playback is AlarmTonePlayback.Test
-            AppCard {
-                Body(
-                    stringResource(R.string.native_ui_settings_alarm_tone_test_warning),
-                    tag = "alarm_tone_test_warning",
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                SecondaryButton(
-                    ControlLabel(
-                        stringResource(
-                            if (testing) R.string.native_ui_settings_alarm_tone_stop
-                            else R.string.native_ui_settings_alarm_tone_test
-                        ),
-                        if (testing) "alarm_tone_test_stop" else "alarm_tone_test",
-                    ),
-                    {
-                        if (testing) controller.stopAlarmTone()
-                        else controller.testAlarmTone(settings.connectionAlarmTone)
-                    },
-                )
-            }
-        }
-    }
+    Text(
+        stringResource(R.string.native_ui_settings_alarm_tone_label),
+        Modifier.testTag("alarm_tone_title").semantics { heading() },
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.onSurface,
+    )
+    Body(
+        stringResource(R.string.native_ui_settings_alarm_tone_explanation),
+        tag = "alarm_tone_explanation",
+    )
+    AlarmToneRows(
+        selected = settings.connectionAlarmTone,
+        playback = playback,
+        actions =
+            ToneActions(
+                onSelect = { id ->
+                    controller.updateSettings { st -> st.copy(connectionAlarmTone = id) }
+                },
+                onPlay = controller::previewAlarmTone,
+                onStop = controller::stopAlarmTone,
+            ),
+    )
+    val testing = playback is AlarmTonePlayback.Test
+    Body(
+        stringResource(R.string.native_ui_settings_alarm_tone_test_warning),
+        tag = "alarm_tone_test_warning",
+        color = MaterialTheme.colorScheme.onSurface,
+    )
+    SecondaryButton(
+        ControlLabel(
+            stringResource(
+                if (testing) R.string.native_ui_settings_alarm_tone_stop
+                else R.string.native_ui_settings_alarm_tone_test
+            ),
+            if (testing) "alarm_tone_test_stop" else "alarm_tone_test",
+        ),
+        {
+            if (testing) controller.stopAlarmTone()
+            else controller.testAlarmTone(settings.connectionAlarmTone)
+        },
+    )
 }
 
 /** What the tone rows can ask for; keeps the composable's parameter list short. */
@@ -168,7 +141,7 @@ private fun AlarmToneRows(
     playback: AlarmTonePlayback,
     actions: ToneActions,
 ) {
-    AppCard {
+    Column {
         AlarmTones.IDS.forEach { id ->
             val name = alarmToneName(id)
             val playing = playback is AlarmTonePlayback.Preview && playback.id == id

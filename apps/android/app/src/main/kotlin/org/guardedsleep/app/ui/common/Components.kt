@@ -191,8 +191,3 @@ fun RowScope.Spacer8() {
 }
 
 fun Modifier.minWidth(w: Dp): Modifier = widthIn(min = w)
-
-@Composable
-fun Dot(color: Color, size: Dp = 10.dp) {
-    Box(Modifier.size(size).background(color, RoundedCornerShape(50)))
-}

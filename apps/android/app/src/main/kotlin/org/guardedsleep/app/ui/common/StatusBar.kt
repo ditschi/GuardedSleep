@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.guardedsleep.app.contract.R
@@ -36,6 +37,8 @@ private class StatusPresentation(
     val headline: String,
     val sub: String?,
     val glyph: Glyph,
+    /** The state word alone, for screen readers and tests: the state never rests on colour. */
+    val stateWord: String?,
 ) {
     val style = kind?.style() ?: StatusStyle.ALERT
     val assertive = kind?.assertive() ?: true
@@ -58,6 +61,7 @@ private fun statusPresentation(
         headline,
         kind?.let { statusSubLine(it) },
         kind?.glyph() ?: Glyph.BROKEN_LINK,
+        kind?.let { StateWords[it] }?.let { stringResource(it) },
     )
 }
 
@@ -65,9 +69,8 @@ private fun statusPresentation(
 @Composable
 private fun statusColors(style: StatusStyle): Pair<Color, Color> {
     val safety = LocalSafetyColors.current
-    val scheme = MaterialTheme.colorScheme
     return when (style) {
-        StatusStyle.CALM -> scheme.surfaceContainer to scheme.onSurface
+        StatusStyle.CALM -> safety.okContainer to safety.ok
         StatusStyle.INFO -> safety.infoContainer to safety.info
         StatusStyle.WARN -> safety.warnContainer to safety.warn
         StatusStyle.ALERT -> safety.alertContainer to safety.alert
@@ -78,8 +81,9 @@ private fun statusColors(style: StatusStyle): Pair<Color, Color> {
 /**
  * The parent's status bar: one component for every parent screen while monitoring
  * (`connection-status` "Parent ambient bar" and "Ambient bar per level"). Connected is neutral with
- * a green dot, so a coloured bar always means a change. Colours of the other stages come from the
- * fixed safety colours, never from the scheme. Test tag `status_bar`.
+ * a green frame and background and one symbol (`parent-bar`), the same green in every appearance
+ * mode. Every colour comes from the fixed safety colours, never from the scheme. Test tag
+ * `parent_bar`, symbol `parent_bar_symbol`.
  */
 @Composable
 fun StatusBar(
@@ -87,7 +91,7 @@ fun StatusBar(
     name: String?,
     modifier: Modifier = Modifier,
     backgroundProtection: Boolean = true,
-    tag: String = "status_bar",
+    tag: String = "parent_bar",
     /** The baby device's battery, shown on the right while it is known. */
     babyBattery: BatteryReading? = null,
 ) {
@@ -99,19 +103,22 @@ fun StatusBar(
         modifier
             .padding(start = 12.dp, end = 12.dp, top = 4.dp)
             .fillMaxWidth()
+            // The tag sits on the whole coloured box, frame included, and carries the state word.
+            .testTag(tag)
+            .semantics { view.stateWord?.let { stateDescription = it } }
             .alpha(pulse)
             .background(bg, shape)
             .then(
-                if (view.style == StatusStyle.WARN) Modifier.border(BorderStroke(2.dp, fg), shape)
+                if (view.style == StatusStyle.WARN || view.style == StatusStyle.CALM)
+                    Modifier.border(BorderStroke(2.dp, fg), shape)
                 else Modifier
             )
             .heightIn(min = 52.dp)
-            .padding(horizontal = 14.dp, vertical = 8.dp)
-            .testTag(tag),
+            .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(11.dp),
     ) {
-        StatusBarIcons(view, fg)
+        StatusBarIcons(view, fg, tag)
         StatusBarWords(view, fg, Modifier.weight(1f))
         if (babyBattery != null) BabyBatteryLabel(babyBattery, fg)
         if (view.loud) OutageDuration(link, fg)
@@ -119,11 +126,8 @@ fun StatusBar(
 }
 
 @Composable
-private fun StatusBarIcons(view: StatusPresentation, fg: Color) {
-    val safety = LocalSafetyColors.current
-    val calm = view.style == StatusStyle.CALM
-    if (calm) Dot(safety.ok)
-    GlyphIcon(view.glyph, if (calm) safety.ok else fg, size = 24.dp)
+private fun StatusBarIcons(view: StatusPresentation, fg: Color, tag: String) {
+    GlyphIcon(view.glyph, fg, Modifier.testTag("${tag}_symbol"), size = 24.dp)
     if (view.showsExclaim) GlyphIcon(Glyph.EXCLAIM, fg, size = 20.dp)
 }
 
@@ -154,14 +158,14 @@ private fun BabyBatteryLabel(battery: BatteryReading, fg: Color) {
         )
     Row(
         Modifier.semantics(mergeDescendants = true) { contentDescription = a11y }
-            .testTag("status_bar_battery"),
+            .testTag("parent_bar_battery"),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         if (battery.charging) {
-            GlyphIcon(Glyph.BOLT, fg, Modifier.testTag("status_bar_battery_bolt"), size = 16.dp)
+            GlyphIcon(Glyph.BOLT, fg, Modifier.testTag("parent_bar_battery_bolt"), size = 16.dp)
         }
-        GlyphIcon(Glyph.BATTERY, fg, Modifier.testTag("status_bar_battery_icon"), size = 16.dp)
+        GlyphIcon(Glyph.BATTERY, fg, Modifier.testTag("parent_bar_battery_icon"), size = 16.dp)
         Text(
             stringResource(R.string.native_ui_monitor_battery_short, battery.pct),
             style = MaterialTheme.typography.titleSmall,
@@ -180,7 +184,7 @@ private fun OutageDuration(link: LinkUi, fg: Color) {
     val spoken = spokenDuration(down)
     Text(
         formatDurationWords(down),
-        Modifier.testTag("status_bar_duration").semantics { contentDescription = spoken },
+        Modifier.testTag("parent_bar_duration").semantics { contentDescription = spoken },
         style = MaterialTheme.typography.titleSmall,
         color = fg,
     )

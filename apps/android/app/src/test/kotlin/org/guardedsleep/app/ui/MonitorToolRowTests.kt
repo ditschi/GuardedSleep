@@ -79,7 +79,7 @@ class MonitorToolRowTests : ShotBase() {
                                 .assertIsDisplayed()
                                 .getUnclippedBoundsInRoot()
                         val gear =
-                            onNodeWithTag("tool_settings")
+                            onNodeWithTag("settings_gear")
                                 .assertIsDisplayed()
                                 .getUnclippedBoundsInRoot()
                         val msg = "$locale at $scale"

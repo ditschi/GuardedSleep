@@ -199,9 +199,9 @@ class TalkTests : ShotBase() {
                 app = AppState(role = Role.BABY, onboardingDone = true, paired = true)
             )
         show(dark = true) { SettingsScreen(c, SettingsCallbacks({}, {}, {})) }
-        onNodeWithTag("settings_nav_talk").performScrollTo().assertIsDisplayed()
+        onNodeWithTag("settings_row_talk").performScrollTo().assertIsDisplayed()
         assertTrue("talkSettingsOpened" !in c.calls)
-        onNodeWithTag("settings_nav_talk").performClick()
+        onNodeWithTag("settings_row_talk").performClick()
         waitForIdle()
         assertTrue("talkSettingsOpened" in c.calls)
     }

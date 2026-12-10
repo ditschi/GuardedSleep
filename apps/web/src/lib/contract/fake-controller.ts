@@ -278,9 +278,9 @@ function parentActions({ parent, pageGuard }: Stores, log: Log) {
       log("dismissRestored");
       parent.update((s) => ({ ...s, restoredAfterMs: null, missed: null }));
     },
-    acknowledgePeerStopped() {
-      log("acknowledgePeerStopped");
-    },
+    acknowledgePeerStopped: stub(log, "acknowledgePeerStopped"),
+    acknowledgePlacesFull: stub(log, "acknowledgePlacesFull"),
+    letAnotherParentJoin: stub(log, "letAnotherParentJoin"),
     retryKeepAwake: stub(log, "retryKeepAwake"),
     dismissAwayReport() {
       log("dismissAwayReport");

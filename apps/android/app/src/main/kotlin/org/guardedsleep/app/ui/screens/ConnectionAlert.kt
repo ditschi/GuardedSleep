@@ -233,7 +233,12 @@ private fun ConnectionBody(
     onWrongConnection: () -> Unit,
 ) {
     val link = facts.link
-    CauseCard(link.causeHint, palette, onTryNow = { controller.tryReconnectNow() })
+    CauseCard(
+        link.causeHint,
+        palette,
+        onTryNow = { controller.tryReconnectNow() },
+        placesTaken = link.placesTaken,
+    )
     if (link.stalePairingHint) {
         AlertNote(
             stringResource(R.string.native_ui_link_stale_pairing_hint),

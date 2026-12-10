@@ -15,13 +15,13 @@
 
   /**
    * The parent's status bar (`connection-status` "Parent ambient bar" and "Ambient bar per level"):
-   * one component for every parent screen while monitoring. Connected is neutral with a green dot,
-   * so a coloured bar always means a change; the other stages use the fixed safety colours. Only the
+   * one component for every parent screen while monitoring. Connected has a green frame and background and
+   * one symbol, the same in every appearance mode; every stage uses the fixed safety colours. Only the
    * stage words are a live region, the ticking duration beside them never is.
    */
   type Props = { testid?: string };
 
-  let { testid = "status_bar" }: Props = $props();
+  let { testid = "parent_bar" }: Props = $props();
 
   const { app, parent } = useController();
 
@@ -39,11 +39,10 @@
 <div
   class="gs-status-bar"
   data-tone={look.tone}
-  data-kind={kind}
+  data-state={kind}
   data-loud={look.loud || undefined}
   data-testid={testid}
 >
-  {#if look.tone === "ok"}<span class="gs-status-bar__dot" aria-hidden="true"></span>{/if}
   <Glyph name={look.icon} />
   <div
     class="gs-status-bar__text"

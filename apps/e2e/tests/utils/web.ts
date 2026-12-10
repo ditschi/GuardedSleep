@@ -20,11 +20,13 @@ const SIGNALING = process.env.E2E_SIGNALING_URL ?? "wss://localhost:18788";
  */
 export async function useE2eSignaling(page: Page, url: string = SIGNALING): Promise<void> {
   await page.goto("/");
-  await page.getByTestId("home_settings").click();
-  await page.getByTestId("settings_advanced_toggle").click();
-  await page.getByTestId("dialog_advanced_confirm").click();
+  await page.getByTestId("settings_gear").click();
+  await page.getByTestId("settings_row_advanced").click();
+  await page.getByTestId("advanced_warning_continue").click();
   await page.getByTestId("settings_url_input").fill(url);
   await page.getByTestId("settings_url_add").click();
+  // Back leaves Advanced for the list, back again leaves Settings.
+  await page.getByTestId("settings_back").click();
   await page.getByTestId("settings_back").click();
 }
 
@@ -82,7 +84,7 @@ export async function waitForBarKind(
   kind: string | RegExp,
   timeout = 60_000,
 ): Promise<void> {
-  await expect(page.getByTestId("status_bar")).toHaveAttribute("data-kind", kind, {
+  await expect(page.getByTestId("parent_bar")).toHaveAttribute("data-state", kind, {
     timeout,
   });
 }

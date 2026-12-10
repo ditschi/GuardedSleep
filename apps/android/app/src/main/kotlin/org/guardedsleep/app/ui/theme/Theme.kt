@@ -43,23 +43,6 @@ object StateColors {
     val KioskText = Color(0xFF7D7671)
 }
 
-/**
- * The kiosk mark colours (`connection-status` "Baby unit edge indicator"). At minimum brightness no
- * mark may emit more than [Cap] (`#5A1414`) does at normal brightness, so a child's eyes are never
- * lit by one; the state is told by shape and words, not by these hues.
- */
-object KioskMarks {
-    val Cap = Color(0xFF5A1414)
-    /** The short bar while listening. */
-    val Ok = Color(0xFF083320)
-    /** The dashed edge and the needs-attention bar and square. */
-    val Warn = Color(0xFF472400)
-    /** The frame from level 2: the brightest colour a mark may have. */
-    val Alert = Cap
-
-    val all = listOf(Ok, Warn, Alert)
-}
-
 /** One full-screen alert palette: dimmed background, a saturated slab and its light border. */
 data class AlertPalette(
     val background: Color,
@@ -96,6 +79,23 @@ object SafetyColors {
      */
     val greyContainer = Color(0xFF322E39)
     val onGrey = Color(0xFFECE6EF)
+
+    /**
+     * The baby kiosk mark colours (`connection-status` "Baby unit edge indicator", `ui-appearance`
+     * "Kiosk tokens"). At minimum brightness no mark may emit more than [kioskCap] (`#5A1414`) does
+     * at normal brightness, so a child's eyes are never lit by one; the state is told by shape and
+     * words, not by these hues. Fixed like every safety colour: no scheme or night mode changes
+     * them.
+     */
+    val kioskCap = Color(0xFF5A1414)
+    /** The short bar and the chip dot while a parent is listening. */
+    val kioskOk = Color(0xFF083320)
+    /** The dashed edge, the needs-attention bar and square, the split bar and the chip dot. */
+    val kioskWarn = Color(0xFF472400)
+    /** The frame from level 2: the brightest colour a mark may have. */
+    val kioskAlert = kioskCap
+
+    val kioskMarks = listOf(kioskOk, kioskWarn, kioskAlert)
 
     val noise =
         AlertPalette(

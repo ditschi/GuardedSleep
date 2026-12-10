@@ -74,6 +74,8 @@ export interface LinkUi {
   /** "I'm checking" mute end (parent, level 2 and above). */
   acknowledgedUntilElapsedMs: ElapsedMs | null;
   causeHint: CauseHint | null;
+  /** The core's cause is `places_full`: the baby device has no free place for this device. */
+  placesTaken: boolean;
   /** Message key of a terminal failure, e.g. `pairing_key_mismatch`, `update_required`. */
   failureKey: string | null;
   /** The core's rating: a chip for `slow`, the weak-connection banner for `poor`. */
@@ -237,6 +239,8 @@ export interface ParentMonitorState {
   missed: MissedEventsUi | null;
   /** Set for a few seconds after recovery: "Connected again after m:ss". */
   restoredAfterMs: DurationMs | null;
+  /** The baby device was full when this device came: the notice shows instead of the monitor. */
+  placesFull: boolean;
   securityWarning: boolean;
   noiseSinceWallMs: number | null;
   noiseIsTest: boolean;
@@ -270,8 +274,12 @@ export interface ParentDevicesUi {
   total: number;
 }
 
+/** What the baby kiosk's parent chip says (`connection-status` "Baby parent-monitoring state table"). */
+export type ParentChipUi = "monitoring" | "waiting" | "not_monitoring";
+
 export interface BabyMonitorState {
   link: LinkUi;
+  parentChip: ParentChipUi;
   micLevel: number;
   threshold: number;
   holdSeconds: number;
@@ -565,6 +573,8 @@ export interface SettingsState {
   signalingUrls: string[];
   /** "Only same Wi-Fi or my own server": no project server contacted from this device. */
   onlyLocal: boolean;
+  /** The project server host from the generated public list; null when the build names none. */
+  projectHost: string | null;
   /**
    * Who runs the project server, for the disclosure in Settings and on the pair screens; null when
    * this build does not use the project server.
@@ -656,6 +666,11 @@ export interface ConnectionUi {
   selected: boolean;
   /** Local epoch day of the last use; null when never used. */
   lastUsedDay: number | null;
+  /**
+   * The baby hub has a verified link to this parent device right now (`baby-hub-five-parents` §5).
+   * Always false on the web, whose baby holds one pairing and has no forget while monitoring.
+   */
+  connected: boolean;
 }
 
 export interface AppState {
@@ -718,6 +733,7 @@ export function defaultLinkUi(): LinkUi {
     nextLevelAtElapsedMs: null,
     acknowledgedUntilElapsedMs: null,
     causeHint: null,
+    placesTaken: false,
     failureKey: null,
     quality: "unknown",
     slowCause: null,
@@ -773,6 +789,7 @@ export function defaultParentMonitor(): ParentMonitorState {
     silenceRequest: "idle",
     missed: null,
     restoredAfterMs: null,
+    placesFull: false,
     securityWarning: false,
     noiseSinceWallMs: null,
     noiseIsTest: false,
@@ -793,6 +810,7 @@ export const DEFAULT_THRESHOLD = 0.016;
 export function defaultBabyMonitor(): BabyMonitorState {
   return {
     link: defaultLinkUi(),
+    parentChip: "waiting",
     micLevel: 0,
     threshold: DEFAULT_THRESHOLD,
     holdSeconds: 5,
@@ -837,6 +855,7 @@ export function defaultSettings(): SettingsState {
     advancedEnabled: false,
     signalingUrls: [],
     onlyLocal: false,
+    projectHost: null,
     projectServer: null,
     turnUrl: null,
     turnUsername: null,
@@ -918,4 +937,28 @@ export function makePairingState(
     },
   });
   return state;
+}
+
+/** One signaling server of the Advanced list; the project one has the Default chip, no remove. */
+export interface SignalingRowUi {
+  url: string;
+  host: string;
+  isProjectServer: boolean;
+}
+
+/** The signaling list as rows; the UI never compares host names itself. */
+export function signalingRows(s: Pick<SettingsState, "signalingUrls" | "projectHost">) {
+  return s.signalingUrls.map((url): SignalingRowUi => {
+    let host = url;
+    try {
+      host = new URL(url).host;
+    } catch {
+      // A stored value that is no URL is shown as it is.
+    }
+    return {
+      url,
+      host,
+      isProjectServer: s.projectHost !== null && host.toLowerCase() === s.projectHost.toLowerCase(),
+    };
+  });
 }

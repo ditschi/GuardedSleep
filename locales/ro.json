@@ -27,6 +27,7 @@
     "appName": "GuardedSleep",
     "notif": {
       "appTitle": "GuardedSleep",
+      "continuesWhenClosed": "Monitorizarea continuă când închizi aplicația",
       "silenceRuleName": "GuardedSleep",
       "channelNoise": "Alerte de zgomot",
       "channelNoiseDesc": "Alerte puternice când dispozitivul bebelușului aude un sunet.",
@@ -134,7 +135,9 @@
           "title": "Dispozitivul părintelui",
           "hint": "Rămâne lângă tine și te alertează."
         },
-        "orderHint": "Configurează mai întâi dispozitivul bebelușului."
+        "orderHint": "Configurează mai întâi dispozitivul bebelușului.",
+        "defaultOn": "Se deschide primul",
+        "defaultOff": "Deschide mai întâi {role}"
       },
       "setup": {
         "title": "Pregătește acest dispozitiv",
@@ -237,10 +240,10 @@
       },
       "home": {
         "empty": "Niciun dispozitiv asociat încă.",
-        "start": "Pornește",
         "startConnection": "Pornește {name}",
-        "openAtStart": "Deschidere la pornire: {mode} · Schimbă",
-        "privacy": "Sunetul este criptat între dispozitivele tale. Fără cont, fără înregistrare în cloud."
+        "privacy": "Sunetul este criptat între dispozitivele tale. Fără cont, fără înregistrare în cloud.",
+        "otherRoleParent": "Folosește acest dispozitiv și ca dispozitiv pentru părinte",
+        "otherRoleBaby": "Folosește acest dispozitiv și ca dispozitiv pentru bebeluș"
       },
       "baby": {
         "status": {
@@ -271,6 +274,9 @@
         "micMissing": "Acest dispozitiv al copilului nu își poate auzi copilul fără microfon. Permite-l pentru a afișa codul și a porni."
       },
       "kiosk": {
+        "chipMonitoring": "Părintele monitorizează",
+        "chipWaiting": "Se așteaptă un dispozitiv de părinte",
+        "chipNotMonitoring": "Părintele nu monitorizează",
         "a11yLabel": "Se monitorizează. Ecran blocat.",
         "unlockHint": "Ține apăsat și glisează în sus pentru a debloca",
         "unlockZone": "Glisează aici",
@@ -352,7 +358,10 @@
           "wakeLockOff": "Dispozitivul bebelușului poate adormi: ecranul nu este ținut aprins",
           "resumedFromSleep": "Dispozitivul bebelușului s-a trezit din repaus: unele sunete pot fi ratate",
           "micPermissionLost": "Dispozitivul bebelușului a pierdut accesul la microfon"
-        }
+        },
+        "placesFull": "Alte două dispozitive de părinte folosesc dispozitivul bebelușului.",
+        "placesFullNotification": "Fără monitorizare: alte două dispozitive de părinte folosesc dispozitivul bebelușului.",
+        "placesTakenCause": "Alte două dispozitive de părinte folosesc dispozitivul bebelușului."
       },
       "battery": {
         "babyLow": "Bateria dispozitivului bebelușului: {percent}%. Pune-l la încărcat",
@@ -420,6 +429,7 @@
         "bluetooth": "Alertele se aud prin Bluetooth: {name}. Le puteți rata dacă este oprit sau nu este purtat."
       },
       "silence": {
+        "explainer": "Apelurile și mesajele nu vor suna și nu vor vibra pe acest dispozitiv.",
         "silent": "Dispozitivul bebelușului este în modul silențios",
         "alarmsStillRing": "Alarmele de ceas și alertele de urgență de pe el pot suna în continuare.",
         "nextAlarm": "Următoarea alarmă de pe el peste {time}",
@@ -500,7 +510,7 @@
         "usedYesterday": "Folosit ieri",
         "usedDaysAgo": "{count, plural, one {Folosit ultima dată acum # zi} few {Folosit ultima dată acum # zile} other {Folosit ultima dată acum # de zile}}",
         "forgotten": "{name} uitat",
-        "babyMonitoringLocked": "Oprește monitorizarea pentru a uita un dispozitiv de părinte."
+        "letAnotherJoin": "Lasă un alt dispozitiv de părinte să se alăture"
       },
       "missed": {
         "some": "În timpul deconectării: {count, plural, one {1 sunet} few {# sunete} other {# de sunete}} între {start} și {end}. Cel mai puternic: {level}.",
@@ -527,7 +537,7 @@
           "alerts": "Alerte",
           "thisPhone": "Acest dispozitiv",
           "language": "Limbă",
-          "about": "Despre și limite",
+          "about": "Despre",
           "advanced": "Avansat",
           "startMode": "Modul de pornire",
           "display": "Afișare"
@@ -575,7 +585,6 @@
           "system": "Ca în sistem"
         },
         "advanced": {
-          "toggle": "Arată setările avansate",
           "warning": {
             "title": "Schimbi setările avansate?",
             "body": "Valorile greșite pot împiedica conectarea dispozitivelor. Schimbă-le doar dacă știi ce faci."
@@ -593,9 +602,6 @@
           "invalid": "Adresa releului trebuie să înceapă cu turn: sau turns:."
         },
         "heartbeat": "Verificarea conexiunii la fiecare {seconds} s",
-        "startMode": {
-          "ask": "Întreabă de fiecare dată"
-        },
         "alarmTone": {
           "label": "Sunetul alarmei de conexiune",
           "explanation": "Pentru o conexiune pierdută. Alertele de zgomot redau întotdeauna sunetul copilului.",
@@ -672,6 +678,16 @@
           "result": "{target}: {result}",
           "targetWebhook": "Webhook",
           "targetMqtt": "MQTT"
+        },
+        "signaling": {
+          "defaultChip": "Implicit",
+          "projectTitle": "Serverul proiectului",
+          "remove": "Elimini {server}?",
+          "removeBody": "Acest dispozitiv nu va mai folosi această adresă.",
+          "projectServerHint": "Dezactivează cu “Doar aceeași rețea Wi-Fi sau serverul meu”"
+        },
+        "developer": {
+          "title": "Dezvoltator"
         }
       },
       "fgsMissing": {
@@ -1031,6 +1047,9 @@
         "pathInternet": "Ultima conexiune: directă prin internet",
         "pathRelayed": "Ultima conexiune: retransmisă prin server, criptată",
         "notMyDevice": "Nu este dispozitivul meu"
+      },
+      "troubleshoot": {
+        "askToJoin": "Dacă dispozitivul bebelușului este pornit și alte dispozitive de părinte sunt conectate, cere unuia dintre ele, sau dispozitivului bebelușului, să te lase să te alături."
       }
     }
   },

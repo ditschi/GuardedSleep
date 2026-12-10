@@ -1,0 +1,8 @@
+//! Hub flows the core unit tests prove with parents that are trusted, lost or half proven
+//! (`test_support`); the simulation and the integration tests cover the same flows end to end.
+
+mod claims;
+mod probe;
+mod rejoin;
+mod release;
+mod status;

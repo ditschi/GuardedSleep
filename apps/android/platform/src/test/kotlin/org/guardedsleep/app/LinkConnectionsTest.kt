@@ -32,6 +32,7 @@ class LinkConnectionsTest : LinkHarness() {
     @Test
     fun startWithADefaultOpensThatRole() {
         val first = unit("withdefault1", Role.PARENT)
+        first.pairings.store(Role.PARENT, ONE).save(pairing("one"))
         first.controller.setDefaultRole(Role.PARENT)
         // A second start of the same phone (same stores).
         val second =
@@ -47,6 +48,8 @@ class LinkConnectionsTest : LinkHarness() {
     @Test
     fun restartDuringMonitoringResumesTheSessionRole() {
         val first = unit("resume1", Role.BABY)
+        first.pairings.store(Role.PARENT, ONE).save(pairing("parent"))
+        first.pairings.store(Role.BABY, ONE).save(pairing("baby"))
         first.controller.setDefaultRole(Role.PARENT)
         first.settings.update { it.copy(monitoringActive = true) }
         val second =
@@ -85,7 +88,7 @@ class LinkConnectionsTest : LinkHarness() {
     }
 
     @Test
-    fun homeListsBothRolesWhileTheStartModeAsks() {
+    fun homeListsBothRolesAndOpensTheRoleUsedLast() {
         val u = unit("both", Role.PARENT)
         u.pairings.store(Role.PARENT, ONE).save(pairing("one"))
         u.pairings.store(Role.BABY, ONE).save(pairing("two"))
@@ -94,7 +97,7 @@ class LinkConnectionsTest : LinkHarness() {
             unit("both2", null, UnitOptions(settings = u.settings, pairings = u.pairings))
                 .controller
         val app = c.app.value
-        assertNull("Ask every time: no role yet", app.role)
+        assertEquals("both paired: the role used last", Role.PARENT, app.role)
         assertEquals(Role.PARENT, app.lastRole)
         assertEquals(listOf("1"), app.parentConnections.map { it.id.value })
         assertEquals("Travel cot", app.babyConnections.single().name)
@@ -102,7 +105,7 @@ class LinkConnectionsTest : LinkHarness() {
         assertEquals(listOf("1"), app.connections.map { it.id.value })
     }
 
-    /** A phone on Home (Ask every time): no session role, the parent role used last. */
+    /** A phone on Home with both roles paired: the parent role used last is the default. */
     private fun homeUnit(name: String): Unit2 {
         val first = unit(name, Role.PARENT)
         first.pairings.store(Role.PARENT, ONE).save(pairing("parent-one"))
@@ -115,13 +118,13 @@ class LinkConnectionsTest : LinkHarness() {
                 null,
                 UnitOptions(settings = first.settings, pairings = first.pairings),
             )
-        assertNull(home.controller.app.value.role)
+        assertEquals(Role.PARENT, home.controller.app.value.role)
         assertEquals(Role.PARENT, home.controller.app.value.lastRole)
         return home
     }
 
     @Test
-    fun settingsActionsActOnTheRowsOwnRoleWhileTheSessionRoleIsNull() {
+    fun settingsActionsActOnTheRowsOwnRoleNotTheSessionRole() {
         val u = homeUnit("row-actions")
         val c = u.controller
         // The parent role was used last, yet a baby row acts on the baby role.
@@ -143,7 +146,7 @@ class LinkConnectionsTest : LinkHarness() {
             "2",
             c.app.value.babyConnections.single { it.isDefault }.id.value,
         )
-        assertNull(c.app.value.role)
+        assertEquals(Role.PARENT, c.app.value.role)
     }
 
     // spec: pairing/other-role-kept
@@ -189,7 +192,7 @@ class LinkConnectionsTest : LinkHarness() {
 
     @Test
     fun setUpNewDevicesOpensThePairingOfThatRoleWithoutAnAutomaticStart() {
-        val first = autoStartParent("setup-new", startsAsParent = false)
+        val first = autoStartParent("setup-new", mark = false)
         val starts = java.util.concurrent.atomic.AtomicInteger()
         val c = restart("setup-new2", first, starts).controller
         c.onForeground()
@@ -311,20 +314,18 @@ class LinkConnectionsTest : LinkHarness() {
     }
 
     /**
-     * A parent phone with two pairings, the second marked, onboarding done. [startsAsParent] is the
-     * start mode "Parent"; false is "Ask every time" (a cold start shows Home).
+     * A parent phone with two pairings, the second marked, onboarding done. The only paired role is
+     * the default role, so a cold start opens as parent.
      */
     private fun autoStartParent(
         name: String,
         mark: Boolean = true,
-        startsAsParent: Boolean = true,
     ): Unit2 {
         val u = unit(name, Role.PARENT)
         u.pairings.store(Role.PARENT, ONE).save(pairing("one"))
         u.pairings.store(Role.PARENT, TWO).save(pairing("two"))
         if (mark) u.pairings.setDefault(Role.PARENT, TWO)
         u.controller.completeOnboarding()
-        if (startsAsParent) u.controller.setDefaultRole(Role.PARENT)
         return u
     }
 
@@ -355,16 +356,16 @@ class LinkConnectionsTest : LinkHarness() {
     }
 
     @Test
-    fun askEveryTimeWaitsOnHomeAndAStartTapStartsTheTappedConnectionOnce() {
-        val first = autoStartParent("ask", startsAsParent = false)
+    fun aStartTapStartsTheTappedConnectionOnceWithoutAMarkedDefault() {
+        val first = autoStartParent("ask", mark = false)
         val starts = java.util.concurrent.atomic.AtomicInteger()
         val c = restart("ask2", first, starts).controller
         c.onForeground()
-        assertFalse("Home waits, the default does not start", c.app.value.monitoring)
+        assertFalse("Home waits, no connection is marked", c.app.value.monitoring)
         c.startConnection(Role.PARENT, ONE)
         assertTrue(c.app.value.monitoring)
         assertEquals(
-            "the tapped one, not the default",
+            "the tapped one",
             "1",
             c.app.value.connections.single { it.selected }.id.value,
         )
@@ -380,7 +381,8 @@ class LinkConnectionsTest : LinkHarness() {
      * A parent auto-start pair switched to the baby start mode, restarted and in the foreground.
      */
     private fun babyStartModeRestart(name: String): Pair<LinkController, AtomicInteger> {
-        val first = autoStartParent(name, startsAsParent = false)
+        val first = autoStartParent(name, mark = false)
+        first.pairings.store(Role.BABY, ONE).save(pairing("baby"))
         first.controller.setDefaultRole(Role.BABY)
         val starts = AtomicInteger()
         val c = restart(name + "2", first, starts).controller

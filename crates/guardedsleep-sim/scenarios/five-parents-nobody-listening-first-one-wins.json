@@ -1,0 +1,133 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "five-parents-nobody-listening-first-one-wins",
+  "description": "Mum and dad both lose the network at 22:00 (T). Grandma starts monitoring in a rejoin window opened on the baby device at T+1 min and connects at once (nobody holds a place), mum returns at T+3 min and takes the second place, dad returns at T+4 min and is refused.",
+  "spec": "link-supervision/nobody-listening-first-one-wins-failure-guard",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "baby-c",
+      "role": "baby",
+      "psk": "C",
+      "hub": "H"
+    },
+    {
+      "id": "baby-d",
+      "role": "baby",
+      "psk": "D",
+      "hub": "H"
+    },
+    {
+      "id": "baby-e",
+      "role": "baby",
+      "psk": "E",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    },
+    {
+      "id": "parent-c",
+      "role": "parent",
+      "psk": "C"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "network_down",
+      "peer": "parent-c"
+    },
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 200000,
+      "do": "network_down",
+      "peer": "parent-a"
+    },
+    {
+      "at": 200000,
+      "do": "network_down",
+      "peer": "parent-b"
+    },
+    {
+      "at": 260000,
+      "do": "network_up",
+      "peer": "parent-c"
+    },
+    {
+      "at": 260000,
+      "do": "reopen_join",
+      "peer": "baby-a"
+    },
+    {
+      "at": 380000,
+      "do": "network_up",
+      "peer": "parent-a"
+    },
+    {
+      "at": 440000,
+      "do": "network_up",
+      "peer": "parent-b"
+    },
+    {
+      "at": 600000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-c",
+      "state": "connected",
+      "at_ms": 320000
+    },
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 500000
+    },
+    {
+      "peer": "baby-a",
+      "event": "hub_status",
+      "where": {
+        "status": {
+          "connected": 2,
+          "total": 5
+        }
+      },
+      "within_ms": [380000, 600000],
+      "count_min": 1
+    },
+    {
+      "peer": "baby-a",
+      "never": "hub_status",
+      "where": {
+        "status": {
+          "connected": 3
+        }
+      },
+      "within_ms": [260000, 600000]
+    }
+  ]
+}

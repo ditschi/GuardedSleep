@@ -30,7 +30,14 @@ describe("web baby: status line and shape-coded marks", () => {
     c.app.update((s) => ({
       ...s,
       connections: [
-        { id: "1", name: "Travel cot", isDefault: true, selected: true, lastUsedDay: null },
+        {
+          id: "1",
+          name: "Travel cot",
+          isDefault: true,
+          selected: true,
+          lastUsedDay: null,
+          connected: false,
+        },
       ],
     }));
     open(c);

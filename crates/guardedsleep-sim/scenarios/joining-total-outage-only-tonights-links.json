@@ -1,0 +1,110 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "joining-total-outage-only-tonights-links",
+  "description": "Mum and dad are trusted tonight, grandma never joined (monitoring from 4 min). Both parents lose the network at 5 min: nobody is trusted, so the links trusted tonight keep retrying and grandma's link stays closed until a parent is back.",
+  "spec": "link-supervision/last-parent-drops",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "baby-c",
+      "role": "baby",
+      "psk": "C",
+      "hub": "H"
+    },
+    {
+      "id": "baby-d",
+      "role": "baby",
+      "psk": "D",
+      "hub": "H"
+    },
+    {
+      "id": "baby-e",
+      "role": "baby",
+      "psk": "E",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    },
+    {
+      "id": "parent-c",
+      "role": "parent",
+      "psk": "C"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "network_down",
+      "peer": "parent-c"
+    },
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 240000,
+      "do": "network_up",
+      "peer": "parent-c"
+    },
+    {
+      "at": 300000,
+      "do": "network_down",
+      "peer": "parent-a"
+    },
+    {
+      "at": 300000,
+      "do": "network_down",
+      "peer": "parent-b"
+    },
+    {
+      "at": 1500000,
+      "do": "network_up",
+      "peer": "parent-a"
+    },
+    {
+      "at": 2400000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "baby-c",
+      "joined": false,
+      "within_ms": [130000, 2400000]
+    },
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 2300000
+    },
+    {
+      "peer": "baby-a",
+      "never": "hub_status",
+      "where": {
+        "status": {
+          "connected": 3
+        }
+      }
+    }
+  ]
+}

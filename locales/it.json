@@ -27,6 +27,7 @@
     "appName": "GuardedSleep",
     "notif": {
       "appTitle": "GuardedSleep",
+      "continuesWhenClosed": "Il monitoraggio continua quando chiudi l'app",
       "silenceRuleName": "GuardedSleep",
       "channelNoise": "Avvisi sonori",
       "channelNoiseDesc": "Avvisi forti quando il dispositivo del bambino sente un suono.",
@@ -134,7 +135,9 @@
           "title": "Dispositivo del genitore",
           "hint": "Resta con te e ti avvisa."
         },
-        "orderHint": "Configura prima il dispositivo del bambino."
+        "orderHint": "Configura prima il dispositivo del bambino.",
+        "defaultOn": "Si apre per primo",
+        "defaultOff": "Apri prima {role}"
       },
       "setup": {
         "title": "Prepara questo dispositivo",
@@ -237,10 +240,10 @@
       },
       "home": {
         "empty": "Ancora nessun dispositivo associato.",
-        "start": "Avvia",
         "startConnection": "Avvia {name}",
-        "openAtStart": "Apri all'avvio: {mode} · Cambia",
-        "privacy": "L'audio è cifrato tra i tuoi dispositivi. Nessun account, nessuna registrazione nel cloud."
+        "privacy": "L'audio è cifrato tra i tuoi dispositivi. Nessun account, nessuna registrazione nel cloud.",
+        "otherRoleParent": "Usa questo dispositivo anche come dispositivo genitore",
+        "otherRoleBaby": "Usa questo dispositivo anche come dispositivo del bambino"
       },
       "baby": {
         "status": {
@@ -271,6 +274,9 @@
         "micMissing": "Questo dispositivo del bambino non può sentire tuo figlio senza il microfono. Consentilo per mostrare il codice e avviare."
       },
       "kiosk": {
+        "chipMonitoring": "Un genitore sta monitorando",
+        "chipWaiting": "In attesa di un dispositivo genitore",
+        "chipNotMonitoring": "Nessun genitore sta monitorando",
         "a11yLabel": "Monitoraggio in corso. Schermo bloccato.",
         "unlockHint": "Tieni premuto e scorri verso l'alto per sbloccare",
         "unlockZone": "Scorri qui",
@@ -352,7 +358,10 @@
           "wakeLockOff": "Il dispositivo del bambino potrebbe addormentarsi: lo schermo non resta acceso",
           "resumedFromSleep": "Il dispositivo del bambino si è riattivato: potresti aver perso dei suoni",
           "micPermissionLost": "Il dispositivo del bambino ha perso l'accesso al microfono"
-        }
+        },
+        "placesFull": "Altri due dispositivi dei genitori usano il dispositivo del bambino.",
+        "placesFullNotification": "Nessun monitoraggio: altri due dispositivi dei genitori usano il dispositivo del bambino.",
+        "placesTakenCause": "Altri due dispositivi dei genitori usano il dispositivo del bambino."
       },
       "battery": {
         "babyLow": "Batteria del dispositivo del bambino al {percent}%: collegalo alla corrente",
@@ -420,6 +429,7 @@
         "bluetooth": "Gli avvisi suonano su Bluetooth: {name}. Potresti perdere gli avvisi se è spento o non indossato."
       },
       "silence": {
+        "explainer": "Chiamate e messaggi non faranno suonare né vibrare questo dispositivo.",
         "silent": "Il dispositivo del bambino è in modalità silenziosa",
         "alarmsStillRing": "Le sveglie e gli avvisi di emergenza su di esso possono ancora suonare.",
         "nextAlarm": "Prossima sveglia su di esso tra {time}",
@@ -500,7 +510,7 @@
         "usedYesterday": "Usato ieri",
         "usedDaysAgo": "{count, plural, one {Ultimo uso # giorno fa} many {Ultimo uso # di giorni fa} other {Ultimo uso # giorni fa}}",
         "forgotten": "{name} dimenticato",
-        "babyMonitoringLocked": "Interrompi il monitoraggio per dimenticare un dispositivo genitore."
+        "letAnotherJoin": "Lascia unire un altro dispositivo dei genitori"
       },
       "missed": {
         "some": "Durante la disconnessione: {count, plural, one {1 suono} many {# di suoni} other {# suoni}} tra le {start} e le {end}. Il più forte: {level}.",
@@ -527,7 +537,7 @@
           "alerts": "Avvisi",
           "thisPhone": "Questo dispositivo",
           "language": "Lingua",
-          "about": "Informazioni e limiti",
+          "about": "Informazioni",
           "advanced": "Avanzate",
           "startMode": "Modalità di avvio",
           "display": "Visualizzazione"
@@ -575,7 +585,6 @@
           "system": "Come il sistema"
         },
         "advanced": {
-          "toggle": "Mostra le impostazioni avanzate",
           "warning": {
             "title": "Modificare le impostazioni avanzate?",
             "body": "Valori errati possono impedire ai dispositivi di connettersi. Modificali solo se sai cosa stai facendo."
@@ -593,9 +602,6 @@
           "invalid": "L'indirizzo di inoltro deve iniziare con turn: o turns:."
         },
         "heartbeat": "Controllo della connessione ogni {seconds} s",
-        "startMode": {
-          "ask": "Chiedi ogni volta"
-        },
         "alarmTone": {
           "label": "Suono dell'allarme di connessione",
           "explanation": "Per una connessione persa. Gli avvisi di rumore riproducono sempre il suono del bambino.",
@@ -672,6 +678,16 @@
           "result": "{target}: {result}",
           "targetWebhook": "Webhook",
           "targetMqtt": "MQTT"
+        },
+        "signaling": {
+          "defaultChip": "Predefinito",
+          "projectTitle": "Server del progetto",
+          "remove": "Rimuovere {server}?",
+          "removeBody": "Questo dispositivo non userà più questo indirizzo.",
+          "projectServerHint": "Disattiva con “Solo la stessa rete Wi-Fi o il mio server”"
+        },
+        "developer": {
+          "title": "Sviluppatore"
         }
       },
       "fgsMissing": {
@@ -1031,6 +1047,9 @@
         "pathInternet": "Ultima connessione: diretta via internet",
         "pathRelayed": "Ultima connessione: inoltrata dal server, cifrata",
         "notMyDevice": "Non è il mio dispositivo"
+      },
+      "troubleshoot": {
+        "askToJoin": "Se il dispositivo del bambino è acceso e altri dispositivi dei genitori sono collegati, chiedi a uno di essi, o al dispositivo del bambino, di farti unire."
       }
     }
   },

@@ -30,7 +30,10 @@ services:
       STUN_URLS: "${STUN_URLS:?set STUN_URLS}"
       TURN_SECRET: "${TURN_SECRET:?set TURN_SECRET, generate with: openssl rand -hex 32}"
       TURN_TTL_S: "${TURN_TTL_S:-600}"
-      TURN_MAX_LIVE_PER_ADDR: "${TURN_MAX_LIVE_PER_ADDR:-8}"
+      # Live credentials per client address; 16 covers 2 trusted rooms, 1 answering room, the overlap
+      # of renewals and a reconnect burst of one household behind one NAT (14), see
+      # openspec/changes/baby-hub-five-parents/design.md section 7. Older template value: 8.
+      TURN_MAX_LIVE_PER_ADDR: "${TURN_MAX_LIVE_PER_ADDR:-16}"
     networks:
       - traefik
     read_only: true

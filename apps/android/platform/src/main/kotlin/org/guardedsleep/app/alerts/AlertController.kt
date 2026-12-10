@@ -270,6 +270,16 @@ class AlertController(
         else nm.cancel(NotificationIds.NOT_CONNECTED)
     }
 
+    override fun placesFullNotification(shown: Boolean) = onMain {
+        if (shown) {
+            // The soft stage-1 tone, no vibration and no bypass: the parent was not listening.
+            tones.playQuiet(tone().soft)
+            nm.notify(NotificationIds.PLACES_FULL, notifications.placesFull())
+        } else {
+            nm.cancel(NotificationIds.PLACES_FULL)
+        }
+    }
+
     override fun noiseAlert(kind: NoiseKind, probe: Boolean) = onMain {
         wakeLock.acquire()
         // The child's audio is the alert; a preview must not run over it.

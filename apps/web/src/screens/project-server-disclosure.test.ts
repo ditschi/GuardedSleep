@@ -5,7 +5,7 @@ import { makePairingState, type ConnectionPath } from "../lib/contract";
 import { createFakeController, type FakeController } from "../lib/contract/fake-controller";
 import { locale } from "../lib/i18n/store";
 import { elapsedAt } from "../lib/time";
-import { babyController, parentController } from "../test/screen-fixtures";
+import { babyController, openAdvancedPage, parentController } from "../test/screen-fixtures";
 
 // Task 6.2 of `alpha-connection-model` (web part): the project server is disclosed where it is
 // used, switched off in Advanced only, and the diagnostics name the last connection path. The
@@ -108,10 +108,7 @@ describe("settings: the off switch lives in Advanced", () => {
 
   it("appears after the advanced confirm dialog, with label and hint, and sets onlyLocal", async () => {
     openAt("/settings", c);
-    await fireEvent.click(await screen.findByTestId("settings_advanced_toggle"));
-    await fireEvent.click(
-      within(screen.getByTestId("dialog_advanced")).getByTestId("dialog_advanced_confirm"),
-    );
+    await openAdvancedPage();
     const sw = await screen.findByTestId("settings_only_local");
     expect(sw).not.toBeChecked();
     const label = sw.closest("label") ?? sw.parentElement;
@@ -121,6 +118,7 @@ describe("settings: the off switch lives in Advanced", () => {
     );
     await fireEvent.click(sw);
     await waitFor(() => expect(sw).toBeChecked());
+    await fireEvent.click(screen.getByTestId("settings_back"));
     expect(await screen.findByTestId("settings_project_off")).toBeInTheDocument();
   });
 });

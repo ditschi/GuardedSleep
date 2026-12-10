@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { defaultLinkUi } from "../lib/contract";
 import { createFakeController, type FakeController } from "../lib/contract/fake-controller";
 import { locale } from "../lib/i18n/store";
-import { open, parentController } from "../test/screen-fixtures";
+import { open, openSettingsPage, parentController } from "../test/screen-fixtures";
 import { NIGHT_STORAGE_KEY, readNightSettings } from "../lib/night-mode";
 import { elapsedAt } from "../lib/time";
 
@@ -25,6 +25,7 @@ describe("Settings: night mode", () => {
   it("offers Off, On and Automatic, Off by default, with the note about alerts", async () => {
     const c = createFakeController();
     open("/settings", c);
+    await openSettingsPage("display");
     expect(await screen.findByTestId("settings_night_off")).toBeChecked();
     expect(screen.getByTestId("settings_night_on")).not.toBeChecked();
     expect(screen.getByTestId("settings_night_auto")).not.toBeChecked();
@@ -38,6 +39,7 @@ describe("Settings: night mode", () => {
   it("On applies Ember at once and the choice is remembered for the next first paint", async () => {
     const c = createFakeController();
     open("/settings", c);
+    await openSettingsPage("display");
     await fireEvent.click(await screen.findByTestId("settings_night_on"));
     expect(get(c.settings).nightMode).toBe("on");
     await waitFor(() => expect(document.documentElement.dataset.scheme).toBe("ember"));
@@ -49,6 +51,7 @@ describe("Settings: night mode", () => {
   it("Automatic shows the window and the next change; the fields set the window", async () => {
     const c = createFakeController();
     open("/settings", c);
+    await openSettingsPage("display");
     await fireEvent.click(await screen.findByTestId("settings_night_auto"));
     const from = screen.getByTestId("settings_night_from") as HTMLInputElement;
     expect(from.value).toBe("21:00");
@@ -63,6 +66,7 @@ describe("Settings: night mode", () => {
   it("stores nothing until the user changes night mode", async () => {
     const c = createFakeController();
     open("/settings", c);
+    await openSettingsPage("display");
     await screen.findByTestId("settings_night_off");
     expect(localStorage.getItem(NIGHT_STORAGE_KEY)).toBeNull();
   });
@@ -75,6 +79,7 @@ describe("the baby device has no night mode", () => {
     c.settings.update((s) => ({ ...s, nightMode: "on" }));
     open("/settings", c);
     await screen.findByTestId("settings_title");
+    expect(screen.queryByTestId("settings_row_display")).toBeNull();
     expect(screen.queryByTestId("settings_group_night")).toBeNull();
     expect(screen.queryByTestId("settings_theme")).toBeNull();
     await waitFor(() => expect(document.documentElement.dataset.scheme).not.toBe("ember"));
@@ -100,7 +105,7 @@ describe("status bar in night mode", () => {
 
   it("is the orange stage at level 1 while the page is Ember", async () => {
     open("/parent", monitoring(1));
-    const bar = await screen.findByTestId("status_bar");
+    const bar = await screen.findByTestId("parent_bar");
     expect(bar).toHaveAttribute("data-tone", "orange");
     await waitFor(() => expect(document.documentElement.dataset.scheme).toBe("ember"));
   });
@@ -158,18 +163,6 @@ describe("the monitor's night controls", () => {
     expect(s.nightOverride).not.toBeNull();
     expect(s.nightOverride?.untilWallMs).toBeGreaterThan(Date.now());
     expect(screen.getByTestId("tool_night")).toHaveTextContent("Auto");
-  });
-
-  it("the More sheet has the same Off, On and Automatic choice", async () => {
-    const c = parentController();
-    open("/parent", c);
-    await fireEvent.click(await screen.findByTestId("parent_overflow"));
-    expect(screen.getByTestId("more_night_off")).toBeChecked();
-    await fireEvent.click(screen.getByTestId("more_night_auto"));
-    expect(get(c.settings).nightMode).toBe("auto");
-    await fireEvent.click(screen.getByTestId("more_night_on"));
-    expect(get(c.settings).nightMode).toBe("on");
-    expect(get(c.settings).nightOverride).toBeNull();
   });
 
   // jsdom does not apply CSS, so the stylesheets are read as text: warning banners take the fixed

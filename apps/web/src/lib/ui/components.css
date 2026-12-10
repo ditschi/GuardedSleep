@@ -115,19 +115,9 @@
     font-weight: 600;
   }
   .gs-status-bar[data-tone="ok"] {
-    background: var(--gs-surface);
-    color: var(--gs-on-bg);
-  }
-  .gs-status-bar[data-tone="ok"] .gs-glyph,
-  .gs-status-bar__dot {
+    background: var(--safety-ok-container);
     color: var(--safety-ok);
-  }
-  .gs-status-bar__dot {
-    flex: none;
-    width: 0.625rem;
-    height: 0.625rem;
-    border-radius: 50%;
-    background: var(--safety-ok);
+    box-shadow: inset 0 0 0 2px var(--safety-ok);
   }
   .gs-status-bar[data-tone="info"] {
     background: var(--safety-info-container);

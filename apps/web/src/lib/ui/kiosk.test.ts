@@ -16,7 +16,7 @@ describe("kioskMarkShape", () => {
     [link("reconnecting", 2), "frame"],
     [link("reconnecting", 3), "frame"],
     [link("failed_needs_user"), "frame"],
-    [link("peer_stopped"), "none"],
+    [link("peer_stopped"), "split"],
     [link("idle"), "none"],
     [link("stopped"), "none"],
   ])("%j is %s", (l, shape) => {
@@ -89,18 +89,25 @@ function luminance(hex: string): number {
 
 describe("kiosk mark colours", () => {
   it("no mark is brighter than the cap, #5a1414", () => {
-    const cap = luminance(cssColour("--gs-kiosk-cap"));
-    expect(cssColour("--gs-kiosk-cap")).toBe("#5a1414");
-    for (const name of ["--gs-kiosk-ok", "--gs-kiosk-warn", "--gs-kiosk-alert"]) {
+    const cap = luminance(cssColour("--safety-kiosk-cap"));
+    expect(cssColour("--safety-kiosk-cap")).toBe("#5a1414");
+    for (const name of ["--safety-kiosk-ok", "--safety-kiosk-warn", "--safety-kiosk-cap"]) {
       expect(luminance(cssColour(name)), name).toBeLessThanOrEqual(cap);
     }
   });
 
   it("match the Compose kiosk palette", () => {
-    expect(cssColour("--gs-kiosk-ok")).toBe(kotlinColour("Ok"));
-    expect(cssColour("--gs-kiosk-warn")).toBe(kotlinColour("Warn"));
-    expect(cssColour("--gs-kiosk-cap")).toBe(kotlinColour("Cap"));
+    expect(cssColour("--safety-kiosk-ok")).toBe(kotlinColour("kioskOk"));
+    expect(cssColour("--safety-kiosk-warn")).toBe(kotlinColour("kioskWarn"));
+    expect(cssColour("--safety-kiosk-cap")).toBe(kotlinColour("kioskCap"));
     expect(cssColour("--gs-kiosk-text")).toBe(kotlinColour("KioskText"));
+  });
+
+  it("the dim marks are safety tokens that no scheme or theme redefines", () => {
+    for (const name of ["--safety-kiosk-ok", "--safety-kiosk-warn", "--safety-kiosk-cap"]) {
+      const defs = [...themeCss.matchAll(new RegExp(`${name}:`, "g"))];
+      expect(defs, name).toHaveLength(1);
+    }
   });
 
   it("the status line text reaches 4.5:1 on black", () => {

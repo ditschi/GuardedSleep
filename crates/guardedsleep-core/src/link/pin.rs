@@ -111,8 +111,23 @@ impl Link {
     /// Parent: the baby pinned the secret. The window is over for good: the platform stores the
     /// secret without a window, and the parent only proves from now on.
     pub(super) fn on_pin_ack(&mut self, name: DeviceName, out: &mut Vec<LinkAction>) {
-        if self.cfg.role != Role::Parent || !self.trust.pin_unacked {
+        if !self.acknowledge_pin(out) {
             return;
+        }
+        emit(out, LinkEvent::BabyConnected { name });
+        if self.trust.proof_due.is_none() {
+            return;
+        }
+        // The first pairing ends here: only now is the attempt a link (no connected state, no
+        // persisted resume flag before the baby pinned the secret).
+        self.trust_baby(out);
+    }
+
+    /// Parent: the baby holds the secret (a `pin_ack`, or a verified `places_full` that refuses
+    /// the link after pinning). `false` when nothing was waiting for it.
+    pub(super) fn acknowledge_pin(&mut self, out: &mut Vec<LinkAction>) -> bool {
+        if self.cfg.role != Role::Parent || !self.trust.pin_unacked {
+            return false;
         }
         self.trust.pin_unacked = false;
         self.trust.window_until = None;
@@ -127,7 +142,7 @@ impl Link {
             );
         }
         self.sync_session_pin();
-        emit(out, LinkEvent::BabyConnected { name });
+        true
     }
 
     /// Parent whose secret the baby never acknowledged and whose first-pairing window is over:

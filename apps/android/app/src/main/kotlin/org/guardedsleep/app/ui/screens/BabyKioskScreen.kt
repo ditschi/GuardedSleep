@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -74,6 +75,8 @@ import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.AppState
 import org.guardedsleep.app.ui.model.BabyMonitorState
 import org.guardedsleep.app.ui.model.LinkPhase
+import org.guardedsleep.app.ui.model.ParentChipUi
+import org.guardedsleep.app.ui.theme.SafetyColors
 import org.guardedsleep.app.ui.theme.StateColors
 
 /** How long a touch-wake stays up before the screen goes back to minimum brightness. */
@@ -256,12 +259,31 @@ private fun BoxScope.KioskTalking() {
 @Composable
 private fun BoxScope.KioskIdleLine(frame: KioskFrame, reduceMotion: Boolean) {
     val b = frame.b
-    KioskMark(kioskMarkShape(b.link), frame.attention != null, reduceMotion)
+    val notMonitoring = b.parentChip == ParentChipUi.NOT_MONITORING
+    KioskMark(
+        kioskMarkShape(b.link),
+        frame.attention != null,
+        reduceMotion,
+        split = notMonitoring,
+    )
+    // The chip stays when the touch-wake panel replaces the line: the same words, bright or dimmed.
     Column(
         Modifier.align(Alignment.BottomCenter)
             .fillMaxWidth()
-            .padding(start = 20.dp, end = 20.dp, bottom = 44.dp)
-            .alpha(1f - frame.infoAlpha)
+            .padding(start = 20.dp, end = 20.dp, bottom = 44.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        ParentChip(b.parentChip)
+        KioskStatusColumn(frame, b)
+    }
+}
+
+/** The status line, the attention line and the touch hint: the part the wake panel replaces. */
+@Composable
+private fun KioskStatusColumn(frame: KioskFrame, b: BabyMonitorState) {
+    Column(
+        Modifier.alpha(1f - frame.infoAlpha)
             .then(if (frame.showDetails) Modifier.semantics { invisibleToUser() } else Modifier),
         verticalArrangement = Arrangement.spacedBy(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -282,6 +304,48 @@ private fun BoxScope.KioskIdleLine(frame: KioskFrame, reduceMotion: Boolean) {
         Text(
             stringResource(R.string.native_ui_kiosk_touch_hint),
             Modifier.testTag("baby_kiosk_touch_hint"),
+            style = MaterialTheme.typography.bodyMedium,
+            color = StateColors.KioskText,
+        )
+    }
+}
+
+/**
+ * The parent chip above the status line: a dot in a fixed kiosk mark colour and words in the fixed
+ * kiosk text colour, so the same words show dimmed and touch-woken (`connection-status` "Baby
+ * status line"). The state is told by the words, not by the hue.
+ */
+@Composable
+private fun ParentChip(chip: ParentChipUi) {
+    val (tag, text, dot) =
+        when (chip) {
+            ParentChipUi.MONITORING ->
+                Triple(
+                    "baby_chip_monitoring",
+                    R.string.native_ui_kiosk_chip_monitoring,
+                    SafetyColors.kioskOk,
+                )
+            ParentChipUi.WAITING ->
+                Triple(
+                    "baby_chip_waiting",
+                    R.string.native_ui_kiosk_chip_waiting,
+                    StateColors.KioskText,
+                )
+            ParentChipUi.NOT_MONITORING ->
+                Triple(
+                    "baby_chip_not_monitoring",
+                    R.string.native_ui_kiosk_chip_not_monitoring,
+                    SafetyColors.kioskWarn,
+                )
+        }
+    Row(
+        Modifier.testTag(tag),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(8.dp).background(dot, CircleShape))
+        Text(
+            stringResource(text),
             style = MaterialTheme.typography.bodyMedium,
             color = StateColors.KioskText,
         )
@@ -444,6 +508,13 @@ private fun ColumnScope.KioskPanelRows(frame: KioskFrame) {
     }
     if (b.parentListening) {
         KioskListening()
+    }
+    if (b.silenceApplied == true) {
+        KioskText(
+            stringResource(R.string.native_ui_silence_explainer),
+            "quiet_explainer",
+            MaterialTheme.typography.bodyMedium,
+        )
     }
     Spacer(Modifier.weight(1f))
     KioskText(

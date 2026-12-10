@@ -87,6 +87,7 @@ export const LINK_ACTION_TYPES = {
   play_talk_chime: true,
   set_talk_playback: true,
   persist_connected: true,
+  clear_resume: true,
   emit: true,
   output: true,
 } as const satisfies Record<LinkAction["type"], true>;
@@ -134,6 +135,8 @@ export const LINK_EVENT_TYPES = {
   noise_claimed_elsewhere: true,
   noise_claim_ended: true,
   start_volume_tested: true,
+  places_full: true,
+  refused_places_full: true,
   quality_changed: true,
   quiet_send_leak: true,
 } as const satisfies Record<LinkEvent["type"], true>;

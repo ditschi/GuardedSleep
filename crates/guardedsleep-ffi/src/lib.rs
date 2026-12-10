@@ -170,6 +170,13 @@ pub fn meter_level(rms: f64) -> u8 {
     guardedsleep_core::output::meter_level(rms)
 }
 
+/// How many parent links a baby device saves (`guardedsleep_core::hub::MAX_SAVED_PARENT_LINKS`);
+/// the Android cap of saved parent devices is tested against it.
+#[uniffi::export]
+pub fn max_saved_parent_links() -> u8 {
+    u8::try_from(guardedsleep_core::hub::MAX_SAVED_PARENT_LINKS).unwrap_or(u8::MAX)
+}
+
 #[uniffi::export]
 pub fn message_keys() -> Vec<String> {
     guardedsleep_core::link::message_keys()
@@ -423,5 +430,13 @@ mod chain_tones {
         let chime = super::connected_chime();
         assert!(!urgent.is_empty() && !chime.is_empty());
         assert!(loud(&chime) < loud(&urgent));
+    }
+}
+
+#[cfg(test)]
+mod saved_parent_links {
+    #[test]
+    fn a_baby_device_saves_five_parent_links() {
+        assert_eq!(super::max_saved_parent_links(), 5);
     }
 }

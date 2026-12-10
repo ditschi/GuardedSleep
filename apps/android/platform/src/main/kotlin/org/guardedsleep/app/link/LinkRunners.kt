@@ -83,7 +83,10 @@ internal class RunnerAssembly(
             else
                 babyHubOrNull(
                     listOf(config) + others.map { it.second },
-                    onResume = { bits -> connectedFlag.persistResume(runs, bits) },
+                    onResume = { bits ->
+                        connectedFlag.persistResume(runs, bits)
+                        if (host.isCurrent(primary)) host.connectionsChanged()
+                    },
                     onStatus = { s ->
                         if (host.isCurrent(primary)) host.babyModel.onParentDevices(s)
                     },
@@ -113,6 +116,10 @@ internal class RunnerAssembly(
                 .also { hub?.attach(index, it::deliver) }
 
         primary.runner = runnerFor(primary, config, 0)
+        runs.forEachIndexed { i, run ->
+            run.hub = hub
+            run.seatIndex = i
+        }
         if (hub != null) {
             primary.extras = others.mapIndexed { i, (run, cfg) ->
                 run.also { it.runner = runnerFor(it, cfg, i + 1) }

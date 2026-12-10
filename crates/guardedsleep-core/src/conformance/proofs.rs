@@ -8,7 +8,7 @@ use super::hex::{from_hex, to_hex};
 use crate::envelope::{MessageClass, TagKey, envelope_ad, pin_tag};
 use crate::pairing::{
     Fingerprint, PairProofBinding, PinPurpose, PinSecret, baby_proof_mac, derive_room_id,
-    pair_proof_mac_v2_legacy, pair_proof_mac_v3, parent_proof_mac, pin_subkey,
+    pair_proof_mac_v2_legacy, pair_proof_mac_v3, parent_proof_mac, pin_subkey, places_full_mac,
 };
 
 pub(super) const KINDS: &[(&str, Handler)] = &[
@@ -17,6 +17,7 @@ pub(super) const KINDS: &[(&str, Handler)] = &[
     ("pair_mac", pair_mac_v2),
     ("parent_proof", parent_proof),
     ("baby_proof", baby_proof),
+    ("places_full", places_full),
     ("pin_subkey", pin_subkey_case),
     ("pin_tag", pin_tag_case),
 ];
@@ -72,6 +73,12 @@ fn baby_proof(case: &Case) -> Result<Value, String> {
     let secret = case.secret()?;
     let inputs = proof_inputs(&secret, case, "fp_baby", "fp_parent")?;
     to_value(inputs.and_then(|(secret, baby, parent)| baby_proof_mac(&secret, &baby, &parent)))
+}
+
+fn places_full(case: &Case) -> Result<Value, String> {
+    let secret = case.secret()?;
+    let inputs = proof_inputs(&secret, case, "fp_baby", "fp_parent")?;
+    to_value(inputs.and_then(|(secret, baby, parent)| places_full_mac(&secret, &baby, &parent)))
 }
 
 fn purpose(case: &Case) -> Result<PinPurpose, String> {

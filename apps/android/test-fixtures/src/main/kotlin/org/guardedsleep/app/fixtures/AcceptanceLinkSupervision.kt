@@ -12,6 +12,9 @@ import org.guardedsleep.app.ui.model.LinkPhase
 interface LinkSupervisionVerbs : DeviceContext {
     fun acknowledgesAlarm() = me.acknowledgeAlarm()
 
+    /** A connected parent, or the unlocked baby device, opens the places for a rejoin window. */
+    fun letsAnotherParentJoin() = me.letAnotherParentJoin()
+
     fun networkDown() = driver.networkDown(role)
 
     fun networkUp() {
@@ -29,11 +32,25 @@ interface LinkSupervisionVerbs : DeviceContext {
     /** From now on the device's sealed pairing record cannot be written. */
     fun sealedWriteFails() = driver.failSealedWrites(role, fail = true)
 
+    /** Time passes; the device shows no connected link at any moment of it. */
+    fun staysAwayFor(duration: Duration) {
+        var left = duration.inWholeMilliseconds
+        while (left > 0) {
+            val step = minOf(left, AWAY_STEP_MS)
+            driver.advance(step)
+            left -= step
+            check(link.phase != LinkPhase.CONNECTED) { "$role connected after all" }
+        }
+    }
+
     fun sees(phase: LinkPhase) =
         check(link.phase == phase) { "$role sees ${link.phase}, not $phase" }
 
     fun seesLevel(level: Int) =
         check(link.level == level) { "$role sees level ${link.level}, not $level" }
+
+    fun seesLevelAtLeast(level: Int) =
+        check(link.level >= level) { "$role sees level ${link.level}, not $level or more" }
 
     fun eventuallySees(phase: LinkPhase, within: Duration = 60.seconds) =
         driver.advanceUntil("$role sees $phase", within.inWholeMilliseconds) { link.phase == phase }
@@ -97,3 +114,5 @@ interface LinkSupervisionVerbs : DeviceContext {
         }
     }
 }
+
+private const val AWAY_STEP_MS = 5_000L

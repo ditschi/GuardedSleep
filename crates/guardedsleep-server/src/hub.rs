@@ -149,7 +149,9 @@ impl Hub {
     }
 
     pub fn remove_admission_key(&self, handle: &str) {
-        self.lock().relay.remove_admission_key(handle);
+        let mut g = self.lock();
+        let effects = g.relay.remove_admission_key(handle);
+        self.dispatch(&mut g, effects);
     }
 
     /// Performs relay effects. A socket whose outbox is full is dropped like a closed one, which

@@ -61,7 +61,9 @@ use self::model::{
     Conn, Delivery, Fault, FaultKind, Flow, Frame, RoomKey, Seat, Server, SockOwner, is_linked,
 };
 pub use self::pc::Pc;
-pub use self::synth::{SYNTH_FP_PREFIX_HEX, SYNTH_PSK_PREFIX, SYNTH_SEED_PREFIX, synthetic_psk};
+pub use self::synth::{
+    SYNTH_FP_PREFIX_HEX, SYNTH_PSK_NAMES, SYNTH_PSK_PREFIX, SYNTH_SEED_PREFIX, synthetic_psk,
+};
 use self::synth::{confuse_fingerprint, link_seed, synthetic_fp, valid_v3_room};
 
 pub type Time = u64;

@@ -5,6 +5,7 @@ import java.time.ZoneOffset
 import kotlin.time.Duration
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.PairingPhase
+import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.model.TurnSaveResult
 import org.guardedsleep.app.ui.model.TurnServerEntry
 
@@ -38,6 +39,18 @@ interface PairingVerbs : DeviceContext {
         check(me.app.value.connections.size == count) {
             "$role lists ${me.app.value.connections.size} saved connections, not $count"
         }
+
+    /** The PSK and pin of each saved connection now, to compare after something changed. */
+    fun savedSecretsNow(): List<SavedSecret> = driver.savedSecrets(role)
+
+    /** Every saved connection in [before] is still saved with the same PSK and pin. */
+    fun seesSavedPairingsKept(before: List<SavedSecret>) {
+        val now = savedSecretsNow()
+        val lost = before.filter { it !in now }
+        check(lost.isEmpty()) {
+            "$role lost or changed ${lost.size} of ${before.size} saved pairings"
+        }
+    }
 
     /** The device shows an invite for another device. */
     fun seesInvite() =
@@ -100,6 +113,39 @@ interface PairingVerbs : DeviceContext {
     /** The user taps the trash of every saved connection and the device carries out what it may. */
     fun triesToForgetEverySavedConnection() =
         me.app.value.connections.map { it.id }.forEach { me.forgetConnection(role, it) }
+
+    /**
+     * The user forgets the saved connection called [name]; the process dies right after the forget
+     * marker is written, before the record is deleted.
+     */
+    fun forgetsSavedConnectionNamedAndDiesAfterTheForgetMarker(name: String) {
+        val id = idOf(name)
+        driver.crashAfterForgetMarker(role)
+        try {
+            me.forgetConnection(role, id)
+        } catch (_: ProcessDied) {
+            // The process is gone; only the files are left.
+        }
+    }
+
+    /**
+     * The slot of the saved connection [name] holds a new pairing with another pairing id: the old
+     * one is gone, as if its deletion had finished before the process died.
+     */
+    fun getsANewPairingInTheSlotOf(name: String) =
+        driver.replaceSlotWithNewPairing(role, idOf(name))
+
+    /** A forget marker ("forgetting <pairing id>") is on disk. */
+    fun hasAForgetMarker() {
+        val pending = driver.pendingForgetMarkers(role)
+        check(pending.size == 1) { "$role keeps ${pending.size} forget markers, not 1" }
+    }
+
+    /** No forget marker is on disk. */
+    fun hasNoForgetMarker() {
+        val pending = driver.pendingForgetMarkers(role)
+        check(pending.isEmpty()) { "$role keeps ${pending.size} forget markers" }
+    }
 
     /** The saved connections are named exactly [names], in list order. */
     fun seesSavedConnectionsNamed(vararg names: String) {
@@ -187,6 +233,47 @@ interface PairingVerbs : DeviceContext {
             driver.advance(POLL_MS)
             check(link.phase != LinkPhase.CONNECTED) { "$role showed Connected" }
         }
+    }
+
+    /**
+     * The user taps the large role choice of this device and cancels the scan or invite at once.
+     */
+    fun choosesTheRoleAndCancels() {
+        me.chooseRole(role)
+        me.cancelPairing()
+    }
+
+    /** The app shows the role choice: no role is stored and no default role is set. */
+    fun seesTheRoleChoice() {
+        val app = me.app.value
+        check(app.role == null && app.defaultRole == null) {
+            "$role shows no role choice (role ${app.role}, default ${app.defaultRole})"
+        }
+    }
+
+    /** The user makes [default] the default role of this device (Settings or the star). */
+    fun choosesDefaultRole(default: Role) = me.setDefaultRole(default)
+
+    /** The default role of this device is [expected]. */
+    fun seesDefaultRole(expected: Role) =
+        check(me.app.value.defaultRole == expected) {
+            "$role has default role ${me.app.value.defaultRole}, not $expected"
+        }
+
+    /** The app opened (or resumed) in [expected], without asking. */
+    fun seesItOpenedAs(expected: Role) =
+        check(me.app.value.role == expected) {
+            "$role opened as ${me.app.value.role}, not $expected"
+        }
+
+    /** The user marks the saved connection [name] as the one that starts automatically. */
+    fun marksAsAutomaticConnection(name: String) = me.setDefaultConnection(role, idOf(name))
+
+    /** The saved connection [name] is the automatic one, or none is when [name] is null. */
+    fun seesAutomaticConnection(name: String?) {
+        val marked = me.app.value.connections.filter { it.isDefault }.map { it.id }
+        val expected = listOfNotNull(name?.let { idOf(it) })
+        check(marked == expected) { "$role marks $marked as automatic, not $expected" }
     }
 
     private fun idOf(name: String) =

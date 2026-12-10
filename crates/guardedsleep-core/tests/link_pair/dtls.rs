@@ -45,16 +45,19 @@ fn a_dtls_fingerprint_mismatch_after_pairing_is_a_security_warning_and_not_termi
 }
 
 #[test]
-fn a_missing_dtls_report_times_the_attempt_out() {
+fn a_missing_dtls_report_ends_the_attempt() {
+    // The attempt timeout itself is covered in `attempt/tests/dtls.rs`. In a first pairing the
+    // baby now waits for the parent's pin before it trusts the attempt, so it gives up on a
+    // parent that never verifies (10 s) before the 25 s attempt timeout; the parent sees the
+    // channel close.
     let mut w = World::pair(&PSK_A, &PSK_A);
-    // Both silent: a baby that verified alone would lose the silent parent by liveness (15 s)
-    // and replace the attempt before the 20 s attempt timeout of the parent fires.
-    w.set_dtls(BABY, Dtls::Silent);
+    // Only the parent is silent: the baby waits for the parent's pin (option B) and never
+    // verifies alone, so liveness (15 s) cannot replace the attempt before the parent's timeout.
     w.set_dtls(PARENT, Dtls::Silent);
     assert!(!connected_within(&mut w, 5_000));
     assert_ne!(w.state(PARENT), LinkState::Connected);
     w.advance(20_000);
-    assert!(w.count_events(PARENT, 0, failed("attempt_timeout")) >= 1);
+    assert!(w.count_events(PARENT, 0, failed("data_channel_closed")) >= 1);
 }
 
 #[test]

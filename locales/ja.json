@@ -27,6 +27,7 @@
     "appName": "GuardedSleep",
     "notif": {
       "appTitle": "GuardedSleep",
+      "continuesWhenClosed": "アプリを閉じても見守りは続きます",
       "silenceRuleName": "GuardedSleep",
       "channelNoise": "音のアラート",
       "channelNoiseDesc": "赤ちゃん用端末が音を検知したときの大きなアラートです。",
@@ -134,7 +135,9 @@
           "title": "保護者用端末",
           "hint": "あなたのそばに置いて、アラートを受け取ります。"
         },
-        "orderHint": "先に赤ちゃん用端末を設定してください。"
+        "orderHint": "先に赤ちゃん用端末を設定してください。",
+        "defaultOn": "最初に開く",
+        "defaultOff": "{role}を最初に開く"
       },
       "setup": {
         "title": "この端末を準備する",
@@ -237,10 +240,10 @@
       },
       "home": {
         "empty": "ペアリングされた端末はまだありません。",
-        "start": "開始",
         "startConnection": "{name}を開始",
-        "openAtStart": "起動時に開く：{mode} · 変更",
-        "privacy": "音声は端末間で暗号化されます。アカウント不要、クラウドへの録音もありません。"
+        "privacy": "音声は端末間で暗号化されます。アカウント不要、クラウドへの録音もありません。",
+        "otherRoleParent": "この端末を保護者用としても使う",
+        "otherRoleBaby": "この端末を赤ちゃん用としても使う"
       },
       "baby": {
         "status": {
@@ -271,6 +274,9 @@
         "micMissing": "マイクがないと、この赤ちゃん側の端末はお子さんの声を聞けません。コードの表示と開始には許可が必要です。"
       },
       "kiosk": {
+        "chipMonitoring": "保護者が見守っています",
+        "chipWaiting": "保護者の端末を待っています",
+        "chipNotMonitoring": "保護者は見守っていません",
         "a11yLabel": "見守り中。画面はロックされています。",
         "unlockHint": "長押しして上にスライドするとロック解除",
         "unlockZone": "ここをスライド",
@@ -352,7 +358,10 @@
           "wakeLockOff": "赤ちゃん用端末がスリープする可能性があります（画面が点灯したままではありません）",
           "resumedFromSleep": "赤ちゃん用端末がスリープから復帰しました。音を聞き逃した可能性があります",
           "micPermissionLost": "赤ちゃん用端末がマイクへのアクセスを失いました"
-        }
+        },
+        "placesFull": "ほかの親機2台が赤ちゃん機を使っています。",
+        "placesFullNotification": "見守っていません。ほかの親機2台が赤ちゃん機を使っています。",
+        "placesTakenCause": "ほかの親機2台が赤ちゃん機を使っています。"
       },
       "battery": {
         "babyLow": "赤ちゃん用端末のバッテリー{percent}%。充電してください",
@@ -420,6 +429,7 @@
         "bluetooth": "アラートはBluetoothで再生されます：{name}。電源が切れているか装着していないと、アラートを聞き逃すことがあります。"
       },
       "silence": {
+        "explainer": "通話やメッセージでこの端末は鳴ったり振動したりしません。",
         "silent": "赤ちゃん用端末は静音モードです",
         "alarmsStillRing": "目覚まし時計と緊急速報は鳴ります。",
         "nextAlarm": "次の目覚ましまで {time}",
@@ -500,7 +510,7 @@
         "usedYesterday": "昨日使用",
         "usedDaysAgo": "{count, plural, other {最後の使用は#日前}}",
         "forgotten": "{name}を削除しました",
-        "babyMonitoringLocked": "保護者の端末を削除するには、モニタリングを停止してください。"
+        "letAnotherJoin": "ほかの親機の参加を許可する"
       },
       "missed": {
         "some": "接続が切れていた間：{start}から{end}の間に{count, plural, other {#回の音}}。最も大きい音：{level}。",
@@ -527,7 +537,7 @@
           "alerts": "アラート",
           "thisPhone": "この端末",
           "language": "言語",
-          "about": "概要と制限",
+          "about": "このアプリについて",
           "advanced": "詳細設定",
           "startMode": "起動時のモード",
           "display": "表示"
@@ -575,7 +585,6 @@
           "system": "システムに合わせる"
         },
         "advanced": {
-          "toggle": "詳細設定を表示",
           "warning": {
             "title": "詳細設定を変更しますか？",
             "body": "ここで値を間違えると、端末同士が接続できなくなることがあります。内容を理解している場合のみ変更してください。"
@@ -593,9 +602,6 @@
           "invalid": "中継アドレスは turn: または turns: で始まる必要があります。"
         },
         "heartbeat": "{seconds}秒ごとに接続を確認",
-        "startMode": {
-          "ask": "毎回確認する"
-        },
         "alarmTone": {
           "label": "接続アラームの音",
           "explanation": "接続が切れたときの音です。物音アラートは常に子どもの音を再生します。",
@@ -672,6 +678,16 @@
           "result": "{target}: {result}",
           "targetWebhook": "Webhook",
           "targetMqtt": "MQTT"
+        },
+        "signaling": {
+          "defaultChip": "既定",
+          "projectTitle": "プロジェクトのサーバー",
+          "remove": "{server} を削除しますか？",
+          "removeBody": "この端末はこのアドレスを使わなくなります。",
+          "projectServerHint": "オフにするには“同じ Wi-Fi または自分のサーバーのみ”"
+        },
+        "developer": {
+          "title": "開発者"
         }
       },
       "fgsMissing": {
@@ -1031,6 +1047,9 @@
         "pathInternet": "前回の接続：インターネット経由で直接",
         "pathRelayed": "前回の接続：サーバー経由（暗号化）",
         "notMyDevice": "自分の端末ではない"
+      },
+      "troubleshoot": {
+        "askToJoin": "赤ちゃん機の電源が入っていて、ほかの親機が接続されている場合は、そのうち1台か赤ちゃん機で参加を許可してもらってください。"
       }
     }
   },

@@ -1,0 +1,46 @@
+package org.guardedsleep.app.link
+
+import org.guardedsleep.app.ui.model.ConnectionId
+import org.guardedsleep.app.ui.model.Role
+
+/**
+ * What the running baby session says about a parent's link and what it does when that parent is
+ * forgotten (`baby-hub-five-parents` design section 5): the hub decides, this carries it out.
+ */
+internal class RunForgetter(
+    private val currentRun: () -> Run?,
+    private val clock: Clock,
+) {
+    /**
+     * The running baby hub has a verified link to the parent of [slot] (`ConnectionUi.connected`).
+     */
+    fun connectedNow(role: Role, slot: ConnectionId): Boolean {
+        val r = babyRun(role) ?: return false
+        return r.allLinks.any { it.slot == slot && it.verified }
+    }
+
+    /** Forgets the link of [slot] in the running baby session's hub (the hub refuses a trusted). */
+    fun forget(slot: ConnectionId): RunForget {
+        val r = babyRun() ?: return RunForget.NO_RUN
+        val target = r.allLinks.firstOrNull { it.slot == slot } ?: return RunForget.NO_RUN
+        val hub =
+            target.hub ?: return if (target.verified) RunForget.REFUSED else RunForget.SINGLE_LINK
+        return when (hub.forget(hub.seats[target.seatIndex], ElapsedMs(clock.elapsedMs()))) {
+            HubForget.FORGOTTEN -> {
+                // The primary keeps carrying the clock, the ticks and the microphone; a seat that
+                // only served this parent ends (its mailboxes were closed by the hub's actions).
+                if (target !== r) {
+                    r.extras = r.extras - target
+                    target.runner.abort()
+                }
+                RunForget.FORGOTTEN
+            }
+            HubForget.REFUSED -> RunForget.REFUSED
+            HubForget.UNKNOWN -> RunForget.NO_RUN
+        }
+    }
+
+    /** The running session when it is a baby's and [role] is the baby role (the only hub). */
+    private fun babyRun(role: Role = Role.BABY): Run? =
+        currentRun()?.takeIf { role == Role.BABY && it.role == Role.BABY }
+}

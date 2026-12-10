@@ -48,6 +48,9 @@ class SendGate(
 ) {
     private val generation = AtomicInteger()
 
+    /** The last decision, kept for [senderNegotiated]; touched on the executor only. */
+    private var muted = false
+
     /** One call of [setSending]: its continuations stop once a newer call replaced it. */
     private inner class Ticket(private val number: Int) {
         /** Reads the counters and continues on the executor while this ticket is current. */
@@ -64,7 +67,23 @@ class SendGate(
 
     fun setSending(enabled: Boolean) {
         val ticket = Ticket(generation.incrementAndGet())
-        executor.execute { if (enabled) resume(ticket) else mute(ticket) }
+        executor.execute {
+            muted = !enabled
+            if (enabled) resume(ticket) else mute(ticket)
+        }
+    }
+
+    /**
+     * The sender gained its ssrc and encoding (local description set, or the transport came up).
+     * Before that a detach can be lost (no encoding to deactivate), so a standing mute is applied
+     * again; a standing resume needs nothing. No new checks: the ones of the mute still run.
+     */
+    fun senderNegotiated() {
+        executor.execute {
+            if (!muted) return@execute
+            if (ownsTrack) port.setTrackEnabled(false)
+            port.setTrack(false)
+        }
     }
 
     private fun mute(ticket: Ticket) {

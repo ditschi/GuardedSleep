@@ -43,10 +43,7 @@ data class BuildInfo(val version: String, val commit: String, val commitTime: St
     }
 }
 
-/**
- * The pages of Settings: an overview and one page per group row (`device-setup` "Settings
- * structure").
- */
+/** The pages of Settings: the list and one page per row (`device-setup` "Settings structure"). */
 enum class SettingsPage(@StringRes val titleRes: Int) {
     ROOT(R.string.native_ui_common_settings),
     ALERTS(R.string.native_ui_settings_group_alerts),
@@ -58,14 +55,14 @@ enum class SettingsPage(@StringRes val titleRes: Int) {
     LANGUAGE(R.string.native_ui_settings_group_language),
     ABOUT(R.string.native_ui_settings_group_about),
     ADVANCED(R.string.native_ui_settings_group_advanced),
+    DEVELOPER(R.string.native_ui_settings_developer_title),
 }
 
-/** What the host decides: leave Settings, open the set-up check, run a test alert, pick a tone. */
+/** What the host decides: leave Settings, open the set-up check, run a test alert. */
 class SettingsCallbacks(
     val onBack: () -> Unit,
     val onOpenSetup: () -> Unit,
     val onTestAlert: () -> Unit,
-    val onOpenAlarmTone: () -> Unit = {},
 )
 
 /** The dialogs of Settings. */
@@ -83,10 +80,10 @@ private class SettingsEnv(
 )
 
 /**
- * S12: the Settings overview with two groups, "Connections" and "This device", and one page behind
- * each row. Advanced stays behind a warning. [initialPage] and [onPageChange] let the caller keep
- * the page across the alarm tone picker and the set-up check; back on a page returns to the
- * overview, back on the overview calls the callbacks' `onBack`.
+ * S12: the flat Settings list (the Connection block, then the rows of the device) with one page
+ * behind each row and none behind a page. Advanced opens behind one warning that is not stored.
+ * [initialPage] and [onPageChange] let the caller keep the page across the set-up check; back on a
+ * page returns to the list, back on the list calls the callbacks' `onBack`.
  */
 @Composable
 fun SettingsScreen(
@@ -115,7 +112,7 @@ fun SettingsScreen(
             SettingsHeader(page, goBack)
             SettingsPageContent(page, SettingsEnv(controller, callbacks, buildInfo, dialogs, goTo))
         }
-        SettingsDialogHost(controller, dialogs)
+        SettingsDialogHost(dialogs) { goTo(SettingsPage.ADVANCED) }
     }
 }
 
@@ -150,22 +147,26 @@ private fun SettingsPageContent(page: SettingsPage, env: SettingsEnv) {
             SettingsOverview(
                 app,
                 s,
-                OverviewNav(env.callbacks.onOpenSetup, env.goTo) { name ->
-                    env.controller.updateSettings { it.copy(deviceName = name) }
-                },
+                OverviewNav(
+                    env.callbacks.onOpenSetup,
+                    { p ->
+                        if (p == SettingsPage.ADVANCED) env.dialogs.confirmAdvanced = true
+                        else env.goTo(p)
+                    },
+                    { name -> env.controller.updateSettings { it.copy(deviceName = name) } },
+                    hasDeveloper = controller.devSettings != null,
+                ),
             )
         SettingsPage.OPEN_AT_START -> OpenAtStartPage(controller, app)
         SettingsPage.ALERTS ->
             AlertsPage(
                 controller,
                 s,
-                AlertsActions(env.callbacks.onOpenAlarmTone, env.callbacks.onTestAlert),
+                env.callbacks.onTestAlert,
             )
-        SettingsPage.ABOUT -> {
-            AboutPage(env.buildInfo)
-            // Renders nothing in alpha and release builds (D26).
-            DevSettingsSection(controller.devSettings)
-        }
+        SettingsPage.ABOUT -> AboutPage(env.buildInfo)
+        // Renders nothing in alpha and release builds (D26); the row is hidden there as well.
+        SettingsPage.DEVELOPER -> DevSettingsSection(controller.devSettings)
         else -> DevicePage(page, env, s)
     }
 }
@@ -180,18 +181,18 @@ private fun DevicePage(page: SettingsPage, env: SettingsEnv, s: SettingsState) {
         SettingsPage.TALK -> TalkPage(controller, s)
         SettingsPage.DISPLAY -> DisplayPage(controller, s)
         SettingsPage.LANGUAGE -> LanguagePage(controller, s)
-        SettingsPage.ADVANCED -> AdvancedPage(controller, s) { env.dialogs.confirmAdvanced = true }
+        SettingsPage.ADVANCED -> AdvancedPage(controller, s)
         else -> Unit
     }
 }
 
 @Composable
-private fun SettingsDialogHost(controller: AppController, dialogs: SettingsDialogs) {
+private fun SettingsDialogHost(dialogs: SettingsDialogs, onOpenAdvanced: () -> Unit) {
     if (dialogs.confirmAdvanced) {
         AdvancedWarningDialog(
             onConfirm = {
                 dialogs.confirmAdvanced = false
-                controller.updateSettings { st -> st.copy(advancedEnabled = true) }
+                onOpenAdvanced()
             },
             onDismiss = { dialogs.confirmAdvanced = false },
         )

@@ -82,6 +82,8 @@ mod state;
 mod status;
 mod talk_flow;
 #[cfg(test)]
+mod test_support;
+#[cfg(test)]
 mod tests;
 mod verified;
 
@@ -512,6 +514,8 @@ pub enum LinkAction {
     /// Parent: persist "connected since the user started" into the sealed pairing record, before
     /// the `connected` state is shown.
     PersistConnected,
+    /// Parent: clear the resume state, so a process restart never resumes this run.
+    ClearResume,
     Emit {
         event: LinkEvent,
     },

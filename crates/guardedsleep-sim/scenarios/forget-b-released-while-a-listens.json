@@ -1,0 +1,97 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "forget-b-released-while-a-listens",
+  "description": "Mum (A) is trusted; dad (B) never connected and is released after the join window. The user forgets B at 200 s: nothing reopens it, mum stays connected, and dad is never admitted when his network comes back at 400 s.",
+  "spec": "link-supervision/forget-b-while-a-keeps-listening",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "network_down",
+      "peer": "parent-b"
+    },
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 200000,
+      "do": "forget_link",
+      "peer": "baby-b"
+    },
+    {
+      "at": 400000,
+      "do": "network_up",
+      "peer": "parent-b"
+    },
+    {
+      "at": 900000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "baby-a",
+      "event": "hub_link_forgotten",
+      "where": {
+        "link": 1
+      },
+      "within_ms": [200000, 210000],
+      "count_min": 1
+    },
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 890000
+    },
+    {
+      "peer": "baby-b",
+      "joined": false,
+      "within_ms": [201000, 900000]
+    },
+    {
+      "peer": "baby-a",
+      "never": "hub_status",
+      "where": {
+        "status": {
+          "connected": 2
+        }
+      }
+    },
+    {
+      "peer": "baby-a",
+      "never": "hub_forget_refused"
+    },
+    {
+      "peer": "baby-a",
+      "never": "hub_link_released",
+      "where": {
+        "link": 0
+      }
+    }
+  ]
+}

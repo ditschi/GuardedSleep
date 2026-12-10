@@ -19,7 +19,7 @@
 # GATE_ONLY=ui runs the install and the AC-12 journey only, GATE_ONLY=ambient the install and the AC-14 adaptive start volume phase only, GATE_ONLY=ac1 stops after AC-1.
 # Opt-in AC-13 multi-parent phase (three emulators; the default gate never starts the third): GATE_ONLY=multi,
 # or GATE_MULTI=1 to run it after the other phases. The third emulator is gs-gate-parent-b (5558/8558); it
-# needs about 2 GB more RAM. MULTI_DROP_MINUTES (6) and MULTI_ABSENT_MINUTES (30) shape the phase, see gate.sh.
+# needs about 2 GB more RAM. MULTI_DROP_MINUTES (6), MULTI_ABSENT_MINUTES (30) and MULTI_CONNECTED_MINUTES (30) shape the phase, see gate.sh.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -199,6 +199,8 @@ if [[ -z "${GATE_TURN_RELAY_IP:-}" ]]; then
 		GATE_TURN_RELAY_IP=127.0.0.1
 	fi
 fi
+# GATE_TURN_EXTRA is deliberately unquoted: it holds zero or more coturn flags.
+# shellcheck disable=SC2086
 # Test-only TURN credentials (poc/poc); loopback peers let both relay allocations reach each other.
 docker run -d --name gs-gate-turn --network host "$COTURN_IMAGE" \
 	-n --log-file=stdout --no-cli --fingerprint --lt-cred-mech --user=poc:poc --realm=guardedsleep.poc \
@@ -215,7 +217,7 @@ if [[ -n "$MAESTRO_HOME" ]]; then MAESTRO_MOUNT=(-v "$MAESTRO_HOME:/opt/maestro:
 # Named, so the EXIT trap removes it even when the docker client was killed (--rm alone does not).
 docker rm -f gs-gate-maestro >/dev/null 2>&1 || true
 docker run --rm --name gs-gate-maestro --network host -v "$ROOT:/workspace" -v "$ANDROID_HOME_DIR:/root/.android" "${MAESTRO_MOUNT[@]}" \
-	-e GATE_ONLY -e GATE_MULTI -e MULTI_DROP_MINUTES -e MULTI_ABSENT_MINUTES -e GATE_UI_JOURNEY -e DOZE_MINUTES -e ALERT_MAX_MS -e HB_INTERVAL_MS -e ALARM_AFTER_MS -e GS_STRICT -e GATE_SECRET_DIR="/workspace/${SECRET_DIR#"$ROOT"/}" \
+	-e GATE_ONLY -e GATE_MULTI -e MULTI_DROP_MINUTES -e MULTI_ABSENT_MINUTES -e MULTI_CONNECTED_MINUTES -e GATE_UI_JOURNEY -e DOZE_MINUTES -e ALERT_MAX_MS -e HB_INTERVAL_MS -e ALARM_AFTER_MS -e GS_STRICT -e GATE_SECRET_DIR="/workspace/${SECRET_DIR#"$ROOT"/}" \
 	-e MAESTRO_CLI_NO_ANALYTICS="${MAESTRO_CLI_NO_ANALYTICS:-1}" \
 	-e MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED="${MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED:-true}" \
 	-e MAESTRO_DISABLE_UPDATE_CHECK="${MAESTRO_DISABLE_UPDATE_CHECK:-true}" \

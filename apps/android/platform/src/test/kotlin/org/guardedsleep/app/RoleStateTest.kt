@@ -78,14 +78,12 @@ class RoleStateTest {
     }
 
     @Test
-    fun askEveryTimeIsStoredAndNotMigratedAgain() {
+    fun anOldAskEveryTimeValueReadsAsNoDefaultRole() {
         val ds = dataStore()
+        runBlocking { ds.edit { it[stringPreferencesKey("default_role")] = "ask" } }
         val repo = SettingsRepository(ds, scope)
-        repo.update { it.copy(role = Role.PARENT, defaultRole = null) }
-        runBlocking { ds.edit {} }
-        val again = SettingsRepository(ds, scope)
-        assertEquals(Role.PARENT, again.current.role)
-        assertNull("an explicit Ask every time stays", again.current.defaultRole)
+        // The controller migrates it once from the saved pairings (StartModeMigrationTest).
+        assertNull("the stored value is no role", repo.current.defaultRole)
     }
 
     @Test
@@ -150,12 +148,12 @@ class RoleStateTest {
     private fun pairing(psk: String) = StoredPairing(psk, listOf("wss://h.example"), true)
 
     @Test
-    fun theCapsAreFiveBabyDevicesOnAParentAndTwoParentDevicesOnABaby() {
+    fun theCapsAreFiveBabyDevicesOnAParentAndFiveParentDevicesOnABaby() {
         assertEquals(5, RolePairings.capOf(Role.PARENT))
-        assertEquals(2, RolePairings.capOf(Role.BABY))
+        assertEquals(5, RolePairings.capOf(Role.BABY))
         val s = Slots(tmp.root)
         assertEquals(5, s.pairings.ids(Role.PARENT).size)
-        assertEquals(2, s.pairings.ids(Role.BABY).size)
+        assertEquals(5, s.pairings.ids(Role.BABY).size)
     }
 
     @Test

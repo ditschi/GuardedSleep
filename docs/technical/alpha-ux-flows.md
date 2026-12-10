@@ -417,7 +417,7 @@ Every screen: states, primary action, at-a-glance content, test IDs, message key
 |                    | `home.baby.cardTitle`             | Start monitoring                                               |
 | `home_card_last`   | `home.lastUsed`                   | Last used {time}                                               |
 | `home_new_pairing` | `home.newBaby` / `home.newParent` | Connect to a new baby device / Set up new connection to parent |
-| `home_settings`    | `common.settings`                 | Settings                                                       |
+| `settings_gear`    | `common.settings`                 | Settings                                                       |
 | `home_empty`       | `home.empty`                      | No devices paired yet.                                         |
 
 ### 4.6 S07 `baby_monitor` (awake / unlocked)
@@ -443,7 +443,7 @@ Every screen: states, primary action, at-a-glance content, test IDs, message key
 | `baby_lock`            | `baby.lock`                 | Lock screen                                                                                       |
 | `baby_autolock_hint`   | `baby.autolockHint`         | The screen goes dark in {seconds} s                                                               |
 | `baby_stop`            | `baby.stop`                 | Stop monitoring                                                                                   |
-| `baby_settings`        | `common.settings`           | Settings                                                                                          |
+| `settings_gear`        | `common.settings`           | Settings                                                                                          |
 | `baby_mic_level`       | `baby.micLevel`             | Sound level here                                                                                  |
 
 ### 4.7 S08 `baby_kiosk`

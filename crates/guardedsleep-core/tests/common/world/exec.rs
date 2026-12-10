@@ -49,6 +49,7 @@ impl World {
             | LinkAction::ApplyQuiet
             | LinkAction::MeasureAmbient { .. }
             | LinkAction::PersistConnected
+            | LinkAction::ClearResume
             | LinkAction::Emit { .. } => self.exec_platform(n, a),
         }
     }
@@ -98,6 +99,11 @@ impl World {
             LinkAction::PersistConnected => {
                 self.order.push(format!("persisted:{n}"));
                 self.nodes[n].cfg.connected_since_start = true;
+            }
+            // Like a platform: forget the run, so that a restart never resumes it.
+            LinkAction::ClearResume => {
+                self.order.push(format!("cleared:{n}"));
+                self.nodes[n].cfg.connected_since_start = false;
             }
             // The talk-back actions are recorded for the assertions.
             talk => self.nodes[n].talk_actions.push((self.now, talk)),

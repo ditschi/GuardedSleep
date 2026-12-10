@@ -512,7 +512,7 @@ class StatusBarShots : ShotBase() {
         l: org.guardedsleep.app.ui.model.LinkUi,
         theme: Theme = Theme.DARK,
     ) =
-        shot("status_bar/$name", ShotLook(theme = theme)) {
+        shot("parent_bar/$name", ShotLook(theme = theme)) {
             org.guardedsleep.app.ui.common.StatusBar(l, "Nursery")
         }
 

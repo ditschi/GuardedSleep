@@ -158,6 +158,7 @@
     {#snippet body()}
       <CauseCard
         hint={link.causeHint}
+        placesTaken={link.placesTaken}
         localMode={controller.localMode}
         ontrynow={() => controller.tryReconnectNow()}
       />

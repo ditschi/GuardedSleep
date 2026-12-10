@@ -15,7 +15,7 @@ const TODAY = 20_000;
 const ID = "web";
 
 function connection(name: string | null): ConnectionUi {
-  return { id: ID, name, isDefault: false, selected: true, lastUsedDay: TODAY };
+  return { id: ID, name, isDefault: false, selected: true, lastUsedDay: TODAY, connected: false };
 }
 
 /** A paired device of `role` that is not monitoring, with its one connection on the role screen. */
@@ -166,6 +166,17 @@ describe("the connection row on the role screen", () => {
     await fireEvent.click(await screen.findByTestId("dialog_forget_cancel"));
     expect(forget).not.toHaveBeenCalled();
     expect(screen.getByTestId("dialog_forget")).not.toHaveAttribute("open");
+  });
+
+  it("a tap on the name starts the connection and opens the monitor of that role", async () => {
+    const c = homeController("parent");
+    const start = vi.spyOn(c, "startConnection").mockImplementation(() => {
+      c.app.update((s) => ({ ...s, monitoring: true }));
+    });
+    open("/", c);
+    await fireEvent.click(await screen.findByTestId(`connection_start_parent_${ID}`));
+    expect(start).toHaveBeenCalledWith("parent", ID);
+    await waitFor(() => expect(window.location.pathname).toBe("/parent"));
   });
 
   it("Forget forgets exactly this connection and moves the focus to the heading", async () => {
