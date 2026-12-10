@@ -36,3 +36,12 @@ appId: org.guardedsleep.app.dev
     timeout: 40000
 - tapOn:
     id: "sheet_probe_yes"
+# With a paired-devices question configured the sheet asks a second one ("Did your watch or other device react?"
+# ParentMonitorSheets PairedQuestion) and stays open over the app bar; answer it so the sheet closes.
+- runFlow:
+    when:
+      visible:
+        id: "test_alert_paired_none"
+    commands:
+      - tapOn:
+          id: "test_alert_paired_none"
