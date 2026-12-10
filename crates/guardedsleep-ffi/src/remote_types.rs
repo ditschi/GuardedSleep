@@ -912,6 +912,9 @@ pub enum LinkEvent {
     ListenChanged {
         enabled: bool,
     },
+    /// Parent: the after-talk listen ran out (`talk-then-listen` D3). Stub for the red tests; the
+    /// core emits it from slice 3.2.
+    AfterTalkListenEnded,
     /// Diagnostic reason of a failed or ended attempt; not a UI key.
     Failed {
         reason: String,

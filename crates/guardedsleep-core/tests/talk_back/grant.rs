@@ -137,7 +137,7 @@ fn assert_speaking_after_the_mic_attached(w: &mut World, granted_at: u64) {
     assert_eq!(status.noise_paused, Some(true));
 }
 
-/// Release: talk_end, the microphone closes, the baby's audio resumes, a 10 s listen starts.
+/// Release: talk_end, the microphone closes, the baby's audio resumes, a 60 s listen starts.
 fn assert_release_ends_the_talk(w: &World) {
     assert_eq!(
         last_state(w),
@@ -174,11 +174,11 @@ fn assert_drain_then_lease_closes(w: &mut World, released_at: u64) {
     );
 }
 
-/// The listen ends 10 s after the release.
-fn assert_listen_ends_ten_seconds_after_the_release(w: &mut World) {
+/// The listen ends 60 s after the release.
+fn assert_listen_ends_sixty_seconds_after_the_release(w: &mut World) {
     let before = w.mark(PARENT);
     let listen_off = |e: &LinkEvent| matches!(e, LinkEvent::ListenChanged { enabled: false });
-    room(w, 9_000, 0.01);
+    room(w, 59_000, 0.01);
     assert_eq!(w.count_events(PARENT, before, listen_off), 0);
     room(w, 2_000, 0.01);
     assert_eq!(w.count_events(PARENT, before, listen_off), 1);
@@ -207,7 +207,7 @@ fn a_held_talk_runs_from_the_chime_to_the_release_and_the_baby_stays_silent_othe
     release(&mut w);
     assert_release_ends_the_talk(&w);
     assert_drain_then_lease_closes(&mut w, released_at);
-    assert_listen_ends_ten_seconds_after_the_release(&mut w);
+    assert_listen_ends_sixty_seconds_after_the_release(&mut w);
 }
 
 #[test]

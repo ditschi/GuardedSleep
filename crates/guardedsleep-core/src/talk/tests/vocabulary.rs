@@ -13,7 +13,7 @@ fn constants_match_the_design() {
     assert_eq!(TALK_NOISE_TAIL_MS, 2_000);
     assert_eq!(TALK_BUDGET_MS, 90_000);
     assert_eq!(TALK_BUDGET_WINDOW_MS, 600_000);
-    assert_eq!(TALK_AFTER_LISTEN_MS, 10_000);
+    assert_eq!(TALK_AFTER_LISTEN_MS, 60_000);
     assert_eq!(TALK_FADE_IN_MS, 800);
     assert_eq!(TALK_HEARD_MIN_DB, 6.0);
 }

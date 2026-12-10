@@ -180,6 +180,9 @@ pub enum LinkEvent {
     ListenChanged {
         enabled: bool,
     },
+    /// Parent: the after-talk listen ran out (`talk-then-listen` D3). Stub for the red tests; the
+    /// core emits it from slice 3.2.
+    AfterTalkListenEnded,
     /// Parent, never connected since its start: a verified `places_full` ended the session.
     PlacesFull,
     /// Baby: this link was refused with `places_full`.
