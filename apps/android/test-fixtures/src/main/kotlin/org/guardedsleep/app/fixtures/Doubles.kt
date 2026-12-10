@@ -195,6 +195,10 @@ class RecordingSink(private val nowMs: () -> Long = { 0L }) : AlertSink {
     val vibrations: Int
         get() = count(SinkEvent.Vibrated)
 
+    /** Times the alert was stopped (a pause, a reaction or the end of the noise). */
+    val noiseEnds: Int
+        get() = count(SinkEvent.NoiseEnded)
+
     val pulses: Int
         get() = count(SinkEvent.Pulsed)
 

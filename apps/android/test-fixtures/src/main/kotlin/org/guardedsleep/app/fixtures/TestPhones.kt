@@ -449,6 +449,10 @@ private constructor(
     val parentVibrations: Int
         get() = parentPhone.sink.vibrations
 
+    /** Times the parent phone stopped its running alert. */
+    val parentNoiseEnds: Int
+        get() = parentPhone.sink.noiseEnds
+
     /** Times the core's warning tone was due on the parent phone. */
     val parentWarningTones: Int
         get() = parentPhone.sink.warningTones

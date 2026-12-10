@@ -62,8 +62,8 @@ Scenarios: `parent-alerts/pause-during-the-gentle-window-shows-one-banner`, `par
 
 Scenarios: `parent-alerts/pause-a-soft-alert`, `parent-alerts/pause-a-soft-alert-from-the-notification`.
 
-- [ ] 8.1 Guard: two DSL tests over the two-device harness (alert screen and notification action on a locked phone); a red result is fixed in this slice
-- [ ] 8.2 Commit with the tests green
+- [x] 8.1 Guard: two DSL tests over the two-device harness (alert screen and notification action on a locked phone); a red result is fixed in this slice
+- [x] 8.2 Commit with the tests green
 
 ## 9. Closing checks
 

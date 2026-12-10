@@ -135,3 +135,28 @@ fn a_restart_during_a_pause_restores_no_window() {
         "{started:?}"
     );
 }
+
+#[test]
+// spec: parent-alerts/pause-a-soft-alert
+fn pausing_a_running_soft_alert_stops_its_chain_and_the_tone_never_comes() {
+    let (mut r, ended) = a_run(&[(NOW, NOW)]);
+    let start = ended + 120_000;
+    for t in (start..=start + 5_000).step_by(1_000) {
+        r.noise_alert_at(at(t));
+    }
+    let pause_at = start + 5_000;
+    r.input_at(at(pause_at), start_pause());
+    r.advance_to(pause_at + 60_000);
+    let started: Vec<_> = alerts_started(&r)
+        .into_iter()
+        .filter(|(t, _, _)| *t >= start)
+        .collect();
+    assert!(matches!(started.as_slice(), [(_, _, true)]), "{started:?}");
+    let tones: Vec<_> = r.tones().into_iter().filter(|(t, _)| *t >= start).collect();
+    assert_eq!(tones, vec![], "no tone, even with the noise going on");
+    let pause_start = r.timeline.iter().find_map(|(t, e)| match e {
+        LinkEvent::PauseStarted { until_ms, .. } if *t == pause_at => Some(*until_ms),
+        _ => None,
+    });
+    assert_eq!(pause_start, Some(pause_at + 600_000));
+}
