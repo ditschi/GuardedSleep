@@ -170,7 +170,7 @@ The baby chip and the kiosk bar SHALL follow one table over the core states of a
 #### Scenario: Parent never arrives
 
 - **WHEN** the baby device has monitored for 10 minutes and no saved parent device has connected
-- **THEN** the chip stays grey "Waiting for a parent device" and the kiosk shows at most the dashed top edge of level 1
+- **THEN** the chip stays grey "Waiting for a parent device", because no parent device was there to stop, and the kiosk shows the dim full frame with the slow pulse of level 2 and up
 
 #### Scenario: Last parent reconnecting
 
