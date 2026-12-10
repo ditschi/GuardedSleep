@@ -31,12 +31,11 @@ import org.junit.Test
  * the own relays and TURN, and "Make brighter" are in `ParentMonitorShots`, `HomeSettingsShots` and
  * `PairShots`.
  */
-class ConnectionShots : ShotBase() {
+class ConnectionSettingsShots : ShotBase() {
     private val operator =
         ProjectServerUi("Example Operator", "DE", "https://p.example", "https://i.example")
     private val parentApp =
         AppState(role = Role.PARENT, onboardingDone = true, paired = true, projectServer = operator)
-    private val babyLook = ShotLook(role = Role.BABY)
 
     @Test
     fun settingsDisclosureAndWhoRunsIt() {
@@ -61,6 +60,10 @@ class ConnectionShots : ShotBase() {
             )
         }
     }
+}
+
+class ConnectionBabyShots : ShotBase() {
+    private val babyLook = ShotLook(role = Role.BABY)
 
     @Test
     fun babyConnectedToAndSecurityWarning() {
@@ -95,7 +98,9 @@ class ConnectionShots : ShotBase() {
             )
         }
     }
+}
 
+class ConnectionDiagnosticsShots : ShotBase() {
     @Test
     fun connectionPathInTheMoreSheet() {
         shot("connection/path_relayed") {
