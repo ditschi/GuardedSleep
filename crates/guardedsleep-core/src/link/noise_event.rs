@@ -142,6 +142,7 @@ impl Link {
             acked: self.watch.listen_intent && !test && !covered,
             talk_covered: covered && !test,
             talked: false,
+            start_pending: false,
             pause_acked: paused,
             test_end,
             alert,
@@ -181,6 +182,7 @@ impl Link {
                 acked: self.watch.listen_intent && !covered,
                 talk_covered: covered,
                 talked: e.talked,
+                start_pending: false,
                 pause_acked: false,
                 test_end: None,
                 alert,
@@ -280,18 +282,31 @@ impl Link {
         alert.carry_realerts(&e.alert);
         e.started = now;
         e.alert = alert;
-        if now.saturating_sub(e.last_loud) <= STILL_LOUD_MS {
-            let event_id = e.id;
+        e.start_pending = true;
+        self.alert_housekeeping(out);
+    }
+
+    /// A cover that dropped announces the restarted alert once, as soon as the child is loud.
+    pub(super) fn announce_pending_start(&mut self, out: &mut Vec<LinkAction>) {
+        let now = self.now;
+        let Some(e) = self.watch.event.as_mut().filter(|e| e.start_pending) else {
+            return;
+        };
+        if e.reacted() {
+            e.start_pending = false;
+        } else if now.saturating_sub(e.last_loud) <= STILL_LOUD_MS {
+            e.start_pending = false;
+            let (event_id, soft) = (e.id, e.alert.soft.is_soft());
+            let test = false;
             emit(
                 out,
                 LinkEvent::NoiseAlertStarted {
                     event_id,
                     soft,
-                    test: false,
+                    test,
                 },
             );
         }
-        self.alert_housekeeping(out);
     }
 
     /// Parent: the listen intent changed. Listening acknowledges the running event.

@@ -176,6 +176,17 @@ fn a_cry_that_ends_during_the_after_talk_listen_starts_no_alert_when_the_listen_
         !chain_events(&w, mark).is_empty(),
         "the chain starts when the child is loud again"
     );
+    // The alert is announced as a fresh start, once, before its first tone.
+    let events = &w.nodes[PARENT].events[mark..];
+    let started: Vec<usize> = (0..events.len())
+        .filter(|i| matches!(events[*i], LinkEvent::NoiseAlertStarted { .. }))
+        .collect();
+    let first_tone = events
+        .iter()
+        .position(|e| matches!(e, LinkEvent::AlertToneDue { .. }))
+        .expect("a tone");
+    assert_eq!(started.len(), 1, "announced once: {events:?}");
+    assert!(started[0] < first_tone, "before the first tone: {events:?}");
 }
 
 // spec: talk-back/stop-while-the-cry-goes-on
@@ -213,5 +224,32 @@ fn a_deliberate_listen_still_acknowledges_the_running_event() {
         chain_events(&w, mark).is_empty(),
         "{:?}",
         chain_events(&w, mark)
+    );
+}
+
+// spec: talk-back/keep-listening
+#[test]
+fn keep_listening_in_the_after_talk_window_is_a_deliberate_listen_that_acknowledges() {
+    let mut w = talk_world();
+    cry_then_talk_and_release(&mut w);
+    room(&mut w, 10_000, 0.6);
+    // The platforms send SetListen(true) while the after-talk listen is already on.
+    w.input(PARENT, LinkInput::SetListen { enabled: true });
+    let mark = w.mark(PARENT);
+    room(&mut w, 120_000, 0.6);
+    assert!(
+        chain_events(&w, mark).is_empty(),
+        "no chain: {:?}",
+        chain_events(&w, mark)
+    );
+    assert_eq!(
+        w.count_events(PARENT, mark, listen_ended),
+        0,
+        "no end event"
+    );
+    assert_eq!(
+        w.count_events(PARENT, mark, listen_off),
+        0,
+        "still listening"
     );
 }
