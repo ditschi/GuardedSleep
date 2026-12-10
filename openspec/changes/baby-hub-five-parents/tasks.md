@@ -198,7 +198,7 @@ Scenarios: `connection-status/count-on-touch-wake`, `connection-status/one-of-tw
 
   Verify: gate log and recorded numbers.
 
-- [ ] 9.3 Run `refactor-scout` in diff mode against `origin/main`; hand accepted findings to the implementer; re-run 9.1.
+- [x] 9.3 Run `refactor-scout` in diff mode against `origin/main`; hand accepted findings to the implementer; re-run 9.1. (Applied 5 of 5: seeded-secret helper, PairingId.random encoder, leavesNone, single baby gate, CauseCard lines; platform and app tests green.)
 
 ## Workflow follow-up
 

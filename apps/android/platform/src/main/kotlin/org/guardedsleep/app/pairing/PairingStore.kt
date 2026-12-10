@@ -1,6 +1,7 @@
 package org.guardedsleep.app.pairing
 
 import java.io.File
+import java.security.SecureRandom
 import org.guardedsleep.app.ui.model.ConnectionCap
 import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.ConnectionUi
@@ -338,10 +339,8 @@ value class PairingId(val value: String) {
         private const val BYTES = 16
 
         /** A fresh random id: 16 bytes of [random] (a CSPRNG), base64url without padding. */
-        fun random(random: java.security.SecureRandom = java.security.SecureRandom()): PairingId =
-            ByteArray(BYTES).also(random::nextBytes).let {
-                PairingId(java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(it))
-            }
+        fun random(random: SecureRandom = SecureRandom()): PairingId =
+            PairingId(PairingPayload.b64(ByteArray(BYTES).also(random::nextBytes)))
     }
 }
 

@@ -37,12 +37,15 @@ import androidx.compose.ui.unit.Density
 import androidx.test.core.app.ApplicationProvider
 import java.util.TimeZone
 import org.guardedsleep.app.fixtures.TestPhones
+import org.guardedsleep.app.pairing.RolePairings
 import org.guardedsleep.app.ui.GuardedSleepRoot
 import org.guardedsleep.app.ui.LinkAlarmScreen
 import org.guardedsleep.app.ui.NoiseAlertScreen
 import org.guardedsleep.app.ui.common.LocalUiEnv
 import org.guardedsleep.app.ui.common.UiEnv
 import org.guardedsleep.app.ui.model.AppController
+import org.guardedsleep.app.ui.model.ConnectionCap
+import org.guardedsleep.app.ui.model.RoleCaps
 import org.guardedsleep.app.ui.screens.LocalScannerView
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -108,6 +111,12 @@ abstract class JourneyHost {
     /** The font scale both phones render with; a journey about large text overrides it. */
     protected open val fontScale: Float = 1f
 
+    /**
+     * How many parent phones the baby serves in this journey; the parent side of the screen shows
+     * one of them (the first, or the one [showParent] picks).
+     */
+    protected open val parentCount: Int = 1
+
     lateinit var phones: TestPhones
         private set
 
@@ -124,7 +133,14 @@ abstract class JourneyHost {
         // The setup checklist reads the real permission state: the baby's required row is the mic.
         shadowOf(ApplicationProvider.getApplicationContext<Application>())
             .grantPermissions(Manifest.permission.RECORD_AUDIO)
-        phones = TestPhones.create(tmp.newFolder("phones"))
+        phones =
+            if (parentCount == 1) TestPhones.create(tmp.newFolder("phones"))
+            else
+                TestPhones.create(
+                    tmp.newFolder("phones"),
+                    parentCount = parentCount,
+                    caps = RoleCaps(RolePairings.CAPS.parent, ConnectionCap(parentCount)),
+                )
         babyController = phones.baby
         parentController = phones.parent
         // Compose's clock is driven by the same steps as the controllers' scheduler.
@@ -213,7 +229,7 @@ abstract class JourneyHost {
 
     /** Feeds the states both phones show to the [StateRecorder] (the writer check). */
     private fun record() {
-        listOf(phones.baby, phones.parent).forEach {
+        (listOf(phones.baby) + phones.parents).forEach {
             StateRecorder.sample(it.app.value)
             StateRecorder.sample(it.parent.value)
             StateRecorder.sample(it.baby.value)
@@ -370,6 +386,12 @@ abstract class JourneyHost {
                 parentAlert = null
             }
         }
+        step(0)
+    }
+
+    /** The parent side of the screen shows parent phone number [index] (0 is the first). */
+    fun showParent(index: Int) {
+        parentController = phones.parents[index]
         step(0)
     }
 
