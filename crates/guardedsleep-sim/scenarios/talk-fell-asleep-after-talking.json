@@ -1,0 +1,107 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "talk-fell-asleep-after-talking",
+  "description": "A noise event runs, the parent talks 5 s and never touches the phone again while the child keeps crying: the alert is quiet during the talk and the after-talk listen, and the normal alert chain starts when the 60 s listen ends (the spec times 2/3/8/68 s, shifted by the 20 s the pair needs to connect).",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby",
+      "role": "baby"
+    },
+    {
+      "id": "parent",
+      "role": "parent"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "input",
+      "peer": "baby",
+      "input": {
+        "type": "set_raw_capture",
+        "raw": true
+      }
+    },
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 14000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.01,
+      "for_ms": 6000
+    },
+    {
+      "at": 22000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.6,
+      "for_ms": 100000
+    },
+    {
+      "at": 23000,
+      "do": "input",
+      "peer": "parent",
+      "input": {
+        "type": "set_talk",
+        "pressed": true
+      }
+    },
+    {
+      "at": 23650,
+      "do": "talk_levels",
+      "peer": "baby",
+      "rms": 0.3,
+      "for_ms": 4350
+    },
+    {
+      "at": 28000,
+      "do": "input",
+      "peer": "parent",
+      "input": {
+        "type": "set_talk",
+        "pressed": false
+      }
+    },
+    {
+      "at": 120000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "baby",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent",
+      "event": "noise_alert",
+      "where": {
+        "probe": false
+      },
+      "within_ms": [22000, 23000],
+      "count_min": 1
+    },
+    {
+      "peer": "parent",
+      "never": "alert_tone_due",
+      "within_ms": [23500, 87000]
+    },
+    {
+      "peer": "parent",
+      "event": "alert_tone_due",
+      "within_ms": [87500, 91000],
+      "count_min": 1
+    }
+  ],
+  "spec": "talk-back/parent-fell-asleep-after-talking"
+}

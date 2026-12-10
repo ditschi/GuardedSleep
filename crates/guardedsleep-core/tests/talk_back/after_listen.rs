@@ -123,3 +123,89 @@ fn every_release_announces_the_end_of_the_window_on_the_core_clock() {
     assert_eq!(ends(&w).len(), 2);
     assert_eq!(ends(&w)[1], w.now + 60_000);
 }
+
+// ---- the after-talk listen does not acknowledge (`talk-then-listen` slice 5) ----------------
+
+/// The alert chain of the parent: tone and volume step events from `mark` on.
+fn chain_events(w: &World, mark: usize) -> Vec<LinkEvent> {
+    w.nodes[PARENT].events[mark..]
+        .iter()
+        .filter(|e| {
+            matches!(
+                e,
+                LinkEvent::AlertToneDue { .. } | LinkEvent::AlertVolumeStep { .. }
+            )
+        })
+        .cloned()
+        .collect()
+}
+
+/// A cry starts, the parent talks 5 s and releases: the after-talk listen runs.
+fn cry_then_talk_and_release(w: &mut World) {
+    level(w, 1_000, 0.6, None);
+    assert_eq!(noise_alerts(w), 1, "the cry raises one alert");
+    start_talk(w, 0.6);
+    level(w, 5_000, 0.6, Some(0.3));
+    release(w);
+}
+
+// spec: talk-back/cry-ends-during-the-after-talk-listen
+#[test]
+fn a_cry_that_ends_during_the_after_talk_listen_starts_no_alert_when_the_listen_ends() {
+    let mut w = talk_world();
+    cry_then_talk_and_release(&mut w);
+    // The child cries on for 30 s of the listen, then stops for good.
+    room(&mut w, 30_000, 0.6);
+    let mark = w.mark(PARENT);
+    room(&mut w, 31_000, 0.01);
+    assert_eq!(
+        w.count_events(PARENT, mark, listen_ended),
+        1,
+        "the listen ended"
+    );
+    room(&mut w, 150_000, 0.01);
+    assert!(
+        chain_events(&w, mark).is_empty(),
+        "no alert chain: {:?}",
+        chain_events(&w, mark)
+    );
+    assert_eq!(noise_alerts(&w), 1, "no new alert either");
+}
+
+// spec: talk-back/stop-while-the-cry-goes-on
+#[test]
+fn stop_during_the_after_talk_listen_starts_the_alert_chain_at_once_from_step_zero() {
+    let mut w = talk_world();
+    cry_then_talk_and_release(&mut w);
+    room(&mut w, 10_000, 0.6);
+    let mark = w.mark(PARENT);
+    w.input(PARENT, LinkInput::SetListen { enabled: false });
+    // Within a second of Stop (the chain starts at once, not at the end of the 60 s).
+    room(&mut w, 1_000, 0.6);
+    let chain = chain_events(&w, mark);
+    assert!(
+        chain.iter().any(|e| matches!(
+            e,
+            LinkEvent::AlertToneDue { index: 0, .. } | LinkEvent::AlertVolumeStep { index: 0, .. }
+        )),
+        "the chain starts from step 0 at once: {:?}",
+        &w.nodes[PARENT].events[mark..]
+    );
+}
+
+// spec: parent-alerts/listen-before-the-delayed-sound
+#[test]
+fn a_deliberate_listen_still_acknowledges_the_running_event() {
+    let mut w = talk_world();
+    level(&mut w, 1_000, 0.6, None);
+    assert_eq!(noise_alerts(&w), 1);
+    w.input(PARENT, LinkInput::SetListen { enabled: true });
+    let mark = w.mark(PARENT);
+    room(&mut w, 1_000, 0.6);
+    level(&mut w, 60_000, 0.6, None);
+    assert!(
+        chain_events(&w, mark).is_empty(),
+        "{:?}",
+        chain_events(&w, mark)
+    );
+}
