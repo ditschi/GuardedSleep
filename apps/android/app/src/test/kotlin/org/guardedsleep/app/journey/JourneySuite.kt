@@ -22,6 +22,7 @@ import org.junit.runners.Suite
     FullRoleJourneyTest::class,
     NameStepJourneyTest::class,
     RoleChoiceJourneyTest::class,
+    GearJourneyTest::class,
     WriterCheckTest::class,
 )
 class JourneySuite {
