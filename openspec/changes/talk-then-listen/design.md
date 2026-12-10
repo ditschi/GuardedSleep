@@ -59,6 +59,7 @@ None. No new data leaves a device. The listen state the baby already receives ke
 ## Risks / Trade-offs
 
 - [Longer worst-case delay under chained talks (D1)] → bounded by the budget, proven by the host simulation scenario "Chained presses while the baby cries" with a hard 92 s assertion. The other parent sees the pause note.
+- [The 92 s bound covers the noise-gate pause only] → it is the delay of the first alert to any parent who is not talking. The parent who talks is covered for the talk plus the 60 s listen after the last release, so after a used-up budget that parent's own chain can start up to about 90 s of talk plus 60 s of listen after the cry began. This is intended: that parent hears the child the whole time, and the other parent is alerted within 92 s.
 - [Old parent app talks to a new baby: it never sees `cooldown`] → harmless, the old app simply gets grants sooner.
 - [New parent app talks to an old baby that still sends `cooldown`] → the parser keeps the variant, and the parent shows a budget-style wait with `retry_in_ms`.
 - [Alert chain at the end of the listen could surprise a parent who is already at the cot] → the end vibration warns first, and the parent's claim ("going to the baby") or a Listen tap acknowledges the event as before.
