@@ -12,7 +12,7 @@
 //   /status         JSON {recorded, parent: bool, baby: bool}
 //   /inject         write each kept frame to the newest parent connection as the relay would have
 //                   served it (`{"type":"signal","from":<the baby's client id>,"payload":...}`); prints the count
-// Nothing is written to disk and nothing is logged beyond the listening line.
+// Nothing is written to disk; the log holds the listening line, connection counts and, per recording, frame counts by role and type (no content).
 import net from "node:net";
 import tls from "node:tls";
 import http from "node:http";
@@ -107,6 +107,8 @@ function serverFrame(text) {
 const conns = new Set();
 let recording = false;
 const kept = [];
+// Frame counts by role and type while recording (no content): tells a missing stop from a tap that misreads frames.
+const seen = {};
 
 const server = tls.createServer(
   { cert: fs.readFileSync(args.cert), key: fs.readFileSync(args.key) },
@@ -117,6 +119,10 @@ const server = tls.createServer(
     const upstream = net.connect(Number(args.target), "127.0.0.1");
     const fromClient = frameReader((m) => {
       if (typeof m.role === "string" && state.role === null) state.role = m.role;
+      if (recording) {
+        const k = `${state.role}:${m.type}`;
+        seen[k] = (seen[k] ?? 0) + 1;
+      }
       if (recording && state.role === "baby" && m.type === "signal" && "payload" in m) {
         kept.push({ from: state.clientId, payload: m.payload });
       }
@@ -155,10 +161,14 @@ http
     if (req.url === "/record/start") {
       recording = true;
       kept.length = 0;
+      for (const k of Object.keys(seen)) delete seen[k];
       return reply("recording");
     }
     if (req.url === "/record/stop") {
       recording = false;
+      console.log(
+        `relay-tap: recorded ${kept.length}; frames seen while recording ${JSON.stringify(seen)}`,
+      );
       return reply(String(kept.length));
     }
     if (req.url === "/status") {
