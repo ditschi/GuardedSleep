@@ -105,10 +105,8 @@ internal fun SettingsOverview(app: AppState, s: SettingsState, nav: OverviewNav)
         else ParentDeviceRows(s, nav.onPage)
         CommonDeviceRows(app, s, nav)
         DeviceNameRow(
-            s.deviceName,
+            DeviceNameUi(s.deviceName, nav.deviceNameSuggestion, nav.onDeviceName),
             "settings_device_name",
-            nav.deviceNameSuggestion,
-            nav.onDeviceName,
         )
     }
 }
@@ -118,12 +116,9 @@ internal fun SettingsOverview(app: AppState, s: SettingsState, nav: OverviewNav)
  * Settings overview and the setup checklist edit the same setting through it.
  */
 @Composable
-internal fun DeviceNameRow(
-    name: String,
-    tag: String,
-    suggestion: String?,
-    onChange: (String) -> Unit,
-) {
+internal fun DeviceNameRow(ui: DeviceNameUi, tag: String) {
+    val name = ui.name
+    val onChange = ui.onChange
     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         OutlinedTextField(
             value = name,
@@ -134,7 +129,7 @@ internal fun DeviceNameRow(
         )
         Body(stringResource(R.string.native_ui_settings_device_name_help))
         // The system's name for this phone is only offered: nothing is stored until it is tapped.
-        val offer = suggestion?.let { limitName(it) }
+        val offer = ui.suggestion?.let { limitName(it) }
         if (name.isEmpty() && !offer.isNullOrEmpty()) {
             QuietButton(
                 ControlLabel(
