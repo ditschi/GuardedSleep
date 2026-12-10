@@ -40,7 +40,7 @@ Scenarios: `device-setup/rows-depend-on-the-role`, `device-setup/finding-the-ala
 
 Scenarios: `connection-status/normal-night`, `connection-status/green-in-every-scheme`, `connection-status/colour-blind-parent-at-the-bedside`, `connection-status/settings-opened-while-monitoring`.
 
-- [ ] 4.1 Red: JVM token test (green frame and background come from `SafetyColors`, equal in Dusk, Day and night mode; one symbol; contrast of words at least 7:1); Robolectric semantics test that the bar exposes state `connected` and the word; Vitest and Playwright for the web bar with `parent_bar`. Verify: planner confirms the red.
+- [x] 4.1 Red: JVM token test (green frame and background come from `SafetyColors`, equal in Dusk, Day and night mode; one symbol; contrast of words at least 7:1); Robolectric semantics test that the bar exposes state `connected` and the word; Vitest and Playwright for the web bar with `parent_bar`. Verify: planner confirms the red.
 - [ ] 4.2 Green: `StatusBar.kt` connected style (frame, container tone, one symbol); web bar with `--safety-*`; `ui-appearance` "Fixed safety colours" token test extended to the new green container tone. Verify: 4.1 green; Roborazzi shots re-recorded in the pinned image only.
 - [ ] 4.3 Commit with the tests green.
 
