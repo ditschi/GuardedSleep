@@ -214,13 +214,14 @@ fun PermissionsScreen(controller: AppController) {
             onAllow = requests::allow,
             onLater = { later = later + it.tag },
             onContinue = { controller.completePermissionsIntro() },
+            deviceName =
+                DeviceNameUi(
+                    controller.settings.collectAsState().value.deviceName,
+                    controller.systemDeviceNameSuggestion,
+                ) { name ->
+                    controller.updateSettings { it.copy(deviceName = name) }
+                },
         ),
-        DeviceNameUi(
-            controller.settings.collectAsState().value.deviceName,
-            controller.systemDeviceNameSuggestion,
-        ) { name ->
-            controller.updateSettings { it.copy(deviceName = name) }
-        },
     )
 }
 
@@ -230,6 +231,8 @@ class PermissionActions(
     val onAllow: (PermissionRow) -> Unit,
     val onLater: (PermissionRow) -> Unit,
     val onContinue: () -> Unit,
+    /** The row for this device's own name; null hides it (previews). */
+    val deviceName: DeviceNameUi? = null,
 )
 
 /** The stateless screen: rows with state, reason and buttons; used by the tests and previews. */
@@ -239,8 +242,6 @@ fun PermissionsContent(
     states: Map<PermissionRow, RowState>,
     later: Set<String>,
     actions: PermissionActions,
-    /** The row for this device's own name; null hides it (previews). */
-    deviceName: DeviceNameUi? = null,
 ) {
     val allDone = rows.all { states[it] == RowState.DONE }
     ScreenRoot("permissions_screen") {
@@ -253,9 +254,9 @@ fun PermissionsContent(
             for (row in rows) {
                 PermissionRowCard(row, states[row] ?: RowState.TODO, row.tag in later, actions)
             }
-            deviceName?.let {
+            actions.deviceName?.let {
                 AppCard(Modifier.testTag("permissions_row_device_name")) {
-                    DeviceNameRow(it.name, "permissions_device_name", it.suggestion, it.onChange)
+                    DeviceNameRow(it, "permissions_device_name")
                 }
             }
             if (!allDone) {

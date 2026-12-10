@@ -77,7 +77,12 @@ data class SetupChecks(val states: Map<SetupRow, RowState> = emptyMap()) {
 }
 
 /** What the checklist can do: run a row's action, or finish and go back. */
-class SetupActions(val onAction: (SetupRow) -> Unit, val onContinue: () -> Unit)
+class SetupActions(
+    val onAction: (SetupRow) -> Unit,
+    val onContinue: () -> Unit,
+    /** The row for this device's own name; null hides it (previews). */
+    val deviceName: DeviceNameUi? = null,
+)
 
 /** The baby device check: the result, why it is not OK, the mailbox probes and the retry. */
 class DeviceCheckUi(
@@ -155,7 +160,16 @@ fun SetupScreen(controller: AppController, role: Role, onBack: () -> Unit) {
     SetupContent(
         role,
         checks,
-        SetupActions({ row -> requests.run(row, checks[row]) }, onBack),
+        SetupActions(
+            { row -> requests.run(row, checks[row]) },
+            onBack,
+            DeviceNameUi(
+                controller.settings.collectAsState().value.deviceName,
+                controller.systemDeviceNameSuggestion,
+            ) { name ->
+                controller.updateSettings { it.copy(deviceName = name) }
+            },
+        ),
         DeviceCheckUi(
             app.deviceCheck,
             app.deviceCheckReasons,
@@ -164,12 +178,6 @@ fun SetupScreen(controller: AppController, role: Role, onBack: () -> Unit) {
         ),
         TalkBackUi(controller.settings.collectAsState().value.talkBackEnabled) { on ->
             controller.updateSettings { it.copy(talkBackEnabled = on) }
-        },
-        DeviceNameUi(
-            controller.settings.collectAsState().value.deviceName,
-            controller.systemDeviceNameSuggestion,
-        ) { name ->
-            controller.updateSettings { it.copy(deviceName = name) }
         },
     )
 }
@@ -266,8 +274,6 @@ fun SetupContent(
     deviceCheck: DeviceCheckUi = DeviceCheckUi(DeviceCheck.UNKNOWN),
     /** Baby: the talk-back switch of the checklist row; null hides the row (previews). */
     talkBack: TalkBackUi? = null,
-    /** The row for this device's own name; null hides it (previews). */
-    deviceName: DeviceNameUi? = null,
 ) {
     val required = if (role == Role.BABY) SetupRow.MIC else SetupRow.NOTIFICATIONS
     var skipped by rememberSaveable { mutableStateOf(setOf<String>()) }
@@ -291,9 +297,9 @@ fun SetupContent(
                     )
                 }
             }
-            deviceName?.let {
+            actions.deviceName?.let {
                 AppCard(Modifier.testTag("setup_row_device_name")) {
-                    DeviceNameRow(it.name, "setup_device_name", it.suggestion, it.onChange)
+                    DeviceNameRow(it, "setup_device_name")
                 }
             }
             ContinueControls(role, canContinue, actions.onContinue)
