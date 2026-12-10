@@ -2,6 +2,8 @@
 # The baby seals a stop notice for the parent; when the link is unverified it goes to the mailboxes.
 appId: org.guardedsleep.app.dev
 ---
+# DebugLaunchActivity only starts the service: bring the app's monitoring screen to the front first.
+- runFlow: assert-verified-baby.yaml
 - runFlow: dismiss-system-dialogs.yaml
 - scrollUntilVisible:
     element:
