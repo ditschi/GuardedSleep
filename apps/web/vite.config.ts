@@ -4,6 +4,7 @@ import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { VitePWA } from "vite-plugin-pwa";
 import { defineConfig } from "vitest/config";
 import { cspPlugin } from "./csp/csp";
+import { versionNameOf } from "./src/lib/build-info";
 
 /** The env value (same names as the Android build), else `git <args>`, else the fallback. */
 function gitValue(env: string, args: string[], fallback: string): string {
@@ -24,12 +25,24 @@ const pkg = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), 
   version: string;
 };
 
+/** GS_VERSION, else versionName of apps/android/version.properties (absent in Docker), else package.json. */
+function productVersion(): string {
+  const fromEnv = process.env.GS_VERSION?.trim();
+  if (fromEnv) return fromEnv;
+  try {
+    const text = readFileSync(new URL("../android/version.properties", import.meta.url), "utf8");
+    return versionNameOf(text) ?? pkg.version;
+  } catch {
+    return pkg.version;
+  }
+}
+
 // Plain Vite + Svelte 5, no SvelteKit (rebuild-web-client design.md).
 export default defineConfig({
   // Build identity for Settings > About (src/lib/build-info.ts); values are JSON-encoded source
   // text. https://vite.dev/config/shared-options#define
   define: {
-    __GS_VERSION__: JSON.stringify(pkg.version),
+    __GS_VERSION__: JSON.stringify(productVersion()),
     __GS_GIT_COMMIT__: JSON.stringify(gitValue("GS_GIT_COMMIT", ["rev-parse", "HEAD"], "dev")),
     __GS_GIT_COMMIT_TIME__: JSON.stringify(
       gitValue("GS_GIT_COMMIT_TIME", ["log", "-1", "--format=%cI"], "unknown"),

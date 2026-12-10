@@ -65,6 +65,7 @@ RUN pnpm install --frozen-lockfile --ignore-scripts
 COPY packages/core-wasm/src packages/core-wasm/src
 COPY --from=wasm /out packages/core-wasm/pkg
 COPY apps/web apps/web
+COPY apps/android/version.properties apps/android/
 COPY --from=i18n /out apps/web/src/lib/i18n/generated
 COPY --from=lists /out/lists apps/web/src/lib/public-lists/generated
 
