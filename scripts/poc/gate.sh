@@ -698,7 +698,9 @@ ac13_drop_and_rejoin() {
 	pass AC-13b "B alarmed $((t_lost - t0)) ms after its network was cut and escalated on its own phone after ${MULTI_DROP_MINUTES} min; A stayed connected ($((stats1 - stats0)) packets)"
 	t_back="$(device_now_ms "$PARENT_B")"
 	wifi "$PARENT_B" on
-	wait_event_after "$PARENT_B" 'pairing_verified' "$t_back" 180 || fail AC-13 "B did not rejoin after its network came back"
+	# B was away longer than the 5 min grace, so the hub released its link; a released link opens
+	# for 60 s every 10 min (link-supervision "Released link"), hence up to 10 min plus a reconnect.
+	wait_event_after "$PARENT_B" 'pairing_verified' "$t_back" 720 || fail AC-13 "B did not rejoin within the next released-link opening"
 	wait_event_after "$PARENT_B" 'link_restored' "$t_back" 60 || fail AC-13 "B did not report link_restored"
 	pass AC-13c "B rejoined the baby after the outage"
 }
