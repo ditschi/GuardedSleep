@@ -630,13 +630,14 @@ conn() {
 	pass CONN-2 "the parent kept (or re-verified) its relayed link through the server across a 20 s Wi-Fi flap, no alarm"
 
 	log "CONN-3 a stored stop replayed after a parent restart"
-	adb -s "$PARENT" shell am force-stop "$PKG"
-	sleep 45 # the baby's link is unverified now (consent checks time out), so its stop goes to the mailboxes
+	# The core seals the stop to the mailboxes whose room still holds the parent, so the baby stops first and the
+	# parent restarts afterwards; the tap keeps the baby's sealed frame for the replay.
 	tap /record/start >/dev/null || fail CONN-3 "relay tap not reachable"
 	maestro_run "$BABY" journey-stop-baby.yaml || fail CONN-3 "Stop monitoring on the baby did not return to Home"
 	sleep 3
 	n="$(tap /record/stop)" || n=0
 	[[ "$n" -ge 1 ]] || fail CONN-3 "the baby sealed no signal frame for the mailbox after its stop (recorded $n)"
+	adb -s "$PARENT" shell am force-stop "$PKG"
 	t0="$(device_now_ms "$PARENT")"
 	adb -s "$PARENT" logcat -c
 	launch_conn "$PARENT" parent "$GATE_PSK"
@@ -648,7 +649,7 @@ conn() {
 	[[ "$n" -ge 1 ]] || fail CONN-3 "the tap served no stored frame to the restarted parent"
 	wait_event "$PARENT" 'alert .*kind=link_lost' $(((ALARM_AFTER_MS + 20000) / 1000)) ||
 		fail CONN-3 "the restarted parent raised no link_lost after the stored stop was served (escalation must continue)"
-	pass CONN-3 "the baby stopped over the mailbox path; the tap served $n stored frame(s) to the restarted parent, which ignored them and escalated link_lost"
+	pass CONN-3 "the baby's stop reached the mailbox; the tap served $n stored frame(s) to the restarted parent, which ignored them and escalated link_lost"
 
 	if [[ "${GATE_CONN_LONG:-1}" == 1 ]]; then
 		log "CONN-4 relayed call on a 60 s credential, ${CONN_LONG_MINUTES} min (coturn --stale-nonce=600)"
