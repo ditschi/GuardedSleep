@@ -582,6 +582,7 @@
         "checkPhone": "De instelling van dit apparaat controleren",
         "deviceName": "Naam van dit apparaat",
         "deviceNameHelp": "Wordt op het andere apparaat getoond wanneer je een nieuwe verbinding instelt.",
+        "deviceNameUse": "“{name}” gebruiken",
         "lang": {
           "system": "Systeem volgen"
         },

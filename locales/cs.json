@@ -582,6 +582,7 @@
         "checkPhone": "Zkontrolovat nastavení tohoto zařízení",
         "deviceName": "Název tohoto zařízení",
         "deviceNameHelp": "Zobrazí se na druhém zařízení při nastavování nového spojení.",
+        "deviceNameUse": "Použít „{name}“",
         "lang": {
           "system": "Podle systému"
         },

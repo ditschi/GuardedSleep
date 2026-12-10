@@ -582,6 +582,7 @@
         "checkPhone": "Tjek denne enheds opsætning",
         "deviceName": "Navn på denne enhed",
         "deviceNameHelp": "Vises på den anden enhed, når du opretter en ny forbindelse.",
+        "deviceNameUse": "Brug “{name}”",
         "lang": {
           "system": "Følg systemet"
         },

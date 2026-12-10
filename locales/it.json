@@ -582,6 +582,7 @@
         "checkPhone": "Controlla la configurazione di questo dispositivo",
         "deviceName": "Nome di questo dispositivo",
         "deviceNameHelp": "Mostrato sull'altro dispositivo quando configuri una nuova connessione.",
+        "deviceNameUse": "Usa «{name}»",
         "lang": {
           "system": "Come il sistema"
         },

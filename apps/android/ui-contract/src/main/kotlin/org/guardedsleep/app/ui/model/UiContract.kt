@@ -1252,6 +1252,13 @@ interface AppController {
      * this build has none (alpha and release builds).
      */
     val devSettings: DevSettings?
+
+    /**
+     * The name the system gives this phone, trimmed, or null when it has none. Only a suggestion
+     * for "Name of this device": nothing is stored or sent until the user confirms it.
+     */
+    val systemDeviceNameSuggestion: String?
+        get() = null
 }
 
 /** What the developer sound section shows. */

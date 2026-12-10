@@ -582,6 +582,7 @@
         "checkPhone": "이 기기 설정 확인",
         "deviceName": "이 기기의 이름",
         "deviceNameHelp": "새 연결을 설정할 때 상대 기기에 표시됩니다.",
+        "deviceNameUse": "“{name}” 사용",
         "lang": {
           "system": "시스템 설정에 맞춤"
         },

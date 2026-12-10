@@ -149,6 +149,9 @@ private constructor(
         val legacy by lazy { PairingStore(File(dir, LEGACY_FILE), legacyCipher) }
         var legacySeeded = false
 
+        /** What the system offers as this phone's name; null: nothing (the default). */
+        var systemDeviceName: String? = null
+
         /**
          * The process dies: no clean stop, nothing told to the peer. The run's executor is gone,
          * its sockets and attempts are closed, and the saved files stay as they were.
@@ -230,6 +233,7 @@ private constructor(
                         ),
                     devSound = babyDevSound.takeIf { role == Role.BABY },
                     deviceName = { controller.settings.value.deviceName },
+                    systemDeviceName = { systemDeviceName },
                     defaultNames = ENGLISH_DEFAULT_NAMES,
                     host =
                         object : MonitorHost {
@@ -611,6 +615,11 @@ private constructor(
 
     private fun phone(role: Role, parentIndex: Int = 0) =
         if (role == Role.BABY) babyPhone else parentPhones[parentIndex]
+
+    /** The name the system offers for the phone of [role] (null: none); only a suggestion. */
+    fun offerSystemDeviceName(role: Role, name: String?) {
+        phone(role).systemDeviceName = name
+    }
 
     /** How often the device's network watcher reported a restored network. */
     fun networkAvailableSignals(role: Role): Int = phone(role).availableSignals.get()

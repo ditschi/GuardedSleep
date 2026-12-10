@@ -215,7 +215,10 @@ fun PermissionsScreen(controller: AppController) {
             onLater = { later = later + it.tag },
             onContinue = { controller.completePermissionsIntro() },
         ),
-        DeviceNameUi(controller.settings.collectAsState().value.deviceName) { name ->
+        DeviceNameUi(
+            controller.settings.collectAsState().value.deviceName,
+            controller.systemDeviceNameSuggestion,
+        ) { name ->
             controller.updateSettings { it.copy(deviceName = name) }
         },
     )
@@ -252,7 +255,7 @@ fun PermissionsContent(
             }
             deviceName?.let {
                 AppCard(Modifier.testTag("permissions_row_device_name")) {
-                    DeviceNameRow(it.name, "permissions_device_name", it.onChange)
+                    DeviceNameRow(it.name, "permissions_device_name", it.suggestion, it.onChange)
                 }
             }
             if (!allDone) {
