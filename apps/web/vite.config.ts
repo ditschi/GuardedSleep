@@ -1,10 +1,40 @@
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { VitePWA } from "vite-plugin-pwa";
 import { defineConfig } from "vitest/config";
 import { cspPlugin } from "./csp/csp";
 
+/** The env value (same names as the Android build), else `git <args>`, else the fallback. */
+function gitValue(env: string, args: string[], fallback: string): string {
+  const fromEnv = process.env[env]?.trim();
+  if (fromEnv) return fromEnv;
+  try {
+    return (
+      execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim() ||
+      fallback
+    );
+  } catch {
+    // No git or no repository (a Docker build context): the build must not fail for it.
+    return fallback;
+  }
+}
+
+const pkg = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as {
+  version: string;
+};
+
 // Plain Vite + Svelte 5, no SvelteKit (rebuild-web-client design.md).
 export default defineConfig({
+  // Build identity for Settings > About (src/lib/build-info.ts); values are JSON-encoded source
+  // text. https://vite.dev/config/shared-options#define
+  define: {
+    __GS_VERSION__: JSON.stringify(pkg.version),
+    __GS_GIT_COMMIT__: JSON.stringify(gitValue("GS_GIT_COMMIT", ["rev-parse", "HEAD"], "dev")),
+    __GS_GIT_COMMIT_TIME__: JSON.stringify(
+      gitValue("GS_GIT_COMMIT_TIME", ["log", "-1", "--format=%cI"], "unknown"),
+    ),
+  },
   plugins: [
     cspPlugin(),
     svelte(),

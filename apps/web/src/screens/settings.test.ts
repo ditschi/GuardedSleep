@@ -71,6 +71,14 @@ describe("S12 settings", () => {
     );
   });
 
+  it("shows the build version in the About group", async () => {
+    open(c);
+    await openSettingsPage("about");
+    expect(await screen.findByTestId("settings_version")).toHaveTextContent(
+      /^Version \S+ \(\S+, \S+\)$/,
+    );
+  });
+
   it("lists the system default first, then every shipped locale by endonym", async () => {
     open(c);
     await openSettingsPage("language");
