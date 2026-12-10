@@ -265,8 +265,8 @@ impl SequenceClock {
 }
 
 impl NoiseEvent {
-    fn reacted(&self) -> bool {
-        self.acked || self.pause_acked
+    pub(super) fn reacted(&self) -> bool {
+        self.acked || self.pause_acked || self.talk_covered
     }
 }
 

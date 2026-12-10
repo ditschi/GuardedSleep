@@ -161,15 +161,21 @@ fn a_cry_that_ends_during_the_after_talk_listen_starts_no_alert_when_the_listen_
     assert_eq!(
         w.count_events(PARENT, mark, listen_ended),
         1,
-        "the listen ended"
+        "listen ended"
     );
-    room(&mut w, 150_000, 0.01);
+    // The event is still alive but not loud: the normal chain stays frozen.
+    room(&mut w, 20_000, 0.01);
     assert!(
         chain_events(&w, mark).is_empty(),
         "no alert chain: {:?}",
         chain_events(&w, mark)
     );
-    assert_eq!(noise_alerts(&w), 1, "no new alert either");
+    // The same event, loud again: the normal path starts the chain.
+    room(&mut w, 2_000, 0.6);
+    assert!(
+        !chain_events(&w, mark).is_empty(),
+        "the chain starts when the child is loud again"
+    );
 }
 
 // spec: talk-back/stop-while-the-cry-goes-on

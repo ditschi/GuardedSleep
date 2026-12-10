@@ -15,6 +15,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import uniffi.guardedsleep_core.AlertChannel
 import uniffi.guardedsleep_core.DeviceStatus
 import uniffi.guardedsleep_core.LinkEvent
 import uniffi.guardedsleep_core.LinkState
@@ -237,6 +238,28 @@ class TalkModelTest {
         model.onEvent(LinkEvent.ListenChanged(false), clock.now)
         model.onEvent(LinkEvent.AfterTalkListenEnded, clock.now)
         assertNull(ui.afterTalkListenUntilElapsedMs)
+    }
+
+    // spec: talk-back/parent-fell-asleep-after-talking
+    @Test
+    fun theCoresAlertChainAtTheEndOfTheListenRaisesTheAlertAgainAndPlaysFromStepZero() {
+        connected()
+        model.onEvent(LinkEvent.NoiseAlertStarted(1UL, false, false), clock.now)
+        model.onEvent(LinkEvent.NoiseAlert(0.4, false, 1UL, false), clock.now)
+        model.onEvent(LinkEvent.ListenChanged(true), clock.now)
+        model.onEvent(LinkEvent.AfterTalkListenStarted(untilMs = 90_000u), clock.now)
+        assertEquals(1, sink.fullNoiseAlerts)
+        // The listen ends while the child still cries: the core starts the chain again.
+        model.onEvent(LinkEvent.ListenChanged(false), clock.now)
+        model.onEvent(LinkEvent.AfterTalkListenEnded, clock.now)
+        model.onEvent(LinkEvent.NoiseAlertStarted(1UL, false, false), clock.now)
+        model.onEvent(LinkEvent.NoiseAlert(0.4, false, 1UL, true), clock.now)
+        model.onEvent(LinkEvent.AlertChannelDue(1UL, AlertChannel.SOUND), clock.now)
+        model.onEvent(LinkEvent.AlertToneDue(1UL, 0u), clock.now)
+        model.onEvent(LinkEvent.AlertVolumeStep(1UL, 0u), clock.now)
+        assertEquals("the alert screen comes up again", 2, sink.fullNoiseAlerts)
+        assertEquals("tone:0", effects.alertPlayed.first())
+        assertEquals(ListenMode.OFF, ui.listen)
     }
 
     // spec: talk-back/talk-again-while-listening

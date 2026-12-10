@@ -41,7 +41,7 @@ impl Link {
                     event_id: e.id,
                     last_loud_ms: e.last_loud,
                     ended_ms: self.now,
-                    reacted: e.acked || e.pause_acked,
+                    reacted: e.reacted() || e.talked,
                 },
             );
         }
@@ -130,6 +130,8 @@ impl Link {
         let soft = !paused && !test && self.soft_window_open();
         let mut alert = AlertProgress::new(soft);
         alert.soft.note_loud(now);
+        // The listen of the after-talk window is not a deliberate one.
+        let covered = self.talk.after_listen_running();
         self.watch.last_event_id += 1;
         let id = self.watch.last_event_id;
         self.watch.event = Some(NoiseEvent {
@@ -137,7 +139,9 @@ impl Link {
             started: now,
             last_loud: now,
             // Already listening: the parent is on it. A test runs its alert regardless.
-            acked: self.watch.listen_intent && !test,
+            acked: self.watch.listen_intent && !test && !covered,
+            talk_covered: covered && !test,
+            talked: false,
             pause_acked: paused,
             test_end,
             alert,
@@ -157,6 +161,7 @@ impl Link {
     /// unacknowledged (the full alert, or only vibration if `soft`), a quiet one is over.
     pub(super) fn restart_paused_noise_event(&mut self, soft: bool, out: &mut Vec<LinkAction>) {
         let now = self.now;
+        let covered = self.talk.after_listen_running();
         let Some(e) = self.watch.event.as_mut() else {
             return;
         };
@@ -173,7 +178,9 @@ impl Link {
                 id: e.id,
                 started: now,
                 last_loud: e.last_loud,
-                acked: self.watch.listen_intent,
+                acked: self.watch.listen_intent && !covered,
+                talk_covered: covered,
+                talked: e.talked,
                 pause_acked: false,
                 test_end: None,
                 alert,
@@ -256,15 +263,50 @@ impl Link {
         self.alert_housekeeping(out);
     }
 
+    /// The talk and its after-talk listen are over: the event is no longer covered. If it still
+    /// runs, its alert starts over from step 0 like a fresh event, following the alert setting.
+    pub(super) fn drop_talk_cover(&mut self, out: &mut Vec<LinkAction>) {
+        let soft = self.soft_window_open();
+        let now = self.now;
+        let Some(e) = self.watch.event.as_mut().filter(|e| e.talk_covered) else {
+            return;
+        };
+        e.talk_covered = false;
+        if e.is_test() || e.reacted() {
+            return;
+        }
+        let mut alert = AlertProgress::new(soft);
+        alert.soft.note_loud(e.last_loud);
+        alert.carry_realerts(&e.alert);
+        e.started = now;
+        e.alert = alert;
+        if now.saturating_sub(e.last_loud) <= STILL_LOUD_MS {
+            let event_id = e.id;
+            emit(
+                out,
+                LinkEvent::NoiseAlertStarted {
+                    event_id,
+                    soft,
+                    test: false,
+                },
+            );
+        }
+        self.alert_housekeeping(out);
+    }
+
     /// Parent: the listen intent changed. Listening acknowledges the running event.
     pub(super) fn on_set_listen(&mut self, enabled: bool, out: &mut Vec<LinkAction>) {
         self.watch.listen_intent = enabled;
         self.talk_listen_taken_over();
+        if !enabled {
+            self.drop_talk_cover(out);
+        }
         if enabled {
             self.end_test_by_reaction(out);
         }
         if enabled && let Some(e) = self.watch.event.as_mut() {
             e.acked = true;
+            e.talk_covered = false;
         }
         self.send_app(&DataMessage::Listen { enabled }, out);
     }

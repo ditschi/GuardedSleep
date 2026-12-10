@@ -151,6 +151,11 @@ pub(super) struct TalkCore {
 }
 
 impl TalkCore {
+    /// The after-talk listen of the parent is on (it is not a deliberate listen).
+    pub(super) fn after_listen_running(&self) -> bool {
+        self.listen_until.is_some()
+    }
+
     /// What survives a `stop` and `start` of the link: settings and the arbitration. Anything that
     /// belongs to an attempt is gone with it.
     pub(super) fn carry_over(&self) -> TalkCore {
@@ -288,9 +293,10 @@ impl Link {
         let Some(attempt) = self.live_handle() else {
             return;
         };
-        // A press counts as acknowledgment of the running noise event, like Listen.
+        // A press covers the running noise event while the talk and the listen after it last.
         if let Some(e) = self.watch.event.as_mut() {
-            e.acked = true;
+            e.talk_covered = true;
+            e.talked = true;
         }
         self.talk.next_id += 1;
         let id = self.talk.next_id;
@@ -540,6 +546,7 @@ impl Link {
         };
         self.talk.last_id = Some(t.id);
         let Some(attempt) = self.live_handle() else {
+            self.drop_talk_cover(out);
             return;
         };
         if send_end {
@@ -566,14 +573,23 @@ impl Link {
             attempt,
             ducked: false,
         });
-        if listen {
-            self.start_after_listen(out);
-        }
+        self.after_talk(listen, out);
         let state = match outcome {
             Outcome::Ended(reason) => TalkState::Ended { reason },
             Outcome::Denied(reason) => TalkState::Denied { reason },
         };
         emit(out, LinkEvent::TalkChanged { state });
+    }
+
+    /// The talk is over: the after-talk listen starts, or, when none follows (a deliberate listen,
+    /// a denied talk), the cover of the noise event ends now.
+    fn after_talk(&mut self, listen: bool, out: &mut Vec<LinkAction>) {
+        if listen {
+            self.start_after_listen(out);
+        }
+        if !self.talk.after_listen_running() {
+            self.drop_talk_cover(out);
+        }
     }
 
     /// A parent that was not listening listens for [`TALK_AFTER_LISTEN_MS`] after a talk, as a
@@ -590,9 +606,6 @@ impl Link {
         }
         if !self.watch.listen_intent {
             self.watch.listen_intent = true;
-            if let Some(e) = self.watch.event.as_mut() {
-                e.acked = true;
-            }
             self.send_app(&DataMessage::Listen { enabled: true }, out);
             emit(out, LinkEvent::ListenChanged { enabled: true });
         }
@@ -863,6 +876,7 @@ impl Link {
                 emit(out, LinkEvent::ListenChanged { enabled: false });
                 emit(out, LinkEvent::AfterTalkListenEnded);
             }
+            self.drop_talk_cover(out);
         }
     }
 

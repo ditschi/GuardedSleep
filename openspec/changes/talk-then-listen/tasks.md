@@ -39,9 +39,9 @@ Scenario: `talk-back/web-shows-after-talk-listening`.
 Scenarios: `talk-back/parent-fell-asleep-after-talking`, `talk-back/cry-ends-during-the-after-talk-listen`, `talk-back/stop-while-the-cry-goes-on`.
 
 - [x] 5.1 Red: `guardedsleep-sim` scenario (event from 2 s, talk 3–8 s, still crying at 68 s → alert chain starts at 68 s) and core unit tests for the cry ending at 30 s (no alert) and Stop during a running event (alert at once); they fail because the listen acknowledges today
-- [ ] 5.2 Green: design D2 in `link/talk_flow.rs` and `link/noise_event.rs`: the talk acknowledgment ends with the talk, the after-talk listen holds the event as covered without acknowledging, its end or Stop re-evaluates the event and starts the chain from step 0; a deliberate Listen keeps acknowledging (`parent-alerts/listen-before-the-delayed-sound` stays green); bless traces after a hand review; tests pass
-- [ ] 5.3 Android DSL test that the alert screen appears at 68 s in the same scenario (guard over the core event); fix any platform gap it shows
-- [ ] 5.4 Commit with the tests green
+- [x] 5.2 Green: design D2 in `link/talk_flow.rs` and `link/noise_event.rs`: the talk acknowledgment ends with the talk, the after-talk listen holds the event as covered without acknowledging, its end or Stop re-evaluates the event and starts the chain from step 0; a deliberate Listen keeps acknowledging (`parent-alerts/listen-before-the-delayed-sound` stays green); bless traces after a hand review; tests pass
+- [x] 5.3 Android DSL test that the alert screen appears at 68 s in the same scenario (guard over the core event); fix any platform gap it shows
+- [x] 5.4 Commit with the tests green
 
 ## 6. Slice: talking never silences another parent or a fault alarm (core)
 
