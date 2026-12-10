@@ -106,6 +106,19 @@ class ThemeTokensTest {
         }
     }
 
+    // spec: ui-appearance/kiosk-tokens
+    @Test
+    fun theDimKioskGreenAndOrangeAreSafetyTokensUnderTheCap() {
+        val cap = Color(0xFF5A1414).luminance()
+        for (c in listOf(SafetyColors.kioskOk, SafetyColors.kioskWarn)) {
+            assertTrue("$c is brighter than #5A1414", c.luminance() <= cap)
+            // Outside the schemes: no scheme colour equals a kiosk token.
+            for (scheme in AppScheme.entries) {
+                assertTrue("$scheme holds $c", c !in scheme.colorScheme().surfaces())
+            }
+        }
+    }
+
     @Test
     fun solidInfoFillCarriesReadableContent() {
         assertTrue(contrast(SafetyColors.onInfo, SafetyColors.info) >= 7.0)

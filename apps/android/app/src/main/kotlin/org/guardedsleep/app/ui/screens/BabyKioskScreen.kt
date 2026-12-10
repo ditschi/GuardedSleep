@@ -76,7 +76,7 @@ import org.guardedsleep.app.ui.model.AppState
 import org.guardedsleep.app.ui.model.BabyMonitorState
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.ParentChipUi
-import org.guardedsleep.app.ui.theme.KioskMarks
+import org.guardedsleep.app.ui.theme.SafetyColors
 import org.guardedsleep.app.ui.theme.StateColors
 
 /** How long a touch-wake stays up before the screen goes back to minimum brightness. */
@@ -323,7 +323,7 @@ private fun ParentChip(chip: ParentChipUi) {
                 Triple(
                     "baby_chip_monitoring",
                     R.string.native_ui_kiosk_chip_monitoring,
-                    KioskMarks.Ok,
+                    SafetyColors.kioskOk,
                 )
             ParentChipUi.WAITING ->
                 Triple(
@@ -335,7 +335,7 @@ private fun ParentChip(chip: ParentChipUi) {
                 Triple(
                     "baby_chip_not_monitoring",
                     R.string.native_ui_kiosk_chip_not_monitoring,
-                    KioskMarks.Warn,
+                    SafetyColors.kioskWarn,
                 )
         }
     Row(

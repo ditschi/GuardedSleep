@@ -33,7 +33,7 @@ import androidx.compose.ui.unit.dp
 import org.guardedsleep.app.ui.model.BabyBattery
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.LinkUi
-import org.guardedsleep.app.ui.theme.KioskMarks
+import org.guardedsleep.app.ui.theme.SafetyColors
 
 /**
  * The baby kiosk's link mark, told by shape so it reads without hue (`connection-status` "Baby unit
@@ -141,7 +141,7 @@ fun KioskMark(
 /** Needs attention keeps the bar and adds a square, both in the warn mark colour. */
 @Composable
 private fun BoxScope.KioskBar(attention: Boolean, split: Boolean = false) {
-    val barColor = if (attention || split) KioskMarks.Warn else KioskMarks.Ok
+    val barColor = if (attention || split) SafetyColors.kioskWarn else SafetyColors.kioskOk
     Row(
         Modifier.align(Alignment.TopCenter).padding(top = 24.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -172,7 +172,7 @@ private fun BoxScope.KioskBar(attention: Boolean, split: Boolean = false) {
         if (attention) {
             Box(
                 Modifier.size(10.dp)
-                    .background(KioskMarks.Warn, RoundedCornerShape(2.dp))
+                    .background(SafetyColors.kioskWarn, RoundedCornerShape(2.dp))
                     .testTag("baby_kiosk_mark_attention")
             )
         }
@@ -189,7 +189,7 @@ private fun BoxScope.KioskDashed() {
     ) {
         val y = size.height / 2
         drawLine(
-            KioskMarks.Warn,
+            SafetyColors.kioskWarn,
             Offset(0f, y),
             Offset(size.width, y),
             strokeWidth = size.height,
@@ -221,7 +221,7 @@ private fun KioskFrame(reduceMotion: Boolean) {
     Canvas(Modifier.fillMaxSize().testTag("baby_kiosk_mark_frame")) {
         val w = FrameWidth.toPx()
         drawRoundRect(
-            KioskMarks.Alert,
+            SafetyColors.kioskAlert,
             topLeft = Offset(w / 2, w / 2),
             size = Size(size.width - w, size.height - w),
             cornerRadius = CornerRadius(24.dp.toPx()),

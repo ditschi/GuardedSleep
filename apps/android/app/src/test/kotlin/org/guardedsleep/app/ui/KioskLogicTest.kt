@@ -16,7 +16,7 @@ import org.guardedsleep.app.ui.common.kioskBrightness
 import org.guardedsleep.app.ui.common.kioskMarkShape
 import org.guardedsleep.app.ui.common.setupConfirmRemaining
 import org.guardedsleep.app.ui.model.LinkPhase
-import org.guardedsleep.app.ui.theme.KioskMarks
+import org.guardedsleep.app.ui.theme.SafetyColors
 import org.guardedsleep.app.ui.theme.StateColors
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -38,9 +38,12 @@ class KioskLogicTest {
 
     @Test
     fun noKioskMarkIsBrighterThanTheCap() {
-        assertEquals(Color(0xFF5A1414), KioskMarks.Cap)
-        for (c in KioskMarks.all) {
-            assertTrue("$c is brighter than the cap", c.luminance() <= KioskMarks.Cap.luminance())
+        assertEquals(Color(0xFF5A1414), SafetyColors.kioskCap)
+        for (c in SafetyColors.kioskMarks) {
+            assertTrue(
+                "$c is brighter than the cap",
+                c.luminance() <= SafetyColors.kioskCap.luminance(),
+            )
         }
     }
 
