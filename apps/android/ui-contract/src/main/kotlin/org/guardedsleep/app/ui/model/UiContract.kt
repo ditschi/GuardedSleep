@@ -1258,7 +1258,6 @@ interface AppController {
      * for "Name of this device": nothing is stored or sent until the user confirms it.
      */
     val systemDeviceNameSuggestion: String?
-        get() = null
 }
 
 /** What the developer sound section shows. */
