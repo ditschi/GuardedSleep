@@ -24,7 +24,8 @@ Refined 2026-12-08 into vertical slices (red test first, then green). The derive
 
 ## 5. Release smoke
 
-- [ ] 5.1 Gate mode for the R8 release APK (signed with a throwaway key inside the gate): AC-1 pairing through the Maestro journey and an established link (D4); the release workflow requires it in the tag check like 2.2 or runs it. AC-2 on the release APK stays a manual item. Verify: `just gate` with the release mode (report `SKIPPED` without KVM).
+- [x] 5.1 Gate mode for the R8 release APK (signed with a throwaway key inside the gate): AC-1 pairing through the Maestro journey and an established link (D4); the release workflow requires it in the tag check like 2.2 or runs it. AC-2 on the release APK stays a manual item. Verify: `just gate`. Result: `GATE_ONLY=release just gate` green locally (AC-R1 and AC-12b PASS, canary 0 leaks; rootless Docker, relay 10.0.2.100).
+      Status 2026-12-09: mode built (`GATE_ONLY=release`, throwaway-key signer, tag check covers it); the first gate runs found and fixed an R8 defect (missing `org.jni_zero` keep rule: the release app aborted in `System.loadLibrary`). The latest run passes onboarding, own relay and TURN, code and paste, then fails at `assert-verified-baby`: the two release phones join the relay but the link never reaches verified (host-candidate UDP refused, TURN relay pairs expected). The same path with the debug APK and no relay_only fails identically (pc_state failed after ~15 s), and the release logs show no R8 or JNI symptoms, so the cause is the emulator network path, not R8. Open; not ticked until the gate passes.
 
 ## 6. Store texts and CI rows
 

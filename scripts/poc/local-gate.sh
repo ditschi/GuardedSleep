@@ -15,6 +15,7 @@
 # Audio stays enabled in the emulators: AC-2 measures received audio packets.
 # Maestro (UI assertions and the AC-12 journey): the mise-pinned install is mounted read-only into the
 # runner; without it the gate prints "SKIPPED: gate-ui needs maestro", and under GS_STRICT=1 it fails.
+# GATE_ONLY=release runs the R8 release APK (throwaway key, system-CA test trust) through the AC-12 journey only (add-android-release D4),
 # GATE_ONLY=ui runs the install and the AC-12 journey only, GATE_ONLY=ambient the install and the AC-14 adaptive start volume phase only, GATE_ONLY=ac1 stops after AC-1.
 # Opt-in AC-13 multi-parent phase (three emulators; the default gate never starts the third): GATE_ONLY=multi,
 # or GATE_MULTI=1 to run it after the other phases. The third emulator is gs-gate-parent-b (5558/8558); it
@@ -28,6 +29,15 @@ EMU_IMAGE="${EMULATOR_IMAGE:-guardedsleep-android-emulator:local}"
 SIG_IMAGE="${SIGNALING_IMAGE:-guardedsleep-signaling:local}"
 OUT="${OUT:-$ROOT/target/poc-gate}"
 APK="${APK:-$ROOT/apps/android/app/build/outputs/apk/debug/guardedsleep-debug.apk}"
+# GATE_ONLY=release (add-android-release D4): the R8 release APK from `just build-android`, re-signed with a
+# throwaway key that scripts/poc/release-gate-sign.sh generates and removes inside this run. It embeds no test
+# CA, so gate.sh installs the CA as a system CA of the emulators; the debug-APK checks below do not apply.
+RELEASE_MODE=0
+if [[ "${GATE_ONLY:-}" == release ]]; then
+	RELEASE_MODE=1
+	"$ROOT/scripts/poc/release-gate-sign.sh" "${RELEASE_UNSIGNED_APK:-$ROOT/apps/android/app/build/outputs/apk/release/guardedsleep-release-unsigned.apk}" "$ROOT/target/release-gate/guardedsleep-release-gate.apk"
+	APK="$ROOT/target/release-gate/guardedsleep-release-gate.apk"
+fi
 # Not 8787: a dev stack (docker/stack) may already own that port, and a stale server answers every hello.
 SIGNAL_PORT="${SIGNAL_PORT:-18787}"
 # The apps reach the signaling server through a TLS front on this port (wss, like release): an own relay
@@ -83,7 +93,7 @@ esac
 # The apps dial wss to a test CA leaf: a debug APK built without the CA fails every connection.
 # Capture the listing: `unzip | grep -q` under pipefail fails on SIGPIPE once grep has matched and
 # closed the pipe (a 37 MB APK lists far more than a pipe buffer), which reported a present CA as missing.
-if command -v unzip >/dev/null 2>&1; then
+if [[ $RELEASE_MODE == 0 ]] && command -v unzip >/dev/null 2>&1; then
 	apk_listing="$(unzip -Z1 "$APK")"
 	if ! grep -q '^res/raw/gs_test_ca' <<<"$apk_listing"; then
 		echo "local-gate: the APK does not embed the test CA; build it with GS_TEST_CA=1 just build-android" >&2
@@ -98,7 +108,7 @@ MULTI=0
 if [[ "${GATE_ONLY:-}" == multi || "${GATE_MULTI:-0}" == 1 ]]; then MULTI=1; fi
 SERIALS=(emulator-5554 emulator-5556)
 if [[ $MULTI == 1 ]]; then SERIALS+=(emulator-5558); fi
-CONTAINERS=(gs-gate-baby gs-gate-parent gs-gate-parent-b gs-gate-signaling gs-gate-tls gs-gate-turn)
+CONTAINERS=(gs-gate-baby gs-gate-parent gs-gate-parent-b gs-gate-signaling gs-gate-tls gs-gate-turn gs-gate-maestro)
 # The canary scans these too: the signaling server must not log a key, room id or SDP.
 save_logs() {
 	for c in "${CONTAINERS[@]}"; do docker logs "$c" >"$OUT/$c.log" 2>&1 || true; done
@@ -112,6 +122,7 @@ cleanup() {
 keep_cleanup() {
 	save_logs
 	drop_secret
+	docker rm -f gs-gate-maestro >/dev/null 2>&1 || true
 }
 KEEP_ENV="${KEEP_ENV:-0}"
 running() { [[ "$(docker inspect -f '{{.State.Running}}' "$1" 2>/dev/null)" == "true" ]]; }
@@ -120,6 +131,10 @@ if [[ "$KEEP_ENV" == "1" ]]; then
 else
 	trap cleanup EXIT
 fi
+# GS_RUN_TIMEOUT's kill (TERM) and Ctrl-C must run the EXIT trap too; a bash that dies on the signal
+# skips it and leaves the containers behind (an orphaned Maestro container held the heavy slot for hours).
+trap 'exit 143' TERM
+trap 'exit 130' INT
 REUSE=0
 if [[ "$KEEP_ENV" == "1" ]] && running gs-gate-baby && running gs-gate-parent && running gs-gate-signaling && running gs-gate-turn; then
 	REUSE=1
@@ -171,11 +186,26 @@ running gs-gate-tls || {
 	exit 1
 }
 if [[ $REUSE == 0 ]]; then
+# The relay address coturn hands out must be one the emulators can use as a TURN peer. With rootful Docker the
+# loopback relay works. Rootless Docker runs `--network host` containers in a slirp4netns namespace whose only
+# address besides loopback is 10.0.2.100 (default of rootlesskit's slirp4netns driver), and the emulators' 10.0.2.2
+# alias reaches that namespace: loopback relays then never answer an ICE check unless relay_only hides the other
+# candidates (add-android-release release gate, 2026-12-10). Override with GATE_TURN_RELAY_IP.
+# https://docs.docker.com/engine/security/rootless/#networking-errors
+if [[ -z "${GATE_TURN_RELAY_IP:-}" ]]; then
+	if docker info --format '{{.SecurityOptions}}' 2>/dev/null | grep -q 'name=rootless'; then
+		GATE_TURN_RELAY_IP=10.0.2.100
+	else
+		GATE_TURN_RELAY_IP=127.0.0.1
+	fi
+fi
+# GATE_TURN_EXTRA is deliberately unquoted: it holds zero or more coturn flags.
+# shellcheck disable=SC2086
 # Test-only TURN credentials (poc/poc); loopback peers let both relay allocations reach each other.
 docker run -d --name gs-gate-turn --network host "$COTURN_IMAGE" \
 	-n --log-file=stdout --no-cli --fingerprint --lt-cred-mech --user=poc:poc --realm=guardedsleep.poc \
-	--listening-port=3478 --listening-ip=0.0.0.0 --relay-ip=127.0.0.1 --allow-loopback-peers \
-	--min-port=49160 --max-port=49260 >/dev/null
+	--listening-port=3478 --listening-ip=0.0.0.0 --relay-ip="${GATE_TURN_RELAY_IP:-127.0.0.1}" --allow-loopback-peers \
+	--min-port=49160 --max-port=49260 ${GATE_TURN_EXTRA:-} >/dev/null
 fi
 
 APK_IN="/workspace/${APK#"$ROOT"/}"
@@ -184,7 +214,9 @@ MAESTRO_MOUNT=()
 if [[ -n "$MAESTRO_HOME" ]]; then MAESTRO_MOUNT=(-v "$MAESTRO_HOME:/opt/maestro:ro"); fi
 # Maestro: no analytics, no update check (AGENTS.md §7.5; the same names as mise.toml [env]); a 1 GB
 # heap (gate-ui-journeys design §6). Its debug output stays inside this --rm container.
-docker run --rm --network host -v "$ROOT:/workspace" -v "$ANDROID_HOME_DIR:/root/.android" "${MAESTRO_MOUNT[@]}" \
+# Named, so the EXIT trap removes it even when the docker client was killed (--rm alone does not).
+docker rm -f gs-gate-maestro >/dev/null 2>&1 || true
+docker run --rm --name gs-gate-maestro --network host -v "$ROOT:/workspace" -v "$ANDROID_HOME_DIR:/root/.android" "${MAESTRO_MOUNT[@]}" \
 	-e GATE_ONLY -e GATE_MULTI -e MULTI_DROP_MINUTES -e MULTI_ABSENT_MINUTES -e MULTI_CONNECTED_MINUTES -e GATE_UI_JOURNEY -e DOZE_MINUTES -e ALERT_MAX_MS -e HB_INTERVAL_MS -e ALARM_AFTER_MS -e GS_STRICT -e GATE_SECRET_DIR="/workspace/${SECRET_DIR#"$ROOT"/}" \
 	-e MAESTRO_CLI_NO_ANALYTICS="${MAESTRO_CLI_NO_ANALYTICS:-1}" \
 	-e MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED="${MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED:-true}" \

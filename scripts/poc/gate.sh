@@ -26,6 +26,11 @@
 #      GATE_SECRET_DIR (where the AC-12 code lives for the canary, see ac12),
 #      GATE_UI_JOURNEY (1 = run AC-12 after AC-4, the default; 0 = skip it with a NOTE; CI sets 0 unless
 #      dispatched with ui_journey, see gate-ui-journeys design §6a)
+#      GATE_ONLY=release: the R8 release APK (APK, signed with a throwaway key by scripts/poc/release-gate-sign.sh)
+#      goes through the AC-12 journey on its own package: pairing through the UI, a test alert over the
+#      established link, stop (add-android-release D4). The release APK has no debug activity, no GS_POC
+#      log and no test CA, so this mode asserts through Maestro only and trusts the test CA as a system CA
+#      of the emulators (install_system_ca). AC-2 audio on the release APK stays manual.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -38,6 +43,11 @@ DEVICES=("$BABY" "$PARENT")
 if [[ $MULTI == 1 ]]; then DEVICES+=("$PARENT_B"); fi
 APK="${APK:-$ROOT/apps/android/app/build/outputs/apk/debug/guardedsleep-debug.apk}"
 PKG=org.guardedsleep.app.dev
+RELEASE_MODE=0
+if [[ "${GATE_ONLY:-}" == release ]]; then
+	RELEASE_MODE=1
+	PKG=org.guardedsleep.app.alpha
+fi
 DEBUG_LAUNCH=org.guardedsleep.app.debug.DebugLaunchActivity
 DEBUG_INJECT=org.guardedsleep.app.debug.DebugInjectReceiver
 DEBUG_TALK=org.guardedsleep.app.debug.DebugTalkReceiver
@@ -45,6 +55,13 @@ INJECT_ACTION=org.guardedsleep.app.alpha.debug.INJECT_AUDIO
 TALK_ACTION=org.guardedsleep.app.alpha.debug.TALK
 AUDIO_STATE_ACTION=org.guardedsleep.app.alpha.debug.AUDIO_STATE
 FLOWS="$ROOT/apps/android/maestro"
+if [[ $RELEASE_MODE == 1 ]]; then
+	# The flows name the dev package in `appId`; the release package differs and is the only change.
+	FLOWS="$(mktemp -d)"
+	for f in "$ROOT"/apps/android/maestro/*.yaml; do
+		sed "s/^appId: org\.guardedsleep\.app\.dev\$/appId: $PKG/" "$f" >"$FLOWS/$(basename "$f")"
+	done
+fi
 OUT="${OUT:-$ROOT/target/poc-gate}"
 DOZE_MINUTES="${DOZE_MINUTES:-30}"
 # Used in shell arithmetic below, which would evaluate an injected expression: integers only.
@@ -92,7 +109,30 @@ fail() {
 	fi
 	echo "FAIL $1 — $2" | tee -a "$OUT/summary.txt"
 	dump_logs
+	if [[ $RELEASE_MODE == 1 ]]; then
+		# What the screen showed when the check failed (a selector miss and a missing link look alike in Maestro).
+		local d
+		for d in "$BABY" "$PARENT"; do
+			adb -s "$d" exec-out screencap -p >"$OUT/fail-screen-$d.png" 2>/dev/null || true
+			adb -s "$d" shell uiautomator dump /sdcard/fail-ui.xml >/dev/null 2>&1 || true
+			adb -s "$d" pull /sdcard/fail-ui.xml "$OUT/fail-ui-$d.xml" >/dev/null 2>&1 || true
+		done
+	fi
 	exit 1
+}
+# `logcat -d` holds only what the ring still has: the emulator's audio HAL logs several lines per 16 ms and evicts
+# everything older than about a minute even with `logcat -G 16M`. A background stream per emulator keeps the
+# whole run in logcat-stream-<serial>.txt (release gate only; the debug gate reads the ring as before).
+STREAM_PIDS=()
+start_log_streams() {
+	local s
+	for s in "$@"; do
+		adb -s "$s" logcat -v threadtime >"$OUT/logcat-stream-$s.txt" 2>&1 &
+		STREAM_PIDS+=("$!")
+	done
+}
+stop_log_streams() {
+	if [[ ${#STREAM_PIDS[@]} -gt 0 ]]; then kill "${STREAM_PIDS[@]}" 2>/dev/null || true; fi
 }
 dump_logs() {
 	adb -s "$BABY" logcat -d >"$OUT/logcat-baby.txt" 2>&1 || true
@@ -301,7 +341,7 @@ wifi() { # serial on|off
 wifi_all_on() {
 	for s in "${DEVICES[@]}"; do wifi "$s" on || true; done
 }
-trap 'wifi_all_on; restore_power; dump_logs' EXIT
+trap 'wifi_all_on; restore_power; dump_logs; stop_log_streams; if [[ $RELEASE_MODE == 1 ]]; then rm -rf "$FLOWS"; fi' EXIT
 
 # --- AC-12: UI journey on two emulators (gate-ui-journeys) ---------------------------------------
 # Both devices go through onboarding in the real UI, take the gate's own relay and TURN from Settings ->
@@ -372,9 +412,13 @@ ac12() {
 	# the gate's TURN, which the journey set in Settings. The UI has no relay-only switch; this debug-only
 	# extra of DebugLaunchActivity sets that one network knob in the running app process (no URL, TURN,
 	# key or pairing), nothing else of the journey bypasses the UI.
-	for s in "$BABY" "$PARENT"; do
-		adb -s "$s" shell am start -n "$PKG/$DEBUG_LAUNCH" --es relay_only true >/dev/null
-	done
+	# The release APK has no such activity: both emulators then offer host candidates on 10.0.2.15 that cannot
+	# connect, and ICE settles on the TURN relay candidates the same way.
+	if [[ $RELEASE_MODE == 0 ]]; then
+		for s in "$BABY" "$PARENT"; do
+			adb -s "$s" shell am start -n "$PKG/$DEBUG_LAUNCH" --es relay_only true >/dev/null
+		done
+	fi
 	maestro_run "$BABY" journey-baby-code.yaml || fail AC-12 "baby did not show its code as text"
 	code="$(read_baby_code)" || code=""
 	[[ "$code" == \{* ]] || fail AC-12 "the baby's code could not be read from the screen"
@@ -387,8 +431,11 @@ ac12() {
 		fail AC-12 "the parent could not paste the code or never showed the monitor"
 	}
 	code=""
-	wait_event "$BABY" 'pairing_verified' 60 || fail AC-12 "baby did not verify pairing"
-	wait_event "$PARENT" 'pairing_verified' 60 || fail AC-12 "parent did not verify pairing"
+	# A release build writes no GS_POC line: the UI assertions and the test alert below carry the verdict.
+	if [[ $RELEASE_MODE == 0 ]]; then
+		wait_event "$BABY" 'pairing_verified' 60 || fail AC-12 "baby did not verify pairing"
+		wait_event "$PARENT" 'pairing_verified' 60 || fail AC-12 "parent did not verify pairing"
+	fi
 	maestro_assert "$BABY" assert-verified-baby.yaml || fail AC-12 "baby UI not verified"
 	maestro_assert "$PARENT" assert-verified.yaml || fail AC-12 "parent UI not verified"
 	maestro_run "$PARENT" journey-test-alert.yaml || fail AC-12 "test alert did not reach the parent screen"
@@ -396,7 +443,56 @@ ac12() {
 	# The signaling log assertion (two members joined this window) is local-gate.sh's, it owns docker.
 	echo "$t_start $(date +%s)" >"$OUT/ac12-window.txt"
 	for s in "$BABY" "$PARENT"; do ui_clear "$s"; done
-	pass AC-12 "two emulators paired through the UI (own relay and TURN from Settings, pasted code), test alert and stop"
+	if [[ $RELEASE_MODE == 1 ]]; then
+		pass AC-R1 "R8 release APK ($PKG, throwaway key): two emulators paired through the UI, link established (test alert answered over it), stop"
+	else
+		pass AC-12 "two emulators paired through the UI (own relay and TURN from Settings, pasted code), test alert and stop"
+	fi
+}
+
+# Release mode only: the release APK trusts the system CAs and nothing else (no debug-overrides), so the test CA
+# of the wss test servers becomes a system CA of the emulator. Android 14+ reads the system store from the
+# conscrypt APEX, so the store is copied to a tmpfs with the test CA added and bind-mounted over the APEX path in
+# init's and every zygote's mount namespace; apps started afterwards inherit it. Needs the userdebug image
+# (`adb root`). Doc: https://source.android.com/docs/core/ota/apex ; the technique is the one documented for
+# HTTP Toolkit, https://httptoolkit.com/docs/guides/android/#installing-system-certificates
+install_system_ca() { # serial
+	local s=$1 ca="$ROOT/target/dev-tls/ca.crt" hash
+	[[ -s "$ca" ]] || fail install "test CA $ca is missing (scripts/dev-tls-cert.sh)"
+	hash="$(openssl x509 -inform PEM -subject_hash_old -in "$ca" | head -1)"
+	[[ "$hash" =~ ^[0-9a-f]{8}$ ]] || fail install "could not hash the test CA"
+	adb -s "$s" root >/dev/null 2>&1 || true
+	timeout 120 adb -s "$s" wait-for-device
+	adb -s "$s" push "$ca" "/data/local/tmp/$hash.0" >/dev/null
+	adb -s "$s" shell "
+		set -e
+		rm -rf /data/local/tmp/cacerts && mkdir -p /data/local/tmp/cacerts
+		cp /apex/com.android.conscrypt/cacerts/* /data/local/tmp/cacerts/ 2>/dev/null || cp /system/etc/security/cacerts/* /data/local/tmp/cacerts/
+		cp /data/local/tmp/$hash.0 /data/local/tmp/cacerts/$hash.0
+		mount -t tmpfs tmpfs /system/etc/security/cacerts
+		cp /data/local/tmp/cacerts/* /system/etc/security/cacerts/
+		chown root:root /system/etc/security/cacerts/*
+		chmod 644 /system/etc/security/cacerts/*
+		chcon u:object_r:system_file:s0 /system/etc/security/cacerts/*
+		if [ -d /apex/com.android.conscrypt/cacerts ]; then
+			mount --bind /system/etc/security/cacerts /apex/com.android.conscrypt/cacerts
+			for z in \$(pidof zygote zygote64); do
+				nsenter --mount=/proc/\$z/ns/mnt -- /bin/mount --bind /system/etc/security/cacerts /apex/com.android.conscrypt/cacerts
+			done
+		fi
+		rm -rf /data/local/tmp/cacerts /data/local/tmp/$hash.0
+	" || fail install "could not install the test CA as a system CA on $s (needs the userdebug emulator image)"
+	# adbd restarted for root: the reverse rule of local-gate.sh is gone.
+	ensure_reverse "$s"
+}
+
+# The debug build gets relay-only ICE from DebugLaunchActivity; the release build has no such switch. Both
+# emulators are 10.0.2.15, so a host candidate pair would connect each phone to itself and stall ICE: refuse UDP
+# to 10.0.2.15 on the emulator (needs the root adbd of install_system_ca), which fails those pairs at once and
+# leaves the TURN relay pairs. Nothing in the app changes.
+block_host_ice() { # serial
+	adb -s "$1" shell "iptables -I OUTPUT -p udp -d 10.0.2.15 -j REJECT" ||
+		fail install "could not refuse host-candidate UDP on $1 (iptables)"
 }
 
 # --- AC-14: adaptive start volume on a locked parent (adapt-alert-volume-to-surroundings task 11.1) ---
@@ -484,6 +580,18 @@ for s in "${DEVICES[@]}"; do
 	adb -s "$s" shell wm dismiss-keyguard || true
 	reset_app "$s"
 done
+
+if [[ $RELEASE_MODE == 1 ]]; then
+	for s in "${DEVICES[@]}"; do
+		install_system_ca "$s"
+		block_host_ice "$s"
+	done
+	# After install_system_ca: its `adb root` restarts adbd and would end a stream started earlier.
+	start_log_streams "${DEVICES[@]}"
+	ac12
+	cat "$OUT/summary.txt"
+	exit 0
+fi
 
 if [[ "${GATE_ONLY:-}" == ui ]]; then
 	ac12

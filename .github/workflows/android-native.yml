@@ -8,6 +8,8 @@
 # ci.yml turns Maestro off with MISE_DISABLE_TOOLS. GS_STRICT=1 below makes a missing Maestro fail the gate.
 #
 # The TURN-lifetime probe runs as its own job, `turn-lifetime`, in parallel with the gate.
+# A dispatch with ui_journey also runs the release APK smoke (`GATE_ONLY=release`) in the gate job, so a green
+# [ui_journey] run, which scripts/release/tag-check.sh requires on the tagged commit, covers the R8 release build.
 #
 # The build checks (ABI libs, JVM tests, Roborazzi, APKs, release-surface and size checks) are the
 # `android` job in ci.yml, which feeds `ci-ok`. This workflow builds its own debug APK because the
@@ -165,6 +167,16 @@ jobs:
         env:
           GS_GATE_TURN_LIFETIME: "0"
         run: just gate
+      # Release smoke (add-android-release D4): the R8 release APK from the build above, re-signed with a throwaway
+      # key generated inside the run, through the AC-12 journey (GATE_ONLY=release). Only on a dispatch with
+      # ui_journey, so the run that tag-check.sh looks for proves the release build too. Own output directory.
+      - name: Release APK smoke (R8, throwaway key, AC-12 journey)
+        if: github.event_name == 'workflow_dispatch' && github.event.inputs.ui_journey == 'true'
+        env:
+          GS_GATE_TURN_LIFETIME: "0"
+          GATE_ONLY: release
+          OUT: ${{ github.workspace }}/target/poc-gate-release
+        run: just gate
       - name: Upload gate results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -175,7 +187,9 @@ jobs:
           # https://github.com/actions/upload-artifact#upload-using-multiple-paths-and-exclusions
           path: |
             target/poc-gate
+            target/poc-gate-release
             !target/poc-gate/android-home
+            !target/poc-gate-release/android-home
           retention-days: 14
       - name: Upload debug APK
         if: always()
