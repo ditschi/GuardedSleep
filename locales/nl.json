@@ -677,6 +677,7 @@
         },
         "signaling": {
           "defaultChip": "Standaard",
+          "projectTitle": "Projectserver",
           "remove": "{server} verwijderen?",
           "removeBody": "Dit apparaat gebruikt dit adres dan niet meer.",
           "projectServerHint": "Uitzetten met “Alleen hetzelfde wifi of mijn eigen server”"

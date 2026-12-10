@@ -2,7 +2,7 @@
 # Settings -> Advanced (design: gate-ui-journeys §2). Env: ROLE_TAG (role_baby|role_parent), RELAY,
 # TURN, TURN_USER, TURN_PASS. Ids only, never copy text (ADR-016).
 # Debug builds start with the project server in the relay list; the flow adds the gate's relay next to it
-# (the project server row cannot be deleted any more).
+# and turns "Only same Wi-Fi or my own server" on, so the gate uses only its own relay.
 appId: org.guardedsleep.app.dev
 ---
 - launchApp:
@@ -61,8 +61,16 @@ appId: org.guardedsleep.app.dev
 # The single in-app warning, not a system dialog.
 - tapOn:
     id: "advanced_warning_continue"
-# The project server row has no trash (it is switched off in one place, a later change); the gate's relay
-# is added next to it.
+# The gate talks only to its own relay: the project server row has no trash, so the switch keeps this
+# device off it.
+- scrollUntilVisible:
+    element:
+      id: "settings_only_local"
+    centerElement: true
+    visibilityPercentage: 20
+- tapOn:
+    id: "settings_only_local"
+# The gate's relay is added next to the project server row.
 - scrollUntilVisible:
     element:
       id: "settings_url_new"

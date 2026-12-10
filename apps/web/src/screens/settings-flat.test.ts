@@ -26,7 +26,11 @@ async function openAdvanced(): Promise<void> {
 
 function withServers() {
   const c = parentController();
-  c.settings.update((s) => ({ ...s, signalingUrls: [PROJECT_URL, OWN_URL] }));
+  c.settings.update((s) => ({
+    ...s,
+    signalingUrls: [PROJECT_URL, OWN_URL],
+    projectHost: "gs.mydata.rocks",
+  }));
   return c;
 }
 
@@ -83,6 +87,8 @@ describe("flat Settings (simplify-navigation)", () => {
     await openAdvanced();
     expect(await screen.findByTestId("signaling_row_0")).toBeInTheDocument();
     expect(screen.getByTestId("signaling_default_chip")).toBeInTheDocument();
+    expect(screen.getByTestId("signaling_project_host")).toHaveTextContent("gs.mydata.rocks");
+    expect(screen.getByTestId("signaling_row_0")).toHaveTextContent("Project server");
     expect(screen.getByTestId("signaling_project_hint")).toBeInTheDocument();
     expect(screen.queryByTestId("signaling_delete_0")).toBeNull();
     expect(screen.getByTestId("signaling_delete_1")).toBeInTheDocument();

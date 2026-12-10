@@ -569,6 +569,8 @@ export interface SettingsState {
   signalingUrls: string[];
   /** "Only same Wi-Fi or my own server": no project server contacted from this device. */
   onlyLocal: boolean;
+  /** The project server host from the generated public list; null when the build names none. */
+  projectHost: string | null;
   /**
    * Who runs the project server, for the disclosure in Settings and on the pair screens; null when
    * this build does not use the project server.
@@ -848,6 +850,7 @@ export function defaultSettings(): SettingsState {
     advancedEnabled: false,
     signalingUrls: [],
     onlyLocal: false,
+    projectHost: null,
     projectServer: null,
     turnUrl: null,
     turnUsername: null,
@@ -929,4 +932,28 @@ export function makePairingState(
     },
   });
   return state;
+}
+
+/** One signaling server of the Advanced list; the project one has the Default chip, no remove. */
+export interface SignalingRowUi {
+  url: string;
+  host: string;
+  isProjectServer: boolean;
+}
+
+/** The signaling list as rows; the UI never compares host names itself. */
+export function signalingRows(s: Pick<SettingsState, "signalingUrls" | "projectHost">) {
+  return s.signalingUrls.map((url): SignalingRowUi => {
+    let host = url;
+    try {
+      host = new URL(url).host;
+    } catch {
+      // A stored value that is no URL is shown as it is.
+    }
+    return {
+      url,
+      host,
+      isProjectServer: s.projectHost !== null && host.toLowerCase() === s.projectHost.toLowerCase(),
+    };
+  });
 }

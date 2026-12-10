@@ -677,6 +677,7 @@
         },
         "signaling": {
           "defaultChip": "Domyślny",
+          "projectTitle": "Serwer projektu",
           "remove": "Usunąć {server}?",
           "removeBody": "To urządzenie przestanie używać tego adresu.",
           "projectServerHint": "Wyłącz za pomocą “Tylko ta sama sieć Wi-Fi lub mój serwer”"

@@ -681,6 +681,7 @@
         },
         "signaling": {
           "defaultChip": "Predeterminado",
+          "projectTitle": "Servidor del proyecto",
           "remove": "¿Quitar {server}?",
           "removeBody": "Este dispositivo dejará de usar esta dirección.",
           "projectServerHint": "Desactívalo con “Solo la misma Wi-Fi o mi propio servidor”"

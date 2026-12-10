@@ -677,6 +677,7 @@
         },
         "signaling": {
           "defaultChip": "Default",
+          "projectTitle": "Server proyek",
           "remove": "Hapus {server}?",
           "removeBody": "Perangkat ini tidak akan lagi memakai alamat ini.",
           "projectServerHint": "Matikan dengan “Hanya Wi-Fi yang sama atau server saya sendiri”"

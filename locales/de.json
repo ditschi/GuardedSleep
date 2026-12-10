@@ -681,6 +681,7 @@
         },
         "signaling": {
           "defaultChip": "Standard",
+          "projectTitle": "Projektserver",
           "remove": "{server} entfernen?",
           "removeBody": "Dieses Gerät nutzt diese Adresse dann nicht mehr.",
           "projectServerHint": "Ausschalten mit “Nur im selben WLAN oder mit eigenem Server”"

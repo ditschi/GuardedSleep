@@ -681,6 +681,7 @@
         },
         "signaling": {
           "defaultChip": "Par défaut",
+          "projectTitle": "Serveur du projet",
           "remove": "Supprimer {server} ?",
           "removeBody": "Cet appareil n'utilisera plus cette adresse.",
           "projectServerHint": "Désactiver avec “Uniquement le même Wi-Fi ou mon propre serveur”"

@@ -677,6 +677,7 @@
         },
         "signaling": {
           "defaultChip": "기본",
+          "projectTitle": "프로젝트 서버",
           "remove": "{server}을(를) 제거할까요?",
           "removeBody": "이 기기는 더 이상 이 주소를 사용하지 않습니다.",
           "projectServerHint": "끄는 방법:“같은 Wi-Fi 또는 내 서버만”"

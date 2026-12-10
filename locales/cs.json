@@ -677,6 +677,7 @@
         },
         "signaling": {
           "defaultChip": "Výchozí",
+          "projectTitle": "Server projektu",
           "remove": "Odebrat {server}?",
           "removeBody": "Toto zařízení přestane tuto adresu používat.",
           "projectServerHint": "Vypnete to pomocí “Jen stejná síť Wi-Fi nebo můj server”"

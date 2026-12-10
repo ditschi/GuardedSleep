@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.guardedsleep.app.config.AppDefaults
+import org.guardedsleep.app.config.PublicLists
 import org.guardedsleep.app.pairing.TurnCredentials
 import org.guardedsleep.app.pairing.TurnStore
 import org.guardedsleep.app.ui.model.AlarmTones
@@ -231,8 +232,11 @@ class SettingsRepository(
             else -> enumOrNull<Role>(d)
         }
 
+    private val projectHost: String = PublicLists.projectServer.host
+
     private fun read(p: Preferences): PersistedState {
-        val defaults = SettingsState(signalingUrls = AppDefaults.signalingUrls)
+        val defaults =
+            SettingsState(signalingUrls = AppDefaults.signalingUrls, projectHost = projectHost)
         val settings =
             SettingsState(
                 theme = enumOrNull<Theme>(p[THEME]) ?: defaults.theme,
@@ -254,6 +258,7 @@ class SettingsRepository(
                 signalingUrls =
                     p[URLS]?.split('\n')?.filter { it.isNotBlank() } ?: defaults.signalingUrls,
                 onlyLocal = p[ONLY_LOCAL] ?: defaults.onlyLocal,
+                projectHost = projectHost,
                 heartbeatSeconds = p[HEARTBEAT] ?: defaults.heartbeatSeconds,
                 talkBackEnabled = p[TALK_ENABLED] ?: defaults.talkBackEnabled,
                 talkVolumePct =

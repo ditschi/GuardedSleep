@@ -34,6 +34,7 @@ import org.guardedsleep.app.ui.common.GlyphLabel
 import org.guardedsleep.app.ui.common.SecondaryButton
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.SettingsState
+import org.guardedsleep.app.ui.model.SignalingRowUi
 import org.guardedsleep.app.ui.model.TurnSaveResult
 import org.guardedsleep.app.ui.model.TurnServerEntry
 
@@ -61,21 +62,14 @@ private fun SettingsTextField(value: String, onChange: (String) -> Unit, spec: F
 @Composable
 internal fun AdvancedFields(controller: AppController, s: SettingsState) {
     OnlyLocalSwitch(controller, controller.app.collectAsState().value, s)
-    SignalingUrlsEditor(controller, s.signalingUrls)
+    SignalingUrlsEditor(controller, s.signalingRows)
     TurnEditor(controller, s)
     HeartbeatSlider(controller, s.heartbeatSeconds)
     if (s.smartHome.available) SmartHomeEditor(controller, s.smartHome)
 }
 
-/** The project server (`data/project-server.json`); its row has the Default chip and no trash. */
-private const val ProjectServerHost = "gs.mydata.rocks"
-
-/** The row title: the host name of the address. */
-private val String.serverTitle: String
-    get() = substringAfter("://").substringBefore('/')
-
 @Composable
-private fun SignalingUrlsEditor(controller: AppController, urls: List<String>) {
+private fun SignalingUrlsEditor(controller: AppController, rows: List<SignalingRowUi>) {
     var newUrl by remember { mutableStateOf("") }
     var urlError by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf<Int?>(null) }
@@ -83,10 +77,10 @@ private fun SignalingUrlsEditor(controller: AppController, urls: List<String>) {
         stringResource(R.string.native_ui_settings_urls_label),
         color = MaterialTheme.colorScheme.onSurface,
     )
-    urls.withIndex().forEach { ServerRow(it) { removing = it.index } }
+    rows.withIndex().forEach { ServerRow(it) { removing = it.index } }
     removing?.let { index ->
         RemoveServerDialog(
-            urls.getOrElse(index) { "" }.serverTitle,
+            rows.getOrNull(index)?.host.orEmpty(),
             onConfirm = {
                 controller.updateSettings { st ->
                     st.copy(signalingUrls = st.signalingUrls.filterIndexed { j, _ -> j != index })
@@ -125,9 +119,9 @@ private fun SignalingUrlsEditor(controller: AppController, urls: List<String>) {
  * the switch instead of a trash button, every other row a 48 dp trash that asks first.
  */
 @Composable
-private fun ServerRow(entry: IndexedValue<String>, onRemove: () -> Unit) {
-    val (index, url) = entry
-    val isProject = url.serverTitle == ProjectServerHost
+private fun ServerRow(entry: IndexedValue<SignalingRowUi>, onRemove: () -> Unit) {
+    val (index, row) = entry
+    val isProject = row.isProjectServer
     Row(
         Modifier.fillMaxWidth().testTag("signaling_row_$index"),
         verticalAlignment = Alignment.CenterVertically,
@@ -135,10 +129,19 @@ private fun ServerRow(entry: IndexedValue<String>, onRemove: () -> Unit) {
     ) {
         Column(Modifier.weight(1f)) {
             Text(
-                url.serverTitle,
+                if (isProject) stringResource(R.string.native_ui_settings_signaling_project_title)
+                else row.host,
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurface,
             )
+            if (isProject) {
+                Text(
+                    row.host,
+                    Modifier.testTag("signaling_project_host"),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             if (isProject) {
                 Body(
                     stringResource(R.string.native_ui_settings_signaling_project_server_hint),
@@ -154,8 +157,7 @@ private fun ServerRow(entry: IndexedValue<String>, onRemove: () -> Unit) {
                 color = MaterialTheme.colorScheme.primary,
             )
         } else {
-            val label =
-                stringResource(R.string.native_ui_settings_signaling_remove, url.serverTitle)
+            val label = stringResource(R.string.native_ui_settings_signaling_remove, row.host)
             GlyphButton(
                 GlyphLabel(Glyph.TRASH, label, "signaling_delete_$index"),
                 { onRemove() },

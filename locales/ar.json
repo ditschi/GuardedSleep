@@ -677,6 +677,7 @@
         },
         "signaling": {
           "defaultChip": "افتراضي",
+          "projectTitle": "خادم المشروع",
           "remove": "إزالة {server}؟",
           "removeBody": "سيتوقف هذا الجهاز عن استخدام هذا العنوان.",
           "projectServerHint": "أوقفه عبر “نفس شبكة Wi-Fi فقط أو خادمي الخاص”"

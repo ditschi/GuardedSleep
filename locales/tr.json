@@ -677,6 +677,7 @@
         },
         "signaling": {
           "defaultChip": "Varsayılan",
+          "projectTitle": "Proje sunucusu",
           "remove": "{server} kaldırılsın mı?",
           "removeBody": "Bu cihaz artık bu adresi kullanmaz.",
           "projectServerHint": "Kapatmak için “Yalnızca aynı Wi-Fi veya kendi sunucum”"

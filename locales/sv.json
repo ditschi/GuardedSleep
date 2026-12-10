@@ -677,6 +677,7 @@
         },
         "signaling": {
           "defaultChip": "Standard",
+          "projectTitle": "Projektservern",
           "remove": "Ta bort {server}?",
           "removeBody": "Den här enheten slutar använda adressen.",
           "projectServerHint": "Stäng av med “Bara samma Wi-Fi eller min egen server”"

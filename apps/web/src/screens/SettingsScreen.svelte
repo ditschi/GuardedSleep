@@ -5,6 +5,7 @@
   import { get } from "svelte/store";
   import {
     MAX_NAME_LENGTH,
+    signalingRows,
     snapTalkVolume,
     TALK_VOLUME_MAX_PCT,
     TALK_VOLUME_MIN_PCT,
@@ -165,19 +166,7 @@
   let urlInvalid = $state(false);
   let removing = $state<string | null>(null);
 
-  // The project server row is the default one; it is switched off with the Advanced switch, never
-  // deleted. The host is named here because the web build has no other source for it.
-  const PROJECT_SERVER_HOST = "gs.mydata.rocks";
-
-  function hostOf(url: string): string {
-    try {
-      return new URL(url).host;
-    } catch {
-      return url;
-    }
-  }
-
-  const isProject = (url: string): boolean => hostOf(url) === PROJECT_SERVER_HOST;
+  const rowOf = (url: string) => signalingRows(get(settings)).find((r) => r.url === url);
 
   function showAdvanced(): void {
     confirmAdvanced = false;
@@ -475,10 +464,13 @@
         <div class="gs-stack gs-stack--tight">
           <span class="gs-group__title">{$t("native.ui.settings.urlsLabel")}</span>
           <ul class="gs-stack gs-stack--tight" role="list" data-testid="settings_url_list">
-            {#each $settings.signalingUrls as url, i (url)}
+            {#each signalingRows($settings) as row, i (row.url)}
               <li class="gs-url-row" data-testid={`signaling_row_${i}`}>
-                <span>{hostOf(url)}</span>
-                {#if isProject(url)}
+                <span>
+                  {row.isProjectServer ? $t("native.ui.settings.signaling.projectTitle") : row.host}
+                </span>
+                {#if row.isProjectServer}
+                  <span class="gs-hint" data-testid="signaling_project_host">{row.host}</span>
                   <span class="gs-tone-tag" data-testid="signaling_default_chip">
                     {$t("native.ui.settings.signaling.defaultChip")}
                   </span>
@@ -489,8 +481,8 @@
                   <Button
                     variant="text"
                     testid={`signaling_delete_${i}`}
-                    label={$t("native.ui.settings.signaling.remove", { server: hostOf(url) })}
-                    onclick={() => (removing = url)}
+                    label={$t("native.ui.settings.signaling.remove", { server: row.host })}
+                    onclick={() => (removing = row.url)}
                   >
                     {$t("native.ui.common.remove")}
                   </Button>
@@ -631,7 +623,7 @@
 <Dialog
   open={removing !== null}
   title={$t("native.ui.settings.signaling.remove", {
-    server: removing === null ? "" : hostOf(removing),
+    server: removing === null ? "" : (rowOf(removing)?.host ?? ""),
   })}
   testid="dialog_signaling_remove"
   onclose={() => (removing = null)}

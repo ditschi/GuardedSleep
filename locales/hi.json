@@ -677,6 +677,7 @@
         },
         "signaling": {
           "defaultChip": "डिफ़ॉल्ट",
+          "projectTitle": "प्रोजेक्ट सर्वर",
           "remove": "{server} हटाएँ?",
           "removeBody": "यह डिवाइस इस पते का उपयोग बंद कर देगा।",
           "projectServerHint": "बंद करने के लिए “केवल वही Wi-Fi या मेरा अपना सर्वर”"

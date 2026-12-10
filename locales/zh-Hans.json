@@ -677,6 +677,7 @@
         },
         "signaling": {
           "defaultChip": "默认",
+          "projectTitle": "项目服务器",
           "remove": "移除 {server}？",
           "removeBody": "此设备将不再使用该地址。",
           "projectServerHint": "关闭方式：“仅限同一 Wi-Fi 或我自己的服务器”"

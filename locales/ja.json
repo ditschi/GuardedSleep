@@ -677,6 +677,7 @@
         },
         "signaling": {
           "defaultChip": "既定",
+          "projectTitle": "プロジェクトのサーバー",
           "remove": "{server} を削除しますか？",
           "removeBody": "この端末はこのアドレスを使わなくなります。",
           "projectServerHint": "オフにするには“同じ Wi-Fi または自分のサーバーのみ”"

@@ -195,7 +195,11 @@ class FlatSettingsTests : ShotBase() {
     private fun advancedWithServers() =
         FakeAppController(
             app = parentApp,
-            settings = SettingsState(signalingUrls = listOf(projectUrl, ownUrl)),
+            settings =
+                SettingsState(
+                    signalingUrls = listOf(projectUrl, ownUrl),
+                    projectHost = "gs.mydata.rocks",
+                ),
         )
 
     private fun AndroidComposeUiTest<ComponentActivity>.openAdvanced(c: FakeAppController) {
@@ -213,6 +217,7 @@ class FlatSettingsTests : ShotBase() {
             onNodeWithTag("signaling_row_0").performScrollTo().assertIsDisplayed()
             onNodeWithTag("signaling_default_chip").performScrollTo().assertIsDisplayed()
             onNodeWithTag("signaling_project_hint").performScrollTo().assertIsDisplayed()
+            onNodeWithTag("signaling_project_host").performScrollTo().assertIsDisplayed()
             onNodeWithTag("signaling_delete_0").assertDoesNotExist()
             onNodeWithTag("signaling_row_1").performScrollTo().assertIsDisplayed()
             onNodeWithTag("signaling_delete_1").performScrollTo().assertIsDisplayed()

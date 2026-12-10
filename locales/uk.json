@@ -677,6 +677,7 @@
         },
         "signaling": {
           "defaultChip": "Типовий",
+          "projectTitle": "Сервер проєкту",
           "remove": "Видалити {server}?",
           "removeBody": "Цей пристрій більше не використовуватиме цю адресу.",
           "projectServerHint": "Вимкніть через “Лише та сама мережа Wi-Fi або мій сервер”"

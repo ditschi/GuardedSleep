@@ -677,6 +677,7 @@
         },
         "signaling": {
           "defaultChip": "Implicit",
+          "projectTitle": "Serverul proiectului",
           "remove": "Elimini {server}?",
           "removeBody": "Acest dispozitiv nu va mai folosi această adresă.",
           "projectServerHint": "Dezactivează cu “Doar aceeași rețea Wi-Fi sau serverul meu”"

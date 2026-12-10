@@ -698,6 +698,7 @@
         },
         "signaling": {
           "defaultChip": "Default",
+          "projectTitle": "Project server",
           "remove": "Remove {server}?",
           "removeBody": "This device will stop using this address.",
           "projectServerHint": "Turn off with “Only same Wi-Fi or my own server”"

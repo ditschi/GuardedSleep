@@ -283,6 +283,7 @@ export class WebController implements AppController {
     this.localMode = deps.localMode ?? false;
     this.localOrigin = deps.localOrigin ?? null;
     this.updateSettingsState({
+      projectHost: deps.projectServer?.host ?? null,
       projectServer: deps.projectServer?.enabled ? (deps.projectServer.info ?? null) : null,
     });
     this.admission = this.localMode ? deps.admission : undefined;
