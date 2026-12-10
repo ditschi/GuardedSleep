@@ -609,7 +609,23 @@ conn_pair() { # label: fresh apps, both launched against the connection-model se
 }
 conn() {
 	[[ -n "$CONN_SIGNAL" && -n "$CONN_CTL" ]] || fail CONN "CONN_SIGNAL and CONN_CTL are not set (local-gate.sh starts the connection-model stack)"
-	local s t0 t1 n
+	local s t0 t1 n ipt
+	block_turn() { # the baby cannot open new connections to the TURN port (root adbd, iptables)
+		local ipt
+		adb -s "$BABY" root >/dev/null 2>&1 || true
+		timeout 120 adb -s "$BABY" wait-for-device
+		ensure_reverse "$BABY"
+		for ipt in iptables ip6tables; do
+			adb -s "$BABY" shell "$ipt -I OUTPUT -p tcp -o lo --dport ${CONN_TURN_PORT:-3479} -j REJECT" ||
+				fail "$1" "could not block the baby's TURN port ($ipt)"
+		done
+	}
+	unblock_turn() {
+		local ipt
+		for ipt in iptables ip6tables; do
+			adb -s "$BABY" shell "$ipt -D OUTPUT -p tcp -o lo --dport ${CONN_TURN_PORT:-3479} -j REJECT" || true
+		done
+	}
 	for s in "$BABY" "$PARENT"; do grant_all "$s"; done
 	conn_stream_start
 
@@ -630,12 +646,18 @@ conn() {
 	pass CONN-2 "the parent kept (or re-verified) its relayed link through the server across a 20 s Wi-Fi flap, no alarm"
 
 	log "CONN-3 a stored stop replayed after a parent restart"
-	# The core seals the stop to the mailboxes whose room still holds the parent, so the baby stops first and the
-	# parent restarts afterwards; the tap keeps the baby's sealed frame for the replay.
+	# A verified link carries the stop over the DataChannel only; the mailbox gets it while the link is unverified
+	# and the parent is still in the room. So the baby restarts with its TURN port blocked (no link, mailbox
+	# joined), stops, and the tap keeps its sealed frame for the replay to the restarted parent.
+	block_turn CONN-3
+	adb -s "$BABY" shell am force-stop "$PKG"
+	launch_conn "$BABY" baby "$GATE_PSK"
+	sleep 30
 	tap /record/start >/dev/null || fail CONN-3 "relay tap not reachable"
 	maestro_run "$BABY" journey-stop-baby.yaml || fail CONN-3 "Stop monitoring on the baby did not return to Home"
 	sleep 3
 	n="$(tap /record/stop)" || n=0
+	unblock_turn
 	[[ "$n" -ge 1 ]] || fail CONN-3 "the baby sealed no signal frame for the mailbox after its stop (recorded $n)"
 	adb -s "$PARENT" shell am force-stop "$PKG"
 	t0="$(device_now_ms "$PARENT")"
@@ -669,22 +691,10 @@ conn() {
 		echo "NOTE CONN-4 — long relayed call not run (GATE_CONN_LONG=0)" | tee -a "$OUT/summary.txt"
 	fi
 
-	unblock_turn() {
-		local ipt
-		for ipt in iptables ip6tables; do
-			adb -s "$BABY" shell "$ipt -D OUTPUT -p tcp -o lo --dport ${CONN_TURN_PORT:-3479} -j REJECT" || true
-		done
-	}
 	log "CONN-5 repeated failed relayed attempts across a network switch still allocate"
 	conn_pair CONN-5
-	# The baby cannot reach the TURN port (root adbd, iptables): the parent allocates on every attempt, the pair never forms.
-	adb -s "$BABY" root >/dev/null 2>&1 || true
-	timeout 120 adb -s "$BABY" wait-for-device
-	ensure_reverse "$BABY"
-	for ipt in iptables ip6tables; do
-		adb -s "$BABY" shell "$ipt -I OUTPUT -p tcp -o lo --dport ${CONN_TURN_PORT:-3479} -j REJECT" ||
-			fail CONN-5 "could not block the baby's TURN port ($ipt)"
-	done
+	# The baby cannot reach the TURN port: the parent allocates on every attempt, the pair never forms.
+	block_turn CONN-5
 	t0="$(device_now_ms "$BABY")"
 	adb -s "$BABY" shell am force-stop "$PKG"
 	launch_conn "$BABY" baby "$GATE_PSK"
