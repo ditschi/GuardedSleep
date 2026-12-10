@@ -103,6 +103,20 @@ class DeviceNameUi(
     val onChange: (String) -> Unit,
 )
 
+/** Saves the device name; the Settings overview and both checklists share it. */
+internal fun AppController.setDeviceName(name: String) = updateSettings {
+    it.copy(deviceName = name)
+}
+
+/** The device name row's state for [controller]: the stored name and the system suggestion. */
+@Composable
+fun rememberDeviceNameUi(controller: AppController): DeviceNameUi =
+    DeviceNameUi(
+        controller.settings.collectAsState().value.deviceName,
+        controller.systemDeviceNameSuggestion,
+        controller::setDeviceName,
+    )
+
 /** Starts what a row's button stands for: a permission dialog or the matching system screen. */
 private class SetupRequests(
     private val ctx: Context,
@@ -163,12 +177,7 @@ fun SetupScreen(controller: AppController, role: Role, onBack: () -> Unit) {
         SetupActions(
             { row -> requests.run(row, checks[row]) },
             onBack,
-            DeviceNameUi(
-                controller.settings.collectAsState().value.deviceName,
-                controller.systemDeviceNameSuggestion,
-            ) { name ->
-                controller.updateSettings { it.copy(deviceName = name) }
-            },
+            rememberDeviceNameUi(controller),
         ),
         DeviceCheckUi(
             app.deviceCheck,

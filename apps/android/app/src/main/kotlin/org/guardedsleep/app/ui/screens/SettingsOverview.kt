@@ -117,26 +117,25 @@ internal fun SettingsOverview(app: AppState, s: SettingsState, nav: OverviewNav)
  */
 @Composable
 internal fun DeviceNameRow(ui: DeviceNameUi, tag: String) {
-    val name = ui.name
-    val onChange = ui.onChange
     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         OutlinedTextField(
-            value = name,
-            onValueChange = { onChange(limitName(it)) },
+            value = ui.name,
+            onValueChange = { ui.onChange(limitName(it)) },
             label = { Text(stringResource(R.string.native_ui_settings_device_name)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth().testTag(tag),
         )
         Body(stringResource(R.string.native_ui_settings_device_name_help))
         // The system's name for this phone is only offered: nothing is stored until it is tapped.
+        // The contract's suggestion is untruncated, so the 30 character limit applies here.
         val offer = ui.suggestion?.let { limitName(it) }
-        if (name.isEmpty() && !offer.isNullOrEmpty()) {
+        if (ui.name.isEmpty() && !offer.isNullOrEmpty()) {
             QuietButton(
                 ControlLabel(
                     stringResource(R.string.native_ui_settings_device_name_use, offer),
                     "${tag}_use",
                 ),
-                onClick = { onChange(offer) },
+                onClick = { ui.onChange(offer) },
             )
         }
     }

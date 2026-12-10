@@ -9,8 +9,7 @@ import android.provider.Settings
  * confirms it, and never reads the phone model for a name (`device-setup` "Name of this device").
  */
 object SystemDeviceName {
+    /** The raw `Settings.Global` value; the controller trims it and drops an empty one. */
     fun read(resolver: ContentResolver): String? =
-        Settings.Global.getString(resolver, Settings.Global.DEVICE_NAME)?.trim()?.takeIf {
-            it.isNotEmpty()
-        }
+        Settings.Global.getString(resolver, Settings.Global.DEVICE_NAME)
 }
