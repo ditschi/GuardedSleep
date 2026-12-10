@@ -14,6 +14,7 @@
     type Theme,
     type TurnSaveError,
   } from "../lib/contract";
+  import { currentBuildInfo } from "../lib/build-info";
   import { ENDONYMS, isLocale, LOCALES } from "../lib/i18n/bundles";
   import type { MessageKey } from "../lib/i18n/keys";
   import { locale, t } from "../lib/i18n/store";
@@ -447,6 +448,9 @@
       </div>
     {:else if page === "about"}
       <div class="gs-group" data-testid="settings_about">
+        <p class="gs-muted" data-testid="settings_version">
+          {$t("native.ui.settings.version", { ...currentBuildInfo() })}
+        </p>
         <p class="gs-muted" data-testid="settings_font_credit">
           {$t("native.ui.settings.fontCredit")}
         </p>
