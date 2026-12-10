@@ -205,13 +205,16 @@ maestro_once() { # serial flow [-e KEY=VALUE...]
 # on and its signaling never comes back (#203: the parent re-verified nothing after its Wi-Fi flap). local-gate.sh
 # sets the rule once at boot, so set it again after every Maestro run.
 ensure_reverse() { # serial
-	adb -s "$1" reverse --list 2>/dev/null | grep -q "tcp:$TLS_PORT tcp:$TLS_PORT" && return 0
-	log "adb reverse tcp:$TLS_PORT was gone on $1 (adb reconnected); setting it again"
-	adb -s "$1" reverse "tcp:$TLS_PORT" "tcp:$TLS_PORT" >/dev/null 2>&1 || true
+	local ports=("$TLS_PORT") port have
 	if [[ -n "${CONN_SIGNAL:-}" ]]; then # the connection-model stack's two ports (local-gate.sh)
-		adb -s "$1" reverse "tcp:${CONN_SIGNAL##*:}" "tcp:${CONN_SIGNAL##*:}" >/dev/null 2>&1 || true
-		adb -s "$1" reverse "tcp:${CONN_TURN_PORT:-3479}" "tcp:${CONN_TURN_PORT:-3479}" >/dev/null 2>&1 || true
+		ports+=("${CONN_SIGNAL##*:}" "${CONN_TURN_PORT:-3479}")
 	fi
+	have="$(adb -s "$1" reverse --list 2>/dev/null)" || have=""
+	for port in "${ports[@]}"; do
+		grep -q "tcp:$port tcp:$port" <<<"$have" && continue
+		log "adb reverse tcp:$port was gone on $1 (adb reconnected); setting it again"
+		adb -s "$1" reverse "tcp:$port" "tcp:$port" >/dev/null 2>&1 || true
+	done
 }
 
 # Whole logcat of both emulators (no tail limit) after a failed Maestro attempt, so the lines before an adb
@@ -601,7 +604,10 @@ conn_stream_stop() {
 }
 conn_pair() { # label: fresh apps, both launched against the connection-model server, link verified
 	local s
-	for s in "$BABY" "$PARENT"; do reset_app "$s"; done
+	for s in "$BABY" "$PARENT"; do
+		ensure_reverse "$s"
+		reset_app "$s"
+	done
 	launch_conn "$BABY" baby "$GATE_PSK"
 	launch_conn "$PARENT" parent "$GATE_PSK"
 	wait_event "$BABY" 'pairing_verified' 90 || fail "$1" "baby did not verify pairing through the server"
