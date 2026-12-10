@@ -109,22 +109,14 @@ fun CauseCard(
             .testTag("link_alarm_cause_card"),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        if (placesTaken) PlacesTakenLine(palette)
-        else if (copy.line != null) CauseLine(copy.line, palette)
+        CauseLineOrPlaces(placesTaken, copy.line, palette)
         Text(
             stringResource(copy.step),
             Modifier.testTag("link_alarm_step"),
             style = MaterialTheme.typography.bodyLarge,
             color = palette.onVariant,
         )
-        if (placesTaken || hint == CauseHint.PEER_ABSENT) {
-            Text(
-                stringResource(R.string.native_ui_troubleshoot_ask_to_join),
-                Modifier.testTag("link_alarm_ask_to_join"),
-                style = MaterialTheme.typography.bodyLarge,
-                color = palette.onVariant,
-            )
-        }
+        AskToJoinLine(placesTaken || hint == CauseHint.PEER_ABSENT, palette)
         if (open) MoreSteps(copy.more, palette)
         SecondaryButton(
             ControlLabel(stringResource(R.string.native_ui_link_try_now), "link_alarm_try_now"),
@@ -133,6 +125,23 @@ fun CauseCard(
         )
         if (copy.more.isNotEmpty()) MoreStepsToggle(open) { open = !open }
     }
+}
+
+/** The places-taken line wins over the hint's own cause line, which may be absent. */
+@Composable
+private fun CauseLineOrPlaces(placesTaken: Boolean, line: Int?, palette: AlertPalette) {
+    if (placesTaken) PlacesTakenLine(palette) else if (line != null) CauseLine(line, palette)
+}
+
+@Composable
+private fun AskToJoinLine(show: Boolean, palette: AlertPalette) {
+    if (!show) return
+    Text(
+        stringResource(R.string.native_ui_troubleshoot_ask_to_join),
+        Modifier.testTag("link_alarm_ask_to_join"),
+        style = MaterialTheme.typography.bodyLarge,
+        color = palette.onVariant,
+    )
 }
 
 /** The places of the baby device are taken: the cause line names no connection. */
