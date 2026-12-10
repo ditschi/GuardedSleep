@@ -52,6 +52,10 @@ env:
   # mise.lock must cover every tool; an unlocked bump fails instead of installing unverified binaries.
   # https://mise.jdx.dev/configuration/settings.html#locked
   MISE_LOCKED: "1"
+  # `just` runs every recipe through `mise exec`, which would otherwise install all of mise.toml (ktfmt
+  # from Maven Central answers HTTP 429); the jobs install only the tools they name in install_args.
+  # https://mise.jdx.dev/configuration/settings.html#exec_auto_install
+  MISE_EXEC_AUTO_INSTALL: "0"
   GS_STRICT: "1"
 
 jobs:
