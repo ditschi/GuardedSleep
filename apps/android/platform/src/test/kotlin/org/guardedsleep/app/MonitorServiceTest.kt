@@ -74,6 +74,20 @@ class MonitorServiceTest : LinkHarness() {
         assertEquals(android.app.Service.START_NOT_STICKY, service.onStartCommand(stop, 0, 2))
     }
 
+    // The swipe-away: removing the task ends the activity, never the link service
+    // (`connection-status` "Swiped-away parent app"); a guard, the behaviour is built.
+    @Test
+    fun aParentServiceKeepsRunningWhenTheTaskIsRemoved() {
+        val (_, parent) = pair()
+        parent.controller.startMonitoring()
+        serve(parent)
+        val service = Robolectric.buildService(MonitorService::class.java).create().get()
+        service.onStartCommand(Intent(app, MonitorService::class.java), 0, 1)
+        service.onTaskRemoved(Intent(app, MonitorService::class.java))
+        assertEquals(false, shadowOf(service).isStoppedBySelf)
+        assertEquals(true, parent.controller.app.value.monitoring)
+    }
+
     @Test
     fun aRestartWithoutAnIntentResumesTheStoredPairingAndPostsTheNotificationAgain() {
         // spec: parent-alerts/app-killed-by-the-system
