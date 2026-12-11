@@ -1,6 +1,6 @@
-# AC-13: the parents were started listening (the drop phase counts audio packets at A). A listening parent has
+# AC-13: parent A was started listening (the drop phase counts audio packets at A). A listening parent has
 # reacted to a noise event, so it neither rings nor opens the alert screen that holds the claim. One tap on the
-# monitor's Listen toggle turns it off. Ids only, never copy text.
+# monitor's Listen toggle turns it off; gate.sh runs this only on a parent known to listen. Ids only.
 appId: org.guardedsleep.app.dev
 ---
 - launchApp:

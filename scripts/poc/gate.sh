@@ -933,14 +933,17 @@ ac13_drop_and_rejoin() {
 ac13_claim() {
 	local t_a t_b s
 	log "AC-13 one cry alerts both parents, A claims"
-	for s in "$PARENT" "$PARENT_B"; do adb -s "$s" shell input keyevent KEYCODE_WAKEUP; done
-	# The claim is offered on the alert screen of a parent that rings (parent-alerts "Claim during an alert");
-	# both parents still listen from ac13_start, and a listening parent has reacted, so it would not ring.
+	# The claim is offered on the alert screen of a parent that rings (parent-alerts "Claim during an alert").
+	# A still listens from ac13_start, and a listening parent has reacted, so it would not ring: turn Listen
+	# off. B's listening ended with its outage (auto-listen starts once per run), so a tap would turn it on.
 	if [[ "$HAVE_MAESTRO" == 1 ]]; then
-		for s in "$PARENT" "$PARENT_B"; do
-			maestro_run "$s" stop-listening.yaml || fail AC-13 "could not turn Listen off on $s before the cry"
-		done
+		adb -s "$PARENT" shell input keyevent KEYCODE_WAKEUP
+		maestro_run "$PARENT" stop-listening.yaml || fail AC-13 "could not turn Listen off on parent A before the cry"
 	fi
+	# Screens off, as in AC-3: the full-screen alert then opens over the lock screen; with the screen on,
+	# Android shows only a heads-up and the app stays on the monitor (local multi gate 2026-12-11).
+	for s in "$PARENT" "$PARENT_B"; do adb -s "$s" shell input keyevent KEYCODE_SLEEP; done
+	sleep 2
 	t_a="$(device_log_ms "$PARENT")"
 	t_b="$(device_log_ms "$PARENT_B")"
 	# Long enough for Maestro to start on the emulator and tap before the event ends.
