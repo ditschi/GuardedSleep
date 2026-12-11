@@ -13,6 +13,8 @@ import org.guardedsleep.app.settings.SettingsRepository
  */
 interface EntryPoints {
     val mainActivity: Class<out Activity>
+    /** Target of the ongoing notification: shows over the lock screen while a session runs. */
+    val lockScreenEntry: Class<out Activity>
     val alertActivity: Class<out Activity>
     val alertActionReceiver: Class<out BroadcastReceiver>
 }

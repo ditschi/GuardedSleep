@@ -242,6 +242,7 @@ private fun ByteArray.toHex() = joinToString("") { "%02x".format(it) }
 /** The `app` components behind the platform notifications. */
 private object AppEntryPoints : EntryPoints {
     override val mainActivity = MainActivity::class.java
+    override val lockScreenEntry = LockScreenEntryActivity::class.java
     override val alertActivity = AlertActivity::class.java
     override val alertActionReceiver = AlertActionReceiver::class.java
 }

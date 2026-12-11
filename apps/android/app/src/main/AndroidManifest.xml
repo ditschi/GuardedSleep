@@ -31,6 +31,17 @@
             </intent-filter>
         </activity>
 
+        <!-- Target of the ongoing notification: no UI, so a tap on the lock screen needs no unlock
+             while a session runs (`lock-screen-status`, design D4). showWhenLocked needs API 27. -->
+        <activity
+            android:name=".LockScreenEntryActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:showWhenLocked="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            tools:targetApi="o_mr1" />
+
         <!-- showWhenLocked and turnScreenOn need API 27; AlertActivity sets window flags on API 26. -->
         <activity
             android:name=".AlertActivity"
