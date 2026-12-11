@@ -30,6 +30,9 @@ test("the overflow check finds what it is meant to find", async () => {
   await withDual({ timeoutMs: 90_000 }, async ({ babyPage: page }) => {
     await page.goto("/");
     await page.setViewportSize(NARROW_VIEWPORT);
+    // The elements below go into <main>; on a cold first load it may not be rendered yet, and an
+    // empty page would pass the first check and leave nothing to find (CI run 48762542433).
+    await expect(page.locator("main")).toBeVisible();
     expect(await fitProblems(page), "the role screen fits").toEqual([]);
 
     await page.evaluate(() => {
