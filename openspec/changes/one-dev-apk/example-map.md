@@ -1,19 +1,18 @@
 # Example map
 
-Session: owner, 2026-12-11 (one grilling round in chat; Q4 revised once on the owner's prompt to run the JVM tests and Roborazzi in parallel). The owner accepted every recommendation: Q1 yes, Q2 (a), Q3 yes, Q4 (A2), Q5 yes, Q6 all four examples.
+Session: owner, 2026-12-11 (one grilling round in chat; Q4 revised once on the owner's prompt to run the JVM tests and Roborazzi in parallel). The owner accepted every recommendation: Q1 yes, Q2 (a), Q3 yes, Q4 (A2), Q5 yes, Q6 all four examples. After the round-1 reviews the owner revised two answers the same day: Q4 becomes D plus the split (A2 cost two CRITICAL findings and does not shorten the gate), and the Q2 detail keeps `test-ca-embedded-check.sh` (design.md, Review history).
 
 Terms used below:
 
-- **test CA**: the throwaway, name-constrained CA of the wss test servers (`scripts/dev-tls-cert.sh`, `target/dev-tls/ca.crt`, at most 90 days, `localhost` only).
+- **test CA**: the throwaway CA of the wss test servers (`scripts/dev-tls-cert.sh`, `target/dev-tls/ca.crt`, at most 90 days). Its name constraints permit `localhost`, `127.0.0.0/8`, the RFC 1918 ranges and `::1`; its key stays on the developer's disk.
 - **system-CA install**: `gate.sh` `install_system_ca`: the test CA is copied into a tmpfs copy of the emulator's system store and bind-mounted over the conscrypt APEX path in init's and every zygote's mount namespace, so apps started afterwards trust it as a system CA. Emulator only (userdebug image, `adb root`); nothing changes in the APK.
 - **embedded CA**: `res/raw/gs_test_ca` plus its `debug-overrides` entry, built in only with `GS_TEST_CA` (`scripts/gradle.sh`, `apps/android/app/build.gradle.kts`).
-- **CI APKs**: the debug APK `guardedsleep-debug.apk` and the unsigned R8 release APK that one `just build-android` run in CI produces.
 
 ## Rule: The emulator gate trusts the test CA only as a system CA of the emulators, in every gate mode
 
 ### Examples
 
-- confirmed: a PR touching `apps/android/**` → CI runs `just build-android` exactly once (job `android-build`); the gate downloads the CI APKs, `no-test-ca-check` passes on `guardedsleep-debug.apk`, `gate.sh` installs the test CA as a system CA on both emulators before the app starts, and AC-1 passes over `wss://localhost`.
+- confirmed: a PR touching `apps/android/**` → the gate job builds the debug APK without `GS_TEST_CA`, the gate's strict APK check passes on `guardedsleep-debug.apk`, `gate.sh` installs the test CA as a system CA on both emulators before the app starts, and AC-1 passes over `wss://localhost`.
 - confirmed (failure): the system-CA install fails on one emulator → the gate fails at step `install` with "could not install the test CA as a system CA on emulator-5556"; it neither skips nor falls back to an embedded CA.
 
 ### Questions
@@ -39,16 +38,16 @@ Emulator gate (`scripts/poc/gate.sh`, marker in the script). It does not catch a
 
 `scripts/lib/*.test.mjs` (Node test over the gate's APK check with a fake APK listing, like `release-check.test.mjs`). It does not start emulators.
 
-## Rule: CI builds one debug APK per run, and the emulator gate reuses it instead of building its own
+## Rule: CI runs the Android build and the Android tests in parallel, and no workflow embeds the test CA
 
 ### Examples
 
-- confirmed: a PR touching `apps/android/**` → exactly one job runs `just build-android` (`android-build`); the JVM tests, lint and Roborazzi run in a parallel job (`android-test`) that builds only the host core; no workflow sets `GS_TEST_CA`.
-- confirmed: a PR touching only `scripts/poc/gate.sh` → `android-build` runs too, so the gate has its APKs.
+- confirmed: a PR touching `apps/android/**` → `android-build` (`just build-android`) and `android-test` (host core, lint, JVM tests, Roborazzi; no ABI libraries) start in parallel after `changes`; `ci-ok` needs both.
+- confirmed (failure): a workflow sets `GS_TEST_CA` → the workflow layout test fails and names the file.
 
 ### Questions
 
-- [x] Where does the gate get its APK in CI? (A2): ci.yml's `android` job splits into `android-build` (uploads the CI APKs) and `android-test`, both from t=0; ci.yml calls android-native.yml (`workflow_call`) after `android-build` on PRs and main pushes; schedule and dispatch stay in android-native.yml with one build job of their own, also without the embedded CA (owner, 2026-12-11, Q4 revised).
+- [x] Where does the gate get its APK in CI? First answer (A2): from ci.yml's `android-build` through a reusable workflow (owner, 2026-12-11, Q4 revised). Revised after the round-1 reviews: D plus the split. The gate keeps its own build, without `GS_TEST_CA`; ci.yml splits `android` into `android-build` and `android-test`; A2 goes to the backlog as an `IDEA` (owner, 2026-12-11).
 - [x] Is the main-only `dev-apk-build` (GS_SOUND=1, YAMNet) folded in? No, out of scope: the gate deliberately tests the model-free APK (owner, 2026-12-11, Q5).
 
 ### Seam
@@ -64,8 +63,9 @@ Emulator gate (`scripts/poc/gate.sh`, marker in the script). It does not catch a
 
 ### Questions
 
-- [x] Keep `GS_TEST_CA=1` as a local opt-in or remove it? Keep it, local only; CI never sets it; `test-ca-embedded-check.sh` loses its only CI user and is removed (owner, 2026-12-11, Q2).
+- [x] Keep `GS_TEST_CA=1` as a local opt-in or remove it? Keep it, local only; CI never sets it (owner, 2026-12-11, Q2).
+- [x] Does `test-ca-embedded-check.sh` go with the CI use? No: it is the only check of the first example, so it stays with a reworded header (owner, 2026-12-11, revising the Q2 detail).
 
 ### Seam
 
-Existing guards: `apps/android/app/src/test/.../manifest/TestCaTrustTest.kt` (JVM) and `scripts/lib/release-check.test.mjs` (the dev APK check). Neither runs on a real phone.
+Existing guards: `apps/android/app/src/test/.../manifest/TestCaTrustTest.kt` (JVM) and `scripts/lib/release-check.test.mjs` (the embedded check and the dev APK check). Neither runs on a real phone.

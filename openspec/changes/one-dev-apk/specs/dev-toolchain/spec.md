@@ -6,10 +6,10 @@
 
 In every gate mode, the emulator gate SHALL trust the test CA of its wss test servers only as a system CA of the emulators, installed before the app starts. The APK under test SHALL NOT need to embed the test CA. A failed install SHALL fail the gate; the gate SHALL NOT skip the install or fall back to an embedded CA.
 
-#### Scenario: Android PR runs the gate on the CI APK
+#### Scenario: Android PR runs the gate on a CA-free APK
 
 - **WHEN** a PR touches `apps/android/**`
-- **THEN** CI runs `just build-android` exactly once (job `android-build`), the gate downloads that run's debug APK, `no-test-ca-check` passes on `guardedsleep-debug.apk`, the gate installs the test CA as a system CA on both emulators before the app starts, and AC-1 passes over `wss://localhost`
+- **THEN** the gate job builds the debug APK without `GS_TEST_CA`, the gate's strict APK check passes on `guardedsleep-debug.apk`, the gate installs the test CA as a system CA on both emulators before the app starts, and AC-1 passes over `wss://localhost`
 
 #### Scenario: System CA install fails
 
@@ -30,19 +30,19 @@ Under `GS_STRICT=1`, the emulator gate SHALL refuse a debug APK that embeds the 
 - **WHEN** someone runs `just gate` without `GS_STRICT` with an APK built by `GS_TEST_CA=1 just build-android`
 - **THEN** the gate runs and prints a NOTE that the APK embeds the test CA and that this run does not prove the system CA path
 
-### Requirement: One CI build feeds the emulator gate
+### Requirement: Android CI build and tests run in parallel
 
-A CI run SHALL build the debug and release APKs once, in the job `android-build`, and the emulator gate SHALL test those APKs instead of building its own. The Android JVM tests, lint and Roborazzi SHALL run in the parallel job `android-test`, which builds only the host core. No workflow SHALL set `GS_TEST_CA`.
+CI SHALL run the Android checks in two parallel jobs: `android-build` runs `just build-android` (ABI libraries, debug and release APKs and their checks), and `android-test` runs `just check-android` (host core, lint, JVM tests, Roborazzi) without the ABI libraries. `ci-ok` SHALL need both. No workflow SHALL set `GS_TEST_CA`.
 
-#### Scenario: Android PR builds once
+#### Scenario: Android PR runs build and tests in parallel
 
 - **WHEN** a PR touches `apps/android/**`
-- **THEN** exactly one job runs `just build-android` (`android-build`), the JVM tests, lint and Roborazzi run in `android-test` in parallel, and no workflow sets `GS_TEST_CA`
+- **THEN** `android-build` and `android-test` both start after `changes`, only `android-build` runs `just build-android`, and `ci-ok` needs both
 
-#### Scenario: Gate-only PR still gets its APKs
+#### Scenario: A workflow sets GS_TEST_CA
 
-- **WHEN** a PR touches only `scripts/poc/gate.sh`
-- **THEN** `android-build` runs, and the gate tests its APKs
+- **WHEN** a workflow under `.github/workflows/` sets `GS_TEST_CA`
+- **THEN** the workflow layout test fails and names the file
 
 ### Requirement: Test CA opt-in for local builds only
 
