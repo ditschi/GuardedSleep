@@ -846,11 +846,24 @@ MEASURE="$OUT/multi-measure.txt"
 net_bytes() { # serial: "rx tx" of all interfaces but lo (device wide: the apps are the only traffic)
 	adb -s "$1" shell cat /proc/net/dev | tr -d '\r' | awk -F'[: ]+' 'NR > 2 && $2 != "lo" { rx += $3; tx += $11 } END { print rx + 0, tx + 0 }'
 }
-# awk reads the whole dump: grep -m1 stopped early, tr died of SIGPIPE, and under pipefail the failed assignment in
-# measure_end ended the multi gate silently after the AC-13 absence window (local multi gate 2026-12-11).
+# The package manager's own uid listing: dumpsys package names it appId on this image, so grep for userId= found
+# nothing and, under pipefail, ended the multi gate silently after the AC-13 absence window (local gate 2026-12-11).
 app_uid() {
-	adb -s "$1" shell dumpsys package "$PKG" | tr -d '\r' |
-		awk '!uid && match($0, /userId=[0-9]+/) { uid = substr($0, RSTART + 7, RLENGTH - 7) } END { print uid }' || true
+	adb -s "$1" shell cmd package list packages -U "$PKG" | tr -d '\r' |
+		awk -v p="package:$PKG" '$1 == p { sub(/^uid:/, "", $2); print $2 }' || true
+}
+uid_table() { # serial: "uid bytes" per uid (untagged netstats buckets, rx + tx), for the top-talker diagnosis
+	adb -s "$1" shell dumpsys netstats detail 2>/dev/null | tr -d '\r' | awk '
+		/^ *ident=/ { on = 0 }
+		/ uid=-?[0-9]+ / && /tag=0x0/ { match($0, / uid=-?[0-9]+ /); uid = substr($0, RSTART + 5, RLENGTH - 6); on = 1; next }
+		on && /rb=[0-9]+/ { match($0, /rb=[0-9]+/); b[uid] += substr($0, RSTART + 3, RLENGTH - 3); match($0, /tb=[0-9]+/); b[uid] += substr($0, RSTART + 3, RLENGTH - 3) }
+		END { for (u in b) print u, b[u] + 0 }' || true
+}
+top_talkers() { # serial "start table file": the five uids that moved the most bytes since the start table
+	uid_table "$1" | awk 'NR == FNR { s[$1] = $2; next } { d = $2 - s[$1]; if (d > 0) print d, $1 }' "$2" - |
+		sort -rn | head -5 | while read -r d u; do
+			echo "    uid $u: $d B ($(adb -s "$1" shell cmd package list packages -U --uid "$u" 2>/dev/null | tr -d '\r' | awk '{ sub(/^package:/, "", $1); printf "%s ", $1 }'))"
+		done || true
 }
 uid_bytes() { # serial uid: "rx tx" of the app uid from netstats (untagged buckets), "n/a n/a" if unavailable
 	adb -s "$1" shell dumpsys netstats detail 2>/dev/null | tr -d '\r' | awk -v uid="$2" '
@@ -864,6 +877,7 @@ measure_start() { # serial: prints the start snapshot "rx tx uidrx uidtx"
 	adb -s "$1" shell dumpsys battery unplug >/dev/null || true
 	adb -s "$1" shell dumpsys batterystats --reset >/dev/null 2>&1 || true
 	netstats_poll "$1"
+	uid_table "$1" >"$OUT/uids-start-$1.txt"
 	echo "$(net_bytes "$1") $(uid_bytes "$1" "$(app_uid "$1")")"
 }
 measure_end() { # serial label "start snapshot"
@@ -880,6 +894,8 @@ measure_end() { # serial label "start snapshot"
 		else
 			echo "$label: app uid $uid rx $((urx1 - urx0)) B, tx $((utx1 - utx0)) B (netstats buckets, coarse)"
 		fi
+		echo "$label: top uids by bytes over the window (netstats buckets, coarse):"
+		top_talkers "$serial" "$OUT/uids-start-$serial.txt"
 		echo "$label: battery (batterystats since the window start, emulator approximation):"
 		adb -s "$serial" shell dumpsys batterystats --charged 2>/dev/null | tr -d '\r' |
 			grep -E "Capacity:|Estimated power use|Computed drain|Uid u0a$((uid % 10000))|UID $uid|Screen:|Idle:" | head -12 | sed 's/^ */    /' || true
@@ -999,7 +1015,7 @@ ac13_connected_measure() {
 	{
 		echo
 		echo "AC-13f measurement, A and B both connected for ${MULTI_CONNECTED_MINUTES} min, baby and A unplugged and screens off"
-		echo "Gate: baby device rx+tx <= ${CONNECTED_BABY_MAX_BYTES} B, parent A <= ${CONNECTED_PARENT_MAX_BYTES} B; battery recorded only."
+		echo "Gate: baby app uid rx+tx (device if netstats has no uid numbers) <= ${CONNECTED_BABY_MAX_BYTES} B, parent A <= ${CONNECTED_PARENT_MAX_BYTES} B; battery recorded only."
 	} >>"$MEASURE"
 	for s in "$PARENT" "$PARENT_B"; do adb -s "$s" shell input keyevent KEYCODE_WAKEUP; done
 	b_start="$(measure_start "$BABY")"
@@ -1015,6 +1031,14 @@ ac13_connected_measure() {
 	read -r brx btx <<<"$(tail -n +"$first" "$MEASURE" | grep -E '^baby \(' | sed -E 's/.*rx ([0-9]+) B, tx ([0-9]+) B.*/\1 \2/')"
 	read -r arx atx <<<"$(tail -n +"$first" "$MEASURE" | grep -E '^parentA \(' | sed -E 's/.*rx ([0-9]+) B, tx ([0-9]+) B.*/\1 \2/')"
 	[[ -n "${brx:-}" && -n "${arx:-}" ]] || fail AC-13f "could not read the measured bytes back from $MEASURE"
+	# The app's own uid bytes when netstats has them: the emulator images move megabytes of their own (Google
+	# Messages RCS, Play services) that no setting of ours changes; the device numbers stay in the file
+	# (planner amendment to 9.2 after the local multi gate of 2026-12-11, whose baby sent no RTP in the window).
+	local urx utx
+	read -r urx utx <<<"$(tail -n +"$first" "$MEASURE" | grep -E '^baby: app uid [0-9]+ rx' | sed -E 's/.*rx ([0-9]+) B, tx ([0-9]+) B.*/\1 \2/')"
+	[[ -n "${urx:-}" ]] && { brx=$urx; btx=$utx; }
+	read -r urx utx <<<"$(tail -n +"$first" "$MEASURE" | grep -E '^parentA: app uid [0-9]+ rx' | sed -E 's/.*rx ([0-9]+) B, tx ([0-9]+) B.*/\1 \2/')"
+	[[ -n "${urx:-}" ]] && { arx=$urx; atx=$utx; }
 	cat "$MEASURE"
 	if [[ -n "$(event_after "$PARENT" 'alert .*kind=link_lost' "$t_begin")" ]]; then
 		fail AC-13f "parent A raised link_lost with A and B connected"
