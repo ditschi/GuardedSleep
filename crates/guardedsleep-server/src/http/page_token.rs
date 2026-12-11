@@ -9,6 +9,11 @@
 //! without it. The cookie rides on the page's own same-origin requests (fetch, EventSource,
 //! WebSocket); nothing in the page's code handles it. The token is never logged and never put in
 //! a URL. The LAN port is not affected (it has its own admission).
+//!
+//! Limit: the cookie goes to whoever sends the first HTML GET, not provably to the browser the
+//! binary opened. A hostile local process that wins that race holds the token and the real browser
+//! then gets none: the UI is denied (denial of service), but the process learns nothing from the
+//! server beyond what it could already reach, and it cannot read the browser's keys.
 
 use std::fmt;
 use std::sync::atomic::{AtomicBool, Ordering};
