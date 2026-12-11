@@ -315,8 +315,8 @@ test:
 
 [private]
 _test: _js-deps _js-gen test-rust test-wasm test-web test-tooling
-    # CI's `test` job sets GS_SKIP_ANDROID_TESTS=1: the `android` job (`verify-android`) runs the same JVM tests.
-    if [ "${GS_SKIP_ANDROID_TESTS:-}" = 1 ]; then echo "test-android skipped: GS_SKIP_ANDROID_TESTS=1 (the android job runs them)"; else just test-android; fi
+    # CI's `test` job sets GS_SKIP_ANDROID_TESTS=1: the `android-test` job (`check-android`) runs the same JVM tests.
+    if [ "${GS_SKIP_ANDROID_TESTS:-}" = 1 ]; then echo "test-android skipped: GS_SKIP_ANDROID_TESTS=1 (the android-test job runs them)"; else just test-android; fi
 
 # Unit tests of the repository scripts (delta-test planner and the like).
 test-tooling:
@@ -418,9 +418,22 @@ _build-android *gradle_tasks:
 install-android *args:
     scripts/android-install.sh {{ args }}
 
-# What the CI android job runs: build-android plus Android Lint (warnings are errors), the JVM tests and Roborazzi screenshot verification, plus the release DevSettings stub test that `_test-android` also runs.
-verify-android:
-    just build-android lintDebug buildLogicTest :core-bindings:testDebugUnitTest :platform:testDebugUnitTest :app:testDebugUnitTest :app:verifyRoborazziDebug :app:testReleaseUnitTest --tests org.guardedsleep.app.ui.DevSettingsReleaseTest
+# What CI's android-build job runs: core ABIs, debug and release APKs and their checks (`build-android`).
+# CI's android-test job runs `check-android`; this recipe is both, for `just ci` and local use.
+verify-android: build-android check-android
+
+# What CI's android-test job runs: Android Lint (warnings are errors), the JVM tests and Roborazzi screenshot verification, plus the release DevSettings stub test that `_test-android` also runs. Host build of the core, no ABI cross-compile.
+check-android:
+    scripts/lib/slot.sh medium -- just _check-android
+
+[private]
+[script("bash")]
+_check-android:
+    set -euo pipefail
+    source scripts/lib/require.sh
+    require check-android android-sdk
+    scripts/core-build.sh host
+    scripts/gradle.sh lintDebug buildLogicTest :core-bindings:testDebugUnitTest :platform:testDebugUnitTest :app:testDebugUnitTest :app:verifyRoborazziDebug :app:testReleaseUnitTest --tests org.guardedsleep.app.ui.DevSettingsReleaseTest
 
 # Browser E2E (Playwright, local dev stack). Prints SKIPPED without Playwright browsers unless GS_STRICT=1.
 # Extra arguments go to Playwright, e.g. `just e2e --project chromium-link` (CI runs one project group per job) or `just e2e --list`.
