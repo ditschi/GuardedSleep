@@ -199,6 +199,7 @@ Checks that need a human and real hardware. They do not block an archive; tick o
 - `IDEA` Show "Secure local mode" when media stays on the local network (part of the connection-status UI review).
 
 - `IDEA` PC ↔ PC without internet: a second PC in local mode forwards the parent page to the baby PC's LAN relay (`add-offline-lan` covers Android ↔ Android and Android ↔ PC only; AGENTS.md §9).
+- `IDEA` Bind LAN admission to the dialed address (`gs-relay-admit/3`). Accepted risk, owner 2026-12-11 (`security-review-alpha`, finding C21): a rogue device on the same Wi-Fi can relay the admission challenge to a real listener and take a pre-auth place or, in Required mode, evict the parent (loud link loss, no eavesdropping, since the pairing proof and DTLS binding protect the content).
 - `IDEA` Chrome Local Network Access as a way for an HTTPS page to reach a LAN relay (ADR-021 §1 keeps HTTPS web ↔ phone listener `REJECTED`).
 - `IDEA` Installer or packaged distribution of the local PC-mode binary (`guardedsleep-server` local mode) per OS: on Windows pre-create the firewall rule for the LAN signaling port on the Private profile only; on macOS sign and notarize so the Local Network permission prompt appears and sticks; on Linux a distro package or AppImage. The UI stays in the browser; this is not the desktop app (see `platforms`). Owner, 2026-12-07; no phase.
 
@@ -219,8 +220,10 @@ Checks that need a human and real hardware. They do not block an archive; tick o
 ### distribution
 
 - `PLANNED` (T1) Release Please with the components `app` (one product version for Android and web), `server` and `core`; fastlane metadata for Play and F-Droid clients; CycloneDX SBOMs, `actions/attest` provenance and cosign-signed images; a build-twice reproducibility check (apksigcopier, diffoscope) (ADR-020 §10).
-- `PLANNED` (beta entry condition 4) IzzyOnDroid (developer-signed, reproducibility-verified) (ADR-021 §3).
-- `DEFERRED` F-Droid main repository until a from-source build of libwebrtc and JNA is sized; public wording says "via IzzyOnDroid" (ADR-021 §3).
+- `PLANNED` (beta entry condition 4, owner 2026-12-11) Own F-Droid release repository on GitHub Pages beside the dev repository: release builds signed with the main key, published as GitHub release APKs and in that repository (own index key; target: beta entry). Not built yet.
+- `REJECTED` IzzyOnDroid listing: its inclusion policy excludes apps written fully or in part with generative AI, which applies to this repository (owner, 2026-12-11; replaces ADR-021 §3 for this point).
+- `PLANNED` (beta entry) Gradle dependency verification with checksums only for the two prebuilt binary libraries, `io.github.webrtc-sdk:android` and JNA (owner, 2026-12-11; `security-review-alpha`). Not implemented.
+- `DEFERRED` F-Droid main repository until a from-source build of libwebrtc and JNA is sized; public wording says "via our own F-Droid repository" (ADR-021 §3).
 - `IDEA` An independent human security audit (full-review 2026-11 D5 named it for beta; not a beta entry condition since 2026-12-11, when `security-review-alpha` took over with three independent agent reviews).
 - `PLANNED` (owner) Play personal account (owner, 2026-12-11; replaces the organisation-account idea) with a closed testing track, a Google Group tester list and at least 12, planned about 15, testers for 14 continuous days before production access (owner 2026-12-11: the phase stays alpha and the closed test is the "test programme"; beta begins by the entry conditions in `add-android-release` design, which supersede the ADR-021 channel table); register developer verification now (ADR-021 §3; `add-android-release` tasks 3.4 and 4.2).
 

@@ -8,12 +8,17 @@ Establish trust between exactly one baby unit and one parent unit through a phys
 
 ### Requirement: One baby unit and one parent unit
 
-A pairing SHALL connect exactly one baby unit and one parent unit. The invite SHALL close once the baby unit has pinned the first parent, and our relay SHALL refuse a second parent in the room with `PARENT_CAP`. A second parent device SHALL join a baby unit only through its own pairing, with its own invite and PSK.
+A pairing SHALL connect exactly one baby unit and one parent unit; a baby unit with several parent devices holds one pairing per parent. The invite SHALL close once the baby unit has pinned the first parent, and our relay SHALL refuse a second parent in the room with `PARENT_CAP`. A second parent device SHALL join a baby unit only through its own pairing, with its own invite and PSK.
 
 #### Scenario: Second parent in the room
 
 - **WHEN** a second parent unit joins a room that already has a parent
 - **THEN** the relay refuses it with `PARENT_CAP` and the existing pairing is unaffected
+
+#### Scenario: Several parents on one baby unit
+
+- **WHEN** an Android baby unit has stored several parent pairings
+- **THEN** it stores at most 5 and serves at most 2 connected parents at once, each through its own pairing, while a web baby unit stays single
 
 #### Scenario: Second parent device
 
@@ -248,7 +253,12 @@ On Android the PSK, the derived room id, the mailbox set and the parent secret S
 
 ### Requirement: Signaling transport security
 
-Signaling to the internet SHALL use `wss://`. Release builds SHALL allow cleartext `ws://` only toward private LAN literal addresses (RFC 1918 and RFC 4193), checked in one place in the platform layer before every connection; link-local addresses, 100.64/10 and host names SHALL be refused. A `ws://` own relay toward a private address SHALL be used only as a LAN mailbox with admission. Debug builds MAY use cleartext toward any address.
+Signaling to the internet SHALL use `wss://`. Every socket and HTTP client of the Android app SHALL come from one guarded connection factory that lets cleartext (`ws://`, `http://`, `mqtt://`) pass only toward the addresses of its closed address policy and TLS to any host, in every build type, and no policy SHALL allow the internet in clear. A `ws://` own relay toward a private address SHALL be used only as a LAN mailbox with admission.
+
+#### Scenario: Address policies
+
+- **WHEN** the LAN listener policy or the alert output policy checks a cleartext target
+- **THEN** the LAN listener policy allows private LAN addresses only (RFC 1918 and RFC 4193), the alert output policy also 100.64.0.0/10, link-local addresses and host names whose every resolved address is local, and neither allows loopback or multicast
 
 #### Scenario: Release build with a ws:// URL
 

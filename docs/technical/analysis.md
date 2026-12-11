@@ -393,7 +393,7 @@ Microphone → Audio Capture (Web Audio API / native plugin)
 
 - [ ] **App store distribution (Android)**
   - Google Play for mainstream users
-  - F-Droid for privacy-conscious users (superseded, see ADR-021 §3: IzzyOnDroid at beta, F-Droid main deferred)
+  - F-Droid for privacy-conscious users (superseded, see ADR-021 §3: own F-Droid release repository at beta, F-Droid main deferred)
   - APK direct download as alternative
   - No Apple hardware = no iOS App Store initially (community can assist)
 
