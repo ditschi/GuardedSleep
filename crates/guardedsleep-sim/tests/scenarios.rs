@@ -25,7 +25,13 @@ fn all_scenarios_pass_with_every_seed() {
         .enumerate()
         .flat_map(|(i, sc)| (1..=sc.max_seeds.map_or(SEEDS, |m| m.min(SEEDS))).map(move |n| (i, n)))
         .collect();
-    let workers = std::thread::available_parallelism().map_or(1, |n| n.get());
+    // Half the cores by default: nextest runs other test binaries beside this one, and a running
+    // emulator gate on the same machine must not starve (AGENTS.md §10.1). GS_SIM_THREADS overrides.
+    let workers = std::env::var("GS_SIM_THREADS")
+        .ok()
+        .and_then(|v| v.parse::<usize>().ok())
+        .unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |n| n.get()) / 2)
+        .max(1);
     // A shared index instead of static chunks, so a few long scenarios do not unbalance workers.
     let next = AtomicUsize::new(0);
     let found: Mutex<Vec<(usize, u64, String)>> = Mutex::new(Vec::new());
