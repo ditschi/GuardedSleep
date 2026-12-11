@@ -319,7 +319,8 @@ private fun SettingsOverlay(controller: AppController, nav: Navigation) {
 
 @Composable
 private fun OverKeyguardMonitor(controller: AppController, nav: Navigation, role: Role?) {
-    if (role == Role.PARENT) MonitoringScreen(controller, nav, role) else BabyKioskScreen(controller)
+    if (role == Role.PARENT) MonitoringScreen(controller, nav, role)
+    else BabyKioskScreen(controller)
 }
 
 @Composable

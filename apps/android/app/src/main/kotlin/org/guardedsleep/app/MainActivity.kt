@@ -57,12 +57,14 @@ class MainActivity : ComponentActivity() {
                     window.decorView.isSoundEffectsEnabled = !baby
                 }
         }
-        // The pairing code is a secret, and the monitor over the lock screen shows a name and a level
+        // The pairing code is a secret, and the monitor over the lock screen shows a name and a
+        // level
         // to anyone: no screenshots, recents thumbnail or screen recording in either case.
         lifecycleScope.launch {
-            combine(controller.pairing.map { it?.codePayload != null }, snapshotFlow { overKeyguard.value }) {
-                    code,
-                    over ->
+            combine(
+                    controller.pairing.map { it?.codePayload != null },
+                    snapshotFlow { overKeyguard.value },
+                ) { code, over ->
                     code || over
                 }
                 .distinctUntilChanged()

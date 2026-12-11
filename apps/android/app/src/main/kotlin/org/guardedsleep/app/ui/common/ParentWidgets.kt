@@ -196,7 +196,11 @@ fun ListenButton(
             .fillMaxWidth()
             .heightIn(min = if (compact) PrimaryHeight else 80.dp)
             .background(palette.container, RoundedCornerShape(28.dp))
-            .clickable(enabled = listen.connected, role = Role.Button, onClick = gated { onMode(next) })
+            .clickable(
+                enabled = listen.connected,
+                role = Role.Button,
+                onClick = gated { onMode(next) },
+            )
             .semantics(mergeDescendants = true) { stateDescription = state }
             .padding(horizontal = 20.dp, vertical = 10.dp)
             .testTag(tag),
