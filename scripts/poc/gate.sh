@@ -36,8 +36,9 @@
 #      GATE_ONLY=release: the R8 release APK (APK, signed with a throwaway key by scripts/poc/release-gate-sign.sh)
 #      goes through the AC-12 journey on its own package: pairing through the UI, a test alert over the
 #      established link, stop (add-android-release D4). The release APK has no debug activity, no GS_POC
-#      log and no test CA, so this mode asserts through Maestro only and trusts the test CA as a system CA
-#      of the emulators (install_system_ca). AC-2 audio on the release APK stays manual.
+#      log, so this mode asserts through Maestro only. AC-2 audio on the release APK stays manual.
+# Every mode: no APK embeds the test CA (scripts/poc/gate-apk-check.sh); install_system_ca makes it a system CA of
+# every emulator right after the APK install, the trust path of the release APK.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -532,8 +533,9 @@ ac12() {
 	fi
 }
 
-# Release mode only: the release APK trusts the system CAs and nothing else (no debug-overrides), so the test CA
-# of the wss test servers becomes a system CA of the emulator. Android 14+ reads the system store from the
+# Every mode: the APKs trust the system CAs and nothing else (no debug-overrides, no embedded CA), so the test CA
+# of the wss test servers becomes a system CA of the emulator. An emulator that already trusts it (a KEEP_ENV
+# reuse) is skipped, so the mounts do not stack. Android 14+ reads the system store from the
 # conscrypt APEX, so the store is copied to a tmpfs with the test CA added and bind-mounted over the APEX path in
 # init's and every zygote's mount namespace; apps started afterwards inherit it. Needs the userdebug image
 # (`adb root`). Doc: https://source.android.com/docs/core/ota/apex ; the technique is the one documented for
@@ -545,6 +547,11 @@ install_system_ca() { # serial
 	[[ "$hash" =~ ^[0-9a-f]{8}$ ]] || fail install "could not hash the test CA"
 	adb -s "$s" root >/dev/null 2>&1 || true
 	timeout 120 adb -s "$s" wait-for-device
+	if adb -s "$s" shell "[ -e /apex/com.android.conscrypt/cacerts/$hash.0 ]"; then
+		log "the test CA is already a system CA on $s"
+		ensure_reverse "$s"
+		return 0
+	fi
 	adb -s "$s" push "$ca" "/data/local/tmp/$hash.0" >/dev/null
 	adb -s "$s" shell "
 		set -e
@@ -833,12 +840,14 @@ for s in "${DEVICES[@]}"; do
 	reset_app "$s"
 done
 
+# The test CA is a system CA of every emulator in every mode, before any logcat stream: `adb root` restarts adbd
+# and would end a stream started earlier. A failure ends the run at step install, before any scenario.
+# spec: dev-toolchain/android-pr-runs-the-gate-on-a-ca-free-apk
+# spec: dev-toolchain/system-ca-install-fails
+for s in "${DEVICES[@]}"; do install_system_ca "$s"; done
+
 if [[ $RELEASE_MODE == 1 ]]; then
-	for s in "${DEVICES[@]}"; do
-		install_system_ca "$s"
-		block_host_ice "$s"
-	done
-	# After install_system_ca: its `adb root` restarts adbd and would end a stream started earlier.
+	for s in "${DEVICES[@]}"; do block_host_ice "$s"; done
 	start_log_streams "${DEVICES[@]}"
 	ac12
 	cat "$OUT/summary.txt"
