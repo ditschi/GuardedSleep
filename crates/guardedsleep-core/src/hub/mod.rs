@@ -65,7 +65,7 @@ fn hub_nonce(entropy: u64) -> u32 {
 }
 
 /// How many parent pairings (links) one baby hub holds (`baby-hub-five-parents`).
-pub const MAX_SAVED_PARENT_LINKS: usize = 5;
+pub const MAX_SAVED_PARENT_LINKS: usize = 10;
 pub use places::MAX_TRUSTED_PARENT_LINKS;
 
 /// A hub-local link id: the position of the pairing in [`HubConfig::links`].

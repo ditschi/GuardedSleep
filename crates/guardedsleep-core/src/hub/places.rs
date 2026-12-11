@@ -186,7 +186,7 @@ mod tests {
 
     #[test]
     fn the_constants_keep_their_documented_relations() {
-        assert_eq!(super::super::MAX_SAVED_PARENT_LINKS, 5);
+        assert_eq!(super::super::MAX_SAVED_PARENT_LINKS, 10);
         assert_eq!(MAX_TRUSTED_PARENT_LINKS, 2);
     }
 

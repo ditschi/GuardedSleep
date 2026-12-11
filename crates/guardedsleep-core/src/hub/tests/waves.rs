@@ -67,3 +67,19 @@ fn the_second_wave_waits_the_full_twenty_seconds_when_nobody_answers() {
     assert!(opened(&tick(&mut hub, WAVE_PAUSE_MS - 1)).is_empty());
     assert_eq!(opened(&tick(&mut hub, WAVE_PAUSE_MS)).len(), WAVE);
 }
+
+// spec: link-supervision/ten-saved-one-mailbox
+#[test]
+fn an_answer_opens_the_next_saved_pairing_at_once_and_the_pause_opens_the_rest() {
+    use super::super::test_support::{id, trust};
+    let mut hub = ten_links().expect("ten links make a valid hub");
+    hub.handle(0, HubInput::Start { entropy: 1 });
+    trust(&mut hub, id(0));
+    assert_eq!(
+        opened(&tick(&mut hub, 1_000)),
+        vec![5],
+        "one answer, one slot"
+    );
+    assert!(opened(&tick(&mut hub, WAVE_PAUSE_MS - 1)).is_empty());
+    assert_eq!(opened(&tick(&mut hub, WAVE_PAUSE_MS)), vec![6, 7, 8, 9]);
+}

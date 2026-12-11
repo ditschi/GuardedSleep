@@ -2,7 +2,7 @@
 
 Draft: do not start before the owner confirmed the example map. Briefs for the `implementer` sub-agent. This change is built first (stacked under `parent-invites-parent`). Safety logic only in the Rust core; the platform relays and deletes what the core says; copy only in `locales/*.json`; stable `testTag` ids.
 
-## 1. Slice: ten saved parents, waves, stable ids (pairing: several-parents-on-one-baby-unit, new-pairing-never-replaces-a-saved-one; link-supervision: ten-saved-one-mailbox, nobody-answers; device-setup: baby-device-full)
+## 1. Slice: ten saved parents, waves, stable ids (pairing: several-parents-on-one-baby-unit, new-pairing-never-replaces-a-saved-one-failure; link-supervision: ten-saved-one-mailbox, nobody-answers; device-setup: baby-device-full)
 
 - [ ] 1.1 Red: core and simulation scenario with 10 saved pairings, waves of 5; a relay/server test of 10 rooms from one address in waves; Kotlin DSL "10 of 10 saved".
 - [ ] 1.2 Green: constants, wave opening in the hub, stable `LinkId` per pairing on the baby platform (not positions), `ffi`/`wasm` snapshots, copy.
