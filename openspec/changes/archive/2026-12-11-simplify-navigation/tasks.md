@@ -78,5 +78,5 @@ Example map rule "A Home connection row starts on a tap and has no Start pill"; 
 
 - [x] 8.1 `refactor-scout` in diff mode against `origin/main`; accepted findings to the `implementer`; re-run checks.
 - [x] 8.2 Full `just lint` and `just test` once; `just e2e` and `just gate` as the planner names; report SKIPPED tasks as skips. (2026-12-11 on `main` after #267: lint and test green, no task SKIPPED; e2e and gate judged by the CI of #249, `ci-ok` green.)
-- [ ] 8.3 After the owner's I3 answer and the archive of `alpha-connection-model`: align "Settings in Basic and Advanced" with the flat list (review round 2, MINOR 9) and the project server row with the switch. Verify: `openspec validate --all --strict --no-interactive`.
-- [ ] 8.4 Archive with `/openspec-archive-change` after a rebase on `main` (re-run validate), once 8.3 is done.
+- [x] 8.3 After the owner's I3 answer and the archive of `alpha-connection-model`: align "Settings in Basic and Advanced" with the flat list (review round 2, MINOR 9) and the project server row with the switch. Verify: `openspec validate --all --strict --no-interactive`. (2026-12-11, owner: done before the alpha archive. This change modifies "Settings in Basic and Advanced" to the flat list as built; the alpha delta of that requirement now names the flat list and its Connection block; "Signaling servers as a list" points to the requirement that exists in main.)
+- [x] 8.4 Archive with `/openspec-archive-change` after a rebase on `main` (re-run validate), once 8.3 is done.
