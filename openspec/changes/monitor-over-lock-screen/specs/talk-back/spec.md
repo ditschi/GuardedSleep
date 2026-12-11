@@ -49,3 +49,17 @@ The parent unit SHALL end a talk and close its microphone at once when the touch
 
 - **WHEN** someone touches the screen of the parent device over the system lock screen, with no monitoring screen shown over it
 - **THEN** no talk request is sent and the baby unit plays nothing
+
+### Requirement: Talk only while unlocked and in front
+
+The parent unit SHALL send a talk request only while the screen is on, the app is in front and the device is unlocked or the monitoring screen shows over the lock screen (`lock-screen-status`), on every path including the screen-reader path. Over the lock screen a talk that first needs the microphone permission SHALL ask for an unlock before the permission request.
+
+#### Scenario: Locked device with a screen reader (failure)
+
+- **WHEN** the "Start talking" action is invoked while the device is locked and no monitoring screen shows over the lock screen
+- **THEN** no talk request is sent
+
+#### Scenario: Screen reader on the monitor over the lock screen
+
+- **WHEN** the "Start talking" action is invoked on the monitoring screen shown over the lock screen
+- **THEN** the talk starts as on the unlocked monitor

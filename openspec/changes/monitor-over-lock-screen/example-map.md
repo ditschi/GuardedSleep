@@ -57,6 +57,8 @@ DSL: Kotlin acceptance DSL over the two-device harness (locked and unlocked moni
 
 - [x] Which actions without unlock? Pause and talk (owner, 2026-12-11).
 - [x] The tile and the locked monitor then behave differently for the same pause. Decided: the tile stays as it is; widening the unlock-free surface to the shade is a separate security decision.
+- [x] Which pause controls count as "Pause"? Decided after the reviews (2026-12-11): the 10 min Pause tap, "End pause" and the undo of a pause; the 5 and 30 min chips and Listen ask for the unlock. No extra cap on repeated pauses: the owner accepted the exposure, and link loss always alarms.
+- [x] Talk through the screen reader and a missing microphone permission over the lock screen? Decided: "Start talking" works on the monitor over the lock screen like the hold; a talk that first needs the microphone permission asks for the unlock before the permission dialog.
 
 ### Seam
 
@@ -74,6 +76,7 @@ DSL: Kotlin acceptance DSL (pause and talk on the locked monitor, unlock request
 ### Questions
 
 - [x] Today the kiosk shows the name of the connected parent device, which must go over the system lock screen (pairing rule). Decided: show the count ("1 parent connected", "2 parents connected") instead.
+- [x] What shows with no parent connected, and which kiosk lines carry names? Decided after the reviews: the same line reads "No parent connected"; the connection row of the kiosk (`baby_row_connection`) shows the neutral label too.
 
 ### Seam
 
@@ -89,6 +92,7 @@ DSL: Kotlin acceptance DSL (baby role, show-when-locked kiosk, unlock request on
 ### Questions
 
 - [x] Covered by the existing `pairing` rule; this adds the scenario for the screens over the lock screen.
+- [x] The alert screen already shows over the lock screen with the connection name, against the `pairing` rule. Decided after the Security Architect review: hide names there too while the keyguard is locked; the rule "nothing shown over the lock screen names a connection" covers it.
 
 ### Seam
 
