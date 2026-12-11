@@ -140,10 +140,10 @@ Perspective of the Critical Reviewer on the first draft (one round). Verdict of 
 
 ## Risks / Trade-offs
 
-- **R1:** An unlocked, connected, stolen parent phone can add a device within the limits (see CRITICAL 1). Accepted for alpha unless the owner asks for a fresh unlock prompt.
+- **R1:** An unlocked, connected, stolen manager phone can add a device within the limits (see CRITICAL 1). Accepted for alpha unless the owner asks for a fresh unlock prompt.
 - **R2:** A photo or screen share of the QR code can be forwarded; the confirmation by the inviter and the 5-minute expiry bound it, they do not remove it.
 - **R3:** The confirmation shows a user-chosen device name; two similar names can be confused.
-- **R4:** A baby unit with 5 saved pairings refuses invites; a parent cannot forget another parent's device (`DEFERRED`).
+- **R4:** A baby unit with 5 saved pairings refuses invites; a manager can remove a non-manager parent device (`parent-manager-role`), otherwise forgetting is on the baby device.
 - **R5:** `FLAG_SECURE` and the keyguard behaviour differ across OEMs; the emulator gate covers one build only.
 - **R6:** A larger hub state machine; mitigated by mutation testing on the core (`just mutants`).
 

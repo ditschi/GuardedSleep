@@ -8,12 +8,17 @@ Let a connected parent device invite another parent device to a baby device from
 
 ### Requirement: Who may ask for an invite
 
-A parent device SHALL be offered "Invite a parent device" only while its link to the baby device is trusted and connected, and the baby unit SHALL answer an invite request only from a trusted parent link whose pairing proof and pin verified in this session. The baby unit SHALL ignore a request from any other source without an answer visible to it. The web client SHALL NOT offer the action.
+A parent device SHALL be offered "Invite a parent device" only while its link to the baby device is trusted and connected and its manager permission is on (`parent-manager`), and the baby unit SHALL answer an invite request only from a trusted parent link with that permission whose pairing proof and pin verified in this session. The baby unit SHALL ignore a request from any other source without an answer visible to it. The web client SHALL NOT offer the action.
 
 #### Scenario: Mum invites from her own phone
 
 - **WHEN** mum's phone is connected, unlocked and in front, and she taps "Invite a parent device"
 - **THEN** the baby unit builds an invite and mum's phone shows its QR code with a 5-minute countdown, without any action on the baby unit
+
+#### Scenario: Not a manager
+
+- **WHEN** dad's phone is connected and unlocked but does not have the manager permission
+- **THEN** "Invite a parent device" is not offered, and a request from it is ignored by the baby unit
 
 #### Scenario: Link down
 
