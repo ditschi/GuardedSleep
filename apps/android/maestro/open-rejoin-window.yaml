@@ -1,9 +1,11 @@
 # AC-13g: the baby parent opens a rejoin window with the "let another parent join" button. Ids only.
+# gate.sh unlocks the kiosk first; the button may sit below the fold of the unlocked baby screen.
 appId: org.guardedsleep.app.dev
 ---
-- extendedWaitUntil:
-    visible:
+- scrollUntilVisible:
+    element:
       id: "baby_let_another_join"
+    direction: DOWN
     timeout: 20000
 - tapOn:
     id: "baby_let_another_join"
