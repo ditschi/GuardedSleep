@@ -909,6 +909,7 @@
       "noiseAlert": {
         "labelSound": "Reproduciendo el sonido de la habitación",
         "labelVibrate": "Este dispositivo está vibrando",
+        "labelNoSound": "Sin sonido de la habitación: sin conexión",
         "labelStopped": "Alerta detenida",
         "counterLabel": "desde las {time}",
         "counterA11y": "{duration}, desde las {time}",

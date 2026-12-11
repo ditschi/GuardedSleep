@@ -905,6 +905,7 @@
       "noiseAlert": {
         "labelSound": "部屋の音を再生中",
         "labelVibrate": "この端末が振動しています",
+        "labelNoSound": "部屋の音なし：未接続",
         "labelStopped": "アラートを停止しました",
         "counterLabel": "{time}から",
         "counterA11y": "{duration}、{time}から",

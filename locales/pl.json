@@ -905,6 +905,7 @@
       "noiseAlert": {
         "labelSound": "Odtwarzanie dźwięku z pokoju",
         "labelVibrate": "To urządzenie wibruje",
+        "labelNoSound": "Brak dźwięku z pokoju: brak połączenia",
         "labelStopped": "Alert zatrzymany",
         "counterLabel": "od {time}",
         "counterA11y": "{duration}, od {time}",

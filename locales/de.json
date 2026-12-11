@@ -918,6 +918,7 @@
       "noiseAlert": {
         "labelSound": "Raumton wird abgespielt",
         "labelVibrate": "Dieses Gerät vibriert",
+        "labelNoSound": "Kein Raumton: nicht verbunden",
         "labelStopped": "Alarm beendet",
         "counterLabel": "seit {time}",
         "counterA11y": "{duration}, seit {time}",

@@ -905,6 +905,7 @@
       "noiseAlert": {
         "labelSound": "Het kamergeluid wordt afgespeeld",
         "labelVibrate": "Dit apparaat trilt",
+        "labelNoSound": "Geen kamergeluid: niet verbonden",
         "labelStopped": "Melding gestopt",
         "counterLabel": "sinds {time}",
         "counterA11y": "{duration}, sinds {time}",

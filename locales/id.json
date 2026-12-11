@@ -905,6 +905,7 @@
       "noiseAlert": {
         "labelSound": "Memutar suara ruangan",
         "labelVibrate": "Perangkat ini bergetar",
+        "labelNoSound": "Tidak ada suara ruangan: tidak terhubung",
         "labelStopped": "Peringatan dihentikan",
         "counterLabel": "sejak {time}",
         "counterA11y": "{duration}, sejak {time}",

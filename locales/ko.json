@@ -905,6 +905,7 @@
       "noiseAlert": {
         "labelSound": "방 소리를 재생하는 중",
         "labelVibrate": "이 기기가 진동하고 있어요",
+        "labelNoSound": "방 소리 없음: 연결되지 않음",
         "labelStopped": "알림이 중지되었어요",
         "counterLabel": "{time}부터",
         "counterA11y": "{duration}, {time}부터",

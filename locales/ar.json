@@ -905,6 +905,7 @@
       "noiseAlert": {
         "labelSound": "يتم تشغيل صوت الغرفة",
         "labelVibrate": "هذا الجهاز يهتز",
+        "labelNoSound": "لا صوت من الغرفة: غير متصل",
         "labelStopped": "توقف التنبيه",
         "counterLabel": "منذ {time}",
         "counterA11y": "{duration}، منذ {time}",

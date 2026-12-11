@@ -93,23 +93,31 @@ private fun rememberTestSeen(p: ParentMonitorState): Boolean {
     return testSeen
 }
 
+/** The notion Listen and the room-sound label share: no audio plays without a connected link. */
+private fun ParentMonitorState.linkConnected() = link.phase == LinkPhase.CONNECTED
+
 /** What the real alert says right now: ended, and whether the sound channel is on at all. */
 private class NoiseAlertFacts(
     val palette: AlertPalette,
     val ended: Boolean,
     val soundOn: Boolean,
+    val connected: Boolean,
 ) {
     val labelRes =
         when {
             ended -> R.string.native_ui_noise_alert_label_stopped
-            soundOn -> R.string.native_ui_noise_alert_label_sound
+            soundOn && connected -> R.string.native_ui_noise_alert_label_sound
+            soundOn -> R.string.native_ui_noise_alert_label_no_sound
             else -> R.string.native_ui_noise_alert_label_vibrate
         }
-    /** No sentence while only the vibration runs: "room sound is playing" would be wrong. */
+    /**
+     * No sentence while only the vibration runs or the link is down: "room sound is playing" would
+     * be wrong.
+     */
     val sentenceRes =
         when {
             ended -> R.string.native_ui_alert_ended
-            soundOn -> R.string.native_ui_noise_alert_sentence_sound
+            soundOn && connected -> R.string.native_ui_noise_alert_sentence_sound
             else -> null
         }
 }
@@ -124,6 +132,7 @@ private fun RealNoiseAlert(controller: AppController, p: ParentMonitorState, onC
             palette = LocalSafetyColors.current.noise,
             ended = !p.noiseAlertActive,
             soundOn = p.alertSetting?.sound?.on ?: true,
+            connected = p.linkConnected(),
         )
     val palette = facts.palette
     val stripText = statusHeadlineText(statusKindOf(p.link), p.link, customPeerName(app.peerName))
@@ -190,7 +199,7 @@ private fun NoiseQuietControls(
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         ClaimControls(controller, p, palette)
         ListenButton(
-            ListenUi(p.listen, p.link.phase == LinkPhase.CONNECTED),
+            ListenUi(p.listen, p.linkConnected()),
             { controller.setListen(it) },
             tag = "alert_listen",
             compact = true,

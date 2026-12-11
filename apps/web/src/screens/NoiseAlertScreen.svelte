@@ -37,6 +37,9 @@
     }),
   });
   const soundOn = $derived($parent.alertSetting?.sound.on ?? true);
+  /** The same notion Listen uses: no audio can play without a connected link. */
+  const connected = $derived($parent.link.phase === "connected");
+  const playing = $derived(soundOn && connected);
   const stripText = $derived(
     statusHeadline($t, statusKindOf($parent.link), $parent.link, connectionName($app.peerName)),
   );
@@ -56,9 +59,11 @@
   label={$t(
     ended
       ? "native.ui.noiseAlert.labelStopped"
-      : soundOn
+      : playing
         ? "native.ui.noiseAlert.labelSound"
-        : "native.ui.noiseAlert.labelVibrate",
+        : soundOn
+          ? "native.ui.noiseAlert.labelNoSound"
+          : "native.ui.noiseAlert.labelVibrate",
   )}
   headline={$t("native.ui.alert.title")}
   headlineId="alert-title"
@@ -68,7 +73,7 @@
   counterTestid="alert_since"
   sentence={ended
     ? $t("native.ui.alert.ended")
-    : soundOn
+    : playing
       ? $t("native.ui.noiseAlert.sentenceSound")
       : undefined}
   sentenceTestid="alert_sentence"
@@ -120,7 +125,7 @@
         <ListenButton
           variant="alert"
           mode={$parent.listen}
-          enabled={$parent.link.phase === "connected"}
+          enabled={connected}
           onchange={(mode) => controller.setListen(mode)}
           testid="alert_listen"
         />

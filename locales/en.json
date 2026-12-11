@@ -936,6 +936,7 @@
       "noiseAlert": {
         "labelSound": "Playing the room sound",
         "labelVibrate": "This device is vibrating",
+        "labelNoSound": "No room sound: not connected",
         "labelStopped": "Alert stopped",
         "counterLabel": "since {time}",
         "counterA11y": "{duration}, since {time}",
