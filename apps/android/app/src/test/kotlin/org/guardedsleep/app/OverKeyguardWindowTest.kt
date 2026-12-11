@@ -62,10 +62,10 @@ class OverKeyguardWindowTest {
         MainActivity.lockSurfaceProvider = { null }
     }
 
-    private fun main(): MainActivity =
+    private val builder =
         Robolectric.buildActivity(MainActivity::class.java, Intent(context, MainActivity::class.java))
-            .setup()
-            .get()
+
+    private fun main(): MainActivity = builder.setup().get()
 
     private fun MainActivity.secure() =
         window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0
@@ -78,7 +78,9 @@ class OverKeyguardWindowTest {
         shadowOf(Looper.getMainLooper()).idle()
         assertTrue("FLAG_SECURE while over the keyguard", activity.secure())
         shadowOf(context.getSystemService(KeyguardManager::class.java)).setKeyguardLocked(false)
-        context.sendBroadcast(Intent(Intent.ACTION_USER_PRESENT))
+        // The receiver path is unit-tested in OverKeyguardRefreshTest; a resume re-reads the keyguard
+        // deterministically, whatever the broadcast order of a long suite.
+        builder.pause().resume()
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals("no FLAG_SECURE after the unlock", false, activity.secure())
     }
