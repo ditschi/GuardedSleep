@@ -425,3 +425,22 @@ fn a_listen_that_runs_out_during_an_outage_ends_with_one_end_event_and_an_alert(
         &w.nodes[PARENT].events[mark..]
     );
 }
+
+/// The tone and volume steps a loud cry raises on the parent, in order.
+fn chain_after_cry(w: &mut World) -> Vec<LinkEvent> {
+    let mark = w.mark(PARENT);
+    level(w, 40_000, 0.6, None);
+    chain_events(w, mark)
+}
+
+// spec: talk-back/alert-audio-after-a-talk-failure
+#[test]
+fn a_noise_alert_after_a_talk_sounds_the_same_steps_as_one_without_a_talk() {
+    let mut plain = talk_world();
+    let expected = chain_after_cry(&mut plain);
+    assert!(!expected.is_empty(), "the cry raises a chain");
+    let mut w = talk_world();
+    talk_and_release(&mut w, 5_000);
+    room(&mut w, 65_000, 0.01);
+    assert_eq!(chain_after_cry(&mut w), expected);
+}

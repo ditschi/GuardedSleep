@@ -205,6 +205,7 @@ class TalkModelTest {
         assertEquals(TalkUi.Idle, ui.talk)
     }
 
+    // spec: audio-monitoring/other-parent-during-a-talk
     @Test
     fun theNoisePauseNamesWhoTalks() {
         connected()

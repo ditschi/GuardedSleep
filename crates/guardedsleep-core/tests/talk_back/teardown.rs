@@ -212,3 +212,30 @@ fn a_parent_that_was_listening_keeps_listening_after_the_talk() {
         true
     );
 }
+
+// spec: talk-back/parent-was-listening
+#[test]
+fn the_baby_audio_is_ducked_while_the_button_is_held_and_plays_again_after_the_release() {
+    let ducked = |w: &World| -> Option<bool> {
+        w.nodes[PARENT]
+            .talk_actions
+            .iter()
+            .rev()
+            .find_map(|(_, a)| match a {
+                LinkAction::SetPlaybackDucked { ducked, .. } => Some(*ducked),
+                _ => None,
+            })
+    };
+    let mut w = talk_world();
+    w.input(PARENT, LinkInput::SetListen { enabled: true });
+    start_talk(&mut w, 0.01);
+    assert_eq!(ducked(&w), Some(true), "silent while the button is held");
+    release(&mut w);
+    assert_eq!(ducked(&w), Some(false), "plays again after the release");
+    room(&mut w, 15_000, 0.01);
+    assert_eq!(
+        data(&w, PARENT, "listen").last().unwrap().1["enabled"],
+        true,
+        "the listen the parent had stays on"
+    );
+}
