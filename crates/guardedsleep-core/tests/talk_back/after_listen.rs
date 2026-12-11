@@ -227,15 +227,20 @@ fn a_deliberate_listen_still_acknowledges_the_running_event() {
     );
 }
 
+/// A cry, a talk, then the platforms send `SetListen(true)` while the after-talk listen is on.
+/// Returns the mark taken right after that input.
+fn deliberate_listen_in_the_after_listen(w: &mut World) -> usize {
+    cry_then_talk_and_release(w);
+    room(w, 10_000, 0.6);
+    w.input(PARENT, LinkInput::SetListen { enabled: true });
+    w.mark(PARENT)
+}
+
 // spec: talk-back/keep-listening
 #[test]
 fn keep_listening_in_the_after_talk_window_is_a_deliberate_listen_that_acknowledges() {
     let mut w = talk_world();
-    cry_then_talk_and_release(&mut w);
-    room(&mut w, 10_000, 0.6);
-    // The platforms send SetListen(true) while the after-talk listen is already on.
-    w.input(PARENT, LinkInput::SetListen { enabled: true });
-    let mark = w.mark(PARENT);
+    let mark = deliberate_listen_in_the_after_listen(&mut w);
     room(&mut w, 120_000, 0.6);
     assert!(
         chain_events(&w, mark).is_empty(),
@@ -291,4 +296,132 @@ fn a_battery_warning_during_the_after_talk_listen_is_raised_as_without_a_listen(
     w.status_input(BABY, battery_status(10));
     w.status_input(BABY, battery_status(0));
     assert_eq!(low_battery_events(&w), vec![(10, false), (0, true)]);
+}
+
+// ---- guard tests for the edges of the cover (`talk-then-listen` review) ----------------------
+
+/// The tone and volume step indices the chain emitted since `mark`.
+fn step_indices(w: &World, mark: usize) -> Vec<u8> {
+    chain_events(w, mark)
+        .iter()
+        .filter_map(|e| match e {
+            LinkEvent::AlertToneDue { index, .. } | LinkEvent::AlertVolumeStep { index, .. } => {
+                Some(*index)
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+// spec: talk-back/parent-fell-asleep-after-talking
+#[test]
+fn a_pause_and_its_end_inside_the_after_talk_listen_leave_the_chain_to_the_end_of_the_listen() {
+    let mut w = talk_world();
+    cry_then_talk_and_release(&mut w);
+    let released = w.now;
+    room(&mut w, 10_000, 0.6);
+    let mark = w.mark(PARENT);
+    pause_for(&mut w, 600_000);
+    room(&mut w, 10_000, 0.6);
+    w.input(PARENT, LinkInput::EndPause);
+    // The listen still runs: the End does not start the chain, and neither does the cry.
+    room(&mut w, 20_000, 0.6);
+    assert!(
+        w.now < released + 59_000 && chain_events(&w, mark).is_empty(),
+        "no chain before the listen ends: {:?}",
+        chain_events(&w, mark)
+    );
+    // It starts when the listen ends (60 s after the release), not earlier and not never.
+    while w.now < released + 59_000 {
+        room(&mut w, 100, 0.6);
+    }
+    assert!(chain_events(&w, mark).is_empty(), "still covered at 59 s");
+    room(&mut w, 3_000, 0.6);
+    assert_eq!(w.count_events(PARENT, mark, listen_ended), 1);
+    assert!(
+        step_indices(&w, mark).contains(&0),
+        "the chain starts at the end of the listen: {:?}",
+        &w.nodes[PARENT].events[mark..]
+    );
+}
+
+// spec: talk-back/stop-while-the-cry-goes-on
+#[test]
+fn a_press_with_no_listen_and_a_budget_denial_restart_the_chain_from_step_zero_at_the_denial() {
+    let mut w = talk_world();
+    full_talks(&mut w, 3);
+    // The last talk's own listen runs out first: no listen runs when the cry starts.
+    room(&mut w, 61_000, 0.01);
+    let cry_mark = w.mark(PARENT);
+    level(&mut w, 40_000, 0.6, None);
+    assert!(
+        step_indices(&w, cry_mark).iter().any(|i| *i > 0),
+        "the first chain has gone past step 0: {:?}",
+        &w.nodes[PARENT].events[cry_mark..]
+    );
+    let mark = w.mark(PARENT);
+    let pressed_at = w.now;
+    press(&mut w);
+    // The denial arrives within the press itself: same instant, step 0.
+    assert_eq!(w.now, pressed_at);
+    assert_eq!(
+        denied(&w).len(),
+        1,
+        "the budget is used up: {:?}",
+        denied(&w)
+    );
+    assert_eq!(
+        step_indices(&w, mark).first(),
+        Some(&0),
+        "the chain restarts from step 0 at the denial: {:?}",
+        &w.nodes[PARENT].events[mark..]
+    );
+    assert_eq!(
+        w.count_events(PARENT, mark, |e| matches!(
+            e,
+            LinkEvent::NoiseAlertStarted { .. }
+        )),
+        1,
+        "announced once"
+    );
+}
+
+// spec: parent-alerts/listen-acknowledges-a-noise-event
+#[test]
+fn a_deliberate_listen_in_the_after_talk_listen_acknowledges_so_stop_starts_no_chain() {
+    let mut w = talk_world();
+    let mark = deliberate_listen_in_the_after_listen(&mut w);
+    room(&mut w, 5_000, 0.6);
+    w.input(PARENT, LinkInput::SetListen { enabled: false });
+    room(&mut w, 30_000, 0.6);
+    assert!(
+        chain_events(&w, mark).is_empty(),
+        "the deliberate listen acknowledged the event: {:?}",
+        chain_events(&w, mark)
+    );
+}
+
+// spec: talk-back/link-loss-during-the-after-talk-listen
+#[test]
+fn a_listen_that_runs_out_during_an_outage_ends_with_one_end_event_and_an_alert() {
+    let mut w = talk_world();
+    cry_then_talk_and_release(&mut w);
+    let mark = w.mark(PARENT);
+    w.set_net(PARENT, false);
+    room(&mut w, 5_000, 0.6);
+    // The phone sleeps past the end of the listen and the outage limit with no tick between.
+    w.jump(70_000);
+    w.set_net(PARENT, true);
+    room(&mut w, 60_000, 0.6);
+    assert_eq!(
+        w.count_events(PARENT, mark, listen_ended),
+        1,
+        "the listen ended once: {:?}",
+        &w.nodes[PARENT].events[mark..]
+    );
+    assert!(
+        step_indices(&w, mark).contains(&0),
+        "the cover is gone, so the cry alerts: {:?}",
+        &w.nodes[PARENT].events[mark..]
+    );
 }

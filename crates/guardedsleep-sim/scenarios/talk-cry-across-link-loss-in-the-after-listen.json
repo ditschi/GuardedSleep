@@ -1,0 +1,114 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "talk-cry-across-link-loss-in-the-after-listen",
+  "description": "Parent A talks 20-26 s and is in the after-talk listen when a cry starts at 30 s and goes on to 130 s. A's network dies at 40 s and comes back at 75 s. The cry runs across the loss and the reconnect: after the reconnect A gets a noise alert again, the after-talk listen does not hide it.",
+  "spec": "talk-back/link-loss-during-the-after-talk-listen",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 1000,
+      "do": "input",
+      "peer": "baby-a",
+      "input": {
+        "type": "set_noise_gate",
+        "threshold": 0.12,
+        "hold_ms": 500
+      }
+    },
+    {
+      "at": 14000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.01,
+      "for_ms": 6000
+    },
+    {
+      "at": 20000,
+      "do": "input",
+      "peer": "parent-a",
+      "input": {
+        "type": "set_talk",
+        "pressed": true
+      }
+    },
+    {
+      "at": 26000,
+      "do": "input",
+      "peer": "parent-a",
+      "input": {
+        "type": "set_talk",
+        "pressed": false
+      }
+    },
+    {
+      "at": 30000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.6,
+      "for_ms": 100000
+    },
+    {
+      "at": 40000,
+      "do": "network_down",
+      "peer": "parent-a"
+    },
+    {
+      "at": 75000,
+      "do": "network_up",
+      "peer": "parent-a"
+    },
+    {
+      "at": 130000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent-a",
+      "event": "noise_alert",
+      "where": {
+        "probe": false
+      },
+      "count_min": 1,
+      "within_ms": [75000, 130000]
+    }
+  ]
+}

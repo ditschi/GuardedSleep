@@ -1,0 +1,122 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "talk-claim-during-the-after-listen",
+  "description": "Parent A talks 20-26 s, a cry starts at 30 s and goes on to 130 s. A says it is going to the baby at 40 s, inside the after-talk listen (to 86 s). The claim acknowledges the event: when the listen ends, A's alert chain does not start and no new alert start is announced.",
+  "spec": "talk-back/claim-during-the-after-talk-listen",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 1000,
+      "do": "input",
+      "peer": "baby-a",
+      "input": {
+        "type": "set_noise_gate",
+        "threshold": 0.12,
+        "hold_ms": 500
+      }
+    },
+    {
+      "at": 14000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.01,
+      "for_ms": 6000
+    },
+    {
+      "at": 20000,
+      "do": "input",
+      "peer": "parent-a",
+      "input": {
+        "type": "set_talk",
+        "pressed": true
+      }
+    },
+    {
+      "at": 26000,
+      "do": "input",
+      "peer": "parent-a",
+      "input": {
+        "type": "set_talk",
+        "pressed": false
+      }
+    },
+    {
+      "at": 30000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.6,
+      "for_ms": 100000
+    },
+    {
+      "at": 40000,
+      "do": "input",
+      "peer": "parent-a",
+      "input": {
+        "type": "claim_noise"
+      }
+    },
+    {
+      "at": 130000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent-a",
+      "event": "noise_claim_result",
+      "where": {
+        "delivered": true
+      },
+      "count": 1,
+      "within_ms": [40000, 42000]
+    },
+    {
+      "peer": "parent-a",
+      "never": "alert_tone_due",
+      "within_ms": [40000, 130000]
+    },
+    {
+      "peer": "parent-a",
+      "never": "noise_alert_started",
+      "within_ms": [80000, 130000]
+    }
+  ]
+}
