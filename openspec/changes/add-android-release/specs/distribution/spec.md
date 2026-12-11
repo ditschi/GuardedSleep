@@ -80,6 +80,20 @@ Alpha builds SHALL be published to a Google Play closed testing track under `org
 - **WHEN** the repository variable `GS_PLAY_ENABLED` is not `true`
 - **THEN** the release still publishes the GitHub Releases APK, and the run summary states that the Play upload was not done
 
+### Requirement: Beta entry
+
+The project SHALL stay in the alpha phase until all of these hold: the remaining alpha exit items are done (security review, threat model and `SECURITY.md`, hardware test rounds); a 14-day Play closed test has run without a security incident; release builds are signed with the offline main key; the app is listed on IzzyOnDroid. User-facing texts SHALL call the Play closed test the "test programme" and SHALL NOT call it beta.
+
+#### Scenario: Closed test running, exit items open
+
+- **WHEN** the closed test has run 14 days but the security review is not done
+- **THEN** the version stays `0.1.0-alpha.N` and no text calls the phase beta
+
+#### Scenario: All four conditions met
+
+- **WHEN** the exit items are done, the 14-day closed test had no security incident, the release is signed with the offline main key and IzzyOnDroid lists the app
+- **THEN** the next release may use a `-beta.N` version
+
 ### Requirement: Release APK assertions
 
 The release-APK inspection SHALL also fail on tracker classes, a missing backup exclusion, and `debuggable=true`, and SHALL read permissions from the `<uses-permission>` elements of the merged manifest rather than from every permission-shaped string.

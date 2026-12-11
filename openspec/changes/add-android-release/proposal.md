@@ -26,4 +26,4 @@ The alpha has no way to ship: no release tag, no release signing, no GitHub or P
 
 `.github/workflows` (release workflow, protected environment), `scripts/poc/release-check.sh`, store listing texts, `docs/contributing/release-and-changelog.md`, `docs/ci-gates.md`. Code follow-ups (tasks 8.x, not part of this planning update): the application id in `apps/android/app/build.gradle.kts`, gate and check scripts that name `.alpha`, `docs/store/en.md`, and the website download data.
 
-Open question: whether this phase is called alpha or beta is not decided (see design, "Open question"); this change keeps the alpha wording and `android-v0.1.0-alpha.1` and presumes neither name.
+Owner decision 2026-12-11 (design, "Owner decision"): the phase stays alpha, the closed test is called "test programme" to users, and beta begins only when its four entry conditions hold.

@@ -33,6 +33,16 @@ Source: the Play release analysis of 2026-12-11 (Google Play Console help pages,
 - **D9 First Play release: closed testing, not open testing.** Testers join through a Google Group opt-in link; the listing stays non-public. A new personal account needs at least 12 testers opted in for 14 continuous days before it can apply for production access (review usually up to 7 days); the plan is about 15 testers, because opt-outs reset a tester's days. Pros: install only after joining; the same 14 days unlock production. Cons: testers cannot post public ratings, so a private feedback channel is named in the opt-in text. Recommendation: adopt. **Discarded alternative:** open testing (the app would be listed in the store as early access, which is not wanted).
 - **Account facts for the owner tasks** (4.2): account type personal (no D-U-N-S); EU trader status declared at registration (free, ad-free and open source suggests non-trader, but Google may check, so look at what the Console shows publicly first); identity and device verification (Play Console app on an Android phone); Android developer verification covers every app id and key shipped outside Play, including `.dev`.
 
-## Open question
+## Owner decision: phase naming and beta entry (2026-12-11)
 
-Whether this phase is called alpha or beta is not decided (owner). This change keeps "alpha" and the tag `android-v0.1.0-alpha.1` and adds nothing that depends on either name. If the owner picks beta, the version string, tag, changelog and the tier of Release Please, IzzyOnDroid and SBOM/provenance (T1) are renamed or rescheduled in a follow-up.
+Resolved: the phase stays **alpha**. The Play closed test is called the "Testprogramm" / "test programme" in the store listing and on the website, and the version stays `android-v0.1.0-alpha.1`. The closed test is not the beta; this supersedes the ADR-021 channel table (archived, not edited) wherever it ties a channel to a phase name.
+
+**Beta begins** when all four hold:
+
+1. the remaining alpha exit items are done (security review, threat model and `SECURITY.md`, hardware test rounds);
+2. a 14-day Play closed test has run without a security incident;
+3. release builds are signed with the offline main key (D8);
+4. the app is listed on IzzyOnDroid.
+
+- **Option A: keep alpha for the closed test, beta by the four conditions (chosen).** Pros: the name matches the maturity (security review and hardware rounds are still open); the 14 days Google requires double as the soak test; store, site and version string need no rename. Cons: users see "test programme" instead of a phase name; beta needs four checks to tell apart from alpha. Recommendation: adopt.
+- **Discarded alternative: call the closed test the beta.** Pros: one fewer name, and the Play 14 days read as the beta period. Cons: beta would start before the security review, threat model and hardware rounds, so the label would promise more than is verified; the version string, tag, changelog and the tier of Release Please, IzzyOnDroid and SBOM/provenance (T1) would be renamed or rescheduled.
