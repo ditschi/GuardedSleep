@@ -57,7 +57,7 @@ Scenarios:
 
 Tasks:
 
-- [ ] 2.1 Red: `OverKeyguardNamesTest` (Compose). The connection is named "Nursery", the parent device "Mom's Pixel" and the baby device "Crib phone", with the baby battery at 64 %. Under `LocalOverKeyguard = true` it checks:
+- [x] 2.1 Red: `OverKeyguardNamesTest` (Compose). The connection is named "Nursery", the parent device "Mom's Pixel" and the baby device "Crib phone", with the baby battery at 64 %. Under `LocalOverKeyguard = true` it checks:
   - the status nodes (connection state, noise meter, battery) equal the run with `false`;
   - `monitor_monitored_name` holds the neutral label;
   - no text node anywhere contains one of the three names, an address or a fingerprint, also with the `StatusBar` headline shown;
@@ -65,7 +65,7 @@ Tasks:
 
   With `false` "Nursery" shows again. A unit test checks the D2 refresh: initial true, `ACTION_SCREEN_OFF` sets true, `ACTION_USER_PRESENT` sets false. Verify: the planner confirms the failures are names shown.
 
-- [ ] 2.2 Green (design D2, D5):
+- [x] 2.2 Green (design D2, D5):
   - the `overKeyguard` state in `MainActivity` and `AlertActivity` with the D2 refresh points, starting true;
   - `LocalOverKeyguard`;
   - `customPeerName` and `peerDisplayName` return the new "Baby device" key while it is true;
@@ -73,7 +73,7 @@ Tasks:
 
   Verify: 2.1 green; `DeviceNamePrivacyTest` still green.
 
-- [ ] 2.3 Commit with the test green.
+- [x] 2.3 Commit with the test green.
 
 ## 3. Slice: Pause and talk without an unlock
 
