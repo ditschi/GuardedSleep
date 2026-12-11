@@ -304,7 +304,7 @@ abstract class LinkHarness {
         object : TalkGate {
             override fun micPermission() = mic
 
-            override fun deviceUnlocked() = unlocked
+            override fun talkAllowed() = unlocked
         }
 
     /** A paired parent with [gate] presses talk; returns it and the frames the net saw. */

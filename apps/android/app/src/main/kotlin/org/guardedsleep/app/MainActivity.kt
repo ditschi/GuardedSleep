@@ -12,7 +12,9 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -67,6 +69,19 @@ class MainActivity : ComponentActivity() {
         val lockSurface = lockSurfaceProvider(this) ?: WindowLockSurface(this)
         lifecycleScope.launch {
             controller.app.map { it.monitoring }.distinctUntilChanged().collect(lockSurface::show)
+        }
+        // Talk over the keyguard only while this activity shows the parent monitor (design D6).
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                try {
+                    controller.app
+                        .map { it.monitoring && it.role == Role.PARENT }
+                        .distinctUntilChanged()
+                        .collect { graph().monitorShownOverKeyguard = it }
+                } finally {
+                    graph().monitorShownOverKeyguard = false
+                }
+            }
         }
         overKeyguard.register(this)
         setContent {

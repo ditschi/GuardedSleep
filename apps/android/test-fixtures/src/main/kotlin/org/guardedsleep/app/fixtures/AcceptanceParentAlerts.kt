@@ -77,6 +77,7 @@ interface ParentAlertsVerbs : DeviceContext {
     /** The device is unlocked; what waited for the unlock runs now. */
     fun unlocks() {
         locked = false
+        driver.keyguardLocked(role, false)
         pendingUnlock?.run()
         pendingUnlock = null
     }
