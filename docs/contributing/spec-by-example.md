@@ -27,6 +27,8 @@ A test that proves a scenario carries `spec: <capability>/<scenario-slug>`: a co
 | Needs a real device: Doze, locked-screen alarms   | the emulator gate                                             |
 | Web client                                        | Vitest, Playwright                                            |
 
+**Efficient testing.** Logic seams keep one red test per vertical slice; nothing changes there, and a red step at the simulation seam runs one scenario with `gs-sim run <id> --seed N` ([`crates/guardedsleep-sim/README.md`](../../crates/guardedsleep-sim/README.md)). At the device seam a red test per slice is too slow (the emulator gate runs for an hour): write the batch of device scenarios first, run them as a smoke (`KEEP_ENV=1`, `GS_GATE_TURN_LIFETIME=0`, short `MULTI_*` windows, `GATE_MULTI_STEPS` to re-run the red steps), fix everything in one pass, then confirm once with the full windows. See [Fast gate iteration](development.md#fast-gate-iteration).
+
 Scenarios of the P0 capabilities `pairing`, `link-supervision`, `parent-alerts` and `audio-monitoring` need a test at the core, simulation or DSL seam; a Compose test with a faked model is extra evidence only.
 
 The Kotlin DSL speaks the vocabulary of [`openspec/glossary.md`](../../openspec/glossary.md), whose rows live per capability in `openspec/glossary/<capability>.md` next to one `Acceptance<Capability>.kt` of verbs; a public DSL action without a glossary entry fails a test, and an action the JVM driver does not support fails as "unsupported action", never passes.

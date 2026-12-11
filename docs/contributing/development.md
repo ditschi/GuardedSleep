@@ -53,6 +53,19 @@ Medium and heavy recipes (`just lint-code`, `just test`, builds, `just e2e`, `ju
 GS_SLOT_WAIT=60 GS_RUN_TIMEOUT=15m just test
 ```
 
+### Fast gate iteration
+
+The multi-parent phase (AC-13) takes over an hour with its default windows. Iterate on a reused environment with short windows, then confirm once:
+
+```bash
+KEEP_ENV=1 GS_GATE_TURN_LIFETIME=0 MULTI_DROP_MINUTES=1 MULTI_ABSENT_MINUTES=1 MULTI_CONNECTED_MINUTES=1 GATE_ONLY=multi just gate
+```
+
+- `KEEP_ENV=1` leaves the emulators, signaling and TURN running and reuses them on the next run. A non-empty `GATE_ONLY` already skips the 12-minute TURN probe (`GS_GATE_TURN_LIFETIME=0`; `just turn-lifetime` runs it alone, an explicit `GS_GATE_TURN_LIFETIME=1` brings it back).
+- Re-run only the red steps with `GATE_MULTI_STEPS=start,<step>` (names: `start,drop,claim,absent,connected,places`; `start` always runs, `claim` pulls in `drop`, the order is fixed). A subset ends with `PARTIAL AC-13 (steps: …)`, never with the AC-13 pass line.
+- A smoke with 1-minute windows proves the flow, the taps and the script. It does not prove the byte bounds or the 6-minute escalation: finish with one run at the default `MULTI_*` windows as the evidence.
+- Clean up with `just reap` (`just reap --stop`) when the iteration is over.
+
 ### Delta tests
 
 `just test-affected [base]` runs only the tests the changed paths need: everything committed since the merge base with `base` (default `origin/main`) plus uncommitted and untracked files. Paths map to areas through `.github/path-filters.yml`, the file CI's path filters read too. Rust changes run the Rust, WASM, web and Android tests (the core feeds all of them); web changes run Vitest with `--changed`; Android changes run the JVM tests (Gradle skips unchanged modules). A global path (justfile, tool pins, lockfiles, `scripts/lib/`, the build image, `.github/`) or a path in no area runs the full `just test`. The output names the heavy checks (`just e2e`, `just gate`, `just build-android`) the change needs before the PR; delta tests do not replace the full sweep. `node scripts/lib/affected.mjs --dry-run [base]` prints the plan without running it.
