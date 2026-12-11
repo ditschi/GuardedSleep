@@ -71,6 +71,7 @@ test("the embedded test CA fails the release check", () => {
 });
 
 // The published dev APK is checked by a separate script: it must not embed the test CA either.
+// spec: dev-toolchain/embedded-ca-reaches-the-publish-job
 const noCa = join(root, "scripts", "poc", "no-test-ca-check.sh");
 test("the dev APK check rejects an embedded test CA and accepts a clean APK", () => {
   const bad = spawnSync("bash", [noCa, fakeApk(["classes.dex", "res/raw/gs_test_ca"])], {
@@ -84,8 +85,9 @@ test("the dev APK check rejects an embedded test CA and accepts a clean APK", ()
   assert.equal(ok.status, 0, ok.stdout + ok.stderr);
 });
 
-// The gate's debug APK is the opposite case: built with GS_TEST_CA it must carry the CA, and the
-// build step says so before the gate does.
+// The local phone opt-in (`GS_TEST_CA=1 just build-android`, for real phones and manual emulator runs only;
+// no CI job or gate run sets it): the debug APK must then carry the CA, and the build step says so.
+// spec: dev-toolchain/phone-test-build-against-just-dev
 const hasCa = join(root, "scripts", "poc", "test-ca-embedded-check.sh");
 const runHasCa = (entries, env) =>
   spawnSync("bash", [hasCa, fakeApk(entries)], {

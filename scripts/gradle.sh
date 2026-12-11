@@ -35,7 +35,7 @@ if [[ -z "${GS_GIT_COMMIT_EPOCH:-}" ]]; then
 fi
 export GS_GIT_COMMIT GS_GIT_COMMIT_TIME GS_GIT_COMMIT_EPOCH
 
-# GS_TEST_CA makes the debug APK trust the test CA of the wss test servers (the emulator gate;
+# GS_TEST_CA makes the debug APK trust the test CA of the wss test servers (local phone opt-in; the emulator gate and CI do not set it, the gate installs the CA as a system CA;
 # openspec add-offline-lan, "TLS for the test servers"). `GS_TEST_CA=1` means target/dev-tls/ca.crt
 # (created by scripts/dev-tls-cert.sh when missing); a path must lie inside the repository. Unset, the
 # debug APK embeds no CA, as the published dev APK must not. In the container the path is /workspace/...

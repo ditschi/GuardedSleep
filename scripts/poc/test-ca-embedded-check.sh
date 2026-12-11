@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Fails when GS_TEST_CA is set but the debug APK lacks res/raw/gs_test_ca: the emulator gate dials
-# wss with the test CA, so such an APK fails there with every connection. Catching it in the build
-# step names the cause (scripts/gradle.sh forwards GS_TEST_CA; app/build.gradle.kts embeds it).
-# Counterpart of no-test-ca-check.sh. Without GS_TEST_CA this check passes and does nothing.
+# Fails when GS_TEST_CA is set but the debug APK lacks res/raw/gs_test_ca: the local phone opt-in
+# (`GS_TEST_CA=1 just build-android` for a real phone against `just dev`) would then silently not trust
+# the test server. Catching it in the build step names the cause (scripts/gradle.sh forwards GS_TEST_CA;
+# app/build.gradle.kts embeds it). The emulator gate does not use it: its APK embeds no CA
+# (scripts/poc/gate-apk-check.sh). Counterpart of no-test-ca-check.sh. Without GS_TEST_CA this check passes and does nothing.
 # Usage: scripts/poc/test-ca-embedded-check.sh [apk]
 set -euo pipefail
 
