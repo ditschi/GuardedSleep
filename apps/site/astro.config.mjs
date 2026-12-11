@@ -51,6 +51,8 @@ export default defineConfig({
           slug: "faq",
           translations: L.faq,
         },
+        // English only: the public URL for the store's privacy policy field (add-android-release 8.4).
+        { slug: "privacy" },
         {
           label: "Understand the idea",
           translations: L.idea,
