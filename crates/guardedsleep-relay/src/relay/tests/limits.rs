@@ -253,3 +253,29 @@ fn a_baby_hub_with_two_rooms_and_restarts_stays_inside_the_default_limits() {
         "the eleventh new room of the minute is the first refusal"
     );
 }
+
+/// A baby hub with ten saved parent pairings opens its rooms in waves of five, the second wave 20
+/// seconds after the first (`parent-manager-role`, `link-supervision`). From one address that is
+/// ten new rooms and ten sockets in a minute, exactly inside the default limits; an eleventh room
+/// in the same minute is the first refusal.
+// spec: link-supervision/ten-saved-one-mailbox
+#[test]
+fn a_baby_hub_with_ten_rooms_in_two_waves_stays_inside_the_default_limits() {
+    let mut h = H::new(RelayConfig::default());
+    let baby = ClientKey(32);
+    for room in 0..10u64 {
+        h.seat_from(
+            ConnId(room + 1),
+            baby,
+            Role::Baby,
+            &format!("r-wave-{room}"),
+        );
+        assert!(
+            h.joined(ConnId(room + 1)) && !h.closed.contains_key(&ConnId(room + 1)),
+            "room {room} joined"
+        );
+    }
+    assert_eq!(h.relay.conn_count(), 10);
+    h.seat_from(ConnId(11), baby, Role::Baby, "r-wave-10");
+    assert_eq!(h.closed.get(&ConnId(11)), Some(&CloseReason::RateLimited));
+}
