@@ -2,7 +2,7 @@
 //! handshake of a peer session that wants to be confirmed (`envelope`, "Sessions and freshness").
 
 use super::LinkAction;
-use super::constants::{HERE_BACKOFF_MS, HERE_LONG_MS, HERE_MESSAGE};
+use super::constants::{ANNOUNCE_DEDUP_MS, HERE_BACKOFF_MS, HERE_LONG_MS, HERE_MESSAGE};
 use super::state::Link;
 use crate::envelope::{
     CHALLENGE_LEN, CHALLENGE_VALID_MS, MessageClass, Outbound, Reply, SealError, Sealed, SessionId,
@@ -152,4 +152,19 @@ fn here_wait(sent: u32) -> u64 {
         .get(sent.saturating_sub(1) as usize)
         .copied()
         .unwrap_or(HERE_LONG_MS)
+}
+
+/// The peer ids of `others` to answer with `here`: new to this relay and not answered within
+/// [`ANNOUNCE_DEDUP_MS`]. They are noted; `others` holds at most `MAX_MEMBERS` ids, so the memo
+/// stays that small.
+pub(super) fn take_fresh_peers(m: &mut Mailbox, others: &[String], now: u64) -> Vec<String> {
+    m.announced
+        .retain(|(_, at)| now.saturating_sub(*at) < ANNOUNCE_DEDUP_MS);
+    let fresh: Vec<String> = others
+        .iter()
+        .filter(|c| !m.known_peers.contains(c) && !m.announced.iter().any(|(a, _)| a == *c))
+        .cloned()
+        .collect();
+    m.announced.extend(fresh.iter().map(|c| (c.clone(), now)));
+    fresh
 }

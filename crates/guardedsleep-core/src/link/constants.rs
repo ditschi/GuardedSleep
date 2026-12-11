@@ -152,3 +152,7 @@ pub const SOFT_LOUD_SPAN_MS: u64 = 60_000;
 pub const SOFT_WINDOW_MS: u64 = 600_000;
 /// The windows the setting offers: 5, 10, 20 and 30 minutes.
 pub const SOFT_WINDOW_CHOICES_MS: [u64; 4] = [300_000, 600_000, 1_200_000, 1_800_000];
+
+/// A peer id answered with `here` is not answered again within this window, so a relay that flaps
+/// ids cannot turn every frame into seals.
+pub(super) const ANNOUNCE_DEDUP_MS: u64 = 5_000;

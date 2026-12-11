@@ -8,6 +8,7 @@ use super::constants::{
     SIGNALING_OPEN_TIMEOUT_MS, SIGNALING_PING_MS,
 };
 use super::inbound::Origin;
+use super::presence::take_fresh_peers;
 use super::state::Link;
 use crate::mailbox::{MailboxId, MailboxKind, MailboxState};
 use crate::pairing::{AdmissionChallenge, admission_mac, derive_admission_key};
@@ -162,6 +163,10 @@ impl Link {
         let Some(msg) = self.accept_frame(id, text) else {
             return;
         };
+        self.dispatch_message(id, msg, out);
+    }
+
+    fn dispatch_message(&mut self, id: MailboxId, msg: ServerMessage, out: &mut Vec<LinkAction>) {
         match msg {
             ServerMessage::Welcome {
                 client_id,
@@ -302,7 +307,7 @@ impl Link {
             .filter(|x| x.role == other)
             .map(|x| x.client_id.clone())
             .collect();
-        let fresh = m.take_fresh_peers(&others, self.now);
+        let fresh = take_fresh_peers(m, &others, self.now);
         // The confirmed session counts only while its member is in the room.
         if m.peer_client
             .as_ref()
