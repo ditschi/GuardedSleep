@@ -33,7 +33,7 @@ Scenarios:
 
 Tasks:
 
-- [ ] 1.1 Red: `LockScreenSurfaceTest` (activity test, fake `LockSurface`). It checks:
+- [x] 1.1 Red: `LockScreenSurfaceTest` (activity test, fake `LockSurface`). It checks:
   - with a running parent session `MainActivity` asks `show(true)`, after Stop `show(false)`;
   - the window never has `FLAG_KEEP_SCREEN_ON` and never turns the screen on;
   - the ongoing notification's content intent targets `LockScreenEntryActivity`, which is `showWhenLocked` in the manifest, not exported, and immutable;
@@ -43,8 +43,8 @@ Tasks:
 
   Verify: the planner confirms the failures.
 
-- [ ] 1.2 Green (design D4): the `LockSurface` seam over `setShowWhenLocked`, driven from the `controller.app` flow next to the `FLAG_SECURE` toggle; `LockScreenEntryActivity` and its manifest entry; the notification content intent switched to it. Verify: 1.1 green; `AlertScreenOnTest` still green.
-- [ ] 1.3 Commit with the test green.
+- [x] 1.2 Green (design D4): the `LockSurface` seam over `setShowWhenLocked`, driven from the `controller.app` flow next to the `FLAG_SECURE` toggle; `LockScreenEntryActivity` and its manifest entry; the notification content intent switched to it. Verify: 1.1 green; `AlertScreenOnTest` still green.
+- [x] 1.3 Commit with the test green.
 
 ## 2. Slice: no names over the lock screen, parent and alert screen
 

@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.guardedsleep.app.ui.GuardedSleepRoot
+import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.Role
 
 @OptIn(ExperimentalComposeUiApi::class)
@@ -30,7 +31,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val controller = graph().controller
+        val controller = controllerProvider(this)
         // The language choice applies at once (per-app locale API, see AppLocale).
         lifecycleScope.launch {
             controller.settings
@@ -57,6 +58,12 @@ class MainActivity : ComponentActivity() {
                     else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
                 }
         }
+        // Over the lock screen only while a session runs; no turn-screen-on, no keep-screen-on, so
+        // the system timeout rules (`lock-screen-status`, design D4).
+        val lockSurface = lockSurfaceProvider(this) ?: WindowLockSurface(this)
+        lifecycleScope.launch {
+            controller.app.map { it.monitoring }.distinctUntilChanged().collect(lockSurface::show)
+        }
         setContent {
             Box(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
                 GuardedSleepRoot(controller)
@@ -72,5 +79,11 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         graph().controller.refreshReadiness()
+    }
+
+    companion object {
+        /** Test seams; replaced by tests that need no real app graph. */
+        internal var controllerProvider: (MainActivity) -> AppController = { it.graph().controller }
+        internal var lockSurfaceProvider: (MainActivity) -> LockSurface? = { null }
     }
 }
