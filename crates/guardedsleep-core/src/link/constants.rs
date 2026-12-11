@@ -67,10 +67,6 @@ pub(super) const MAX_SIGNALING_FRAME_BYTES: usize = 64 * 1024;
 /// plus ourselves, so 16 leaves headroom for growth while a hostile relay cannot make the core
 /// seal one `here` per fake peer. Entries beyond it are dropped, the link goes on.
 pub(super) const MAX_MEMBERS: usize = 16;
-
-/// A peer id that was answered with `here` is not answered again within this window, so a relay
-/// that flaps ids cannot turn every frame into seals.
-pub(super) const ANNOUNCE_DEDUP_MS: u64 = 5_000;
 /// While an attempt is verified the mailboxes are closed; every 30 minutes they open briefly to
 /// check that a recovery path still exists (`signaling-mailboxes`, "Mailboxes closed while
 /// connected").

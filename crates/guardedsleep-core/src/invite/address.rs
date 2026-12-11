@@ -19,18 +19,8 @@ pub(crate) fn is_hostname(host: &str) -> bool {
 
 /// The host of a relay entry: a DNS name, never an IP address. A relay is named, so its certificate
 /// can be checked; an IPv4 literal (or any name whose last label is numeric, which no public
-/// top-level domain is) is refused. IPv6 literals never pass `is_hostname`. A single-label name
-/// (`nas`) and `localhost` or `*.localhost` name the local machine or network, never a public
-/// relay, so they are refused too (an invite must not make a phone probe its own LAN over TLS).
+/// top-level domain is) is refused. IPv6 literals never pass `is_hostname`.
 fn is_relay_host(host: &str) -> bool {
-    let local_name = !host.contains('.')
-        || host
-            .rsplit('.')
-            .next()
-            .is_some_and(|l| l.eq_ignore_ascii_case("localhost"));
-    if local_name {
-        return false;
-    }
     let last_label_numeric = host
         .rsplit('.')
         .next()

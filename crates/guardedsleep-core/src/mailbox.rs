@@ -38,6 +38,9 @@ pub enum MailboxState {
     Joined,
 }
 
+/// A peer id answered with `here` is not answered again within this window.
+const ANNOUNCE_DEDUP_MS: u64 = 5_000;
+
 /// One relay-protocol mailbox with the state its protocol needs: transport state, backoff, room
 /// membership on this relay and what the core learned from the peer on it.
 #[derive(Debug)]
@@ -109,6 +112,24 @@ impl Mailbox {
             candidate: false,
             tried_at: None,
         }
+    }
+
+    /// The peer ids of `others` to answer with `here`: new to this relay and not answered within
+    /// `ANNOUNCE_DEDUP_MS` (a flapping id must not turn every frame into seals). They are noted.
+    pub fn take_fresh_peers(&mut self, others: &[String], now: u64) -> Vec<String> {
+        self.announced
+            .retain(|(_, at)| now.saturating_sub(*at) < ANNOUNCE_DEDUP_MS);
+        let fresh: Vec<String> = others
+            .iter()
+            .filter(|c| {
+                !self.known_peers.contains(c) && !self.announced.iter().any(|(a, _)| a == *c)
+            })
+            .cloned()
+            .collect();
+        // `others` holds at most MAX_MEMBERS ids, so the memo stays that small.
+        self.announced
+            .extend(fresh.iter().map(|c| (c.clone(), now)));
+        fresh
     }
 
     pub fn is_joined(&self) -> bool {

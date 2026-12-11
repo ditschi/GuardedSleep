@@ -4,7 +4,7 @@
 
 use super::LinkAction;
 use super::constants::{
-    ANNOUNCE_DEDUP_MS, LONG_CAP_MS, MAX_MEMBERS, MAX_SIGNALING_FRAME_BYTES, SIGNALING_DEAD_MS,
+    LONG_CAP_MS, MAX_MEMBERS, MAX_SIGNALING_FRAME_BYTES, SIGNALING_DEAD_MS,
     SIGNALING_OPEN_TIMEOUT_MS, SIGNALING_PING_MS,
 };
 use super::inbound::Origin;
@@ -302,18 +302,7 @@ impl Link {
             .filter(|x| x.role == other)
             .map(|x| x.client_id.clone())
             .collect();
-        let now = self.now;
-        m.announced
-            .retain(|(_, at)| now.saturating_sub(*at) < ANNOUNCE_DEDUP_MS);
-        let fresh: Vec<String> = others
-            .iter()
-            .filter(|c| !m.known_peers.contains(c) && !m.announced.iter().any(|(a, _)| a == *c))
-            .cloned()
-            .collect();
-        // At most MAX_MEMBERS entries are live, so the memo stays as small.
-        for c in &fresh {
-            m.announced.push((c.clone(), now));
-        }
+        let fresh = m.take_fresh_peers(&others, self.now);
         // The confirmed session counts only while its member is in the room.
         if m.peer_client
             .as_ref()
