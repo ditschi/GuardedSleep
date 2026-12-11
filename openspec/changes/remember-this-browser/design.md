@@ -61,11 +61,11 @@ Not remembered, because none is needed to resume and their specs keep them memor
 ### D3: Storage and encryption
 
 - [x] **Option A: IndexedDB with a non-extractable WebCrypto key**
-      Pros: the raw key never reaches a script; deleting the key makes every leftover copy unreadable; structured clone of a `CryptoKey` into IndexedDB is supported in Chromium, Firefox and Safari; no dependency; no user secret to enter.
-      Cons: the key lies next to the data in the same profile, so it protects against copies, not against the profile's user (Threat model).
+      Pros: the raw key never reaches a script, so record-level exports, DevTools and storage viewers show only ciphertext; on Safari (Apple platforms) WebKit wraps stored keys with a Keychain key, which is real protection against a disk copy; the same pattern as Android (AES-GCM under a Keystore key); structured clone of a `CryptoKey` into IndexedDB is supported in Chromium, Firefox and Safari; no dependency; no user secret to enter.
+      Cons: the key lies next to the data in the same database, so on Chromium and Firefox a copy of the profile files decrypts; it protects nothing against the profile's user (Threat model). Leftovers after deletion depend on the browser's storage engine; we make no shredding claim.
 - [ ] **Option B: IndexedDB in plaintext**
       Pros: simplest.
-      Cons: any dump, backup or forensic copy of the profile yields the PSK; no crypto-shredding.
+      Cons: every viewer, export and dump shows the PSK; no protection on Safari either; breaks the parity with Android's at-rest pattern.
 
 **Recommendation:** A. Details:
 
@@ -75,19 +75,23 @@ Not remembered, because none is needed to resume and their specs keep them memor
 - The decrypted JSON is parsed field by field (unknown fields ignored, a missing or malformed field fails like a bad tag).
 - All store operations of a page run on one promise chain, so a Forget never races a pending write.
 - The sealing lives in a pure module (`sealed-record.ts`), the IndexedDB access in `remember-store.ts`; both in the platform layer, behind the `RememberStore` port that `WebController` takes as an optional dependency (like `alertStorage`).
-- AES-GCM is used here only for data at rest, through WebCrypto; it is not transport crypto, and the core is not involved (§7.3 wording updated, D19).
+- AES-GCM is used here only for data at rest, through WebCrypto; it is not transport crypto, and the core is not involved. AGENTS.md §7.3 is worded as parity with Android (D25): at-rest pairing material uses AES-GCM under a non-extractable platform key, the Android Keystore on Android and WebCrypto on the web.
+- Records are stored with `iv` and `ct` as `ArrayBuffer`s.
 
 ### D4: Threat model (honest)
 
-| Adversary                                                                                                         | Before (memory only)                                  | With the switch on                                                                                                                                                                                                                                                                            |
-| ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Someone who opens the same browser profile (shared laptop, family member, thief of an unlocked laptop)            | Nothing after the tab closed                          | **Can resume monitoring and listen.** Mitigation: opt-in, disclosure, Forget and off delete everything. This is the accepted cost.                                                                                                                                                            |
-| Malware or another program running as the same OS user                                                            | Could read process memory during a session            | Can read the profile files. On Chromium and Firefox the serialized key is in the profile's IndexedDB files, so it can decrypt. On Safari (Apple platforms) WebKit wraps serialized keys with a Keychain key, which raises the bar but does not stop same-user code that can use the Keychain. |
-| A disk copy or backup of the profile (lost disk, cloud backup of the home directory)                              | Nothing                                               | Same as above per browser; full-disk encryption of the OS is the real protection.                                                                                                                                                                                                             |
-| A copied database without the profile (exported dump, sync of IndexedDB records, a script that reads the records) | —                                                     | **Useless:** the ciphertext needs the key, and the key cannot be exported.                                                                                                                                                                                                                    |
-| Leftover bytes after off or Forget (IndexedDB compaction, free pages)                                             | —                                                     | Off deletes the key with the database, so leftovers of records are unreadable (crypto-shredding). A Forget alone deletes the record; leftovers stay readable until off.                                                                                                                       |
-| Script injection on our origin (XSS)                                                                              | Could read the PSK only while the page held a pairing | Can call `decrypt` with the stored key on **any** visit and read the PSK; it still cannot export the key. Defences unchanged: CSP with Trusted Types and the narrow `connect-src`, which also limits where it could send data.                                                                |
-| Another origin, extension-free                                                                                    | Nothing                                               | Nothing: IndexedDB is per origin.                                                                                                                                                                                                                                                             |
+| Adversary                                                                                                        | Before (memory only)                                  | With the switch on                                                                                                                                                                                                                                                                            |
+| ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Someone who opens the same browser profile (shared laptop, family member, thief of an unlocked laptop)           | Nothing after the tab closed                          | **Can resume monitoring and listen.** Mitigation: opt-in, disclosure, Forget and off delete everything. This is the accepted cost.                                                                                                                                                            |
+| Malware or another program running as the same OS user                                                           | Could read process memory during a session            | Can read the profile files. On Chromium and Firefox the serialized key is in the profile's IndexedDB files, so it can decrypt. On Safari (Apple platforms) WebKit wraps serialized keys with a Keychain key, which raises the bar but does not stop same-user code that can use the Keychain. |
+| A disk copy or backup of the profile (lost disk, cloud backup of the home directory)                             | Nothing                                               | Same as above per browser; full-disk encryption of the OS is the real protection.                                                                                                                                                                                                             |
+| Casual inspection or a record-level export (DevTools, storage viewers, an export of the records without the key) | —                                                     | Sees only ciphertext: the key cannot be exported by script.                                                                                                                                                                                                                                   |
+| Leftover bytes after off or Forget (IndexedDB compaction, free pages)                                            | —                                                     | Key and records share one database and one deletion; whether leftovers survive until compaction depends on the browser's storage engine. **We make no shredding claim.**                                                                                                                      |
+| Script injection on our origin (XSS)                                                                             | Could read the PSK only while the page held a pairing | Can call `decrypt` with the stored key on **any** visit and read the PSK; it still cannot export the key. Defences unchanged: CSP with Trusted Types and the narrow `connect-src`, which also limits where it could send data.                                                                |
+| A browser extension with access to this site                                                                     | Could read the PSK only while a pairing was in memory | Can open the database from a content script and decrypt **at any time**. Page CSP, Trusted Types and `connect-src` do not bind extensions. Mitigation: the disclosure names extensions (D27).                                                                                                 |
+| Another origin                                                                                                   | Nothing                                               | Nothing: IndexedDB is per origin. Loopback origins (local PC mode, `http://localhost:8080`) are shared with any other local software on that port, so the switch is unavailable there in alpha (D23).                                                                                         |
+
+What the encryption buys, and no more: (a) on Safari, stored keys are wrapped with a Keychain key, a real protection against a disk copy; (b) casual inspection and record-level exports show ciphertext; (c) parity with Android's at-rest pattern. On Chromium and Firefox a copy of the profile files decrypts.
 
 This weakens AGENTS.md §7.2 for the web client, opt-in only, and is an owner decision under review (D4, D9).
 
@@ -98,7 +102,7 @@ As of 2026-12; the manual browser check in tasks re-verifies the user-visible pa
 - **Chromium (Chrome, Edge, Brave):** a `CryptoKey` is structured-cloneable into IndexedDB; `extractable: false` is enforced (`exportKey` and `wrapKey` reject). The key material is serialized into the profile's IndexedDB backing store without OS keystore protection. Incognito: IndexedDB lives in memory and is deleted when the last incognito window closes. Storage is "best effort" and can be evicted under storage pressure unless `navigator.storage.persist()` is granted, which Chromium decides by heuristics without a prompt. "Block sites from saving data" makes `indexedDB.open` fail. An installed PWA shares the origin's storage with the browser tab.
 - **Firefox:** same structured-clone support and enforcement; the key is serialized into the origin's IndexedDB files in the profile. Private windows support IndexedDB (since Firefox 115) and delete it when the private session ends. `persist()` may show Firefox's own permission prompt; a refusal changes nothing (D6). Web Locks since Firefox 96.
 - **Safari / WebKit:** same structured-clone support and enforcement. On Apple platforms WebKit wraps serialized `CryptoKey`s with a per-user master key kept in the Keychain. Intelligent Tracking Prevention deletes all script-writable storage of an origin after 7 days of Safari use without a visit to it (not for a web app added to the Home Screen, which has its own storage). Private windows: IndexedDB works and is deleted when the window closes. Web Locks since Safari 15.4. On iOS every browser is WebKit.
-- **Not a secure context** (a LAN address over plain `http://`): `crypto.subtle` is missing, so the switch is unavailable. Local PC mode (`http://localhost:<port>`) is a secure context and works; a different port is a different origin with its own store.
+- **Not a secure context** (a LAN address over plain `http://`): `crypto.subtle` is missing, so the switch is unavailable. Local PC mode (`http://localhost:<port>`) is a secure context, but the origin is shared with any other software serving that port, so the switch is unavailable on loopback origins in alpha (D23).
 
 ### CSP impact
 
@@ -106,7 +110,7 @@ None. IndexedDB, WebCrypto and Web Locks are not governed by CSP directives; the
 
 ### D5, D15: Unavailable storage and private windows
 
-- At start and before the switch can be turned on, the adapter probes: secure context, `crypto.subtle`, `indexedDB`, `navigator.locks`, and an open of the database. Any failure makes the switch "unavailable": disabled, with a hint, and the controller never writes elsewhere (D5).
+- At start and before the switch can be turned on, the adapter probes: secure context, not a loopback host (`localhost`, `127.0.0.1`, `[::1]`; D23), `crypto.subtle`, `indexedDB`, `navigator.locks`, and an open of the database. Any failure makes the switch "unavailable": disabled, with a hint, and the controller never writes elsewhere (D5).
 - Private windows cannot be detected reliably (no API; quota heuristics change between versions). The switch works there and the browser deletes the data when the private session ends; the hint says the browser may delete it, for example in a private window or after a week without a visit in Safari (D15, replaces the private-window half of D5).
 
 ### D6: Persistent storage
@@ -123,30 +127,32 @@ After a reload the role screen shows the remembered row and a tap starts, exactl
 
 ### D13: Detecting the store without creating it
 
-The switch has no separate flag; it is on exactly when the database exists. Start-up opens `guardedsleep-remembered` and, when `onupgradeneeded` fires (the database did not exist), aborts the version-change transaction, so the open fails and no database is created. Turning the switch on opens it normally (creating it) and generates the key. No flag in `localStorage`, so D3's "IndexedDB only" holds literally and the default-off E2E check can demand "no database at all".
+The switch has no separate flag; it is on exactly when the database exists. Start-up lists databases with `indexedDB.databases()` (Chromium 71+, Safari 14+, Firefox 126+), which creates nothing (D28). Only where that is missing it opens `guardedsleep-remembered` and, when `onupgradeneeded` fires, aborts the version-change transaction; slice 1 verifies in Chromium that both leave no database. Turning the switch on opens it normally (creating it) and generates the key. No flag in `localStorage`, so D3's "IndexedDB only" holds literally and the default-off E2E check can demand "no database at all".
 
 ### D14: One tab
 
-The tab that restores and writes the store holds the exclusive Web Lock `guardedsleep-remembered` for its lifetime (`navigator.locks.request(name, { ifAvailable: true }, …)` with a never-settling callback). A tab that does not get the lock behaves as with the switch unavailable, with the hint "GuardedSleep is open in another tab", and shows no remembered row. Without the lock two tabs would resume one pairing and run two links of it.
+Every tab, whether or not the database exists, requests the exclusive Web Lock `guardedsleep-remembered` at start and holds it for its lifetime (`navigator.locks.request(name, { signal: AbortSignal.timeout(1500) }, …)` with a never-settling callback). The wait covers a reload, where the new document can start before the old one released the lock (D24). A tab whose request times out behaves as with the switch unavailable, with the hint "GuardedSleep is open in another tab", and shows no remembered row. Without the lock two tabs would resume one pairing and run two links of it.
 
 ### D16: Unreadable store
 
-A missing key, a failed AES-GCM tag, an unknown `v` or a malformed field deletes the whole database. The page starts with the switch off and no row, without an error dialog; the user pairs again. Nothing about the failure is logged beyond a fixed message key.
+Only a definite failure deletes the whole database: a missing key, an `OperationError` from AES-GCM, an unknown `v` or a malformed field. The page starts with the switch off and no row, without an error dialog; the user pairs again. A transient error (`UnknownError`, `QuotaExceededError`, an aborted transaction) makes the switch unavailable for this page and keeps the data (D29). Nothing about either failure is logged beyond a fixed message key.
 
 ### D18: Testing seams
 
 - **Vitest, controller:** `WebController` with an in-memory fake `RememberStore` (and a fake lock): restore, write-through on every D11 change, no auto-start, deletion paths, unavailable and other-tab states, no `Storage.setItem` call in any case.
 - **Vitest, sealing:** `sealed-record.ts` with Node's WebCrypto (`globalThis.crypto.subtle`): round trip, fresh IV per write, AAD binding to id and version, tamper and wrong-key failures, non-extractable key.
 - **Vitest, Settings screen:** switch, disclosure, disabled states, `persist` called once.
-- **Playwright (Chromium):** reload with the switch on (parent and baby pages of the dual harness), the database dump, off deletes the database, blocked IndexedDB, second tab; the existing default-off storage test kept and extended with "no database".
+- **Playwright (Chromium):** reload with the switch on (parent and baby pages of the dual harness, about 20 reloads in a loop for the lock), the database dump, off deletes the database, blocked IndexedDB, second tab; the existing default-off storage test kept and extended with "no database".
+- **The dump decodes binary fields (D26):** every `ArrayBuffer` or typed array is decoded as UTF-8 and latin1, and the PSK is searched in base64url, standard base64, hex and raw bytes; the record shape is asserted (`iv` 12 bytes, `ct` not decodable as JSON). This guard goes red first against a deliberately plaintext fake store.
 - No new dependency (no `fake-indexeddb`): the IndexedDB adapter is small and runs against the real browser in Playwright.
 - Firefox and Safari: a manual row in `docs/contributing/alpha-hardware-test.md`.
 
 ### D19, D20, D21: Wording, names and role change
 
-- AGENTS.md §7.2 (web: memory only unless the opt-in is on, then IndexedDB ciphertext only), §7.3 (AES-256-GCM through WebCrypto only for this store at rest) and §9 (a row for the opt-in), `docs/concept/threat-model.md` (asset table, browser section and risk row) and `docs/legal/privacy-policy.md` (the pairing record row and the storage paragraph) change in the same PR (D19).
-- The requirement keeps its name "Pairing material in memory only" (MODIFIED) so existing scenario slugs stay valid (D20).
-- A role change already forgets the pairing; it now also deletes the remembered record, through the same path as Forget (D21).
+- AGENTS.md §7.2 (web: memory only unless the opt-in is on, then IndexedDB ciphertext only), §7.3 (parity wording, D25) and §9 (a row for the opt-in), `docs/concept/threat-model.md` (asset table, browser section, extension and risk rows), `docs/legal/privacy-policy.md` (the pairing record row and the storage paragraph) and the website (`apps/site/src/content/docs/privacy.mdx` and the landing "memory only in the browser" sentence in every site locale, D27) change in the same PR (D19). README and SECURITY.md are grepped once more before the PR.
+- The requirement keeps its name "Pairing material in memory only" (MODIFIED) so existing scenario slugs stay valid (D20). A rename (for example "Pairing material storage in the browser") is a TODO for the archive step.
+- A role change forgets the pairing and deletes the remembered record (D21). After a restore `appState.role` stays null (the web persists no role; the row tap sets it), so `chooseRole` compares against `pairedRole`: `if (this.appState.paired && this.pairedRole !== role) this.forgetPairing()` (D22). Otherwise picking the other role after a restore would keep the old pairing, and a new pairing of the other role would be written under the old role.
+- Forget, Forget all and a role change delete the whole database, like off; the next write re-creates it with a fresh key while the switch stays on (D30). One delete path instead of two.
 
 ### D9: Merge
 
@@ -169,10 +175,14 @@ The PR opens without auto-merge; the owner merges after review (exception to the
 - [A write races a Forget] → one promise chain per page.
 - [Two tabs] → Web Lock (D14).
 - [Async restore adds start-up delay] → one IndexedDB read and one decrypt, a few milliseconds; awaited with the core load.
+- [An extension with site access decrypts at any time] → named in the disclosure and the threat model (D27); no technical defence.
+- [The web parent is no more reliable than before] → Chrome Memory Saver can discard a background tab and Chrome relaunches after an update; both end monitoring on that browser without an alarm there, as today. The remembered row only saves the scan; it does not make the web parent as reliable as the app. No auto-start (D12) keeps the safe failure: the parent phone's link-loss alarm when the web baby goes away.
+- [A stale remembered row] → if the phone forgot the browser, the row offers a start that can never connect, now across days instead of one page life. Forget clears it; an auto-forget belongs with the D7 `IDEA`.
+- [The switch silently reads off after D16 or eviction] → the user scans again; a one-line hint on the role screen ("This browser forgot the connection") is an owner UX question, not built.
 
 ## Migration Plan
 
-No migration: existing users have no stored data, and the switch starts off. Rollback is reverting the PR; a browser that had the switch on keeps an unused database until the user clears site data (a later release could delete it on start).
+No migration: existing users have no stored data, and the switch starts off. **Rollback** is a known two-step (D31): revert the change except one start-up line in `index.ts`, `indexedDB.deleteDatabase("guardedsleep-remembered")`, so a browser that had the switch on loses the stored pairing on its next visit and §7.2 holds again; that line can go one release later.
 
 ## Role review
 
@@ -196,16 +206,16 @@ Run by the planner, 2026-12-12, on proposal, example map, delta spec and this de
 
 - `IMPORTANT` This is a security-model change: with the switch on, anyone with the profile can resume monitoring, and on Chromium and Firefox same-user malware can decrypt. Answer: stated plainly in the threat model and in the disclosure; the owner accepts or rejects it in review; the PR has no auto-merge (D9).
 - `IMPORTANT` The XSS exposure grows from "during a session" to "any visit". Answer: accepted; CSP, Trusted Types and `connect-src` unchanged; the threat-model risk row is updated (D19).
-- `IMPORTANT` Integrity of the record: bind it to its id and version. Answer: AAD `"guardedsleep remembered pairing v1|" + id` and a fresh 96-bit IV per write (D3); tamper, move and wrong-key tests (slice 6).
+- `IMPORTANT` Integrity of the record: bind it to its id and version. Answer: AAD `"guardedsleep remembered pairing v1|" + id` and a fresh 96-bit IV per write (D3); tamper, move and wrong-key tests (slices 2 and 5).
 - `IMPORTANT` Error paths must not leak: a failed decrypt or open must not log the record, the PSK or the name. Answer: fixed message keys only; a Vitest asserts that no console output contains the PSK or the name on the failure paths.
-- `SUGGESTION` A Forget leaves record leftovers readable until the key is deleted. Answer: documented (Threat model); off deletes the key.
+- `SUGGESTION` A Forget leaves record leftovers readable until the key is deleted. Answer: superseded by the Critical review (I5, M3): every delete removes the whole database, and no shredding is claimed.
 - `SUGGESTION` The UI must not claim "encrypted" protection the user would read as safety. Answer: the copy speaks only of who can listen.
 - `SUGGESTION` Auto-forget for shared computers (D7). Answer: listed for owner review.
 
 ### UX / Usability Expert — APPROVED WITH CONCERNS
 
 - `IMPORTANT` The unavailable hint must say what still works, without jargon ("secure context", "IndexedDB"). Answer: copy "This browser can't remember the connection here. It still works until you close this page."
-- `IMPORTANT` The disclosure must be short enough to read: two sentences, "baby device" wording, no technical terms. Answer: "Anyone who uses this browser profile can listen to the baby device. Turn this on only on your own device." "Browser profile" is the plainest term that is still true; the owner may prefer "this browser".
+- `IMPORTANT` The disclosure must be short enough to read: two sentences, "baby device" wording, no technical terms. Answer: "Anyone who uses this browser profile or its extensions can listen to the baby device. Turn this on only on your own device." (extensions added after the Critical review, I6). "Browser profile" is the plainest term that is still true; the owner may prefer "this browser".
 - `SUGGESTION` After turning the switch off while paired, the user may expect the row to vanish at once. Answer: kept (D17); the row disappears on the next reload, which matches today.
 - `SUGGESTION` The second-tab hint names the reason; the tab offers nothing to fix it. Answer: acceptable, closing the other tab fixes it.
 
@@ -220,3 +230,32 @@ Run by the planner, 2026-12-12, on proposal, example map, delta spec and this de
 - **A `localStorage` flag "remember is on".** Unneeded with the aborted-upgrade check (D13) and would add a second storage.
 - **Disable the switch in private windows (D5 as first written).** No reliable detection exists (D15).
 - **Automatic start after a reload.** See D12.
+- **Sealing with the core's XChaCha20-Poly1305 through WASM.** The key would be script-visible bytes stored next to the data, losing the non-extractable property and Safari's Keychain wrapping (Critical review M4).
+- **Remember on loopback origins (local PC mode).** The origin `http://localhost:8080` is shared with unrelated local software (D23); a dedicated port or a key held by the local binary is an `IDEA`.
+- **A "Private window" spec scenario.** It specifies browser behaviour, not ours, and has no automated test (Critical review I9); D15 and the manual browser row keep it.
+- **A persistent-context Playwright test for a real browser restart.** KISS: the scenario says "reloads"; a reload already exercises the on-disk store, and the restart stays in the manual browser row (I10).
+
+## Critical review
+
+Critical Reviewer, 2026-12-12, on the first proposal commit: APPROVED WITH CONCERNS, no CRITICAL. Planner answers:
+
+- I1 (restore leaves `role` null, so a role change keeps the pairing) → accepted: `chooseRole` compares against `pairedRole`; a controller test in slice 4 (D22).
+- I2 (loopback origin shared with other local software) → accepted: loopback origins are "unavailable" in alpha; backlog `IDEA` for a remembered local mode (D23).
+- I3 (lock races the reload) → accepted: every tab requests the lock with a 1.5 s timeout; the lock moves into the restore slice (2), whose E2E reloads in a loop (D24).
+- I4 (the dump guard passes with binary plaintext) → accepted: binary fields decoded, PSK searched in every encoding, record shape asserted; red first against a plaintext fake (D26).
+- I5 (shredding overclaimed) → accepted: D3, D4 and the threat model claim only Safari's Keychain wrapping, ciphertext in casual inspection and Android parity; §7.3 worded as parity (D25).
+- I6 (extensions missing) → accepted: extension row in D4 and the threat model; the disclosure names extensions (D27).
+- I7 (website copy becomes false) → accepted: `privacy.mdx` and the landing sentence in all site locales are doc tasks (D27).
+- I8 (rollback leaves data without an off switch) → accepted: rollback keeps a start-up `deleteDatabase` (D31).
+- I9 (Private window scenario untestable) → accepted: scenario dropped; D15 and the manual row stay.
+- I10 (baby "browser restarts" tested only as a reload) → scenario text changed to "reloads"; no persistent-context test (KISS).
+- M1 → accepted: `indexedDB.databases()` first, aborted upgrade as fallback (D28).
+- M2 → accepted: only definite decrypt or format failures delete; transient errors keep the data (D29).
+- M3 → accepted: Forget, Forget all and role change delete the whole database (D30).
+- M4 → accepted with I5 (D25); WASM XChaCha20 added to Discarded alternatives.
+- M5 → accepted: "no pairing material" in "Storage unavailable", "encrypted under another key" in "Unreadable store", the requirement rename noted for the archive step.
+- M6 → accepted: sealing folded into the restore slice (2) as unit tests, lock into slice 2, secure-context and loopback probe into slice 1.
+- M7 → fixed: `apps/web/src/screens/settings-remember.test.ts`.
+- M8 → owner UX question, listed in Risks; not built.
+- M9, M10 → added to Risks.
+- M11 → accepted: D10 (one pairing, not a list of 5) is the first owner question in the PR.

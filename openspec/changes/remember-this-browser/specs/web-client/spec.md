@@ -68,7 +68,7 @@ The web client SHALL follow the app's navigation rules: the gear is the only rou
 
 ### Requirement: Remember this browser
 
-The web client SHALL offer a switch "Remember this browser" on both roles, in Settings under "Name of this device", off by default, with the disclosure that anyone who uses this browser profile can listen to the baby device, visible in both states. With the switch on, the one pairing of the page SHALL survive a reload and the role screen SHALL show its connection row; monitoring SHALL start only on a tap.
+The web client SHALL offer a switch "Remember this browser" on both roles, in Settings under "Name of this device", off by default, with the disclosure that anyone who uses this browser profile or its extensions can listen to the baby device, visible in both states. With the switch on, the one pairing of the page SHALL survive a reload and the role screen SHALL show its connection row; monitoring SHALL start only on a tap.
 
 #### Scenario: Off by default
 
@@ -82,7 +82,7 @@ The web client SHALL offer a switch "Remember this browser" on both roles, in Se
 
 #### Scenario: Baby reload with the switch on
 
-- **WHEN** a baby web client with the switch on is paired with a parent device and the browser restarts
+- **WHEN** a baby web client with the switch on is paired with a parent device and reloads
 - **THEN** the role screen shows the parent row, and after a tap the parent device connects without a new code
 
 #### Scenario: No automatic start after a reload
@@ -116,7 +116,7 @@ With "Remember this browser" on, the web client SHALL remember the role the pair
 
 ### Requirement: Deleting the remembered pairing
 
-Turning "Remember this browser" off SHALL delete the database with its key at once and keep the pairing in the page's memory. Forget, Forget all and a role change SHALL delete the remembered pairing and leave the switch on.
+Turning "Remember this browser" off SHALL delete the database with its key at once and keep the pairing in the page's memory. Forget, Forget all and a role change SHALL delete the database too, also after a restore, and leave the switch on; the next pairing re-creates it under a fresh key.
 
 #### Scenario: Turned off
 
@@ -130,22 +130,27 @@ Turning "Remember this browser" off SHALL delete the database with its key at on
 
 #### Scenario: Role change deletes the remembered pairing
 
-- **WHEN** a web client with a remembered parent pairing picks the baby role
-- **THEN** the pairing is forgotten and the remembered record is deleted
+- **WHEN** a web client restores a remembered parent pairing after a reload and then picks the baby role
+- **THEN** the pairing is forgotten, the database is deleted, and a new baby pairing is remembered under the baby role
 
 ### Requirement: Remember this browser without a safe store
 
-Where the browser cannot create, read and lock the store, the web client SHALL disable the switch with a hint and use no other storage. Only the tab that holds an exclusive Web Lock SHALL restore or write the remembered pairing. A store that cannot be decrypted SHALL be deleted as a whole, and the page SHALL start with the switch off and no row.
+Where the browser cannot create, read and lock the store, or the origin is a loopback address, the web client SHALL disable the switch with a hint and use no other storage. Only the tab that holds an exclusive Web Lock SHALL restore or write the remembered pairing. A store that fails to decrypt or parse SHALL be deleted as a whole, and the page SHALL start with the switch off and no row; a transient storage error SHALL keep the data.
 
 #### Scenario: Storage unavailable (failure)
 
 - **WHEN** the page runs without a secure context, or with site data blocked so that IndexedDB refuses to open
-- **THEN** the switch is disabled with a hint, pairing works in memory, and nothing is written to any browser storage
+- **THEN** the switch is disabled with a hint, pairing works in memory, and no pairing material is written to any browser storage
 
-#### Scenario: Private window
+#### Scenario: Loopback origin
 
-- **WHEN** a private window turns the switch on, reloads, and later every private window is closed and a new one opened
-- **THEN** the row is shown after the reload and gone in the new private window
+- **WHEN** the page is served by local PC mode on `http://localhost:8080`
+- **THEN** the switch is disabled with the unavailable hint and no database is created
+
+#### Scenario: Transient read error keeps the data (failure)
+
+- **WHEN** reading the remembered record fails with a storage error that is not a decryption or format failure
+- **THEN** the switch is unavailable for this page, no row is shown, and the database is kept for the next start
 
 #### Scenario: Second tab
 
@@ -154,5 +159,5 @@ Where the browser cannot create, read and lock the store, the web client SHALL d
 
 #### Scenario: Unreadable store (failure)
 
-- **WHEN** the remembered record fails to decrypt because it was changed, copied from another profile or moved to another id
+- **WHEN** the remembered record fails to decrypt because it was changed, encrypted under another key or moved to another id
 - **THEN** the database is deleted, and the page starts with the switch off, no row and no error dialog

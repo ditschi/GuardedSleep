@@ -8,11 +8,11 @@ The owner chose an opt-in "Remember this browser" (2026-12-11) and delegated eve
 
 ## What Changes
 
-- **A switch "Remember this browser" in Settings, off by default, on both roles.** It sits in the group "This device" under "Name of this device". A short disclosure is always visible under it: anyone who uses this browser profile can listen to the baby device; turn it on only on your own device.
+- **A switch "Remember this browser" in Settings, off by default, on both roles.** It sits in the group "This device" under "Name of this device". A short disclosure is always visible under it: anyone who uses this browser profile or its extensions can listen to the baby device; turn it on only on your own device.
 - **With the switch on, the one pairing of the page survives a reload.** The role screen shows its connection row again, with its name and "Used today"; a tap on the row starts monitoring without a scan. Nothing starts by itself after a reload.
 - **Stored only in IndexedDB, only as ciphertext.** The browser generates a non-extractable AES-256-GCM key that stays in IndexedDB as a key object; the pairing record (role, PSK, mailbox addresses, parent secret, pin window end, connection name, last-used day) is stored only encrypted under it. Never in `localStorage`, `sessionStorage`, the Cache API, cookies or the URL.
-- **Deleting is easy and complete.** Turning the switch off deletes the database with the key. Forget, Forget all and a role change delete the remembered record.
-- **No fallback.** Where the browser cannot store safely (blocked site data, no secure context, no Web Locks), the switch is disabled with a hint and the pairing stays in memory, as today. A second tab of the same browser does not take over the remembered pairing.
+- **Deleting is easy and complete.** Turning the switch off deletes the database with the key. Forget, Forget all and a role change delete it the same way.
+- **No fallback.** Where the browser cannot store safely (blocked site data, no secure context, no Web Locks, or a loopback origin such as local PC mode, which other local software shares), the switch is disabled with a hint and the pairing stays in memory, as today. A second tab of the same browser does not take over the remembered pairing.
 - **Default off is a guarantee.** With the switch off, behaviour and storage are exactly as today; the existing storage tests stay and gain a check that no database exists.
 
 Out of scope:
@@ -50,7 +50,7 @@ None.
 - `apps/web` UI: the switch, the disclosure and the unavailable and other-tab hints in `SettingsScreen.svelte`; `AppState`/`SettingsState` gain the switch state.
 - New copy in `locales/*.json` (en master, machine translations for the other 19); no critical key.
 - No new dependency, no CSP change (IndexedDB and WebCrypto are not governed by CSP).
-- Docs: AGENTS.md §7.2, §7.3 and §9, `docs/concept/threat-model.md`, `docs/legal/privacy-policy.md`.
+- Docs: AGENTS.md §7.2, §7.3 and §9, `docs/concept/threat-model.md`, `docs/legal/privacy-policy.md`, the website privacy page and landing sentence.
 - Tests: Vitest for the controller and the sealing; Playwright for reload with the switch on, the default-off storage test kept and extended.
 - Persona impact: a parent who uses a laptop every night (Persona B) and a spare laptop as the baby device. The trade-off: anyone with access to that browser profile can resume monitoring.
 - The PR opens without auto-merge; the owner merges after review (planner decision D9).

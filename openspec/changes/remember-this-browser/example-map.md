@@ -49,7 +49,8 @@ Vitest (controller: restore, write-through, no auto-start) and Playwright (reloa
 - proposed: With the switch on and "Nursery" remembered, the user turns the switch off. The database `guardedsleep-remembered`, key included, is deleted at once. The row stays until the page closes (the pairing is still in memory); after a reload there is no row.
 - proposed: With the switch on, the user forgets "Nursery" with the trash and confirms. After a reload there is no row; the switch is still on.
 - proposed: With the switch on, Forget all (controller `forgetAll`) clears the remembered record as Forget does.
-- proposed: A remembered parent pairing exists and the user picks the baby role: the pairing is forgotten in memory (as today) and the remembered record is deleted.
+- proposed: A remembered parent pairing was restored after a reload (role still unset) and the user picks the baby role: the pairing is forgotten in memory, the database is deleted, and the new baby pairing is remembered under the baby role.
+- proposed: Forget, Forget all and a role change delete the whole database, like off; the next pairing re-creates it with a fresh key while the switch stays on.
 
 ### Questions
 
@@ -65,7 +66,9 @@ Vitest (controller with the fake store) and Playwright (off deletes the database
 
 - proposed (failure): The page is opened over plain `http://192.168.1.20:8787` (not a secure context, no `crypto.subtle`). The switch is disabled and the hint says this browser cannot remember the connection here; pairing works in memory as today.
 - proposed (failure): The user blocked site data for the origin, so opening IndexedDB throws `SecurityError`. The switch is disabled with the same hint; nothing is written to `localStorage`, `sessionStorage` or the Cache API.
-- proposed: In a private window of Chrome the probe succeeds, the switch can be turned on and a reload shows the row; after every private window is closed, a new private window shows no row (the browser deleted it). The hint under the switch says the browser may delete the data, for example in a private window.
+- proposed (failure): Local PC mode serves the page on `http://localhost:8080`, an origin other local software can also use. The switch is disabled with the unavailable hint.
+- proposed (failure): Reading the record fails with `UnknownError` (a flaky disk). The switch is unavailable for this page and the database is kept; the next start restores the row.
+- proposed (manual browser check, no spec scenario): In a private window of Chrome the probe succeeds, the switch can be turned on and a reload shows the row; after every private window is closed, a new private window shows no row (the browser deleted it). The hint under the switch says the browser may delete the data, for example in a private window.
 - proposed: Safari deletes the origin's storage after 7 days without a visit: the next visit shows the switch off and no row.
 
 ### Questions
@@ -82,6 +85,7 @@ Vitest (controller and Settings screen with a store whose probe fails; no write 
 
 - proposed: Tab A restored "Nursery". The user opens a second tab B of the same browser: B shows no connection row, and its switch is disabled with "GuardedSleep is open in another tab".
 - proposed: Tab A closes; a reload of tab B restores "Nursery".
+- proposed: The user reloads tab A twenty times in a row: every reload shows the row "Nursery", because the new page waits up to 1.5 s for the old page's lock.
 
 ### Questions
 
@@ -102,17 +106,17 @@ Vitest (controller with a fake lock that is held) and Playwright (two pages in o
 
 ### Questions
 
-- [x] What does encryption buy if the key lies next to the data? Decided (D4, design "Threat model"): the raw key never reaches a script, so a copied database or script-read dump is useless elsewhere, and deleting the key shreds leftovers on disk; it does not protect against someone who uses the profile.
+- [x] What does encryption buy if the key lies next to the data? Decided (D4, D25, design "Threat model"): on Safari the stored key is wrapped with a Keychain key; everywhere, inspection and record-level exports show only ciphertext; it mirrors Android's Keystore pattern. On Chromium and Firefox a copy of the profile files decrypts, and no shredding is claimed. It does not protect against someone who uses the profile or its extensions.
 
 ### Seam
 
-Vitest (`sealed-record.ts` with Node's WebCrypto: AAD, IV, tamper) and Playwright (database dump in Chromium).
+Vitest (`sealed-record.ts` with Node's WebCrypto: AAD, IV, tamper) and Playwright (database dump in Chromium, binary fields decoded and the PSK searched in every encoding; red first against a plaintext fake).
 
 ## Rule: The switch tells the user what it risks and asks the browser to keep the data.
 
 ### Examples
 
-- proposed: Under the switch the text reads "Anyone who uses this browser profile can listen to the baby device. Turn this on only on your own device." It is visible whether the switch is on or off.
+- proposed: Under the switch the text reads "Anyone who uses this browser profile or its extensions can listen to the baby device. Turn this on only on your own device." It is visible whether the switch is on or off.
 - proposed: Turning the switch on calls `navigator.storage.persist()` once; when the browser declines, the switch stays on and nothing is shown.
 
 ### Questions
