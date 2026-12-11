@@ -182,6 +182,29 @@ private constructor(
             controller.onForeground()
         }
 
+        private fun keyguardTalkGate() =
+            object : TalkGate {
+                override fun micPermission() = true
+
+                // Mirrors the production gate (AppGraph).
+                override fun talkAllowed() = !keyguardLocked || monitorOverKeyguard
+            }
+
+        // The real decorator, so the failed-output item takes the production path.
+        private fun testReadiness() =
+            OutputHealthReadiness(
+                object : ReadinessProvider {
+                    // Something to show: the test alert was never run, the battery is half.
+                    override fun check() = listOf(ReadinessIssue.NEVER_TESTED)
+
+                    override fun ownBatteryPct() = OWN_BATTERY_PCT
+
+                    override fun ownBattery() =
+                        OwnBattery(OWN_BATTERY_PCT, plugged = role != Role.BABY || babyPlugged)
+                },
+                outputHealth,
+            )
+
         private fun build(): LinkController {
             lateinit var c: LinkController
             pairings =
@@ -219,33 +242,10 @@ private constructor(
                             }
                         }
                     },
-                    talkGate =
-                        object : TalkGate {
-                            override fun micPermission() = true
-
-                            // Mirrors the production gate (AppGraph).
-                            override fun talkAllowed() = !keyguardLocked || monitorOverKeyguard
-                        },
+                    talkGate = keyguardTalkGate(),
                     silence = silence,
                     alerts = sink,
-                    // The real decorator, so the failed-output item takes the production path.
-                    readiness =
-                        OutputHealthReadiness(
-                            object : ReadinessProvider {
-                                // Something to show: the test alert was never run, the battery is
-                                // half.
-                                override fun check() = listOf(ReadinessIssue.NEVER_TESTED)
-
-                                override fun ownBatteryPct() = OWN_BATTERY_PCT
-
-                                override fun ownBattery() =
-                                    OwnBattery(
-                                        OWN_BATTERY_PCT,
-                                        plugged = role != Role.BABY || babyPlugged,
-                                    )
-                            },
-                            outputHealth,
-                        ),
+                    readiness = testReadiness(),
                     devSound = babyDevSound.takeIf { role == Role.BABY },
                     deviceName = { controller.settings.value.deviceName },
                     systemDeviceName = { systemDeviceName },
