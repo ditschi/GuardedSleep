@@ -339,16 +339,16 @@ Ending monitoring SHALL close the Settings overlay and show Home, whichever Sett
 
 ### Requirement: Adding a second parent device
 
-While not monitoring, the Android baby unit SHALL offer "Add parent device" (with a saved one, "Add another parent device") in every state; below its cap of saved parent pairings it SHALL show a new invite, and at the cap it SHALL explain the full role instead. While monitoring it SHALL NOT be offered.
+While not monitoring, the Android baby unit SHALL offer "Add parent device" in every state; below its cap of saved parent pairings it SHALL show a new invite, and at the cap it SHALL explain the full role instead. While monitoring it SHALL NOT be offered.
 
 #### Scenario: Add the partner's phone
 
-- **WHEN** a baby unit with one saved parent pairing selects "Add another parent device"
+- **WHEN** a baby unit with one saved parent pairing selects "Add parent device"
 - **THEN** it shows a new invite, and after the second parent verified both pairings are saved
 
 #### Scenario: Baby device full
 
-- **WHEN** a baby unit with 5 saved parent pairings selects "Add another parent device"
+- **WHEN** a baby unit with 5 saved parent pairings selects "Add parent device"
 - **THEN** it shows no invite, shows "5 of 5 saved" and opens the cap sheet for parent devices
 
 ### Requirement: Rename a connection
@@ -570,30 +570,6 @@ The end of the Home page, once after the last role card and only when a connecti
 
 - **WHEN** a device with 3 saved baby devices and 2 saved parent devices taps "Forget all connections"
 - **THEN** the confirmation says this device forgets 3 baby devices and 2 parent devices, with equal-size "Keep" and "Forget all"
-
-### Requirement: Forgetting a parent device on the baby unit
-
-After kiosk unlock, the baby unit SHALL allow renaming any saved parent device at any time through its unlocked parent list, and SHALL NOT add a menu to the kiosk screen. It SHALL allow forgetting a parent device only while it is not monitoring, where monitoring lasts from Start until Stop, including starting, recovering and paused alerts; while monitoring its Forget button SHALL open a dialog saying "Stop monitoring to forget a parent device." with "Close" instead of the confirmation.
-
-#### Scenario: Forget a parent while the baby device is not monitoring
-
-- **WHEN** the baby device is not monitoring and the user forgets parent B
-- **THEN** B's pairing and key are deleted and parent A stays saved
-
-#### Scenario: No forget while monitoring
-
-- **WHEN** the baby device monitors and the user taps the trash on any parent device after kiosk unlock
-- **THEN** the dialog "Stop monitoring to forget a parent device." opens and no parent device is forgotten
-
-#### Scenario: Rename on the baby device
-
-- **WHEN** the user renames the connected parent A in the unlocked parent list
-- **THEN** the new name is shown and A keeps listening
-
-#### Scenario: Forgotten parent can no longer connect (failure)
-
-- **WHEN** the baby device stopped, forgot parent B and monitors again with parent A, and B starts monitoring again later
-- **THEN** the baby device never accepts B, and B never shows "Connected" for it: it warns that it is not connected and its troubleshooter lists the step for a forgotten connection
 
 ### Requirement: Name of this device
 
@@ -880,3 +856,32 @@ Wherever the baby device's Quiet mode state is shown (Settings › Quiet mode, t
 
 - **WHEN** the baby device shows its awake screen with Quiet mode on
 - **THEN** it shows its existing line only, without a second explanation
+
+### Requirement: Forgetting a parent device that is not connected
+
+After kiosk unlock, the baby unit SHALL allow renaming any saved parent device at any time through its unlocked parent list, and SHALL NOT add a menu to the kiosk screen. It SHALL allow forgetting a parent device whenever that parent device is not connected, also while monitoring. For a connected parent device the sheet SHALL say "Connected now. You can forget it when it is not connected." instead of Forget.
+
+#### Scenario: Forget a parent while the baby device is not monitoring
+
+- **WHEN** the baby device is not monitoring and the user forgets parent B
+- **THEN** B's pairing and key are deleted and parent A stays saved
+
+#### Scenario: Forget a parent that is not connected during the night
+
+- **WHEN** the baby device monitors with parent A connected and the user forgets parent B, which is saved but not connected, after kiosk unlock
+- **THEN** B's pairing and key are deleted and A keeps listening without interruption
+
+#### Scenario: Connected parent cannot be forgotten
+
+- **WHEN** the user opens the sheet of parent A while A is connected
+- **THEN** the sheet shows "Connected now. You can forget it when it is not connected." and no Forget
+
+#### Scenario: Rename on the baby device
+
+- **WHEN** the user renames the connected parent A in the unlocked parent list
+- **THEN** the new name is shown and A keeps listening
+
+#### Scenario: Forgotten parent can no longer connect (failure)
+
+- **WHEN** parent B, forgotten on the baby device, starts monitoring again
+- **THEN** the baby device never accepts B, and B never shows "Connected" for it: B escalates as a lost connection only if it was connected since its start, otherwise it warns quietly that it is not connected, and its troubleshooter lists the step for a forgotten connection

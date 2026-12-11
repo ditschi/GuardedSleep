@@ -39,13 +39,23 @@ jobs:
     outputs:
       code: ${{ steps.code.outputs.code }}
       android: ${{ steps.android.outputs.android }}
+      # Area filters: only the outputs of the default-quantifier (`some`) step are valid.
+      web: ${{ steps.android.outputs.web }}
+      rust: ${{ steps.android.outputs.rust }}
+      e2e: ${{ steps.android.outputs.e2e }}
+      site: ${{ steps.android.outputs.site }}
+      global: ${{ steps.android.outputs.global }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       # "code" is everything except documentation, so docs-only changes skip the heavy jobs (the text
       # lint job still runs for them). The filters live in .github/path-filters.yml (shared with
-      # `just test-affected`); dorny applies one predicate-quantifier to all filters of a step, so each
+      # `just test-affected`). On `push` to main dorny compares with the commit before the push, so the
+      # same outputs apply there (jobs without changed inputs are skipped on main as well; a first push of
+      # a new branch falls back to the default branch as base):
+      # https://github.com/dorny/paths-filter#supported-workflows
+      # dorny applies one predicate-quantifier to all filters of a step, so each
       # step reads the whole file and uses only its own output.
       # https://github.com/dorny/paths-filter#usage
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
@@ -168,7 +178,11 @@ jobs:
   build:
     name: build (web)
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    # `just build-web` is `pnpm -r build`: web client, core-wasm package (WASM core, so every crate) and site.
+    if: >-
+      needs.changes.outputs.code == 'true' && (needs.changes.outputs.web == 'true' ||
+      needs.changes.outputs.rust == 'true' || needs.changes.outputs.site == 'true' ||
+      needs.changes.outputs.global == 'true')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -231,7 +245,11 @@ jobs:
     # https://playwright.dev/docs/test-sharding
     name: browser E2E (Playwright, shard ${{ matrix.shard }}/3)
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    # The web client runs the WASM core (every crate counts); one Playwright project covers the site.
+    if: >-
+      needs.changes.outputs.code == 'true' && (needs.changes.outputs.web == 'true' ||
+      needs.changes.outputs.e2e == 'true' || needs.changes.outputs.site == 'true' ||
+      needs.changes.outputs.rust == 'true' || needs.changes.outputs.global == 'true')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
