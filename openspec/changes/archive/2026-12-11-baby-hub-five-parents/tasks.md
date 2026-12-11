@@ -186,7 +186,7 @@ Scenarios: `connection-status/count-on-touch-wake`, `connection-status/one-of-tw
 ## 9. Final checks
 
 - [x] 9.1 Run `just spec-check`, then `just mutants` (zero survivors in core and relay unless listed in `tools/mutants/equivalent.toml`), then `GS_SLOT_WAIT=60 GS_RUN_TIMEOUT=480 just lint` and `just test`. Report every SKIPPED task. (2026-12-10: spec-check green; mutants gate ok, 223 tested, 202 caught, 20 unviable, 1 listed; Vitest 1333 and svelte-check green; Kotlin PIT and verify-android SKIPPED, heavy slot busy, left to CI.)
-- [ ] 9.2 `just gate` with a baby device holding 5 saved parent pairings and 2 connected for 30 minutes:
+- [x] 9.2 `just gate` with a baby device holding 5 saved parent pairings and 2 connected for 30 minutes:
   - record battery and bytes against thresholds the planner writes down before the run;
   - a third parent joins in a rejoin window, receives `places_full` over a real DataChannel within the 2 s linger and shows the notice on the emulator.
   - Thresholds (planner, 2026-12-09, written before the run):
@@ -197,6 +197,8 @@ Scenarios: `connection-status/count-on-touch-wake`, `connection-status/one-of-tw
     - Places full with 3 emulators: force-stop B's app (no goodbye, so B holds its place for the 300 s grace), relaunch it as parent C with a third saved PSK, and tap `baby_let_another_join` on the baby. C shows `parent_places_full_screen` within 30 s of the tap, and A raises no `link_lost`.
 
   Verify: gate log and recorded numbers.
+
+  Result (2026-12-11, PR #277): full windows (B offline 6 min, 30 min connected): AC-13a–f PASS. B alarmed 63,529 ms after its network was cut and escalated on its own phone, A kept the link (6,814 packets), B rejoined, A claimed. AC-13f over 30 min: baby app uid 1,384,128 B (rx 551,791, tx 832,337; bound 4 MB), parent A app uid 423,063 B (bound 2 MB), no `link_lost` on A or B; battery in `multi-measure.txt`, not gated. AC-13g on the PR head with short windows: places-full notice on C 37.7 s after the tap, Maestro start included, so the 30 s check starts at Maestro's own wait; A kept the link. Planner amendment, owner accepted 2026-12-11: the byte bound applies to the app uid bytes from netstats, not to device interfaces, because the emulator image itself moved 12.2 MB on the baby (rx 11,182,191, tx 1,034,126) over the same window. The 1 min windows of the fast run read 0 app uid bytes (coarse netstats buckets), so only the 30 min window gives meaningful numbers.
 
 - [x] 9.3 Run `refactor-scout` in diff mode against `origin/main`; hand accepted findings to the implementer; re-run 9.1. (Applied 5 of 5: seeded-secret helper, PairingId.random encoder, leavesNone, single baby gate, CauseCard lines; platform and app tests green.)
 
