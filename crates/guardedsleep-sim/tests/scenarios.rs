@@ -1,6 +1,9 @@
 //! Runs every committed scenario with 20 seeds, checks that scenarios marked `expected_fail`
 //! still fail, lints the committed traces and checks determinism.
 
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering};
+
 use guardedsleep_sim::lint::lint_trace;
 use guardedsleep_sim::rng::Seed;
 use guardedsleep_sim::scenario::Scenario;
@@ -16,22 +19,46 @@ const SEEDS: u64 = 20;
 fn all_scenarios_pass_with_every_seed() {
     let scenarios = load_scenarios().expect("scenarios load");
     assert!(scenarios.len() >= 25, "scenario set shrank");
-    let mut problems = Vec::new();
-    for sc in &scenarios {
-        for n in 1..=sc.max_seeds.map_or(SEEDS, |m| m.min(SEEDS)) {
-            let seed = Seed(n);
-            // The log canary rides along: a secret in anything a platform could log is a violation.
-            let res = run_scenario_with_canary(sc, seed).expect("scenario builds");
-            match res.verdict(sc) {
-                Verdict::Pass | Verdict::ExpectedFail => {}
-                Verdict::UnexpectedPass => problems.push(format!(
-                    "{} seed {seed}: passes but is marked expected_fail; remove the marker",
-                    sc.id
-                )),
-                Verdict::Fail => problems.push(format!("{} seed {seed}:\n{}", sc.id, res.report())),
-            }
+    // Runs are independent and the suite is the slowest test: spread the matrix over all cores.
+    let jobs: Vec<(usize, u64)> = scenarios
+        .iter()
+        .enumerate()
+        .flat_map(|(i, sc)| (1..=sc.max_seeds.map_or(SEEDS, |m| m.min(SEEDS))).map(move |n| (i, n)))
+        .collect();
+    let workers = std::thread::available_parallelism().map_or(1, |n| n.get());
+    // A shared index instead of static chunks, so a few long scenarios do not unbalance workers.
+    let next = AtomicUsize::new(0);
+    let found: Mutex<Vec<(usize, u64, String)>> = Mutex::new(Vec::new());
+    std::thread::scope(|scope| {
+        for _ in 0..workers {
+            scope.spawn(|| {
+                while let Some(&(i, n)) = jobs.get(next.fetch_add(1, Ordering::Relaxed)) {
+                    let sc = &scenarios[i];
+                    let seed = Seed(n);
+                    // The log canary rides along: a secret in anything a platform could log is a
+                    // violation.
+                    let problem = match run_scenario_with_canary(sc, seed) {
+                        Err(e) => Some(format!("{} seed {seed}: scenario does not build: {e}", sc.id)),
+                        Ok(res) => match res.verdict(sc) {
+                            Verdict::Pass | Verdict::ExpectedFail => None,
+                            Verdict::UnexpectedPass => Some(format!(
+                                "{} seed {seed}: passes but is marked expected_fail; remove the marker",
+                                sc.id
+                            )),
+                            Verdict::Fail => Some(format!("{} seed {seed}:\n{}", sc.id, res.report())),
+                        },
+                    };
+                    if let Some(p) = problem {
+                        found.lock().unwrap().push((i, n, p));
+                    }
+                }
+            });
         }
-    }
+    });
+    let mut found = found.into_inner().unwrap();
+    // Stable output: scenario order, then seed.
+    found.sort_by_key(|(i, n, _)| (*i, *n));
+    let problems: Vec<String> = found.into_iter().map(|(_, _, p)| p).collect();
     assert!(problems.is_empty(), "\n{}", problems.join("\n"));
 }
 
