@@ -23,6 +23,11 @@
 #      MULTI_CONNECTED_MINUTES (30): the AC-13f window with A and B both connected (gated: the baby's
 #      app-uid rx+tx <= 4 MB, A's <= 2 MB, no link_lost on A or B); AC-13g then fills the places and
 #      checks that a third parent gets the "places full" notice,
+#      GATE_MULTI_STEPS (comma list of start,drop,claim,absent,connected,places; unset = all, in this order): run only
+#      those AC-13 steps, always in canonical order. `start` always runs (the others need the pairings); `claim` pulls in
+#      `drop` (B must have rejoined and stopped listening, else it does not ring). An unknown name exits 2 before any
+#      emulator work. A subset ends with `PARTIAL AC-13 (steps: …)` and never with the AC-13 pass line: it is for
+#      iterating (with KEEP_ENV=1), not evidence,
 #      GATE_SECRET_DIR (where the AC-12 code lives for the canary, see ac12),
 #      GATE_UI_JOURNEY (1 = run AC-12 after AC-4, the default; 0 = skip it with a NOTE; CI sets 0 unless
 #      dispatched with ui_journey, see gate-ui-journeys design §6a)
@@ -81,6 +86,33 @@ for v in MULTI_DROP_MINUTES MULTI_ABSENT_MINUTES MULTI_CONNECTED_MINUTES; do
 		exit 2
 	}
 done
+# AC-13 steps in canonical order; GATE_MULTI_STEPS picks a subset (empty = all). `start` is always added and
+# `claim` needs `drop` (after the outage B is connected again and no longer listens, so it rings on a cry).
+# The others only need A and B connected, which `start` and `drop` both leave.
+AC13_ALL_STEPS=(start drop claim absent connected places)
+AC13_PLAN=()
+ac13_plan() { # "comma list": fills AC13_PLAN in canonical order, returns 1 with a message on an unknown name
+	local want=",${1// /}," n s
+	AC13_PLAN=()
+	if [[ -z "${1// /}" ]]; then
+		AC13_PLAN=("${AC13_ALL_STEPS[@]}")
+		return 0
+	fi
+	for n in ${1//,/ }; do
+		case " ${AC13_ALL_STEPS[*]} " in
+		*" $n "*) ;;
+		*)
+			echo "gate: unknown GATE_MULTI_STEPS name '$n' (known: ${AC13_ALL_STEPS[*]})" >&2
+			return 1
+			;;
+		esac
+	done
+	if [[ $want == *,claim,* ]]; then want+="drop,"; fi
+	for s in "${AC13_ALL_STEPS[@]}"; do
+		if [[ $s == start || $want == *",$s,"* ]]; then AC13_PLAN+=("$s"); fi
+	done
+}
+ac13_plan "${GATE_MULTI_STEPS:-}" || exit 2
 ALERT_MAX_MS="${ALERT_MAX_MS:-5000}"
 HB_INTERVAL_MS="${HB_INTERVAL_MS:-5000}"
 ALARM_AFTER_MS="${ALARM_AFTER_MS:-60000}"
@@ -905,6 +937,7 @@ ac13_start() {
 	local s n=0
 	log "AC-13 baby with five saved parent pairings, parents A and B connected"
 	LAUNCH_LISTEN=true # the phase counts audio packets at parent A
+	wifi_all_on # a reused KEEP_ENV emulator may still hold B offline from an earlier run
 	for s in "${DEVICES[@]}"; do
 		ui_clear "$s"
 		grant_all "$s"
@@ -1082,14 +1115,23 @@ ac13_places_full() {
 	pass AC-13g "a third parent got the places-full notice with A and B holding the places; A kept the link"
 }
 ac13() {
-	local s
-	ac13_start
-	ac13_drop_and_rejoin
-	ac13_claim
-	ac13_measure
-	ac13_connected_measure
-	ac13_places_full
+	local s step
+	for step in "${AC13_PLAN[@]}"; do
+		case $step in
+		start) ac13_start ;;
+		drop) ac13_drop_and_rejoin ;;
+		claim) ac13_claim ;;
+		absent) ac13_measure ;;
+		connected) ac13_connected_measure ;;
+		places) ac13_places_full ;;
+		*) fail AC-13 "unknown step $step" ;;
+		esac
+	done
 	for s in "${DEVICES[@]}"; do ui_clear "$s"; done
+	if [[ ${#AC13_PLAN[@]} -lt ${#AC13_ALL_STEPS[@]} ]]; then
+		echo "PARTIAL AC-13 (steps: ${AC13_PLAN[*]}) — not the AC-13 evidence" | tee -a "$OUT/summary.txt"
+		return 0
+	fi
 	pass AC-13 "multi-parent: five saved pairings, B drop and escalation, rejoin, claim, measurements, places full"
 }
 if [[ "${GATE_ONLY:-}" == multi ]]; then
