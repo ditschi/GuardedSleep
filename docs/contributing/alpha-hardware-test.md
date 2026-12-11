@@ -94,7 +94,7 @@ Chromium-based browsers only for the alpha (Chrome, Edge): Firefox does not expo
 
 ## 5b. Round 6 — offline LAN
 
-Setup and background: [offline LAN and hotspot guide](offline-lan-guide.md). A router whose WAN cable is unplugged (or a hotspot device with mobile data off) stands in for "no internet". Keep an independent monitor running.
+Round 6 is the device proof of offline LAN (Android ↔ Android and Android ↔ PC); since 2026-12-11 it counts under beta entry condition 1 with the other rounds, not as a separate exit criterion. Setup and background: [offline LAN and hotspot guide](offline-lan-guide.md). A router whose WAN cable is unplugged (or a hotspot device with mobile data off) stands in for "no internet". Keep an independent monitor running.
 
 | ID                   | Setup                                                                               | Pass / record                                                                                                                                           |
 | -------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
