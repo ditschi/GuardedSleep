@@ -30,13 +30,13 @@ What exists today:
 
 Numbers come from the code and the archived `baby-hub-five-parents` design; they are estimates, not measurements.
 
-| What                                            | Cost of one more saved pairing                                                                                                                                                         |
-| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Storage                                         | Under about 1 KB sealed (PSK, parent secret, name, flags).                                                                                                                             |
-| Night, pairing absent                           | About 0 sockets, 0 keepalives, 0 TURN credentials: a never-trusted link stays closed after the join window.                                                                            |
-| Join window (the only real cost)                | One link with up to 6 mailbox sockets and one room join each; a few KB. Per IP, the project server allows 10 new rooms/min, 20 joins/min and 16 open sockets (`signaling-relay`).       |
-| TURN                                            | Credentials only for rooms that form (two members); the cap of 16 holds with 8 + 2 + 4 = 14 today, and grows by about 2 per extra answering room, which stays bounded by 2 connected.   |
-| LAN listener                                    | 6 admission keys today (5 parents plus an invite); 11 with 10 parents, still a small list checked per frame.                                                                           |
+| What                             | Cost of one more saved pairing                                                                                                                                                        |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Storage                          | Under about 1 KB sealed (PSK, parent secret, name, flags).                                                                                                                            |
+| Night, pairing absent            | About 0 sockets, 0 keepalives, 0 TURN credentials: a never-trusted link stays closed after the join window.                                                                           |
+| Join window (the only real cost) | One link with up to 6 mailbox sockets and one room join each; a few KB. Per IP, the project server allows 10 new rooms/min, 20 joins/min and 16 open sockets (`signaling-relay`).     |
+| TURN                             | Credentials only for rooms that form (two members); the cap of 16 holds with 8 + 2 + 4 = 14 today, and grows by about 2 per extra answering room, which stays bounded by 2 connected. |
+| LAN listener                     | 6 admission keys today (5 parents plus an invite); 11 with 10 parents, still a small list checked per frame.                                                                          |
 
 Is the cap of 5 technically needed? No. The only hard limit is the join-window burst on one address: 10 links at one mailbox hit exactly the 10 new rooms/min limit, and 10 links at two mailboxes exceed 16 open sockets.
 
