@@ -160,10 +160,20 @@ wait_event() {
 	return 1
 }
 
+# A device's clock minus this host's, in ms (accurate to the adb round trip, tens of ms): the log time stamp
+# of a marker line the device writes between two host readings. 0 when it cannot be read. Defined above every
+# caller: bash reads this script as it runs, and GATE_ONLY=multi reached AC-13 before a later definition.
+clock_skew_ms() {
+	local s=$1 h0 h1 dev
+	h0="$(date +%s%3N)"
+	adb -s "$s" shell log -p i -t GS_SKEW ping >/dev/null 2>&1 || true
+	h1="$(date +%s%3N)"
+	dev="$(adb -s "$s" logcat -d -v epoch -s GS_SKEW:I | tail -1 | sed -nE 's/^ *([0-9]+)\.([0-9]{3}).*/\1\2/p')"
+	if [[ -n "$dev" ]]; then echo $((dev - (h0 + h1) / 2)); else echo 0; fi
+}
 # The DEVICE clock in ms (Android's toybox date has no %N, so: host time plus the measured skew). The
 # emulators' clocks differ from the host by about a second on CI, and every caller compares the result with
 # a device log time (`t=`), so a host time made CONN-4 miss an alert that came 0.6 s after the injection.
-# clock_skew_ms is defined further down, which is fine: bash resolves it at call time.
 device_now_ms() { echo $(($(date +%s%3N) + $(clock_skew_ms "$1"))); }
 # The time of the device's latest GS_POC line: a baseline on that device's own clock for an event that
 # follows within a second or two, where the host clock is too far off (AC-13 cry: B's alert carried a
@@ -1115,16 +1125,6 @@ last_time() {
 first_field() { # serial pattern since field
 	adb -s "$1" logcat -d -s GS_POC:I | grep -E "$2" | awk -v t="$3" -v f="$4" '
 		{ match($0, / t=[0-9]+/); if (substr($0, RSTART + 3, RLENGTH - 3) + 0 > t) { match($0, f "=[0-9]+"); print substr($0, RSTART + length(f) + 1, RLENGTH - length(f) - 1); exit } }' || true
-}
-# A device's clock minus this host's, in ms (accurate to the adb round trip, tens of ms): the log time stamp
-# of a marker line the device writes between two host readings. 0 when it cannot be read.
-clock_skew_ms() {
-	local s=$1 h0 h1 dev
-	h0="$(date +%s%3N)"
-	adb -s "$s" shell log -p i -t GS_SKEW ping >/dev/null 2>&1 || true
-	h1="$(date +%s%3N)"
-	dev="$(adb -s "$s" logcat -d -v epoch -s GS_SKEW:I | tail -1 | sed -nE 's/^ *([0-9]+)\.([0-9]{3}).*/\1\2/p')"
-	if [[ -n "$dev" ]]; then echo $((dev - (h0 + h1) / 2)); else echo 0; fi
 }
 
 # One injected cry: AC-3 (alert on the parent within ALERT_MAX_MS) and AC-3b (quiet-link-no-rtp 5.2, the audio
