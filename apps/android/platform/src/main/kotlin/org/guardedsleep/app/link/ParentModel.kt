@@ -152,7 +152,7 @@ class ParentModel(
             // The window and its end are the core's (core milliseconds); the platform follows.
             on<LinkEvent.AfterTalkListenStarted> { e, _ -> talk.windowEndsAt(e.untilMs) }
             on<LinkEvent.AfterTalkListenEnded> { _, _ ->
-                talk.afterListenUntil = null
+                talk.closeWindow()
                 sink.pulseOnce()
             }
             on<LinkEvent.NoisePaused> { e, _ -> talk.noisePaused = e.paused }
@@ -582,7 +582,7 @@ class ParentModel(
         if (phase != LinkPhase.CONNECTED && mode != ListenMode.OFF) return false
         if (mode == ListenMode.ON && listen != ListenMode.ON) listenSince = now
         listen = mode
-        talk.afterListenUntil = null
+        talk.closeWindow()
         if (mode != ListenMode.OFF) {
             // Listen plays at the user's own gain, never at a step of the alert.
             effects.alertEnded()
