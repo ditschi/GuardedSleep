@@ -40,6 +40,21 @@ class OutputSettingsStoreTest {
     }
 
     @Test
+    fun anUnreadableStoreIsKeptAndTheSaveFailsInsteadOfOverwritingIt() {
+        val flaky = org.guardedsleep.app.FlakyCipher(0) { java.security.KeyStoreException("busy") }
+        val store = OutputSettingsStore(file(), flaky)
+        store.saveWebhook(url, confirmedHost = "gs.example.test")
+        val before = file().readBytes()
+        flaky.failures = 1
+        try {
+            store.saveWebhook("https://other.example.test/hook")
+            org.junit.Assert.fail("the save must fail while the store is unreadable")
+        } catch (_: java.io.IOException) {}
+        assertTrue(before.contentEquals(file().readBytes()))
+        assertEquals(url, store.webhookUrl)
+    }
+
+    @Test
     fun anEditOfTheHostForgetsTheConfirmation() {
         val store = open()
         store.saveWebhook(url, confirmedHost = "gs.example.test")
