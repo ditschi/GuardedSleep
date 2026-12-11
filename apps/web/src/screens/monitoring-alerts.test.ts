@@ -44,6 +44,19 @@ describe("S10 noise alert", () => {
     await waitFor(() => expect(screen.getByTestId("alert_title")).toHaveFocus());
   });
 
+  // spec: parent-alerts/room-sound-label-while-not-connected
+  it("does not claim a room sound while the link is not connected", async () => {
+    await noiseStarts();
+    await screen.findByRole("alertdialog");
+    expect(screen.getByTestId("alert_label")).toHaveTextContent("Playing the room sound");
+    c.parent.update((p) => ({ ...p, link: link({ phase: "connecting", level: 0 }) }));
+    await waitFor(() =>
+      expect(screen.getByTestId("alert_label")).not.toHaveTextContent("Playing the room sound"),
+    );
+    expect(screen.getByTestId("alert_label")).toHaveTextContent("No room sound: not connected");
+    expect(screen.queryByTestId("alert_sentence")).toBeNull();
+  });
+
   it("flashes the tab title while it is up and restores it after", async () => {
     open("/parent", c);
     await screen.findByTestId("parent_headline");
