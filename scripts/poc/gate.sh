@@ -769,6 +769,9 @@ for s in "${DEVICES[@]}"; do
 	# emulator, so an early line (QL-2.1's send_gate) was gone when its check ran.
 	enlarge_logcat_ring "$s"
 	adb -s "$s" shell settings put global stay_on_while_plugged_in 0
+	# A system ANR dialog ("Messages isn't responding" on a loaded CI emulator) covers the app and fails
+	# the first UI assertion (AC-1, PR #267 run); grant_all sets this too, but only from AC-12 on.
+	adb -s "$s" shell settings put global hide_error_dialogs 1 >/dev/null 2>&1 || true
 	adb -s "$s" shell input keyevent KEYCODE_WAKEUP
 	adb -s "$s" shell wm dismiss-keyguard || true
 	reset_app "$s"
