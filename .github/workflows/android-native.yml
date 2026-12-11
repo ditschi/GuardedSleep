@@ -11,9 +11,11 @@
 # A dispatch with ui_journey also runs the release APK smoke (`GATE_ONLY=release`) in the gate job, so a green
 # [ui_journey] run, which scripts/release/tag-check.sh requires on the tagged commit, covers the R8 release build.
 #
-# The build checks (ABI libs, JVM tests, Roborazzi, APKs, release-surface and size checks) are the
-# `android` job in ci.yml, which feeds `ci-ok`. This workflow builds its own debug APK because the
-# gate must test what the same commit produces.
+# The build checks (ABI libs, APKs, release-surface and size checks) are the `android-build` job in ci.yml and
+# the JVM tests, Lint and Roborazzi the `android-test` job; both feed `ci-ok`. This workflow builds its own
+# debug APK because the gate must test what the same commit produces (one-dev-apk A2 reuses ci.yml's APK
+# later). That APK embeds no test CA: the gate installs the CA as a system CA of the emulators
+# (scripts/poc/gate.sh install_system_ca), the same trust path as the release APK.
 #
 # Flake quarantine (ADR-020 §9): a test that flakes twice in seven days is quarantined with a
 # tracking issue. Jobs are never retried as a whole, so do not add retry wrappers here.
@@ -152,10 +154,7 @@ jobs:
         with:
           cache-read-only: ${{ github.event_name == 'pull_request' }}
       - name: Build core and debug APK
-        # The gate's signaling server speaks wss with a throwaway test CA (scripts/dev-tls-cert.sh); the
-        # debug APK trusts it only when built with GS_TEST_CA=1 (scripts/gradle.sh). Public cert, no key.
-        env:
-          GS_TEST_CA: "1"
+        # No GS_TEST_CA: the gate's wss test CA (scripts/dev-tls-cert.sh) becomes a system CA of the emulators.
         run: just build-android
       - name: Enable KVM
         run: |
@@ -242,8 +241,8 @@ jobs:
       contents: read
     env:
       GS_SOUND: "1"
-      # No GS_TEST_CA here on purpose: this APK is published, so it must not embed the test CA (the
-      # dev-apk job asserts it with scripts/poc/no-test-ca-check.sh).
+      # No workflow sets GS_TEST_CA (scripts/lib/ci-layout.test.mjs): this APK is published, so it must not
+      # embed the test CA (the dev-apk job asserts it with scripts/poc/no-test-ca-check.sh).
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -340,8 +339,8 @@ jobs:
           # Phones run arm64 only: drop the x86_64 libraries (emulator gate only) from a copy, align
           # (16 KB pages for the stored entries) and sign last, since alignment breaks signatures.
           # https://developer.android.com/guide/practices/page-sizes
-          # The dev APK must not trust the test CA of the wss test servers (GS_TEST_CA is set on the gate
-          # job only; dev-apk-build leaves it unset): fail the publish if it is embedded anyway.
+          # The dev APK must not trust the test CA of the wss test servers (no workflow sets GS_TEST_CA):
+          # fail the publish if it is embedded anyway.
           scripts/poc/no-test-ca-check.sh "$WORK/in/guardedsleep-debug.apk"
           cp "$WORK/in/guardedsleep-debug.apk" "$WORK/arm64.apk"
           zip -q -d "$WORK/arm64.apk" 'lib/x86_64/*'
