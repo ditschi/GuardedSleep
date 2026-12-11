@@ -43,5 +43,5 @@ A device SHALL keep at most 5 saved pairings as parent unit and at most 2 as bab
 
 #### Scenario: Names stay off the monitor over the lock screen (failure guard)
 
-- **WHEN** a session runs with a connection named "Nursery" and the monitor or kiosk shows over the lock screen
+- **WHEN** a session runs with a connection named "Nursery" and the monitor, the kiosk or the alert screen shows over the lock screen
 - **THEN** that screen does not contain "Nursery", and the name shows again after an unlock

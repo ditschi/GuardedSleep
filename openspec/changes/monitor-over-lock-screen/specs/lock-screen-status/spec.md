@@ -51,7 +51,7 @@ Over the lock screen the parent monitor SHALL show the same status as unlocked: 
 
 ### Requirement: Pause and talk work without an unlock
 
-On the parent monitor over the lock screen, Pause, "End pause" and push-to-talk SHALL work without an unlock, with the same duration, limits and end rules as on the unlocked monitor. A pause started there SHALL never silence the connection alarm or a fault alarm.
+On the parent monitor over the lock screen, the 10 min Pause, "End pause", the undo of a pause and push-to-talk SHALL work without an unlock, with the same limits and end rules as on the unlocked monitor. A pause started there SHALL never silence the connection alarm or a fault alarm.
 
 #### Scenario: Pause on the locked phone
 
@@ -70,7 +70,7 @@ On the parent monitor over the lock screen, Pause, "End pause" and push-to-talk 
 
 ### Requirement: Every other action asks for an unlock
 
-On the parent monitor and the baby kiosk over the lock screen, every action other than Pause, "End pause" and push-to-talk SHALL first ask the system to unlock and SHALL take effect only after a successful unlock. This covers stopping monitoring, the overflow menu, Settings and Home. A cancelled unlock SHALL change nothing. The Quick Settings pause tile SHALL keep asking for the unlock as today.
+On the parent monitor and the baby kiosk over the lock screen, every action not named in "Pause and talk work without an unlock" SHALL first ask the system to unlock and SHALL take effect only after a successful unlock. This covers Listen, other pause lengths, Stop, the overflow menu, Settings and banner actions. A cancelled unlock SHALL change nothing. The Quick Settings pause tile SHALL keep asking for the unlock as today.
 
 #### Scenario: Stop on the locked parent phone (failure)
 
@@ -79,8 +79,8 @@ On the parent monitor and the baby kiosk over the lock screen, every action othe
 
 #### Scenario: Settings on the locked parent phone (failure)
 
-- **WHEN** someone taps Settings or Home on the monitor over the lock screen
-- **THEN** Android asks for the unlock, and the settings open only after a correct unlock
+- **WHEN** someone taps Settings or Listen on the monitor over the lock screen
+- **THEN** Android asks for the unlock, and the settings open or the baby room audio plays only after a correct unlock
 
 #### Scenario: Stop on the locked baby phone (failure)
 
@@ -94,7 +94,7 @@ On the parent monitor and the baby kiosk over the lock screen, every action othe
 
 ### Requirement: No names over the lock screen
 
-Nothing the app shows over the lock screen SHALL contain a connection name, a device name, a room name, an address or a fingerprint. After an unlock the screens SHALL show the names as before.
+Nothing the app shows over the lock screen, including the alert screen and any dialog or sheet, SHALL contain a connection name, a device name, a room name, an address or a fingerprint. A sheet or dialog open when the phone locks SHALL close. After an unlock the screens SHALL show the names as before.
 
 #### Scenario: Named pairings stay hidden while locked (failure)
 
