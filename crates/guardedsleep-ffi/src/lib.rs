@@ -431,8 +431,8 @@ mod chain_tones {
 #[cfg(test)]
 mod saved_parent_links {
     #[test]
-    fn a_baby_device_saves_five_parent_links() {
-        assert_eq!(super::max_saved_parent_links(), 5);
+    fn a_baby_device_saves_ten_parent_links() {
+        assert_eq!(super::max_saved_parent_links(), 10);
     }
 }
 
