@@ -1,0 +1,72 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "multi-parent-claim-after-the-other-parent-rejoined",
+  "description": "Parent B is away for 6 minutes (past the 5 minute grace, so its link is released), then rejoins at a probe. Parent A hears again that the other parent is connected, and a claim during a noise event is delivered.",
+  "spec": "parent-alerts/claim-delivered",
+  "seed": 1,
+  "peers": [
+    { "id": "baby-a", "role": "baby", "psk": "A", "hub": "H" },
+    { "id": "baby-b", "role": "baby", "psk": "B", "hub": "H" },
+    { "id": "parent-a", "role": "parent", "psk": "A" },
+    { "id": "parent-b", "role": "parent", "psk": "B" }
+  ],
+  "timeline": [
+    { "at": 0, "do": "start" },
+    { "at": 60000, "do": "network_down", "peer": "parent-b" },
+    { "at": 420000, "do": "network_up", "peer": "parent-b" },
+    {
+      "at": 1000000,
+      "do": "input",
+      "peer": "baby-a",
+      "input": { "type": "set_noise_gate", "threshold": 0.12, "hold_ms": 500 }
+    },
+    { "at": 1500000, "do": "levels", "peer": "baby-a", "rms": 0.01, "for_ms": 3000 },
+    { "at": 1503000, "do": "levels", "peer": "baby-a", "rms": 0.6, "for_ms": 30000 },
+    {
+      "at": 1506000,
+      "do": "input",
+      "peer": "parent-a",
+      "input": { "type": "claim_noise" }
+    },
+    { "at": 1560000, "do": "end" }
+  ],
+  "assert": [
+    { "peer": "parent-a", "state": "connected", "at_ms": 18000 },
+    {
+      "peer": "parent-a",
+      "event": "peer_status",
+      "where": { "status": { "other_parent": "connected" } },
+      "within_ms": [0, 60000],
+      "count_min": 1
+    },
+    {
+      "peer": "parent-a",
+      "event": "peer_status",
+      "where": { "status": { "other_parent": "absent" } },
+      "within_ms": [60000, 420000],
+      "count_min": 1
+    },
+    {
+      "peer": "baby-a",
+      "event": "hub_link_released",
+      "where": { "link": 1 },
+      "within_ms": [0, 420000],
+      "count": 1
+    },
+    { "peer": "parent-b", "state": "connected", "at_ms": 1400000 },
+    {
+      "peer": "parent-a",
+      "event": "peer_status",
+      "where": { "status": { "other_parent": "connected" } },
+      "within_ms": [420000, 1400000],
+      "count_min": 1
+    },
+    {
+      "peer": "parent-a",
+      "event": "noise_claim_result",
+      "where": { "delivered": true },
+      "count": 1,
+      "within_ms": [1506000, 1508000]
+    }
+  ]
+}
