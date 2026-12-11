@@ -905,6 +905,7 @@
       "noiseAlert": {
         "labelSound": "正在播放房间声音",
         "labelVibrate": "此设备正在振动",
+        "labelNoSound": "无房间声音：未连接",
         "labelStopped": "提醒已停止",
         "counterLabel": "自 {time} 起",
         "counterA11y": "{duration}，自 {time} 起",

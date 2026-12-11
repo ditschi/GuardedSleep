@@ -86,7 +86,7 @@ class MonitorAlertTests : ShotBase() {
             )
         show { NoiseAlertScreen(c) {} }
         onNodeWithTag("alert_label")
-            .assert(!hasText(str(R.string.native_ui_noise_alert_label_sound)))
+            .assert(hasText(str(R.string.native_ui_noise_alert_label_no_sound).uppercase()))
         onNodeWithTag("alert_sentence").assertDoesNotExist()
     }
 

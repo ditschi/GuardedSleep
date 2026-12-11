@@ -905,6 +905,7 @@
       "noiseAlert": {
         "labelSound": "Spelar upp rummets ljud",
         "labelVibrate": "Den här enheten vibrerar",
+        "labelNoSound": "Inget rumsljud: inte ansluten",
         "labelStopped": "Larmet stoppat",
         "counterLabel": "sedan {time}",
         "counterA11y": "{duration}, sedan {time}",

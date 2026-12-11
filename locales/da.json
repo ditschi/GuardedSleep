@@ -905,6 +905,7 @@
       "noiseAlert": {
         "labelSound": "Afspiller rummets lyd",
         "labelVibrate": "Denne enhed vibrerer",
+        "labelNoSound": "Ingen rumlyd: ikke forbundet",
         "labelStopped": "Alarmen er stoppet",
         "counterLabel": "siden {time}",
         "counterA11y": "{duration}, siden {time}",

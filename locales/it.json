@@ -905,6 +905,7 @@
       "noiseAlert": {
         "labelSound": "Riproduzione dell'audio della stanza",
         "labelVibrate": "Questo dispositivo sta vibrando",
+        "labelNoSound": "Nessun suono della stanza: non connesso",
         "labelStopped": "Avviso interrotto",
         "counterLabel": "dalle {time}",
         "counterA11y": "{duration}, dalle {time}",

@@ -905,6 +905,7 @@
       "noiseAlert": {
         "labelSound": "Tocando o som do quarto",
         "labelVibrate": "Este dispositivo está vibrando",
+        "labelNoSound": "Sem som do quarto: sem ligação",
         "labelStopped": "Alerta interrompido",
         "counterLabel": "desde as {time}",
         "counterA11y": "{duration}, desde as {time}",

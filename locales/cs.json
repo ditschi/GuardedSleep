@@ -905,6 +905,7 @@
       "noiseAlert": {
         "labelSound": "Přehrává se zvuk místnosti",
         "labelVibrate": "Toto zařízení vibruje",
+        "labelNoSound": "Žádný zvuk z pokoje: bez spojení",
         "labelStopped": "Výstraha zastavena",
         "counterLabel": "od {time}",
         "counterA11y": "{duration}, od {time}",

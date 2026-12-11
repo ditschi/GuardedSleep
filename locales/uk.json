@@ -905,6 +905,7 @@
       "noiseAlert": {
         "labelSound": "Відтворюється звук кімнати",
         "labelVibrate": "Цей пристрій вібрує",
+        "labelNoSound": "Немає звуку кімнати: немає з’єднання",
         "labelStopped": "Сповіщення зупинено",
         "counterLabel": "від {time}",
         "counterA11y": "{duration}, від {time}",
