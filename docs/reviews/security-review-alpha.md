@@ -53,6 +53,10 @@ Severity is the final one after verification. Reviewer ids: R1 to R3 are the thr
 - Web client: strict CSP with Trusted Types, no `innerHTML` or `eval`, memory-only pairing material, service worker caches build assets only.
 - Façades: no hand-written `unsafe` in ffi or wasm, no secret returned beyond the invite PSK and the admission key, conformance entry points absent from shipped builds.
 
+## Dependency advisories at review time
+
+GitHub reported three moderate advisories for `css-what` 7.0.0 (stack exhaustion on deeply nested selectors, re-emitted CSS delimiters; fixed in 8.1.0). It is pulled in only by `svgo` 4.1.0 through `css-select` at build time; no client or server ships it and it never parses untrusted input. Answer: no runtime finding; take the fix through the regular Renovate update of `svgo`.
+
 ## Owner follow-ups
 
 1. Enable GitHub private vulnerability reporting (the channel named in `SECURITY.md`).
