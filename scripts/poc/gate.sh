@@ -21,7 +21,7 @@
 #      parent B is offline before it escalates; MULTI_ABSENT_MINUTES (30): the measurement window with B
 #      absent (bytes and battery of the baby and parent A land in $OUT/multi-measure.txt),
 #      MULTI_CONNECTED_MINUTES (30): the AC-13f window with A and B both connected (gated: the baby's
-#      device rx+tx <= 4 MB, A's <= 2 MB, no link_lost on A or B); AC-13g then fills the places and
+#      app-uid rx+tx <= 4 MB, A's <= 2 MB, no link_lost on A or B); AC-13g then fills the places and
 #      checks that a third parent gets the "places full" notice,
 #      GATE_SECRET_DIR (where the AC-12 code lives for the canary, see ac12),
 #      GATE_UI_JOURNEY (1 = run AC-12 after AC-4, the default; 0 = skip it with a NOTE; CI sets 0 unless
@@ -846,7 +846,25 @@ MEASURE="$OUT/multi-measure.txt"
 net_bytes() { # serial: "rx tx" of all interfaces but lo (device wide: the apps are the only traffic)
 	adb -s "$1" shell cat /proc/net/dev | tr -d '\r' | awk -F'[: ]+' 'NR > 2 && $2 != "lo" { rx += $3; tx += $11 } END { print rx + 0, tx + 0 }'
 }
-app_uid() { adb -s "$1" shell dumpsys package "$PKG" | tr -d '\r' | grep -m1 -oE 'userId=[0-9]+' | cut -d= -f2; }
+# The package manager's own uid listing: dumpsys package names it appId on this image, so grep for userId= found
+# nothing and, under pipefail, ended the multi gate silently after the AC-13 absence window (local gate 2026-12-11).
+app_uid() {
+	adb -s "$1" shell cmd package list packages -U "$PKG" | tr -d '\r' |
+		awk -v p="package:$PKG" '$1 == p { sub(/^uid:/, "", $2); print $2 }' || true
+}
+uid_table() { # serial: "uid bytes" per uid (untagged netstats buckets, rx + tx), for the top-talker diagnosis
+	adb -s "$1" shell dumpsys netstats detail 2>/dev/null | tr -d '\r' | awk '
+		/^ *ident=/ { on = 0 }
+		/ uid=-?[0-9]+ / && /tag=0x0/ { match($0, / uid=-?[0-9]+ /); uid = substr($0, RSTART + 5, RLENGTH - 6); on = 1; next }
+		on && /rb=[0-9]+/ { match($0, /rb=[0-9]+/); b[uid] += substr($0, RSTART + 3, RLENGTH - 3); match($0, /tb=[0-9]+/); b[uid] += substr($0, RSTART + 3, RLENGTH - 3) }
+		END { for (u in b) print u, b[u] + 0 }' || true
+}
+top_talkers() { # serial "start table file": the five uids that moved the most bytes since the start table (uid -1 is the total)
+	uid_table "$1" | awk 'NR == FNR { s[$1] = $2; next } $1 >= 0 { d = $2 - s[$1]; if (d > 0) print d, $1 }' "$2" - |
+		sort -rn | head -5 | while read -r d u; do
+			echo "    uid $u: $d B ($(adb -s "$1" shell cmd package list packages -U --uid "$u" 2>/dev/null | tr -d '\r' | awk '{ sub(/^package:/, "", $1); printf "%s ", $1 }'))"
+		done || true
+}
 uid_bytes() { # serial uid: "rx tx" of the app uid from netstats (untagged buckets), "n/a n/a" if unavailable
 	adb -s "$1" shell dumpsys netstats detail 2>/dev/null | tr -d '\r' | awk -v uid="$2" '
 		/^ *ident=/ { on = 0 }
@@ -856,9 +874,10 @@ uid_bytes() { # serial uid: "rx tx" of the app uid from netstats (untagged bucke
 }
 netstats_poll() { adb -s "$1" shell cmd netstats poll >/dev/null 2>&1 || adb -s "$1" shell dumpsys netstats --poll >/dev/null 2>&1 || true; }
 measure_start() { # serial: prints the start snapshot "rx tx uidrx uidtx"
-	adb -s "$1" shell dumpsys battery unplug >/dev/null
+	adb -s "$1" shell dumpsys battery unplug >/dev/null || true
 	adb -s "$1" shell dumpsys batterystats --reset >/dev/null 2>&1 || true
 	netstats_poll "$1"
+	uid_table "$1" >"$OUT/uids-start-$1.txt"
 	echo "$(net_bytes "$1") $(uid_bytes "$1" "$(app_uid "$1")")"
 }
 measure_end() { # serial label "start snapshot"
@@ -875,6 +894,8 @@ measure_end() { # serial label "start snapshot"
 		else
 			echo "$label: app uid $uid rx $((urx1 - urx0)) B, tx $((utx1 - utx0)) B (netstats buckets, coarse)"
 		fi
+		echo "$label: top uids by bytes over the window (netstats buckets, coarse):"
+		top_talkers "$serial" "$OUT/uids-start-$serial.txt"
 		echo "$label: battery (batterystats since the window start, emulator approximation):"
 		adb -s "$serial" shell dumpsys batterystats --charged 2>/dev/null | tr -d '\r' |
 			grep -E "Capacity:|Estimated power use|Computed drain|Uid u0a$((uid % 10000))|UID $uid|Screen:|Idle:" | head -12 | sed 's/^ */    /' || true
@@ -933,7 +954,17 @@ ac13_drop_and_rejoin() {
 ac13_claim() {
 	local t_a t_b s
 	log "AC-13 one cry alerts both parents, A claims"
-	for s in "$PARENT" "$PARENT_B"; do adb -s "$s" shell input keyevent KEYCODE_WAKEUP; done
+	# The claim is offered on the alert screen of a parent that rings (parent-alerts "Claim during an alert").
+	# A still listens from ac13_start, and a listening parent has reacted, so it would not ring: turn Listen
+	# off. B's listening ended with its outage (auto-listen starts once per run), so a tap would turn it on.
+	if [[ "$HAVE_MAESTRO" == 1 ]]; then
+		adb -s "$PARENT" shell input keyevent KEYCODE_WAKEUP
+		maestro_run "$PARENT" stop-listening.yaml || fail AC-13 "could not turn Listen off on parent A before the cry"
+	fi
+	# Screens off, as in AC-3: the full-screen alert then opens over the lock screen; with the screen on,
+	# Android shows only a heads-up and the app stays on the monitor (local multi gate 2026-12-11).
+	for s in "$PARENT" "$PARENT_B"; do adb -s "$s" shell input keyevent KEYCODE_SLEEP; done
+	sleep 2
 	t_a="$(device_log_ms "$PARENT")"
 	t_b="$(device_log_ms "$PARENT_B")"
 	# Long enough for Maestro to start on the emulator and tap before the event ends.
@@ -974,7 +1005,7 @@ ac13_measure() {
 	pass AC-13e "${MULTI_ABSENT_MINUTES} min with B absent measured, A never lost the link (numbers in multi-measure.txt)"
 }
 # AC-13f: A and B both connected for MULTI_CONNECTED_MINUTES, baby and A asleep and unplugged. The bounds
-# are the planner's thresholds for two connected parents (baby 4 MB, A 2 MB of device rx+tx); battery is
+# are the planner's thresholds for two connected parents (baby 4 MB, A 2 MB of the app uid's rx+tx); battery is
 # recorded only, the emulator's model is too coarse to gate.
 CONNECTED_BABY_MAX_BYTES=4194304
 CONNECTED_PARENT_MAX_BYTES=2097152
@@ -984,7 +1015,7 @@ ac13_connected_measure() {
 	{
 		echo
 		echo "AC-13f measurement, A and B both connected for ${MULTI_CONNECTED_MINUTES} min, baby and A unplugged and screens off"
-		echo "Gate: baby device rx+tx <= ${CONNECTED_BABY_MAX_BYTES} B, parent A <= ${CONNECTED_PARENT_MAX_BYTES} B; battery recorded only."
+		echo "Gate: baby app uid rx+tx (device if netstats has no uid numbers) <= ${CONNECTED_BABY_MAX_BYTES} B, parent A <= ${CONNECTED_PARENT_MAX_BYTES} B; battery recorded only."
 	} >>"$MEASURE"
 	for s in "$PARENT" "$PARENT_B"; do adb -s "$s" shell input keyevent KEYCODE_WAKEUP; done
 	b_start="$(measure_start "$BABY")"
@@ -1000,6 +1031,14 @@ ac13_connected_measure() {
 	read -r brx btx <<<"$(tail -n +"$first" "$MEASURE" | grep -E '^baby \(' | sed -E 's/.*rx ([0-9]+) B, tx ([0-9]+) B.*/\1 \2/')"
 	read -r arx atx <<<"$(tail -n +"$first" "$MEASURE" | grep -E '^parentA \(' | sed -E 's/.*rx ([0-9]+) B, tx ([0-9]+) B.*/\1 \2/')"
 	[[ -n "${brx:-}" && -n "${arx:-}" ]] || fail AC-13f "could not read the measured bytes back from $MEASURE"
+	# The app's own uid bytes when netstats has them: the emulator images move megabytes of their own (Google
+	# Messages RCS, Play services) that no setting of ours changes; the device numbers stay in the file
+	# (planner amendment to 9.2 after the local multi gate of 2026-12-11, whose baby sent no RTP in the window).
+	local urx utx
+	read -r urx utx <<<"$(tail -n +"$first" "$MEASURE" | grep -E '^baby: app uid [0-9]+ rx' | sed -E 's/.*rx ([0-9]+) B, tx ([0-9]+) B.*/\1 \2/')"
+	[[ -n "${urx:-}" ]] && { brx=$urx; btx=$utx; }
+	read -r urx utx <<<"$(tail -n +"$first" "$MEASURE" | grep -E '^parentA: app uid [0-9]+ rx' | sed -E 's/.*rx ([0-9]+) B, tx ([0-9]+) B.*/\1 \2/')"
+	[[ -n "${urx:-}" ]] && { arx=$urx; atx=$utx; }
 	cat "$MEASURE"
 	if [[ -n "$(event_after "$PARENT" 'alert .*kind=link_lost' "$t_begin")" ]]; then
 		fail AC-13f "parent A raised link_lost with A and B connected"
@@ -1029,6 +1068,10 @@ ac13_places_full() {
 	launch "$PARENT_B" parent "$GATE_PSK_C"
 	sleep 5
 	adb -s "$BABY" shell input keyevent KEYCODE_WAKEUP
+	# The button sits on the unlocked baby screen; since simplify-navigation the baby starts in the locked kiosk,
+	# which unlocks on hold (500 ms) and slide up (140 dp). Maestro cannot hold before a swipe, so adb draws it.
+	adb -s "$BABY" shell "input motionevent DOWN 540 2100; sleep 1; input motionevent MOVE 540 1900; input motionevent MOVE 540 1600; input motionevent MOVE 540 1400; input motionevent UP 540 1400" ||
+		fail AC-13g "could not draw the kiosk unlock gesture on the baby"
 	t_tap="$(date +%s%3N)"
 	maestro_run "$BABY" open-rejoin-window.yaml || fail AC-13g "the baby's let-another-join button (baby_let_another_join) could not be tapped"
 	maestro_assert "$PARENT_B" assert-places-full.yaml || fail AC-13g "parent B did not show the places-full notice (parent_places_full_screen) within 30 s of the tap"
