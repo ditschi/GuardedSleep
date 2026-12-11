@@ -205,7 +205,17 @@ dependencies = [
  "arbitrary",
  "chacha20",
  "guardedsleep-core",
+ "guardedsleep-relay",
  "libfuzzer-sys",
+ "serde_json",
+]
+
+[[package]]
+name = "guardedsleep-relay"
+version = "0.0.1"
+dependencies = [
+ "base64",
+ "guardedsleep-core",
  "serde_json",
 ]
 
