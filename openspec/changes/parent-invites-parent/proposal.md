@@ -15,7 +15,7 @@ This changes the pairing and security model: a parent device hands out admission
 - **The new parent device gets its own pairing** through the existing flow (scan or paste, own PSK, own room, own parent secret pinned by the baby). It never receives a copy of the inviter's PSK or parent secret.
 - **The inviter confirms the joiner.** After the new device proved the pairing and sent its name, the inviter sees "<device name> wants to join" with "Add" and "Not this device". Until "Add", the baby device keeps the pin in memory only, opens no microphone path and stores nothing; "Not this device", a timeout of 2 minutes or the end of the session leave no trace.
 - **Visibility.** After "Add", the baby device and every other connected parent device show a plain notice ("A parent device was added"), without names on the lock screen. "Not my device" on the baby device removes it as today.
-- **Limits.** One open invite at a time, at most 3 offered per session, at most 5 saved parent pairings including a pending one, a connected inviter with a trusted link and the manager permission is required. "Places full" (2 connected) is unchanged: the new device connects when a place is free.
+- **Limits.** One open invite at a time, one shared per-night budget of 3 manage actions with removals, at most 10 saved parent pairings including a pending one, a connected inviter with a trusted link and the manager permission is required. The joiner shows a 4-digit check code that the inviter compares; the invite is burned if two devices race. Over the lock screen the action asks for an unlock and the user taps again. "Places full" (2 connected) is unchanged: the new device connects when a place is free.
 - Remote invites (a link or code sent over a messenger) are discarded for this change and stay `DEFERRED`.
 
 Out of scope: the web client as inviter; the web baby device (stays single-parent); remote revocation by a parent (`DEFERRED`); babysitter expiry (`IDEA`); an in-app PIN or biometric prompt (`DEFERRED`); invites to a device that is not physically present.
@@ -31,7 +31,7 @@ Tier: **T0** (alpha). Owner exception to the WIP limit, 2026-12-11.
 ### Modified Capabilities
 
 - `pairing`: a trusted parent device can obtain the invite from the baby device; the invite stays single-use, 5 minutes and one fresh PSK per parent device; the baby keeps the pin in memory until the inviter confirmed.
-- `link-supervision`: the running hub accepts one pending invite link next to its saved parent pairings, counts it against the 5 places, and keeps an unconfirmed pin away from the microphone path and the noise-alert fan-out.
+- `link-supervision`: the running hub accepts one pending invite link next to its saved parent pairings, counts it against the saved places (10), and keeps an unconfirmed pin away from the microphone path and the noise-alert fan-out.
 
 ## Impact
 

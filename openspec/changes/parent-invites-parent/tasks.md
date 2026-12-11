@@ -4,7 +4,13 @@ Draft: do not start before the owner confirmed the example map and answered its 
 
 - **Slice workflow:** every slice starts with a red test at the seam of the example map, carries the marker `// spec: <capability>/<scenario-slug>`, and the implementer stops after the red test (AGENTS.md §10). A slice ends with a commit with the test green.
 - **Layer rules:** safety logic only in the Rust core; the platform supplies the lock fact and the screen; the UI renders contract models only; no new core dependency; copy only in `locales/*.json` (critical keys: none; the refusal and "not accepted" lines are plain, non-critical).
+- **Stack:** this change is built after `parent-manager-role` (same PR, which owns the manager flag, the shared per-night budget, the stable ids and the capability bit).
 - **Order:** stack on `monitor-over-lock-screen` (or `main` once archived); overlap check against open PRs before the start.
+
+## 0. Preparation (no scenarios)
+
+- [ ] 0.1 Baby platform: key pairings and links by the stable `LinkId`, not by list position (shared with `parent-manager-role` slice 1; do it once).
+- [ ] 0.2 Spike, decided before slice 4: whether `FLAG_SECURE`, `isDeviceSecure` and the `gated {}` call-time check behave the same on the emulator and a hardware phone; the result is written into design.md D5.
 
 ## 1. Slice: a trusted parent gets an invite and the new device pairs (parent-invite: mum-invites-from-her-own-phone, link-down; pairing: own-pairing-per-parent-device, single-use)
 
@@ -12,25 +18,25 @@ Draft: do not start before the owner confirmed the example map and answered its 
 - [ ] 1.2 Green: data messages with vectors and negative vectors in every binding, the pending link in `BabyHub`, the parent `Link` states; `api.txt` snapshots.
 - [ ] 1.3 Commit with the test green
 
-## 2. Slice: confirmation and silence before it (parent-invite: mum-adds-grandmas-tablet, not-this-device, no-answer, waiting-device-hears-nothing; link-supervision: pending-link-is-silent, confirmed-device-and-places-full)
+## 2. Slice: confirmation and silence before it (parent-invite: mum-adds-grandmas-tablet, name-spoof, two-devices-race, not-this-device, no-answer, waiting-device-hears-nothing; link-supervision: pending-link-is-silent, confirmed-device-and-places-full)
 
 - [ ] 2.1 Red: core and simulation: no microphone path, alert or status to the pending link, discard on refusal, timeout, restart, canary scan.
 - [ ] 2.2 Green: confirmation state, persistence only after "Add".
 - [ ] 2.3 Commit with the test green
 
-## 3. Slice: limits (parent-invite: five-parent-devices-saved, invite-already-open, invites-all-night, both-places-held; link-supervision: hub-with-four-pairings, invite-window-ends)
+## 3. Slice: limits (parent-invite: ten-parent-devices-saved, invite-already-open, invites-all-night, both-places-held, old-baby-unit; link-supervision: hub-with-nine-pairings, invite-window-ends)
 
 - [ ] 3.1 Red: core and simulation: counts, authenticated refusal.
 - [ ] 3.2 Green: limits and refusal messages.
 - [ ] 3.3 Commit with the test green
 
-## 4. Slice: unlocked only (parent-invite: locked-while-the-code-shows, monitor-over-the-lock-screen, unlock-state-unknown, request-from-a-device-without-the-parent-secret)
+## 4. Slice: unlocked only (parent-invite: locked-while-the-code-shows, monitor-over-the-lock-screen, no-secure-screen-lock, unlock-state-unknown, request-from-a-device-without-the-parent-secret)
 
 - [ ] 4.1 Red: Kotlin acceptance DSL (fake lock port) and core test for the unlock input.
 - [ ] 4.2 Green: lock port next to `TalkGate`, core input, cancel and clear, gating in `ParentIntents`.
 - [ ] 4.3 Commit with the test green
 
-## 5. Slice: the screens and notices (parent-invite: no-copy-no-share, code-expires, invite-never-persisted, dad-sees-it, removed-at-the-cot, names-stay-off-the-lock-screen, web-client; pairing: no-send-action, pasted-text-still-works)
+## 5. Slice (only after slices 2 to 4 are green: the safety gate comes before the UI): the screens and notices (parent-invite: no-copy-no-share, code-expires, invite-never-persisted, dad-sees-it, removed-at-the-cot, names-stay-off-the-lock-screen, web-client; pairing: no-send-action, pasted-text-still-works)
 
 - [ ] 5.1 Red: Compose and DSL tests (`FLAG_SECURE` on the invite screen, no copy or share, confirm dialog, notices); web Vitest for the notice and the missing action.
 - [ ] 5.2 Green: `ui-contract` models, Android screens, web notice, `locales/*.json`.

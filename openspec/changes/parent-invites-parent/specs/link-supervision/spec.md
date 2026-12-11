@@ -4,12 +4,12 @@
 
 ### Requirement: Pending invite link
 
-A running hub SHALL accept one pending invite link next to its saved parent pairings, opened by an invite request of a trusted parent link (`parent-invite`), on the mailboxes of the invite only. The pending link SHALL count as one of the 5 parent places and SHALL be closed when the invite window ends.
+A running hub SHALL accept one pending invite link next to its saved parent pairings, opened by an invite request of a trusted parent link (`parent-invite`), on the mailboxes of the invite only. The pending link SHALL count as one of the saved parent places (10) and SHALL be closed when the invite window ends. It SHALL carry a stable link id that the hub never reuses within a session, so that a later removal or the platform's list cannot hit another device.
 
 #### Scenario: Hub with four pairings
 
-- **WHEN** a hub holds 4 saved parent pairings and mum asks for an invite
-- **THEN** the pending link is the fifth place and a further request is refused until it ends
+- **WHEN** a hub holds 9 saved parent pairings and mum asks for an invite
+- **THEN** the pending link is the tenth place and a further request is refused until it ends
 
 #### Scenario: Invite window ends
 

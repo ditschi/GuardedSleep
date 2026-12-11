@@ -2,16 +2,16 @@
 
 ## ADDED Requirements
 
-### Requirement: Free a place from the places-full notice
+### Requirement: A removed parent device is told plainly
 
-When the places-full notice shows on a parent device that is a manager, it SHALL add "Free a place" next to OK, which opens the management-only session's list while it lasts. After a removal the screen SHALL offer "Connect" and nothing else new. A parent that is not a manager SHALL see the notice as before.
+A parent device that is removed by a manager SHALL show a Home card "{name} removed this device from the baby device. To listen again, add it on the baby device." until dismissed, with no alarm style, and one notification that sounds once if its app is running. A parent that has had no answer from a baby unit for 24 hours SHALL show a calm "Can't reach the baby device. Check that it is on and still paired." in the same place. Neither SHALL use safety colours or alarm sounds.
 
-#### Scenario: Manager sees the action
+#### Scenario: Card after removal
 
-- **WHEN** grandma, a manager, receives "places full" at 21:05
-- **THEN** the notice shows OK and "Free a place"
+- **WHEN** a verified "removed" arrives
+- **THEN** the baby disappears from the list and the card shows once
 
-#### Scenario: Not a manager
+#### Scenario: Calm hint (failure guard)
 
-- **WHEN** a parent that is not a manager receives "places full"
-- **THEN** the notice shows only OK
+- **WHEN** a baby unit has not answered for 24 hours
+- **THEN** the hint shows with no alarm and the pairing is kept

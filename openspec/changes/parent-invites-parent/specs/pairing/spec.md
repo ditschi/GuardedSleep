@@ -19,7 +19,7 @@ The baby unit SHALL build an invite on the request of a trusted parent link (`pa
 #### Scenario: Single use
 
 - **WHEN** grandma's tablet proved the pairing and a second device scans the same code
-- **THEN** the second device is refused
+- **THEN** the invite is burned, nothing is stored and both devices are told it was not accepted
 
 ### Requirement: The new pairing shares nothing with the inviter's
 

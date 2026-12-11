@@ -37,7 +37,7 @@ A parent device SHALL be offered "Invite a parent device" only while its link to
 
 ### Requirement: Unlocked device only
 
-The platform SHALL report to the core whether the device is unlocked with its screen on, and the core SHALL send an invite request, keep an invite offer on screen and accept "Add" only while that fact is true. When the device locks, the screen turns off or the invite screen leaves the front, the core SHALL cancel the invite, tell the baby unit and clear the invite from memory.
+The platform SHALL answer at call time, through the same gate as `monitor-over-lock-screen`, whether the device is unlocked with its screen on and has a secure screen lock, and the core SHALL send an invite request, keep an invite offer on screen and accept "Add" only while that answer is true. An unknown answer is false. When the device locks, the screen turns off or the invite screen leaves the front, the core SHALL cancel the invite, tell the baby unit and clear the invite from memory.
 
 #### Scenario: Locked while the code shows (failure)
 
@@ -46,12 +46,17 @@ The platform SHALL report to the core whether the device is unlocked with its sc
 
 ### Requirement: Lock state unknown or over the lock screen
 
-A device that cannot report its lock state SHALL NOT offer the action. Over the lock screen the action SHALL ask the system to unlock first and continue after the unlock. The baby unit cannot verify the lock state; the rule binds the parent device only.
+A device that cannot report its lock state, or has no secure screen lock, SHALL NOT offer the action and SHALL say "Set a screen lock to invite a parent device". Over the lock screen the action SHALL ask the system to unlock first and do nothing more; after the unlock the user taps it again, and no request is kept waiting. The baby unit cannot verify the lock state; the rule binds the parent device only.
 
 #### Scenario: Monitor over the lock screen
 
 - **WHEN** the monitor shows over the lock screen and the user taps "Invite a parent device"
-- **THEN** the system asks to unlock first and the invite is created only after the unlock
+- **THEN** the system asks to unlock first, no request is sent, and the invite is created only when the user taps the action again after the unlock
+
+#### Scenario: No secure screen lock (failure guard)
+
+- **WHEN** the device has no secure screen lock
+- **THEN** "Invite a parent device" says "Set a screen lock to invite a parent device" and sends nothing
 
 #### Scenario: Unlock state unknown (failure guard)
 
@@ -79,16 +84,39 @@ The inviting parent device SHALL show the invite only as a QR code on a screen t
 
 ### Requirement: Confirmation by the inviter
 
-After the new parent device proved the pairing and sent its device name, the baby unit SHALL hold its pin in memory only and tell the inviter, and the inviter's device SHALL show "<device name> wants to join" with "Add" and "Not this device" for 2 minutes. Until "Add", the baby unit SHALL open no microphone path to the new device, send it no alert or status, and store nothing.
+After the new parent device proved the pairing and sent a non-empty device name, the baby unit SHALL hold its pin in memory only and tell the inviter, and the inviter's device SHALL show "<device name> wants to join" with "Add" and "Not this device" for 2 minutes. Until "Add", the baby unit SHALL open no microphone path to the new device, send it no alert or status, and store nothing. A device that sends an empty name SHALL be refused.
 
 #### Scenario: Mum adds grandma's tablet
 
-- **WHEN** grandma's tablet pairs at 02:10 and mum taps "Add"
+- **WHEN** grandma's tablet pairs at 02:10, shows the code 4821, mum's phone shows "Grandma's tablet wants to join" with the code 4821, and mum taps "Add"
 - **THEN** the baby unit stores the pairing and grandma's tablet connects, or receives "places full" while two other parent devices hold both places
+
+#### Scenario: Name spoof (attack)
+
+- **WHEN** a stranger with a photo of the code pairs under the name "Grandma's tablet" and its code differs from the one on grandma's screen
+- **THEN** mum sees a code nobody in the room can read out and taps "Not this device"
+
+### Requirement: The joiner shows a check code
+
+The new device SHALL generate a 4-digit check code and show it on its own screen, and the inviter's confirmation SHALL show the same code beside the name, so that the people in the room compare what they see. The code SHALL carry no key material.
+
+#### Scenario: Codes differ
+
+- **WHEN** the code on the inviter's dialog is not the one shown on the device in the room
+- **THEN** the inviter taps "Not this device" and nothing is stored
+
+### Requirement: A second device burns the invite
+
+If a second device proves the pairing while one is pending, the baby unit SHALL burn the invite, discard both and tell the inviter "Two devices tried to join. Start again."
+
+#### Scenario: Two devices race (attack)
+
+- **WHEN** two devices prove the same invite within seconds
+- **THEN** the invite is burned, nothing is stored and mum is told to start again
 
 ### Requirement: Refusal and timeout leave no trace
 
-On "Not this device", at the timeout, when the inviter's link ends, when the invite window ends or when the baby unit restarts, the baby unit SHALL discard the pin and tell the new device that the invite was not accepted. On "Add" it SHALL store the pairing like any other.
+On "Not this device", at the timeout, when the inviter's link ends, when the invite window ends or when the baby unit restarts, the baby unit SHALL discard the pin and tell the new device that the invite was not accepted, and the new device SHALL delete the pairing it had prepared for this baby unit and offer "Try again" at most 3 times (a new invite is needed). On "Add" it SHALL store the pairing like any other.
 
 #### Scenario: Not this device
 
@@ -107,12 +135,12 @@ On "Not this device", at the timeout, when the inviter's link ends, when the inv
 
 ### Requirement: Invite limits
 
-The baby unit SHALL keep at most one open invite, SHALL count an open invite as one of the 5 saved parent places, and SHALL accept at most 3 invite requests per session, counting cancelled and expired ones. It SHALL refuse a request when 5 parent pairings are saved. A refusal SHALL be an authenticated answer bound to the request, and the inviter SHALL see the reason in plain words.
+The baby unit SHALL keep at most one open invite, SHALL count an open invite as one of the saved parent places (10 per baby unit, `parent-manager-role`), and SHALL count every invite request, also a cancelled or expired one, in the one per-night budget of 3 manage actions it shares with removals. It SHALL refuse a request when 10 parent pairings are saved. A refusal SHALL be an authenticated answer bound to the request, and the inviter SHALL see the reason in plain words.
 
-#### Scenario: Five parent devices saved
+#### Scenario: Ten parent devices saved
 
-- **WHEN** the baby unit holds 5 saved parent pairings and mum asks for an invite
-- **THEN** it creates none, keeps all 5 pairings, and mum is told to forget one on the baby device first
+- **WHEN** the baby unit holds 10 saved parent pairings and mum asks for an invite
+- **THEN** it creates none, keeps all 10 pairings, and mum is told to forget one on the baby device first, or ask a manager to remove one that is not connected
 
 #### Scenario: Invite already open
 
@@ -122,7 +150,7 @@ The baby unit SHALL keep at most one open invite, SHALL count an open invite as 
 #### Scenario: Invites all night (attack)
 
 - **WHEN** a trusted parent device asks for an invite every 10 seconds all night
-- **THEN** the baby unit builds at most 3 and ignores every later request
+- **THEN** the baby unit builds at most 3 together with any removals of that night and refuses every later request with "No more changes tonight"
 
 #### Scenario: Both places held
 
@@ -131,12 +159,12 @@ The baby unit SHALL keep at most one open invite, SHALL count an open invite as 
 
 ### Requirement: Notices after a parent device was added
 
-After "Add", the baby unit and every other connected parent device SHALL show a plain notice that a parent device was added, without a sound. The notice SHALL NOT contain the new device's name on a lock screen, in a notification or in a log. "Not my device" on the baby unit SHALL remove the new pairing as for any other.
+After "Add", the baby unit and every other connected parent device SHALL show a plain notice that a parent device was added until it is acknowledged, with one quiet notification and a line "Tonight: N changes" on the baby unit. The notice SHALL NOT contain the new device's name on a lock screen, in a notification or in a log. "Not my device" on the baby unit SHALL remove the new pairing as for any other.
 
 #### Scenario: Dad sees it
 
 - **WHEN** mum added grandma's tablet while dad's phone is connected
-- **THEN** dad's phone shows "A parent device was added" without a sound
+- **THEN** dad's phone shows "A parent device was added" until he acknowledges it, with one quiet notification
 
 #### Scenario: Removed at the cot
 
@@ -147,3 +175,12 @@ After "Add", the baby unit and every other connected parent device SHALL show a 
 
 - **WHEN** the notice appears while a phone is locked
 - **THEN** no notification, lock-screen text or log line contains the new device's name
+
+### Requirement: Invites need a capable baby unit
+
+The baby unit SHALL report a capability bit when it can build invites. A parent SHALL offer "Invite a parent device" only when it is set, and otherwise say "Update the baby device to use this". No timer SHALL be used to guess.
+
+#### Scenario: Old baby unit
+
+- **WHEN** mum's phone connects to a baby unit that reports no capability
+- **THEN** the action says "Update the baby device to use this" and sends no request
