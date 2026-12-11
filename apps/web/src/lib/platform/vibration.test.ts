@@ -5,7 +5,7 @@ const media = (coarse: boolean) => (query: string) => ({
   matches: query === "(pointer: coarse)" && coarse,
 });
 
-// spec: web-client/browser-parent-sound-alert
+// spec: web-client/settings-in-the-browser
 describe("canVibrate", () => {
   it("is true for a touch device whose browser has the vibration function", () => {
     expect(canVibrate({ vibrate: () => true }, media(true))).toBe(true);

@@ -9,7 +9,7 @@ import {
 
 resetScreenAfterEach();
 
-// spec: web-client/browser-parent-sound-alert
+// spec: web-client/settings-in-the-browser
 describe("alert style in the browser", () => {
   it("is not offered in Settings", async () => {
     open("/settings", parentController());

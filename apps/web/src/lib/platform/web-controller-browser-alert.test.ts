@@ -24,7 +24,7 @@ beforeEach(() => {
   window.localStorage.setItem(ALERT_SETTING_STORAGE_KEY, JSON.stringify(STORED_VIBRATE_ONLY));
 });
 
-// spec: web-client/browser-parent-sound-alert
+// spec: web-client/settings-in-the-browser
 describe("a browser parent with an old vibrate-only default", () => {
   it("hands the core sound and vibration at once where the browser can vibrate", async () => {
     const t = setup({ canVibrate: true });
