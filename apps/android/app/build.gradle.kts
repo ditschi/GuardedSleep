@@ -62,8 +62,9 @@ android {
     namespace = "org.guardedsleep.app"
 
     defaultConfig {
-        // ADR-018: alpha builds install next to the Capacitor app (org.guardedsleep.app).
-        applicationId = "org.guardedsleep.app.alpha"
+        // One id for alpha, closed test and production (add-android-release D7); debug builds get
+        // the `.dev` id in the variant block, so a dev build installs next to a release.
+        applicationId = "org.guardedsleep.app"
         // Must match the ABIs scripts/core-build.sh builds; libwebrtc alone would ship more,
         // and the app would then crash on devices without a matching core library.
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }

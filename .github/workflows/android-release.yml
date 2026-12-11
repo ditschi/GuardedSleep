@@ -239,7 +239,7 @@ jobs:
           set -euo pipefail
           digest="$(cut -d' ' -f1 "$WORK/out/guardedsleep-release.apk.sha256")"
           {
-            echo "Alpha release \`$VERSION_NAME\` of the Android app (application id \`org.guardedsleep.app.alpha\`)."
+            echo "Alpha release \`$VERSION_NAME\` of the Android app (application id \`org.guardedsleep.app\`)."
             echo
             echo "SHA-256 of \`guardedsleep-release.apk\`: \`$digest\`"
             echo
@@ -278,11 +278,11 @@ jobs:
         with:
           name: guardedsleep-release-signed
           path: ${{ runner.temp }}/out
-      # Inputs: https://github.com/r0adkll/upload-google-play#inputs. The internal track is the alpha channel.
+      # Inputs: https://github.com/r0adkll/upload-google-play#inputs. The closed testing track (API id `alpha`) is the first Play channel (design D9); the internal track does not count for the tester rule.
       - uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
         with:
           serviceAccountJsonPlainText: ${{ secrets.GS_PLAY_SERVICE_ACCOUNT_JSON }}
-          packageName: org.guardedsleep.app.alpha
+          packageName: org.guardedsleep.app
           releaseFiles: ${{ runner.temp }}/out/guardedsleep-release.aab
-          track: internal
+          track: alpha
           status: completed

@@ -15,7 +15,7 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 APK="${RELEASE_APK:-$ROOT/apps/android/app/build/outputs/apk/release/guardedsleep-release-unsigned.apk}"
 # The devsound classes are debug-only. Descriptors end in ";" so the shared hook interface (DevSoundHook,
 # in main) does not match. R8 may rename them, so this is a second line behind the listing rule.
-FORBIDDEN=("DebugLaunchActivity" "DebugInjectReceiver" "org.guardedsleep.app.alpha.debug.INJECT_AUDIO"
+FORBIDDEN=("DebugLaunchActivity" "DebugInjectReceiver" "org.guardedsleep.app.debug.INJECT_AUDIO"
 	"Lorg/guardedsleep/app/devsound/DevSound;" "Lorg/guardedsleep/app/devsound/NativeSoundEngine;"
 	"Lorg/guardedsleep/app/devsound/DevSoundStore;")
 
@@ -107,6 +107,13 @@ extra="$(comm -23 <(printf '%s\n' "$actual") <(printf '%s\n' "$allowed"))"
 if [[ -n "$extra" ]]; then
 	echo "FAIL release-check — permissions not in release-permissions.txt:"
 	printf '%s\n' "$extra" | sed 's/^/  /'
+	found=1
+fi
+
+# The release APK carries the one release id; .alpha and .dev would split installs, ratings and the update path (D7).
+pkg="$(grep -oE 'package="[^"]*"' <<<"$manifest" | head -1 | sed 's/package="//; s/"$//' || true)"
+if [[ "$pkg" != "org.guardedsleep.app" ]]; then
+	echo "FAIL release-check — application id is '${pkg:-unknown}', the release APK must be org.guardedsleep.app"
 	found=1
 fi
 
