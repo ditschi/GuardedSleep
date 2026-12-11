@@ -91,15 +91,11 @@ case "$OUT" in "$ROOT"/*) ;; *)
 	exit 1
 	;;
 esac
-# The apps dial wss to a test CA leaf: a debug APK built without the CA fails every connection.
-# Capture the listing: `unzip | grep -q` under pipefail fails on SIGPIPE once grep has matched and
-# closed the pipe (a 37 MB APK lists far more than a pipe buffer), which reported a present CA as missing.
+# The test CA is a system CA of the emulators (gate.sh install_system_ca); an APK that embeds it fails
+# under GS_STRICT and passes with a NOTE locally (scripts/poc/gate-apk-check.sh). Release mode skips it:
+# that APK is the R8 build re-signed above.
 if [[ $RELEASE_MODE == 0 ]] && command -v unzip >/dev/null 2>&1; then
-	apk_listing="$(unzip -Z1 "$APK")"
-	if ! grep -q '^res/raw/gs_test_ca' <<<"$apk_listing"; then
-		echo "local-gate: the APK does not embed the test CA; build it with GS_TEST_CA=1 just build-android" >&2
-		exit 1
-	fi
+	"$ROOT/scripts/poc/gate-apk-check.sh" "$APK"
 fi
 docker image inspect "$EMU_IMAGE" >/dev/null 2>&1 || docker build -t "$EMU_IMAGE" "$ROOT/docker/android-emulator"
 # Always rebuild (cached): a stale server image speaks an older protocol and fails every hello.
