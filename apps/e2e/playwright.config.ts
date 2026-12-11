@@ -13,10 +13,23 @@ const siteOrigin = `http://127.0.0.1:${sitePort}`;
 process.env.E2E_SITE_ORIGIN = siteOrigin;
 
 // Playwright starts every webServer entry, so leave out the one a `--project` selection does not
-// need: `--project site` skips `just dev`, `--project chromium` skips the preview.
+// need: `--project site` skips `just dev`, any browser project skips the preview.
 // https://playwright.dev/docs/test-webserver#multiple-web-servers
 const selected = [...process.argv.join(" ").matchAll(/--project[= ]([\w-]+)/g)].map((m) => m[1]);
-const wants = (name: string) => selected.length === 0 || selected.includes(name);
+const wantsSite = selected.length === 0 || selected.includes("site");
+const wantsStack = selected.length === 0 || selected.some((name) => name !== "site");
+
+// CI runs one project per job instead of `--shard`: Playwright shards by test count in file order, which
+// put the two slow files (about 5.6 and 5.2 min, a few tests each) into one shard. The heavy files get a
+// project each; `chromium` takes every other spec, so a new spec lands there without being listed.
+// https://playwright.dev/docs/test-projects
+const heavyA11y = /31-web-screens-a11y\.spec\.ts/;
+const heavyLink = /(23-web-alerts|30-web-link)\.spec\.ts/;
+// Only these browser projects talk to the wss test server, whose TLS front uses a throwaway
+// certificate of the test CA (target/dev-tls/) that Chromium does not know; the `site`
+// project keeps full certificate checks.
+// https://playwright.dev/docs/api/class-testoptions#test-options-ignore-https-errors
+const stackUse = { ...devices["Desktop Chrome"], ignoreHTTPSErrors: true };
 
 export default defineConfig({
   testDir: "./tests",
@@ -36,7 +49,7 @@ export default defineConfig({
   },
   // Playwright stops these servers itself, so there is no trap to maintain.
   webServer: [
-    ...(wants("chromium")
+    ...(wantsStack
       ? [
           {
             command: "just dev",
@@ -55,7 +68,7 @@ export default defineConfig({
           },
         ]
       : []),
-    ...(wants("site")
+    ...(wantsSite
       ? [
           {
             // Serves apps/site/dist (built by `just build-site`) under /GuardedSleep/. `--ignore-lock` keeps
@@ -73,18 +86,9 @@ export default defineConfig({
       : []),
   ],
   projects: [
-    {
-      name: "chromium",
-      testIgnore: /site-.*\.spec\.ts/,
-      use: {
-        ...devices["Desktop Chrome"],
-        // Only this project talks to the wss test server, whose TLS front uses a throwaway
-        // certificate of the test CA (target/dev-tls/) that Chromium does not know; the `site`
-        // project keeps full certificate checks.
-        // https://playwright.dev/docs/api/class-testoptions#test-options-ignore-https-errors
-        ignoreHTTPSErrors: true,
-      },
-    },
+    { name: "chromium", testIgnore: [/site-.*\.spec\.ts/, heavyA11y, heavyLink], use: stackUse },
+    { name: "chromium-a11y", testMatch: heavyA11y, use: stackUse },
+    { name: "chromium-link", testMatch: heavyLink, use: stackUse },
     {
       name: "site",
       testMatch: /site-.*\.spec\.ts/,

@@ -423,7 +423,7 @@ verify-android:
     just build-android lintDebug buildLogicTest :core-bindings:testDebugUnitTest :platform:testDebugUnitTest :app:testDebugUnitTest :app:verifyRoborazziDebug :app:testReleaseUnitTest --tests org.guardedsleep.app.ui.DevSettingsReleaseTest
 
 # Browser E2E (Playwright, local dev stack). Prints SKIPPED without Playwright browsers unless GS_STRICT=1.
-# Extra arguments go to Playwright, e.g. `just e2e --shard=2/3` (what CI runs per shard) or `just e2e --list`.
+# Extra arguments go to Playwright, e.g. `just e2e --project chromium-link` (CI runs one project group per job) or `just e2e --list`.
 e2e *args:
     scripts/lib/slot.sh heavy -- just _e2e {{args}}
 
