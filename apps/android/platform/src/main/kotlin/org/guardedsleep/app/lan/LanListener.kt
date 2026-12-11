@@ -258,10 +258,9 @@ private class Session(
             return false
         }
         val effects = relay.onFrame(id.toULong(), decoded, clock().toULong())
-        // A first frame the relay did not answer with a close is the admission answer: the link
-        // is authenticated and moves from the pre-auth pool to the authenticated one.
-        val rejected = effects.any { it is LanRelayEffect.Close && it.conn == id.toULong() }
-        if (!rejected && !pools.promote(id)) {
+        // Only the relay's own word moves a socket to the authenticated pool: a frame that merely
+        // drew no close (an error frame for a stray `signal`, say) proves nothing.
+        if (relay.isAdmitted(id.toULong()) && !pools.promote(id)) {
             conn.closeWith(CLOSE_NORMAL, "")
             return false
         }
