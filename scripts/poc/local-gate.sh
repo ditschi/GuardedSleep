@@ -8,8 +8,8 @@
 # Why everything runs in containers: with rootless Docker, `--network host` is rootlesskit's
 # namespace, not the host's, so the host cannot reach the emulators' adb ports. All containers share
 # /root/.android so the runner's adb key is the one the emulators trust.
-# Needs: read/write /dev/kvm, Docker, a debug APK built with the test CA (`GS_TEST_CA=1 just build-android`,
-# scripts/gradle.sh; CI does the same) because the apps reach the signaling server over wss.
+# Needs: read/write /dev/kvm, Docker, a debug APK built by `just build-android` (no test CA embedded: the apps reach the
+# signaling server over wss and gate.sh installs the test CA as a system CA of every emulator).
 # KEEP_ENV=1 leaves emulators, signaling and TURN running afterwards and reuses them when present
 # (fast loop; scripts/poc/adb.sh talks to them, `docker rm -f gs-gate-baby gs-gate-parent gs-gate-parent-b gs-gate-signaling gs-gate-tls gs-gate-turn` ends it).
 # Audio stays enabled in the emulators: AC-2 measures received audio packets.
@@ -168,7 +168,7 @@ running gs-gate-signaling || {
 }
 # The TLS front (scripts/dev-tls-front.mjs, Node built-ins only) runs in the same network namespace as
 # the emulators and the signaling container: with rootless Docker the host cannot reach either. The test
-# CA persists in target/dev-tls (the APK trusts it, see GS_TEST_CA in scripts/gradle.sh); the leaf is new
+# CA persists in target/dev-tls (the emulators trust it as a system CA, gate.sh install_system_ca); the leaf is new
 # per run. Nothing generated is committed. The front listens on loopback only (its default): the apps
 # dial wss://localhost through `adb reverse`, which connects to localhost in this namespace, and nothing
 # in the gate uses 10.0.2.2:TLS_PORT (only TURN does). Set DEV_TLS_LAN=1 for the front only if that changes.
