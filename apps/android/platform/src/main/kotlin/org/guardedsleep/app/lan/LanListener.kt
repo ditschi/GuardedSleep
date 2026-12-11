@@ -138,8 +138,8 @@ private class Session(
 ) {
     private val conns = ConcurrentHashMap<Long, LanConnection>()
     private val ids = AtomicLong()
-    private val active = AtomicInteger()
-    private val perPeer = ConcurrentHashMap<String, Int>()
+    private val pools =
+        SlotPools(MAX_AUTHENTICATED, MAX_PER_PEER, MAX_PRE_AUTH, MAX_PRE_AUTH_PER_SOURCE)
 
     // A sequential id per peer address replaces String.hashCode(): no collisions, and the relay
     // never sees an address-derived value.
@@ -188,45 +188,31 @@ private class Session(
     }
 
     /**
-     * Refuses a peer outside the private ranges before reading a byte, a fifth socket of one peer
-     * and any ninth socket.
+     * Refuses a peer outside the private ranges before reading a byte. A new socket enters the
+     * pre-auth pool; when the pool or its source's share is full, the oldest pre-auth socket goes
+     * instead of the new one (a flood cannot keep the real parent out). Authenticated links live in
+     * their own pool and are never evicted by this.
      */
     private fun admit(socket: Socket) {
         val peer = socket.inetAddress?.hostAddress.orEmpty()
         val acceptedAt = clock()
-        if (!peerAllowed(peer) || !reserve(peer)) {
+        if (!peerAllowed(peer)) {
             runCatching { socket.close() }
             return
         }
         val id = ids.incrementAndGet()
         val conn = LanConnection(socket, clock)
         conns[id] = conn
+        val source = sourceOf(socket.inetAddress)
+        pools.enter(id, source).forEach { conns.remove(it)?.close() }
         // Checked after the insert: stop() either closes this connection or is seen here.
         if (stopped) {
             conns.remove(id)
             conn.close()
-            release(peer)
+            pools.leave(id)
             return
         }
         daemon({ serve(id, conn, peer, acceptedAt) }, "lan-conn").start()
-    }
-
-    /** Takes a global and a per-peer slot; false (nothing held) when either cap is reached. */
-    private fun reserve(peer: String): Boolean {
-        if (active.incrementAndGet() > MAX_SOCKETS) {
-            active.decrementAndGet()
-            return false
-        }
-        if (perPeer.merge(peer, 1, Int::plus) as Int > MAX_PER_PEER) {
-            release(peer)
-            return false
-        }
-        return true
-    }
-
-    private fun release(peer: String) {
-        perPeer.compute(peer) { _, n -> if (n == null || n <= 1) null else n - 1 }
-        active.decrementAndGet()
     }
 
     private fun serve(id: Long, conn: LanConnection, peer: String, acceptedAt: Long) {
@@ -241,7 +227,7 @@ private class Session(
         } finally {
             conns.remove(id)
             conn.close()
-            release(peer)
+            pools.leave(id)
             runCatching { apply(relay.onClose(id.toULong())) }
         }
     }
@@ -271,7 +257,15 @@ private class Session(
             conn.closeWith(WsCodec.CLOSE_BAD_DATA, "")
             return false
         }
-        apply(relay.onFrame(id.toULong(), decoded, clock().toULong()))
+        val effects = relay.onFrame(id.toULong(), decoded, clock().toULong())
+        // A first frame the relay did not answer with a close is the admission answer: the link
+        // is authenticated and moves from the pre-auth pool to the authenticated one.
+        val rejected = effects.any { it is LanRelayEffect.Close && it.conn == id.toULong() }
+        if (!rejected && !pools.promote(id)) {
+            conn.closeWith(CLOSE_NORMAL, "")
+            return false
+        }
+        apply(effects)
         return true
     }
 
@@ -300,8 +294,10 @@ private class Session(
 
     private companion object {
         const val TICK_MS = 1_000L
-        const val MAX_SOCKETS = 8
+        const val MAX_AUTHENTICATED = 8
         const val MAX_PER_PEER = 4
+        const val MAX_PRE_AUTH = 8
+        const val MAX_PRE_AUTH_PER_SOURCE = 2
         const val ACCEPT_BACKOFF_MS = 100L
         const val CLOSE_NORMAL = 1000
 
@@ -430,5 +426,73 @@ internal class LanConnection(
         const val CLOSE_GRACE_MS = 2_000L
         const val MAX_QUEUED_FRAMES = 64
         const val MAX_QUEUED_BYTES = 256 * 1024
+    }
+}
+
+/**
+ * The source of a peer for the per-source cap: an IPv4 address as is, an IPv6 address by its /64,
+ * because one host owns a whole /64 and would otherwise get a source per socket.
+ */
+internal fun sourceOf(address: java.net.InetAddress?): String =
+    when (address) {
+        null -> ""
+        is java.net.Inet6Address ->
+            address.address.take(IPV6_PREFIX_BYTES).joinToString("") { "%02x".format(it) } + "/64"
+        else -> address.hostAddress.orEmpty()
+    }
+
+private const val IPV6_PREFIX_BYTES = 8
+
+/**
+ * The listener's two socket pools (`offline-lan`): sockets that have not yet answered the admission
+ * challenge, and authenticated links. A full pre-auth pool evicts its oldest socket (or the oldest
+ * of the same source when that source is over its share), so a client with two addresses cannot
+ * hold every slot while the real parent is refused. Authenticated links are counted apart and never
+ * evicted here.
+ */
+internal class SlotPools(
+    private val maxAuthenticated: Int,
+    private val maxAuthenticatedPerSource: Int,
+    private val maxPreAuth: Int,
+    private val maxPreAuthPerSource: Int,
+) {
+    private val lock = Any()
+
+    /** Insertion order is age order; id to source. */
+    private val preAuth = LinkedHashMap<Long, String>()
+    private val authenticated = HashMap<Long, String>()
+
+    /** Registers [id] as pre-auth; returns the ids that were evicted to make room. */
+    fun enter(id: Long, source: String): List<Long> =
+        synchronized(lock) {
+            val evicted = mutableListOf<Long>()
+            while (preAuth.values.count { it == source } >= maxPreAuthPerSource) {
+                evicted +=
+                    preAuth.entries.first { it.value == source }.key.also { preAuth.remove(it) }
+            }
+            while (preAuth.size >= maxPreAuth) {
+                evicted += preAuth.keys.first().also { preAuth.remove(it) }
+            }
+            preAuth[id] = source
+            evicted
+        }
+
+    /** Moves [id] to the authenticated pool; false when it is full (or the id was evicted). */
+    fun promote(id: Long): Boolean =
+        synchronized(lock) {
+            val source = preAuth[id] ?: return authenticated.containsKey(id)
+            val full =
+                authenticated.size >= maxAuthenticated ||
+                    authenticated.values.count { it == source } >= maxAuthenticatedPerSource
+            preAuth.remove(id)
+            if (!full) authenticated[id] = source
+            !full
+        }
+
+    fun leave(id: Long) {
+        synchronized(lock) {
+            preAuth.remove(id)
+            authenticated.remove(id)
+        }
     }
 }

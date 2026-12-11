@@ -53,7 +53,10 @@ class OutputSettingsStore(file: File, cipher: PairingCipher) {
         // saved webhook, MQTT password and pins with a partial state. The save fails instead.
         val read = sealed.read()
         if (read is SealedRead.Unreadable) {
-            throw java.io.IOException("sealed output settings are unreadable; save aborted", read.cause)
+            throw java.io.IOException(
+                "sealed output settings are unreadable; save aborted",
+                read.cause,
+            )
         }
         val current = (read as? SealedRead.Value)?.json?.let(OutputSettings::fromJson)
         val changed = change(current ?: OutputSettings.EMPTY)

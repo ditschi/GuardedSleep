@@ -1,8 +1,8 @@
 package org.guardedsleep.app.net
 
 import java.net.InetAddress
-import java.net.ServerSocket
 import java.net.Proxy
+import java.net.ServerSocket
 import java.security.MessageDigest
 import java.util.Base64
 import java.util.concurrent.CountDownLatch
@@ -39,17 +39,22 @@ class WebSocketHardeningTest {
                     var key = ""
                     while (!line.isNullOrEmpty()) {
                         seen += line
-                        if (line.startsWith("Sec-WebSocket-Key:")) key = line.substringAfter(":").trim()
+                        if (line.startsWith("Sec-WebSocket-Key:"))
+                            key = line.substringAfter(":").trim()
                         line = lines.readLine()
                     }
                     val accept =
                         Base64.getEncoder()
                             .encodeToString(
                                 MessageDigest.getInstance("SHA-1")
-                                    .digest(("$key" + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").toByteArray())
+                                    .digest(
+                                        ("$key" + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11")
+                                            .toByteArray()
+                                    )
                             )
                     val ext = answerExtension?.let { "Sec-WebSocket-Extensions: $it\r\n" } ?: ""
-                    sock.getOutputStream()
+                    sock
+                        .getOutputStream()
                         .write(
                             ("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\n" +
                                     "Connection: Upgrade\r\nSec-WebSocket-Accept: $accept\r\n$ext\r\n")
@@ -71,10 +76,14 @@ class WebSocketHardeningTest {
             client.newWebSocket(
                 Request.Builder().url("ws://127.0.0.1:${server.localPort}/").build(),
                 object : WebSocketListener() {
-                    override fun onOpen(webSocket: WebSocket, response: Response) = opened.countDown()
+                    override fun onOpen(webSocket: WebSocket, response: Response) =
+                        opened.countDown()
 
-                    override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) =
-                        failed.countDown()
+                    override fun onFailure(
+                        webSocket: WebSocket,
+                        t: Throwable,
+                        response: Response?,
+                    ) = failed.countDown()
                 },
             )
         val result = opened.await(2, TimeUnit.SECONDS) to failed.await(1, TimeUnit.SECONDS)
