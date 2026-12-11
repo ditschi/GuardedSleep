@@ -167,6 +167,21 @@ fn unauthenticated_sockets_cannot_signal() {
 }
 
 #[test]
+fn only_a_verified_admit_counts_as_admitted() {
+    let mut h = H::challenged();
+    assert!(!h.relay.is_admitted(ConnId(1)));
+    h.send(ConnId(1), &json!({"type":"signal","payload":1}).to_string());
+    assert!(
+        !h.relay.is_admitted(ConnId(1)),
+        "an error frame is not an admit"
+    );
+    assert!(!h.relay.is_admitted(ConnId(99)));
+    let mut h = H::required();
+    h.admit_new(ConnId(1), Role::Baby, &derive_admission_key(&PSK));
+    assert!(h.relay.is_admitted(ConnId(1)));
+}
+
+#[test]
 fn no_frame_of_a_required_relay_carries_a_room_id_or_the_handle() {
     let mut h = H::required();
     h.admit_new(ConnId(1), Role::Baby, &derive_admission_key(&PSK));

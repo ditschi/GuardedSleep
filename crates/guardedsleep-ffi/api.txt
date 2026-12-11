@@ -189,6 +189,7 @@ impl<UT> uniffi_core::ffi_converter_traits::TypeId<UT> for guardedsleep_ffi::Cor
 pub const guardedsleep_ffi::CoreSession::TYPE_ID_META: uniffi_core::metadata::MetadataBuffer
 pub struct guardedsleep_ffi::LanRelay
 impl guardedsleep_ffi::LanRelay
+pub fn guardedsleep_ffi::LanRelay::is_admitted(&self, u64) -> bool
 pub fn guardedsleep_ffi::LanRelay::new(alloc::vec::Vec<u8>) -> core::result::Result<alloc::rcs::arc::Arc<Self>, guardedsleep_ffi::LanRelayError>
 pub fn guardedsleep_ffi::LanRelay::on_close(&self, u64) -> alloc::vec::Vec<guardedsleep_ffi::LanRelayEffect>
 pub fn guardedsleep_ffi::LanRelay::on_connect(&self, u64, u64, u64) -> alloc::vec::Vec<guardedsleep_ffi::LanRelayEffect>

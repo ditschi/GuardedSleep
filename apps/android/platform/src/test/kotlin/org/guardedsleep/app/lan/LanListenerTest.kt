@@ -290,6 +290,27 @@ class LanListenerTest {
         }
     }
 
+    // A stray frame on an unpaired socket draws an error, not a close; it must not buy a slot of
+    // the authenticated pool, so two addresses sending it still cannot lock the parent out.
+    @Test
+    fun strayFramesDoNotPromoteSocketsAndTheParentStillGetsIn() {
+        val l = listener(freePort(), freePort())
+        val address = l.openOrFail()
+        val stray = """{"type":"signal","payload":1}""".toByteArray()
+        val masked = byteArrayOf(0x81.toByte(), (0x80 or stray.size).toByte(), 0, 0, 0, 0) + stray
+        val flood =
+            listOf("127.0.0.2", "127.0.0.3").flatMap { ip ->
+                (1..6).map { connectFrom(ip, address).also { it.getOutputStream().write(masked) } }
+            }
+        Thread.sleep(300)
+        val parent = connectFrom("127.0.0.4", address)
+        try {
+            assertTrue(readHead(parent.getInputStream()).startsWith("HTTP/1.1 101"))
+        } finally {
+            (flood + parent).forEach { it.close() }
+        }
+    }
+
     private fun connectFrom(ip: String, address: LanAddress): Socket {
         val s = Socket()
         s.bind(InetSocketAddress(ip, 0))

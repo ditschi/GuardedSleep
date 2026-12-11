@@ -80,6 +80,12 @@ impl<E: Entropy> Relay<E> {
         self.conns.len()
     }
 
+    /// Whether `conn` is in a room: on a Required relay only a verified admit gets it there, on an
+    /// Open one the hello/join does. A frame that merely drew no close is not evidence of this.
+    pub fn is_admitted(&self, conn: ConnId) -> bool {
+        self.conns.get(conn).is_some_and(|c| c.joined.is_some())
+    }
+
     /// Registers the admission key of one pairing (Required mode) under `handle`, a label for
     /// registering and removing it; it names the pairing's room inside the relay and never
     /// appears in a frame. Refused when the relay already holds `max_admission_keys` other keys;
