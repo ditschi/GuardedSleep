@@ -132,7 +132,7 @@ Tasks:
 
   Verify: the planner confirms the failures are missing unlock requests or a wrong destination.
 
-- [ ] 4.2 Green (design D3):
+- [x] 4.2 Green (design D3):
   - `gated { }` around `requestDismissKeyguard`, querying `isKeyguardLocked` on each call; wrap the call behind an app interface if the pinned Robolectric shadow lacks it;
   - route every monitor action outside the allowlist through it, banner actions that call `startActivity` included;
   - close sheets on the true edge;

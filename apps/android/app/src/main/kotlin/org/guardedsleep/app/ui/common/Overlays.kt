@@ -59,7 +59,7 @@ fun SheetOverlay(
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
-                    onClick = onDismiss,
+                    onClick = gated(onDismiss),
                 )
         )
         Surface(
@@ -148,7 +148,7 @@ fun DialogFrame(
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
-                    onClick = onDismiss,
+                    onClick = gated(onDismiss),
                 )
         )
         Surface(
