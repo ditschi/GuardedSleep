@@ -4,9 +4,9 @@ Draft: do not start before the owner confirmed the example map. Briefs for the `
 
 ## 1. Slice: ten saved parents, waves, stable ids (pairing: several-parents-on-one-baby-unit, new-pairing-never-replaces-a-saved-one-failure; link-supervision: ten-saved-one-mailbox, nobody-answers; device-setup: baby-device-full)
 
-- [ ] 1.1 Red: core and simulation scenario with 10 saved pairings, waves of 5; a relay/server test of 10 rooms from one address in waves; Kotlin DSL "10 of 10 saved".
-- [ ] 1.2 Green: constants, wave opening in the hub, stable `LinkId` per pairing on the baby platform (not positions), `ffi`/`wasm` snapshots, copy.
-- [ ] 1.3 Commit with the test green
+- [x] 1.1 Red: core and simulation scenario with 10 saved pairings, waves of 5; a relay/server test of 10 rooms from one address in waves; Kotlin DSL "10 of 10 saved".
+- [x] 1.2 Green: constants, wave opening in the hub, stable `LinkId` per pairing on the baby platform (not positions), `ffi`/`wasm` snapshots, copy.
+- [x] 1.3 Commit with the test green
 
 ## 2. Slice: the permission lives on the baby device (parent-manager: grant-on-the-baby-device, first-parent-on-an-empty-list, last-manager-forgotten, parent-tries-to-grant-itself, revoked-during-use; pairing: forget-removes-the-permission, flag-stays-off-the-wire; device-setup: switch-while-monitoring, label)
 
