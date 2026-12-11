@@ -64,9 +64,13 @@ Two keys with different jobs (design D8 of `add-android-release`):
   Signing with the [PEPK tool](https://developer.android.com/studio/publish/app-signing#enroll-existing) **before the
   first upload**; later the choice can change only through Play's key upgrade.
 - Every channel ships the same application id `org.guardedsleep.app` with the main key's certificate, so a GitHub APK
-  and a Play build update each other with the pairing intact. Record the main key's certificate SHA-256 here and put
-  it in the release notes and the website once it exists (task 3.4); the certificate in the `release` environment is
-  the upload key only (SHA-256 `FD:6F:E8:64:43:74:95:43:B0:BA:36:80:B4:8C:C0:8F:57:DE:35:56:1F:BB:2A:C3:97:2D:DD:B6:23:45:D7:17`).
+  and a Play build update each other with the pairing intact. The certificate in the `release` environment is the
+  upload key only (SHA-256 `FD:6F:E8:64:43:74:95:43:B0:BA:36:80:B4:8C:C0:8F:57:DE:35:56:1F:BB:2A:C3:97:2D:DD:B6:23:45:D7:17`).
+- **Main key certificate (public, generated offline 2026-12-11):** subject and issuer
+  `CN=GuardedSleep, OU=GuardedSleep, O=GuardedSleep, C=DE`, RSA 4096, `SHA384withRSA`, valid 2026-12-11 to 2126-11-17,
+  SHA-256 `75:7C:FA:17:18:35:8E:85:73:9C:70:8B:F0:3B:78:48:F1:3F:F3:4A:59:97:93:5C:C1:6D:31:24:B8:76:84:53`. Verify a
+  GitHub or IzzyOnDroid APK with `apksigner verify --print-certs app.apk`: the signer's SHA-256 digest must match.
+  Put the same value in the release notes and the website once it exists.
 - Keep two encrypted offline copies of each keystore in different places plus the passwords in a password manager.
   Nobody commits `*.p12`, `*.jks` or a password (AGENTS.md section 7, rule 7).
 - **Rotation plan (v3 lineage):** if the main key must change, create a new key offline and build a proof-of-rotation
