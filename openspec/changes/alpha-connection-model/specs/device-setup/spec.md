@@ -4,7 +4,7 @@
 
 ### Requirement: Settings in Basic and Advanced
 
-Basic settings SHALL contain the noise threshold and hold time, alert output and gain, theme (dark by default), language, on the baby device Quiet mode while monitoring, and a Connection section with the one-sentence disclosure of the project server and an expandable operator line with its privacy policy and imprint.
+The everyday settings SHALL sit in the flat Settings list ("Settings structure"): the noise threshold and hold time, alert output and gain, theme (dark by default), language, on the baby device Quiet mode while monitoring, and on top the Connection block with the one-sentence disclosure of the project server and an expandable operator line with its privacy policy and imprint.
 
 #### Scenario: Invalid server address
 

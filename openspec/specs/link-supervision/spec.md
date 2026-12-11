@@ -357,7 +357,7 @@ The `Link` SHALL expose exactly the states `connecting` (never verified in this 
 
 ### Requirement: Escalation levels
 
-While not connected, the core SHALL emit an escalation level from `now − last_alive`: level 0 from 0 s, level 1 from 20 s, level 2 from `alarm_after_ms` (default 60 s) with the `link_lost` alarm, and level 3 from 180 s, and exactly one `link_lost` and one `link_restored` per outage. Until the link first connects, it SHALL emit level 1 at most and run the not-connected chain. Platforms SHALL only map the level to feedback. On real devices an outage between 30 s and 60 s MAY end either way.
+While not connected, the core SHALL emit a level from `now − last_alive`: level 0 from 0 s, level 1 from 20 s, level 2 from `alarm_after_ms` (default 60 s) with `link_lost`, and level 3 from 180 s, and exactly one `link_lost` and one `link_restored` per outage. Before its first connection the parent's link SHALL stop at level 1 and run the not-connected chain; the baby's is not capped. Platforms SHALL only map the level to feedback. On real devices a 30 to 60 s outage MAY end either way.
 
 #### Scenario: Short outage
 
@@ -378,6 +378,11 @@ While not connected, the core SHALL emit an escalation level from `now − last_
 
 - **WHEN** dad starts monitoring at 20:00:00 and the baby device is not started
 - **THEN** the core emits level 1 at 20:00:20, soft chain tones at 20:00:15, 20:00:30, 20:00:45, 20:01:00, 20:01:15, 20:01:30, 20:01:45 and 20:02:00, then at 20:02:30, 20:03:00, 20:03:30, 20:04:00 and 20:04:30, the urgent tone with the prompt at 20:05:00 and the urgent tone at 20:05:30, and never level 2 or 3
+
+#### Scenario: Parent device never arrives at the baby
+
+- **WHEN** the baby device has monitored for 10 minutes and no saved parent device has connected
+- **THEN** the baby's link is at level 3, plays no sound, and runs no not-connected chain
 
 #### Scenario: Connected later
 
@@ -401,7 +406,7 @@ While not connected, the core SHALL emit an escalation level from `now − last_
 
 ### Requirement: Escalation feedback per device
 
-The parent SHALL render level 0 blue and silent and level 1 orange, visual only, with a low-priority notification; levels 2 and 3 follow "Parent alarm levels 2 and 3". The baby SHALL show no mark at level 0, a dashed edge at level 1 and a slow dim frame pulse from level 2 (`connection-status`), and SHALL never use sound or vibration.
+The parent SHALL render level 0 blue and silent and level 1 orange, visual only, with a low-priority notification; levels 2 and 3 follow "Parent alarm levels 2 and 3". The baby SHALL show no edge mark at level 0, a dashed edge at level 1 and a slow dim frame pulse from level 2 (`connection-status`), and SHALL never use sound or vibration. The baby's parent-monitoring chip follows `connection-status` "Baby parent-monitoring chip", not the escalation level.
 
 #### Scenario: Baby side during a long outage
 
@@ -411,11 +416,11 @@ The parent SHALL render level 0 blue and silent and level 1 orange, visual only,
 #### Scenario: Short drop stays calm
 
 - **WHEN** the parent's link has been down for 10 seconds
-- **THEN** the parent shows the blue reconnecting state without sound, vibration or an alert notification, and the baby shows no mark
+- **THEN** the parent shows the blue reconnecting state without sound, vibration or an alert notification, and the baby shows no edge mark and plays no sound
 
 ### Requirement: Deliberate stop is not an outage
 
-`stop` SHALL send a stop notice over the DataChannel and over every open mailbox before closing. On an authenticated stop notice for the current session the peer link SHALL close the verified attempt and go to `peer_stopped`: the parent raises one non-repeating alert, the baby shows a calm grey state, and no escalation runs. The link SHALL then reopen its mailboxes, create no attempt toward the stopped peer, and wait until the peer announces a new session that confirms.
+`stop` SHALL send a stop notice over the DataChannel and every open mailbox before closing. On an authenticated stop notice for the current session the peer link SHALL close the verified attempt and go to `peer_stopped`: the parent raises one non-repeating alert, the baby shows its `connection-status` state silently, and no escalation runs. The link SHALL then reopen its mailboxes, create no attempt toward the stopped peer, until the peer announces a new session that confirms.
 
 #### Scenario: Baby is stopped on purpose
 

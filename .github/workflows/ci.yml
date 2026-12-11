@@ -141,8 +141,7 @@ jobs:
           key: tree-sitter-grammars-${{ runner.os }}-${{ hashFiles('tools/code-health/aihealth.lock.txt') }}-rust-ts-js-kotlin
       - run: just lint-code
 
-  # Host Rust, WASM and Android JVM tests. No ABI cross-compile: the JVM tests load the host build of the
-  # core, so this job needs the SDK but neither the NDK nor cargo-ndk.
+  # Host Rust, WASM and web tests. The Android JVM tests run in the `android` job, which has the SDK.
   test:
     name: test
     needs: changes
@@ -161,21 +160,10 @@ jobs:
       - uses: ./.github/actions/setup-rust
         with:
           wasm-bindgen: "true"
-      - uses: ./.github/actions/setup-android
-      - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
-        with:
-          cache-read-only: ${{ github.event_name == 'pull_request' }}
-      # Robolectric downloads its android-all-instrumented jars (about 100 MB per SDK) at test time
-      # into the local Maven repository, outside the Gradle cache; a failed download from Maven
-      # Central fails every Robolectric class (MavenArtifactFetcher). Cached by the Robolectric
-      # version. https://github.com/robolectric/robolectric/blob/master/plugins/maven-dependency-resolver/src/main/java/org/robolectric/internal/dependency/MavenDependencyResolver.java
-      # https://github.com/actions/cache#inputs
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.m2/repository/org/robolectric
-          key: robolectric-${{ hashFiles('apps/android/gradle/libs.versions.toml') }}
-          restore-keys: robolectric-
+      # The `android` job runs the Android JVM tests (`just verify-android`), so they are skipped here.
       - run: just test
+        env:
+          GS_SKIP_ANDROID_TESTS: "1"
 
   build:
     name: build (web)
@@ -234,8 +222,10 @@ jobs:
       - run: just verify-android
 
   e2e:
-    # Three Playwright shards (files are split between them), each with its own `just dev` stack and
-    # one worker, so test isolation is the same as in a single job. The job id stays `e2e`: a matrix
+    # Three Playwright jobs, each running one group of Playwright projects (apps/e2e/playwright.config.ts: the two
+    # slow spec groups and everything else plus the site specs) instead of `--shard`, which splits by test
+    # count and left one shard at 10 min and another at 2. Each has its own `just dev` stack and one worker,
+    # so test isolation is the same as in a single job. The job id stays `e2e`: a matrix
     # job reports ONE aggregate result to `needs` (failure if any shard failed), so ci-ok is unchanged.
     # https://docs.github.com/en/actions/using-jobs/using-a-matrix-for-your-jobs
     # https://playwright.dev/docs/test-sharding
@@ -250,7 +240,13 @@ jobs:
       # Let the other shards finish so one run shows every failing spec.
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        include:
+          - shard: 1
+            projects: --project chromium-a11y
+          - shard: 2
+            projects: --project chromium-link
+          - shard: 3
+            projects: --project chromium --project site
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -274,7 +270,7 @@ jobs:
           key: playwright-chromium-${{ runner.os }}-${{ steps.playwright.outputs.version }}
       # The recipe installs Chromium (with its system dependencies on a miss, the dependencies alone on a
       # hit) because GS_STRICT=1.
-      - run: just e2e -- --shard=${{ matrix.shard }}/3
+      - run: just e2e -- ${{ matrix.projects }}
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
