@@ -291,6 +291,8 @@
         "rowThisDevice": "यह डिवाइस",
         "rowParentDevices": "अभिभावक डिवाइस",
         "parentDevicesValue": "{total} में से {connected} कनेक्टेड",
+        "parentsNone": "कोई पैरेंट डिवाइस कनेक्ट नहीं है",
+        "parentsConnected": "{count, plural, one {# पैरेंट डिवाइस कनेक्ट है} other {# पैरेंट डिवाइस कनेक्ट हैं}}",
         "connectionValue": "{name} · शिशु डिवाइस",
         "lastTalkValue": "{time} · {duration}",
         "lastTalkNone": "अभी तक नहीं",

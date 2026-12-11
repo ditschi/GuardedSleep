@@ -291,6 +291,8 @@
         "rowThisDevice": "Bu cihaz",
         "rowParentDevices": "Ebeveyn cihazları",
         "parentDevicesValue": "{total} cihazdan {connected} tanesi bağlı",
+        "parentsNone": "Bağlı ebeveyn cihazı yok",
+        "parentsConnected": "{count, plural, one {# ebeveyn cihazı bağlı} other {# ebeveyn cihazı bağlı}}",
         "connectionValue": "{name} · bebek cihazı",
         "lastTalkValue": "{time} · {duration}",
         "lastTalkNone": "Henüz yok",

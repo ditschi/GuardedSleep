@@ -307,6 +307,8 @@
         "rowThisDevice": "This device",
         "rowParentDevices": "Parent devices",
         "parentDevicesValue": "{connected} of {total} connected",
+        "parentsNone": "No parent connected",
+        "parentsConnected": "{count, plural, one {# parent connected} other {# parents connected}}",
         "connectionValue": "{name} · baby device",
         "lastTalkValue": "{time} · {duration}",
         "lastTalkNone": "None yet",

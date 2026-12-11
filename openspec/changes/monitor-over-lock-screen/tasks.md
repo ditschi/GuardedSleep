@@ -156,7 +156,7 @@ Scenarios:
 
 Tasks:
 
-- [ ] 5.1 Red: `OverKeyguardKioskTest` (Compose, plus the activity test of slice 1 for the baby role). The baby has two parents connected, one named "Mom's Pixel", and the connection is named "Nursery". It checks:
+- [x] 5.1 Red: `OverKeyguardKioskTest` (Compose, plus the activity test of slice 1 for the baby role). The baby has two parents connected, one named "Mom's Pixel", and the connection is named "Nursery". It checks:
   - the kiosk asks `show(true)` and after Stop `show(false)`;
   - `baby_peer` reads "2 parents connected", and with one or no parent "1 parent connected" or "No parent connected";
   - `baby_row_connection` holds the neutral label, and no text node contains either name, with the touched panel and the Stop dialog open;
@@ -166,7 +166,7 @@ Tasks:
 
   Verify: the planner confirms the failures.
 
-- [ ] 5.2 Green:
+- [x] 5.2 Green:
   - the zero key and the plural key plus machine translations;
   - `parentName` and the kiosk connection name read `LocalOverKeyguard`;
   - the count comes from the connected parent links the baby model already has;
@@ -174,7 +174,7 @@ Tasks:
 
   Verify: 5.1 green; `BabyChipAcceptanceTest`, `WhoIsListeningAcceptanceTest` and `BabyForgetLockedTests` green.
 
-- [ ] 5.3 Commit with the test green.
+- [x] 5.3 Commit with the test green.
 
 ## 6. Slice: real keyguard in the emulator gate
 

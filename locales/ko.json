@@ -291,6 +291,8 @@
         "rowThisDevice": "이 기기",
         "rowParentDevices": "보호자 기기",
         "parentDevicesValue": "{total}대 중 {connected}대 연결됨",
+        "parentsNone": "연결된 부모 기기 없음",
+        "parentsConnected": "{count, plural, other {부모 기기 #대 연결됨}}",
         "connectionValue": "{name} · 아기 기기",
         "lastTalkValue": "{time} · {duration}",
         "lastTalkNone": "아직 없음",

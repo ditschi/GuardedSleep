@@ -62,11 +62,13 @@ import org.guardedsleep.app.ui.common.BabyQuiet
 import org.guardedsleep.app.ui.common.Glyph
 import org.guardedsleep.app.ui.common.GlyphIcon
 import org.guardedsleep.app.ui.common.KioskMark
+import org.guardedsleep.app.ui.common.LocalOverKeyguard
 import org.guardedsleep.app.ui.common.LocalUiEnv
 import org.guardedsleep.app.ui.common.OnOverKeyguard
 import org.guardedsleep.app.ui.common.ScreenRoot
 import org.guardedsleep.app.ui.common.WindowBrightness
 import org.guardedsleep.app.ui.common.formatDuration
+import org.guardedsleep.app.ui.common.gated
 import org.guardedsleep.app.ui.common.kioskAttention
 import org.guardedsleep.app.ui.common.kioskBrightness
 import org.guardedsleep.app.ui.common.kioskMarkShape
@@ -142,10 +144,12 @@ private class KioskFrame(
     val confirmLeft: Int?,
     val infoAlpha: Float,
     val elapsedNow: Long,
+    val overKeyguard: Boolean,
 ) {
     val battery = ownBattery(b)
     val attention = kioskAttention(battery, b.chargerSeen)
-    val connection = app.connections.firstOrNull { it.selected }?.name
+    // Over the lock screen the connection name stays out: the neutral label shows instead.
+    val connection = if (overKeyguard) null else app.connections.firstOrNull { it.selected }?.name
     val showDetails = (touched || confirmLeft != null) && !b.parentTalking
 }
 
@@ -167,7 +171,9 @@ fun BabyKioskScreen(controller: AppController) {
     val env = LocalUiEnv.current
     val now by rememberElapsedNow()
     val touch = remember { KioskTouch() }
-    val onUnlock = rememberUpdatedState { controller.setKioskLocked(false) }
+    // Every way to the controls asks the system for an unlock first over the lock screen.
+    val unlock = gated { controller.setKioskLocked(false) }
+    val onUnlock = rememberUpdatedState(unlock)
     KioskWakeEffect(touch, env.ticking)
     OnOverKeyguard { touch.confirmUnlock = false }
     val confirmLeft = setupConfirmRemaining(b.firstContactElapsedMs, now)
@@ -176,7 +182,15 @@ fun BabyKioskScreen(controller: AppController) {
     WindowBrightness(kioskBrightness(awake, b.parentTalking))
     val fadeSpec = if (env.reduceMotion) snap<Float>() else tween(1200)
     val infoAlpha by animateFloatAsState(if (awake && !b.parentTalking) 1f else 0f, fadeSpec)
-    val frame = KioskFrame(b, kioskApp, touch.touched, confirmLeft, infoAlpha, env.elapsedNow())
+    val frame = KioskFrame(
+            b,
+            kioskApp,
+            touch.touched,
+            confirmLeft,
+            infoAlpha,
+            env.elapsedNow(),
+            LocalOverKeyguard.current,
+        )
     BabyQuiet {
         ScreenRoot(
             "baby_kiosk",
@@ -404,7 +418,7 @@ private fun KioskDetails(frame: KioskFrame) {
 @Composable
 private fun KioskHeadline(frame: KioskFrame, connected: Boolean) {
     val b = frame.b
-    val parentName = b.parentName?.takeIf { it.isNotEmpty() }
+    val parentName = b.parentName?.takeIf { it.isNotEmpty() && !frame.overKeyguard }
     val text =
         when {
             !connected -> babyStatusText(b.link)
