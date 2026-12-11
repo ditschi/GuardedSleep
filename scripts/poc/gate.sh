@@ -21,7 +21,7 @@
 #      parent B is offline before it escalates; MULTI_ABSENT_MINUTES (30): the measurement window with B
 #      absent (bytes and battery of the baby and parent A land in $OUT/multi-measure.txt),
 #      MULTI_CONNECTED_MINUTES (30): the AC-13f window with A and B both connected (gated: the baby's
-#      device rx+tx <= 4 MB, A's <= 2 MB, no link_lost on A or B); AC-13g then fills the places and
+#      app-uid rx+tx <= 4 MB, A's <= 2 MB, no link_lost on A or B); AC-13g then fills the places and
 #      checks that a third parent gets the "places full" notice,
 #      GATE_SECRET_DIR (where the AC-12 code lives for the canary, see ac12),
 #      GATE_UI_JOURNEY (1 = run AC-12 after AC-4, the default; 0 = skip it with a NOTE; CI sets 0 unless
@@ -1005,7 +1005,7 @@ ac13_measure() {
 	pass AC-13e "${MULTI_ABSENT_MINUTES} min with B absent measured, A never lost the link (numbers in multi-measure.txt)"
 }
 # AC-13f: A and B both connected for MULTI_CONNECTED_MINUTES, baby and A asleep and unplugged. The bounds
-# are the planner's thresholds for two connected parents (baby 4 MB, A 2 MB of device rx+tx); battery is
+# are the planner's thresholds for two connected parents (baby 4 MB, A 2 MB of the app uid's rx+tx); battery is
 # recorded only, the emulator's model is too coarse to gate.
 CONNECTED_BABY_MAX_BYTES=4194304
 CONNECTED_PARENT_MAX_BYTES=2097152
