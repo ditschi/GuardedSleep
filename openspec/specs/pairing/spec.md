@@ -105,6 +105,11 @@ The invite SHALL be UTF-8 JSON `{"v":4,"k":<PSK>,"m":[<mailbox>…],"x":<expiry>
 - **WHEN** the baby device builds an invite for one relay mailbox
 - **THEN** the text has exactly the fields `v`, `k`, `m` and `x`, is at most 300 bytes, and parses back to the same PSK, mailbox and expiry
 
+#### Scenario: Default invite with internet
+
+- **WHEN** a baby device with default settings and internet shows its invite
+- **THEN** the invite carries the project server as its relay mailbox and its QR code decodes when shown inverted at 50 % brightness
+
 ### Requirement: Invite rejection
 
 A payload with another version (including v3), a PSK of the wrong length, an invalid or unknown mailbox kind (including the removed `n:`), a relay mailbox whose host is an IP literal, a loopback LAN mailbox outside debug builds, more than six mailboxes, more than 300 bytes or a missing expiry SHALL be rejected as not a GuardedSleep code.
@@ -136,12 +141,12 @@ A payload with another version (including v3), a PSK of the wrong length, an inv
 
 ### Requirement: Invite size limit
 
-When the mailboxes would exceed the size limit, the baby device SHALL drop relay mailboxes from the last one backwards, never a LAN mailbox or the first relay mailbox, and SHALL fail the invite when the protected entries alone are too big.
+When the mailboxes would exceed the size limit, the baby device SHALL drop own relays from the last one backwards, never a LAN mailbox, the project server or the first own relay, and SHALL fail the invite when the protected entries alone are too big.
 
 #### Scenario: Too many relays
 
 - **WHEN** the baby device builds an invite with more relay mailboxes than fit into six entries or 300 bytes
-- **THEN** relays are dropped from the last one backwards, and every LAN mailbox and the first relay stay in the invite
+- **THEN** own relays are dropped from the last one backwards, and every LAN mailbox, the project server and the first own relay stay in the invite
 
 ### Requirement: Room id derived from the PSK
 
@@ -445,3 +450,17 @@ The parent unit SHALL accept the invite by scanning it or by pasting the text; o
 
 - **WHEN** the parent unit receives an invite
 - **THEN** it accepts it by scanning or by pasting the text, and the web client requests the camera when scanning starts
+
+### Requirement: Parent device shown on the baby unit
+
+After pinning, the baby unit SHALL show the parent device's name with a "Not my device" action that forgets the pairing, and SHALL show the security warning when it refuses a parent.
+
+#### Scenario: Someone else paired first
+
+- **WHEN** the baby unit shows "Connected to" a device name the user does not recognise
+- **THEN** "Not my device" forgets the pairing and a new invite can be shown
+
+#### Scenario: Refused parent
+
+- **WHEN** someone with the PSK but without the parent secret tries to connect to a pinned baby unit
+- **THEN** the baby unit shows a security warning and never opens its microphone path for them

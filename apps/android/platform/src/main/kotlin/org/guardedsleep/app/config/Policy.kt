@@ -1,7 +1,5 @@
 package org.guardedsleep.app.config
 
-import org.guardedsleep.app.platform.BuildConfig
-
 /**
  * Owner defaults that are still pending confirmation (ADR-018 §6). Everything that may change after
  * the owner decides lives here, so a decision is a one-line edit.
@@ -51,13 +49,16 @@ object PairingPolicy {
 
 object AppDefaults {
     /**
-     * Debug builds point at the project server so a CI debug APK pairs two real phones without
-     * setup; the emulator gate passes its own URL as `signal_urls`, and a local emulator setup
-     * enters `ws://10.0.2.2:8787` in Advanced. Release builds stay empty until the disclosure and
-     * off switch exist (alpha-connection-model task 5.3).
+     * The project server is the default mailbox in every build once its `data/project-server.json`
+     * entry is live (alpha-connection-model task 5.3, owner 2026-12-11; release gate of design
+     * section 8). The user's off switch ("Only same Wi-Fi or my own server") removes it again; the
+     * emulator gate passes its own URL as `signal_urls`.
      */
-    val signalingUrls: List<String> =
-        if (BuildConfig.DEBUG) listOf("wss://gs.mydata.rocks/signaling") else emptyList()
+    val signalingUrls: List<String> = defaultSignalingUrls(PublicLists.projectServer)
+
+    /** The default mailbox list for [server]: its relay address when live, otherwise nothing. */
+    fun defaultSignalingUrls(server: ProjectServer): List<String> =
+        if (server.live) listOf("wss://${server.host}${server.path}") else emptyList()
 
     const val ALARM_AFTER_MS = 60_000L
     const val TICK_MS = 250L

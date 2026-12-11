@@ -35,14 +35,15 @@ describe("loopbackAllowed", () => {
 
 describe("projectServerEnabled", () => {
   const official = "true";
-  it("is off for a release build, official or not, until task 6.2 flips it", () => {
+  it("is on for a production build of the official deployment only (task 6.2)", () => {
+    expect(PROJECT_SERVER.live).toBe(true);
     expect(
       projectServerEnabled({
         DEV: false,
         MODE: "production",
         VITE_GS_OFFICIAL_DEPLOYMENT: official,
       }),
-    ).toBe(false);
+    ).toBe(true);
     expect(projectServerEnabled({ DEV: false, MODE: "production" })).toBe(false);
   });
 
@@ -67,13 +68,13 @@ describe("projectServerEnabled", () => {
     expect(projectServerEnabled({ DEV: false, MODE: "staging" })).toBe(false);
   });
 
-  it("the release value cannot be on while the data entry is pending", () => {
+  it("the release value is tied to the data entry being live", () => {
     const releaseOn = projectServerEnabled({
       DEV: false,
       MODE: "production",
       VITE_GS_OFFICIAL_DEPLOYMENT: official,
     });
-    expect(!releaseOn || PROJECT_SERVER.live).toBe(true);
+    expect(releaseOn).toBe(PROJECT_SERVER.live);
   });
 });
 
