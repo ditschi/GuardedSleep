@@ -13,8 +13,8 @@ import org.guardedsleep.app.graph
  * - `adb shell am broadcast -a org.guardedsleep.app.debug.TALK -n
  *   org.guardedsleep.app.dev/org.guardedsleep.app.debug.DebugTalkReceiver --ez pressed true`
  *   presses (or releases) the parent's talk button.
- * - `-a org.guardedsleep.app.debug.AUDIO_STATE --es tag before` logs the device's audio mode,
- *   alarm stream index and speaker route, so the gate can compare them before and after a talk.
+ * - `-a org.guardedsleep.app.debug.AUDIO_STATE --es tag before` logs the device's audio mode, alarm
+ *   stream index and speaker route, so the gate can compare them before and after a talk.
  */
 class DebugTalkReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
