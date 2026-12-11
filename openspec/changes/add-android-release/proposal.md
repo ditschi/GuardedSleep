@@ -7,8 +7,9 @@ The alpha has no way to ship: no release tag, no release signing, no GitHub or P
 ## What Changes
 
 - A manual `android-v*` tag builds, signs and publishes the release (versionCode from `split-android-modules`).
-- Alpha signing key in the protected `release` environment; the direct-distribution key is generated offline, used from beta, never stored in CI, with a written v3 rotation-lineage plan.
-- Channels at alpha: Google Play testing tracks (`org.guardedsleep.app.alpha`) and a GitHub Releases APK.
+- Release application id `org.guardedsleep.app` (no `.alpha` id; dev builds keep `org.guardedsleep.app.dev`), Play store name "GuardedSleep" (owner, 2026-12-11).
+- Two keys: the app signing (main) key is generated offline, never stored in CI, imported into Play App Signing (PEPK) and also signs the GitHub APK (and IzzyOnDroid later), with a written v3 rotation-lineage plan; a separate, replaceable upload key lives in the protected `release` environment and only signs the AAB for Play.
+- Channels: a Google Play **closed testing** track (testers join through a Google Group opt-in link; a new personal account needs at least 12 testers opted in for 14 continuous days before production access, plan about 15; open testing is not used) and a GitHub Releases APK.
 - Release-APK assertions extended: no tracker classes, the expected permission set, backup exclusion, `debuggable=false`.
 - Store texts: shortened title where needed, searchable terms, "F-Droid clients via IzzyOnDroid; F-Droid main repository later".
 - Out of scope (T1/beta): Release Please, fastlane metadata, SBOM, provenance, cosign, reproducibility check, IzzyOnDroid.
@@ -23,4 +24,6 @@ The alpha has no way to ship: no release tag, no release signing, no GitHub or P
 
 ## Impact
 
-`.github/workflows` (release workflow, protected environment), `scripts/poc/release-check.sh`, store listing texts, `docs/contributing/release-and-changelog.md`, `docs/ci-gates.md`.
+`.github/workflows` (release workflow, protected environment), `scripts/poc/release-check.sh`, store listing texts, `docs/contributing/release-and-changelog.md`, `docs/ci-gates.md`. Code follow-ups (tasks 8.x, not part of this planning update): the application id in `apps/android/app/build.gradle.kts`, gate and check scripts that name `.alpha`, `docs/store/en.md`, and the website download data.
+
+Open question: whether this phase is called alpha or beta is not decided (see design, "Open question"); this change keeps the alpha wording and `android-v0.1.0-alpha.1` and presumes neither name.
