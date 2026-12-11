@@ -259,3 +259,47 @@ Critical Reviewer, 2026-12-12, on the first proposal commit: APPROVED WITH CONCE
 - M8 → owner UX question, listed in Risks; not built.
 - M9, M10 → added to Risks.
 - M11 → accepted: D10 (one pairing, not a list of 5) is the first owner question in the PR.
+
+## Decision log (owner review pending)
+
+Planner decisions taken while the owner was away (2026-12-12); each is open for owner review.
+
+D1 Opt-in, default OFF, per browser profile. One switch "Remember this browser" in Settings (connection block / This device). No prompt after pairing (keeps flow simple). REVIEW: maybe also offer once after first pairing.
+D2 Scope: both roles (web parent: all saved baby connections up to 5; web baby: its single pairing). Everything needed to resume (PSK, peer pin/parent secret material, names, mailbox config) is stored.
+D3 Storage: IndexedDB only. A 256-bit AES-GCM CryptoKey generated in the browser with extractable=false, stored as a CryptoKey object in IndexedDB; pairing records stored only as AES-GCM ciphertext (random 96-bit IV per write) with an info/AAD string per record. Never localStorage/sessionStorage/Cache API.
+D4 Honest threat statement: the non-extractable key keeps raw key bytes away from page scripts and from casual copies of exported data, BUT anyone with the browser profile (same OS user, or disk access to the profile) can resume monitoring; XSS on our origin could use the key. This weakens AGENTS §7.2 for the web, opt-in only. REVIEW (security model).
+D5 Turning the switch OFF, "Forget" of a connection, and "Forget all" delete the records; OFF deletes the key and the whole database. Storage unavailable (private window, blocked) -> switch disabled with a hint; never a fallback to another storage.
+D6 navigator.storage.persist() requested best-effort when switched on; denial is not an error.
+D7 No expiry / no auto-forget (key rotation is DEFERRED). REVIEW: an auto-forget after N days unused for shared computers.
+D8 Disclosure copy next to the switch: anyone who uses this browser profile can listen to the baby device; turn on only on your own device.
+D9 PR for this security-model change is opened WITHOUT auto-merge so the owner merges after review (exception to the standing auto-merge rule).
+
+## Added by the proposal agent (2026-12-12), forced by code reality; ALL marked for owner review
+
+D10 (narrows D2) The web keeps ONE pairing per page (`WEB_CONNECTION_CAPS = {parent: 1, baby: 1}`, `PairingKeeper.stored`, `chooseRole` forgets on a role change). "Up to 5" does not exist on the web, so the store remembers that one pairing. Records are keyed by connection id so web parity (backlog IDEA) can add more later without a format change.
+D11 (narrows D2) Remembered: role the pairing was made for, PSK, mailbox URLs, pairedBefore, parent secret, pin-window end, connection name, last-used day. NOT remembered: "Name of this device" (only needed in a first verification; spec keeps it memory only), the TURN entry (device-setup spec: memory only on the web), connected-since-start (link-supervision: memory only, so a resumed run starts quietly), session alert style. Fewer spec changes, smaller blast radius.
+D12 No automatic start after a reload: the role screen shows the remembered row and a tap starts (the web has no "Connect automatically"; a parent browser needs a user gesture to unlock sound anyway). A reload during monitoring therefore drops the link until the tap; the phone's link-loss handling covers it as today.
+D13 The switch has no separate flag: it is on exactly when the store exists. Start-up checks for the store by opening the database and aborting the upgrade transaction when it does not exist, so an "off" browser never gets a database. No flag in localStorage (keeps D3's "IndexedDB only" literal).
+D14 One tab: the tab that restores and writes the store holds an exclusive Web Lock (`navigator.locks`, Chromium 69 / Firefox 96 / Safari 15.4). A second tab of the same profile shows no remembered row and the switch disabled with "GuardedSleep is open in another tab". Without Web Locks the switch counts as unavailable. Reason: two tabs resuming the same pairing would run two links of one pairing.
+D15 (replaces the private-window half of D5) A private window cannot be detected reliably (no API; quota heuristics break across versions). The switch works there when the probe succeeds; the browser deletes the data when the private window closes. The hint under the switch says the browser may delete it (private windows, Safari's 7-day rule). "Storage unavailable" (probe fails: blocked site data, no `crypto.subtle` on a plain-http LAN address, no IndexedDB, no Web Locks) disables the switch with a hint and never falls back.
+D16 A store that cannot be read (key missing, AES-GCM tag fails, unknown format version) is deleted as a whole; the page starts with the switch off and no row, without an error dialog. The user pairs again.
+D17 Placement: top-level Settings, group "This device", right under "Name of this device", for both roles; the D8 disclosure is always visible under the switch (no confirmation dialog on turn-on). Turning it off keeps the pairing in this page's memory (only the remembered copy is deleted).
+D18 Test seams: a `RememberStore` port injected into `WebController` (like `alertStorage`); controller behaviour in Vitest with an in-memory fake; sealing (AES-GCM, AAD, fresh IV) as a pure module in Vitest with Node's WebCrypto; the IndexedDB adapter only in Playwright (Chromium, the one e2e project). No new dependency (no fake-indexeddb). Firefox and Safari: a manual row in the alpha hardware checklist.
+D19 Wording outside the spec: AGENTS.md §7.2 and §9, plus §7.3 (AES-256-GCM via WebCrypto only for this at-rest store), docs/concept/threat-model.md (asset table and risk row) and docs/legal/privacy-policy.md (pairing record row) are updated in the same PR.
+D20 The requirement keeps its name "Pairing material in memory only" (MODIFIED, text says "unless Remember this browser is on") so the existing scenario slugs stay valid; no RENAMED delta.
+D21 A role change (`chooseRole` to the other role) already forgets the pairing; it now also deletes the remembered record (same path as Forget).
+
+## From the Critical Review (2026-12-12)
+
+- D22 (I1): after a restore `appState.role` stays null; `chooseRole` compares against `pairedRole`, so a role change after a restore forgets the pairing and deletes the store. Controller test in slice 4.
+- D23 (I2): loopback origins (localhost, 127.0.0.1, [::1]; local PC mode on :8080) count as "unavailable" in alpha; backlog IDEA for a remembered local mode.
+- D24 (I3): every tab requests the Web Lock with a 1.5 s timeout (no ifAvailable); the lock moves into slice 2 (restore), whose E2E reloads ~20 times.
+- D25 (I5, M4): no crypto-shredding claim; encryption buys Safari Keychain wrapping, ciphertext under casual inspection and Android parity; AGENTS §7.3 worded as parity (AES-GCM under a non-extractable platform key).
+- D26 (I4): the E2E dump decodes binary fields and searches the PSK in every encoding; it goes red first against a plaintext fake.
+- D27 (I6, I7): extension row in the threat model; disclosure says "this browser profile or its extensions"; site privacy.mdx and landing sentence (all site locales) are doc tasks.
+- D28 (M1): existence check via indexedDB.databases(), aborted upgrade only as fallback.
+- D29 (M2): only definite decrypt/format failures delete; transient storage errors make the switch unavailable for the page and keep the data.
+- D30 (M3): Forget, Forget all and role change delete the whole database (one delete path); the next pairing re-creates it with a fresh key.
+- D31 (I8): rollback keeps a start-up indexedDB.deleteDatabase("guardedsleep-remembered").
+- I9: Private window scenario dropped (D15 + manual row stay). I10: baby scenario says "reloads"; no persistent-context test (KISS). M6: sealing folded into the restore slice; probe into slice 1. M8 owner UX question; M9/M10 in Risks; M11 D10 first in PR questions.
+- D32 (coordinator, D23 refined): the probe is unavailable exactly when isLocalMode(location, loopbackAllowed(env)) is true (local PC mode = release build on loopback); ProbeEnv takes a boolean localMode, no raw hostname test. Vite dev server and e2e build stay available.
