@@ -5,6 +5,23 @@
 //! platforms sound the same and the "never silent" rule is stated and tested once: there is no
 //! silent id, and any unknown stored value resolves to the default tone.
 
+// Ids and samples arrive from the platform: return errors instead of panicking (AGENTS.md §5.3).
+#![deny(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::indexing_slicing
+)]
+#![cfg_attr(
+    test,
+    allow(
+        clippy::unwrap_used,
+        clippy::expect_used,
+        clippy::panic,
+        clippy::indexing_slicing
+    )
+)]
+
 use serde::{Deserialize, Serialize};
 
 mod demo;
