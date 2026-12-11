@@ -119,7 +119,7 @@ Scenarios:
 
 Tasks:
 
-- [ ] 4.1 Red: `OverKeyguardGateTest` (Compose, fake gate) and an acceptance case for the tile. It checks:
+- [x] 4.1 Red: `OverKeyguardGateTest` (Compose, fake gate) and an acceptance case for the tile. It checks:
   - **Default-deny walk:** clicking every clickable node of the parent monitor outside the allowlist requests an unlock and changes nothing until the unlock succeeds. The allowlist is `alert_pause_button`, banner "End pause", `pause_undo_button`, `parent_talk` and `parent_talk_stop`. The walk covers Listen, the 5 and 30 min chips, `parent_overflow` and its entries, `settings_gear` and banner call-to-action buttons.
   - **Stop:** Stop followed by `cancelsTheUnlock` leaves monitoring running.
   - **Settings:** Settings opens after `unlocks`.
@@ -141,7 +141,7 @@ Tasks:
 
   Verify: 4.1 green; `QuickTileAcceptanceTest` green.
 
-- [ ] 4.3 Commit with the test green.
+- [x] 4.3 Commit with the test green.
 
 ## 5. Slice: the baby kiosk over the system lock screen
 
