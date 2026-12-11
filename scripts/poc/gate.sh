@@ -1068,6 +1068,10 @@ ac13_places_full() {
 	launch "$PARENT_B" parent "$GATE_PSK_C"
 	sleep 5
 	adb -s "$BABY" shell input keyevent KEYCODE_WAKEUP
+	# The button sits on the unlocked baby screen; since simplify-navigation the baby starts in the locked kiosk,
+	# which unlocks on hold (500 ms) and slide up (140 dp). Maestro cannot hold before a swipe, so adb draws it.
+	adb -s "$BABY" shell "input motionevent DOWN 540 2100; sleep 1; input motionevent MOVE 540 1900; input motionevent MOVE 540 1600; input motionevent MOVE 540 1400; input motionevent UP 540 1400" ||
+		fail AC-13g "could not draw the kiosk unlock gesture on the baby"
 	t_tap="$(date +%s%3N)"
 	maestro_run "$BABY" open-rejoin-window.yaml || fail AC-13g "the baby's let-another-join button (baby_let_another_join) could not be tapped"
 	maestro_assert "$PARENT_B" assert-places-full.yaml || fail AC-13g "parent B did not show the places-full notice (parent_places_full_screen) within 30 s of the tap"
