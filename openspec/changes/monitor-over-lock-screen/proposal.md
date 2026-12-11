@@ -2,19 +2,24 @@
 
 ## Why
 
-At night the parent picks up the locked phone to check that monitoring still runs. Today a tap shows the system lock screen: the ongoing notification says only "connected", and the noise level, a running pause, the gentle window and the baby battery need an unlock first (owner, 2026-12-10, Pixel; backlog `IDEA` "Monitor status without unlocking"). A fingerprint or PIN at 3 AM is enough friction that the parent stops checking, or reaches for the phone light. The same applies to the baby phone: a parent standing at the cot cannot see whether it listens without unlocking it.
+At night the parent picks up the locked phone to check that monitoring still runs. Today a tap shows the system lock screen, where the ongoing notification says only "connected". The noise level, a running pause, the gentle window and the baby battery all need an unlock first (owner, 2026-12-10, Pixel; backlog `IDEA` "Monitor status without unlocking"). A fingerprint or PIN at 3 AM is enough friction that the parent stops checking, or reaches for the phone light. The baby phone has the same problem: a parent standing at the cot cannot see whether it listens without unlocking it.
 
-This changes the security model: the lock screen stops being the boundary for two parent actions. Pause (noise alerts muted for a while) and push-to-talk (a voice in the nursery) become usable by anyone holding the locked parent phone while monitoring (owner decision, 2026-12-11). The Security Architect and Critical Reviewer roles apply (AGENTS.md §6).
+This changes the security model. The lock screen stops being the boundary for two parent actions: Pause (noise alerts muted for a while) and push-to-talk (a voice in the nursery). While monitoring runs, anyone holding the locked parent phone can use both (owner decision, 2026-12-11). The Security Architect and Critical Reviewer roles apply (AGENTS.md §6).
 
 ## What Changes
 
-- **Monitor over the lock screen (Android, parent and baby).** While a monitoring session runs, waking the phone shows a GuardedSleep status screen over the keyguard instead of the system lock screen. A swipe or Back leaves it for the system lock screen; after the session ends the phone shows the normal lock screen again.
-- **Parent lock-screen status** shows the connection state in plain words, the live noise level, a running pause with its end time, the gentle window, the after-talk listen countdown, and the baby battery with its low-battery warning.
-- **Parent actions without unlocking:** start or end a noise-alert pause, and push-to-talk (within all existing talk-back limits). Every other action (stop monitoring, settings, home, saved connections, pairing, alert-output setup) asks the system to unlock first and continues after the unlock.
-- **Baby lock-screen status** shows that it listens, how many parents are connected, its own battery and charging state, in the baby screen's dim style. Stop and every other action ask to unlock first.
-- **No names on the lock screen.** The status never shows a connection, device or room name, an address or a fingerprint (existing `pairing` rule, now with a lock-screen scenario for the new screen).
+- **The normal monitor screen shows over the lock screen (Android, parent and baby).** While a monitoring session runs, waking the phone shows the same monitor screen as when it is unlocked (parent) or the baby kiosk, instead of the system lock screen. There is no separate status screen. A swipe or Back leads to the system lock screen. After the session ends, the phone shows the normal lock screen again.
+- **No real names while locked.** Over the lock screen the parent monitor says "Baby device" instead of the connection name, and the baby kiosk shows "N parents connected" instead of the parent device name. No address or fingerprint appears either (existing `pairing` rule, now with a scenario for these screens). Everything else is identical to the unlocked screen.
+- **Parent actions without unlocking:** start or end a noise-alert pause, and push-to-talk (within all existing talk-back limits). Every other action asks the system to unlock first and continues after the unlock: stop monitoring, the overflow menu, settings, Home, saved connections, pairing and alert-output setup.
+- **Baby:** Stop and every other action on the kiosk ask to unlock first; the kiosk keeps its dim, silent style.
 
-Out of scope: the web client (a browser cannot draw over the lock screen), a lock-screen widget or a richer ongoing notification, other actions without unlocking, any change to the alert screen (it already shows over the lock screen), an in-app PIN (`DEFERRED`, AGENTS.md §9).
+Out of scope:
+
+- the web client (a browser cannot draw over the lock screen);
+- a lock-screen widget or a richer ongoing notification;
+- other actions without unlocking;
+- any change to the alert screen, which already shows over the lock screen;
+- an in-app PIN (`DEFERRED`, AGENTS.md §9).
 
 Tier: **T0** (alpha).
 
@@ -22,18 +27,26 @@ Tier: **T0** (alpha).
 
 ### New Capabilities
 
-- `lock-screen-status`: what the parent and baby devices show over the lock screen while monitoring, which actions work there without an unlock, which ask for one, and when the screen appears and goes away.
+- `lock-screen-status`: when the parent monitor and the baby kiosk show over the lock screen, what differs from the unlocked screen (names), which actions work there without an unlock and which ask for one.
 
 ### Modified Capabilities
 
-- `pairing`: the rule that a connection name never appears on the lock screen gains a scenario for the lock-screen status.
-- `talk-back`: "Push-to-talk" offers the talk button "while the link is connected and the device is unlocked"; it becomes "unlocked, or on the lock-screen status". The other start conditions (trusted pinned link, deliberate hold, limits) are unchanged.
-- `parent-alerts`: a pause may start from the lock-screen status without an unlock, which the Quick Settings tile still does not allow (the tile keeps "asks to unlock first").
-- `device-setup`: "Baby kiosk" also shows over the system lock screen while the baby monitors, and there shows the number of connected parents instead of a parent device name.
+- `pairing`: the rule that a connection name never appears on the lock screen gains a scenario for the monitor and kiosk over the lock screen.
+- `talk-back`: "Push-to-talk" offers the talk button "while the link is connected and the device is unlocked"; that condition becomes "unlocked, or on the monitor over the lock screen". The "Locked parent device" failure scenario narrows to the system lock screen. The other start conditions (trusted pinned link, deliberate hold, limits) are unchanged.
+- `device-setup`: a new requirement next to "Baby kiosk": the kiosk also shows over the system lock screen while the baby monitors, and there shows the number of connected parents instead of a parent device name.
+
+`parent-alerts` is unchanged: the pause rules apply as they are, and the Quick Settings tile keeps "asks to unlock first".
 
 ## Impact
 
-- Android `app`: a lock-screen status destination (show-when-locked while a session runs, turn-screen-on off), unlock requests (`KeyguardManager.requestDismissKeyguard`) on every other action; `platform` exposes whether a session runs; contract models already carry the shown state (`UiContract.kt`).
-- No Rust core, binding or web change; no new dependency. New copy in `locales/*.json` (unlock hints, baby status lines).
-- Tests: Robolectric/Roborazzi for both screens and the unlock routing; a Maestro flow in the emulator gate that locks the emulator and checks the status over the keyguard.
-- Persona impact: serves Persona B (nightly checks on the parent's main phone) and Persona C (the baby phone at the cot). Trades off privacy against a stranger holding the parent phone: they can see the status, pause noise alerts and talk to the baby, but cannot stop monitoring, read names or change settings. The connection alarm and fault alarms are never silenced by a pause.
+- Android `app`:
+  - `MainActivity` shows over the keyguard (show-when-locked, no turn-screen-on) only while a session runs.
+  - One "locked" state reaches the monitor screen and the kiosk. It hides names and routes every action except Pause and talk through `KeyguardManager.requestDismissKeyguard`, with back navigation to Home included in that routing.
+- No new screen, no Rust core, binding or web change, no new dependency.
+- New copy in `locales/*.json`: the neutral monitored-device label, "N parents connected" and an unlock hint.
+- Tests:
+  - Robolectric acceptance tests for the locked state and the unlock routing.
+  - A Maestro flow in the emulator gate that locks the emulator and checks the monitor over the keyguard.
+- Persona impact: serves Persona B (nightly checks on the parent's main phone) and Persona C (the baby phone at the cot).
+  - The trade-off is privacy against a stranger holding the parent phone. They can see the status, pause noise alerts and talk to the baby. They cannot stop monitoring, read names or change settings.
+  - The connection alarm and fault alarms are never silenced by a pause.
