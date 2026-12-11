@@ -67,9 +67,9 @@ Scenarios: `parent-alerts/pause-a-soft-alert`, `parent-alerts/pause-a-soft-alert
 
 ## 9. Closing checks
 
-- [ ] 9.1 `git fetch && git rebase origin/main`, then `just test-affected`, `just lint-code`, `just fmt-check` and `just spec-check` pass; `openspec validate --all --strict` passes
-- [ ] 9.2 `just mutants` on the changed core shows zero survivors (or entries in `tools/mutants/equivalent.toml` with a reason); refactor-scout diff pass and its accepted findings done
-- [ ] 9.3 Critical Reviewer pass over the core diff (D1, D2, D4); every `CRITICAL`/`IMPORTANT` finding answered in the PR
+- [x] 9.1 `git fetch && git rebase origin/main`, then `just test-affected`, `just lint-code`, `just fmt-check` and `just spec-check` pass; `openspec validate --all --strict` passes
+- [x] 9.2 `just mutants` on the changed core shows zero survivors (or entries in `tools/mutants/equivalent.toml` with a reason); refactor-scout diff pass and its accepted findings done
+- [x] 9.3 Critical Reviewer pass over the core diff (D1, D2, D4); every `CRITICAL`/`IMPORTANT` finding answered in the PR
 
 ## Workflow follow-up
 
