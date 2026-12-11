@@ -1,3 +1,6 @@
+# TESTS ONLY, never for public use: static long-term credential, info-level logs (client and peer
+# addresses) and no denied-peer list. A public deployment uses docker/public-server (REST
+# credentials, no logs, denied peers, quotas).
 # Self-hosted TURN server (coturn) for a VPS. Guide: docs/contributing/turn-server-vps.md
 #
 # Quick usage:
