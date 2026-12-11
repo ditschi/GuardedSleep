@@ -17,6 +17,7 @@ Each has a recommended answer; "Recommended" is what design.md and the draft spe
 
 ### Examples
 
+- proposed (new, depends on `parent-manager-role` question 3): Dad's phone is connected and unlocked but is not a manager; "Invite a parent device" is not offered and a request from it is ignored by the baby device.
 - proposed: Mum is connected, the monitor is open and the phone is unlocked; she taps "Invite a parent device"; a QR code with a 5-minute countdown appears and the baby device is not touched.
 - proposed: Mum's phone shows the monitor over the lock screen (`monitor-over-lock-screen`) at 03:00; "Invite a parent device" asks to unlock first; after the unlock the invite is created.
 - proposed (failure): Mum's invite QR is on screen at 03:00:00; she presses the power key at 03:00:20; the QR disappears, the invite is cancelled, and waking the phone shows no code.
