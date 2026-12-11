@@ -239,11 +239,8 @@
         }
       },
       "home": {
-        "empty": "Henüz eşleşmiş cihaz yok.",
         "startConnection": "{name} başlat",
-        "privacy": "Ses cihazlarınız arasında şifrelenir. Hesap yok, bulutta kayıt yok.",
-        "otherRoleParent": "Bu cihazı ebeveyn cihazı olarak da kullan",
-        "otherRoleBaby": "Bu cihazı bebek cihazı olarak da kullan"
+        "privacy": "Ses cihazlarınız arasında şifrelenir. Hesap yok, bulutta kayıt yok."
       },
       "baby": {
         "status": {
@@ -485,7 +482,8 @@
         "defaultBabyN": "Bebek cihazı {n}",
         "defaultParent": "Ebeveyn cihazı",
         "defaultParentN": "Ebeveyn cihazı {n}",
-        "nameStepTitle": "Bu cihaza ad verin",
+        "nameStepTitleBaby": "Bebek cihazına ad verin",
+        "nameStepTitleParent": "Ebeveyn cihazına ad verin",
         "nameStepDone": "Bitti",
         "chooseAnother": "Başka bir bağlantı seç",
         "rename": "{name} adını değiştir",
@@ -498,8 +496,6 @@
         "renameCancel": "İptal",
         "autoConnect": "Otomatik bağlan",
         "lostDeviceHint": "Kayıp bir cihazın dinlemesini engellemek için onu bebek cihazında unutun.",
-        "newBaby": "Yeni bir bebek cihazına bağlan",
-        "newParent": "Ebeveyn cihazıyla yeni bağlantı kur",
         "capLine": "{max} / {max} kayıtlı",
         "capTitleParent": "Bu cihazda zaten {max} bebek cihazı var",
         "capTitleBaby": "Bu cihazda zaten {max} ebeveyn cihazı var",
@@ -581,6 +577,7 @@
         "checkPhone": "Bu cihazın kurulumunu kontrol et",
         "deviceName": "Bu cihazın adı",
         "deviceNameHelp": "Yeni bir bağlantı kurarken diğer cihazda gösterilir.",
+        "deviceNameUse": "“{name}” kullan",
         "lang": {
           "system": "Sistemle aynı"
         },

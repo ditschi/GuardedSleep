@@ -8,7 +8,7 @@ Prepare each phone for its role, baby unit or parent unit, so that monitoring ke
 
 ### Requirement: Role choice
 
-The role, baby unit or parent unit, SHALL be chosen per session. On the first start, with no pairing in either role, the app SHALL show two large choices. After that, Home SHALL show both roles, each with its saved connections, and starting a connection SHALL choose its role. A device SHALL have exactly one role at a time and SHALL keep the pairing of each role; a role SHALL never be changed remotely.
+The role, baby unit or parent unit, SHALL be chosen per session. On the first start, with no pairing in either role, the app SHALL show two large choices. After that, Home SHALL show a card for each of the two roles, each with its saved connections, and starting a connection SHALL choose its role. A device SHALL have exactly one role at a time and SHALL keep the pairing of each role; a role SHALL never be changed remotely.
 
 #### Scenario: First start
 
@@ -18,7 +18,7 @@ The role, baby unit or parent unit, SHALL be chosen per session. On the first st
 #### Scenario: Returning user
 
 - **WHEN** the app opens on Home on a device with a parent pairing "Nursery" and a baby pairing "Travel cot"
-- **THEN** Home shows both role headers with their connections, and Start on "Travel cot" starts the baby unit with that pairing
+- **THEN** Home shows both role cards with their connections, the default role first, and a tap on "Travel cot" starts the baby unit with that pairing
 
 #### Scenario: Update from a single-role install
 
@@ -46,7 +46,7 @@ Settings › This device › Open at start SHALL offer _Ask every time_ (default
 
 ### Requirement: Setup checklist per role
 
-Each role SHALL have one checklist screen, reachable from Settings, whose rows show a state and open the matching system setting.
+Each role SHALL have one checklist screen, reachable from Settings, whose rows show a state and open the matching system setting. On both roles it, and the permission step of the first start, SHALL also offer the field "Name of this device", the same setting as in Settings; the field is optional, empty by default, never prefilled with the phone model and never blocks Continue.
 
 #### Scenario: Battery optimisation still on
 
@@ -57,6 +57,16 @@ Each role SHALL have one checklist screen, reachable from Settings, whose rows s
 
 - **WHEN** an adult opens the baby unit's checklist
 - **THEN** the talk-back row shows whether parent devices can speak through this device and lets the adult change it
+
+#### Scenario: Name of this device in the checklist
+
+- **WHEN** an adult types "Nursery phone" into the field "Name of this device" on the checklist of either role
+- **THEN** Settings shows "Nursery phone" in its row "Name of this device", and the next first verification sends it to the other device as before
+
+#### Scenario: Name of this device at the first start
+
+- **WHEN** an adult types "Nursery phone" into the field "Name of this device" on the permission step of the first start and continues
+- **THEN** Settings shows "Nursery phone" in its row "Name of this device", and the field was empty and optional before
 
 #### Scenario: Role chosen after first start
 
@@ -295,17 +305,17 @@ Ending monitoring SHALL close the Settings overlay and show Home, whichever Sett
 
 ### Requirement: Adding a second parent device
 
-While not monitoring, the Android baby unit SHALL offer "Set up new connection to parent" in every state; below its cap of saved parent pairings it SHALL show a new invite, and at the cap it SHALL explain the full role instead. While monitoring it SHALL NOT be offered.
+While not monitoring, the Android baby unit SHALL offer "Add parent device" (with a saved one, "Add another parent device") in every state; below its cap of saved parent pairings it SHALL show a new invite, and at the cap it SHALL explain the full role instead. While monitoring it SHALL NOT be offered.
 
 #### Scenario: Add the partner's phone
 
-- **WHEN** a baby unit with one saved parent pairing selects "Set up new connection to parent"
+- **WHEN** a baby unit with one saved parent pairing selects "Add another parent device"
 - **THEN** it shows a new invite, and after the second parent verified both pairings are saved
 
 #### Scenario: Baby device full
 
-- **WHEN** a baby unit with 2 saved parent pairings selects "Set up new connection to parent"
-- **THEN** it shows no invite, shows "2 of 2 saved" and opens the cap sheet for parent devices
+- **WHEN** a baby unit with 5 saved parent pairings selects "Add another parent device"
+- **THEN** it shows no invite, shows "5 of 5 saved" and opens the cap sheet for parent devices
 
 ### Requirement: Rename a connection
 
@@ -333,17 +343,17 @@ The Rename button SHALL open a dialog with the current name, a name of 1 to 30 c
 
 ### Requirement: Name step at the end of pairing
 
-The pairing flow SHALL end, after the pairing is saved and on both roles, with a step "Name this device" that shows the stored name and offers "Done"; leaving it unchanged or leaving the screen SHALL keep the stored name.
+The pairing flow SHALL end, after the pairing is saved and on both roles, with a step that names the other device ("Name the baby device" on the parent unit, "Name the parent device" on the baby unit), shows the stored name and offers "Done"; leaving it unchanged or leaving the screen SHALL keep the stored name.
 
 #### Scenario: Name at the end of pairing
 
 - **WHEN** a pairing has just been saved with the default name "Baby device 2"
-- **THEN** the step "Name this device" shows "Baby device 2" and Done keeps it, and leaving the screen without Done also keeps it
+- **THEN** the step "Name the baby device" (parent unit) shows "Baby device 2" and Done keeps it, and leaving the screen without Done also keeps it
 
 #### Scenario: Name step on the baby device
 
 - **WHEN** a baby device has just saved a parent device
-- **THEN** the step "Name this device" is shown before the kiosk lock and keeps the stored name if left unchanged
+- **THEN** the step "Name the parent device" is shown before the kiosk lock and keeps the stored name if left unchanged
 
 ### Requirement: Connection choice per role
 
@@ -362,7 +372,26 @@ Home SHALL list the saved connections of each role. Tapping a row outside its bu
 #### Scenario: Home list ends with the hint and Forget all
 
 - **WHEN** the parent opens Home with 3 saved baby devices
-- **THEN** the list ends with the lost-device hint and "Forget all connections", and Settings has no Connections page
+- **THEN** the page ends, after the last role card, with the lost-device hint and "Forget all connections", and Settings has no Connections page
+
+### Requirement: Role cards
+
+Each Home role card SHALL have a header naming this device's role ("As baby device", "As parent device") and, with a connection, a list label naming the rows ("Paired baby devices", "Paired parent devices"). With both roles paired the header SHALL show a switch called "Favourite" that moves the default role; its state SHALL show by shape (filled against outline), not by colour alone. With fewer paired roles no star is shown.
+
+#### Scenario: Single role
+
+- **WHEN** a device has only a baby pairing
+- **THEN** Home shows the baby card first with its list, and the parent card below it with only its add button "Add baby device"; neither the favourite star nor an empty-list line is shown, and the button sets that role up
+
+#### Scenario: Role cards
+
+- **WHEN** both roles are paired and the default role is baby
+- **THEN** the baby card is first, its star is on, the parent card's star is off, and a tap on the parent star moves the parent card first
+
+#### Scenario: Buttons in the connection row
+
+- **WHEN** a row is shown at normal font scale
+- **THEN** the pencil, trash and ⋮ buttons sit on the name line, each at least 48 dp, and the row is at most 72 dp high
 
 ### Requirement: Buttons in the connection row
 
@@ -371,7 +400,7 @@ Every Home row SHALL show a Rename (pencil) button and a Forget (trash) button d
 #### Scenario: Rename and forget are visible in the row
 
 - **WHEN** the parent role has 3 saved connections and Home is shown
-- **THEN** each row shows its name, a last-used line, a Start pill, a pencil, a trash and a ⋮ button, and nothing is started
+- **THEN** each row shows its name, a last-used line, a pencil, a trash and a ⋮ button on the name line (a second line only at large font scale), and nothing is started
 
 #### Scenario: Menu holds only the automatic start
 
@@ -399,35 +428,40 @@ Every connection row and the cap sheet SHALL show when the connection was last u
 
 ### Requirement: Add buttons name what they do
 
-The parent unit's add button SHALL read "Connect to a new baby device" and the baby unit's add button SHALL read "Set up new connection to parent".
+Each role card SHALL end with an add button that names the device it adds, in the same style for both roles and in the cap sheet: the parent role "Add baby device" (with a saved one "Add another baby device"), the baby role "Add parent device" (with a saved one "Add another parent device").
 
 #### Scenario: Button labels
 
-- **WHEN** a parent unit and a baby unit show their Home
-- **THEN** the parent shows "Connect to a new baby device" and the baby shows "Set up new connection to parent"
+- **WHEN** a parent unit with one baby device and a baby unit without any parent device show their Home
+- **THEN** the parent role shows "Add another baby device" and the baby role shows "Add parent device"
 
 ### Requirement: A full role is explained
 
-The add button of a role SHALL never be hidden for being full. At the role's cap the role SHALL show the line "N of N saved" under its list, and the add button SHALL open a cap sheet instead of pairing; below the cap no count line SHALL be shown.
+The add button of a role SHALL never be hidden for being full. At the role's cap the role card SHALL show the line "N of N saved" under its list and above the add button, and the add button SHALL open a cap sheet instead of pairing; below the cap no count line SHALL be shown.
+
+#### Scenario: A full role is explained
+
+- **WHEN** the parent role has 5 saved connections
+- **THEN** the line "5 of 5 saved" sits inside the parent card above its add button
 
 #### Scenario: Four saved
 
 - **WHEN** the parent role has 4 saved connections
-- **THEN** no count line is shown and "Connect to a new baby device" opens the scan screen
+- **THEN** no count line is shown and "Add another baby device" opens the scan screen
 
 #### Scenario: Five saved
 
-- **WHEN** the parent role has 5 saved connections and the parent taps "Connect to a new baby device"
-- **THEN** the line "5 of 5 saved" is shown and the cap sheet opens instead of the scan screen
+- **WHEN** the parent role has 5 saved connections and the parent taps "Add another baby device"
+- **THEN** the line "5 of 5 saved" is shown above the button and the cap sheet opens instead of the scan screen
 
 ### Requirement: Cap sheet
 
-The cap sheet SHALL say how many baby devices (or parent devices) the device already has and that one must be forgotten to add another; on the baby unit it SHALL speak of showing a new code, not of scanning. It SHALL list the saved connections of the role, least recently used first, with its Forget (trash) button on each row; the trash of the connection in use opens the locked dialog instead of a confirmation. After a forget it SHALL offer the add action, which starts pairing only when tapped.
+The cap sheet SHALL say how many baby devices (or parent devices) the device already has and that one must be forgotten to add another; on the baby unit it SHALL speak of showing a new code, not of scanning. It SHALL list the saved connections of the role, least recently used first, each with a Forget (trash) button; the trash of the connection in use opens the locked dialog instead. After a forget it SHALL offer the Home "Add another …" button, which starts pairing only when tapped.
 
 #### Scenario: Make room for a new device
 
 - **WHEN** the parent forgets "Travel cot" in the cap sheet through the forget confirmation
-- **THEN** the cap sheet shows "Connect to a new baby device" enabled, and the scan screen opens only after the parent taps it
+- **THEN** the cap sheet shows "Add another baby device" enabled, and the scan screen opens only after the parent taps it
 
 ### Requirement: Managing connections while monitoring
 
@@ -482,16 +516,21 @@ On the baby unit the forget dialog SHALL say that the parent device can no longe
 
 ### Requirement: Lost device hint
 
-The end of the Home connection list of each role SHALL say "To stop a lost device from listening, forget it on the baby device."
+The end of the Home page, once after the last role card and only when a connection exists, SHALL say "To stop a lost device from listening, forget it on the baby device."
 
 #### Scenario: Looking for how to cut off a lost phone
 
-- **WHEN** the user scrolls to the end of the Home connection list
+- **WHEN** the user scrolls to the end of the Home page
 - **THEN** the hint "To stop a lost device from listening, forget it on the baby device." is shown
 
 ### Requirement: Forget all at the end of the Home list
 
-"Forget all connections" SHALL be at the end of the Home connection list only, under the lost-device hint. One confirmation SHALL name how many baby devices and parent devices are forgotten and say that the other devices still remember this device, with "Keep" and "Forget all" side by side and equal in size, without a press-and-hold step.
+"Forget all connections" SHALL be at the end of the Home page only, once, under the lost-device hint, and only when a connection exists. One confirmation SHALL name how many baby devices and parent devices are forgotten and say that the other devices still remember this device, with "Keep" and "Forget all" side by side and equal in size, without a press-and-hold step.
+
+#### Scenario: Forget all at the end of the Home list
+
+- **WHEN** Home shows both role cards with saved connections
+- **THEN** the lost-device hint and "Forget all connections" appear once, after the last card, and not at all when no connection exists
 
 #### Scenario: Forget all confirmation
 
@@ -524,12 +563,27 @@ After kiosk unlock, the baby unit SHALL allow renaming any saved parent device a
 
 ### Requirement: Name of this device
 
-The Settings of both roles SHALL have a row "Name of this device" that holds the device name sent to the peer, empty by default. The app SHALL NOT use the phone model or any other system name as the device name. With an empty name nothing SHALL be sent. The setting SHALL say that the name is shown on the other device when a new connection is set up.
+The Settings of both roles SHALL have a row "Name of this device" that holds the device name sent to the peer, empty by default. The app SHALL NOT read the phone model for a name. It MAY offer the name the user gave the phone in the system settings as a suggestion, stored and sent only after the user taps it. With an empty name nothing SHALL be sent. The setting SHALL say that the name is shown on the other device when a new connection is set up.
 
 #### Scenario: Phone model is never sent
 
 - **WHEN** a parent unit or baby unit that has never set "Name of this device" pairs
 - **THEN** the device name it sends is empty and the phone model appears in no message of the session
+
+#### Scenario: The system name is only a suggestion
+
+- **WHEN** the system names the phone "Anna's Pixel" and the user pairs without tapping the suggestion
+- **THEN** the field stays empty and the device name sent is empty
+
+#### Scenario: Suggestion confirmed
+
+- **WHEN** the user taps the suggestion "Use “Anna's Pixel”" and pairs
+- **THEN** the field holds "Anna's Pixel" and that name is sent as the device name
+
+#### Scenario: No suggestion without a system name
+
+- **WHEN** the system has no device name for the phone
+- **THEN** the field offers no suggestion
 
 #### Scenario: Name set by the user
 

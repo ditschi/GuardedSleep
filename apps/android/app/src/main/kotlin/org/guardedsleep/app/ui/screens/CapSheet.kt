@@ -16,11 +16,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.ui.common.Body
-import org.guardedsleep.app.ui.common.ControlLabel
 import org.guardedsleep.app.ui.common.Glyph
 import org.guardedsleep.app.ui.common.GlyphButton
 import org.guardedsleep.app.ui.common.GlyphLabel
-import org.guardedsleep.app.ui.common.SecondaryButton
 import org.guardedsleep.app.ui.common.SheetOverlay
 import org.guardedsleep.app.ui.common.connectionLabel
 import org.guardedsleep.app.ui.common.lastUsedText
@@ -65,19 +63,12 @@ internal fun CapSheetHost(controller: AppController, dialogs: RowDialogs) {
                     dialogs.forgetting = ConnectionRef(role, c.id)
                 }
             }
-        SecondaryButton(
-            ControlLabel(
-                stringResource(
-                    if (isParent) R.string.native_ui_connections_new_baby
-                    else R.string.native_ui_connections_new_parent
-                ),
-                "cap_sheet_new_pairing_$key",
-            ),
+        AddConnectionButton(
+            addLabel(role, hasRows = true, tag = "cap_sheet_new_pairing_$key"),
             {
                 dialogs.capSheet = null
                 controller.setUpNewDevices(role)
             },
-            modifier = Modifier.fillMaxWidth(),
             enabled = list.size < cap,
         )
     }

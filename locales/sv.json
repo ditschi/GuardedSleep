@@ -239,11 +239,8 @@
         }
       },
       "home": {
-        "empty": "Inga enheter parkopplade än.",
         "startConnection": "Starta {name}",
-        "privacy": "Ljudet är krypterat mellan dina enheter. Inget konto, ingen inspelning i molnet.",
-        "otherRoleParent": "Använd den här enheten även som föräldraenhet",
-        "otherRoleBaby": "Använd den här enheten även som barnenhet"
+        "privacy": "Ljudet är krypterat mellan dina enheter. Inget konto, ingen inspelning i molnet."
       },
       "baby": {
         "status": {
@@ -485,7 +482,8 @@
         "defaultBabyN": "Babyenhet {n}",
         "defaultParent": "Föräldraenhet",
         "defaultParentN": "Föräldraenhet {n}",
-        "nameStepTitle": "Namnge den här enheten",
+        "nameStepTitleBaby": "Namnge babyenheten",
+        "nameStepTitleParent": "Namnge föräldraenheten",
         "nameStepDone": "Klar",
         "chooseAnother": "Välj en annan anslutning",
         "rename": "Byt namn på {name}",
@@ -498,8 +496,6 @@
         "renameCancel": "Avbryt",
         "autoConnect": "Anslut automatiskt",
         "lostDeviceHint": "Glöm en borttappad enhet på bebisenheten så att den inte kan lyssna.",
-        "newBaby": "Anslut till en ny bebisenhet",
-        "newParent": "Ställ in ny anslutning till förälder",
         "capLine": "{max} av {max} sparade",
         "capTitleParent": "Den här enheten har redan {max} bebisenheter",
         "capTitleBaby": "Den här enheten har redan {max} föräldraenheter",
@@ -581,6 +577,7 @@
         "checkPhone": "Kontrollera den här enhetens inställningar",
         "deviceName": "Namn på den här enheten",
         "deviceNameHelp": "Visas på den andra enheten när du ställer in en ny anslutning.",
+        "deviceNameUse": "Använd ”{name}”",
         "lang": {
           "system": "Följ systemet"
         },

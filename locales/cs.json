@@ -239,11 +239,8 @@
         }
       },
       "home": {
-        "empty": "Zatím žádná spárovaná zařízení.",
         "startConnection": "Spustit {name}",
-        "privacy": "Zvuk je mezi vašimi zařízeními šifrovaný. Žádný účet, žádné nahrávání v cloudu.",
-        "otherRoleParent": "Používat toto zařízení i jako zařízení rodiče",
-        "otherRoleBaby": "Používat toto zařízení i jako zařízení dítěte"
+        "privacy": "Zvuk je mezi vašimi zařízeními šifrovaný. Žádný účet, žádné nahrávání v cloudu."
       },
       "baby": {
         "status": {
@@ -485,7 +482,8 @@
         "defaultBabyN": "Zařízení dítěte {n}",
         "defaultParent": "Zařízení rodiče",
         "defaultParentN": "Zařízení rodiče {n}",
-        "nameStepTitle": "Pojmenujte toto zařízení",
+        "nameStepTitleBaby": "Pojmenujte zařízení dítěte",
+        "nameStepTitleParent": "Pojmenujte zařízení rodiče",
         "nameStepDone": "Hotovo",
         "chooseAnother": "Vybrat jiné připojení",
         "rename": "Přejmenovat {name}",
@@ -498,8 +496,6 @@
         "renameCancel": "Zrušit",
         "autoConnect": "Připojit automaticky",
         "lostDeviceHint": "Aby ztracené zařízení nemohlo poslouchat, zapomeňte ho na dětském zařízení.",
-        "newBaby": "Připojit nové dětské zařízení",
-        "newParent": "Nastavit nové připojení k rodiči",
         "capLine": "Uloženo {max} z {max}",
         "capTitleParent": "Toto zařízení už má maximální počet dětských zařízení: {max}",
         "capTitleBaby": "Toto zařízení už má maximální počet rodičovských zařízení: {max}",
@@ -581,6 +577,7 @@
         "checkPhone": "Zkontrolovat nastavení tohoto zařízení",
         "deviceName": "Název tohoto zařízení",
         "deviceNameHelp": "Zobrazí se na druhém zařízení při nastavování nového spojení.",
+        "deviceNameUse": "Použít „{name}“",
         "lang": {
           "system": "Podle systému"
         },

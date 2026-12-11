@@ -239,11 +239,8 @@
         }
       },
       "home": {
-        "empty": "아직 페어링된 기기가 없어요.",
         "startConnection": "{name} 시작",
-        "privacy": "소리는 기기 사이에서 암호화돼요. 계정도, 클라우드 녹음도 없어요.",
-        "otherRoleParent": "이 기기를 부모 기기로도 사용",
-        "otherRoleBaby": "이 기기를 아기 기기로도 사용"
+        "privacy": "소리는 기기 사이에서 암호화돼요. 계정도, 클라우드 녹음도 없어요."
       },
       "baby": {
         "status": {
@@ -485,7 +482,8 @@
         "defaultBabyN": "아기 기기 {n}",
         "defaultParent": "부모 기기",
         "defaultParentN": "부모 기기 {n}",
-        "nameStepTitle": "이 기기 이름 짓기",
+        "nameStepTitleBaby": "아기 기기 이름 짓기",
+        "nameStepTitleParent": "부모 기기 이름 짓기",
         "nameStepDone": "완료",
         "chooseAnother": "다른 연결 선택",
         "rename": "{name} 이름 변경",
@@ -498,8 +496,6 @@
         "renameCancel": "취소",
         "autoConnect": "자동으로 연결",
         "lostDeviceHint": "분실한 기기가 듣지 못하게 하려면 아기 기기에서 해당 기기를 삭제하세요.",
-        "newBaby": "새 아기 기기에 연결",
-        "newParent": "부모 기기와 새 연결 설정",
         "capLine": "{max}개 중 {max}개 저장됨",
         "capTitleParent": "이 기기에는 이미 아기 기기가 {max}대 있어요",
         "capTitleBaby": "이 기기에는 이미 부모 기기가 {max}대 있어요",
@@ -581,6 +577,7 @@
         "checkPhone": "이 기기 설정 확인",
         "deviceName": "이 기기의 이름",
         "deviceNameHelp": "새 연결을 설정할 때 상대 기기에 표시됩니다.",
+        "deviceNameUse": "“{name}” 사용",
         "lang": {
           "system": "시스템 설정에 맞춤"
         },

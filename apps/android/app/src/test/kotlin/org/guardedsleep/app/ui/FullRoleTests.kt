@@ -57,11 +57,10 @@ class FullRoleTests : ShotBase() {
 
         onNodeWithTag("home_new_pairing_parent")
             .performScrollTo()
-            .assertTextEquals("Connect to a new baby device")
-        // With only a parent pairing the baby role is one line, not a second button.
-        onNodeWithTag("role_other_line")
+            .assertTextEquals("Add another baby device")
+        onNodeWithTag("home_new_pairing_baby")
             .performScrollTo()
-            .assertTextEquals("Use this device as a baby device too")
+            .assertTextEquals("Add parent device")
     }
 
     // spec: device-setup/four-saved
@@ -131,7 +130,7 @@ class FullRoleTests : ShotBase() {
 
         onNodeWithTag("cap_sheet_new_pairing_parent")
             .assertIsEnabled()
-            .assertTextEquals("Connect to a new baby device")
+            .assertTextEquals("Add another baby device")
         assertEquals(emptyList<String>(), setUps(c))
         onNodeWithTag("cap_sheet_new_pairing_parent").performClick()
         assertEquals(listOf("setUpNewDevices:PARENT"), setUps(c))

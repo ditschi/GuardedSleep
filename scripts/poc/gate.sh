@@ -165,6 +165,10 @@ wait_event() {
 # a device log time (`t=`), so a host time made CONN-4 miss an alert that came 0.6 s after the injection.
 # clock_skew_ms is defined further down, which is fine: bash resolves it at call time.
 device_now_ms() { echo $(($(date +%s%3N) + $(clock_skew_ms "$1"))); }
+# The time of the device's latest GS_POC line: a baseline on that device's own clock for an event that
+# follows within a second or two, where the host clock is too far off (AC-13 cry: B's alert carried a
+# time before the host's injection time under load).
+device_log_ms() { adb -s "$1" logcat -d -s GS_POC:I | grep -oE 't=[0-9]+' | tail -n 1 | cut -d= -f2; }
 
 # Strict runs (CI) fail without Maestro, local runs print SKIPPED and go on with the log assertions.
 if command -v maestro >/dev/null; then
@@ -882,19 +886,22 @@ ac13_drop_and_rejoin() {
 	pass AC-13b "B alarmed $((t_lost - t0)) ms after its network was cut and escalated on its own phone after ${MULTI_DROP_MINUTES} min; A stayed connected ($((stats1 - stats0)) packets)"
 	t_back="$(device_now_ms "$PARENT_B")"
 	wifi "$PARENT_B" on
-	wait_event_after "$PARENT_B" 'pairing_verified' "$t_back" 180 || fail AC-13 "B did not rejoin after its network came back"
+	# B was away longer than the 5 min grace, so the hub released its link; a released link opens
+	# for 60 s every 10 min (link-supervision "Released link"), hence up to 10 min plus a reconnect.
+	wait_event_after "$PARENT_B" 'pairing_verified' "$t_back" 720 || fail AC-13 "B did not rejoin within the next released-link opening"
 	wait_event_after "$PARENT_B" 'link_restored' "$t_back" 60 || fail AC-13 "B did not report link_restored"
 	pass AC-13c "B rejoined the baby after the outage"
 }
 ac13_claim() {
-	local t_inj s
+	local t_a t_b s
 	log "AC-13 one cry alerts both parents, A claims"
 	for s in "$PARENT" "$PARENT_B"; do adb -s "$s" shell input keyevent KEYCODE_WAKEUP; done
-	t_inj="$(device_now_ms "$BABY")"
+	t_a="$(device_log_ms "$PARENT")"
+	t_b="$(device_log_ms "$PARENT_B")"
 	# Long enough for Maestro to start on the emulator and tap before the event ends.
 	adb -s "$BABY" shell am broadcast -a "$INJECT_ACTION" -n "$PKG/$DEBUG_INJECT" --ef rms 0.6 --el duration_ms 90000 >/dev/null
-	wait_event_after "$PARENT" 'alert .*kind=noise' "$t_inj" 30 || fail AC-13 "no noise alert on parent A"
-	wait_event_after "$PARENT_B" 'alert .*kind=noise' "$t_inj" 30 || fail AC-13 "no noise alert on parent B"
+	wait_event_after "$PARENT" 'alert .*kind=noise' "${t_a:-0}" 30 || fail AC-13 "no noise alert on parent A"
+	wait_event_after "$PARENT_B" 'alert .*kind=noise' "${t_b:-0}" 30 || fail AC-13 "no noise alert on parent B"
 	if [[ "$HAVE_MAESTRO" == 1 ]]; then
 		maestro_run "$PARENT" claim-noise.yaml || fail AC-13 "A could not claim or never saw the answer (claim_action, claim_result)"
 		maestro_assert "$PARENT_B" assert-claimed-elsewhere.yaml || fail AC-13 "B did not show the other parent on the way (claim_elsewhere)"

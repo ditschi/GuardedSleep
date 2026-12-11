@@ -239,11 +239,8 @@
         }
       },
       "home": {
-        "empty": "Niciun dispozitiv asociat încă.",
         "startConnection": "Pornește {name}",
-        "privacy": "Sunetul este criptat între dispozitivele tale. Fără cont, fără înregistrare în cloud.",
-        "otherRoleParent": "Folosește acest dispozitiv și ca dispozitiv pentru părinte",
-        "otherRoleBaby": "Folosește acest dispozitiv și ca dispozitiv pentru bebeluș"
+        "privacy": "Sunetul este criptat între dispozitivele tale. Fără cont, fără înregistrare în cloud."
       },
       "baby": {
         "status": {
@@ -485,7 +482,8 @@
         "defaultBabyN": "Dispozitivul bebelușului {n}",
         "defaultParent": "Dispozitivul părintelui",
         "defaultParentN": "Dispozitivul părintelui {n}",
-        "nameStepTitle": "Denumiți acest dispozitiv",
+        "nameStepTitleBaby": "Denumiți dispozitivul bebelușului",
+        "nameStepTitleParent": "Denumiți dispozitivul părintelui",
         "nameStepDone": "Gata",
         "chooseAnother": "Alege altă conexiune",
         "rename": "Redenumește {name}",
@@ -498,8 +496,6 @@
         "renameCancel": "Anulează",
         "autoConnect": "Conectează automat",
         "lostDeviceHint": "Ca un dispozitiv pierdut să nu mai poată asculta, uită-l pe dispozitivul bebelușului.",
-        "newBaby": "Conectează-te la un dispozitiv nou al bebelușului",
-        "newParent": "Configurează o conexiune nouă cu părintele",
         "capLine": "{max} din {max} salvate",
         "capTitleParent": "Acest dispozitiv are deja {max} dispozitive ale bebelușului",
         "capTitleBaby": "Acest dispozitiv are deja {max} dispozitive ale părintelui",
@@ -581,6 +577,7 @@
         "checkPhone": "Verifică configurarea acestui dispozitiv",
         "deviceName": "Numele acestui dispozitiv",
         "deviceNameHelp": "Se afișează pe celălalt dispozitiv când configurați o conexiune nouă.",
+        "deviceNameUse": "Folosește „{name}”",
         "lang": {
           "system": "Ca în sistem"
         },

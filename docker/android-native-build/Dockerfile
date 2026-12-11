@@ -22,6 +22,8 @@ RUN mkdir -p "${ANDROID_HOME}/cmdline-tools" \
 
 # Named build context "repo" = repo root (scripts/lib/build-image.sh passes --build-context repo=<repo root>).
 COPY --from=repo tools/android-versions.env /tmp/android-versions.env
+# Some NDK binaries (clang-21) ship as 0744; with rootful Docker, build-image.sh runs the container
+# as the caller's uid, which must be able to execute them.
 RUN . /tmp/android-versions.env \
 	&& yes | sdkmanager --licenses >/dev/null \
 	&& sdkmanager --install \
@@ -29,7 +31,8 @@ RUN . /tmp/android-versions.env \
 		"platforms;android-37.0" \
 		"build-tools;36.0.0" \
 		"ndk;${ANDROID_NDK_VERSION}" \
-	&& ln -s "${ANDROID_HOME}/ndk/${ANDROID_NDK_VERSION}" "${ANDROID_HOME}/ndk/pinned"
+	&& ln -s "${ANDROID_HOME}/ndk/${ANDROID_NDK_VERSION}" "${ANDROID_HOME}/ndk/pinned" \
+	&& chmod -R a+rX "${ANDROID_HOME}"
 
 # The toolchain comes from the repo's rust-toolchain.toml (named build context "repo").
 COPY --from=repo rust-toolchain.toml /tmp/rust-toolchain/rust-toolchain.toml

@@ -79,6 +79,11 @@ class LinkController(
      * default); never the phone model, an identifier or a fingerprint.
      */
     private val deviceName: () -> String = { "" },
+    /**
+     * The name the system gives this phone, or null: offered to the user as a suggestion only. It
+     * is never sent; only the user's confirmed setting is (`device-setup` "Name of this device").
+     */
+    private val systemDeviceName: () -> String? = { null },
     /** The numbered default name of a saved connection, in the app language (`pairing`). */
     private val defaultNames: DefaultNames,
     /** Parent: microphone permission and unlocked device, asked before every `set_talk`. */
@@ -118,6 +123,9 @@ class LinkController(
     private val connectedFlag = ConnectedFlagKeeper(persistIo, pairings) { run }
 
     override val devSettings: DevSettings? = devSoundRelay.settings
+
+    override val systemDeviceNameSuggestion: String?
+        get() = systemDeviceName()?.trim()?.takeIf { it.isNotEmpty() }
 
     private val _app = MutableStateFlow(AppState())
 

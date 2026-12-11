@@ -239,11 +239,8 @@
         }
       },
       "home": {
-        "empty": "Nenhum dispositivo pareado ainda.",
         "startConnection": "Iniciar {name}",
-        "privacy": "O som é criptografado entre os seus dispositivos. Sem conta, sem gravação na nuvem.",
-        "otherRoleParent": "Usar este dispositivo também como dispositivo dos pais",
-        "otherRoleBaby": "Usar este dispositivo também como dispositivo do bebé"
+        "privacy": "O som é criptografado entre os seus dispositivos. Sem conta, sem gravação na nuvem."
       },
       "baby": {
         "status": {
@@ -485,7 +482,8 @@
         "defaultBabyN": "Dispositivo do bebê {n}",
         "defaultParent": "Dispositivo dos pais",
         "defaultParentN": "Dispositivo dos pais {n}",
-        "nameStepTitle": "Dar um nome a este dispositivo",
+        "nameStepTitleBaby": "Dar um nome ao dispositivo do bebê",
+        "nameStepTitleParent": "Dar um nome ao dispositivo dos pais",
         "nameStepDone": "Concluído",
         "chooseAnother": "Escolher outra ligação",
         "rename": "Renomear {name}",
@@ -498,8 +496,6 @@
         "renameCancel": "Cancelar",
         "autoConnect": "Ligar automaticamente",
         "lostDeviceHint": "Para impedir que um dispositivo perdido escute, esqueça-o no dispositivo do bebé.",
-        "newBaby": "Ligar a um novo dispositivo do bebé",
-        "newParent": "Configurar nova ligação ao dispositivo dos pais",
         "capLine": "{max} de {max} guardados",
         "capTitleParent": "Este dispositivo já tem {max} dispositivos do bebé",
         "capTitleBaby": "Este dispositivo já tem {max} dispositivos dos pais",
@@ -581,6 +577,7 @@
         "checkPhone": "Verificar a configuração deste dispositivo",
         "deviceName": "Nome deste dispositivo",
         "deviceNameHelp": "Mostrado no outro dispositivo quando você configura uma nova conexão.",
+        "deviceNameUse": "Usar “{name}”",
         "lang": {
           "system": "Seguir o sistema"
         },

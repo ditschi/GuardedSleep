@@ -28,7 +28,7 @@ class ConnectionEntryTests : ShotBase() {
         show { HomeScreen(c, {}, autoScanned = scanned, onAutoScanned = { scanned = true }) }
         waitForIdle()
         assertEquals(listOf("startPairing"), c.calls)
-        onNodeWithTag("home_empty_parent").assertIsDisplayed()
+        onNodeWithTag("home_role_card_parent").assertIsDisplayed()
         onNodeWithTag("home_new_pairing_parent").performClick()
         assertEquals(listOf("startPairing", "setUpNewDevices:PARENT"), c.calls)
     }
@@ -47,7 +47,7 @@ class ConnectionEntryTests : ShotBase() {
         onNodeWithTag("parent_pair").assertIsDisplayed()
         c.cancelPairing()
         waitForIdle()
-        onNodeWithTag("home_empty_parent").assertIsDisplayed()
+        onNodeWithTag("home_role_card_parent").assertIsDisplayed()
         onNodeWithTag("home_new_pairing_parent").assertIsDisplayed()
         assertEquals(listOf("startPairing", "cancelPairing"), c.calls)
     }

@@ -239,11 +239,8 @@
         }
       },
       "home": {
-        "empty": "ペアリングされた端末はまだありません。",
         "startConnection": "{name}を開始",
-        "privacy": "音声は端末間で暗号化されます。アカウント不要、クラウドへの録音もありません。",
-        "otherRoleParent": "この端末を保護者用としても使う",
-        "otherRoleBaby": "この端末を赤ちゃん用としても使う"
+        "privacy": "音声は端末間で暗号化されます。アカウント不要、クラウドへの録音もありません。"
       },
       "baby": {
         "status": {
@@ -485,7 +482,8 @@
         "defaultBabyN": "赤ちゃん用端末 {n}",
         "defaultParent": "保護者用端末",
         "defaultParentN": "保護者用端末 {n}",
-        "nameStepTitle": "この端末に名前を付ける",
+        "nameStepTitleBaby": "赤ちゃん用端末に名前を付ける",
+        "nameStepTitleParent": "保護者用端末に名前を付ける",
         "nameStepDone": "完了",
         "chooseAnother": "別の接続を選ぶ",
         "rename": "{name}の名前を変更",
@@ -498,8 +496,6 @@
         "renameCancel": "キャンセル",
         "autoConnect": "自動的に接続",
         "lostDeviceHint": "紛失した端末に聞かれないようにするには、赤ちゃん用端末でその端末を削除してください。",
-        "newBaby": "新しい赤ちゃん端末に接続",
-        "newParent": "保護者端末との新しい接続を設定",
         "capLine": "{max} 件中 {max} 件を保存済み",
         "capTitleParent": "この端末にはすでに赤ちゃん端末が {max} 台あります",
         "capTitleBaby": "この端末にはすでに保護者端末が {max} 台あります",
@@ -581,6 +577,7 @@
         "checkPhone": "この端末の設定を確認",
         "deviceName": "この端末の名前",
         "deviceNameHelp": "新しい接続を設定するときに、相手の端末に表示されます。",
+        "deviceNameUse": "「{name}」を使う",
         "lang": {
           "system": "システムに合わせる"
         },

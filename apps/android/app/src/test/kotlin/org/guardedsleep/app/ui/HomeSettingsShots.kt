@@ -52,7 +52,7 @@ class HomeSettingsShots : ShotBase() {
         shot("home/returning_font2", ShotLook(fontScale = 2f)) {
             HomeScreen(FakeAppController(app = returning), {})
         }
-        // One role only: the other role's header offers "Set up new devices".
+        // One role only: the other role's card offers only its add button.
         shot("home/parent_only") {
             HomeScreen(
                 FakeAppController(
@@ -65,6 +65,7 @@ class HomeSettingsShots : ShotBase() {
                 {},
             )
         }
+        roleCardShots(returning)
         // Nothing saved yet (the first-start choice was made, the pairing cancelled).
         shot("home/empty") {
             HomeScreen(
@@ -81,6 +82,31 @@ class HomeSettingsShots : ShotBase() {
                 autoScanned = true,
             )
         }
+    }
+
+    private fun roleCardShots(returning: AppState) {
+        // Home role cards: a baby role with one parent device, both roles with the star, and a
+        // parent role at its cap of five (cap line above the add button). Dusk and Day each.
+        val babyOnly1 =
+            returning.copy(
+                parentConnections = emptyList(),
+                babyConnections = listOf(ConnectionUi("1", "Nursery phone", false, true)),
+                defaultRole = Role.BABY,
+            )
+        val bothRoles = returning.copy(defaultRole = Role.PARENT)
+        val parentFull =
+            returning.copy(
+                babyConnections = emptyList(),
+                parentConnections =
+                    (1..5).map { ConnectionUi("$it", "Baby device $it", false, it == 1) },
+            )
+        listOf("baby_only_1" to babyOnly1, "both_roles" to bothRoles, "cap" to parentFull)
+            .forEach { (name, app) ->
+                shot("home/$name") { HomeScreen(FakeAppController(app = app), {}) }
+                shot("home/${name}_day", ShotLook(theme = Theme.LIGHT)) {
+                    HomeScreen(FakeAppController(app = app), {})
+                }
+            }
     }
 
     private fun twoConnections(app: AppState) =

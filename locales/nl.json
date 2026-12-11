@@ -239,11 +239,8 @@
         }
       },
       "home": {
-        "empty": "Nog geen apparaten gekoppeld.",
         "startConnection": "{name} starten",
-        "privacy": "Het geluid is versleuteld tussen je apparaten. Geen account, geen opname in de cloud.",
-        "otherRoleParent": "Gebruik dit apparaat ook als ouderapparaat",
-        "otherRoleBaby": "Gebruik dit apparaat ook als babyapparaat"
+        "privacy": "Het geluid is versleuteld tussen je apparaten. Geen account, geen opname in de cloud."
       },
       "baby": {
         "status": {
@@ -485,7 +482,8 @@
         "defaultBabyN": "Babyapparaat {n}",
         "defaultParent": "Ouderapparaat",
         "defaultParentN": "Ouderapparaat {n}",
-        "nameStepTitle": "Dit apparaat een naam geven",
+        "nameStepTitleBaby": "Het babyapparaat een naam geven",
+        "nameStepTitleParent": "Het ouderapparaat een naam geven",
         "nameStepDone": "Klaar",
         "chooseAnother": "Andere verbinding kiezen",
         "rename": "{name} hernoemen",
@@ -498,8 +496,6 @@
         "renameCancel": "Annuleren",
         "autoConnect": "Automatisch verbinden",
         "lostDeviceHint": "Om te voorkomen dat een kwijtgeraakt apparaat meeluistert, vergeet je het op het babyapparaat.",
-        "newBaby": "Verbinden met een nieuw babyapparaat",
-        "newParent": "Nieuwe verbinding met ouderapparaat instellen",
         "capLine": "{max} van {max} opgeslagen",
         "capTitleParent": "Dit apparaat heeft al {max} babyapparaten",
         "capTitleBaby": "Dit apparaat heeft al {max} ouderapparaten",
@@ -581,6 +577,7 @@
         "checkPhone": "De instelling van dit apparaat controleren",
         "deviceName": "Naam van dit apparaat",
         "deviceNameHelp": "Wordt op het andere apparaat getoond wanneer je een nieuwe verbinding instelt.",
+        "deviceNameUse": "“{name}” gebruiken",
         "lang": {
           "system": "Systeem volgen"
         },

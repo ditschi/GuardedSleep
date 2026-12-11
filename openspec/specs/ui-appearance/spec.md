@@ -56,6 +56,15 @@ With Automatic, night mode SHALL be on inside a user-set daily time window and o
 - **WHEN** the window is 21:00–07:00, the parent turned night mode off at 23:00, and the clock passes 07:00 and then 21:00
 - **THEN** night mode stays off until 21:00 and turns on at 21:00
 
+### Requirement: Favourite star colours
+
+The favourite star on the Home role cards SHALL take its colours from the colour scheme only and SHALL NOT use the safety colours.
+
+#### Scenario: The favourite star uses theme tokens only
+
+- **WHEN** Home shows the favourite star of a role card in Dusk, Day or night mode
+- **THEN** its fill and outline come from the colour scheme (primary, primary container, on-surface variant), never from the safety colours
+
 ### Requirement: Night mode never hides safety signals
 
 Night mode SHALL NOT apply to full-screen alerts, to the status bar from level 1 on and in the grey and red states, to warning banners or to safety chips; they SHALL take their colours from the fixed safety colours, never from the night-mode scheme.

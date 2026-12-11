@@ -178,8 +178,8 @@ class ConnectionRowJourneyTest : JourneyHost() {
     fun theHomeListEndsWithTheHintAndForgetAllAndSettingsHasNoConnectionsPage() {
         homeWithSavedConnections(Role.PARENT, 3)
 
-        awaitShown(Device.PARENT, "home_lost_device_hint_parent")
-        awaitShown(Device.PARENT, "home_forget_all_parent")
+        awaitShown(Device.PARENT, "home_lost_device_hint")
+        awaitShown(Device.PARENT, "home_forget_all")
         tap(Device.PARENT, "settings_gear")
         awaitShown(Device.PARENT, "settings")
         assertNotShown(Device.PARENT, "settings_connections")

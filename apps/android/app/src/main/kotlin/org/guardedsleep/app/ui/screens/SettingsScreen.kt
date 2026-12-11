@@ -153,7 +153,8 @@ private fun SettingsPageContent(page: SettingsPage, env: SettingsEnv) {
                         if (p == SettingsPage.ADVANCED) env.dialogs.confirmAdvanced = true
                         else env.goTo(p)
                     },
-                    { name -> env.controller.updateSettings { it.copy(deviceName = name) } },
+                    env.controller::setDeviceName,
+                    deviceNameSuggestion = controller.systemDeviceNameSuggestion,
                     hasDeveloper = controller.devSettings != null,
                 ),
             )
