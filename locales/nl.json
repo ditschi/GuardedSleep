@@ -1161,7 +1161,7 @@
       "coach": "Houd ingedrukt om met je kind te praten.",
       "unconfirmed": "Je stem is op het babyapparaat mogelijk niet hoorbaar.",
       "audibleUncertain": "De laatste berichten waren op het babyapparaat mogelijk niet hoorbaar. Controleer het volume.",
-      "afterListen": "10 s meeluisteren · tik om te blijven luisteren",
+      "afterListen": "{seconds} s meeluisteren · tik om te blijven luisteren",
       "permissionTitle": "Microfoon om te praten",
       "permissionBody": "Om met het kind te praten heeft GuardedSleep de microfoon nodig zolang je de knop ingedrukt houdt.",
       "permissionAllow": "Microfoon toestaan",

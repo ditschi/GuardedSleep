@@ -114,6 +114,11 @@ export class RecordingSink implements AlertSink {
     this.log.push("vibrate");
     this.vibrations++;
   }
+  pulses = 0;
+  pulseOnce(): void {
+    this.log.push("pulse");
+    this.pulses++;
+  }
   notices: Notice[] = [];
   stopNoiseSound(): void {
     this.log.push("stopNoiseSound");

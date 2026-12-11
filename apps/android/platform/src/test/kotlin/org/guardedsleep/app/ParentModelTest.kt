@@ -403,6 +403,19 @@ class ParentModelTest {
         assertEquals(clock.wall + 300_000L, model.state.value.softWindowUntilWallMs)
     }
 
+    // spec: parent-alerts/pause-during-the-gentle-window-shows-one-banner
+    @Test
+    fun aPauseInsideTheGentleWindowLeavesOnlyThePauseBanner() {
+        // The core closes the window with its own event; the model follows, no platform rule.
+        connected()
+        model.onEvent(LinkEvent.SoftWindowOpened((clock.now.value + 300_000L).toULong()), clock.now)
+        model.onEvent(LinkEvent.SoftWindowClosed, clock.now)
+        pauseFor600s()
+        assertNotNull(model.state.value.pause)
+        assertNull(model.state.value.softWindowUntilWallMs)
+        assertEquals("the stored end is cleared", 1, effects.softWindowsClosed)
+    }
+
     private fun pauseFor600s() =
         model.onEvent(
             LinkEvent.PauseStarted(

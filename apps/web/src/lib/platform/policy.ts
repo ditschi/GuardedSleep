@@ -81,8 +81,6 @@ export const TALK_CHIME_FLOOR = 0.05;
 /** Two notes of the chime and how long each rings (seconds). */
 export const TALK_CHIME_NOTES_HZ = [660, 880] as const;
 export const TALK_CHIME_NOTE_S = 0.3;
-/** The core's listen after a talk; the screen counts it with the core's own `listen_changed`. */
-export const TALK_AFTER_LISTEN_MS = 10_000;
 /** How often the parent's own microphone level is read while a talk runs (stats, no sink). */
 export const TALK_MIC_POLL_MS = 500;
 /** The own-microphone hint appears after this long without sound while talking. */

@@ -13,8 +13,6 @@ pub const TALK_CHIME_TIMEOUT_MS: u64 = 1_500;
 pub const TALK_DRAIN_MS: u64 = 300;
 /// Noise detection stays paused this long after playback ended (the speaker's tail).
 pub const TALK_NOISE_TAIL_MS: u64 = 2_000;
-/// After every pause, new talks are denied until the gate ran unpaused for at least this long.
-pub const TALK_COOLDOWN_MIN_MS: u64 = 10_000;
 /// All talk pauses together stay within this budget ...
 pub const TALK_BUDGET_MS: u64 = 90_000;
 /// ... in any window of this length.
@@ -23,7 +21,7 @@ pub const TALK_BUDGET_WINDOW_MS: u64 = 600_000;
 /// this left, the request is denied as `budget` instead.
 pub const TALK_MIN_GRANT_MS: u64 = 5_000;
 /// A parent that was not listening listens this long after releasing the talk button.
-pub const TALK_AFTER_LISTEN_MS: u64 = 10_000;
+pub const TALK_AFTER_LISTEN_MS: u64 = 60_000;
 /// The voice fades in over this long on the baby unit.
 pub const TALK_FADE_IN_MS: u64 = 800;
 

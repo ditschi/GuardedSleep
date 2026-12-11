@@ -11,6 +11,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.Shadows.shadowOf
 
@@ -78,8 +79,62 @@ class PauseJourneyTest : JourneyHost() {
     @Test
     fun theBannerSaysGentleAlertsAfterAPauseEndedInQuiet() {
         firstRunAndPair()
-        phones.baby.updateSettings { it.copy(threshold = 0.2f, holdSeconds = 3) }
+        openTheGentleWindow()
+        assertShown(Device.PARENT, "gentle_alerts_banner")
 
+        // The window runs out: the banner goes and noise alerts at the chosen setting again.
+        val until = phones.parent.parent.value.softWindowUntilWallMs!!
+        step(until - phones.wallMs() + 1_000)
+        assertNull(phones.parent.parent.value.softWindowUntilWallMs)
+        assertNotShown(Device.PARENT, "gentle_alerts_banner")
+    }
+
+    // spec: parent-alerts/pause-a-soft-alert
+    @Test
+    fun pausingARunningSoftAlertOnTheScreenStopsItAndRunsTenMinutes() {
+        firstRunAndPair()
+        raiseSoftAlert()
+
+        tap(Device.PARENT, "alert_pause_button")
+        step(0)
+
+        assertPausedForTenMinutesWithoutTone()
+    }
+
+    // spec: parent-alerts/pause-a-soft-alert-from-the-notification
+    @Test
+    fun pausingARunningSoftAlertFromTheNotificationStopsItWithoutUnlocking() {
+        firstRunAndPair()
+        raiseSoftAlert()
+
+        // The notification button is a broadcast to the real receiver (PauseNotificationTest).
+        AlertActionReceiver.controllerProvider = { phones.parent }
+        val context = ApplicationProvider.getApplicationContext<android.app.Application>()
+        AlertActionReceiver().onReceive(context, Intent(AlertIntents.ACTION_PAUSE))
+        step(0)
+
+        assertPausedForTenMinutesWithoutTone()
+    }
+
+    private var endsBeforePause = 0
+
+    /** A soft alert runs: vibration (and screen) started, the tone has not. */
+    private fun raiseSoftAlert() {
+        openTheGentleWindow()
+        val tonesBefore = phones.parentWarningTones
+        val vibrationsBefore = phones.parentVibrations
+        phones.injectNoise()
+        stepUntil("a soft alert starts", timeoutMs = 30_000) {
+            phones.parent.parent.value.noiseAlertActive &&
+                phones.parentVibrations > vibrationsBefore
+        }
+        assertEquals("no tone yet", tonesBefore, phones.parentWarningTones)
+        endsBeforePause = phones.parentNoiseEnds
+    }
+
+    /** A pause ends through a quiet room: the core then opens the gentle-alert window. */
+    private fun openTheGentleWindow() {
+        phones.baby.updateSettings { it.copy(threshold = 0.2f, holdSeconds = 3) }
         parentPausesOnTheMonitor()
         phones.injectNoise()
         // The banner's noise hint comes from the audio level; the core's quiet rule counts the
@@ -90,13 +145,17 @@ class PauseJourneyTest : JourneyHost() {
         stepUntil("the core opens the gentle-alert window", timeoutMs = 600_000) {
             phones.parent.parent.value.softWindowUntilWallMs != null
         }
-        assertShown(Device.PARENT, "gentle_alerts_banner")
+    }
 
-        // The window runs out: the banner goes and noise alerts at the chosen setting again.
-        val until = phones.parent.parent.value.softWindowUntilWallMs!!
-        step(until - phones.wallMs() + 1_000)
-        assertNull(phones.parent.parent.value.softWindowUntilWallMs)
-        assertNotShown(Device.PARENT, "gentle_alerts_banner")
+    private fun assertPausedForTenMinutesWithoutTone() {
+        val tones = phones.parentWarningTones
+        val pause = phones.parent.parent.value.pause
+        assertNotNull("the core runs a pause", pause)
+        assertEquals("10 minutes", 10 * 60_000L, pause!!.untilWallMs - phones.wallMs())
+        assertTrue("the alert stopped", phones.parentNoiseEnds > endsBeforePause)
+        // The loud noise goes on, and the tone still never starts.
+        step(60_000)
+        assertEquals("the tone never starts", tones, phones.parentWarningTones)
     }
 
     private fun screenReaderIsActive() {

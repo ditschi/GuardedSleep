@@ -289,7 +289,6 @@ enum class TalkDeny {
     UNSUPPORTED,
     MUTED,
     BUSY,
-    COOLDOWN,
     BUDGET,
     RATE,
     UNKNOWN,
@@ -488,7 +487,7 @@ data class ParentMonitorState(
      * line, never spoken while the microphone is open.
      */
     val talkMicSilent: Boolean = false,
-    /** The 10 s listen after a talk runs until then ("tap to keep listening"). */
+    /** The 60 s listen after a talk runs until then ("tap to keep listening"). */
     val afterTalkListenUntilElapsedMs: Long? = null,
     /**
      * Noise alerts are paused (`rework-noise-alerting`); null when they are not. Rendered from the

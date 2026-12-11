@@ -1161,7 +1161,7 @@
       "coach": "長押ししてお子さんに話しかけます。",
       "unconfirmed": "あなたの声がベビー端末で聞こえていない可能性があります。",
       "audibleUncertain": "直前のメッセージがベビー端末で聞こえていなかった可能性があります。音量を確認してください。",
-      "afterListen": "10 秒間聞いています · タップで聞き続ける",
+      "afterListen": "{seconds} 秒間聞いています · タップで聞き続ける",
       "permissionTitle": "会話用のマイク",
       "permissionBody": "お子さんと話すには、ボタンを押している間 GuardedSleep がマイクを使います。",
       "permissionAllow": "マイクを許可",

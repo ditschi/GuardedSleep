@@ -130,7 +130,7 @@ impl Link {
         self.send_mailbox_update(out);
     }
 
-    fn parent_trusted(&mut self, recovery: &Recovery, out: &mut Vec<LinkAction>) {
+    pub(super) fn parent_trusted(&mut self, recovery: &Recovery, out: &mut Vec<LinkAction>) {
         // A pinned parent sent its proof when the attempt verified.
         if self.trust.pin.is_none() || self.parent_unacked() {
             self.send_parent_credentials(out);
@@ -140,6 +140,9 @@ impl Link {
         }
         if recovery.keeps_listening() {
             self.send_app(&DataMessage::Listen { enabled: true }, out);
+        } else if self.talk.after_listen_running() {
+            // The same end as an expiry: the cover of the noise event must not outlive the listen.
+            self.end_after_listen(out);
         } else {
             self.watch.listen_intent = false;
             emit(out, LinkEvent::ListenChanged { enabled: false });

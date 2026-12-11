@@ -348,7 +348,7 @@
       "input": {
         "type": "attempt_data_message",
         "attempt": 1,
-        "text": "{\"type\":\"device_status\",\"v\":3,\"mic_silent\":false,\"noise_threshold\":0.12,\"talk\":\"on\",\"talker\":\"none\",\"noise_paused\":true,\"talk_retry_in_ms\":12000}"
+        "text": "{\"type\":\"device_status\",\"v\":3,\"mic_silent\":false,\"noise_threshold\":0.12,\"talk\":\"on\",\"talker\":\"none\",\"noise_paused\":true}"
       }
     },
     { "n": 117, "now": 27250, "input": { "type": "tick" } },
@@ -365,7 +365,7 @@
       "input": {
         "type": "attempt_data_message",
         "attempt": 1,
-        "text": "{\"type\":\"device_status\",\"v\":3,\"mic_silent\":false,\"noise_threshold\":0.12,\"talk\":\"on\",\"talker\":\"none\",\"talk_retry_in_ms\":10000}"
+        "text": "{\"type\":\"device_status\",\"v\":3,\"mic_silent\":false,\"noise_threshold\":0.12,\"talk\":\"on\",\"talker\":\"none\"}"
       }
     },
     { "n": 126, "now": 29250, "input": { "type": "tick" } },
@@ -418,67 +418,285 @@
     { "n": 157, "now": 38000, "input": { "type": "tick" } },
     { "n": 158, "now": 38250, "input": { "type": "tick" } },
     { "n": 159, "now": 38750, "input": { "type": "tick" } },
+    { "n": 160, "now": 39250, "input": { "type": "tick" } },
+    { "n": 161, "now": 39750, "input": { "type": "tick" } },
+    { "n": 162, "now": 40250, "input": { "type": "tick" } },
+    { "n": 163, "now": 40750, "input": { "type": "tick" } },
     {
-      "n": 160,
-      "now": 39151,
-      "input": {
-        "type": "attempt_data_message",
-        "attempt": 1,
-        "text": "{\"type\":\"device_status\",\"v\":3,\"mic_silent\":false,\"noise_threshold\":0.12,\"talk\":\"on\",\"talker\":\"none\"}"
-      }
-    },
-    { "n": 161, "now": 39250, "input": { "type": "tick" } },
-    { "n": 162, "now": 39500, "input": { "type": "tick" } },
-    { "n": 163, "now": 39750, "input": { "type": "tick" } },
-    { "n": 164, "now": 40000, "input": { "type": "tick" } },
-    { "n": 165, "now": 40250, "input": { "type": "tick" } },
-    { "n": 166, "now": 40500, "input": { "type": "tick" } },
-    { "n": 167, "now": 40750, "input": { "type": "tick" } },
-    { "n": 168, "now": 41000, "input": { "type": "tick" } },
-    {
-      "n": 169,
-      "now": 41056,
+      "n": 164,
+      "now": 41049,
       "input": {
         "type": "attempt_data_message",
         "attempt": 1,
         "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":41000,\"seq\":9,\"rms\":0.01,\"ack\":8,\"ack_hold_ms\":4703}"
       }
     },
-    { "n": 170, "now": 41250, "input": { "type": "tick" } },
-    { "n": 171, "now": 41500, "input": { "type": "tick" } },
-    { "n": 172, "now": 41750, "input": { "type": "tick" } },
-    { "n": 173, "now": 42000, "input": { "type": "tick" } },
-    { "n": 174, "now": 42250, "input": { "type": "tick" } },
-    { "n": 175, "now": 42500, "input": { "type": "tick" } },
-    { "n": 176, "now": 42750, "input": { "type": "tick" } },
-    { "n": 177, "now": 43000, "input": { "type": "tick" } },
-    { "n": 178, "now": 43250, "input": { "type": "tick" } },
-    { "n": 179, "now": 43750, "input": { "type": "tick" } },
-    { "n": 180, "now": 44250, "input": { "type": "tick" } },
-    { "n": 181, "now": 44750, "input": { "type": "tick" } },
-    { "n": 182, "now": 45250, "input": { "type": "tick" } },
-    { "n": 183, "now": 45750, "input": { "type": "tick" } },
+    { "n": 165, "now": 41250, "input": { "type": "tick" } },
+    { "n": 166, "now": 41500, "input": { "type": "tick" } },
+    { "n": 167, "now": 41750, "input": { "type": "tick" } },
+    { "n": 168, "now": 42000, "input": { "type": "tick" } },
+    { "n": 169, "now": 42250, "input": { "type": "tick" } },
+    { "n": 170, "now": 42500, "input": { "type": "tick" } },
+    { "n": 171, "now": 42750, "input": { "type": "tick" } },
+    { "n": 172, "now": 43000, "input": { "type": "tick" } },
+    { "n": 173, "now": 43250, "input": { "type": "tick" } },
+    { "n": 174, "now": 43750, "input": { "type": "tick" } },
+    { "n": 175, "now": 44250, "input": { "type": "tick" } },
+    { "n": 176, "now": 44750, "input": { "type": "tick" } },
+    { "n": 177, "now": 45250, "input": { "type": "tick" } },
+    { "n": 178, "now": 45750, "input": { "type": "tick" } },
     {
-      "n": 184,
-      "now": 46059,
+      "n": 179,
+      "now": 46056,
       "input": {
         "type": "attempt_data_message",
         "attempt": 1,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":46000,\"seq\":10,\"rms\":0.01,\"ack\":9,\"ack_hold_ms\":4694}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":46000,\"seq\":10,\"rms\":0.01,\"ack\":9,\"ack_hold_ms\":4699}"
       }
     },
-    { "n": 185, "now": 46250, "input": { "type": "tick" } },
-    { "n": 186, "now": 46500, "input": { "type": "tick" } },
-    { "n": 187, "now": 46750, "input": { "type": "tick" } },
-    { "n": 188, "now": 47000, "input": { "type": "tick" } },
-    { "n": 189, "now": 47250, "input": { "type": "tick" } },
-    { "n": 190, "now": 47500, "input": { "type": "tick" } },
-    { "n": 191, "now": 47750, "input": { "type": "tick" } },
-    { "n": 192, "now": 48000, "input": { "type": "tick" } },
-    { "n": 193, "now": 48250, "input": { "type": "tick" } },
-    { "n": 194, "now": 48750, "input": { "type": "tick" } },
-    { "n": 195, "now": 49250, "input": { "type": "tick" } },
-    { "n": 196, "now": 49750, "input": { "type": "tick" } }
+    { "n": 180, "now": 46250, "input": { "type": "tick" } },
+    { "n": 181, "now": 46500, "input": { "type": "tick" } },
+    { "n": 182, "now": 46750, "input": { "type": "tick" } },
+    { "n": 183, "now": 47000, "input": { "type": "tick" } },
+    { "n": 184, "now": 47250, "input": { "type": "tick" } },
+    { "n": 185, "now": 47500, "input": { "type": "tick" } },
+    { "n": 186, "now": 47750, "input": { "type": "tick" } },
+    { "n": 187, "now": 48000, "input": { "type": "tick" } },
+    { "n": 188, "now": 48250, "input": { "type": "tick" } },
+    { "n": 189, "now": 48750, "input": { "type": "tick" } },
+    { "n": 190, "now": 49250, "input": { "type": "tick" } },
+    { "n": 191, "now": 49750, "input": { "type": "tick" } },
+    { "n": 192, "now": 50250, "input": { "type": "tick" } },
+    { "n": 193, "now": 50750, "input": { "type": "tick" } },
+    {
+      "n": 194,
+      "now": 51059,
+      "input": {
+        "type": "attempt_data_message",
+        "attempt": 1,
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":51000,\"seq\":11,\"rms\":0.01,\"ack\":10,\"ack_hold_ms\":4694}"
+      }
+    },
+    { "n": 195, "now": 51250, "input": { "type": "tick" } },
+    { "n": 196, "now": 51500, "input": { "type": "tick" } },
+    { "n": 197, "now": 51750, "input": { "type": "tick" } },
+    { "n": 198, "now": 52000, "input": { "type": "tick" } },
+    { "n": 199, "now": 52250, "input": { "type": "tick" } },
+    { "n": 200, "now": 52500, "input": { "type": "tick" } },
+    { "n": 201, "now": 52750, "input": { "type": "tick" } },
+    { "n": 202, "now": 53000, "input": { "type": "tick" } },
+    { "n": 203, "now": 53250, "input": { "type": "tick" } },
+    { "n": 204, "now": 53750, "input": { "type": "tick" } },
+    { "n": 205, "now": 54250, "input": { "type": "tick" } },
+    { "n": 206, "now": 54750, "input": { "type": "tick" } },
+    { "n": 207, "now": 55250, "input": { "type": "tick" } },
+    { "n": 208, "now": 55750, "input": { "type": "tick" } },
+    {
+      "n": 209,
+      "now": 56039,
+      "input": {
+        "type": "attempt_data_message",
+        "attempt": 1,
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":56000,\"seq\":12,\"rms\":0.01,\"ack\":11,\"ack_hold_ms\":4696}"
+      }
+    },
+    { "n": 210, "now": 56250, "input": { "type": "tick" } },
+    { "n": 211, "now": 56500, "input": { "type": "tick" } },
+    { "n": 212, "now": 56750, "input": { "type": "tick" } },
+    { "n": 213, "now": 57000, "input": { "type": "tick" } },
+    { "n": 214, "now": 57250, "input": { "type": "tick" } },
+    { "n": 215, "now": 57500, "input": { "type": "tick" } },
+    { "n": 216, "now": 57750, "input": { "type": "tick" } },
+    { "n": 217, "now": 58000, "input": { "type": "tick" } },
+    { "n": 218, "now": 58250, "input": { "type": "tick" } },
+    { "n": 219, "now": 58750, "input": { "type": "tick" } },
+    { "n": 220, "now": 59250, "input": { "type": "tick" } },
+    { "n": 221, "now": 59750, "input": { "type": "tick" } },
+    { "n": 222, "now": 60250, "input": { "type": "tick" } },
+    { "n": 223, "now": 60250, "input": { "type": "wall_clock", "unix_s": 1000060 } },
+    { "n": 224, "now": 60750, "input": { "type": "tick" } },
+    {
+      "n": 225,
+      "now": 61028,
+      "input": {
+        "type": "attempt_data_message",
+        "attempt": 1,
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":61000,\"seq\":13,\"rms\":0.01,\"ack\":12,\"ack_hold_ms\":4704}"
+      }
+    },
+    { "n": 226, "now": 61250, "input": { "type": "tick" } },
+    { "n": 227, "now": 61500, "input": { "type": "tick" } },
+    { "n": 228, "now": 61750, "input": { "type": "tick" } },
+    { "n": 229, "now": 62000, "input": { "type": "tick" } },
+    { "n": 230, "now": 62250, "input": { "type": "tick" } },
+    { "n": 231, "now": 62500, "input": { "type": "tick" } },
+    { "n": 232, "now": 62750, "input": { "type": "tick" } },
+    { "n": 233, "now": 63000, "input": { "type": "tick" } },
+    { "n": 234, "now": 63250, "input": { "type": "tick" } },
+    { "n": 235, "now": 63750, "input": { "type": "tick" } },
+    { "n": 236, "now": 64250, "input": { "type": "tick" } },
+    { "n": 237, "now": 64750, "input": { "type": "tick" } },
+    { "n": 238, "now": 65250, "input": { "type": "tick" } },
+    { "n": 239, "now": 65750, "input": { "type": "tick" } },
+    {
+      "n": 240,
+      "now": 66037,
+      "input": {
+        "type": "attempt_data_message",
+        "attempt": 1,
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":66000,\"seq\":14,\"rms\":0.01,\"ack\":13,\"ack_hold_ms\":4704}"
+      }
+    },
+    { "n": 241, "now": 66250, "input": { "type": "tick" } },
+    { "n": 242, "now": 66500, "input": { "type": "tick" } },
+    { "n": 243, "now": 66750, "input": { "type": "tick" } },
+    { "n": 244, "now": 67000, "input": { "type": "tick" } },
+    { "n": 245, "now": 67250, "input": { "type": "tick" } },
+    { "n": 246, "now": 67500, "input": { "type": "tick" } },
+    { "n": 247, "now": 67750, "input": { "type": "tick" } },
+    { "n": 248, "now": 68000, "input": { "type": "tick" } },
+    { "n": 249, "now": 68250, "input": { "type": "tick" } },
+    { "n": 250, "now": 68750, "input": { "type": "tick" } },
+    { "n": 251, "now": 69250, "input": { "type": "tick" } },
+    { "n": 252, "now": 69750, "input": { "type": "tick" } },
+    { "n": 253, "now": 70250, "input": { "type": "tick" } },
+    { "n": 254, "now": 70750, "input": { "type": "tick" } },
+    {
+      "n": 255,
+      "now": 71043,
+      "input": {
+        "type": "attempt_data_message",
+        "attempt": 1,
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":71000,\"seq\":15,\"rms\":0.01,\"ack\":14,\"ack_hold_ms\":4728}"
+      }
+    },
+    { "n": 256, "now": 71250, "input": { "type": "tick" } },
+    { "n": 257, "now": 71500, "input": { "type": "tick" } },
+    { "n": 258, "now": 71750, "input": { "type": "tick" } },
+    { "n": 259, "now": 72000, "input": { "type": "tick" } },
+    { "n": 260, "now": 72250, "input": { "type": "tick" } },
+    { "n": 261, "now": 72500, "input": { "type": "tick" } },
+    { "n": 262, "now": 72750, "input": { "type": "tick" } },
+    { "n": 263, "now": 73000, "input": { "type": "tick" } },
+    { "n": 264, "now": 73250, "input": { "type": "tick" } },
+    { "n": 265, "now": 73750, "input": { "type": "tick" } },
+    { "n": 266, "now": 74250, "input": { "type": "tick" } },
+    { "n": 267, "now": 74750, "input": { "type": "tick" } },
+    { "n": 268, "now": 75250, "input": { "type": "tick" } },
+    { "n": 269, "now": 75750, "input": { "type": "tick" } },
+    {
+      "n": 270,
+      "now": 76037,
+      "input": {
+        "type": "attempt_data_message",
+        "attempt": 1,
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":76000,\"seq\":16,\"rms\":0.01,\"ack\":15,\"ack_hold_ms\":4729}"
+      }
+    },
+    { "n": 271, "now": 76250, "input": { "type": "tick" } },
+    { "n": 272, "now": 76500, "input": { "type": "tick" } },
+    { "n": 273, "now": 76750, "input": { "type": "tick" } },
+    { "n": 274, "now": 77000, "input": { "type": "tick" } },
+    { "n": 275, "now": 77250, "input": { "type": "tick" } },
+    { "n": 276, "now": 77500, "input": { "type": "tick" } },
+    { "n": 277, "now": 77750, "input": { "type": "tick" } },
+    { "n": 278, "now": 78000, "input": { "type": "tick" } },
+    { "n": 279, "now": 78250, "input": { "type": "tick" } },
+    { "n": 280, "now": 78750, "input": { "type": "tick" } },
+    { "n": 281, "now": 79250, "input": { "type": "tick" } },
+    { "n": 282, "now": 79750, "input": { "type": "tick" } },
+    { "n": 283, "now": 80250, "input": { "type": "tick" } },
+    { "n": 284, "now": 80750, "input": { "type": "tick" } },
+    {
+      "n": 285,
+      "now": 81060,
+      "input": {
+        "type": "attempt_data_message",
+        "attempt": 1,
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":81000,\"seq\":17,\"rms\":0.01,\"ack\":16,\"ack_hold_ms\":4704}"
+      }
+    },
+    { "n": 286, "now": 81250, "input": { "type": "tick" } },
+    { "n": 287, "now": 81500, "input": { "type": "tick" } },
+    { "n": 288, "now": 81750, "input": { "type": "tick" } },
+    { "n": 289, "now": 82000, "input": { "type": "tick" } },
+    { "n": 290, "now": 82250, "input": { "type": "tick" } },
+    { "n": 291, "now": 82500, "input": { "type": "tick" } },
+    { "n": 292, "now": 82750, "input": { "type": "tick" } },
+    { "n": 293, "now": 83000, "input": { "type": "tick" } },
+    { "n": 294, "now": 83250, "input": { "type": "tick" } },
+    { "n": 295, "now": 83750, "input": { "type": "tick" } },
+    { "n": 296, "now": 84250, "input": { "type": "tick" } },
+    { "n": 297, "now": 84750, "input": { "type": "tick" } },
+    { "n": 298, "now": 85250, "input": { "type": "tick" } },
+    { "n": 299, "now": 85750, "input": { "type": "tick" } },
+    {
+      "n": 300,
+      "now": 86028,
+      "input": {
+        "type": "attempt_data_message",
+        "attempt": 1,
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":86000,\"seq\":18,\"rms\":0.01,\"ack\":17,\"ack_hold_ms\":4708}"
+      }
+    },
+    { "n": 301, "now": 86250, "input": { "type": "tick" } },
+    { "n": 302, "now": 86500, "input": { "type": "tick" } },
+    { "n": 303, "now": 86750, "input": { "type": "tick" } },
+    { "n": 304, "now": 87000, "input": { "type": "tick" } },
+    { "n": 305, "now": 87250, "input": { "type": "tick" } },
+    { "n": 306, "now": 87500, "input": { "type": "tick" } },
+    { "n": 307, "now": 87750, "input": { "type": "tick" } },
+    { "n": 308, "now": 88000, "input": { "type": "tick" } },
+    { "n": 309, "now": 88250, "input": { "type": "tick" } },
+    { "n": 310, "now": 88750, "input": { "type": "tick" } },
+    { "n": 311, "now": 89250, "input": { "type": "tick" } },
+    { "n": 312, "now": 89750, "input": { "type": "tick" } },
+    { "n": 313, "now": 90250, "input": { "type": "tick" } },
+    { "n": 314, "now": 90750, "input": { "type": "tick" } },
+    {
+      "n": 315,
+      "now": 91016,
+      "input": {
+        "type": "attempt_data_message",
+        "attempt": 1,
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":91000,\"seq\":19,\"rms\":0.01,\"ack\":18,\"ack_hold_ms\":4691}"
+      }
+    },
+    { "n": 316, "now": 91250, "input": { "type": "tick" } },
+    { "n": 317, "now": 91500, "input": { "type": "tick" } },
+    { "n": 318, "now": 91750, "input": { "type": "tick" } },
+    { "n": 319, "now": 92000, "input": { "type": "tick" } },
+    { "n": 320, "now": 92250, "input": { "type": "tick" } },
+    { "n": 321, "now": 92500, "input": { "type": "tick" } },
+    { "n": 322, "now": 92750, "input": { "type": "tick" } },
+    { "n": 323, "now": 93000, "input": { "type": "tick" } },
+    { "n": 324, "now": 93250, "input": { "type": "tick" } },
+    { "n": 325, "now": 93750, "input": { "type": "tick" } },
+    { "n": 326, "now": 94250, "input": { "type": "tick" } },
+    { "n": 327, "now": 94750, "input": { "type": "tick" } },
+    { "n": 328, "now": 95250, "input": { "type": "tick" } },
+    { "n": 329, "now": 95750, "input": { "type": "tick" } },
+    {
+      "n": 330,
+      "now": 96028,
+      "input": {
+        "type": "attempt_data_message",
+        "attempt": 1,
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":96000,\"seq\":20,\"rms\":0.01,\"ack\":19,\"ack_hold_ms\":4724}"
+      }
+    },
+    { "n": 331, "now": 96250, "input": { "type": "tick" } },
+    { "n": 332, "now": 96500, "input": { "type": "tick" } },
+    { "n": 333, "now": 96750, "input": { "type": "tick" } },
+    { "n": 334, "now": 97000, "input": { "type": "tick" } },
+    { "n": 335, "now": 97250, "input": { "type": "tick" } },
+    { "n": 336, "now": 97500, "input": { "type": "tick" } },
+    { "n": 337, "now": 97750, "input": { "type": "tick" } },
+    { "n": 338, "now": 98000, "input": { "type": "tick" } },
+    { "n": 339, "now": 98250, "input": { "type": "tick" } },
+    { "n": 340, "now": 98750, "input": { "type": "tick" } },
+    { "n": 341, "now": 99250, "input": { "type": "tick" } },
+    { "n": 342, "now": 99750, "input": { "type": "tick" } }
   ],
   "expect": [
     [
@@ -828,6 +1046,7 @@
         "text": "{\"type\":\"listen\",\"v\":3,\"enabled\":true}"
       },
       { "type": "emit", "event": { "type": "listen_changed", "enabled": true } },
+      { "type": "emit", "event": { "type": "after_talk_listen_started", "until_ms": 86700 } },
       {
         "type": "emit",
         "event": { "type": "talk_changed", "state": { "state": "ended", "reason": "released" } }
@@ -845,8 +1064,7 @@
             "noise_threshold": 0.12,
             "talk": "on",
             "talker": "none",
-            "noise_paused": true,
-            "talk_retry_in_ms": 12000
+            "noise_paused": true
           }
         }
       }
@@ -864,13 +1082,7 @@
         "type": "emit",
         "event": {
           "type": "peer_status",
-          "status": {
-            "mic_silent": false,
-            "noise_threshold": 0.12,
-            "talk": "on",
-            "talker": "none",
-            "talk_retry_in_ms": 10000
-          }
+          "status": { "mic_silent": false, "noise_threshold": 0.12, "talk": "on", "talker": "none" }
         }
       },
       { "type": "emit", "event": { "type": "noise_paused", "paused": false } }
@@ -923,30 +1135,10 @@
       }
     ],
     [],
-    [
-      {
-        "type": "send_data",
-        "attempt": 1,
-        "text": "{\"type\":\"listen\",\"v\":3,\"enabled\":false}"
-      },
-      { "type": "emit", "event": { "type": "listen_changed", "enabled": false } }
-    ],
     [],
     [],
     [],
     [],
-    [],
-    [],
-    [],
-    [
-      {
-        "type": "emit",
-        "event": {
-          "type": "peer_status",
-          "status": { "mic_silent": false, "noise_threshold": 0.12, "talk": "on", "talker": "none" }
-        }
-      }
-    ],
     [],
     [],
     [],
@@ -965,7 +1157,7 @@
       {
         "type": "send_data",
         "attempt": 1,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":41250,\"seq\":9,\"ack\":9,\"ack_hold_ms\":194}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":41250,\"seq\":9,\"ack\":9,\"ack_hold_ms\":201}"
       }
     ],
     [],
@@ -991,7 +1183,276 @@
       {
         "type": "send_data",
         "attempt": 1,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":46250,\"seq\":10,\"ack\":10,\"ack_hold_ms\":191}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":46250,\"seq\":10,\"ack\":10,\"ack_hold_ms\":194}"
+      }
+    ],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      {
+        "type": "emit",
+        "event": { "type": "peer_heartbeat", "seq": 11, "rms": 0.01, "active": false }
+      }
+    ],
+    [
+      {
+        "type": "send_data",
+        "attempt": 1,
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":51250,\"seq\":11,\"ack\":11,\"ack_hold_ms\":191}"
+      }
+    ],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      {
+        "type": "emit",
+        "event": { "type": "peer_heartbeat", "seq": 12, "rms": 0.01, "active": false }
+      }
+    ],
+    [
+      {
+        "type": "send_data",
+        "attempt": 1,
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":56250,\"seq\":12,\"ack\":12,\"ack_hold_ms\":211}"
+      }
+    ],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      {
+        "type": "emit",
+        "event": { "type": "peer_heartbeat", "seq": 13, "rms": 0.01, "active": false }
+      }
+    ],
+    [
+      {
+        "type": "send_data",
+        "attempt": 1,
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":61250,\"seq\":13,\"ack\":13,\"ack_hold_ms\":222}"
+      }
+    ],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      {
+        "type": "emit",
+        "event": { "type": "peer_heartbeat", "seq": 14, "rms": 0.01, "active": false }
+      }
+    ],
+    [
+      {
+        "type": "send_data",
+        "attempt": 1,
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":66250,\"seq\":14,\"ack\":14,\"ack_hold_ms\":213}"
+      }
+    ],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      {
+        "type": "emit",
+        "event": { "type": "peer_heartbeat", "seq": 15, "rms": 0.01, "active": false }
+      }
+    ],
+    [
+      {
+        "type": "send_data",
+        "attempt": 1,
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":71250,\"seq\":15,\"ack\":15,\"ack_hold_ms\":207}"
+      }
+    ],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      {
+        "type": "emit",
+        "event": { "type": "peer_heartbeat", "seq": 16, "rms": 0.01, "active": false }
+      }
+    ],
+    [
+      {
+        "type": "send_data",
+        "attempt": 1,
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":76250,\"seq\":16,\"ack\":16,\"ack_hold_ms\":213}"
+      }
+    ],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      {
+        "type": "emit",
+        "event": { "type": "peer_heartbeat", "seq": 17, "rms": 0.01, "active": false }
+      }
+    ],
+    [
+      {
+        "type": "send_data",
+        "attempt": 1,
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":81250,\"seq\":17,\"ack\":17,\"ack_hold_ms\":190}"
+      }
+    ],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      {
+        "type": "emit",
+        "event": { "type": "peer_heartbeat", "seq": 18, "rms": 0.01, "active": false }
+      }
+    ],
+    [
+      {
+        "type": "send_data",
+        "attempt": 1,
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":86250,\"seq\":18,\"ack\":18,\"ack_hold_ms\":222}"
+      }
+    ],
+    [],
+    [
+      {
+        "type": "send_data",
+        "attempt": 1,
+        "text": "{\"type\":\"listen\",\"v\":3,\"enabled\":false}"
+      },
+      { "type": "emit", "event": { "type": "listen_changed", "enabled": false } },
+      { "type": "emit", "event": { "type": "after_talk_listen_ended" } }
+    ],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      {
+        "type": "emit",
+        "event": { "type": "peer_heartbeat", "seq": 19, "rms": 0.01, "active": false }
+      }
+    ],
+    [
+      {
+        "type": "send_data",
+        "attempt": 1,
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":91250,\"seq\":19,\"ack\":19,\"ack_hold_ms\":234}"
+      }
+    ],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      {
+        "type": "emit",
+        "event": { "type": "peer_heartbeat", "seq": 20, "rms": 0.01, "active": false }
+      }
+    ],
+    [
+      {
+        "type": "send_data",
+        "attempt": 1,
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":96250,\"seq\":20,\"ack\":20,\"ack_hold_ms\":222}"
       }
     ],
     [],

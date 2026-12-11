@@ -877,6 +877,8 @@ pub enum LinkEvent {
     SoftWindowOpened {
         until_ms: u64,
     },
+    /// Parent: a pause closed the open soft alert window.
+    SoftWindowClosed,
     PeerHeartbeat {
         seq: u64,
         rms: Option<f64>,
@@ -912,6 +914,13 @@ pub enum LinkEvent {
     ListenChanged {
         enabled: bool,
     },
+    /// Parent: an after-talk listen runs until `until_ms` (core clock). Emitted at every release
+    /// that starts or restarts it; never for a listen the parent chose (`talk-then-listen` D3).
+    AfterTalkListenStarted {
+        until_ms: u64,
+    },
+    /// Parent: the after-talk listen ran out. Not emitted for Stop or a deliberate listen.
+    AfterTalkListenEnded,
     /// Diagnostic reason of a failed or ended attempt; not a UI key.
     Failed {
         reason: String,

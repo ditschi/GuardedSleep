@@ -112,11 +112,8 @@ fn requests_come_at_most_once_a_second_and_a_held_button_retries_a_rate_denial_o
     assert_eq!(data(&w, PARENT, "talk_request").len(), 1);
     level(&mut w, 1_000, 0.01, None);
     assert_eq!(data(&w, PARENT, "talk_request").len(), 2);
-    // The second answer is the cooldown that follows the withdrawn talk: no retry loop.
-    assert!(matches!(
-        denied(&w).as_slice(),
-        [Some(TalkDenyReason::Cooldown { .. })]
-    ));
+    // The second request is granted at once, even inside the tail of the withdrawn talk.
+    assert!(denied(&w).is_empty(), "{:?}", denied(&w));
     level(&mut w, 3_000, 0.01, None);
     assert_eq!(data(&w, PARENT, "talk_request").len(), 2);
 }

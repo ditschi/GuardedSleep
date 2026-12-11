@@ -265,8 +265,8 @@ impl SequenceClock {
 }
 
 impl NoiseEvent {
-    fn reacted(&self) -> bool {
-        self.acked || self.pause_acked
+    pub(super) fn reacted(&self) -> bool {
+        self.acked || self.pause_acked || self.talk_covered
     }
 }
 
@@ -500,6 +500,7 @@ impl Link {
     /// Channels start only while the noise is still loud; tones and steps go on until a reaction,
     /// on a clock that counts only still-loud time.
     pub(super) fn alert_housekeeping(&mut self, out: &mut Vec<LinkAction>) {
+        self.announce_pending_start(out);
         let (now, setting, policy) = (self.now, self.watch.setting, self.watch.ambient);
         let talking = self.parent_talking();
         let Some(e) = self.watch.event.as_mut().filter(|e| !e.reacted()) else {

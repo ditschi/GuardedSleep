@@ -32,13 +32,13 @@ fn a_loud_talk_in_a_quiet_room_raises_no_alert_and_hides_the_level_from_the_pare
     level(&mut w, 2_500, 0.6, Some(0.5));
     let talk_to = w.now;
     // Afterwards the room is quiet again.
-    room(&mut w, 15_000, 0.01);
+    room(&mut w, 65_000, 0.01);
     assert_eq!(
         noise_alerts(&w),
         alerts,
         "no noise alert, during or after the talk"
     );
-    // Audio flows afterwards only for the parent's 10 s listen, not for noise.
+    // Audio flows afterwards only for the parent's 60 s listen, not for noise.
     assert_eq!(w.nodes[BABY].mic_calls, vec![true, false]);
     // The baby's heartbeats carry no level during the pause and do afterwards.
     let during = heartbeat_rms(&w, talk_from, talk_to);
@@ -125,7 +125,7 @@ fn a_noise_event_that_is_running_continues_through_a_talk_without_a_new_alert() 
     );
     // Afterwards the gate is still loud and ends the event the usual way once the parent's
     // after-talk listen is over as well.
-    room(&mut w, 12_000, 0.01);
+    room(&mut w, 65_000, 0.01);
     assert_eq!(w.nodes[BABY].mic_calls, vec![true, false]);
 }
 

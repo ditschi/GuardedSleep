@@ -148,7 +148,13 @@ class ParentModel(
             on<LinkEvent.NoiseAlert> { e, _ -> onNoise(e) }
             on<LinkEvent.NoiseEnded> { e, _ -> onNoiseEnded(e) }
             on<LinkEvent.PeerHeartbeat> { e, now -> onHeartbeat(e, now) }
-            on<LinkEvent.ListenChanged> { e, now -> onListenChanged(e.enabled, now) }
+            on<LinkEvent.ListenChanged> { e, _ -> onListenChanged(e.enabled) }
+            // The window and its end are the core's (core milliseconds); the platform follows.
+            on<LinkEvent.AfterTalkListenStarted> { e, _ -> talk.windowEndsAt(e.untilMs) }
+            on<LinkEvent.AfterTalkListenEnded> { _, _ ->
+                talk.closeWindow()
+                sink.pulseOnce()
+            }
             on<LinkEvent.NoisePaused> { e, _ -> talk.noisePaused = e.paused }
             on<LinkEvent.QualityChanged> { e, _ -> rating.onQuality(e) }
             // The baby's own notice; nothing for the parent to show.
@@ -205,10 +211,10 @@ class ParentModel(
             on<LinkEvent.NoiseAlertStarted> { e, _ -> onEventStarted(e) }
             on<LinkEvent.StartVolumeTested> { e, _ -> setTestStartVolume(startVolumeUi(e.word)) }
             on<LinkEvent.SoftWindowOpened> { e, now ->
-                val until = wallOf(e.untilMs.toLong(), now)
-                pauseView.softUntilWall = until
-                effects.softWindowOpened(until)
+                pauseView.softOpened(wallOf(e.untilMs.toLong(), now))
             }
+            // A pause closed the window: the banner and the stored end follow the core.
+            on<LinkEvent.SoftWindowClosed> { _, _ -> pauseView.softClosed() }
         }
 
     /**
@@ -355,7 +361,7 @@ class ParentModel(
 
     /**
      * The one mute state: audible while the sound channel of the running event has started or the
-     * parent listens (also the core's 10 s listen after a talk). A loud report never changes it.
+     * parent listens (also the core's 60 s listen after a talk). A loud report never changes it.
      */
     private fun audible(): Boolean =
         (soundStep != null && claim.elsewhere == null) ||
@@ -464,16 +470,11 @@ class ParentModel(
         roomActiveSinceWall = if (e.active) roomActiveSinceWall ?: clock.wallMs() else null
     }
 
-    /** The core starts a 10 s listen after a talk; its end arrives as `false`. */
-    private fun onListenChanged(enabled: Boolean, now: ElapsedMs) {
+    /** The core opens and closes the listen after a talk; this only follows `ListenChanged`. */
+    private fun onListenChanged(enabled: Boolean) {
         if (!enabled && listen != ListenMode.OFF) {
             listen = ListenMode.OFF
             effects.listenStopped()
-        }
-        if (enabled && listen == ListenMode.OFF) {
-            talk.afterListenUntil = now + AlertPolicy.TALK_AFTER_LISTEN_MS
-        } else if (!enabled && talk.afterListenUntil != null) {
-            talk.afterListenUntil = null
         }
         applyMute()
     }
@@ -581,8 +582,8 @@ class ParentModel(
         if (phase != LinkPhase.CONNECTED && mode != ListenMode.OFF) return false
         if (mode == ListenMode.ON && listen != ListenMode.ON) listenSince = now
         listen = mode
+        talk.closeWindow()
         if (mode != ListenMode.OFF) {
-            talk.afterListenUntil = null
             // Listen plays at the user's own gain, never at a step of the alert.
             effects.alertEnded()
         } else {

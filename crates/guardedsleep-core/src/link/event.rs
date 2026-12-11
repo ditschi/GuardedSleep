@@ -144,6 +144,9 @@ pub enum LinkEvent {
     SoftWindowOpened {
         until_ms: u64,
     },
+    /// Parent: a pause closed the open soft alert window (`talk-then-listen`, design D4); the
+    /// platform forgets the stored end, so a restart restores nothing.
+    SoftWindowClosed,
     PeerHeartbeat {
         seq: u64,
         rms: Option<f64>,
@@ -180,6 +183,13 @@ pub enum LinkEvent {
     ListenChanged {
         enabled: bool,
     },
+    /// Parent: an after-talk listen runs until `until_ms` (core clock). Emitted at every release
+    /// that starts or restarts it; never for a listen the parent chose (`talk-then-listen` D3).
+    AfterTalkListenStarted {
+        until_ms: u64,
+    },
+    /// Parent: the after-talk listen ran out. Not emitted for Stop or a deliberate listen.
+    AfterTalkListenEnded,
     /// Parent, never connected since its start: a verified `places_full` ended the session.
     PlacesFull,
     /// Baby: this link was refused with `places_full`.

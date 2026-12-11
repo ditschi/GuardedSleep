@@ -1,0 +1,98 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "talk-link-loss-during-the-after-listen",
+  "description": "Parent A talks 20-26 s and is in the after-talk listen when A's network dies at 40 s. The connection alarm applies as without a listen: link_lost 60 to 62 s after the last contact (as in ac4-baby-killed), levels as usual.",
+  "spec": "talk-back/link-loss-during-the-after-talk-listen-failure",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 14000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.01,
+      "for_ms": 6000
+    },
+    {
+      "at": 20000,
+      "do": "input",
+      "peer": "parent-a",
+      "input": {
+        "type": "set_talk",
+        "pressed": true
+      }
+    },
+    {
+      "at": 26000,
+      "do": "input",
+      "peer": "parent-a",
+      "input": {
+        "type": "set_talk",
+        "pressed": false
+      }
+    },
+    {
+      "at": 40000,
+      "do": "network_down",
+      "peer": "parent-a"
+    },
+    {
+      "at": 130000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent-a",
+      "event": "link_lost",
+      "count": 1,
+      "since_last_contact_ms": [60000, 62000]
+    },
+    {
+      "peer": "parent-a",
+      "reaches_level": 2,
+      "within_ms": [40000, 130000]
+    },
+    {
+      "peer": "parent-b",
+      "never": "link_lost"
+    }
+  ]
+}

@@ -113,6 +113,13 @@ class RecordingEffects : ParentEffects {
         log += Effect.PauseChanged(untilWallMs)
     }
 
+    var softWindowsClosed = 0
+        private set
+
+    override fun softWindowClosed() {
+        softWindowsClosed++
+    }
+
     override fun alertTone(index: Int) {
         log += Effect.AlertTone(index)
     }

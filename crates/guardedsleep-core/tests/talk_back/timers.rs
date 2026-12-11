@@ -54,12 +54,12 @@ fn a_parent_that_releases_before_the_grant_never_sends_audio_and_the_chime_stops
     chime_done(&mut w);
     assert_eq!(playback_calls(&w).len(), 1);
     assert!(data(&w, BABY, "talk_grant").is_empty());
-    // The talk is a short pause like any other, with its tail and cooldown.
+    // The talk is a short pause like any other, with its tail.
     level(&mut w, 1_000, 0.01, None);
     assert_eq!(last_peer_status(&w).noise_paused, Some(true));
     level(&mut w, 2_000, 0.01, None);
     assert_eq!(last_peer_status(&w).noise_paused, None);
-    assert!(last_peer_status(&w).talk_retry_in_ms.is_some());
+    assert_eq!(last_peer_status(&w).talk_retry_in_ms, None);
 }
 
 #[test]

@@ -1161,7 +1161,7 @@
       "coach": "按住即可与您的孩子说话。",
       "unconfirmed": "婴儿设备上可能听不到您的声音。",
       "audibleUncertain": "最近的消息在婴儿设备上可能听不到。请检查其音量。",
-      "afterListen": "正在监听 10 秒 · 点按继续监听",
+      "afterListen": "正在监听 {seconds} 秒 · 点按继续监听",
       "permissionTitle": "说话所需的麦克风",
       "permissionBody": "要与孩子说话，您按住按钮时 GuardedSleep 需要使用麦克风。",
       "permissionAllow": "允许使用麦克风",

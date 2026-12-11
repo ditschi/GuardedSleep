@@ -52,6 +52,17 @@ export function unavailableLine(
   return { key: UNAVAILABLE_KEYS[talk.reason] };
 }
 
+/**
+ * The end of the wait while the budget (or an old baby's cooldown) holds talk back, null when
+ * there is none. The tile shows it as "Talk again at ..." and the status offers Listen meanwhile.
+ */
+export function budgetWaitUntil(view: TalkView): ElapsedMs | null {
+  const talk = view.talk;
+  if (talk.kind === "unavailable" && talk.reason === "cooldown") return talk.retryAtElapsedMs;
+  if (talk.kind === "denied" && talk.reason === "budget") return talk.retryAtElapsedMs;
+  return null;
+}
+
 /** The line for a denied request, null when the last request was not denied. */
 function deniedLine(view: TalkView, nowMs: ElapsedMs): TalkLine | null {
   const talk = view.talk;
@@ -65,7 +76,6 @@ function deniedLine(view: TalkView, nowMs: ElapsedMs): TalkLine | null {
       return { key: "webScreens.talk.unavailableMuted" };
     case "busy":
       return { key: "webScreens.talk.unavailableOther" };
-    case "cooldown":
     case "budget": {
       const wait = talk.retryAtElapsedMs === null ? 1000 : talk.retryAtElapsedMs - nowMs;
       return { key: "webScreens.talk.unavailableCooldown", args: { seconds: seconds(wait) } };
@@ -118,14 +128,19 @@ export function stateLine(view: TalkView, nowMs: ElapsedMs): TalkLine | null {
   }
 }
 
+/** Whole seconds left of the after-talk listen (0 once it ran out); null when none runs. */
+export function afterListenSeconds(view: TalkView, nowMs: ElapsedMs): number | null {
+  const until = view.afterTalkListenUntilElapsedMs;
+  if (until === null) return null;
+  const left = until - nowMs;
+  return left > 0 ? seconds(left) : 0;
+}
+
 /** The tile's label while the after-talk listen runs (idle only); null otherwise. */
 export function listeningLine(view: TalkView, nowMs: ElapsedMs): TalkLine | null {
-  const until = view.afterTalkListenUntilElapsedMs;
-  if (view.talk.kind !== "idle" || until === null) return null;
-  const left = until - nowMs;
-  return left > 0
-    ? { key: "native.ui.talk.tileListening", args: { seconds: seconds(left) } }
-    : null;
+  const left = afterListenSeconds(view, nowMs);
+  if (view.talk.kind !== "idle" || !left) return null;
+  return { key: "native.ui.talk.tileListening", args: { seconds: left } };
 }
 
 /** The noise-pause line for the talking parent and for any other parent. */

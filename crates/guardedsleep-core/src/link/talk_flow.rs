@@ -133,7 +133,7 @@ pub(super) struct TalkCore {
     /// The attempt whose parent proved the pinned secret (or sent it). Talk needs it.
     pinned_attempt: Option<u32>,
     warned_attempt: Option<u32>,
-    /// Whether a cooldown or budget wait was shown in the last status.
+    /// Whether a budget wait was shown in the last status.
     blocked_shown: bool,
     /// The slot of this link in its baby hub (0 without a hub).
     slot: u8,
@@ -151,6 +151,11 @@ pub(super) struct TalkCore {
 }
 
 impl TalkCore {
+    /// The after-talk listen of the parent is on (it is not a deliberate listen).
+    pub(super) fn after_listen_running(&self) -> bool {
+        self.listen_until.is_some()
+    }
+
     /// What survives a `stop` and `start` of the link: settings and the arbitration. Anything that
     /// belongs to an attempt is gone with it.
     pub(super) fn carry_over(&self) -> TalkCore {
@@ -230,8 +235,8 @@ impl Link {
         }
     }
 
-    /// A baby hub lends its arbitration to this link for one call: the hub owns the one talker,
-    /// the cooldown and the budget, and every link decides through it. Swapped back by the hub
+    /// A baby hub lends its arbitration to this link for one call: the hub owns the one talker
+    /// and the budget, and every link decides through it. Swapped back by the hub
     /// afterwards, so the state is in one place between calls.
     pub(crate) fn swap_talk_arbiter(&mut self, arb: &mut TalkArbiter, slot: u8) {
         std::mem::swap(&mut self.talk.arb, arb);
@@ -243,13 +248,8 @@ impl Link {
         s.talk = Some(self.talk_status());
         s.talker = Some(self.talk_talker());
         s.noise_paused = self.talk.paused().then_some(true);
-        s.talk_retry_in_ms = match self
-            .talk
-            .arb
-            .blocked(self.clock(), self.audio.gate.params().hold)
-        {
-            Some(TalkDenyReason::Cooldown { retry_in_ms })
-            | Some(TalkDenyReason::Budget { retry_in_ms }) => Some(retry_in_ms),
+        s.talk_retry_in_ms = match self.talk.arb.blocked(self.clock()) {
+            Some(TalkDenyReason::Budget { retry_in_ms }) => Some(retry_in_ms),
             _ => None,
         };
         s.talk_audible = (self.talk.unconfirmed_streak >= TALK_UNCONFIRMED_STREAK)
@@ -293,9 +293,10 @@ impl Link {
         let Some(attempt) = self.live_handle() else {
             return;
         };
-        // A press counts as acknowledgment of the running noise event, like Listen.
+        // A press covers the running noise event while the talk and the listen after it last.
         if let Some(e) = self.watch.event.as_mut() {
-            e.acked = true;
+            e.talk_covered = true;
+            e.talked = true;
         }
         self.talk.next_id += 1;
         let id = self.talk.next_id;
@@ -352,6 +353,13 @@ impl Link {
             id: 1,
             phase: ParentPhase::Talking { until: u64::MAX },
         });
+    }
+
+    /// An after-talk listen that ends at `until_ms`, without a talk before it (tests of what ends
+    /// it besides the clock).
+    #[cfg(test)]
+    pub(super) fn arm_after_listen_for_test(&mut self, until_ms: u64) {
+        self.talk.listen_until = Some(until_ms);
     }
 
     /// Whether a parent talk runs (a test alert is unavailable meanwhile).
@@ -545,6 +553,7 @@ impl Link {
         };
         self.talk.last_id = Some(t.id);
         let Some(attempt) = self.live_handle() else {
+            self.drop_talk_cover(out);
             return;
         };
         if send_end {
@@ -571,14 +580,23 @@ impl Link {
             attempt,
             ducked: false,
         });
-        if listen {
-            self.start_after_listen(out);
-        }
+        self.after_talk(listen, out);
         let state = match outcome {
             Outcome::Ended(reason) => TalkState::Ended { reason },
             Outcome::Denied(reason) => TalkState::Denied { reason },
         };
         emit(out, LinkEvent::TalkChanged { state });
+    }
+
+    /// The talk is over: the after-talk listen starts, or, when none follows (a deliberate listen,
+    /// a denied talk), the cover of the noise event ends now.
+    fn after_talk(&mut self, listen: bool, out: &mut Vec<LinkAction>) {
+        if listen {
+            self.start_after_listen(out);
+        }
+        if !self.talk.after_listen_running() {
+            self.drop_talk_cover(out);
+        }
     }
 
     /// A parent that was not listening listens for [`TALK_AFTER_LISTEN_MS`] after a talk, as a
@@ -595,13 +613,13 @@ impl Link {
         }
         if !self.watch.listen_intent {
             self.watch.listen_intent = true;
-            if let Some(e) = self.watch.event.as_mut() {
-                e.acked = true;
-            }
             self.send_app(&DataMessage::Listen { enabled: true }, out);
             emit(out, LinkEvent::ListenChanged { enabled: true });
         }
-        self.talk.listen_until = Some(now + TALK_AFTER_LISTEN_MS);
+        let until_ms = now + TALK_AFTER_LISTEN_MS;
+        self.talk.listen_until = Some(until_ms);
+        // The one clock of the countdown: the platforms only show this end and never compute it.
+        emit(out, LinkEvent::AfterTalkListenStarted { until_ms });
     }
 
     // ---- baby: requests --------------------------------------------------------------------
@@ -630,7 +648,7 @@ impl Link {
                     },
                     out,
                 );
-                // The cooldown or budget wait just changed what the parents may see.
+                // The budget wait just changed what the parents may see.
                 self.flush_status(out);
                 return;
             }
@@ -676,7 +694,7 @@ impl Link {
     }
 
     /// The baby's answer to a request, in this order: the per-link rate, a parent without a talk
-    /// line, the switch, honest playability, then the arbitration (one talker, cooldown, budget).
+    /// line, the switch, honest playability, then the arbitration (one talker, budget).
     fn talk_verdict(&mut self) -> Result<u64, TalkDenyReason> {
         let now = self.clock();
         self.talk.rate.admit(now)?;
@@ -689,8 +707,7 @@ impl Link {
         if self.talk_muted() {
             return Err(TalkDenyReason::Muted);
         }
-        let hold = self.audio.gate.params().hold;
-        self.talk.arb.admit(now, hold).map(DurationMs::as_millis)
+        self.talk.arb.admit(now).map(DurationMs::as_millis)
     }
 
     /// The voice starts: the lease, the grant and the indicator.
@@ -856,14 +873,24 @@ impl Link {
     fn parent_talk_housekeeping(&mut self, out: &mut Vec<LinkAction>) {
         self.parent_talk_timers(out);
         let now = self.now;
-        if self.talk.listen_until.is_some_and(|u| now >= u) {
-            self.talk.listen_until = None;
-            if self.watch.listen_intent {
-                self.watch.listen_intent = false;
-                self.send_app(&DataMessage::Listen { enabled: false }, out);
-                emit(out, LinkEvent::ListenChanged { enabled: false });
-            }
+        // A running talk holds the listen: its release re-arms the full length.
+        let expired = self.talk.listen_until.is_some_and(|u| now >= u) && !self.parent_talking();
+        if expired {
+            self.end_after_listen(out);
         }
+    }
+
+    /// The after-talk listen is over (its time ran out, or a long outage dropped the listen): the
+    /// listen goes off, the end is announced once and the noise event is no longer covered.
+    pub(super) fn end_after_listen(&mut self, out: &mut Vec<LinkAction>) {
+        self.talk.listen_until = None;
+        if self.watch.listen_intent {
+            self.watch.listen_intent = false;
+            self.send_app(&DataMessage::Listen { enabled: false }, out);
+            emit(out, LinkEvent::ListenChanged { enabled: false });
+            emit(out, LinkEvent::AfterTalkListenEnded);
+        }
+        self.drop_talk_cover(out);
     }
 
     /// The answer timeout, the limit and the silent `rate` retry of the parent's talk.
@@ -932,14 +959,13 @@ impl Link {
                 _ => {}
             }
         }
-        let hold = self.audio.gate.params().hold;
         let clock = MonoMs::new(now);
-        let ended_here = self.talk.arb.tick(clock, hold);
+        let ended_here = self.talk.arb.tick(clock);
         if ended_here {
             emit(out, LinkEvent::NoisePaused { paused: false });
         }
         self.follow_hub_talk(ended_here, out);
-        let blocked = self.talk.arb.blocked(clock, hold).is_some();
+        let blocked = self.talk.arb.blocked(clock).is_some();
         if blocked != self.talk.blocked_shown {
             self.talk.blocked_shown = blocked;
             self.flush_status(out);

@@ -17,6 +17,7 @@ export function mountTalk(over: Partial<TalkView> = {}) {
     onpress,
     onrelease,
     onkeeplisten: vi.fn(),
+    onstoplisten: vi.fn(),
   });
   return { onpress, onrelease, button: screen.getByTestId("parent_talk") };
 }

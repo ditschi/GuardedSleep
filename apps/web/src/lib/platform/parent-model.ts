@@ -222,6 +222,9 @@ export class ParentModel {
     listen_changed: (e) => {
       if (!e.enabled && this.listen.turnOff()) this.effects.listenStopped();
     },
+    // The after-talk window is the talk model's; the parent model has nothing to show.
+    after_talk_listen_started: () => undefined,
+    after_talk_listen_ended: () => undefined,
     hint: (e) => {
       this.hints = withHint(this.hints, e.key, e.active);
     },
@@ -243,6 +246,10 @@ export class ParentModel {
     noise_alert_started: (e) => this.onEventStarted(e),
     soft_window_opened: (e, now) => {
       this.softUntilWall = this.wallOf(e.until_ms, now);
+    },
+    // The core closed the window because a pause started: one banner at a time.
+    soft_window_closed: () => {
+      this.softUntilWall = null;
     },
     noise_gate_changed: () => {},
     // Baby-side notice that the core sent a noise event; the parent has its own noise_alert.

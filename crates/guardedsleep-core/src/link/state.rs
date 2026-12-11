@@ -62,6 +62,16 @@ pub(super) struct NoiseEvent {
     pub(super) last_loud: u64,
     /// Listen or `AcknowledgeNoise`.
     pub(super) acked: bool,
+    /// The parent's talk, and the after-talk listen that follows it, cover the event: quiet like
+    /// an acknowledgment, but it ends with the window and then the normal chain starts
+    /// (`talk-then-listen` D2).
+    pub(super) talk_covered: bool,
+    /// The parent talked during the event: it counts as a reaction in `NoiseEnded`, even after the
+    /// cover has ended.
+    pub(super) talked: bool,
+    /// The cover dropped while the child was quiet: the next loud report announces the alert as a
+    /// fresh start (`NoiseAlertStarted`), once.
+    pub(super) start_pending: bool,
     /// Paused when it began or paused since; restarts when the pause ends.
     pub(super) pause_acked: bool,
     /// A test alert (`TEST_COMPRESS_MS`): it ends by itself at `test_end`, so a test has no loud

@@ -1161,7 +1161,7 @@
       "coach": "Ține apăsat pentru a vorbi cu copilul tău.",
       "unconfirmed": "Este posibil ca vocea ta să nu se audă pe dispozitivul bebelușului.",
       "audibleUncertain": "Este posibil ca ultimele mesaje să nu se fi auzit pe dispozitivul bebelușului. Verifică volumul.",
-      "afterListen": "Ascultare 10 s · atinge pentru a continua",
+      "afterListen": "Ascultare {seconds} s · atinge pentru a continua",
       "permissionTitle": "Microfon pentru vorbire",
       "permissionBody": "Pentru a vorbi cu copilul, GuardedSleep are nevoie de microfon cât ții apăsat butonul.",
       "permissionAllow": "Permite microfonul",

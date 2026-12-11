@@ -339,6 +339,8 @@ class AlertController(
         nm.cancel(NotificationIds.NOISE)
     }
 
+    override fun pulseOnce() = onMain { haptics.play(HapticPattern.SHORT) }
+
     override fun vibrate() = onMain { if (!claimSilenced) startNoiseHaptics() }
 
     override fun notice(notice: Notice) = onMain {

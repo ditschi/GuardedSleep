@@ -304,6 +304,7 @@ internal fun ColumnScope.MonitorDock(
         ),
         TalkStatusActions(
             onKeepListening = { controller.setListen(ListenMode.ON) },
+            onStopListening = { controller.setListen(ListenMode.OFF) },
             onPermissionResult = { controller.talkPermissionResult(it) },
             onPermissionDismiss = { controller.dismissTalkPermission() },
             onCoachDismiss = { controller.dismissTalkCoach() },

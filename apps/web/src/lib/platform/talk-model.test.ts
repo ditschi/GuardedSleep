@@ -1,3 +1,4 @@
+import type { LinkEvent } from "@guardedsleep/core-wasm";
 import { describe, expect, it, vi } from "vitest";
 import type { AlertSink } from "./alert-sink";
 import { BabyTalkModel, ParentTalkModel, preemptingAlerts } from "./talk-model";
@@ -139,6 +140,28 @@ describe("ParentTalkModel: result notices", () => {
     expect(m.state.talk.kind).not.toBe("denied");
   });
 
+  // spec: talk-back/budget-used-up
+  it("shows a budget denial and an old baby's cooldown denial as one wait with its retry time", () => {
+    const { time, m } = model();
+    const deny = (reason: object) =>
+      m.onEvent(
+        { type: "talk_changed", state: { state: "denied", reason } } as LinkEvent,
+        elapsedAt(time.now),
+      );
+    deny({ kind: "budget", retry_in_ms: 30_000 });
+    expect(m.state.talk).toEqual({
+      kind: "denied",
+      reason: "budget",
+      retryAtElapsedMs: elapsedAt(time.now + 30_000),
+    });
+    deny({ kind: "cooldown", retry_in_ms: 12_000 });
+    expect(m.state.talk).toEqual({
+      kind: "denied",
+      reason: "budget",
+      retryAtElapsedMs: elapsedAt(time.now + 12_000),
+    });
+  });
+
   it("starts no timer for a release or a stop", () => {
     const { time, m } = model();
     ended(m, time.now, "released");
@@ -182,5 +205,59 @@ describe("BabyTalkModel", () => {
     model.reset();
     expect(model.state.parentTalking).toBe(false);
     expect(model.state.lastTalk).not.toBeNull();
+  });
+});
+
+describe("ParentTalkModel: the after-talk listen (talk-then-listen D3)", () => {
+  function model(onEnded: () => void = () => undefined) {
+    const time = new FakeTime();
+    const m = new ParentTalkModel(time, () => undefined, onEnded);
+    m.setConnected(true);
+    return { time, m };
+  }
+  const started = (m: ParentTalkModel, until: number) =>
+    m.onEvent({ type: "after_talk_listen_started", until_ms: until }, elapsedAt(0));
+
+  // spec: talk-back/web-shows-after-talk-listening
+  it("takes the end of the window from the core's event and adds nothing", () => {
+    const { m } = model();
+    started(m, 90_000);
+    expect(m.state.afterTalkListenUntilElapsedMs).toBe(elapsedAt(90_000));
+  });
+
+  // spec: talk-back/talk-again-while-listening
+  it("restarts on a second started event", () => {
+    const { m } = model();
+    started(m, 90_000);
+    started(m, 170_000);
+    expect(m.state.afterTalkListenUntilElapsedMs).toBe(elapsedAt(170_000));
+  });
+
+  // spec: talk-back/end-of-the-listen-is-felt
+  it("closes the window on the end event and tells the platform once", () => {
+    const onEnded = vi.fn();
+    const { m } = model(onEnded);
+    started(m, 90_000);
+    m.onEvent({ type: "after_talk_listen_ended" }, elapsedAt(90_000));
+    expect(m.state.afterTalkListenUntilElapsedMs).toBeNull();
+    expect(onEnded).toHaveBeenCalledOnce();
+  });
+
+  // spec: talk-back/stop-the-after-talk-listen
+  it("closes the window at once on Stop, without the end signal", () => {
+    const onEnded = vi.fn();
+    const { m } = model(onEnded);
+    started(m, 90_000);
+    m.clearAfterListen();
+    expect(m.state.afterTalkListenUntilElapsedMs).toBeNull();
+    expect(onEnded).not.toHaveBeenCalled();
+  });
+
+  // spec: talk-back/talk-again-while-listening
+  it("closes the window when a new talk starts", () => {
+    const { m } = model();
+    started(m, 90_000);
+    m.onEvent({ type: "talk_changed", state: { state: "requesting" } }, elapsedAt(1_000));
+    expect(m.state.afterTalkListenUntilElapsedMs).toBeNull();
   });
 });

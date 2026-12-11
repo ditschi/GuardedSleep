@@ -104,6 +104,7 @@ describe("Talk tile and status lines", () => {
   function mount(over: Partial<TalkView> = {}, webState: WebTalkState = web()) {
     const onpress = vi.fn();
     const onrelease = vi.fn();
+    const onkeeplisten = vi.fn();
     render(TalkHarness, {
       talk: talk(over),
       web: webState,
@@ -111,9 +112,10 @@ describe("Talk tile and status lines", () => {
       nowWallMs: 0,
       onpress,
       onrelease,
-      onkeeplisten: vi.fn(),
+      onkeeplisten,
+      onstoplisten: vi.fn(),
     });
-    return { onpress, onrelease, button: screen.getByTestId("parent_talk") };
+    return { onpress, onrelease, onkeeplisten, button: screen.getByTestId("parent_talk") };
   }
 
   it("starts a talk only after the hold time, and a release ends it", async () => {
@@ -201,6 +203,17 @@ describe("Talk tile and status lines", () => {
     expect(slot).toHaveAttribute("data-status");
     expect(slot).toHaveTextContent("Talk again");
     expect(slot).toHaveTextContent(/at \d/);
+  });
+
+  // spec: talk-back/budget-used-up
+  it("offers Listen next to the wait after a budget denial", async () => {
+    const { onkeeplisten } = mount({
+      talk: { kind: "denied", reason: "budget", retryAtElapsedMs: elapsedAt(9_500) },
+    });
+    expect(screen.getByTestId("parent_talk")).toHaveTextContent("Talk again");
+    await fireEvent.click(screen.getByTestId("parent_talk_listen_offer"));
+    // The same action as the Listen control: the screen wires it to `setListen("on")`.
+    expect(onkeeplisten).toHaveBeenCalledOnce();
   });
 
   it("words the tile for not connected and for a request in flight", () => {

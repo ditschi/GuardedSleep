@@ -1159,7 +1159,7 @@
       "coach": "Halten, um mit Ihrem Kind zu sprechen.",
       "unconfirmed": "Ihre Stimme ist am Babygerät womöglich nicht zu hören.",
       "audibleUncertain": "Ihre letzten Durchsagen waren am Babygerät möglicherweise nicht zu hören. Prüfen Sie dessen Lautstärke.",
-      "afterListen": "10 s Mithören · tippen, um weiter mitzuhören",
+      "afterListen": "{seconds} s Mithören · tippen, um weiter mitzuhören",
       "permissionTitle": "Mikrofon zum Sprechen",
       "permissionBody": "Um mit dem Kind zu sprechen, braucht GuardedSleep das Mikrofon, solange Sie die Taste halten.",
       "permissionAllow": "Mikrofon erlauben",

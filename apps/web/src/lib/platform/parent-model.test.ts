@@ -824,6 +824,15 @@ describe("the gentle-alert window", () => {
     t.event({ type: "soft_window_opened", until_ms: t.time.elapsedMs() + 300_000 });
     expect(t.state.softWindowUntilWallMs).toBe(t.time.wallMs() + 300_000);
   });
+
+  // spec: parent-alerts/pause-during-the-gentle-window-shows-one-banner
+  it("is gone when the core closes it for a pause", () => {
+    const t = setup();
+    t.connect();
+    t.event({ type: "soft_window_opened", until_ms: t.time.elapsedMs() + 300_000 });
+    t.event({ type: "soft_window_closed" });
+    expect(t.state.softWindowUntilWallMs).toBeNull();
+  });
 });
 
 describe("the core decides when an alert is raised", () => {

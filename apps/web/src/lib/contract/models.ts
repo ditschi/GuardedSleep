@@ -429,8 +429,7 @@ export type TalkEnd =
   | "stopped";
 
 /** Why the baby device refused a talk (core `TalkDenyReason`; `unknown` for a newer reason). */
-export type TalkDeny =
-  "off" | "unsupported" | "muted" | "busy" | "cooldown" | "budget" | "rate" | "unknown";
+export type TalkDeny = "off" | "unsupported" | "muted" | "busy" | "budget" | "rate" | "unknown";
 
 /** Why the talk button is disabled before a press. */
 export type TalkUnavailable =

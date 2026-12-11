@@ -298,9 +298,13 @@ export class WebController implements AppController {
     this.babyModel = new BabyModel(deps.clock, (state) => {
       this.babyState.setBase(state);
     });
-    this.talkModel = new ParentTalkModel(deps.clock, (fields) => {
-      this.parentState.setFields(fields);
-    });
+    this.talkModel = new ParentTalkModel(
+      deps.clock,
+      (fields) => {
+        this.parentState.setFields(fields);
+      },
+      () => this.alerts.pulseOnce?.(),
+    );
     this.talkControls = new ParentTalkControls({
       model: this.talkModel,
       mic: deps.talkMic,
@@ -779,7 +783,7 @@ export class WebController implements AppController {
     const r = this.run;
     if (!r?.driver) return;
     if (this.parentModel.setListen(mode, this.deps.clock.elapsedMs())) {
-      if (mode !== "off") this.talkModel.clearAfterListen();
+      this.talkModel.clearAfterListen();
       r.driver.input({ type: "set_listen", enabled: mode !== "off" });
     }
   }

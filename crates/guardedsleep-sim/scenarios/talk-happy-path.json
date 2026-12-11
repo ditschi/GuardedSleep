@@ -85,10 +85,10 @@
       "do": "levels",
       "peer": "baby",
       "rms": 0.01,
-      "for_ms": 25000
+      "for_ms": 70000
     },
     {
-      "at": 50000,
+      "at": 100000,
       "do": "end"
     }
   ],
@@ -157,7 +157,7 @@
         "enabled": false
       },
       "count": 1,
-      "within_ms": [34000, 40000]
+      "within_ms": [86000, 90000]
     },
     {
       "peer": "baby",

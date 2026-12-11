@@ -24,8 +24,21 @@ internal class TalkTracker {
     var micSilent = false
         private set
 
-    /** The 10 s listen the core starts after a talk, until this elapsed time. */
+    /**
+     * The after-talk listen the core announces (`AfterTalkListenStarted`), until this core time.
+     */
     var afterListenUntil: ElapsedMs? = null
+        private set
+
+    /** The core's end of the window, in its own milliseconds (the platform adds nothing). */
+    fun windowEndsAt(untilMs: ULong) {
+        afterListenUntil = ElapsedMs(untilMs.toLong())
+    }
+
+    /** The window is over (the core ended it, or the parent chose otherwise). */
+    fun closeWindow() {
+        afterListenUntil = null
+    }
 
     private var noticeAt: ElapsedMs? = null
     private var micQuietSince: ElapsedMs? = null
@@ -39,7 +52,7 @@ internal class TalkTracker {
         noisePaused = false
         unconfirmed = false
         clearMicSilent()
-        afterListenUntil = null
+        closeWindow()
     }
 
     /** The talk button went down: the last result is stale now. */
@@ -75,7 +88,10 @@ internal class TalkTracker {
                 unconfirmed = false
                 clearMicSilent()
             }
-            is TalkState.Talking -> ui = TalkUi.Talking(state.untilMs.toLong())
+            is TalkState.Talking -> {
+                ui = TalkUi.Talking(state.untilMs.toLong())
+                closeWindow()
+            }
             is TalkState.Ended -> {
                 onEnded(state, now)
                 return true

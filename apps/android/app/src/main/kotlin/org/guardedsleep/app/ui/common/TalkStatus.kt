@@ -5,10 +5,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -17,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import org.guardedsleep.app.contract.R
@@ -89,6 +92,7 @@ class TalkStatusView(
 /** What the notices and the permission sheet can do. */
 class TalkStatusActions(
     val onKeepListening: () -> Unit,
+    val onStopListening: () -> Unit,
     val onPermissionResult: (Boolean) -> Unit,
     val onPermissionDismiss: () -> Unit,
     val onCoachDismiss: () -> Unit,
@@ -97,7 +101,7 @@ class TalkStatusActions(
 /**
  * What the talk panel says above the dock: the status line "Listening is paused while you talk",
  * why talk is unavailable or was denied, how the last talk ended, the noise pause, the silent
- * microphone and unconfirmed notices, the coach mark and the 10 s listen after a talk. A visible
+ * microphone and unconfirmed notices, the coach mark and the 60 s listen after a talk. A visible
  * text only: no live region, so nothing is spoken into the open microphone.
  */
 @Composable
@@ -114,8 +118,9 @@ fun TalkStatus(
     ) {
         TalkLeadNotices(view, actions.onCoachDismiss)
         TalkSideNotices(p)
+        if (p.talk.budgetWaitUntil() != null) ListenOffer(actions.onKeepListening)
         p.afterTalkListenUntilElapsedMs?.let {
-            AfterTalkListen(it, view.clocks, actions.onKeepListening)
+            AfterTalkListen(it, view.clocks, actions.onKeepListening, actions.onStopListening)
         }
     }
     if (p.talkPermission != TalkPermission.NONE) {
@@ -200,17 +205,50 @@ private fun TalkSideNotices(p: ParentMonitorState) {
     }
 }
 
+/** A tappable, green line that keeps the parent listening to the room. */
 @Composable
-private fun AfterTalkListen(untilElapsedMs: Long, clocks: Clocks, onKeepListening: () -> Unit) {
+private fun ListenLine(text: String, tag: String, role: Role?, onClick: () -> Unit) {
     Text(
-        stringResource(R.string.native_ui_talk_after_listen, secondsLeft(untilElapsedMs, clocks)),
-        Modifier.clickable(onClick = onKeepListening)
-            .padding(8.dp)
-            .testTag("parent_talk_after_listen"),
+        text,
+        Modifier.clickable(role = role, onClick = onClick).padding(8.dp).testTag(tag),
         style = MaterialTheme.typography.bodyLarge,
         color = LocalAppColors.current.ok,
         textAlign = TextAlign.Center,
     )
+}
+
+/** The wait for the budget is no dead end: the parent can listen to the room meanwhile. */
+@Composable
+private fun ListenOffer(onListen: () -> Unit) {
+    ListenLine(
+        stringResource(R.string.native_ui_listen_idle),
+        "parent_talk_listen_offer",
+        Role.Button,
+        onListen,
+    )
+}
+
+@Composable
+private fun AfterTalkListen(
+    untilElapsedMs: Long,
+    clocks: Clocks,
+    onKeepListening: () -> Unit,
+    onStopListening: () -> Unit,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        ListenLine(
+            stringResource(
+                R.string.native_ui_talk_after_listen,
+                secondsLeft(untilElapsedMs, clocks),
+            ),
+            "parent_talk_after_listen",
+            null,
+            onKeepListening,
+        )
+        TextButton(onClick = onStopListening, Modifier.testTag("talk_after_listen_stop")) {
+            Text(stringResource(R.string.native_ui_talk_stop_button))
+        }
+    }
 }
 
 /**
