@@ -19,8 +19,14 @@ import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.ui.model.ConnectionUi
 import org.guardedsleep.app.ui.model.Role
 
-/** Custom unit name, or null so copy can use the grammatically correct "the baby unit" form. */
-internal fun customPeerName(peerName: String?): String? = peerName?.takeIf { it.isNotBlank() }
+/**
+ * Custom unit name, or null so copy can use the grammatically correct "the baby unit" form. Over
+ * the lock screen it is the neutral "Baby device" (`lock-screen-status`, design D5).
+ */
+@Composable
+internal fun customPeerName(peerName: String?): String? =
+    if (LocalOverKeyguard.current) stringResource(R.string.native_ui_common_baby_unit_default)
+    else peerName?.takeIf { it.isNotBlank() }
 
 @Composable
 internal fun peerDisplayName(peerName: String?, parentSide: Boolean): String =

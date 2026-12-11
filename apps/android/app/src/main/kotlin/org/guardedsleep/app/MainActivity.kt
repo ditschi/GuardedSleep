@@ -7,6 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
@@ -16,11 +17,14 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.guardedsleep.app.ui.GuardedSleepRoot
+import org.guardedsleep.app.ui.common.LocalOverKeyguard
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.Role
 
 @OptIn(ExperimentalComposeUiApi::class)
 class MainActivity : ComponentActivity() {
+    private val overKeyguard = OverKeyguardRefresh()
+
     override fun attachBaseContext(base: Context) {
         // Android 12 and older: start in the stored language (the settings load synchronously).
         val app = base.applicationContext as? GuardedSleepApp
@@ -64,21 +68,36 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             controller.app.map { it.monitoring }.distinctUntilChanged().collect(lockSurface::show)
         }
+        overKeyguard.register(this)
         setContent {
-            Box(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
-                GuardedSleepRoot(controller)
+            CompositionLocalProvider(LocalOverKeyguard provides overKeyguard.value) {
+                Box(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
+                    GuardedSleepRoot(controller)
+                }
             }
         }
     }
 
     override fun onStart() {
         super.onStart()
+        overKeyguard.refreshFrom(this)
         graph().controller.onForeground()
     }
 
     override fun onResume() {
         super.onResume()
+        overKeyguard.refreshFrom(this)
         graph().controller.refreshReadiness()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) overKeyguard.refreshFrom(this)
+    }
+
+    override fun onDestroy() {
+        overKeyguard.unregister(this)
+        super.onDestroy()
     }
 
     companion object {

@@ -87,6 +87,8 @@ internal class MonitorFrame(
     val elapsed: Long,
     val wall: Long,
     val banners: BannerSpecs,
+    /** The monitored device's name; neutral over the lock screen. */
+    val name: String?,
 ) {
     val connected = p.link.phase == LinkPhase.CONNECTED
 
@@ -95,8 +97,6 @@ internal class MonitorFrame(
     val clocks = Clocks(elapsed, wall)
     val paused = p.pausedAt(wall)
     val acknowledged = (p.link.acknowledgedUntilElapsedMs ?: 0L) > elapsed
-    val name = customPeerName(app.peerName)
-
     /** Verified once in this session: the link has had contact with the baby unit. */
     val verified = connected || p.link.lastAliveElapsedMs != null
 }
@@ -122,7 +122,7 @@ private fun rememberMonitorFrame(controller: AppController, ui: MonitorUi): Moni
         )
     }
     val stack = BannerSpecs(ranked.shown.map { specOf(it) }, ranked.folded.map { specOf(it) })
-    return MonitorFrame(p, app, settings, elapsed, wall, stack)
+    return MonitorFrame(p, app, settings, elapsed, wall, stack, customPeerName(app.peerName))
 }
 
 /** The strip's bars, one per second; a lost link clears the history and shows flat bars. */
