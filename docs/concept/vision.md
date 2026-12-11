@@ -15,7 +15,7 @@ The application must work on Android and iOS phones and tablets. Desktop support
 ### Security and Privacy First
 
 - All communication between devices must be end-to-end encrypted
-- Nobody but the two paired devices can hear the audio or read the alerts: no third-party service is in the media or alert path
+- Nobody but the two paired devices can hear the audio or read the alerts: no third-party service is in the media or alert path (an encrypted TURN relay, by default the project server's, forwards packets it cannot read)
 - Servers see as little as possible: by default the devices find each other through the GuardedSleep project server, which sees network addresses and usage times but never the sound, the alerts or the pairing key, and keeps no IP logs ([AGENTS.md §7.1](../../AGENTS.md))
 - The system must work without the project server: each device has an off switch for it, and an own server or the same Wi-Fi works instead
 - Users must have full control over their data at all times
@@ -52,7 +52,7 @@ The application must work on Android and iOS phones and tablets. Desktop support
 **Will users find the app when searching "baby monitor"?**
 
 - Listing text should still repeat _baby monitor_, _encrypted_, _open source_ in the first lines of the description for search relevance.
-- **F-Droid clients (via IzzyOnDroid at beta):** Summary line should include "baby monitor" and "privacy". The F-Droid main repository is `STATUS: DEFERRED` until a from-source build of libwebrtc and JNA is sized; make no public promise of F-Droid main ([ADR-021](../../openspec/changes/archive/2026-10-20-adr-021-offline-lan-topologies-locales-and-distribution/design.md) §3). Wording: "F-Droid clients via IzzyOnDroid; F-Droid main repository later".
+- **F-Droid clients (via our own F-Droid repository at beta):** Summary line should include "baby monitor" and "privacy". The F-Droid main repository is `STATUS: DEFERRED` until a from-source build of libwebrtc and JNA is sized; make no public promise of F-Droid main ([ADR-021](../../openspec/changes/archive/2026-10-20-adr-021-offline-lan-topologies-locales-and-distribution/design.md) §3). Wording: "F-Droid clients via our own F-Droid repository; F-Droid main repository later".
 
 ## Non-Goals
 

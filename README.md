@@ -25,7 +25,7 @@ Parents who want to **enjoy the evening** -- at a party, in the garden, at a wed
 
 GuardedSleep is made for evenings out, so for now it deliberately has **no camera picture**. Someone who keeps glancing at a video feed of a sleeping baby is not really at the table, and the people they are with notice. A picture also pulls you in for nothing: every time the child turns over in its sleep you see it, look, and cannot switch off. And a normal phone camera hardly sees anything in a dark nursery; video baby monitors need an infrared camera for that. GuardedSleep does the opposite: it stays quiet while all is well and tells you **when you need to act**. You can talk to people, enjoy the evening, and still be there for your child when it matters. If video ever comes, it will never be a live feed to keep watching, only part of an alert: when the child wakes up, you get sound and picture together. More in [Why GuardedSleep?](docs/concept/why-guardedsleep.md#why-audio-only-no-video)
 
-And it does all this privately: end-to-end encrypted, no account, no ads, no tracking. By default the devices find each other through the GuardedSleep project server; it sees network addresses and usage times, never your baby's sound, and keeps no IP logs. You can switch it off and run your own server instead; same-Wi-Fi use without any server is planned for the alpha. Full comparison: [Why GuardedSleep?](docs/concept/why-guardedsleep.md)
+And it does all this privately: end-to-end encrypted, no account, no ads, no tracking. By default the devices find each other through the GuardedSleep project server; it sees network addresses and usage times, never your baby's sound, and keeps no IP logs. You can switch it off and run your own server instead; same-Wi-Fi use without any server works too (offline LAN, alpha). Full comparison: [Why GuardedSleep?](docs/concept/why-guardedsleep.md)
 
 ## Project Status: Alpha Build-Out
 
@@ -60,6 +60,8 @@ One device acts as the **Baby Unit** (placed near the child), another as the **P
 See **[CONTRIBUTING.md](CONTRIBUTING.md)** and **[docs/contributing/development.md](docs/contributing/development.md)** for Dev Container usage, local tool setup (mise, `just`; transitioning from `pnpm`/`pre-commit`), and how to run the same checks as GitHub Actions. For releases and the changelog, see **[docs/contributing/release-and-changelog.md](docs/contributing/release-and-changelog.md)**.
 
 If you want to contribute ideas or review proposals, start with the [Vision](docs/concept/vision.md) and the [Feature Overview](docs/backlog.md).
+
+Found a security problem? Please report it privately as described in [SECURITY.md](SECURITY.md).
 
 ## License
 

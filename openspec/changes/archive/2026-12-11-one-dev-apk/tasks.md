@@ -94,6 +94,6 @@ Scenarios: `dev-toolchain/phone-test-build-against-just-dev`, `dev-toolchain/emb
 
 ## 5. Close
 
-- [ ] 5.1 Run `just spec-check`, `just lint`, `just test` and `just mutants` (no Rust changes are expected, so mutants reports nothing to test), once, in the background.
-- [ ] 5.2 Open the implementation PR. The first PR run must show `android-build` and `android-test` in parallel and green, and the gate with the strict APK check PASS and AC-1 PASS. Verify: the run's job graph, the `android-test` duration and `poc-gate-results`.
-- [ ] 5.3 After merge, on the first main push: the gate passes and `dev-apk` publishes as before. Then archive the change.
+- [x] 5.1 Run `just spec-check`, `just lint`, `just test` and `just mutants` (no Rust changes are expected, so mutants reports nothing to test), once, in the background.
+- [x] 5.2 Open the implementation PR. The first PR run must show `android-build` and `android-test` in parallel and green, and the gate with the strict APK check PASS and AC-1 PASS. Verify: the run's job graph, the `android-test` duration and `poc-gate-results`.
+- [x] 5.3 After merge, on the first main push: the gate passes and `dev-apk` publishes as before. Then archive the change.

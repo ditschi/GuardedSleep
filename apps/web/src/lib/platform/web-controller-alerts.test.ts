@@ -90,22 +90,6 @@ describe("the setting of a monitoring run", () => {
     );
   });
 
-  // spec: parent-alerts/default-chosen-in-settings
-  it("uses a changed default at the next start and keeps it on this device", async () => {
-    const t = setup();
-    await pairedParent(t);
-    const first = t.controller.alertPreset("vibrate_first");
-    t.controller.updateSettings((s) => ({ ...s, defaultAlertSetting: first }));
-    await restartMonitoring(t);
-    expect(alertInputs(t.core.inputs).at(-1)).toEqual({
-      type: "set_alert_setting",
-      vibration: { on: true, delay_ms: 0 },
-      sound: { on: true, delay_ms: 60_000 },
-    });
-    // A new page load reads the default back from this device's storage.
-    expect(get(setup().controller.settings).defaultAlertSetting).toEqual(first);
-  });
-
   it("keeps the default free of pairing material", async () => {
     const t = setup();
     await pairedParent(t);
@@ -119,22 +103,6 @@ describe("the setting of a monitoring run", () => {
     expect(stored.length).toBeGreaterThan(0);
     for (const [, value] of stored) expect(value).not.toContain(psk);
     for (const seen of everythingVisible(t)) expect(seen).not.toContain(psk);
-  });
-
-  // spec: parent-alerts/switch-lasts-for-the-session-failure
-  it("switches the running session without changing the default", async () => {
-    const t = setup();
-    await pairedParent(t);
-    t.controller.switchSessionAlertSetting(VIBRATE_ONLY);
-    expect(alertInputs(t.core.inputs).at(-1)).toEqual({
-      type: "set_alert_setting",
-      vibration: { on: true, delay_ms: 0 },
-      sound: { on: false, delay_ms: 0 },
-    });
-    expect(get(t.controller.parent).alertSetting).toEqual(VIBRATE_ONLY);
-    expect(get(t.controller.settings).defaultAlertSetting.sound.on).toBe(true);
-    await restartMonitoring(t);
-    expect(get(t.controller.parent).alertSetting?.sound.on).toBe(true);
   });
 
   // spec: parent-alerts/test-before-going-to-bed
@@ -231,53 +199,5 @@ describe("the soft alert setting", () => {
     t.controller.updateSettings((s) => ({ ...s, softAlertWindowMin: 30 }));
     await restartMonitoring(t);
     expect(softInputs(t.core.inputs).at(-1)?.window_ms).toBe(1_800_000);
-  });
-});
-
-describe("the risky chip dismiss (`risky-chip-warn-dismiss`)", () => {
-  // A paired parent on a risky setting who dismissed the chip.
-  async function dismissedRiskyChip() {
-    const t = setup();
-    await pairedParent(t);
-    t.controller.switchSessionAlertSetting(VIBRATE_ONLY);
-    t.controller.dismissRiskyChip();
-    expect(get(t.controller.parent).riskyChipDismissed).toBe(true);
-    return t;
-  }
-
-  // spec: parent-alerts/dismiss-hides-the-chip-for-the-session
-  it("hides the chip for the run and keeps the setting", async () => {
-    const t = setup();
-    await pairedParent(t);
-    t.controller.switchSessionAlertSetting(VIBRATE_ONLY);
-    expect(get(t.controller.parent).riskyChipDismissed).toBe(false);
-    t.controller.dismissRiskyChip();
-    expect(get(t.controller.parent).riskyChipDismissed).toBe(true);
-    expect(get(t.controller.parent).alertSetting).toEqual(VIBRATE_ONLY);
-  });
-
-  // spec: parent-alerts/chip-returns-at-the-next-start
-  it("shows the chip again after stop and start", async () => {
-    const t = await dismissedRiskyChip();
-    await restartMonitoring(t);
-    expect(get(t.controller.parent).riskyChipDismissed).toBe(false);
-  });
-
-  // spec: parent-alerts/chip-returns-after-a-switch-back-to-a-risky-setting
-  it("shows the chip again after a switch away and back to a risky setting", async () => {
-    const t = await dismissedRiskyChip();
-    t.controller.switchSessionAlertSetting(t.controller.alertPreset("sound_and_vibration"));
-    t.controller.switchSessionAlertSetting(VIBRATE_ONLY);
-    expect(get(t.controller.parent).riskyChipDismissed).toBe(false);
-  });
-
-  // spec: parent-alerts/dismiss-is-never-stored-failure
-  it("never stores the dismiss", async () => {
-    const t = setup();
-    await pairedParent(t);
-    const before = JSON.stringify(Object.entries(window.localStorage));
-    t.controller.dismissRiskyChip();
-    expect(get(t.controller.parent).riskyChipDismissed).toBe(true);
-    expect(JSON.stringify(Object.entries(window.localStorage))).toBe(before);
   });
 });

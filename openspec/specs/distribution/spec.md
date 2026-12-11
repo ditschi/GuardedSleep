@@ -225,7 +225,7 @@ Every dev build published from `main` SHALL also be published to an F-Droid repo
 
 #### Scenario: Release channel added later
 
-- **WHEN** the project later publishes releases through IzzyOnDroid or an own stable F-Droid repository
+- **WHEN** the project later publishes releases through an own stable F-Droid repository
 - **THEN** a tester can keep the dev repository and the release source side by side, and neither offers its app as an update of the other
 
 #### Scenario: Same commit published twice

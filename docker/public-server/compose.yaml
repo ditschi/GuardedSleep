@@ -134,7 +134,13 @@ services:
       - --no-tcp-relay
       # Abuse limits (design section 7): the quota is per credential (every credential has its own
       # user name), allocations die after two minutes without a refresh, one relay port per allocation.
-      - --user-quota=12
+      # The server hands out at most TURN_MAX_LIVE_PER_ADDR (16) live credentials per client address, and a
+      # call needs one UDP allocation per credential (a second one for an ICE restart overlap), so 6 is
+      # enough and bounds one address to 96 allocations instead of 192 (a quota of 12). coturn has no
+      # per-address quota; --total-quota (the relay range size) is the only global cap, so a /48 of IPv6
+      # keys can still fill it (follow-up: group IPv6 client addresses by /64 in the relay, Rust change).
+      # Options: https://github.com/coturn/coturn/blob/master/docker/coturn/turnserver.conf
+      - --user-quota=6
       - --max-allocate-lifetime=120
       - --total-quota=${TURN_TOTAL_QUOTA:-200}
       # Bytes per second per session (125000 = 1 Mbit/s); audio needs far less.
@@ -153,6 +159,22 @@ services:
       - --denied-peer-ip=192.0.0.0-192.0.0.255
       - --denied-peer-ip=192.168.0.0-192.168.255.255
       - --denied-peer-ip=198.18.0.0-198.19.255.255
+      # Beyond the lists above (belt and braces: coturn 4.13.1 and later also check the IPv4 address
+      # inside a mapped IPv6 peer, but a relay must not depend on that): documentation and benchmark
+      # ranges, 6to4 relay anycast, multicast-adjacent reserved space, and the IPv6 forms that embed an
+      # IPv4 address (mapped, NAT64, 6to4, Teredo) and so could reach the ranges above.
+      # Syntax (a-b ranges, as above): https://github.com/coturn/coturn/blob/master/docker/coturn/turnserver.conf
+      - --denied-peer-ip=192.0.2.0-192.0.2.255
+      - --denied-peer-ip=192.88.99.0-192.88.99.255
+      - --denied-peer-ip=198.51.100.0-198.51.100.255
+      - --denied-peer-ip=203.0.113.0-203.0.113.255
+      - --denied-peer-ip=240.0.0.0-255.255.255.255
+      - --denied-peer-ip=::
+      - --denied-peer-ip=::ffff:0:0-::ffff:ffff:ffff
+      - --denied-peer-ip=64:ff9b::-64:ff9b::ffff:ffff
+      - --denied-peer-ip=64:ff9b:1::-64:ff9b:1:ffff:ffff:ffff:ffff:ffff
+      - --denied-peer-ip=2001::-2001::ffff:ffff:ffff:ffff:ffff:ffff
+      - --denied-peer-ip=2002::-2002:ffff:ffff:ffff:ffff:ffff:ffff:ffff
       - --denied-peer-ip=::1
       - --denied-peer-ip=fc00::-fdff:ffff:ffff:ffff:ffff:ffff:ffff:ffff
       - --denied-peer-ip=fe80::-febf:ffff:ffff:ffff:ffff:ffff:ffff:ffff

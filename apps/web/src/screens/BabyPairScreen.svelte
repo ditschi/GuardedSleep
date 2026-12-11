@@ -5,6 +5,7 @@
   import { useRouter } from "../lib/router-context";
   import Banner from "../lib/ui/Banner.svelte";
   import Button from "../lib/ui/Button.svelte";
+  import { copySecret } from "../lib/ui/clipboard";
   import { formatCountdown, remainingMs } from "../lib/ui/format";
   import Glyph from "../lib/ui/Glyph.svelte";
   import { babyFailureKey } from "../lib/ui/messages";
@@ -44,7 +45,7 @@
     const text = $pairing?.codePayload;
     if (!text) return;
     try {
-      await navigator.clipboard.writeText(text);
+      await copySecret(text);
       copied = true;
     } catch {
       // Clipboard access can be refused (permissions policy, no secure context); the QR remains.

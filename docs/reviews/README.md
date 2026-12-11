@@ -7,3 +7,4 @@ Structured reviews and UX deep-dives. Reviews are dated records: references to t
 | [UX review: setup and error states](ux-review-setup-and-error-states.md)                | Setup flow, pairing, error UX                                                                              |
 | [Review: signaling, mobile, Docker, CI](review-signaling-mobile-docker-ci.md)           | Rolling checklist for Technical Architect, Security, Critical Reviewer, PO, UX, CI                         |
 | [Full review 2026-11: core, clients, server, toolchain, design](full-review-2026-11.md) | Complete alpha review: ranked findings per area, spec/doc contradictions, simplification and security plan |
+| [Security review of the alpha (2026-12)](security-review-alpha.md)                      | Three independent agent reviews plus two focused ones, adversarial verification, answers per finding       |

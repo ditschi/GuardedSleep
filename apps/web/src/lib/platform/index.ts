@@ -3,6 +3,7 @@ import { loadCore } from "@guardedsleep/core-wasm/web";
 // Vite emits the wasm file and hands over its URL; the glue code would otherwise guess it.
 import wasmUrl from "@guardedsleep/core-wasm/pkg/guardedsleep_wasm_bg.wasm?url";
 import type { AppController, CodeScanner, ProjectServerInfo } from "../contract";
+import { canVibrate } from "./vibration";
 import { AlertPlayer, createSoundGate } from "./audio";
 import { watchBattery, type BatteryManagerLike } from "./battery";
 import { PROJECT_SERVER } from "../public-lists/generated/public-lists";
@@ -62,6 +63,11 @@ function alertTones(core: CoreApi) {
   return { resolveTone: core.resolveAlarmTone, alarmToneDemo, urgentTone, connectedChime };
 }
 
+/** This page's browser; `matchMedia` is absent in some test environments. */
+function browserCanVibrate(): boolean {
+  return canVibrate(navigator, window.matchMedia?.bind(window));
+}
+
 /** One player for the alert tones and the picker's preview; the core resolves the stored tone. */
 function createAlertPlayer(
   core: CoreApi,
@@ -72,8 +78,8 @@ function createAlertPlayer(
     gate,
     timers,
     ...alertTones(core),
-    // Absent in desktop browsers and iOS Safari: the player then does nothing.
-    vibrate: typeof navigator.vibrate === "function" ? (p) => navigator.vibrate(p) : undefined,
+    // Absent where the browser cannot really vibrate (desktop, iOS Safari, Firefox): no call is made.
+    vibrate: browserCanVibrate() ? (p) => navigator.vibrate(p) : undefined,
   });
 }
 
@@ -181,6 +187,7 @@ export async function createWebApp(): Promise<AppController> {
         talkSend: talkSupported,
       }),
     alertStorage: storageOrUndefined(),
+    canVibrate: browserCanVibrate(),
     talkMic: {
       supported: talkSupported,
       query: () => microphonePermission(navigator),

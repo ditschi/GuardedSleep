@@ -5,6 +5,7 @@ description: Get the GuardedSleep dev build onto two devices.
 
 import {
   APK_URL,
+  CLOSED_TEST_URL,
   IS_DEV_CHANNEL,
   REPO_FINGERPRINT,
   REPO_LINK,
@@ -13,6 +14,23 @@ import {
 import { TWO_DEVICES } from "../../../data/install-copy";
 
 GuardedSleep is an early alpha and has no release yet. {TWO_DEVICES}
+
+{CLOSED_TEST_URL && (
+
+  <div data-testid="closed-test">
+
+## Join the Google Play test programme
+
+The Play listing is not public yet. Join the test programme with the link below, then install the app from Google Play. You can leave at any time, and feedback goes through the private channel named on the page behind the link.
+
+<p>
+  <a data-testid="closed-test-link" href={CLOSED_TEST_URL}>
+    Join the test programme
+  </a>
+</p>
+
+  </div>
+)}
 
 ## Download the dev build
 

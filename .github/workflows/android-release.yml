@@ -4,12 +4,13 @@
 #
 #   tag-check      the tag equals versionName and the commit has a green strict gate run with the UI journey
 #   build          unsigned R8 APK and AAB, release-APK inspection and size check; no secret, no write token
-#   sign           environment `release`: the only job that reads the signing key; apksigner (APK), jarsigner (AAB)
-#   github-release pre-release with the signed APK and its SHA-256 (contents: write, no key)
+#   sign           environment `release`: the only job that reads a key, the Play upload key; jarsigner signs the AAB, the APK is only aligned
+#   github-release draft pre-release with the aligned unsigned APK; the owner signs it with the main key offline (contents: write, no key)
 #   play           only when the repository variable GS_PLAY_ENABLED is `true`; only the service-account secret
 #
-# The direct-distribution key is generated offline and only its PKCS#12 copy lives in the `release` environment
-# (docs/contributing/release-and-changelog.md). Play App Signing re-signs for Play, so the same key is the upload key.
+# Key model (design D8): the `release` environment holds only the Play upload key, which signs the AAB. The app
+# signing (main) key is generated offline, never enters CI and signs the GitHub APK by hand
+# (docs/contributing/release-and-changelog.md).
 name: android-release
 
 on:
@@ -120,7 +121,7 @@ jobs:
           if-no-files-found: error
 
   sign:
-    name: sign APK and AAB (environment release)
+    name: sign AAB with the upload key (environment release)
     needs: build
     if: github.event_name != 'workflow_dispatch' || !inputs.dry_run
     runs-on: ubuntu-24.04
@@ -132,7 +133,7 @@ jobs:
     outputs:
       version_name: ${{ steps.sign.outputs.version_name }}
     env:
-      APK_NAME: guardedsleep-release.apk
+      APK_NAME: guardedsleep-release-unsigned.apk
       AAB_NAME: guardedsleep-release.aab
     steps:
       - name: Check the release environment secrets
@@ -174,13 +175,10 @@ jobs:
           mkdir -p "$WORK/out"
           # Passwords go through the environment, not the command line (visible in ps).
           export KS_PASS="$KEYSTORE_PASSWORD"
-          # Align first (16 KB pages for stored entries, https://developer.android.com/guide/practices/page-sizes),
-          # sign last: alignment breaks signatures.
-          "$bt/zipalign" -P 16 -f 4 "$WORK/in/guardedsleep-release-unsigned.apk" "$WORK/aligned.apk"
-          "$bt/apksigner" sign --ks "$WORK/release.p12" --ks-type PKCS12 --ks-key-alias "$KEY_ALIAS" \
-            --ks-pass env:KS_PASS --key-pass env:KS_PASS \
-            --out "$WORK/out/$APK_NAME" "$WORK/aligned.apk"
-          "$bt/apksigner" verify --print-certs "$WORK/out/$APK_NAME"
+          # Align (16 KB pages for stored entries, https://developer.android.com/guide/practices/page-sizes).
+          # The APK is NOT signed here: the upload key only signs the AAB (design D8, D10). The user-facing APK
+          # carries the offline main key, so the owner signs this aligned APK after the run.
+          "$bt/zipalign" -P 16 -f 4 "$WORK/in/guardedsleep-release-unsigned.apk" "$WORK/out/$APK_NAME"
           # An AAB is a jar: jarsigner (https://developer.android.com/studio/publish/app-signing#sign-manually).
           cp "$WORK/in/guardedsleep-release-unsigned.aab" "$WORK/out/$AAB_NAME"
           jarsigner -keystore "$WORK/release.p12" -storetype PKCS12 \
@@ -189,7 +187,6 @@ jobs:
           grep -q 'jar verified' "$WORK/jarsigner-verify.txt"
           # The key is needed only for the signatures: delete it now (the always() step stays as a backstop).
           rm -f "$WORK/release.p12"
-          (cd "$WORK/out" && sha256sum "$APK_NAME" > "$APK_NAME.sha256")
           # versionName from the APK itself must match the tag (the tag check read version.properties).
           badging="$("$bt/aapt2" dump badging "$WORK/out/$APK_NAME" | grep -m1 '^package:')"
           version_name="$(printf '%s' "$badging" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")"
@@ -237,11 +234,12 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          digest="$(cut -d' ' -f1 "$WORK/out/guardedsleep-release.apk.sha256")"
           {
-            echo "Alpha release \`$VERSION_NAME\` of the Android app (application id \`org.guardedsleep.app.alpha\`)."
+            echo "Alpha release \`$VERSION_NAME\` of the Android app (application id \`org.guardedsleep.app\`)."
             echo
-            echo "SHA-256 of \`guardedsleep-release.apk\`: \`$digest\`"
+            echo "DRAFT: replace \`guardedsleep-release-unsigned.apk\` with the APK signed by the offline main key,"
+            echo "add its \`.sha256\` and the certificate SHA-256 here, then publish"
+            echo "(docs/contributing/release-and-changelog.md, section \"Signing the GitHub APK\")."
             echo
             echo "## Changes"
             # The text under "## [Unreleased]" of CHANGELOG.md (Keep a Changelog).
@@ -255,13 +253,14 @@ jobs:
           # A version with a pre-release part (alpha, beta, rc) is a pre-release and never "latest".
           flags=()
           case "$VERSION_NAME" in *-*) flags+=(--prerelease --latest=false) ;; esac
-          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag "${flags[@]}" \
+          # A draft: nobody can install the CI-built APK, which carries no certificate, before the owner signs it.
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --draft "${flags[@]}" \
             --title "$VERSION_NAME" --notes-file "$WORK/notes.md" \
-            "$WORK/out/guardedsleep-release.apk" "$WORK/out/guardedsleep-release.apk.sha256"
+            "$WORK/out/guardedsleep-release-unsigned.apk"
       - name: Say that Play was not uploaded
         if: vars.GS_PLAY_ENABLED != 'true'
         run: |
-          echo "Play upload not done, the repository variable GS_PLAY_ENABLED is not 'true' (GitHub Releases APK published)." >> "$GITHUB_STEP_SUMMARY"
+          echo "Play upload not done, the repository variable GS_PLAY_ENABLED is not 'true' (GitHub Releases draft created)." >> "$GITHUB_STEP_SUMMARY"
 
   play:
     name: upload the AAB to Google Play
@@ -278,11 +277,11 @@ jobs:
         with:
           name: guardedsleep-release-signed
           path: ${{ runner.temp }}/out
-      # Inputs: https://github.com/r0adkll/upload-google-play#inputs. The internal track is the alpha channel.
+      # Inputs: https://github.com/r0adkll/upload-google-play#inputs. The closed testing track (API id `alpha`) is the first Play channel (design D9); the internal track does not count for the tester rule.
       - uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
         with:
           serviceAccountJsonPlainText: ${{ secrets.GS_PLAY_SERVICE_ACCOUNT_JSON }}
-          packageName: org.guardedsleep.app.alpha
+          packageName: org.guardedsleep.app
           releaseFiles: ${{ runner.temp }}/out/guardedsleep-release.aab
-          track: internal
+          track: alpha
           status: completed

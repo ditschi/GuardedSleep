@@ -158,6 +158,8 @@ export function setup(
     lanAddress?: () => Promise<LanAddress | null>;
     /** Local PC mode: stands in for the loopback hand-over of the admission key. */
     admission?: AdmissionRegistry;
+    /** The browser can vibrate (a touch device with the function); default true. */
+    canVibrate?: boolean;
   } = {},
 ) {
   FakeWebSocket.instances = [];
@@ -209,6 +211,7 @@ export function setup(
     lanAddress: options.lanAddress,
     admission: options.admission,
     alertStorage: window.localStorage,
+    canVibrate: options.canVibrate ?? true,
   });
   return { controller, time, core, medias, media, ctx, gate, alerts, network };
 }

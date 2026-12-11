@@ -146,6 +146,11 @@ impl LanRelay {
         translate(self.with(|r| r.on_frame(ConnId(conn), text.as_bytes(), now_ms)))
     }
 
+    /// True once the relay itself has admitted `conn` (a verified admit on this relay).
+    pub fn is_admitted(&self, conn: u64) -> bool {
+        self.with(|r| r.is_admitted(ConnId(conn)))
+    }
+
     pub fn on_pong(&self, conn: u64) {
         self.with(|r| r.on_pong(ConnId(conn)));
     }

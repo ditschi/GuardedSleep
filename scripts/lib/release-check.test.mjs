@@ -111,13 +111,14 @@ test("any file under assets/sound fails the check, whatever the extension", () =
 // --- Manifest and tracker rules (add-android-release 1.1) ---------------------------------------
 // The script reads the merged manifest as the text of `aapt2 dump xmltree`; RELEASE_CHECK_MANIFEST_TEXT
 // names a file with that text so the tests need no real APK and no Android SDK.
+const RELEASE_ID = "org.guardedsleep.app";
 const ANDROID_NS = "http://schemas.android.com/apk/res/android";
-function xmltree({ permissions = [], protection = [], application = [] } = {}) {
+function xmltree({ permissions = [], protection = [], application = [], pkg = RELEASE_ID } = {}) {
   const a = (name, id, value) => `      A: ${ANDROID_NS}:${name}(${id})=${value}`;
   const lines = [
     `N: android=${ANDROID_NS} (line=2)`,
     "  E: manifest (line=2)",
-    '    A: package="org.guardedsleep.app.alpha" (Raw: "org.guardedsleep.app.alpha")',
+    `    A: package="${pkg}" (Raw: "${pkg}")`,
   ];
   for (const p of permissions) {
     lines.push("    E: uses-permission (line=7)", a("name", "0x01010003", `"${p}" (Raw: "${p}")`));
@@ -228,6 +229,15 @@ test("a permission used only as android:permission protection is not a requested
   });
   assert.notEqual(requested.status, 0);
   assert.match(requested.stdout, /BIND_FOO/);
+});
+
+// spec: distribution/alpha-build-installed-next-to-a-later-release
+test("a release APK with any application id other than org.guardedsleep.app fails the check", () => {
+  for (const pkg of ["org.guardedsleep.app.alpha", "org.guardedsleep.app.dev"]) {
+    const r = fullCheck({ manifest: xmltree({ pkg, application: cleanApplication }) });
+    assert.notEqual(r.status, 0, pkg);
+    assert.match(r.stdout, /application id/);
+  }
 });
 
 for (const cls of ["DevSound", "NativeSoundEngine", "DevSoundStore"]) {

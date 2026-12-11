@@ -25,7 +25,7 @@ context: |
   One unified app for home, travel and events: no persona-specific profiles or layouts.
   User copy says "baby device" and "parent device", never "phone" or "unit": tablets and laptops can be devices.
 
-  Tiers: T0 = alpha, T1 = beta, T2 = 1.0+. Do not plan work for a later tier. Features marked
+  Tiers: T0 = alpha, T1 = beta, T2 = 1.0+ (ADR-018's T1/T2 are alpha scope tiers, not these). Do not plan work for a later tier. Features marked
   DEFERRED, IDEA or REJECTED in AGENTS.md section 9 are off-limits unless the change says so.
 
   openspec/specs/ describes what is built; decided but unbuilt work is an active change; ideas,

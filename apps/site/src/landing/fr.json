@@ -315,7 +315,7 @@
   "target: alpha": "cible : alpha",
   "Dev F-Droid repository for debug builds": "Dépôt F-Droid de développement pour les versions de débogage",
   "live for testers · add-dev-fdroid-repo, not yet in the specs": "disponible pour les testeurs · add-dev-fdroid-repo, pas encore dans les spécifications",
-  "IzzyOnDroid listing": "Fiche IzzyOnDroid",
+  "Own F-Droid repository": "Dépôt F-Droid propre",
   "target: beta": "cible : bêta",
   "iOS app": "Application iOS",
   "deferred, phase 2": "reporté, phase 2",

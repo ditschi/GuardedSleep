@@ -44,7 +44,7 @@ At alpha, an Android release SHALL be made by pushing a manual `android-v<versio
 
 ### Requirement: Release signing keys
 
-The Play upload key SHALL live only in the protected release environment, and only the signing job SHALL read it; the build job holds no key. The app signing (main) key SHALL be generated offline, SHALL never be stored in CI, SHALL be imported into Play App Signing, SHALL also sign the GitHub APK and any later IzzyOnDroid build, and SHALL have a written rotation-lineage plan. Every channel SHALL ship the same application id with the same signing certificate.
+The Play upload key SHALL live only in the protected release environment, and only the signing job SHALL read it; the build job holds no key. The app signing (main) key SHALL be generated offline, SHALL never be stored in CI, SHALL be imported into Play App Signing, SHALL also sign the GitHub APK and any later build of the own F-Droid release repository, and SHALL have a written rotation-lineage plan. Every channel SHALL ship the same application id with the same signing certificate.
 
 #### Scenario: CI compromise
 
@@ -63,7 +63,7 @@ The Play upload key SHALL live only in the protected release environment, and on
 
 ### Requirement: Alpha channels
 
-Alpha builds SHALL be published to a Google Play closed testing track under `org.guardedsleep.app` (testers join through a Google Group opt-in link; open testing is not used) and as an APK on GitHub Releases, with its SHA-256. Store texts SHALL describe F-Droid availability only as "F-Droid clients via IzzyOnDroid; F-Droid main repository later".
+Alpha builds SHALL be published to a Google Play closed testing track under `org.guardedsleep.app` (testers join through a Google Group opt-in link; open testing is not used) and as an APK on GitHub Releases, with its SHA-256. Store texts SHALL describe F-Droid availability only as "F-Droid clients via our own F-Droid repository; F-Droid main repository later".
 
 #### Scenario: Tester without Play
 
@@ -79,6 +79,20 @@ Alpha builds SHALL be published to a Google Play closed testing track under `org
 
 - **WHEN** the repository variable `GS_PLAY_ENABLED` is not `true`
 - **THEN** the release still publishes the GitHub Releases APK, and the run summary states that the Play upload was not done
+
+### Requirement: Beta entry
+
+The project SHALL stay in the alpha phase until all of these hold: the alpha exit items are done (security review, threat model, `SECURITY.md`, hardware rounds); a 14-day Play closed test ran without a security incident; release builds use the offline main key; and they are published as GitHub APKs and in an own F-Droid repository on GitHub Pages. User-facing texts SHALL call the Play closed test the "test programme" and SHALL NOT call it beta.
+
+#### Scenario: Closed test running, exit items open
+
+- **WHEN** the closed test has run 14 days but the security review is not done
+- **THEN** the version stays `0.1.0-alpha.N` and no text calls the phase beta
+
+#### Scenario: All four conditions met
+
+- **WHEN** the exit items are done, the 14-day closed test had no security incident, the release is signed with the offline main key and is published as a GitHub release APK and in the own F-Droid release repository
+- **THEN** the next release may use a `-beta.N` version
 
 ### Requirement: Release APK assertions
 

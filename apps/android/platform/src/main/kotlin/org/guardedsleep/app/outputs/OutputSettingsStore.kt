@@ -49,7 +49,17 @@ class OutputSettingsStore(file: File, cipher: PairingCipher) {
      */
     @Synchronized
     internal fun update(confirmedHost: String?, change: (OutputSettings) -> OutputSettings) {
-        val changed = change(load() ?: OutputSettings.EMPTY)
+        // A record that cannot be read right now is kept: starting from EMPTY would overwrite the
+        // saved webhook, MQTT password and pins with a partial state. The save fails instead.
+        val read = sealed.read()
+        if (read is SealedRead.Unreadable) {
+            throw java.io.IOException(
+                "sealed output settings are unreadable; save aborted",
+                read.cause,
+            )
+        }
+        val current = (read as? SealedRead.Value)?.json?.let(OutputSettings::fromJson)
+        val changed = change(current ?: OutputSettings.EMPTY)
         write(
             changed
                 .copy(hosts = changed.hosts + setOfNotNull(confirmedHost))
