@@ -1,5 +1,21 @@
 # Spec Delta
 
+## MODIFIED Requirements
+
+### Requirement: Product identity
+
+The product SHALL be named "GuardedSleep – Privacy Baby Monitor" (Play store name "GuardedSleep"). Every release build, including Play testing tracks, SHALL use the Android application id `org.guardedsleep.app`; dev (debug) builds SHALL use `org.guardedsleep.app.dev`; no separate alpha id SHALL exist. Other engineering names: `GuardedSleep`, npm scope `@guardedsleep`, Docker images `guardedsleep-*`.
+
+#### Scenario: Alpha build installed next to a later release
+
+- **WHEN** an alpha build from the Play closed testing track is installed and the same app later reaches production
+- **THEN** they are one app under `org.guardedsleep.app` and the later release updates the alpha in place, because no separate alpha application id exists
+
+#### Scenario: Dev build installed next to an alpha build
+
+- **WHEN** a tester has the alpha release installed and installs a dev build from `main`
+- **THEN** both apps stay installed with their own pairings, and the launcher shows them as two distinguishable apps
+
 ## ADDED Requirements
 
 ### Requirement: Android release tags
@@ -28,12 +44,17 @@ At alpha, an Android release SHALL be made by pushing a manual `android-v<versio
 
 ### Requirement: Release signing keys
 
-The alpha signing key SHALL live only in the protected release environment, and only the signing job SHALL read it; the build job holds no key. The key for directly distributed APKs SHALL be generated offline, SHALL never be stored in CI, and SHALL have a written rotation-lineage plan.
+The Play upload key SHALL live only in the protected release environment, and only the signing job SHALL read it; the build job holds no key. The app signing (main) key SHALL be generated offline, SHALL never be stored in CI, SHALL be imported into Play App Signing, SHALL also sign the GitHub APK and any later IzzyOnDroid build, and SHALL have a written rotation-lineage plan. Every channel SHALL ship the same application id with the same signing certificate.
 
 #### Scenario: CI compromise
 
 - **WHEN** an attacker gains access to CI secrets
-- **THEN** they cannot sign a direct-distribution APK
+- **THEN** they can neither sign a direct-distribution APK nor a build that updates an installed app, because they hold only the replaceable upload key
+
+#### Scenario: Update across channels
+
+- **WHEN** a user installed the GitHub APK and later receives the Play build of a newer version
+- **THEN** the update installs over it with the pairing intact, because both carry the same certificate
 
 #### Scenario: Compromised build step
 
@@ -42,12 +63,17 @@ The alpha signing key SHALL live only in the protected release environment, and 
 
 ### Requirement: Alpha channels
 
-Alpha builds SHALL be published to a Google Play testing track under `org.guardedsleep.app.alpha` and as an APK on GitHub Releases, with its SHA-256. Store texts SHALL describe F-Droid availability only as "F-Droid clients via IzzyOnDroid; F-Droid main repository later".
+Alpha builds SHALL be published to a Google Play closed testing track under `org.guardedsleep.app` (testers join through a Google Group opt-in link; open testing is not used) and as an APK on GitHub Releases, with its SHA-256. Store texts SHALL describe F-Droid availability only as "F-Droid clients via IzzyOnDroid; F-Droid main repository later".
 
 #### Scenario: Tester without Play
 
 - **WHEN** a tester cannot use Google Play
 - **THEN** they can install the signed APK from GitHub Releases and compare its SHA-256
+
+#### Scenario: Play closed test listing
+
+- **WHEN** a person who has not joined the closed test searches the Play store
+- **THEN** the app is not listed, and the project website points testers to the opt-in link
 
 #### Scenario: Play not set up yet
 
