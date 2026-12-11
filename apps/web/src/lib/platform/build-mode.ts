@@ -50,18 +50,19 @@ export function officialDeployment(env: { VITE_GS_OFFICIAL_DEPLOYMENT?: string }
 }
 
 /**
- * Whether new invites of this build may carry the project server (design section 8). Release
- * builds keep it off until task 6.2's release gate flips it: the disclosure and the user's off
- * switch must exist first, and `data/project-server.json` must be live. Dev, E2E and staging builds
- * (a test deployment of the official origin, not a release) can turn it on, but only together with
- * the official-deployment flag; they never reach the public server otherwise.
+ * Whether new invites of this build may carry the project server (design section 8). Always only
+ * together with the official-deployment flag; a build without it never reaches the public server.
+ * Production builds also need `data/project-server.json` to be live (release gate of task 6.2,
+ * flipped by the owner on 2026-12-11). Dev, E2E and staging builds (a test deployment of the
+ * official origin) are on regardless. The user's off switch still removes it at run time.
  */
 export function projectServerEnabled(env: {
   DEV: boolean;
   MODE: string;
   VITE_GS_OFFICIAL_DEPLOYMENT?: string;
 }): boolean {
-  return officialDeployment(env) && (devOrE2e(env) || isStaging(env));
+  const release = !env.DEV && env.MODE === "production" && PROJECT_SERVER.live;
+  return officialDeployment(env) && (devOrE2e(env) || isStaging(env) || release);
 }
 
 /** The project server's origin, as it goes into a CSP `connect-src`. */

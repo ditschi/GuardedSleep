@@ -141,19 +141,24 @@ Clients SHALL take STUN and TURN servers only from the relays of the pairing (th
 - **WHEN** attempts fail because no candidate pair connects, not even through TURN
 - **THEN** the level-2 troubleshooter shows the `media_blocked` cause in plain words with "Try now" and the advice to use the same Wi-Fi on both, the TURN setting only under Advanced, and the alarm is not replaced
 
-### Requirement: Signaling URL configuration
+### Requirement: Default signaling configuration
 
-Android release builds SHALL ship without a default signaling URL: the user enters the signaling relay URLs on the baby unit, and the invite carries them to the parent as relay mailboxes. A web build SHALL default to its own origin's `/signaling` unless the user set relay URLs in Advanced. Only debug Android builds and dev, E2E or staging web builds of the official deployment MAY default to the project signaling server. The relay SHALL treat every `signal` payload as an opaque sealed envelope.
+Android release builds and the official web deployment SHALL work without any configured signaling URL: the baby unit SHALL fill the invite with the project signaling server (`signaling-mailboxes` "Project signaling server"), unless "Only same Wi-Fi or my own server" is on. Other web deployments SHALL default to their own origin's `/signaling`.
 
 #### Scenario: Fresh release install
 
-- **WHEN** an Android release build without a configured signaling URL starts pairing on the baby unit
-- **THEN** pairing fails as unreachable until a signaling URL is entered in the settings
+- **WHEN** a release build with no configured signaling URL starts pairing on the baby unit with internet (in CI: against the local server of the test stack)
+- **THEN** pairing completes through the project server without any manual input
 
 #### Scenario: Self-hosted web deployment
 
 - **WHEN** a web build without the official-deployment flag starts pairing on the baby unit
 - **THEN** the invite names its own origin's `/signaling` and never the project server
+
+#### Scenario: Own server only, nothing configured
+
+- **WHEN** "Only same Wi-Fi or my own server" is on and no own relay is configured
+- **THEN** the baby unit explains that pairing needs the same Wi-Fi or an own server, and no internet service is contacted
 
 ### Requirement: Built-in STUN
 
@@ -287,3 +292,21 @@ The TURN secret SHALL come only from the deployment environment, never from sour
 
 - **WHEN** a web client that received a TURN credential is reloaded
 - **THEN** no TURN credential is found in browser storage, and the log canary finds none in any log
+
+### Requirement: Own relay URLs in the invite
+
+A user MAY add own relay URLs in Advanced; they SHALL be added to the invite as own-relay mailboxes.
+
+#### Scenario: Own relay added in Advanced
+
+- **WHEN** a user adds an own relay URL in Advanced and starts pairing on the baby unit
+- **THEN** the invite contains that relay as an own-relay mailbox
+
+### Requirement: Opaque signal payloads
+
+The relay SHALL treat every `signal` payload as an opaque sealed envelope.
+
+#### Scenario: Relay forwards a signal payload
+
+- **WHEN** the relay receives a `signal` payload
+- **THEN** it treats it as an opaque sealed envelope without interpreting its content
