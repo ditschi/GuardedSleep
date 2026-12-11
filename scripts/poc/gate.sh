@@ -846,7 +846,12 @@ MEASURE="$OUT/multi-measure.txt"
 net_bytes() { # serial: "rx tx" of all interfaces but lo (device wide: the apps are the only traffic)
 	adb -s "$1" shell cat /proc/net/dev | tr -d '\r' | awk -F'[: ]+' 'NR > 2 && $2 != "lo" { rx += $3; tx += $11 } END { print rx + 0, tx + 0 }'
 }
-app_uid() { adb -s "$1" shell dumpsys package "$PKG" | tr -d '\r' | grep -m1 -oE 'userId=[0-9]+' | cut -d= -f2; }
+# awk reads the whole dump: grep -m1 stopped early, tr died of SIGPIPE, and under pipefail the failed assignment in
+# measure_end ended the multi gate silently after the AC-13 absence window (local multi gate 2026-12-11).
+app_uid() {
+	adb -s "$1" shell dumpsys package "$PKG" | tr -d '\r' |
+		awk '!uid && match($0, /userId=[0-9]+/) { uid = substr($0, RSTART + 7, RLENGTH - 7) } END { print uid }' || true
+}
 uid_bytes() { # serial uid: "rx tx" of the app uid from netstats (untagged buckets), "n/a n/a" if unavailable
 	adb -s "$1" shell dumpsys netstats detail 2>/dev/null | tr -d '\r' | awk -v uid="$2" '
 		/^ *ident=/ { on = 0 }
@@ -856,7 +861,7 @@ uid_bytes() { # serial uid: "rx tx" of the app uid from netstats (untagged bucke
 }
 netstats_poll() { adb -s "$1" shell cmd netstats poll >/dev/null 2>&1 || adb -s "$1" shell dumpsys netstats --poll >/dev/null 2>&1 || true; }
 measure_start() { # serial: prints the start snapshot "rx tx uidrx uidtx"
-	adb -s "$1" shell dumpsys battery unplug >/dev/null
+	adb -s "$1" shell dumpsys battery unplug >/dev/null || true
 	adb -s "$1" shell dumpsys batterystats --reset >/dev/null 2>&1 || true
 	netstats_poll "$1"
 	echo "$(net_bytes "$1") $(uid_bytes "$1" "$(app_uid "$1")")"
