@@ -4,7 +4,7 @@
 
 ### Requirement: Role choice
 
-The role, baby unit or parent unit, SHALL be chosen per session. With no pairing in either role, the app SHALL always show the two large choices, also after cancelling a pairing and after the last pairing was forgotten. After that, Home SHALL show the paired roles with their saved connections. The role SHALL be stored only when the first pairing is saved. A device SHALL have exactly one role at a time and SHALL keep the pairing of each role; a role SHALL never be changed remotely.
+The role, baby unit or parent unit, SHALL be chosen per session. With no pairing in either role, the app SHALL always show the two large choices, also after cancelling a pairing and after the last pairing was forgotten. After that, Home SHALL show a card for each role with its saved connections. The role SHALL be stored only when the first pairing is saved. A device SHALL have exactly one role at a time and SHALL keep the pairing of each role; a role SHALL never be changed remotely.
 
 #### Scenario: First start
 
@@ -24,7 +24,7 @@ The role, baby unit or parent unit, SHALL be chosen per session. With no pairing
 #### Scenario: Returning user
 
 - **WHEN** the app opens on Home on a device with a parent pairing "Nursery" and a baby pairing "Travel cot"
-- **THEN** Home shows both role headers with their connections, and tapping the row "Travel cot" starts the baby unit with that pairing
+- **THEN** Home shows both role cards with their connections, the default role first, and a tap on "Travel cot" starts the baby unit with that pairing
 
 #### Scenario: Update from a single-role install
 
@@ -57,7 +57,7 @@ Settings › Open at start SHALL set the default role, _Baby unit_ or _Parent un
 
 ### Requirement: Parent pairing entry
 
-"Connect to a new baby device" on Home SHALL open the scan screen below the parent pairing cap; the camera permission SHALL come from the first-start permission screen, asked only if still missing. With no parent pairing, "Parent device" at first start and the line "Use this device as a parent device too" SHALL open the scan directly; Cancel SHALL return to the role choice with no role paired, else to the default role's Home, and SHALL NOT reopen the scan until Home is entered again.
+The parent card's add button on Home SHALL open the scan screen below the parent pairing cap; the camera permission SHALL come from the first-start permission screen, asked only if still missing. With no parent pairing, "Parent device" at first start and the parent card's "Add baby device" SHALL open the scan directly; Cancel SHALL return to the role choice with no role paired, else to the default role's Home, and SHALL NOT reopen the scan until Home is entered again.
 
 #### Scenario: First parent start
 
@@ -72,7 +72,7 @@ Settings › Open at start SHALL set the default role, _Baby unit_ or _Parent un
 #### Scenario: Scanning cancelled with another role paired
 
 - **WHEN** the parent cancels the scan screen with no saved parent pairing but a saved baby pairing
-- **THEN** the baby Home is shown, and its line "Use this device as a parent device too" opens the scan screen again
+- **THEN** the baby Home is shown, and the parent card's "Add baby device" opens the scan screen again
 
 ### Requirement: Automatic start with the default connection
 
@@ -189,7 +189,7 @@ Every Home row SHALL show a Rename (pencil) button and a Forget (trash) button d
 #### Scenario: Rename and forget are visible in the row
 
 - **WHEN** the parent role has 3 saved connections and Home is shown
-- **THEN** each row shows its name, a last-used line, a pencil, a trash and a ⋮ button and no Start pill, and nothing is started
+- **THEN** each row shows its name, a last-used line, a pencil, a trash and a ⋮ button on the name line (a second line only at large font scale) and no Start pill, and nothing is started
 
 #### Scenario: Menu holds only the automatic start
 
@@ -229,31 +229,31 @@ The first saved pairing SHALL set the default role. When the last pairing of the
 
 ### Requirement: Default role star
 
-Each role header on Home SHALL carry a star: filled on the default role, outline on the other paired role. Tapping the outline star SHALL make that role the default and fill it. With one paired role the star SHALL be filled and not tappable. Home SHALL NOT show an "Open at start" link. The star SHALL have a text description for screen readers and a touch target of at least 48 dp.
+Tapping the "Favourite" star of a role card (requirement "Role cards") SHALL make that role the default role, move its card first and make the next start open in that role. Home SHALL NOT show an "Open at start" link. The star SHALL have a text description for screen readers and a touch target of at least 48 dp.
 
 #### Scenario: Making baby the default
 
-- **WHEN** both roles are paired, parent is the default, and the user taps the outline star on the baby header
-- **THEN** the baby star is filled, the parent star is outline, and the next start opens as baby unit
+- **WHEN** both roles are paired, parent is the default, and the user taps the star on the baby card
+- **THEN** the baby star is on, the parent star is off, and the next start opens as baby unit
 
 #### Scenario: No link on Home
 
 - **WHEN** Home is shown with both roles paired
 - **THEN** it has no "Open at start" link and the only way to change the default role on Home is the star
 
-### Requirement: Other role as one line
+### Requirement: Unpaired role as a card
 
-When exactly one role is paired, Home SHALL show the other role as one line under the saved connections ("Use this device as a baby device too" or "... a parent device too"); tapping it SHALL start the setup of that role. With both roles paired the line SHALL NOT be shown.
+When exactly one role is paired, Home SHALL show the other role as a full card below the paired one, holding only its add button; tapping the button SHALL start the setup of that role. With both roles paired both cards SHALL show their connections.
 
 #### Scenario: Parent only
 
 - **WHEN** only a parent pairing "Nursery" exists
-- **THEN** Home shows the parent header with "Nursery" and the line "Use this device as a baby device too", and tapping the line opens the baby setup
+- **THEN** Home shows the parent card with "Nursery" first and the baby card below it with only "Add parent device", and tapping that button opens the baby setup
 
 #### Scenario: Both roles paired
 
 - **WHEN** a parent and a baby pairing exist
-- **THEN** no other-role line is shown
+- **THEN** both cards show their connections and the add button "Add another …" of their role
 
 ### Requirement: Settings gear is the only route
 

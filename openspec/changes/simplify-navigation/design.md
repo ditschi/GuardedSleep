@@ -25,6 +25,7 @@ Numbers such as 8.1 are the owner's decision numbers of 2026-12-05.
 - One paired role: that role is the default and Home shows the other role as one line. Settings › Open at start offers only the paired roles (both when none is paired); forgetting the last pairing of the default role moves the default to the other role when that one is paired.
 - Two paired roles: a star on each role header (filled = default, outline = tap to make default). The star is a 48 dp button with a screen reader description ("Opens first" / "Open {role} first").
 - "Ask every time" and the Home link "Open at start - Change" are removed. Settings › Open at start stays a row (owner, 2026-12-05).
+- **Amended (owner, 2026-12-10, PR #262):** Home always shows one card per role, the default role first. The unpaired role is a full card holding only its add button ("Add baby device" / "Add parent device") instead of the one line; the star is a bare "Favourite" switch shown only when both roles are paired. The one-line option above stays as the history of 9.1; the deltas "Default role star" and "Unpaired role as a card" carry the amended behaviour.
 
 **Options for the default role control (owner picked 10.3):**
 

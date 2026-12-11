@@ -16,7 +16,7 @@ The owner decided the answers on 2026-12-05 (decision list in the example map). 
 
 - **Role choice and start.**
   - Nothing paired: always the role choice; Cancel in pairing returns to it; the default role is stored only with the first pairing.
-  - Exactly one role paired: Home shows the other role as one line, and Open at start offers only the paired role. Forgetting the last pairing of the default role moves the default to the other paired role.
+  - Exactly one role paired: Home shows the other role as a card with only its add button (amended 2026-12-10, PR #262; first decided as one line), and Open at start offers only the paired role. Forgetting the last pairing of the default role moves the default to the other paired role.
   - The default role is a star on the role header (filled = opens first, outline on the other role = tap to make it default). The "Open at start - Change" link on Home goes. "Ask every time" goes (migration: design section 3).
 - **One way into Settings.** The gear at the top right is the only route on Home and on both monitors. The Settings entry in the parent More sheet goes; the More sheet keeps session actions only (end, test alarm, "Rename this connection", already built). Settings has no Connections page.
 - **Flat Settings.** At most 2 levels. Advanced opens with one warning and has no second in-page switch. "Limits" leaves About. Developer becomes its own main entry in debug and dev builds. Signaling servers become a list with a title, a default chip and a small trash icon (with confirmation) instead of the large "Remove" button; the project server row has no trash and points to the "Only same Wi-Fi or my own server" switch, and a Connection block on top shows the project server disclosure. The alarm tone becomes an inline list on Alerts.
@@ -39,7 +39,7 @@ None.
 
 ### Modified Capabilities
 
-- `device-setup`: "Role choice", "Start mode", "Parent pairing entry", "Automatic start with the default connection", "Baby kiosk", "Settings structure", "Settings closes when monitoring ends" and "Buttons in the connection row" are modified; ADDED are the default role following the pairings, the role default star, the other-role line, the single Settings route, Advanced and signaling-list behaviour, the Developer entry and the Quiet mode explanation.
+- `device-setup`: "Role choice", "Start mode", "Parent pairing entry", "Automatic start with the default connection", "Baby kiosk", "Settings structure", "Settings closes when monitoring ends" and "Buttons in the connection row" are modified; ADDED are the default role following the pairings, the role default star, the unpaired role as a card, the single Settings route, Advanced and signaling-list behaviour, the Developer entry and the Quiet mode explanation.
 - `connection-status`: "Parent ambient bar", "Baby unit edge indicator", "Monitoring notification text" and "Baby status line" are modified; ADDED are the baby parent-monitoring chip, the not-monitored kiosk bar and the baby parent-monitoring state table.
 - `link-supervision`: "Escalation feedback per device" and "Deliberate stop is not an outage" are modified so the baby side points to the chip and bar of `connection-status`.
 - `ui-appearance`: "Night mode" no longer lists the More sheet; "Fixed safety colours" adds the dim kiosk tokens; "Night mode never hides safety signals" covers the green bar and the chip.
