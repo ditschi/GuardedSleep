@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Looper
 import android.view.WindowManager
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.test.core.app.ApplicationProvider
 import org.guardedsleep.app.ui.FakeAppController
 import org.guardedsleep.app.ui.model.AppState
@@ -85,6 +86,9 @@ class OverKeyguardWindowTest {
         // keyguard
         // deterministically, whatever the broadcast order of a long suite.
         builder.pause().resume()
+        // snapshotFlow reads the state only after the global snapshot is applied; Compose's frame
+        // clock does that in production, nothing does in this test.
+        Snapshot.sendApplyNotifications()
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals("no FLAG_SECURE after the unlock", false, activity.secure())
     }
