@@ -39,7 +39,10 @@ fun interface ReadinessProvider {
     fun keepBluetooth() = Unit
 }
 
-/** What the parent's talk button may do right now (`talk-back`: permission, unlocked device or the monitor over the keyguard). */
+/**
+ * What the parent's talk button may do right now (`talk-back`: permission, unlocked device or the
+ * monitor over the keyguard).
+ */
 interface TalkGate {
     fun micPermission(): Boolean
 

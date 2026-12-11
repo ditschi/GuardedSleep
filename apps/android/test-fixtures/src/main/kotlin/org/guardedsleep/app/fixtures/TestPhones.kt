@@ -13,8 +13,8 @@ import org.guardedsleep.app.link.LinkController
 import org.guardedsleep.app.link.MonitorHost
 import org.guardedsleep.app.link.NetworkWatcher
 import org.guardedsleep.app.link.OwnBattery
-import org.guardedsleep.app.link.TalkGate
 import org.guardedsleep.app.link.ReadinessProvider
+import org.guardedsleep.app.link.TalkGate
 import org.guardedsleep.app.media.AmbientCapture
 import org.guardedsleep.app.media.AmbientCaptureFactory
 import org.guardedsleep.app.outputs.MqttClient

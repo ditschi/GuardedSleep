@@ -58,8 +58,8 @@ fun gatedFor(tag: String, action: () -> Unit): () -> Unit {
 }
 
 /**
- * Runs [onTrue] on the false-to-true edge of [LocalOverKeyguard] (sheets, dialogs and overlays close
- * when the screen falls back under the lock screen).
+ * Runs [onTrue] on the false-to-true edge of [LocalOverKeyguard] (sheets, dialogs and overlays
+ * close when the screen falls back under the lock screen).
  */
 @Composable
 fun OnOverKeyguard(onTrue: () -> Unit) {

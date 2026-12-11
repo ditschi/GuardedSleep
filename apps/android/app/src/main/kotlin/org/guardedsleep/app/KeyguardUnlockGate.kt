@@ -9,7 +9,9 @@ fun interface KeyguardDismisser {
     fun dismiss(onSuccess: () -> Unit)
 }
 
-/** The real dismisser: `KeyguardManager.requestDismissKeyguard` (API 26); a cancel drops the action. */
+/**
+ * The real dismisser: `KeyguardManager.requestDismissKeyguard` (API 26); a cancel drops the action.
+ */
 class ActivityKeyguardDismisser(private val activity: Activity) : KeyguardDismisser {
     override fun dismiss(onSuccess: () -> Unit) {
         val keyguard = activity.getSystemService(KeyguardManager::class.java) ?: return

@@ -63,7 +63,10 @@ class OverKeyguardWindowTest {
     }
 
     private val builder =
-        Robolectric.buildActivity(MainActivity::class.java, Intent(context, MainActivity::class.java))
+        Robolectric.buildActivity(
+            MainActivity::class.java,
+            Intent(context, MainActivity::class.java),
+        )
 
     private fun main(): MainActivity = builder.setup().get()
 
@@ -78,7 +81,8 @@ class OverKeyguardWindowTest {
         shadowOf(Looper.getMainLooper()).idle()
         assertTrue("FLAG_SECURE while over the keyguard", activity.secure())
         shadowOf(context.getSystemService(KeyguardManager::class.java)).setKeyguardLocked(false)
-        // The receiver path is unit-tested in OverKeyguardRefreshTest; a resume re-reads the keyguard
+        // The receiver path is unit-tested in OverKeyguardRefreshTest; a resume re-reads the
+        // keyguard
         // deterministically, whatever the broadcast order of a long suite.
         builder.pause().resume()
         shadowOf(Looper.getMainLooper()).idle()

@@ -182,7 +182,8 @@ fun BabyKioskScreen(controller: AppController) {
     WindowBrightness(kioskBrightness(awake, b.parentTalking))
     val fadeSpec = if (env.reduceMotion) snap<Float>() else tween(1200)
     val infoAlpha by animateFloatAsState(if (awake && !b.parentTalking) 1f else 0f, fadeSpec)
-    val frame = KioskFrame(
+    val frame =
+        KioskFrame(
             b,
             kioskApp,
             touch.touched,

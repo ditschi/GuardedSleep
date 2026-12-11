@@ -22,8 +22,8 @@ import org.guardedsleep.app.ui.common.LocalOverKeyguard
 import org.guardedsleep.app.ui.common.LocalUiEnv
 import org.guardedsleep.app.ui.common.LocalUnlockGate
 import org.guardedsleep.app.ui.common.UnlockGate
-import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.AppState
+import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.ConnectionUi
 import org.guardedsleep.app.ui.model.PairingPhase
 import org.guardedsleep.app.ui.model.PairingState
@@ -105,7 +105,8 @@ class OverKeyguardGateTest : ShotBase() {
                 {
                     monitor(
                         ParentMonitorState(
-                            peer = PeerStatusUi(micSilent = true, batteryPct = 14, charging = false),
+                            peer =
+                                PeerStatusUi(micSilent = true, batteryPct = 14, charging = false),
                             readiness = listOf(ReadinessIssue.ALARM_VOLUME_ZERO),
                         )
                     )
@@ -152,7 +153,10 @@ class OverKeyguardGateTest : ShotBase() {
                 node.performClick()
                 waitForIdle()
                 assertEquals("$label: clicking #$i ($tag) asks to unlock", 1, gate.requests)
-                assertTrue("$label: #$i ($tag) acted before the unlock: ${c.calls}", c.calls.isEmpty())
+                assertTrue(
+                    "$label: #$i ($tag) acted before the unlock: ${c.calls}",
+                    c.calls.isEmpty(),
+                )
                 assertEquals(
                     "$label: #$i ($tag) changed the screen before the unlock",
                     before,

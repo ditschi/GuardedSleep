@@ -165,7 +165,8 @@ fun AppCard(
 ) {
     val m = modifier.fillMaxWidth()
     Surface(
-        modifier = if (onClick != null) m.clickable(role = Role.Button, onClick = gated(onClick)) else m,
+        modifier =
+            if (onClick != null) m.clickable(role = Role.Button, onClick = gated(onClick)) else m,
         shape = RoundedCornerShape(20.dp),
         color = container,
     ) {
