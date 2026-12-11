@@ -74,6 +74,19 @@ class QuickTileAcceptanceTest {
         world.parent.seesPauseFor(10.minutes)
     }
 
+    // spec: lock-screen-status/tile-still-asks-for-the-unlock
+    @Test
+    fun overTheLockScreenTheTileStillWaitsForTheUnlock() {
+        world.parent.locksThePhone()
+        world.parent.showsMonitorOverKeyguard()
+        world.parent.tapsQuickSettingsTile()
+        world.passes(0.seconds)
+        world.parent.seesNoPause()
+        world.parent.cancelsTheUnlock()
+        world.passes(0.seconds)
+        world.parent.seesNoPause()
+    }
+
     // spec: parent-alerts/tap-without-a-parent-session
     @Test
     fun aTapWithoutAParentSessionStartsNothingAndOpensTheApp() {

@@ -63,6 +63,7 @@ import org.guardedsleep.app.ui.common.Glyph
 import org.guardedsleep.app.ui.common.GlyphIcon
 import org.guardedsleep.app.ui.common.KioskMark
 import org.guardedsleep.app.ui.common.LocalUiEnv
+import org.guardedsleep.app.ui.common.OnOverKeyguard
 import org.guardedsleep.app.ui.common.ScreenRoot
 import org.guardedsleep.app.ui.common.WindowBrightness
 import org.guardedsleep.app.ui.common.formatDuration
@@ -168,6 +169,7 @@ fun BabyKioskScreen(controller: AppController) {
     val touch = remember { KioskTouch() }
     val onUnlock = rememberUpdatedState { controller.setKioskLocked(false) }
     KioskWakeEffect(touch, env.ticking)
+    OnOverKeyguard { touch.confirmUnlock = false }
     val confirmLeft = setupConfirmRemaining(b.firstContactElapsedMs, now)
     val awake = touch.touched || confirmLeft != null
     // The minimum, except the confirmation and a touch-wake; a talk keeps the minimum.

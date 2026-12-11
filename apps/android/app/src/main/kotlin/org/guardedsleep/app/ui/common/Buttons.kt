@@ -55,7 +55,7 @@ fun PrimaryButton(
     val container = if (tone == ButtonTone.ALERT) StateColors.Red else scheme.primary
     val content = if (tone == ButtonTone.ALERT) StateColors.OnState else scheme.onPrimary
     Button(
-        onClick = onClick,
+        onClick = gatedFor(label.tag, onClick),
         enabled = enabled,
         modifier = modifier.fillMaxWidth().heightIn(min = PrimaryHeight).testTag(label.tag),
         shape = RoundedCornerShape(20.dp),
@@ -84,7 +84,7 @@ fun SecondaryButton(
     val color =
         if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onBackground
     OutlinedButton(
-        onClick = onClick,
+        onClick = gatedFor(label.tag, onClick),
         enabled = enabled,
         modifier = modifier.heightIn(min = MinTouch).testTag(label.tag),
         border =
@@ -119,7 +119,7 @@ fun GlyphButton(
     Row(
         modifier
             .size(MinTouch)
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(role = Role.Button, onClick = gatedFor(label.tag, onClick))
             .semantics { contentDescription = label.description }
             .testTag(label.tag),
         horizontalArrangement = Arrangement.Center,
@@ -137,7 +137,7 @@ fun QuietButton(
     enabled: Boolean = true,
 ) {
     TextButton(
-        onClick = onClick,
+        onClick = gatedFor(label.tag, onClick),
         enabled = enabled,
         modifier = modifier.heightIn(min = MinTouch).testTag(label.tag),
     ) {

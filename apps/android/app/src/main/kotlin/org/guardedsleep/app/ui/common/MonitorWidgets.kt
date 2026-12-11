@@ -145,7 +145,7 @@ fun BannerCard(spec: BannerSpec, modifier: Modifier = Modifier) {
                 Modifier.heightIn(min = MinTouch)
                     .widthIn(min = MinTouch)
                     .border(BorderStroke(1.5.dp, colors.content), RoundedCornerShape(24.dp))
-                    .clickable(role = Role.Button, onClick = spec.onAction)
+                    .clickable(role = Role.Button, onClick = gated(spec.onAction))
                     .padding(horizontal = 14.dp)
                     .testTag(tag + "_action"),
                 contentAlignment = Alignment.Center,
@@ -187,7 +187,7 @@ fun BannerStack(
                 )
             Box(
                 Modifier.heightIn(min = MinTouch)
-                    .clickable(role = Role.Button, onClick = onMore)
+                    .clickable(role = Role.Button, onClick = gated(onMore))
                     .semantics { contentDescription = a11y }
                     .padding(horizontal = 8.dp)
                     .testTag("parent_banner_more"),
@@ -278,6 +278,7 @@ fun ToolRow(
 @Composable
 private fun AlertChip(spec: AlertChipSpec, modifier: Modifier) {
     val scheme = MaterialTheme.colorScheme
+    val click = gated(spec.onClick)
     // Not merged: the sentence stays a node of its own (tag `alert_state_line`) while the chip
     // carries the one spoken label.
     Row(
@@ -288,11 +289,11 @@ private fun AlertChip(spec: AlertChipSpec, modifier: Modifier) {
                 contentDescription = spec.a11y
                 role = Role.Button
                 onClick {
-                    spec.onClick()
+                    click()
                     true
                 }
             }
-            .pointerInput(spec.onClick) { detectTapGestures { spec.onClick() } }
+            .pointerInput(click) { detectTapGestures { click() } }
             .padding(horizontal = 14.dp, vertical = 6.dp)
             .testTag("alert_setting_chip"),
         verticalAlignment = Alignment.CenterVertically,
@@ -318,7 +319,7 @@ private fun ToolIconButton(glyph: Glyph, label: String, tag: String, onClick: ()
     Box(
         Modifier.size(MinTouch)
             .background(scheme.surfaceContainer, CircleShape)
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(role = Role.Button, onClick = gatedFor(tag, onClick))
             .semantics { contentDescription = label }
             .testTag(tag),
         contentAlignment = Alignment.Center,
@@ -329,6 +330,7 @@ private fun ToolIconButton(glyph: Glyph, label: String, tag: String, onClick: ()
 
 @Composable
 private fun NightButton(state: NightMode, onClick: () -> Unit, labelled: Boolean) {
+    val click = gated(onClick)
     val scheme = MaterialTheme.colorScheme
     val a11y =
         stringResource(
@@ -349,7 +351,7 @@ private fun NightButton(state: NightMode, onClick: () -> Unit, labelled: Boolean
                     else scheme.primaryContainer,
                     CircleShape,
                 )
-                .clickable(role = Role.Button, onClick = onClick)
+                .clickable(role = Role.Button, onClick = click)
                 .semantics { contentDescription = a11y }
                 .testTag("tool_night"),
             contentAlignment = Alignment.Center,
@@ -360,7 +362,7 @@ private fun NightButton(state: NightMode, onClick: () -> Unit, labelled: Boolean
         Row(
             Modifier.heightIn(min = MinTouch)
                 .background(scheme.primaryContainer, RoundedCornerShape(24.dp))
-                .clickable(role = Role.Button, onClick = onClick)
+                .clickable(role = Role.Button, onClick = click)
                 .semantics { contentDescription = a11y }
                 .padding(horizontal = 14.dp)
                 .testTag("tool_night"),
