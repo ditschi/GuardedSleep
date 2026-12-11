@@ -19,53 +19,73 @@ const SEEDS: u64 = 20;
 fn all_scenarios_pass_with_every_seed() {
     let scenarios = load_scenarios().expect("scenarios load");
     assert!(scenarios.len() >= 25, "scenario set shrank");
-    // Runs are independent and the suite is the slowest test: spread the matrix over all cores.
+    // Runs are independent and the suite is the slowest test: spread the matrix over several cores.
     let jobs: Vec<(usize, u64)> = scenarios
         .iter()
         .enumerate()
         .flat_map(|(i, sc)| (1..=sc.max_seeds.map_or(SEEDS, |m| m.min(SEEDS))).map(move |n| (i, n)))
         .collect();
-    // Half the cores by default: nextest runs other test binaries beside this one, and a running
-    // emulator gate on the same machine must not starve (AGENTS.md §10.1). GS_SIM_THREADS overrides.
-    let workers = std::env::var("GS_SIM_THREADS")
+    let mut found = run_in_parallel(&jobs, |&(i, n)| seed_problem(&scenarios[i], n));
+    // Stable output: scenario order, then seed.
+    found.sort_by_key(|((i, n), _)| (*i, *n));
+    let problems: Vec<String> = found.into_iter().map(|(_, p)| p).collect();
+    assert!(problems.is_empty(), "\n{}", problems.join("\n"));
+}
+
+/// What is wrong with one scenario run under one seed, if anything. The log canary rides along: a
+/// secret in anything a platform could log is a violation.
+fn seed_problem(sc: &Scenario, n: u64) -> Option<String> {
+    let seed = Seed(n);
+    let res = match run_scenario_with_canary(sc, seed) {
+        Err(e) => {
+            return Some(format!(
+                "{} seed {seed}: scenario does not build: {e}",
+                sc.id
+            ));
+        }
+        Ok(res) => res,
+    };
+    match res.verdict(sc) {
+        Verdict::Pass | Verdict::ExpectedFail => None,
+        Verdict::UnexpectedPass => Some(format!(
+            "{} seed {seed}: passes but is marked expected_fail; remove the marker",
+            sc.id
+        )),
+        Verdict::Fail => Some(format!("{} seed {seed}:\n{}", sc.id, res.report())),
+    }
+}
+
+/// Half the cores by default: nextest runs other test binaries beside this one, and a running
+/// emulator gate on the same machine must not starve (AGENTS.md §10.1). GS_SIM_THREADS overrides.
+fn sim_workers() -> usize {
+    std::env::var("GS_SIM_THREADS")
         .ok()
         .and_then(|v| v.parse::<usize>().ok())
         .unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |n| n.get()) / 2)
-        .max(1);
-    // A shared index instead of static chunks, so a few long scenarios do not unbalance workers.
+        .max(1)
+}
+
+/// Runs `check` on every job on `sim_workers()` threads and returns the jobs that reported
+/// something, in no particular order. A shared index instead of static chunks, so a few long
+/// scenarios do not unbalance the workers.
+fn run_in_parallel<J: Copy + Sync + Send>(
+    jobs: &[J],
+    check: impl Fn(&J) -> Option<String> + Sync,
+) -> Vec<(J, String)> {
     let next = AtomicUsize::new(0);
-    let found: Mutex<Vec<(usize, u64, String)>> = Mutex::new(Vec::new());
+    let found = Mutex::new(Vec::new());
     std::thread::scope(|scope| {
-        for _ in 0..workers {
+        for _ in 0..sim_workers() {
             scope.spawn(|| {
-                while let Some(&(i, n)) = jobs.get(next.fetch_add(1, Ordering::Relaxed)) {
-                    let sc = &scenarios[i];
-                    let seed = Seed(n);
-                    // The log canary rides along: a secret in anything a platform could log is a
-                    // violation.
-                    let problem = match run_scenario_with_canary(sc, seed) {
-                        Err(e) => Some(format!("{} seed {seed}: scenario does not build: {e}", sc.id)),
-                        Ok(res) => match res.verdict(sc) {
-                            Verdict::Pass | Verdict::ExpectedFail => None,
-                            Verdict::UnexpectedPass => Some(format!(
-                                "{} seed {seed}: passes but is marked expected_fail; remove the marker",
-                                sc.id
-                            )),
-                            Verdict::Fail => Some(format!("{} seed {seed}:\n{}", sc.id, res.report())),
-                        },
-                    };
-                    if let Some(p) = problem {
-                        found.lock().unwrap().push((i, n, p));
+                while let Some(job) = jobs.get(next.fetch_add(1, Ordering::Relaxed)) {
+                    if let Some(p) = check(job) {
+                        found.lock().unwrap().push((*job, p));
                     }
                 }
             });
         }
     });
-    let mut found = found.into_inner().unwrap();
-    // Stable output: scenario order, then seed.
-    found.sort_by_key(|(i, n, _)| (*i, *n));
-    let problems: Vec<String> = found.into_iter().map(|(_, _, p)| p).collect();
-    assert!(problems.is_empty(), "\n{}", problems.join("\n"));
+    found.into_inner().unwrap()
 }
 
 #[test]
