@@ -3,6 +3,9 @@ package org.guardedsleep.app.ui.screens
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.PersistableBundle
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
@@ -348,13 +351,27 @@ private fun PairSafety() {
     }
 }
 
-/** The code is a secret: mark the clip sensitive so Android hides it in the clipboard preview. */
+/**
+ * The code is a secret: mark the clip sensitive so Android hides it in the clipboard preview, and
+ * clear it after [CLIP_CLEAR_MS] (best effort: the timer dies with the process).
+ */
 private fun copyCode(ctx: Context, payload: String) {
     val cm = ctx.getSystemService(ClipboardManager::class.java) ?: return
-    val clip = ClipData.newPlainText("", payload)
+    val clip = ClipData.newPlainText(CLIP_LABEL, payload)
     clip.description.extras =
         PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
     cm.setPrimaryClip(clip)
+    Handler(Looper.getMainLooper()).postDelayed({ clearPairingClip(cm) }, CLIP_CLEAR_MS)
+}
+
+internal const val CLIP_LABEL = "guardedsleep-pairing-code"
+internal const val CLIP_CLEAR_MS = 60_000L
+
+/** Clears the clipboard only when the clip on it is still the one [copyCode] put there. */
+internal fun clearPairingClip(cm: ClipboardManager) {
+    if (cm.primaryClipDescription?.label != CLIP_LABEL) return
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) cm.clearPrimaryClip()
+    else cm.setPrimaryClip(ClipData.newPlainText("", ""))
 }
 
 /** QR window brightness: no override by default (the system or auto value), 0.9 on request. */

@@ -40,8 +40,26 @@ internal constructor(
 
     // No redirects: a `wss://` or private `ws://` answer must not send us to a cleartext address
     // that this check never saw.
+    // No proxy (AGENTS.md §7.8): a system proxy would resolve the name past the address check.
+    // No permessage-deflate: OkHttp always offers it, and a small compressed frame could inflate
+    // to gigabytes before any size check runs, so the offer is stripped (an application
+    // interceptor: OkHttp skips network interceptors for WebSockets) and a server that
+    // negotiates it anyway is refused (RFC 7692; the extension is optional for the server).
     private val base: OkHttpClient =
-        OkHttpClient.Builder().followRedirects(false).followSslRedirects(false).build()
+        OkHttpClient.Builder()
+            .proxy(Proxy.NO_PROXY)
+            .followRedirects(false)
+            .followSslRedirects(false)
+            .addInterceptor(NoCompressionInterceptor)
+            .build()
+
+    /** The client [openWebSocket] builds on; tests only. */
+    internal fun webSocketClient(connectTimeout: Duration, readTimeout: Duration): OkHttpClient =
+        base
+            .newBuilder()
+            .connectTimeout(connectTimeout.inWholeMilliseconds, TimeUnit.MILLISECONDS)
+            .readTimeout(readTimeout.inWholeMilliseconds, TimeUnit.MILLISECONDS)
+            .build()
 
     /** True when a connection to [url] is allowed; never resolves a name. */
     fun allows(url: String): Boolean {
@@ -168,13 +186,7 @@ internal constructor(
     ): WebSocket? {
         if (!allows(url)) return null
         val request = runCatching { Request.Builder().url(url).build() }.getOrNull() ?: return null
-        val client =
-            base
-                .newBuilder()
-                .connectTimeout(connectTimeout.inWholeMilliseconds, TimeUnit.MILLISECONDS)
-                .readTimeout(readTimeout.inWholeMilliseconds, TimeUnit.MILLISECONDS)
-                .build()
-        return client.newWebSocket(request, listener)
+        return webSocketClient(connectTimeout, readTimeout).newWebSocket(request, listener)
     }
 
     private companion object {
@@ -182,6 +194,20 @@ internal constructor(
         val TLS_SCHEMES = setOf("wss", "https")
         const val SCHEME_SEPARATOR = 3 // "://"
         const val AUTHORITY_END = "/?#"
+    }
+}
+
+/** Strips the permessage-deflate offer and refuses a server that answers with an extension. */
+private object NoCompressionInterceptor : okhttp3.Interceptor {
+    private const val EXTENSIONS = "Sec-WebSocket-Extensions"
+
+    override fun intercept(chain: okhttp3.Interceptor.Chain): okhttp3.Response {
+        val response = chain.proceed(chain.request().newBuilder().removeHeader(EXTENSIONS).build())
+        if (response.header(EXTENSIONS) != null) {
+            response.close()
+            throw java.io.IOException("websocket extension refused")
+        }
+        return response
     }
 }
 
