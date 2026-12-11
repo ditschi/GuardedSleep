@@ -236,7 +236,8 @@ class OverKeyguardKioskTest : ShotBase() {
     fun theKioskNeverVibratesAndStaysAtTheMinimumBrightness() = runComposeUiTest {
         val vibrator =
             shadowOf(RuntimeEnvironment.getApplication().getSystemService(Vibrator::class.java))
-        val activity = show(controller(), FakeGate())
+        val quiet = FakeAppController(app = app, baby = baby().copy(firstContactElapsedMs = null))
+        val activity = show(quiet, FakeGate())
         // The minimum holds until the first touch; a touch-wake raises it, which is the kiosk's own
         // rule, so only the untouched frame is asserted.
         assertEquals(KioskMinBrightness, activity().window.attributes.screenBrightness, 0.0001f)
