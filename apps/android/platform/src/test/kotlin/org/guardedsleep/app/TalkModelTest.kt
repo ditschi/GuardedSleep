@@ -262,6 +262,19 @@ class TalkModelTest {
         assertEquals(ListenMode.OFF, ui.listen)
     }
 
+    // spec: talk-back/parent-fell-asleep-after-talking
+    @Test
+    fun aRepeatedStartOfOneEventRaisesOneMoreAlertAndTheFollowingNoiseRaisesNone() {
+        connected()
+        model.onEvent(LinkEvent.NoiseAlertStarted(1UL, false, false), clock.now)
+        model.onEvent(LinkEvent.NoiseAlert(0.4, false, 1UL, false), clock.now)
+        model.onEvent(LinkEvent.NoiseAlertStarted(1UL, false, false), clock.now)
+        model.onEvent(LinkEvent.NoiseAlert(0.4, false, 1UL, true), clock.now)
+        model.onEvent(LinkEvent.NoiseAlert(0.4, false, 1UL, true), clock.now)
+        // One alert per start of the chain; the noise that goes on adds none.
+        assertEquals(2, sink.fullNoiseAlerts)
+    }
+
     // spec: talk-back/talk-again-while-listening
     @Test
     fun theReleaseOfARePressRestartsTheSixtySeconds() {

@@ -205,17 +205,26 @@ private fun TalkSideNotices(p: ParentMonitorState) {
     }
 }
 
-/** The wait for the budget is no dead end: the parent can listen to the room meanwhile. */
+/** A tappable, green line that keeps the parent listening to the room. */
 @Composable
-private fun ListenOffer(onListen: () -> Unit) {
+private fun ListenLine(text: String, tag: String, role: Role?, onClick: () -> Unit) {
     Text(
-        stringResource(R.string.native_ui_listen_idle),
-        Modifier.clickable(role = Role.Button, onClick = onListen)
-            .padding(8.dp)
-            .testTag("parent_talk_listen_offer"),
+        text,
+        Modifier.clickable(role = role, onClick = onClick).padding(8.dp).testTag(tag),
         style = MaterialTheme.typography.bodyLarge,
         color = LocalAppColors.current.ok,
         textAlign = TextAlign.Center,
+    )
+}
+
+/** The wait for the budget is no dead end: the parent can listen to the room meanwhile. */
+@Composable
+private fun ListenOffer(onListen: () -> Unit) {
+    ListenLine(
+        stringResource(R.string.native_ui_listen_idle),
+        "parent_talk_listen_offer",
+        Role.Button,
+        onListen,
     )
 }
 
@@ -227,17 +236,14 @@ private fun AfterTalkListen(
     onStopListening: () -> Unit,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
+        ListenLine(
             stringResource(
                 R.string.native_ui_talk_after_listen,
                 secondsLeft(untilElapsedMs, clocks),
             ),
-            Modifier.clickable(onClick = onKeepListening)
-                .padding(8.dp)
-                .testTag("parent_talk_after_listen"),
-            style = MaterialTheme.typography.bodyLarge,
-            color = LocalAppColors.current.ok,
-            textAlign = TextAlign.Center,
+            "parent_talk_after_listen",
+            null,
+            onKeepListening,
         )
         TextButton(onClick = onStopListening, Modifier.testTag("talk_after_listen_stop")) {
             Text(stringResource(R.string.native_ui_talk_stop_button))
