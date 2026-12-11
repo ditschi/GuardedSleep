@@ -1,6 +1,4 @@
 <script lang="ts">
-  import AlertSettingChip from "../lib/ui/AlertSettingChip.svelte";
-  import RiskyChip from "../lib/ui/RiskyChip.svelte";
   import { undoOffered } from "../lib/ui/alert-setting-view";
   import { onDestroy, untrack } from "svelte";
   import { useController } from "../lib/contract";
@@ -384,13 +382,6 @@
         <Glyph name="settings" />
       </button>
     </div>
-
-    {#if $parent.alertSetting !== null}
-      <AlertSettingChip running={$parent.alertSetting} />
-      {#if controller.alertSettingRisky($parent.alertSetting) && !$parent.riskyChipDismissed}
-        <RiskyChip />
-      {/if}
-    {/if}
 
     <BannerStack ontest={() => (probeOpen = true)} />
     <LinkLines />
