@@ -1,38 +1,38 @@
 # Tasks
 
-Draft: do not start before the owner confirmed the example map and answered its questions. Briefs for the `implementer` sub-agent. Same workflow and layer rules as `parent-invites-parent`; this change is built first (stacked under it). Safety logic only in the Rust core; the platform relays and deletes what the core says; copy only in `locales/*.json`; stable `testTag` ids.
+Draft: do not start before the owner confirmed the example map. Briefs for the `implementer` sub-agent. This change is built first (stacked under `parent-invites-parent`). Safety logic only in the Rust core; the platform relays and deletes what the core says; copy only in `locales/*.json`; stable `testTag` ids.
 
-## 1. Slice: the permission lives on the baby device (parent-manager: grant-on-the-baby-device, first-parent-on-a-fresh-baby-device, parent-tries-to-grant-itself; pairing: forget-removes-the-permission, flag-stays-off-the-wire; device-setup: switch-while-monitoring, label)
+## 1. Slice: ten saved parents, waves, stable ids (pairing: several-parents-on-one-baby-unit, new-pairing-never-replaces-a-saved-one; link-supervision: ten-saved-one-mailbox, nobody-answers; device-setup: baby-device-full)
 
-- [ ] 1.1 Red: core and DSL tests: flag in the pairing record and `LinkConfig`, default for the first parent, no parent message changes it.
-- [ ] 1.2 Green: core, `ffi`/`wasm` snapshots, baby parent-list switch, copy.
+- [ ] 1.1 Red: core and simulation scenario with 10 saved pairings, waves of 5; a relay/server test of 10 rooms from one address in waves; Kotlin DSL "10 of 10 saved".
+- [ ] 1.2 Green: constants, wave opening in the hub, stable `LinkId` per pairing on the baby platform (not positions), `ffi`/`wasm` snapshots, copy.
 - [ ] 1.3 Commit with the test green
 
-## 2. Slice: a manager removes a non-manager (parent-manager: remove-a-parent-that-is-not-connected, remove-a-connected-parent, remove-a-manager, not-a-manager, request-without-the-parent-secret, removal-loop; link-supervision: claim-of-the-removed-parent, place-free-at-once)
+## 2. Slice: the permission lives on the baby device (parent-manager: grant-on-the-baby-device, first-parent-on-an-empty-list, last-manager-forgotten, parent-tries-to-grant-itself, revoked-during-use; pairing: forget-removes-the-permission, flag-stays-off-the-wire; device-setup: switch-while-monitoring, label)
 
-- [ ] 2.1 Red: simulation scenario and core test: authorisation, limit 3, authenticated refusal, claim end, place free.
-- [ ] 2.2 Green: `remove_parent`, list messages, hub input, platform deletes the pairing the core names.
+- [ ] 2.1 Red: core and DSL tests: flag in the pairing record and `LinkConfig`, default rule, hub input that changes a running link, no parent message changes it.
+- [ ] 2.2 Green: core, baby parent-list switch, copy.
 - [ ] 2.3 Commit with the test green
 
-## 3. Slice: the removed device is told (parent-manager: dad-is-connected, forged-removal-notice, notices-after-a-removal)
+## 3. Slice: a manager removes an offline non-manager (parent-manager: remove-a-parent-device-that-is-offline, dad-is-listening, remove-a-manager, not-a-manager, request-without-the-parent-secret, pause-set-by-the-removed-parent, slot-is-free, removal-loop; pairing: names-on-the-manage-places-screen; link-supervision: removal-does-not-touch-running-links)
 
-- [ ] 3.1 Red: core and simulation: authenticated notice, offline device told at next attempt, no alarm, canary scan.
-- [ ] 3.2 Green: `removed_by_manager`, parent state, web and Android notice, `locales/*.json` (critical key for the removed-device line).
+- [ ] 3.1 Red: simulation scenario and core test: authorisation, not-connected rule, shared budget of 3, claim and grace refusal, pause end, running links untouched.
+- [ ] 3.2 Green: `remove_parent`, list messages, hub input, platform deletes the pairing the core names.
 - [ ] 3.3 Commit with the test green
 
-## 4. Slice: manage places on the device, unlocked only (parent-manager: looking-at-the-places, confirm-dialog, locked-phone)
+## 4. Slice: tombstone and the removed device (parent-manager: delivered, expires, not-a-saved-parent-not-a-place, forged-removed-notice, offline-when-removed, app-was-off, baby-unit-never-reached; pairing: tombstone-is-purged; link-supervision: tombstone-answers-once, no-place-no-audio; connection-status: card-after-removal, calm-hint)
 
-- [ ] 4.1 Red: Kotlin acceptance DSL and Compose tests: list, confirm dialog (equal buttons, no undo text), unlock rule (shared lock port with `parent-invites-parent`).
-- [ ] 4.2 Green: `ui-contract` models, "Manage places" screen, gating.
+- [ ] 4.1 Red: core and simulation: authenticated outcome through the refusal phase with the existing places-full tag (check no new info string), 30-day expiry as a core input, purge, canary scan, 24 h unreachable timer.
+- [ ] 4.2 Green: tombstone state and storage, parent state, Android card and one notification, web card, `locales/*.json` (critical keys for the card and the hint).
 - [ ] 4.3 Commit with the test green
 
-## 5. Slice: free a place from places full (parent-manager: grandma-frees-a-place, waiting-too-long, non-manager; link-supervision: silent-session, session-ends; connection-status: manager-sees-the-action, not-a-manager)
+## 5. Slice: manage places on the device, unlocked only (parent-manager: looking-at-the-places, empty-device-name, dialog-text, unlock-first, no-screen-lock-set, dad's-phone-is-dark, old-baby-unit)
 
-- [ ] 5.1 Red: simulation and DSL: management-only session carries no audio or alert, 2-minute close, "Connect" after a removal.
-- [ ] 5.2 Green: hub state, places-full notice action.
+- [ ] 5.1 Red: Kotlin acceptance DSL and Compose tests: list, confirm dialog, call-time unlock (shared lock port with `parent-invites-parent`), secure-lock check, notices, capability bit.
+- [ ] 5.2 Green: `ui-contract` models, "Manage places" screen, gating.
 - [ ] 5.3 Commit with the test green
 
 ## 6. Close
 
 - [ ] 6.1 `just mutants` on the changed Rust, `just lint`, `just test-affected`, `just spec-check`, `just code-health --changed`, once after the last slice; emulator gate once for the keyguard.
-- [ ] 6.2 Sync AGENTS.md §9 (Multi-parent row: manager role), the glossary `openspec/glossary/parent-manager.md` and the DSL verbs.
+- [ ] 6.2 Sync AGENTS.md §9 (Multi-parent row: manager role, 10 saved), the glossary `openspec/glossary/parent-manager.md` and the DSL verbs.

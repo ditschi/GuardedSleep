@@ -2,13 +2,13 @@
 
 ## Context
 
-See proposal.md for the motivation. Status: draft for the owner; the example map is not confirmed.
+See proposal.md for the motivation. Status: reworked after the independent review (answers under "Answers to the independent review"); the example map is not confirmed by the owner.
 
 What exists today (checked 2026-12-11):
 
 - **Invites come only from the baby unit.** `pairing` "Invite shown by the baby unit" and "Invite payload v4" (`openspec/specs/pairing/spec.md`): QR plus copyable text, 5 minutes, fresh PSK. A second parent device "SHALL join a baby unit only through its own pairing, with its own invite and PSK" (same spec, "One baby unit and one parent unit").
 - **A parent can already ask the baby device to reopen links, but only of devices that are already paired.** `ReopenJoin` is a parent-to-baby data message (`crates/guardedsleep-core/src/protocol/data/mod.rs:82`); the hub accepts it at most 6 times per session (`crates/guardedsleep-core/src/hub/mod.rs:548-560`); the platform entry is `letAnotherParentJoin()` (`apps/android/platform/.../link/ParentIntents.kt:165`, `ui-contract/.../UiContract.kt:1181`); spec: `link-supervision` "Join window", "Rejoin limits", scenario "Remote rejoin". It never creates a pairing.
-- **The hub's links are fixed at start**: one `LinkConfig` per saved pairing (`HubConfig::links`, `hub/mod.rs:76`, at most 5, `hub/mod.rs:67`); 2 connected places; "places full" is an authenticated outcome (`link-supervision` "Places full").
+- **The hub's links are fixed at start**: one `LinkConfig` per saved pairing (`HubConfig::links`, `hub/mod.rs:76`, at most 5 today, 10 with `parent-manager-role`, `hub/mod.rs:67`); 2 connected places; "places full" is an authenticated outcome (`link-supervision` "Places full").
 - **A lock-state fact already exists on the platform**: `TalkGate.deviceUnlocked()` (`apps/android/platform/.../link/Ports.kt:46`), implemented in `AppGraph.kt:216-219` as `!KeyguardManager.isKeyguardLocked`; `ParentIntents.kt:193` drops talk when it is false. The active change `monitor-over-lock-screen` makes the monitor visible over the keyguard and gates every action outside an allowlist ("fail closed").
 - **Web**: the web parent can pair by scan or paste; the web baby stays single-parent; there is no way to learn the OS lock state in a browser.
 
@@ -65,20 +65,20 @@ Product Owner, Technical Architect, Security Architect, UX, then the Critical Re
 The new device runs the existing parent flow against the invite: it proves the pairing, sends its own random 32-byte parent secret and device name over the DTLS DataChannel, and the baby unit pins it (`pairing` "Parent pin"). Nothing of the inviter's PSK, room, parent secret or pin is reused. Forgetting one parent does not affect the other (`pairing` "Forget pairing").
 
 - **Pros:** per-device revocation, per-device places and names, no change to the existing proofs.
-- **Cons:** one more saved pairing on the baby device (counted against 5).
+- **Cons:** one more saved pairing on the baby device (counted against the saved cap, 10 with `parent-manager-role`).
 - **Recommendation:** adopt. Cloning the inviter's pairing is discarded.
 
 ### D4: A pending invite link inside the running hub
 
-A new `HubInput` (name decided in the slice) opens one extra link with the invite's PSK and mailboxes next to the saved links. It is not part of `HubConfig::links` at start; it counts toward 5, never toward the 2 connected places, and takes no part in grace, rejoin limits, noise gate fan-out or alert logs until confirmed (`link-supervision` "Pending invite link"). The pin stays in memory until "Add", then the platform persists the pairing through the existing store. Closing the window or restarting the baby unit drops everything unconfirmed.
+A new `HubInput` (name decided in the slice) opens one extra link with the invite's PSK and mailboxes next to the saved links. It is not part of `HubConfig::links` at start; it counts toward the saved cap (10), never toward the 2 connected places, carries a stable `LinkId` the hub never reuses in a session (the baby platform keys its pairings by that id, not by list position), and takes no part in grace, rejoin limits, noise gate fan-out or alert logs until confirmed (`link-supervision` "Pending invite link"). The pin stays in memory until "Add", then the platform persists the pairing through the existing store. Closing the window or restarting the baby unit drops everything unconfirmed.
 
 - **Pros:** one hub, one rule set; unconfirmed device provably hears nothing (a core test).
 - **Cons:** the hub stops being fixed-size at start; mutation testing must cover the new edges.
 - **Recommendation:** adopt. Cheaper alternatives (the platform opens a second, separate pairing session on the baby device) would move safety logic into the platform and are discarded.
 
-### D5: "Unlocked" is a fact the platform reports, the core enforces
+### D5: "Unlocked" is asked at call time, the core enforces
 
-- **Android:** the platform port next to `TalkGate` reports `unlocked && screen on` (`KeyguardManager.isKeyguardLocked == false` and the display interactive; the same source as `AppGraph.kt:216-219`). The core takes it as an input (like the clock). Invite request, offer display and "Add" need it true; a change to false cancels the invite and clears it. The invite screen sets `FLAG_SECURE` (the baby's invite screen already does while the pairing code shows) and ends the invite when it stops being the front activity. Over the lock screen (`monitor-over-lock-screen`) the action is outside the allowlist, so it asks for an unlock first; if that change has not landed, the port alone gives the same result.
+- **Android:** the lock fact is not pushed to the core. The platform answers at call time through the same `gated {}` as `monitor-over-lock-screen` (`TalkGate.deviceUnlocked() = !KeyguardManager.isKeyguardLocked`, `AppGraph.kt:216-219`), plus `isDeviceSecure`, and fails closed (unknown is false). Invite request, offer display and "Add" each ask again; a lock, screen off or leaving the invite screen cancels the invite and clears it. The invite screen sets `FLAG_SECURE` (the baby's invite screen already does while the pairing code shows). Over the lock screen the action asks for an unlock and does nothing more: no deferred continuation, no request waits, the user taps again after the unlock (review I5). A device with no secure lock does not offer the action.
 - **Web:** not offered (Non-goal). A browser cannot tell a locked device from an idle tab.
 - **The baby unit cannot verify the parent's lock state.** It trusts the pinned, verified parent app. A compromised parent app is outside the model (it already hears the child and can pause alerts).
 - **Recommendation:** adopt. Alternatives (a biometric prompt per invite, a device-credential `BiometricPrompt`) are listed as an owner question and discarded for now.
@@ -91,19 +91,19 @@ A new `HubInput` (name decided in the slice) opens one extra link with the invit
   - (c) The baby device confirms (needs someone at the cot; defeats the purpose).
 - **Pros of (b):** closes the "photographed the QR code" and shoulder-surfing race; the inviter sees which device is joining; unconfirmed leaves nothing on disk.
 - **Cons of (b):** one more tap; the inviter must still be present and unlocked for 2 minutes after the scan.
-- **Recommendation:** (b). Note that a device name is user-chosen and can be empty or spoofed; the confirmation relies on the people being in one room, not on cryptographic identity.
+- **Recommendation:** (b), hardened: the joiner shows a 4-digit check code it generated, the inviter's dialog shows the same code next to the name, so the people in the room compare what they see; an empty name is refused; if a second device proves the invite while one is pending, the invite is burned and both are discarded ("Two devices tried to join. Start again."). The code is not cryptographic identity and carries no key material (review I2).
 
 ### D7: Limits
 
-Open invite: 1; per session: 3 requests (cancelled and expired ones count); saved parents: 5 including the pending one; invite window: 5 minutes; confirmation window: 2 minutes. A refusal is authenticated and bound to the request like "places full", so a man in the middle cannot fake "no invites" to confuse the inviter. Numbers are a recommendation; the owner may change them (question 6).
+Open invite: 1; per night: one shared counter of 3 manage actions with removals (`parent-manager-role`), cancelled and expired invites counted; saved parents: 10 including the pending one; invite window: 5 minutes; confirmation window: 2 minutes. One counter and one open invite replace the separate caps of the first draft (KISS). A refusal is authenticated and bound to the request like "places full", so a man in the middle cannot fake "no invites" to confuse the inviter. Numbers are a recommendation; the owner may change them (question 6).
 
 ### D8: Protocol
 
-New data messages in the core (`invite_request`, `invite_offer {invite}`, `invite_refused {reason}`, `invite_cancel`, `invite_joined {device_name}`, `invite_confirm {accept}`), tsify and UniFFI generated, vectors and negative vectors in every binding. An older baby device ignores `invite_request`; the parent shows "This baby device needs an update" after 10 s without an answer. The baby unit announces that it can build invites (a capability flag in its device status, to be added with the messages), and the action is offered only when it does. Everything crosses only the DTLS DataChannel, never a mailbox.
+New data messages in the core (`invite_request`, `invite_offer {invite}`, `invite_refused {reason}`, `invite_cancel`, `invite_joined {device_name}`, `invite_confirm {accept}`), tsify and UniFFI generated, vectors and negative vectors in every binding. An older baby device ignores `invite_request`, so the baby unit reports a capability bit that `parent-manager-role` also uses; the action is offered only when it is set, otherwise "Update the baby device to use this". There is no 10 s timer. No new MAC label or HKDF info string is introduced (the messages ride the DTLS DataChannel, §7.3); the refusal is authenticated by the channel, not by a new MAC. Everything crosses only the DTLS DataChannel, never a mailbox.
 
 ### D9: Notices
 
-After "Add" the core emits an info event to the baby unit and every other connected parent; no sound, no alert chain, no names on the lock screen. This is not telemetry (nothing leaves the pairing). A permanent join history is the existing backlog `IDEA` "audit log of joins and leaves" and stays there.
+After "Add" the core emits an info event to the baby unit and every other connected parent: a banner that stays until acknowledged, one quiet notification, "Tonight: N changes" on the baby kiosk; no alert chain, no names on the lock screen (review I1). This is not telemetry (nothing leaves the pairing). A permanent join history is the existing backlog `IDEA` "audit log of joins and leaves" and stays there.
 
 ## Discarded alternatives
 
@@ -113,6 +113,7 @@ After "Add" the core emits an info event to the baby unit and every other connec
 - **Cloning the inviter's pairing (c of D2):** two devices with the same secrets cannot be revoked separately, break "Forget one parent device" and places accounting, and a copied parent secret is a copy of a credential. Discarded.
 - **Second parent confirms instead of the inviter:** the other parent may be asleep; discarded, but the notice informs them.
 - **Fresh biometric prompt per invite:** needs a new dependency and an owner decision; open question 2.
+- **Separate per-feature caps (3 invites, 3 removals):** two counters and two refusal texts for one idea; replaced by one shared counter (KISS cut 3).
 - **Reusing the join-window mechanism for new devices (opening an unrestricted join window on the baby device):** a window that accepts any scan lets anyone who knows the PSK of a shared QR in; the dedicated invite has a fresh PSK, one use and a confirmation. Discarded.
 
 ## Critical review
@@ -138,12 +139,27 @@ Perspective of the Critical Reviewer on the first draft (one round). Verdict of 
 - **SUGGESTION:** Compare with commercial monitors, which share one account; GuardedSleep has no accounts, so a physical invite is the equivalent. Noted, no change.
 - **SUGGESTION:** Keep an audit log of joins and leaves; stays a backlog `IDEA`.
 
+## Answers to the independent review
+
+- **C1 tombstone contradicts "forget is not told"; C2 silent removal; C3 untrusted places-full session:** all three belong to `parent-manager-role` (tombstone as a scoped exception, persistent notices, session cut by owner decision); this change adds no session of its own.
+- **I1 takeover persistence:** a stolen unlocked manager phone is bounded to 3 changes a night (removals and invites together), and every change leaves an acknowledged banner and a kiosk line (D7, D9). Residual R1.
+- **I2 name spoof and QR race:** check code, non-empty name, burn rule (D6).
+- **I3 undeclared MAC/HKDF:** none introduced (D8).
+- **I4 device names versus the pairing spec:** the joiner's own name travels in its pin; the baby's local connection name never leaves (`pairing` delta of `parent-manager-role`).
+- **I5 pushed lock fact versus call-time `gated {}`, `isDeviceSecure`:** call-time, fail closed, secure lock required, no deferred continuation (D5).
+- **I6 baby platform and `LinkId`:** the pending link has a stable id, the platform keys by it (D4, task 1.0).
+- **I7 new device cleanup:** a refused device deletes its prepared pairing and offers "Try again" at most 3 times.
+- **I9 coherent limits:** 2 connected, 10 saved, one open invite, one counter of 3 a night shared with removals, invite 5 min, confirmation 2 min.
+- **I10 slice and spec-check gaps:** each scenario is named in a slice in tasks.md with a unique slug.
+- **I11 old clients:** capability bit (D8).
+- **M-items and KISS cuts:** cut 1 (places-full session) lives in `parent-manager-role`; cut 3 applied (D7).
+
 ## Risks / Trade-offs
 
 - **R1:** An unlocked, connected, stolen manager phone can add a device within the limits (see CRITICAL 1). Accepted for alpha unless the owner asks for a fresh unlock prompt.
 - **R2:** A photo or screen share of the QR code can be forwarded; the confirmation by the inviter and the 5-minute expiry bound it, they do not remove it.
 - **R3:** The confirmation shows a user-chosen device name; two similar names can be confused.
-- **R4:** A baby unit with 5 saved pairings refuses invites; a manager can remove a non-manager parent device (`parent-manager-role`), otherwise forgetting is on the baby device.
+- **R4:** A baby unit with 10 saved pairings refuses invites; a manager can remove a non-manager parent device that is not connected (`parent-manager-role`), otherwise forgetting is on the baby device.
 - **R5:** `FLAG_SECURE` and the keyguard behaviour differ across OEMs; the emulator gate covers one build only.
 - **R6:** A larger hub state machine; mitigated by mutation testing on the core (`just mutants`).
 

@@ -11,7 +11,7 @@ Each has a recommended answer; "Recommended" is what design.md and the draft spe
 - [ ] 3. **Web parent as inviter?** A browser cannot tell whether the phone or laptop is locked. Recommended: not in this change; a web device can still be invited (scan or paste) and shows the notices.
 - [ ] 4. **Allow an invite while two parents already hold both places?** The new device would get "places full" until one of them disconnects. Recommended: allow it; the inviter's screen says "It connects when a place is free".
 - [ ] 5. **QR only, or also a copy or share button?** Copy and share would make a remote invite through a messenger easy (a screenshot of the QR can be sent anyway, but not by one tap). Recommended: QR only (screen capture is blocked while it shows); the new device can still paste text it received some other way.
-- [ ] 6. **Limits and notice:** 5 minutes valid, one open invite, at most 3 per session, silent notice (no sound) on the baby device and the other parent after "Add". Recommended: as listed.
+- [ ] 6. **Limits and notice:** 5 minutes valid, one open invite, at most 3 manage actions per night shared with removals, a persistent notice (one quiet notification, no alarm sound) on the baby device and the other parent after "Add". Recommended: as listed.
 
 ## Rule: Only a connected, trusted parent device with an unlocked screen can ask for an invite
 
@@ -73,11 +73,27 @@ Core and simulation (pairing, pin, canary scan).
 
 Core (hub: pending link, no microphone path before confirmation, nothing persisted) and simulation; Kotlin acceptance DSL for the confirm dialog.
 
+## Rule: The joiner shows a check code and a second device burns the invite
+
+### Examples
+
+- proposed: Grandma's tablet shows the code 4821 after it scanned; mum's phone shows "Grandma's tablet wants to join" with the same code; mum compares and taps "Add".
+- proposed (attack): A stranger with a photo of the QR code pairs under the name "Grandma's tablet"; its code differs; mum taps "Not this device".
+- proposed (attack): Two devices prove the same invite within seconds; the invite is burned, nothing is stored and mum sees "Two devices tried to join. Start again."
+- proposed (failure): A device sends an empty name; it is refused.
+- proposed: After "Not this device" the new device deletes its prepared pairing and offers "Try again" at most 3 times.
+- proposed (failure): Mum is on the lock screen; the action asks to unlock and sends nothing; after the unlock she taps it again.
+- proposed (failure): The baby unit is too old; the action says "Update the baby device to use this".
+
+### Seam
+
+Core and simulation (burn rule, refusal); Kotlin acceptance DSL for the code, the lock rule and the capability bit.
+
 ## Rule: Limits and places
 
 ### Examples
 
-- proposed: The baby device holds 5 saved parent pairings; "Invite a parent device" says "5 parent devices are saved. Forget one on the baby device first." and creates no invite.
+- proposed: The baby device holds 10 saved parent pairings; "Invite a parent device" says "10 parent devices are saved. Forget one on the baby device first, or ask a manager to remove one that is not connected." and creates no invite.
 - proposed: The baby device holds 4 pairings; one open invite counts as the fifth place, so a second request while it is open is refused with "An invite is already open".
 - proposed: The 4th invite request in one session (after three offered, even cancelled ones) is ignored and the parent sees "No more invites tonight"; a new session starts a new count.
 - proposed: Mum and dad are connected and grandma's tablet joins; grandma gets "places full" (existing notice) and the inviter's screen said before the scan "It connects when one of you disconnects".
