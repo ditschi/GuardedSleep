@@ -36,6 +36,7 @@ Tasks:
   - a noise alert still starts `AlertActivity` on top.
 
   Verify: the planner confirms the failure is "shows when locked is false".
+
 - [ ] 1.2 Green (design D4): collect the session-running state from `controller.app` in `MainActivity` next to the existing `FLAG_SECURE` toggle and call `setShowWhenLocked(running)`. Verify: 1.1 green; `AlertScreenOnTest` still green.
 - [ ] 1.3 Commit with the test green.
 
@@ -56,6 +57,7 @@ Tasks:
   - no node text contains "Nursery", an address or a fingerprint.
 
   After `unlocks` it shows "Nursery". Verify: the planner confirms the failure is the name shown while locked.
+
 - [ ] 2.2 Green (design D2, D5):
   - the `lockedSurface` state in `MainActivity`: it starts locked (fail closed) and refreshes in `onResume`, on window focus changes and on `ACTION_USER_PRESENT`;
   - a `LocalLockedSurface` `CompositionLocal`;
@@ -63,6 +65,7 @@ Tasks:
   - the en key plus machine translations; `just gen`.
 
   Verify: 2.1 green; `DeviceNamePrivacyTest` still green.
+
 - [ ] 2.3 Commit with the test green.
 
 ## 3. Slice: Pause and talk without an unlock
@@ -83,6 +86,7 @@ Tasks:
   - with the system lock screen and no monitor shown, no talk starts.
 
   This may be a guard test that is green at once, because nothing is gated yet; then no red stop is needed. Verify: the run result recorded in the commit message.
+
 - [ ] 3.2 Green: no production change expected. If a scenario fails, fix it in `app` only. Verify: 3.1 green.
 - [ ] 3.3 Commit with the test green.
 
@@ -105,6 +109,7 @@ Tasks:
   - the tile with `QuickTileAcceptanceTest`'s verbs starts no pause before an unlock.
 
   One test walks every clickable node of the monitor except the allowlist (`alert_pause_button`, `parent_talk`, `parent_talk_stop`) and asserts an unlock request for each one: the default-deny guard (design D3, Risks). Verify: the planner confirms the failures are missing unlock requests.
+
 - [ ] 4.2 Green (design D3):
   - a `gated { }` helper in `app` around `KeyguardManager.requestDismissKeyguard`; the action runs only in `onDismissSucceeded`;
   - route every monitor action except the allowlist through it;
@@ -113,6 +118,7 @@ Tasks:
   - an en unlock hint key if the request needs a message, plus machine translations.
 
   Verify: 4.1 green; `QuickTileAcceptanceTest` unchanged and green.
+
 - [ ] 4.3 Commit with the test green.
 
 ## 5. Slice: the baby kiosk over the system lock screen
@@ -137,12 +143,14 @@ Tasks:
   - after Stop the kiosk no longer shows when locked.
 
   Verify: the planner confirms the failures.
+
 - [ ] 5.2 Green:
   - the plural en key "{count} parent(s) connected" plus machine translations;
   - `BabyKioskScreen` and `BabyMonitorScreen` read `LocalLockedSurface` and show the count from the connected parent links the baby model already has;
   - Stop and the gear go through `gated { }`.
 
   Verify: 5.1 green; `BabyChipAcceptanceTest` and `WhoIsListeningAcceptanceTest` still green.
+
 - [ ] 5.3 Commit with the test green.
 
 ## 6. Slice: real keyguard in the emulator gate
@@ -156,6 +164,7 @@ Tasks:
   - clear the PIN.
 
   Update the gate row in `docs/ci-gates.md` (checks named inside the job). Verify: `GATE_ONLY=ui just gate` passes locally, or SKIPPED without KVM (say so in the report).
+
 - [ ] 6.2 Commit.
 
 ## 7. Closing checks
