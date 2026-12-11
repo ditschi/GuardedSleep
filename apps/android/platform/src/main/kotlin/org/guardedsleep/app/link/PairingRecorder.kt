@@ -9,6 +9,7 @@ import org.guardedsleep.app.pairing.chooseName
 import org.guardedsleep.app.pairing.signalingUrls
 import org.guardedsleep.app.pairing.toStored
 import org.guardedsleep.app.ui.model.ConnectionId
+import org.guardedsleep.app.ui.model.Role
 import uniffi.guardedsleep_core.InviteMailbox
 
 /**
@@ -60,6 +61,11 @@ internal class PairingRecorder(
         val name = pairings.chooseName(r.role, r.slot, pending.peerDeviceName, defaultNames)
         if (pending.peerDeviceName == null) defaultAssigned[r.slot] = name
         else defaultAssigned.remove(r.slot)
+        val existing = r.store.load()
+        // The permission default (`parent-manager-role`): only the first parent saved on an empty
+        // list is a manager; a second save of the same pairing keeps what the owner set since.
+        val manager =
+            existing?.manager ?: (r.role == Role.BABY && pairings.savedIds(Role.BABY).isEmpty())
         r.store.save(
             StoredPairing(
                 pending.psk,
@@ -74,7 +80,8 @@ internal class PairingRecorder(
                 connectionName = name,
                 connectedSinceStart = pending.connected,
                 // A second save of the same pairing (the parent saves twice) keeps its id.
-                pairingId = r.store.load()?.pairingId ?: PairingId.random(),
+                pairingId = existing?.pairingId ?: PairingId.random(),
+                manager = manager,
             )
         )
     }

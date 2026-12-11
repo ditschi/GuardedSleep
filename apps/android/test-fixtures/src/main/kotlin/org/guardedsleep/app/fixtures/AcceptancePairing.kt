@@ -276,6 +276,23 @@ interface PairingVerbs : DeviceContext {
         check(marked == expected) { "$role marks $marked as automatic, not $expected" }
     }
 
+    /** The saved connection [name] is shown with the manager label. */
+    fun seesManagerLabelOn(name: String) =
+        check(managerOf(name)) { "$role shows no label on $name" }
+
+    /** The saved connection [name] is shown without the manager label. */
+    fun seesNoManagerLabelOn(name: String) =
+        check(!managerOf(name)) { "$role shows the manager label on $name" }
+
+    /** The user switches "May manage this baby device" on for [name]. */
+    fun turnsOnManagerFor(name: String) = me.setConnectionManager(role, idOf(name), true)
+
+    /** The user switches "May manage this baby device" off for [name]. */
+    fun turnsOffManagerFor(name: String) = me.setConnectionManager(role, idOf(name), false)
+
+    private fun managerOf(name: String) =
+        me.app.value.connections.first { it.id == idOf(name) }.manager
+
     private fun idOf(name: String) =
         checkNotNull(me.app.value.connections.firstOrNull { it.name == name }) {
                 "$role has no saved connection named $name"

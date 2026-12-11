@@ -370,6 +370,13 @@ class LinkController(
         refreshApp()
     }
 
+    override fun setConnectionManager(role: Role, id: ConnectionId, enabled: Boolean) {
+        // Only the baby holds the permission; the stored flag first, then the running hub link.
+        if (role != Role.BABY || !connections.isSaved(role, id)) return
+        if (pairings.setManager(role, id, enabled)) runForgetter.setManager(id, enabled)
+        refreshApp()
+    }
+
     override fun forgetConnection(role: Role, id: ConnectionId) = forgetter.connection(role, id)
 
     override fun forgetAll() = forgetter.all()

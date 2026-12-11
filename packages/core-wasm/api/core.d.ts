@@ -195,7 +195,7 @@ export type HubAction = { type: "link"; link: LinkId; action: LinkAction } | { t
 /**
  * The hub's inputs. Link-local ids (mailbox, attempt) only travel inside [`HubInput::Link`].
  */
-export type HubInput = { type: "start"; entropy: number } | { type: "stop" } | { type: "tick" } | { type: "reopen_join" } | { type: "audio_level"; rms: number } | { type: "shared"; input: LinkInput } | { type: "forget_link"; link: LinkId } | { type: "link"; link: LinkId; input: LinkInput };
+export type HubInput = { type: "start"; entropy: number } | { type: "stop" } | { type: "tick" } | { type: "reopen_join" } | { type: "audio_level"; rms: number } | { type: "shared"; input: LinkInput } | { type: "forget_link"; link: LinkId } | { type: "set_manager"; link: LinkId; manager: boolean } | { type: "link"; link: LinkId; input: LinkInput };
 
 /**
  * The kind of the baby's local ICE candidate of the selected pair (`quiet-link-no-rtp`): never
@@ -369,6 +369,11 @@ export type TalkAudible = "ok" | "uncertain";
 export interface HubLinkStatus {
     link: LinkId;
     state: HubLinkState;
+    /**
+     * The baby device lets this parent pairing manage it. Shown on the baby device only: no
+     * message to a parent, relay frame or log line carries it.
+     */
+    manager: boolean;
 }
 
 export interface HubStatus {
@@ -472,6 +477,13 @@ export interface LinkConfig {
      * `only_local`. `Link::new` rejects anything else (`InvalidProjectHost`).
      */
     project_host?: string;
+    /**
+     * Baby: this parent pairing may manage the baby device (`parent-manager-role`). Off for a
+     * record that has no such field. Set only by the baby device's own switch (stored with the
+     * pairing, changed on a running link by `HubInput::SetManager`); no parent message touches it,
+     * no signal or data message carries it and it is not part of `Debug`.
+     */
+    manager?: boolean;
 }
 
 export interface LinkStatus {

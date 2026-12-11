@@ -14,8 +14,8 @@ import org.robolectric.annotation.Config
 
 /**
  * The manager permission of a saved parent device lives on the baby device only
- * (`parent-manager-role` slice 2): the first parent on an empty list gets it, the baby's parent list
- * switches it, also while monitoring, and forgetting a parent removes it.
+ * (`parent-manager-role` slice 2): the first parent on an empty list gets it, the baby's parent
+ * list switches it, also while monitoring, and forgetting a parent removes it.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -38,9 +38,10 @@ class ManagerFlagAcceptanceTest {
     // spec: parent-manager/first-parent-on-an-empty-list
     @Test
     fun theFirstParentSavedOnAnEmptyListIsAManagerAndTheSecondIsNot() {
-        val world = Acceptance.withSeveralParents(tmp.newFolder("two"), count = 2).also {
-            world = it
-        }
+        val world =
+            Acceptance.withSeveralParents(tmp.newFolder("two"), count = 2).also {
+                world = it
+            }
         world.baby.hasSavedConnectionsNamed("Dad's phone", "Mum's phone")
 
         world.baby.seesManagerLabelOn("Dad's phone")
@@ -65,9 +66,10 @@ class ManagerFlagAcceptanceTest {
     // spec: parent-manager/revoked-during-use-failure
     @Test
     fun theSwitchGrantsAndRevokesAtOnceWhileBothParentsKeepListening() {
-        val world = Acceptance.withSeveralParents(tmp.newFolder("night"), count = 2).also {
-            world = it
-        }
+        val world =
+            Acceptance.withSeveralParents(tmp.newFolder("night"), count = 2).also {
+                world = it
+            }
         world.baby.hasSavedConnectionsNamed("Dad's phone", "Mum's phone")
         world.parents[0].sees(LinkPhase.CONNECTED)
         world.parents[1].sees(LinkPhase.CONNECTED)

@@ -532,7 +532,10 @@
         "usedDaysAgo": "{count, plural, one {Last used # day ago} other {Last used # days ago}}",
         "forgotten": "{name} forgotten",
         "connectedLocked": "Connected now. You can forget it when it is not connected.",
-        "letAnotherJoin": "Let another parent device join"
+        "letAnotherJoin": "Let another parent device join",
+        "managerLabel": "Manager",
+        "managerSwitch": "May manage this baby device",
+        "managerHint": "This device can remove parent devices that are not connected."
       },
       "missed": {
         "some": "While disconnected: {count, plural, one {1 sound} other {# sounds}} between {start} and {end}. Loudest: {level}.",

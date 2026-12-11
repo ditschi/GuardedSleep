@@ -106,6 +106,11 @@ data class StoredPairing(
      * never sent, never logged.
      */
     val pairingId: PairingId? = null,
+    /**
+     * Baby: this parent may remove parent devices that are not connected (`parent-manager-role`).
+     * Sealed with the record, never sent, never logged; an older record reads as false.
+     */
+    val manager: Boolean = false,
 ) {
     /** Something that only a user start, a user stop or forgetting ends. */
     val hasSessionState: Boolean
@@ -207,6 +212,7 @@ class PairingStore(file: File, cipher: PairingCipher) {
                             .takeIf { it in LastUsedDay.MIN..Int.MAX_VALUE }
                             ?.toInt(),
                         o.optString("pi").ifEmpty { null }?.let(::PairingId),
+                        o.optBoolean("mg", false),
                     )
                 )
             }
@@ -232,6 +238,7 @@ class PairingStore(file: File, cipher: PairingCipher) {
         if (pairing.trustedInSession) o.put("ts", true)
         pairing.lastUsedDay?.let { o.put("lu", it) }
         pairing.pairingId?.let { o.put("pi", it.value) }
+        if (pairing.manager) o.put("mg", true)
         if (pairing.mailboxes.isNotEmpty()) {
             o.put(
                 "m",
@@ -407,6 +414,8 @@ class SavedPairing(
     val isDefault: Boolean,
     /** The local day (epoch day) of the last verified session; never part of [toString]. */
     val lastUsedDay: Int? = null,
+    /** Baby: the saved parent may manage this device; never part of [toString]. */
+    val manager: Boolean = false,
 ) {
     override fun toString(): String = "SavedPairing(id=$id, isDefault=$isDefault)"
 }
@@ -460,7 +469,13 @@ class RolePairings(
         val default = if (role == Role.PARENT) markedDefaultId(role) else defaultId(role)
         return savedIds(role).map {
             val stored = store(role, it).load()
-            SavedPairing(it, stored?.connectionName, it == default, stored?.lastUsedDay)
+            SavedPairing(
+                it,
+                stored?.connectionName,
+                it == default,
+                stored?.lastUsedDay,
+                stored?.manager == true,
+            )
         }
     }
 
@@ -502,6 +517,11 @@ class RolePairings(
         val normalized = ConnectionName.normalize(name) ?: return false
         return store(role, id).update { it.copy(connectionName = normalized) }
     }
+
+    /** Sets the manager permission of a saved baby-side pairing; false when it is gone. */
+    @Synchronized
+    fun setManager(role: Role, id: ConnectionId, enabled: Boolean): Boolean =
+        store(role, id).update { if (it.manager == enabled) null else it.copy(manager = enabled) }
 
     /** Sets the name only while there is none (the peer's device name as the default). */
     @Synchronized
