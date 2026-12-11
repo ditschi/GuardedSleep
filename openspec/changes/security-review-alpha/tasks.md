@@ -22,7 +22,7 @@ Documents and light-track fixes only. No CI job, gate, skill or process rule is 
 ## 4. Threat model and SECURITY.md
 
 - [ ] 4.1 `docs/concept/threat-model.md`: assets, attackers, trust boundaries, mitigations (links to specs), residual risks from 3.1.
-- [ ] 4.2 `SECURITY.md` in the repository root; link it from README and `CONTRIBUTING.md`.
+- [x] 4.2 `SECURITY.md` in the repository root; link it from README and `CONTRIBUTING.md`.
 
 ## 5. Final report and backlog cleanup
 

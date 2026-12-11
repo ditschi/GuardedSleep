@@ -83,7 +83,7 @@ Once the first release APK ships, every download target, store step, QR code and
 #### Scenario: First release published
 
 - **WHEN** the first release APK is published
-- **THEN** the "Try it" download, the F-Droid/IzzyOnDroid steps with their QR code and the docs install links point at the release channel, and the dev build appears only as a marked option for testers
+- **THEN** the "Try it" download, the F-Droid steps with their QR code and the docs install links point at the release channel, and the dev build appears only as a marked option for testers
 
 ### Requirement: Download targets in one place
 
