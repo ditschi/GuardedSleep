@@ -17,6 +17,8 @@ Refined 2026-12-08 into vertical slices (red test first, then green). The derive
 - [x] 3.2 `docs/contributing/release-and-changelog.md`: how to cut an alpha release, the `release` environment secrets, the offline direct-distribution key, offline backup and the v3 rotation-lineage plan. Verify: `just lint-text`.
 - [x] 3.3 **(owner)** Create the `release` environment (required reviewer: owner, tag rule `android-v*`) with `GS_RELEASE_KEYSTORE_B64`, `GS_RELEASE_KEYSTORE_PASSWORD`, `GS_RELEASE_KEY_ALIAS`; the key in CI is the Play **upload key** only (design D8, 2026-12-11; it was first called the offline direct key, which was wrong: the main key never enters CI). Done 2026-12-09: release environment (required reviewer ditschi, tag rule android-v*) with the three secrets; key generated offline, two offline copies; certificate SHA-256 FD:6F:E8:64:43:74:95:43:B0:BA:36:80:B4:8C:C0:8F:57:DE:35:56:1F:BB:2A:C3:97:2D:DD:B6:23:45:D7:17.
 - [ ] 3.4 **(owner)** Generate the app signing (main) key offline (never in CI), keep two offline copies, export it for Play with the PEPK tool, and sign the GitHub APK of the first release with it outside CI until a signing path is decided (8.2). Record its SHA-256 in `docs/contributing/release-and-changelog.md` (with the v3 rotation-lineage plan from 3.2).
+  - Done 2026-12-11: key generated offline, two offline copies, certificate SHA-256 recorded in `docs/contributing/release-and-changelog.md`.
+  - Open: import into Play App Signing with PEPK (4.2) and the first offline-signed GitHub APK; tick 3.4 when both are done.
 
 ## 4. Play channel
 
