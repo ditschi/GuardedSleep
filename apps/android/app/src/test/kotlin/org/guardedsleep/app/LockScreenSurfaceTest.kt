@@ -177,6 +177,19 @@ class LockScreenSurfaceTest {
     }
 
     @Test
+    fun theBabyKioskShowsOverTheLockScreenAndLeavesItAfterStop() {
+        // spec: device-setup/kiosk-over-the-system-lock-screen
+        // spec: device-setup/stopped-baby-shows-the-system-lock-screen
+        controller.appFlow.value = controller.appFlow.value.copy(role = Role.BABY)
+        keyguard().setKeyguardLocked(true)
+        main()
+        assertEquals("the kiosk asks show(true)", true, surface.calls.lastOrNull())
+        controller.appFlow.value = controller.appFlow.value.copy(monitoring = false)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals("after Stop it asks show(false)", false, surface.calls.last())
+    }
+
+    @Test
     fun extrasOnTheMonitorNeverChangeTheDestination() {
         // spec: lock-screen-status/another-app-was-in-front-at-lock-time
         main { putExtra("destination", "settings") }

@@ -291,6 +291,8 @@
         "rowThisDevice": "To urządzenie",
         "rowParentDevices": "Urządzenia rodziców",
         "parentDevicesValue": "Połączone: {connected} z {total}",
+        "parentsNone": "Brak połączonego urządzenia rodzica",
+        "parentsConnected": "{count, plural, one {# urządzenie rodzica połączone} few {# urządzenia rodzica połączone} many {# urządzeń rodzica połączonych} other {# urządzenia rodzica połączone}}",
         "connectionValue": "{name} · urządzenie dziecka",
         "lastTalkValue": "{time} · {duration}",
         "lastTalkNone": "Jeszcze nie było",

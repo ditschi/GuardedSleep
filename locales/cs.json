@@ -291,6 +291,8 @@
         "rowThisDevice": "Toto zařízení",
         "rowParentDevices": "Rodičovská zařízení",
         "parentDevicesValue": "Připojeno {connected} z {total}",
+        "parentsNone": "Žádné rodičovské zařízení není připojeno",
+        "parentsConnected": "{count, plural, one {# rodičovské zařízení připojeno} few {# rodičovská zařízení připojena} many {# rodičovského zařízení připojeno} other {# rodičovských zařízení připojeno}}",
         "connectionValue": "{name} · dětské zařízení",
         "lastTalkValue": "{time} · {duration}",
         "lastTalkNone": "Zatím žádný",

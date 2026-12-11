@@ -291,6 +291,8 @@
         "rowThisDevice": "Цей пристрій",
         "rowParentDevices": "Батьківські пристрої",
         "parentDevicesValue": "Підключено {connected} з {total}",
+        "parentsNone": "Жоден батьківський пристрій не підключено",
+        "parentsConnected": "{count, plural, one {# батьківський пристрій підключено} few {# батьківські пристрої підключено} many {# батьківських пристроїв підключено} other {# батьківського пристрою підключено}}",
         "connectionValue": "{name} · пристрій дитини",
         "lastTalkValue": "{time} · {duration}",
         "lastTalkNone": "Ще не було",
