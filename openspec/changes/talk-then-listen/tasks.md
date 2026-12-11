@@ -4,7 +4,7 @@ Markers follow `spec: <capability>/<scenario-slug>` (the kebab-case scenario tit
 
 ## 1. Slice: talk again at once, bounded by the budget (core)
 
-Scenarios: `talk-back/talk-again-right-after-a-slip`, `talk-back/chained-presses-while-the-baby-cries`, `talk-back/budget-used-up`.
+Scenarios: `talk-back/talk-again-right-after-a-slip`, `talk-back/chained-presses-while-the-baby-cries-failure`, `talk-back/budget-used-up`.
 
 - [x] 1.1 Red: arbiter unit test (release at 00:05, request at 00:06 is granted), and a `guardedsleep-sim` scenario where two parents chain presses for 10 min with a cry from minute 3 and assert an alert within 92 s; both fail on today's cooldown denial (`scripts/cargo.sh test -p guardedsleep-core talk::` and `-p guardedsleep-sim`)
 - [x] 1.2 Green: remove `TALK_COOLDOWN_MIN_MS`, `cooldown()` and the `Cooldown` deny path from `talk/arbiter.rs` and `link/talk_flow.rs`; keep `TalkDenyReason::Cooldown` in `protocol/talk_wire.rs` for parsing with a test that an old `cooldown` deny still parses; update `talk/tests/admission.rs`, `talk/tests/vocabulary.rs` and blessed vectors/traces (review the diff by hand); the tests from 1.1 pass
@@ -36,7 +36,7 @@ Scenario: `talk-back/web-shows-after-talk-listening`.
 
 ## 5. Slice: after-talk listen does not acknowledge; its end starts the alert chain (core)
 
-Scenarios: `talk-back/parent-fell-asleep-after-talking`, `talk-back/cry-ends-during-the-after-talk-listen`, `talk-back/stop-while-the-cry-goes-on`.
+Scenarios: `talk-back/parent-fell-asleep-after-talking-failure`, `talk-back/cry-ends-during-the-after-talk-listen`, `talk-back/stop-while-the-cry-goes-on`.
 
 - [x] 5.1 Red: `guardedsleep-sim` scenario (event from 2 s, talk 3–8 s, still crying at 68 s → alert chain starts at 68 s) and core unit tests for the cry ending at 30 s (no alert) and Stop during a running event (alert at once); they fail because the listen acknowledges today
 - [x] 5.2 Green: design D2 in `link/talk_flow.rs` and `link/noise_event.rs`: the talk acknowledgment ends with the talk, the after-talk listen holds the event as covered without acknowledging, its end or Stop re-evaluates the event and starts the chain from step 0; a deliberate Listen keeps acknowledging (`parent-alerts/listen-before-the-delayed-sound` stays green); bless traces after a hand review; tests pass
@@ -45,14 +45,14 @@ Scenarios: `talk-back/parent-fell-asleep-after-talking`, `talk-back/cry-ends-dur
 
 ## 6. Slice: talking never silences another parent or a fault alarm (core)
 
-Scenarios: `talk-back/other-parent-keeps-alerts`, `talk-back/link-loss-during-the-after-talk-listen`, `talk-back/battery-warning-during-the-after-talk-listen`.
+Scenarios: `talk-back/other-parent-keeps-alerts`, `talk-back/link-loss-during-the-after-talk-listen-failure`, `talk-back/battery-warning-during-the-after-talk-listen`.
 
 - [x] 6.1 Guard: `guardedsleep-sim` scenario with two parent links for the other-parent alert and the link loss, and a core test for the battery warning during the listen; no red stop needed if they pass on the slice-5 code, a failing one is fixed here
 - [x] 6.2 Commit with the tests green
 
 ## 7. Slice: a pause closes the gentle window (core + Android)
 
-Scenarios: `parent-alerts/pause-during-the-gentle-window-shows-one-banner`, `parent-alerts/quiet-end-after-a-pause-in-the-window-reopens-it`, `parent-alerts/end-after-a-pause-in-the-window-leaves-it-closed`, `parent-alerts/restart-during-a-pause-restores-no-window`.
+Scenarios: `parent-alerts/pause-during-the-gentle-window-shows-one-banner`, `parent-alerts/quiet-end-after-a-pause-in-the-window-reopens-it`, `parent-alerts/end-after-a-pause-in-the-window-leaves-it-closed`, `parent-alerts/restart-during-a-pause-restores-no-window-failure`.
 
 - [x] 7.1 Red: core unit tests in `link/` (pause inside the window closes it and persists the close; quiet end reopens until 04:10; End leaves it closed; restore after restart yields none) and an Android DSL test for the single banner; they fail because `on_start_pause` leaves the window open
 - [x] 7.2 Green: design D4 in `link/noise_event.rs` and `link/soft_window.rs`; Android and web banners follow the core state with no platform rule; tests pass

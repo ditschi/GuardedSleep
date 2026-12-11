@@ -2,7 +2,7 @@
   "schema": "gs-scenario/1",
   "id": "talk-chained-presses-two-parents",
   "description": "Two parents press and release the talk button every 4 s each (offset 2 s) for ten minutes; the child starts crying at 180 s. A press inside the tail of the last talk is granted at once, so only the 90 s budget in 10 min limits the pauses: at most 90 s / (1.5 s chime + 0.7 s hold + 2 s tail) = 21 grants, and each parent gets at least 6 before the cry. A noise alert reaches the parents within 92 s of the cry (the budget plus the 2 s tail).",
-  "spec": "talk-back/chained-presses-while-the-baby-cries",
+  "spec": "talk-back/chained-presses-while-the-baby-cries-failure",
   "seed": 1,
   "peers": [
     {

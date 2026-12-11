@@ -240,7 +240,7 @@ class TalkModelTest {
         assertNull(ui.afterTalkListenUntilElapsedMs)
     }
 
-    // spec: talk-back/parent-fell-asleep-after-talking
+    // spec: talk-back/parent-fell-asleep-after-talking-failure
     @Test
     fun theCoresAlertChainAtTheEndOfTheListenRaisesTheAlertAgainAndPlaysFromStepZero() {
         connected()
@@ -262,7 +262,7 @@ class TalkModelTest {
         assertEquals(ListenMode.OFF, ui.listen)
     }
 
-    // spec: talk-back/parent-fell-asleep-after-talking
+    // spec: talk-back/parent-fell-asleep-after-talking-failure
     @Test
     fun aRepeatedStartOfOneEventRaisesOneMoreAlertAndTheFollowingNoiseRaisesNone() {
         connected()
@@ -297,6 +297,27 @@ class TalkModelTest {
         assertNull(ui.afterTalkListenUntilElapsedMs)
         assertEquals(1, sink.pulses)
         assertEquals(0, sink.vibrations)
+    }
+
+    // spec: talk-back/locked-phone-keeps-listening
+    // The platform has no screen-lock hook for the listen: the only lifecycle path (the screen's
+    // interrupt effect) ends a talk in progress, never the listen, and the window is the core's.
+    @Test
+    fun aLockedPhoneKeepsTheAfterTalkListenUntilTheCoresEnd() {
+        connected()
+        model.onEvent(LinkEvent.ListenChanged(true), clock.now)
+        model.onEvent(LinkEvent.AfterTalkListenStarted(untilMs = 61_000u), clock.now)
+        clock.advance(30_000)
+        // The lock only stops a talk that is going on; none is.
+        assertFalse(model.talkActive())
+        model.onStatus(status(LinkState.CONNECTED), clock.now)
+        assertEquals(61_000L, ui.afterTalkListenUntilElapsedMs)
+        assertEquals(0, effects.listenStopped)
+        clock.advance(30_000)
+        model.onEvent(LinkEvent.ListenChanged(false), clock.now)
+        model.onEvent(LinkEvent.AfterTalkListenEnded, clock.now)
+        assertNull(ui.afterTalkListenUntilElapsedMs)
+        assertEquals(1, sink.pulses)
     }
 
     // spec: talk-back/stop-the-after-talk-listen

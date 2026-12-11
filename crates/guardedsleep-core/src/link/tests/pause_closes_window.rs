@@ -117,7 +117,7 @@ fn end_after_a_pause_in_the_window_leaves_it_closed_and_the_next_alert_is_full()
 }
 
 #[test]
-// spec: parent-alerts/restart-during-a-pause-restores-no-window
+// spec: parent-alerts/restart-during-a-pause-restores-no-window-failure
 fn a_restart_during_a_pause_restores_no_window() {
     let (r, start, _) = paused_in_window();
     // What the platform persisted is the core's own end; a restart feeds it back at start.

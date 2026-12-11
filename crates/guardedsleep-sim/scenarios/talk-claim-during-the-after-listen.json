@@ -2,7 +2,6 @@
   "schema": "gs-scenario/1",
   "id": "talk-claim-during-the-after-listen",
   "description": "Parent A talks 20-26 s, a cry starts at 30 s and goes on to 130 s. A says it is going to the baby at 40 s, inside the after-talk listen (to 86 s). The claim acknowledges the event: when the listen ends, A's alert chain does not start and no new alert start is announced.",
-  "spec": "talk-back/claim-during-the-after-talk-listen",
   "seed": 1,
   "peers": [
     {

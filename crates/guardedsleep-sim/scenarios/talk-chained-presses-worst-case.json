@@ -2,7 +2,7 @@
   "schema": "gs-scenario/1",
   "id": "talk-chained-presses-worst-case",
   "description": "Worst case: the budget is fresh at 175 s, when two parents start chaining presses every 4 s each (offset 2 s); the child starts crying at 180 s and cries to the end. Talks pause noise detection for 90 s at most, so a noise alert reaches both parents within 92 s of the cry. The pause starts at 175 s and the budget (90 s, less the unused chime, tail and rate gaps) ends it at about 259 s, so no alert comes before 250 s.",
-  "spec": "talk-back/chained-presses-while-the-baby-cries",
+  "spec": "talk-back/chained-presses-while-the-baby-cries-failure",
   "seed": 1,
   "peers": [
     {

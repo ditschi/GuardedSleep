@@ -313,7 +313,7 @@ fn step_indices(w: &World, mark: usize) -> Vec<u8> {
         .collect()
 }
 
-// spec: talk-back/parent-fell-asleep-after-talking
+// spec: talk-back/parent-fell-asleep-after-talking-failure
 #[test]
 fn a_pause_and_its_end_inside_the_after_talk_listen_leave_the_chain_to_the_end_of_the_listen() {
     let mut w = talk_world();
@@ -386,7 +386,7 @@ fn a_press_with_no_listen_and_a_budget_denial_restart_the_chain_from_step_zero_a
     );
 }
 
-// spec: parent-alerts/listen-acknowledges-a-noise-event
+// scenario: a Listen during the after-talk listen acknowledges the noise event
 #[test]
 fn a_deliberate_listen_in_the_after_talk_listen_acknowledges_so_stop_starts_no_chain() {
     let mut w = talk_world();
@@ -401,7 +401,7 @@ fn a_deliberate_listen_in_the_after_talk_listen_acknowledges_so_stop_starts_no_c
     );
 }
 
-// spec: talk-back/link-loss-during-the-after-talk-listen
+// spec: talk-back/link-loss-during-the-after-talk-listen-failure
 #[test]
 fn a_listen_that_runs_out_during_an_outage_ends_with_one_end_event_and_an_alert() {
     let mut w = talk_world();

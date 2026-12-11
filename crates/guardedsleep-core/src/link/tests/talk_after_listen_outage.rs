@@ -6,7 +6,7 @@ use crate::link::verified::Recovery;
 use crate::link::*;
 
 #[test]
-// spec: talk-back/link-loss-during-the-after-talk-listen
+// spec: talk-back/link-loss-during-the-after-talk-listen-failure
 fn a_listen_dropped_by_a_long_outage_ends_the_after_talk_listen_like_an_expiry() {
     let mut l = parent();
     l.watch.listen_intent = true;
