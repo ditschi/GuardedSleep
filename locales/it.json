@@ -1104,7 +1104,14 @@
       "urlHint": "Il dispositivo del bambino scrive questi indirizzi nel suo codice, quindi li usa anche il dispositivo del genitore.",
       "lanAddressLabel": "Indirizzo di questo PC in questa rete",
       "lanAddressHint": "Gli altri dispositivi di questa rete raggiungono questo PC a questo indirizzo. Serve solo per la diagnosi dei problemi.",
-      "sensitivityBabyOnly": "La sensibilità si imposta sul dispositivo del bambino."
+      "sensitivityBabyOnly": "La sensibilità si imposta sul dispositivo del bambino.",
+      "rememberBrowser": {
+        "label": "Ricorda questo browser",
+        "disclosure": "Chiunque usi questo profilo del browser o le sue estensioni può ascoltare il dispositivo del bambino. Attivalo solo sul tuo dispositivo.",
+        "mayDelete": "Il browser potrebbe eliminarlo, ad esempio in una finestra privata o dopo una settimana senza visite.",
+        "unavailable": "Questo browser non può ricordare la connessione qui. Funziona finché non chiudi questa pagina.",
+        "otherTab": "GuardedSleep è aperto in un'altra scheda."
+      }
     },
     "guard": {
       "wakeLockHeld": "Lo schermo resta acceso",

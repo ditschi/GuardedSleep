@@ -16,7 +16,8 @@ import {
 import { createClock, createTimers } from "./clock";
 import { createAdmissionRegistry, type AdmissionRegistry } from "./admission-registry";
 import { localLanDeps } from "./lan-candidates";
-import { localModeOrigin } from "./local-mode";
+import { isLocalMode, localModeOrigin } from "./local-mode";
+import { createRememberStore } from "./remember-store";
 import { connectedUrl, withLanBridge } from "./lan-bridge";
 import { createPageWatch, type WakeLockApi } from "./page-watch";
 import { createQrScanner, type BarcodeDetectorCtor } from "./qr-scanner";
@@ -187,6 +188,13 @@ export async function createWebApp(): Promise<AppController> {
         talkSend: talkSupported,
       }),
     alertStorage: storageOrUndefined(),
+    rememberStore: createRememberStore({
+      indexedDB: window.indexedDB,
+      isSecureContext: window.isSecureContext,
+      localMode: isLocalMode(window.location, allowDevLoopback),
+      subtle: window.crypto?.subtle,
+      locks: navigator.locks,
+    }),
     canVibrate: browserCanVibrate(),
     talkMic: {
       supported: talkSupported,

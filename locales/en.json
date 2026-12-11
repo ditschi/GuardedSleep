@@ -1139,7 +1139,14 @@
       "urlHint": "The baby device writes these addresses into its code, so the parent device uses them too.",
       "lanAddressLabel": "PC address on this network",
       "lanAddressHint": "Other devices on this network reach this PC at this address. Only needed for troubleshooting.",
-      "sensitivityBabyOnly": "Sensitivity is set on the baby device."
+      "sensitivityBabyOnly": "Sensitivity is set on the baby device.",
+      "rememberBrowser": {
+        "label": "Remember this browser",
+        "disclosure": "Anyone who uses this browser profile or its extensions can listen to the baby device. Turn this on only on your own device.",
+        "mayDelete": "The browser may delete it, for example in a private window or after a week without a visit.",
+        "unavailable": "This browser can't remember the connection here. It still works until you close this page.",
+        "otherTab": "GuardedSleep is open in another tab."
+      }
     },
     "guard": {
       "wakeLockHeld": "Screen is kept on",

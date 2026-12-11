@@ -135,7 +135,7 @@ Turning "Remember this browser" off SHALL delete the database with its key at on
 
 ### Requirement: Remember this browser without a safe store
 
-Where the browser cannot create, read and lock the store, or the origin is a loopback address, the web client SHALL disable the switch with a hint and use no other storage. Only the tab that holds an exclusive Web Lock SHALL restore or write the remembered pairing. A store that fails to decrypt or parse SHALL be deleted as a whole, and the page SHALL start with the switch off and no row; a transient storage error SHALL keep the data.
+Where the browser cannot create, read and lock the store, or the page is served by local PC mode (a release build on a loopback address), the web client SHALL disable the switch with a hint and use no other storage. Only the tab that holds an exclusive Web Lock SHALL restore or write the remembered pairing. A store that fails to decrypt or parse SHALL be deleted as a whole, and the page SHALL start with the switch off and no row; a transient storage error SHALL keep the data.
 
 #### Scenario: Storage unavailable (failure)
 
@@ -144,7 +144,7 @@ Where the browser cannot create, read and lock the store, or the origin is a loo
 
 #### Scenario: Loopback origin
 
-- **WHEN** the page is served by local PC mode on `http://localhost:8080`
+- **WHEN** the page is served by local PC mode (a release build on `http://localhost:8080`)
 - **THEN** the switch is disabled with the unavailable hint and no database is created
 
 #### Scenario: Transient read error keeps the data (failure)

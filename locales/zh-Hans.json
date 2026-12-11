@@ -1104,7 +1104,14 @@
       "urlHint": "宝宝设备会把这些地址写入它的配对码，家长设备也会使用它们。",
       "lanAddressLabel": "此电脑在本网络中的地址",
       "lanAddressHint": "本网络中的其他设备通过此地址连接这台电脑。仅在排查问题时需要。",
-      "sensitivityBabyOnly": "灵敏度在宝宝设备上设置。"
+      "sensitivityBabyOnly": "灵敏度在宝宝设备上设置。",
+      "rememberBrowser": {
+        "label": "记住此浏览器",
+        "disclosure": "任何使用此浏览器配置文件或其扩展程序的人都可以监听宝宝设备。仅在你自己的设备上开启此功能。",
+        "mayDelete": "浏览器可能会将其删除，例如在隐私窗口中，或一周未访问后。",
+        "unavailable": "此浏览器无法在这里记住连接。在你关闭此页面之前，它仍可正常使用。",
+        "otherTab": "GuardedSleep 已在另一个标签页中打开。"
+      }
     },
     "guard": {
       "wakeLockHeld": "屏幕保持常亮",

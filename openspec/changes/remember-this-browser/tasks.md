@@ -31,16 +31,16 @@ Scenarios:
 
 Tasks:
 
-- [ ] 1.1 Guard (no red stop): extend `apps/e2e/tests/21-web-pairing-storage.spec.ts` so that after pairing, renaming and reloading with the switch untouched `indexedDB.databases()` is empty; add a Vitest controller case: with the switch off the fake store sees no call other than the start-up existence check, and no `Storage.setItem` call contains pairing material. Keep the existing markers.
-- [ ] 1.2 Red: Settings screen test: as parent and as baby the switch `settings_remember_browser` is present, off, and the disclosure `settings_remember_browser_disclosure` is shown; with a probe that reports no secure context, a loopback host (`localhost`, `127.0.0.1`, `[::1]`) or an `indexedDB.open` that throws, the switch is disabled with `settings_remember_browser_unavailable` and the controller writes no pairing material anywhere. Playwright: an init script that makes `indexedDB.open` throw gives the disabled switch.
-- [ ] 1.3 Green: the locale keys (en master plus the 19 machine translations, through the catalogue and `just gen`):
+- [x] 1.1 Guard (no red stop): extend `apps/e2e/tests/21-web-pairing-storage.spec.ts` so that after pairing, renaming and reloading with the switch untouched `indexedDB.databases()` is empty; add a Vitest controller case: with the switch off the fake store sees no call other than the start-up existence check, and no `Storage.setItem` call contains pairing material. Keep the existing markers.
+- [x] 1.2 Red: Settings screen test: as parent and as baby the switch `settings_remember_browser` is present, off, and the disclosure `settings_remember_browser_disclosure` is shown; with a probe that reports no secure context, local PC mode (`isLocalMode`, D32) or an `indexedDB.open` that throws, the switch is disabled with `settings_remember_browser_unavailable` and the controller writes no pairing material anywhere. Playwright: an init script that makes `indexedDB.open` throw gives the disabled switch.
+- [x] 1.3 Green: the locale keys (en master plus the 19 machine translations, through the catalogue and `just gen`):
   - `webScreens.settings.rememberBrowser.label` "Remember this browser";
   - `webScreens.settings.rememberBrowser.disclosure` "Anyone who uses this browser profile or its extensions can listen to the baby device. Turn this on only on your own device.";
   - `webScreens.settings.rememberBrowser.mayDelete` "The browser may delete it, for example in a private window or after a week without a visit.";
   - `webScreens.settings.rememberBrowser.unavailable` "This browser can't remember the connection here. It still works until you close this page.";
   - `webScreens.settings.rememberBrowser.otherTab` "GuardedSleep is open in another tab.".
-    Add the switch and hints under "Name of this device" in `SettingsScreen.svelte`, the `SettingsState` field, the probe (secure context, loopback host, `crypto.subtle`, `indexedDB`, `navigator.locks`) and the existence check of D13/D28 (`indexedDB.databases()`, aborted upgrade as fallback) in `remember-store.ts`. Verify in Chromium that neither check leaves a database.
-- [ ] 1.4 Commit.
+    Add the switch and hints under "Name of this device" in `SettingsScreen.svelte`, the `SettingsState` field, the probe (secure context, local PC mode (D32), `crypto.subtle`, `indexedDB`, `navigator.locks`) and the existence check of D13/D28 (`indexedDB.databases()`, aborted upgrade as fallback) in `remember-store.ts`. Verify in Chromium that neither check leaves a database.
+- [x] 1.4 Commit.
 
 ## 2. Slice: remember on, a reload restores the row, one tab, ciphertext only
 

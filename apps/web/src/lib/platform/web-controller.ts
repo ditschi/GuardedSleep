@@ -59,6 +59,7 @@ import type { SignalingFactory } from "./signaling";
 import { ParentTalkControls, type TalkMicPort } from "./parent-talk";
 import type { MicrophonePermission } from "./talk-audio";
 import { MergedState } from "./merged-state";
+import type { RememberStore } from "./remember-store";
 import { PairingKeeper } from "./pairing-keeper";
 import { createRunListener, type RunHost } from "./run-listener";
 import { newPendingPairing, type RunStart, type Run } from "./run-state";
@@ -162,6 +163,8 @@ export interface ControllerDeps {
   canVibrate?: boolean;
   /** Wake lock, page visibility and sleep detection; absent in tests that do not need them. */
   page?: PageWatch;
+  /** The store behind "Remember this browser"; absent: the page has none and the switch is off. */
+  rememberStore?: RememberStore;
 }
 
 /** The browser has not allowed the microphone; "unknown" decides at the start as before. */
@@ -292,6 +295,7 @@ export class WebController implements AppController {
       projectHost: deps.projectServer?.host ?? null,
       projectServer: deps.projectServer?.enabled ? (deps.projectServer.info ?? null) : null,
     });
+    void this.readRememberState();
     this.admission = this.localMode ? deps.admission : undefined;
     if (this.localMode) void this.readLanAddress();
     this.page = deps.page ?? idleWatch();
@@ -400,6 +404,17 @@ export class WebController implements AppController {
   }
 
   /** One read of the PC's own address for the Advanced readout; the value is never logged. */
+  /** The switch is on exactly when the remembered store exists (design D13). */
+  private async readRememberState(): Promise<void> {
+    const store = this.deps.rememberStore;
+    if (!store) return;
+    if ((await store.probe()) === "unavailable") {
+      this.updateSettingsState({ rememberBrowser: "unavailable" });
+      return;
+    }
+    this.updateSettingsState({ rememberBrowser: (await store.exists()) ? "on" : "off" });
+  }
+
   private async readLanAddress(): Promise<void> {
     const address = await this.deps.lanAddress?.();
     if (address) this.lanAddressStore.set(formatLanAddress(address));

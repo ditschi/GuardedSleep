@@ -1104,7 +1104,14 @@
       "urlHint": "아기 기기가 이 주소를 코드에 넣기 때문에 부모 기기도 같은 주소를 사용해요.",
       "lanAddressLabel": "이 네트워크에서 이 PC의 주소",
       "lanAddressHint": "이 네트워크의 다른 기기는 이 주소로 이 PC에 접속해요. 문제를 해결할 때만 필요해요.",
-      "sensitivityBabyOnly": "민감도는 아기 기기에서 설정해요."
+      "sensitivityBabyOnly": "민감도는 아기 기기에서 설정해요.",
+      "rememberBrowser": {
+        "label": "이 브라우저 기억하기",
+        "disclosure": "이 브라우저 프로필이나 확장 프로그램을 사용하는 사람은 누구나 아기 기기의 소리를 들을 수 있습니다. 본인 기기에서만 켜세요.",
+        "mayDelete": "시크릿 창이나 일주일간 방문하지 않은 경우 등에 브라우저가 삭제할 수 있습니다.",
+        "unavailable": "이 브라우저는 여기서 연결을 기억할 수 없습니다. 이 페이지를 닫을 때까지는 계속 작동합니다.",
+        "otherTab": "GuardedSleep이 다른 탭에서 열려 있습니다."
+      }
     },
     "guard": {
       "wakeLockHeld": "화면이 켜진 상태로 유지돼요",

@@ -1104,7 +1104,14 @@
       "urlHint": "Bebek cihazı bu adresleri koduna yazar, böylece ebeveyn cihazı da bunları kullanır.",
       "lanAddressLabel": "Bu bilgisayarın bu ağdaki adresi",
       "lanAddressHint": "Bu ağdaki diğer cihazlar bu bilgisayara bu adresten ulaşır. Yalnızca sorun gidermek için gerekir.",
-      "sensitivityBabyOnly": "Hassasiyet bebek cihazında ayarlanır."
+      "sensitivityBabyOnly": "Hassasiyet bebek cihazında ayarlanır.",
+      "rememberBrowser": {
+        "label": "Bu tarayıcıyı hatırla",
+        "disclosure": "Bu tarayıcı profilini veya uzantılarını kullanan herkes bebek cihazını dinleyebilir. Bunu yalnızca kendi cihazınızda açın.",
+        "mayDelete": "Tarayıcı bunu silebilir, örneğin gizli pencerede veya bir hafta ziyaret edilmezse.",
+        "unavailable": "Bu tarayıcı bağlantıyı burada hatırlayamaz. Bu sayfayı kapatana kadar çalışmaya devam eder.",
+        "otherTab": "GuardedSleep başka bir sekmede açık."
+      }
     },
     "guard": {
       "wakeLockHeld": "Ekran açık tutuluyor",

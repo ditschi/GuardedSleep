@@ -3,7 +3,7 @@ import { probeRememberStore, type ProbeEnv } from "./remember-store";
 
 const fine: ProbeEnv = {
   isSecureContext: true,
-  hostname: "gs.example.org",
+  localMode: false,
   hasSubtle: true,
   hasLocks: true,
   openDatabase: () => Promise.resolve(),
@@ -33,10 +33,10 @@ describe("the Remember this browser probe", () => {
   });
 
   // spec: web-client/loopback-origin
-  it.each(["localhost", "127.0.0.1", "[::1]"])(
-    "is unavailable on the loopback host %s",
-    async (h) => {
-      expect(await probeRememberStore({ ...fine, hostname: h })).toBe("unavailable");
-    },
-  );
+  // Local PC mode (a release build on loopback) is unavailable; the dev and e2e builds on loopback
+  // are not local mode, so they stay available (design D32).
+  it("is unavailable in local PC mode and available on a dev or e2e loopback page", async () => {
+    expect(await probeRememberStore({ ...fine, localMode: true })).toBe("unavailable");
+    expect(await probeRememberStore({ ...fine, localMode: false })).toBe("available");
+  });
 });
