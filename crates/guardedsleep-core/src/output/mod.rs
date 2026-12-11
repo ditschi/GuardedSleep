@@ -4,6 +4,23 @@
 //!
 //! Red stage of slice 1: the signatures are real, the behaviour is still missing.
 
+// Ids and samples arrive from the platform: return errors instead of panicking (AGENTS.md §5.3).
+#![deny(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::indexing_slicing
+)]
+#![cfg_attr(
+    test,
+    allow(
+        clippy::unwrap_used,
+        clippy::expect_used,
+        clippy::panic,
+        clippy::indexing_slicing
+    )
+)]
+
 use serde::{Deserialize, Serialize};
 
 use crate::link::LinkEvent;

@@ -4,9 +4,11 @@
 
 use super::LinkAction;
 use super::constants::{
-    LONG_CAP_MS, SIGNALING_DEAD_MS, SIGNALING_OPEN_TIMEOUT_MS, SIGNALING_PING_MS,
+    LONG_CAP_MS, MAX_MEMBERS, MAX_SIGNALING_FRAME_BYTES, SIGNALING_DEAD_MS,
+    SIGNALING_OPEN_TIMEOUT_MS, SIGNALING_PING_MS,
 };
 use super::inbound::Origin;
+use super::presence::take_fresh_peers;
 use super::state::Link;
 use crate::mailbox::{MailboxId, MailboxKind, MailboxState};
 use crate::pairing::{AdmissionChallenge, admission_mac, derive_admission_key};
@@ -49,6 +51,7 @@ impl Link {
         m.client_id = None;
         m.members.clear();
         m.known_peers.clear();
+        m.announced.clear();
         m.peer_client = None;
         m.here_sent = 0;
         m.admit_sent = false;
@@ -151,12 +154,19 @@ impl Link {
         text: &str,
         out: &mut Vec<LinkAction>,
     ) {
+        if text.len() > MAX_SIGNALING_FRAME_BYTES {
+            return;
+        }
         if self.on_challenge(id, text, out) {
             return;
         }
         let Some(msg) = self.accept_frame(id, text) else {
             return;
         };
+        self.dispatch_message(id, msg, out);
+    }
+
+    fn dispatch_message(&mut self, id: MailboxId, msg: ServerMessage, out: &mut Vec<LinkAction>) {
         match msg {
             ServerMessage::Welcome {
                 client_id,
@@ -183,8 +193,10 @@ impl Link {
         if !matches!(m.state, MailboxState::Open | MailboxState::Joined) {
             return None;
         }
+        let msg = parse_server_message(text)?;
+        // Only a frame that parsed shows the relay alive; junk must not hold a dead mailbox open.
         m.last_rx = now;
-        parse_server_message(text)
+        Some(msg)
     }
 
     /// A LAN mailbox's `challenge`: answer it once per connection with `admit`, proving the PSK
@@ -286,6 +298,7 @@ impl Link {
         let me = m.client_id.clone();
         m.members = peers
             .into_iter()
+            .take(MAX_MEMBERS)
             .filter(|x| Some(&x.client_id) != me.as_ref())
             .collect();
         let others: Vec<String> = m
@@ -294,11 +307,7 @@ impl Link {
             .filter(|x| x.role == other)
             .map(|x| x.client_id.clone())
             .collect();
-        let fresh: Vec<String> = others
-            .iter()
-            .filter(|c| !m.known_peers.contains(c))
-            .cloned()
-            .collect();
+        let fresh = take_fresh_peers(m, &others, self.now);
         // The confirmed session counts only while its member is in the room.
         if m.peer_client
             .as_ref()

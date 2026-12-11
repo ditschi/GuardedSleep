@@ -3,6 +3,7 @@
 use super::LinkConfig;
 use super::constants::{LEVEL3_MS, MAX_HEARTBEAT_MS, MIN_HEARTBEAT_MS, PSK_LEN};
 use crate::invite::is_hostname;
+use crate::noise::{MAX_NOISE_THRESHOLD, MIN_NOISE_THRESHOLD};
 use crate::pairing::{PARENT_SECRET_LEN, decode_psk};
 use crate::protocol::Role;
 use crate::session::ConfigError;
@@ -113,6 +114,7 @@ impl LinkConfig {
             .filter(|k| k.len() == PSK_LEN)
             .ok_or(ConfigError::InvalidPsk)?;
         self.validate_timing()?;
+        self.validate_noise_threshold()?;
         self.validate_pinned_parent()?;
         self.validate_project_host()?;
         Ok(psk)
@@ -126,6 +128,17 @@ impl LinkConfig {
         // the audible level 3.
         let alarm_window = (self.liveness_ms() + 20_000)..LEVEL3_MS;
         if alarm_window.contains(&self.alarm_after_ms) {
+            Ok(())
+        } else {
+            Err(ConfigError::InvalidTiming)
+        }
+    }
+
+    /// Defense in depth: a NaN or out-of-range threshold would silence (or constantly raise) the
+    /// noise alert; `contains` is false for NaN. Same range as `set_noise_gate`. Reuses `InvalidTiming`
+    /// so the binding surface (an exhaustive enum on both platforms) stays unchanged.
+    fn validate_noise_threshold(&self) -> Result<(), ConfigError> {
+        if (MIN_NOISE_THRESHOLD..=MAX_NOISE_THRESHOLD).contains(&self.noise_threshold) {
             Ok(())
         } else {
             Err(ConfigError::InvalidTiming)

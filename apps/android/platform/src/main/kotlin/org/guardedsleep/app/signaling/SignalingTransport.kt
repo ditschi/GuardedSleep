@@ -102,7 +102,12 @@ class OkHttpSignalingTransport(
                     }
 
                     override fun onMessage(webSocket: WebSocket, text: String) {
-                        if (current(gen)) listener.onMessage(SignalingFrame(text))
+                        if (text.length > MAX_FRAME_CHARS) {
+                            // An oversize frame is a rogue peer: close instead of passing it on.
+                            webSocket.close(MESSAGE_TOO_BIG, null)
+                            ended(gen)
+                            synchronized(lock) { generation = generation.next() }
+                        } else if (current(gen)) listener.onMessage(SignalingFrame(text))
                     }
 
                     override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
@@ -134,5 +139,11 @@ class OkHttpSignalingTransport(
 
         /** RFC 6455 status 1000. */
         const val NORMAL_CLOSURE = 1000
+
+        /** RFC 6455 status 1009. */
+        const val MESSAGE_TOO_BIG = 1009
+
+        /** The longest mailbox frame (`signaling-mailboxes`: 64 KiB); the core caps it too. */
+        const val MAX_FRAME_CHARS = 64 * 1024
     }
 }

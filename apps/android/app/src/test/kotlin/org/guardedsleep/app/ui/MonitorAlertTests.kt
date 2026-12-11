@@ -17,6 +17,7 @@ import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.ui.common.LocalUiEnv
+import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.ListenMode
 import org.guardedsleep.app.ui.model.ParentMonitorState
 import org.guardedsleep.app.ui.model.PeerStatusUi
@@ -66,6 +67,27 @@ class MonitorAlertTests : ShotBase() {
         assertTrue("Listen comes before the pause buttons", listen.top < pause.top)
         onNodeWithTag("alert_listen").performClick()
         assertEquals(ListenMode.ON, c.parentFlow.value.listen)
+    }
+
+    // spec: parent-alerts/room-sound-label-while-not-connected
+    @Test
+    fun theNoiseAlertClaimsNoRoomSoundWhileNotConnected() = runComposeUiTest {
+        val c =
+            FakeAppController(
+                app = monitoringNursery,
+                parent =
+                    ParentMonitorState(
+                        noiseAlertActive = true,
+                        noiseSinceWallMs = WALL - 12_000L,
+                        level = 0.8f,
+                        link = link(LinkPhase.CONNECTING),
+                    ),
+                settings = SettingsState(talkCoachSeen = true),
+            )
+        show { NoiseAlertScreen(c) {} }
+        onNodeWithTag("alert_label")
+            .assert(hasText(str(R.string.native_ui_noise_alert_label_no_sound).uppercase()))
+        onNodeWithTag("alert_sentence").assertDoesNotExist()
     }
 
     @Test

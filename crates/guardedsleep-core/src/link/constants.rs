@@ -58,6 +58,15 @@ pub(super) const HERE_MESSAGE: &str = r#"{"type":"here"}"#;
 /// after these delays, then every [`HERE_LONG_MS`].
 pub(super) const HERE_BACKOFF_MS: [u64; 3] = [5_000, 15_000, 60_000];
 pub(super) const HERE_LONG_MS: u64 = 300_000;
+
+/// The longest relay frame the core parses (`signaling-mailboxes`: 64 KiB, the platforms' cap too).
+/// A longer frame is dropped before it is parsed and does not count as the relay being alive.
+pub(super) const MAX_SIGNALING_FRAME_BYTES: usize = 64 * 1024;
+
+/// The most `members` entries one frame may contribute. A room holds 1 baby and at most 5 parents
+/// plus ourselves, so 16 leaves headroom for growth while a hostile relay cannot make the core
+/// seal one `here` per fake peer. Entries beyond it are dropped, the link goes on.
+pub(super) const MAX_MEMBERS: usize = 16;
 /// While an attempt is verified the mailboxes are closed; every 30 minutes they open briefly to
 /// check that a recovery path still exists (`signaling-mailboxes`, "Mailboxes closed while
 /// connected").
@@ -143,3 +152,7 @@ pub const SOFT_LOUD_SPAN_MS: u64 = 60_000;
 pub const SOFT_WINDOW_MS: u64 = 600_000;
 /// The windows the setting offers: 5, 10, 20 and 30 minutes.
 pub const SOFT_WINDOW_CHOICES_MS: [u64; 4] = [300_000, 600_000, 1_200_000, 1_800_000];
+
+/// A peer id answered with `here` is not answered again within this window, so a relay that flaps
+/// ids cannot turn every frame into seals.
+pub(super) const ANNOUNCE_DEDUP_MS: u64 = 5_000;

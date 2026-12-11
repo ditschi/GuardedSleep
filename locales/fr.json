@@ -909,6 +909,7 @@
       "noiseAlert": {
         "labelSound": "Lecture du son de la pièce",
         "labelVibrate": "Cet appareil vibre",
+        "labelNoSound": "Pas de son de la pièce : non connecté",
         "labelStopped": "Alerte arrêtée",
         "counterLabel": "depuis {time}",
         "counterA11y": "{duration}, depuis {time}",

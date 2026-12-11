@@ -905,6 +905,7 @@
       "noiseAlert": {
         "labelSound": "Se redă sunetul camerei",
         "labelVibrate": "Acest dispozitiv vibrează",
+        "labelNoSound": "Fără sunetul camerei: neconectat",
         "labelStopped": "Alertă oprită",
         "counterLabel": "din {time}",
         "counterA11y": "{duration}, din {time}",

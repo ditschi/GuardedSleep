@@ -122,3 +122,59 @@ fn a_peer_role_member_makes_the_peer_present_on_that_mailbox() {
     room_with(&mut l, 3, "p1", "parent");
     assert!(l.mb.relays[0].peer_present());
 }
+
+#[test]
+fn an_oversize_frame_is_dropped_and_does_not_keep_the_mailbox_alive() {
+    let (mut l, _) = started(Role::Baby);
+    l.handle(1, LinkInput::MailboxOpened { id: 0 });
+    let room = l.room_id().to_owned();
+    let pad = "x".repeat(70 * 1024);
+    frame(
+        &mut l,
+        at(2),
+        0,
+        json!({"type":"welcome","clientId":"x","roomId":room,"pad":pad}),
+    );
+    assert_eq!(l.mb.relays[0].state, MailboxState::Open, "dropped unparsed");
+    let before = l.mb.relays[0].last_rx;
+    l.handle(
+        500,
+        LinkInput::MailboxFrame {
+            id: 0,
+            bytes: "not json".into(),
+        },
+    );
+    assert_eq!(l.mb.relays[0].last_rx, before, "junk is not a sign of life");
+}
+
+#[test]
+fn a_members_frame_is_capped_and_a_peer_id_is_answered_once_per_window() {
+    let (mut l, _) = started(Role::Baby);
+    l.handle(1, LinkInput::MailboxOpened { id: 0 });
+    welcome(&mut l, at(2), 0);
+    let peers = |from: usize, n: usize| -> Vec<_> {
+        (from..from + n)
+            .map(|i| json!({"clientId": format!("p{i}"), "role": "parent"}))
+            .collect()
+    };
+    let envelopes = |l: &mut Link, now: u64, ps: Vec<serde_json::Value>| {
+        let out = l.handle(
+            now,
+            LinkInput::MailboxFrame {
+                id: 0,
+                bytes: json!({"type":"members","peers":ps}).to_string(),
+            },
+        );
+        out.iter()
+            .filter(|a| matches!(a, LinkAction::MailboxSend { .. }))
+            .count()
+    };
+    assert_eq!(envelopes(&mut l, 10, peers(0, 1500)), 16);
+    assert_eq!(l.mb.relays[0].members.len(), 16);
+    // The same ids flapping out and in within the window are not answered again.
+    envelopes(&mut l, 20, vec![]);
+    assert_eq!(envelopes(&mut l, 30, peers(0, 3)), 0);
+    // After the window they are.
+    envelopes(&mut l, 6_000, vec![]);
+    assert_eq!(envelopes(&mut l, 6_100, peers(0, 3)), 3);
+}

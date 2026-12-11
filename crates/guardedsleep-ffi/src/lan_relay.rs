@@ -96,11 +96,8 @@ pub struct LanRelay {
 }
 
 impl LanRelay {
-    fn with<T: Default>(&self, f: impl FnOnce(&mut Relay<SeededEntropy>) -> T) -> T {
-        match self.inner.lock() {
-            Ok(mut r) => f(&mut r),
-            Err(_) => T::default(),
-        }
+    fn with<T>(&self, f: impl FnOnce(&mut Relay<SeededEntropy>) -> T) -> T {
+        f(&mut crate::lock_core(&self.inner, "LanRelay"))
     }
 }
 
@@ -144,6 +141,11 @@ impl LanRelay {
 
     pub fn on_frame(&self, conn: u64, text: String, now_ms: u64) -> Vec<LanRelayEffect> {
         translate(self.with(|r| r.on_frame(ConnId(conn), text.as_bytes(), now_ms)))
+    }
+
+    /// True once the relay itself has admitted `conn` (a verified admit on this relay).
+    pub fn is_admitted(&self, conn: u64) -> bool {
+        self.with(|r| r.is_admitted(ConnId(conn)))
     }
 
     pub fn on_pong(&self, conn: u64) {

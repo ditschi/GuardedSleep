@@ -18,6 +18,7 @@ chacha20 = { version = "0.10.2", default-features = false, features = ["rng"] }
 guardedsleep-core = { path = "../crates/guardedsleep-core", features = ["conformance"] }
 arbitrary = { version = "1.5.0", features = ["derive"] }
 serde_json = "1"
+guardedsleep-relay = { path = "../crates/guardedsleep-relay" }
 
 # Keeps this crate out of the root workspace: it needs a nightly toolchain and sanitizer flags,
 # and its own lockfile. Docs: https://doc.rust-lang.org/cargo/reference/workspaces.html
@@ -40,6 +41,34 @@ bench = false
 [[bin]]
 name = "ice_servers"
 path = "fuzz_targets/ice_servers.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "data_message"
+path = "fuzz_targets/data_message.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "signal_payload"
+path = "fuzz_targets/signal_payload.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "invite"
+path = "fuzz_targets/invite.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "relay_frame"
+path = "fuzz_targets/relay_frame.rs"
 test = false
 doc = false
 bench = false

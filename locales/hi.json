@@ -905,6 +905,7 @@
       "noiseAlert": {
         "labelSound": "कमरे की आवाज़ चल रही है",
         "labelVibrate": "यह डिवाइस कंपन कर रहा है",
+        "labelNoSound": "कमरे की आवाज़ नहीं: कनेक्ट नहीं है",
         "labelStopped": "सूचना रोक दी गई",
         "counterLabel": "{time} से",
         "counterA11y": "{duration}, {time} से",

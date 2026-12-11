@@ -905,6 +905,7 @@
       "noiseAlert": {
         "labelSound": "Oda sesi çalınıyor",
         "labelVibrate": "Bu cihaz titreşiyor",
+        "labelNoSound": "Oda sesi yok: bağlı değil",
         "labelStopped": "Uyarı durduruldu",
         "counterLabel": "{time} saatinden beri",
         "counterA11y": "{duration}, {time} saatinden beri",
