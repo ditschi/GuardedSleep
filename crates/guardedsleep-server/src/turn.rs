@@ -20,7 +20,7 @@ use crate::config::{Env, Setting, Var, csv_list};
 const MAX_TTL_S: u32 = 600;
 const DEFAULT_TTL_S: u32 = 600;
 // Worst case behind one address (design section 7 of `baby-hub-five-parents`,
-// openspec/changes/baby-hub-five-parents/design.md): 2 trusted rooms x 2 sides x 2 credentials
+// openspec/changes/archive/2026-12-11-baby-hub-five-parents/design.md): 2 trusted rooms x 2 sides x 2 credentials
 // during the overlap of a renewal = 8, plus 1 answering room x 2 sides = 2, plus a reconnect burst
 // of the trusted rooms (2 x 2) = 4, so 14; the cap is 16. It was 3 before (the design text says 6,
 // the code never had that). A renewal of a live credential by the same connection is not new.

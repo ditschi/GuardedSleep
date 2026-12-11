@@ -9,7 +9,7 @@ Everything that is not current behaviour: decided work not started yet, ideas, d
 
 ## In progress (WIP limit, AGENTS.md §6)
 
-Owner, 2026-12-08: `alpha-connection-model`, `quiet-link-no-rtp` and `add-android-release` (the T0 release path); `add-offline-lan` and `speed-up-ci` were archived 2026-12-08. Changes with only a few tasks left may be finished and archived; every other open change waits until one of the three is archived. `add-watch-and-assistive-alerts` was finished and archived 2026-12-08 on the owner's request. Owner request, 2026-12-08: `manage-saved-connections` (archived 2026-12-09), then `baby-hub-five-parents` and `simplify-navigation`, in series. Update 2026-12-10: `quiet-link-no-rtp` archived 2026-12-10; the WIP is now `alpha-connection-model`, `add-android-release` and `baby-hub-five-parents` (owner series, followed by `simplify-navigation`). Later 2026-12-10: `simplify-navigation` is built on a branch stacked on `baby-hub-five-parents`; owner, 2026-12-11: archived 2026-12-11 ahead of `alpha-connection-model` (task 8.3 aligned the shared settings requirement). Owner exception, 2026-12-10: `talk-then-listen` (no talk cooldown, 60 s after-talk listening that does not acknowledge, a pause closes the gentle window) ran in addition to the three and was archived 2026-12-11.
+Owner, 2026-12-08: `alpha-connection-model`, `quiet-link-no-rtp` and `add-android-release` (the T0 release path); `add-offline-lan` and `speed-up-ci` were archived 2026-12-08. Changes with only a few tasks left may be finished and archived; every other open change waits until one of the three is archived. `add-watch-and-assistive-alerts` was finished and archived 2026-12-08 on the owner's request. Owner request, 2026-12-08: `manage-saved-connections` (archived 2026-12-09), then `baby-hub-five-parents` and `simplify-navigation`, in series. Update 2026-12-10: `quiet-link-no-rtp` archived 2026-12-10; the WIP is now `alpha-connection-model`, `add-android-release` and `baby-hub-five-parents` (owner series, followed by `simplify-navigation`). Later 2026-12-10: `simplify-navigation` is built on a branch stacked on `baby-hub-five-parents`; owner, 2026-12-11: archived 2026-12-11 ahead of `alpha-connection-model` (task 8.3 aligned the shared settings requirement). `baby-hub-five-parents` archived 2026-12-11 (gate 9.2 green, PR #277). Owner exception, 2026-12-10: `talk-then-listen` (no talk cooldown, 60 s after-talk listening that does not acknowledge, a pause closes the gentle window) ran in addition to the three and was archived 2026-12-11.
 
 ## Planned
 
@@ -67,10 +67,6 @@ Concept and goals of ADR-013 are decided. The UX review of the ambient bar, the 
 ### Alpha exit criteria
 
 `PLANNED` — target: before hardware tests (ADR-018 §5). Measured in the emulator gate and host simulation: noise → parent alert ≤ 2 s; outage ≤ 30 s → no level 2; outage ≥ 60 s → level 2 within 62 s of last contact and `link_restored` afterwards; one-tap start of a saved pairing → connected ≤ 15 s; wrong key and reflection attack rejected; automated baby-silence checks green (Android and web baby); role reviews (UX with screenshots, Security, Critical Reviewer) without open CRITICAL findings; hardware checklist written (`docs/contributing/alpha-hardware-test.md`). The first hardware round is a real-device smoke test (pairing, overnight foreground service, Wi-Fi flap, link-lost alarm).
-
-### Multi-parent emulator run
-
-`PLANNED` — target: before hardware tests (owner, 2026-12-08; from `multi-parent-pairings` task 6.1). The three-emulator AC-13 phase is built (`GATE_ONLY=multi GS_RUN_TIMEOUT=6000 just gate`; quick check with `MULTI_DROP_MINUTES=2 MULTI_ABSENT_MINUTES=2`), but both local runs stopped on host load before any product step. Run it on a quiet machine: both parents join, B drops 6 min then escalates on its own phone, A claims and B's tone stops, rejoin, canary scan with two PSKs; note battery and bytes for 30 min with one parent absent (`multi-measure.txt`) in the archived design.
 
 ## Manual tests (owner, on device)
 
@@ -248,6 +244,7 @@ Checks that need a human and real hardware. They do not block an archive; tick o
 - `IDEA` Open minor items from the `add-core-facades` architecture review (A-F6, A-F7, A-F8, A-F10; see the archived change's design): small binding and snapshot refinements, none blocking.
 - `UNDER DISCUSSION` refactor-scout items: a shared `docker run` helper; YAML anchors for the duplicated CI path filters; whether `stack-up` prints `SKIPPED` without Docker.
 - `PLANNED` (wave 2/3) The generated Dev Container from ADR-020 §2; complete the ktfmt and uv pins once `reuse` ships a wheel.
+- `DEFERRED` Share the debug APK between the `android` job and the gate job (test-efficiency review 2026-12-11, proposal 8): the gate builds its own debug APK for 6–8 min of every gate run. Reason: the two builds differ today (the gate embeds the test CA with `GS_TEST_CA=1`); unify the dev builds first (one-dev-APK change), then upload one artifact and reuse it. Target: after that change and the tooling pause (2027-01-04).
 - `PLANNED` AC-12 UI journey on CI by default (from `gate-ui-journeys` task 4, archived; its design §6a): today the gate runs the Maestro journey only when `android-native` is dispatched with `ui_journey`, because the hosted runner dropped an emulator off adb. Get one dispatched run with `ui_journey` green, then make the journey default in the nightly gate and record the last catch in `docs/ci-gates.md`. Target: before the alpha hardware tests.
 
 ### platforms
