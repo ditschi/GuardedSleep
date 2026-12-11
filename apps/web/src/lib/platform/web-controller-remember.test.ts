@@ -1,23 +1,12 @@
 import { get } from "svelte/store";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { flush, pairedParent, setup } from "../../test/controller-fixtures";
+import { FakeRememberStore, type RememberedRecord } from "../../test/fake-remember-store";
 
 /**
  * The controller side of "Remember this browser" (`remember-this-browser`, web-client). The fake
  * store records every call, so a test sees what the controller asked of the browser's storage.
  */
-class FakeRememberStore {
-  readonly calls: string[] = [];
-  constructor(private readonly availability: "available" | "unavailable" = "available") {}
-  probe(): Promise<"available" | "unavailable"> {
-    this.calls.push("probe");
-    return Promise.resolve(this.availability);
-  }
-  exists(): Promise<boolean> {
-    this.calls.push("exists");
-    return Promise.resolve(false);
-  }
-}
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -35,7 +24,9 @@ describe("WebController: Remember this browser", () => {
     await flush();
 
     expect(get(t.controller.settings).rememberBrowser).toBe("off");
-    expect(store.calls.filter((c) => c !== "probe" && c !== "exists")).toEqual([]);
+    expect(store.calls.filter((c) => c !== "probe" && c !== "exists" && c !== "acquire")).toEqual(
+      [],
+    );
     const written = JSON.stringify(setItem.mock.calls);
     // The PSK `pairedParent` uses is the bytes 1..32.
     const psk = Buffer.from(Uint8Array.from({ length: 32 }, (_, i) => i + 1)).toString("base64url");
@@ -54,5 +45,107 @@ describe("WebController: Remember this browser", () => {
     expect(get(t.controller.settings).rememberBrowser).toBe("unavailable");
     expect(get(t.controller.app).paired).toBe(true);
     expect(JSON.stringify(setItem.mock.calls).includes("Nursery")).toBe(false);
+  });
+
+  // spec: web-client/parent-reload-with-the-switch-on
+  // spec: web-client/no-automatic-start-after-a-reload
+  it("a new controller on the same store restores the parent row and starts nothing until a tap", async () => {
+    const store = new FakeRememberStore();
+    const first = setup({ rememberStore: store });
+    await flush();
+    first.controller.setRememberBrowser(true);
+    await pairedParent(first);
+    first.controller.renameConnection("parent", "web", "Nursery");
+    await flush();
+    const day = store.record?.lastUsedDay;
+    expect(store.record).toMatchObject({ role: "parent", name: "Nursery" });
+
+    const second = setup({ rememberStore: store });
+    await flush();
+    const app = get(second.controller.app);
+    expect(app).toMatchObject({ paired: true, peerName: "Nursery", role: null, monitoring: false });
+    expect(app.parentConnections).toHaveLength(1);
+    expect(app.parentConnections[0]?.lastUsedDay).toBe(day);
+    expect(get(second.controller.settings).rememberBrowser).toBe("on");
+    // No automatic start (D12): no link, no socket.
+    expect(second.core.configs).toHaveLength(0);
+
+    second.controller.startConnection("parent", "web");
+    await flush();
+    expect(second.core.configs[0]?.psk_b64url).toBe(store.record?.pskB64Url);
+    expect(second.core.configs[0]?.mailboxes.length).toBeGreaterThan(0);
+  });
+
+  // spec: web-client/baby-reload-with-the-switch-on
+  it("a remembered baby pairing comes back as the parent row and connects with the stored key", async () => {
+    const store = new FakeRememberStore();
+    const record: RememberedRecord = {
+      role: "baby",
+      pskB64Url: Buffer.from(Uint8Array.from({ length: 32 }, (_, i) => i + 1)).toString(
+        "base64url",
+      ),
+      urls: ["wss://relay.test/sig"],
+      pairedBefore: true,
+      parentSecret: "ab".repeat(32),
+      pinUntilS: null,
+      name: "Mum",
+      lastUsedDay: 20_000,
+    };
+    store.record = record;
+    const t = setup({ rememberStore: store });
+    await flush();
+
+    const app = get(t.controller.app);
+    expect(app).toMatchObject({ paired: true, role: null, monitoring: false });
+    expect(app.babyConnections).toHaveLength(1);
+    expect(app.parentConnections).toHaveLength(0);
+
+    t.controller.startConnection("baby", "web");
+    await flush();
+    expect(t.core.configs[0]?.psk_b64url).toBe(record.pskB64Url);
+  });
+
+  // spec: web-client/turned-on-while-paired
+  // spec: web-client/persistent-storage-requested
+  it("turning the switch on while paired writes at once and asks for persistence once", async () => {
+    const store = new FakeRememberStore();
+    store.persistenceGranted = false;
+    const t = setup({ rememberStore: store });
+    await flush();
+    await pairedParent(t);
+    t.controller.renameConnection("parent", "web", "Nursery");
+    await flush();
+    expect(store.saved).toHaveLength(0);
+
+    t.controller.setRememberBrowser(true);
+    await flush();
+    expect(store.saved).toHaveLength(1);
+    expect(store.saved[0]).toMatchObject({ role: "parent", name: "Nursery", pairedBefore: true });
+    expect(store.calls.filter((c) => c === "persist")).toHaveLength(1);
+    // A refusal is ignored: the switch stays on.
+    expect(get(t.controller.settings).rememberBrowser).toBe("on");
+  });
+
+  // spec: web-client/second-tab
+  it("a page that does not hold the lock restores nothing and writes nothing", async () => {
+    const store = new FakeRememberStore("available", "other_tab");
+    store.record = {
+      role: "parent",
+      pskB64Url: "A".repeat(43),
+      urls: ["wss://relay.test/sig"],
+      pairedBefore: true,
+      parentSecret: null,
+      pinUntilS: null,
+      name: "Nursery",
+      lastUsedDay: 20_000,
+    };
+    const t = setup({ rememberStore: store });
+    await flush();
+
+    expect(get(t.controller.settings).rememberBrowser).toBe("other_tab");
+    expect(get(t.controller.app).paired).toBe(false);
+    expect(store.calls).not.toContain("load");
+    await pairedParent(t);
+    expect(store.calls).not.toContain("save");
   });
 });

@@ -1,4 +1,12 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+import { withDual } from "./utils/dual-test";
+import {
+  findSecrets,
+  readRememberDb,
+  recordShapeProblems,
+  REMEMBER_DB,
+} from "./utils/remember-dump";
+import { expectConnected, pairWeb } from "./utils/web";
 
 /**
  * `remember-this-browser` (web-client): the switch in Settings. The other scenarios of the change
@@ -29,4 +37,118 @@ test("an IndexedDB that refuses to open gives a disabled switch with a hint", as
   await page.getByTestId("settings_gear").click();
   await expect(page.getByTestId("settings_remember_browser")).toBeDisabled();
   await expect(page.getByTestId("settings_remember_browser_unavailable")).toBeVisible();
+});
+
+// The dump helper itself, shown red against a deliberately plaintext store (design D26): without
+// this the "only ciphertext" scenario below could pass on a helper that finds nothing.
+test("the database dump helper flags a plaintext record", async ({ page }) => {
+  // spec: web-client/only-ciphertext-in-the-database
+  await page.goto("/");
+  await page.evaluate(
+    (name) =>
+      new Promise<void>((resolve, reject) => {
+        const request = indexedDB.open(name, 1);
+        request.onupgradeneeded = () => {
+          const store = request.result.createObjectStore("pairings", { keyPath: "id" });
+          const plain = JSON.stringify({ name: "Nursery", psk: "A".repeat(43) });
+          store.put({
+            id: "pairing",
+            v: 1,
+            iv: new Uint8Array(12),
+            ct: new TextEncoder().encode(plain),
+          });
+        };
+        request.onsuccess = () => {
+          request.result.close();
+          resolve();
+        };
+        request.onerror = () => reject(request.error);
+      }),
+    REMEMBER_DB,
+  );
+  const dump = await readRememberDb(page);
+  expect(dump).not.toBeNull();
+  expect(findSecrets(dump!, { name: "Nursery", psk: "A".repeat(43) })).toEqual(["name", "psk"]);
+  expect(recordShapeProblems(dump!)).toContain("ct decodes to JSON");
+});
+
+/** Turns the switch on from the role screen and comes back to it. */
+async function turnOn(page: Page): Promise<void> {
+  await page.goto("/");
+  await page.getByTestId("settings_gear").click();
+  await page.getByTestId("settings_remember_browser").check();
+  await expect(page.getByTestId("settings_remember_browser")).toBeChecked();
+  await page.goto("/");
+}
+
+test("a remembered pairing survives reloads as a row, a tap connects, and only ciphertext is stored", async () => {
+  // spec: web-client/parent-reload-with-the-switch-on
+  // spec: web-client/baby-reload-with-the-switch-on
+  // spec: web-client/no-automatic-start-after-a-reload
+  // spec: web-client/only-ciphertext-in-the-database
+  await withDual({ timeoutMs: 240_000 }, async (dual) => {
+    for (const page of [dual.babyPage, dual.parentPage]) await turnOn(page);
+    const invite = await pairWeb(dual);
+    const key = (JSON.parse(invite) as { k: string }).k;
+    await dual.parentPage.getByTestId("parent_overflow").click();
+    await dual.parentPage.getByTestId("monitor_more_rename").click();
+    await dual.parentPage.getByTestId("rename_dialog_field").fill("Nursery");
+    await dual.parentPage.getByTestId("rename_dialog_save").click();
+
+    await Promise.all([dual.babyPage.reload(), dual.parentPage.reload()]);
+    const rows = [
+      [dual.parentPage, "connection_row_parent_web"],
+      [dual.babyPage, "connection_row_baby_web"],
+    ] as const;
+    for (const [page, row] of rows) {
+      await expect(page.getByTestId(row)).toBeVisible({ timeout: 20_000 });
+      // No automatic start: the row waits for a tap.
+      await expect(page.locator('[data-screen="parent_monitor"]')).toHaveCount(0);
+    }
+    await expect(dual.parentPage.getByTestId("connection_row_parent_web")).toContainText("Nursery");
+
+    // About twenty reloads: the row is there every time (the lock is released and retaken).
+    for (let i = 0; i < 20; i++) {
+      await dual.parentPage.reload();
+      await expect(dual.parentPage.getByTestId("connection_row_parent_web")).toBeVisible({
+        timeout: 20_000,
+      });
+    }
+
+    for (const page of [dual.babyPage, dual.parentPage]) {
+      const dump = await readRememberDb(page);
+      expect(dump, "the remembered database").not.toBeNull();
+      expect(recordShapeProblems(dump!)).toEqual([]);
+      expect(findSecrets(dump!, { key, name: "Nursery" })).toEqual([]);
+    }
+
+    // The baby row first, then the parent: a tap connects without a scan.
+    await dual.babyPage.getByTestId("connection_row_baby_web").click();
+    await dual.parentPage.getByTestId("connection_row_parent_web").click();
+    await expectConnected(dual);
+  });
+});
+
+test("a second tab shows no row and the other-tab hint; after the first closes, a reload restores it", async () => {
+  // spec: web-client/second-tab
+  await withDual({ timeoutMs: 240_000 }, async (dual) => {
+    await turnOn(dual.parentPage);
+    await pairWeb(dual);
+    await dual.parentPage.reload();
+    await expect(dual.parentPage.getByTestId("connection_row_parent_web")).toBeVisible({
+      timeout: 20_000,
+    });
+
+    const second = await dual.parentPage.context().newPage();
+    await second.goto("/");
+    await expect(second.getByTestId("role_title")).toBeVisible();
+    await expect(second.getByTestId("connection_row_parent_web")).toHaveCount(0);
+    await second.getByTestId("settings_gear").click();
+    await expect(second.getByTestId("settings_remember_browser")).toBeDisabled();
+    await expect(second.getByTestId("settings_remember_browser_other_tab")).toBeVisible();
+
+    await dual.parentPage.close();
+    await second.reload();
+    await expect(second.getByTestId("connection_row_parent_web")).toBeVisible({ timeout: 20_000 });
+  });
 });
