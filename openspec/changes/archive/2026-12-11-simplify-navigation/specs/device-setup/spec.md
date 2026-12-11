@@ -127,6 +127,15 @@ While monitoring, the baby unit SHALL show a dark kiosk at minimum brightness th
 - **WHEN** the kiosk has been untouched for 10 minutes while connected
 - **THEN** the screen is at minimum brightness and only the dim parent-monitoring chip, the status line and the bar are visible
 
+### Requirement: Settings in Basic and Advanced
+
+The everyday settings SHALL sit in the flat Settings list ("Settings structure"): the noise threshold and hold time, alert output and gain, theme (dark by default), language and, on the baby device, Quiet mode while monitoring. Settings that can break monitoring SHALL live only in Advanced: the signaling URL list (validated as `ws://` or `wss://` URLs), an optional TURN server and the heartbeat interval (5–15 s).
+
+#### Scenario: Invalid server address
+
+- **WHEN** the user enters a signaling URL that is not a `ws://` or `wss://` URL with a host
+- **THEN** the URL is rejected with an error and not saved
+
 ### Requirement: Settings structure
 
 Settings SHALL be one flat list with at most 2 levels: a Connection block with the project server disclosure, then the rows of the device's role (connections are managed on Home). A row SHALL either open one page that opens no further page or be edited in place, as the field "Name of this device" is. Settings that can break monitoring SHALL stay in Advanced. While monitoring, the status bar SHALL stay on top of every settings page.
@@ -285,7 +294,7 @@ Opening Advanced SHALL show one warning ("Change advanced settings?") with Conti
 
 ### Requirement: Signaling servers as a list
 
-Advanced SHALL list the signaling servers as rows titled with the server name, a "Default" chip on the project server and a trash icon of at least 48 dp that asks for confirmation before removing the row. The project server row SHALL have no trash icon and SHALL point to the "Only same Wi-Fi or my own server" switch, the one control that turns it off. New entries SHALL keep today's URL check ("Advanced-only settings").
+Advanced SHALL list the signaling servers as rows titled with the server name, a "Default" chip on the project server and a trash icon of at least 48 dp that asks for confirmation before removing the row. The project server row SHALL have no trash icon and SHALL point to the "Only same Wi-Fi or my own server" switch, the one control that turns it off. New entries SHALL keep today's URL check ("Settings in Basic and Advanced").
 
 #### Scenario: Removing a server
 

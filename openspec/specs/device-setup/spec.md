@@ -8,17 +8,27 @@ Prepare each phone for its role, baby unit or parent unit, so that monitoring ke
 
 ### Requirement: Role choice
 
-The role, baby unit or parent unit, SHALL be chosen per session. On the first start, with no pairing in either role, the app SHALL show two large choices. After that, Home SHALL show a card for each of the two roles, each with its saved connections, and starting a connection SHALL choose its role. A device SHALL have exactly one role at a time and SHALL keep the pairing of each role; a role SHALL never be changed remotely.
+The role, baby unit or parent unit, SHALL be chosen per session. With no pairing in either role, the app SHALL always show the two large choices, also after cancelling a pairing and after the last pairing was forgotten. After that, Home SHALL show the paired roles with their saved connections. The role SHALL be stored only when the first pairing is saved. A device SHALL have exactly one role at a time and SHALL keep the pairing of each role; a role SHALL never be changed remotely.
 
 #### Scenario: First start
 
 - **WHEN** the app starts for the first time with no pairing in either role
-- **THEN** it shows the two large choices "Baby device" and "Parent device" and the settings gear, without "Use as default"; the gear opens Settings, and Back returns to the choices
+- **THEN** it shows the two large choices "Baby device" and "Parent device", without "Use as default"
+
+#### Scenario: Cancelling the first pairing
+
+- **WHEN** the parent chooses "Parent device", opens the scan screen and cancels with nothing paired
+- **THEN** the role choice is shown again and no role is stored
+
+#### Scenario: Last pairing forgotten
+
+- **WHEN** the only saved pairing is forgotten and the app is reopened
+- **THEN** it shows the role choice, not an empty Home
 
 #### Scenario: Returning user
 
 - **WHEN** the app opens on Home on a device with a parent pairing "Nursery" and a baby pairing "Travel cot"
-- **THEN** Home shows both role cards with their connections, the default role first, and a tap on "Travel cot" starts the baby unit with that pairing
+- **THEN** Home shows both role headers with their connections, and tapping the row "Travel cot" starts the baby unit with that pairing
 
 #### Scenario: Update from a single-role install
 
@@ -27,22 +37,27 @@ The role, baby unit or parent unit, SHALL be chosen per session. On the first st
 
 ### Requirement: Start mode
 
-Settings › This device › Open at start SHALL offer _Ask every time_ (default), _Baby unit_ and _Parent unit_; there SHALL be no "Use as default" on the first-start choices. With _Ask every time_ and monitoring not active, the app SHALL open on Home. With a role and monitoring not active, it SHALL open in that role, where the automatic start applies to the parent. When it starts with monitoring active, it SHALL resume the running role.
+Settings › Open at start SHALL set the default role, _Baby unit_ or _Parent unit_, offering only the paired roles, or both roles when none is paired; there SHALL be no _Ask every time_ and no "Use as default" on the first-start choices. With monitoring not active, the app SHALL open on the Home of the default role, where the automatic start applies to the parent. When it starts with monitoring active, it SHALL resume the running role.
 
 #### Scenario: Start without a default
 
-- **WHEN** the app starts on a device whose start mode is _Ask every time_ and monitoring is not active
-- **THEN** it shows Home with both roles
+- **WHEN** the app starts on a device with both roles paired and monitoring not active
+- **THEN** it shows the Home of the default role and never a chooser
 
 #### Scenario: Second start
 
-- **WHEN** the app starts on a device whose start mode is _Parent unit_, with no parent default connection and monitoring not active
+- **WHEN** the app starts on a device whose default role is _Parent unit_, with no parent default connection and monitoring not active
 - **THEN** it opens in the parent role on Home without asking
 
 #### Scenario: Restart during monitoring
 
-- **WHEN** the process restarts while the baby unit is monitoring and the start mode is _Parent unit_
+- **WHEN** the process restarts while the baby unit is monitoring and the default role is _Parent unit_
 - **THEN** the app resumes as baby unit
+
+#### Scenario: Only paired roles offered
+
+- **WHEN** only a parent pairing exists and the user opens Settings › Open at start
+- **THEN** it offers _Parent unit_ and no _Baby unit_ choice
 
 ### Requirement: Setup checklist per role
 
@@ -108,7 +123,7 @@ Baby-unit setup SHALL tell the user not to use phones with swollen or damaged ba
 
 ### Requirement: Baby kiosk
 
-While monitoring, the baby unit SHALL show a dark kiosk at minimum brightness that locks 30 s after the last touch; only the set-up confirmation and a touch-wake MAY raise it to low brightness (about 10 %), and the status line and marks SHALL stay within the kiosk luminance cap (`connection-status`). Unlocking SHALL need hold-and-slide. The kiosk SHALL never use vibration or haptics, and sound only for a granted talk (`talk-back`).
+While monitoring, the baby unit SHALL show a dark kiosk at minimum brightness that locks 30 s after the last touch; only the set-up confirmation and a touch-wake MAY raise it to low brightness (about 10 %), and the status line, the parent-monitoring chip and the marks SHALL stay within the kiosk luminance cap (`connection-status`). Unlocking SHALL need hold-and-slide. The kiosk SHALL never use vibration or haptics, and sound only for a granted talk (`talk-back`).
 
 #### Scenario: Toddler taps the baby phone
 
@@ -123,11 +138,11 @@ While monitoring, the baby unit SHALL show a dark kiosk at minimum brightness th
 #### Scenario: Status line at night
 
 - **WHEN** the kiosk has been untouched for 10 minutes while connected
-- **THEN** the screen is at minimum brightness and only the dim status line and the short bar are visible
+- **THEN** the screen is at minimum brightness and only the dim parent-monitoring chip, the status line and the bar are visible
 
 ### Requirement: Settings in Basic and Advanced
 
-Basic settings SHALL contain the noise threshold and hold time, alert output and gain, theme (dark by default), language and, on the baby unit, silencing the phone while monitoring. Settings that can break monitoring SHALL live only in Advanced: the signaling URL list (validated as `ws://` or `wss://` URLs), an optional TURN server and the heartbeat interval (5–15 s).
+The everyday settings SHALL sit in the flat Settings list ("Settings structure"): the noise threshold and hold time, alert output and gain, theme (dark by default), language and, on the baby device, Quiet mode while monitoring. Settings that can break monitoring SHALL live only in Advanced: the signaling URL list (validated as `ws://` or `wss://` URLs), an optional TURN server and the heartbeat interval (5–15 s).
 
 #### Scenario: Invalid server address
 
@@ -207,7 +222,7 @@ There SHALL be no separate "Switch mode" action: while monitoring is not active,
 
 ### Requirement: Parent pairing entry
 
-"Set up new devices" on Home SHALL lead to the parent scan screen whenever fewer than the cap of parent pairings are saved; the camera permission SHALL come from the first-start permission screen and be asked there only if still missing. With no saved parent pairing, choosing "Parent device" on the first start SHALL open the scan screen directly.
+"Connect to a new baby device" on Home SHALL open the scan screen below the parent pairing cap; the camera permission SHALL come from the first-start permission screen, asked only if still missing. With no parent pairing, "Parent device" at first start and the line "Use this device as a parent device too" SHALL open the scan directly; Cancel SHALL return to the role choice with no role paired, else to the default role's Home, and SHALL NOT reopen the scan until Home is entered again.
 
 #### Scenario: First parent start
 
@@ -216,13 +231,17 @@ There SHALL be no separate "Switch mode" action: while monitoring is not active,
 
 #### Scenario: Scanning cancelled
 
-- **WHEN** the parent cancels the scan screen with no saved pairing
-- **THEN** with no pairing saved the role choice is shown, otherwise Home is shown and "Set up new devices" opens the scan screen again
-- **AND** the scan screen does not reopen until Home is entered again
+- **WHEN** the parent cancels the scan screen with no pairing in either role
+- **THEN** the role choice is shown
+
+#### Scenario: Scanning cancelled with another role paired
+
+- **WHEN** the parent cancels the scan screen with no saved parent pairing but a saved baby pairing
+- **THEN** the baby Home is shown, and its line "Use this device as a parent device too" opens the scan screen again
 
 ### Requirement: Automatic start with the default connection
 
-On the parent unit the default connection SHALL be a user choice, independent of the start mode, set and removed in Settings › This device › Open at start; a new pairing SHALL NOT become the default by itself. When the app opens in the parent role, unless the baby unit monitored or showed an invite before in this app start, a saved default SHALL start monitoring, at most once per app start; without one, Home SHALL be shown.
+On the parent unit the default connection SHALL be a user choice, independent of the default role and stored once: ⋮ "Connect automatically" on Home sets it, and Settings › Open at start shows, changes or removes it; a new pairing SHALL NOT become the default by itself. When the app opens as parent, unless the baby unit monitored or showed an invite before in this app start, a saved default SHALL start monitoring, at most once per app start; without one, Home SHALL be shown.
 
 #### Scenario: Default marked
 
@@ -237,17 +256,22 @@ On the parent unit the default connection SHALL be a user choice, independent of
 #### Scenario: No default
 
 - **WHEN** the app opens in the parent role with two saved connections and no default
-- **THEN** Home shows the connections and "Set up new devices", and nothing starts
+- **THEN** Home shows the connections and "Connect to a new baby device", and nothing starts
 
 #### Scenario: Default role baby, switching to parent
 
-- **WHEN** the start mode is _Baby unit_, "Home" is the parent default connection, and right after opening the app the user goes back to Home and taps Start on "Home"
+- **WHEN** the default role is _Baby unit_, "Home" is the parent default connection, and right after opening the app the user goes back to Home and taps the row "Home"
 - **THEN** monitoring starts with "Home" with that one tap
 
 #### Scenario: Baby used first
 
 - **WHEN** the baby unit monitored in this app start and the parent role is opened afterwards
 - **THEN** nothing starts and Home is shown
+
+#### Scenario: One value in two places
+
+- **WHEN** the parent picks "Connect automatically" in the ⋮ menu of "Grandma's" and then opens Settings › Open at start
+- **THEN** it shows "Grandma's" as the automatic connection, and choosing "Don't connect automatically" there clears the mark on the row
 
 ### Requirement: Leaving the automatic start
 
@@ -260,43 +284,53 @@ After an automatic start the parent unit SHALL offer "Choose another connection"
 
 ### Requirement: Settings structure
 
-Settings SHALL have one group, "This device", whose rows depend on the device's role; saved connections are managed on Home, not in Settings. Settings that can break monitoring SHALL stay in Advanced. While monitoring, the status bar SHALL stay on top of every settings page.
+Settings SHALL be one flat list with at most 2 levels: a Connection block with the project server disclosure, then the rows of the device's role (connections are managed on Home). A row SHALL either open one page that opens no further page or be edited in place, as the field "Name of this device" is. Settings that can break monitoring SHALL stay in Advanced. While monitoring, the status bar SHALL stay on top of every settings page.
 
 #### Scenario: Rows depend on the role
 
 - **WHEN** a parent device opens Settings
-- **THEN** This device lists Alerts, Display, Open at start, Name of this device, Check setup, Language, About and Advanced, and there is no Connections group
+- **THEN** the list shows Alerts, Display, Open at start, Name of this device, Check setup, Language, About and Advanced
 - **WHEN** a baby device opens Settings
-- **THEN** This device lists Sound detection, Quiet mode, Talk-back, Open at start, Name of this device, Check setup, Language, About and Advanced, and no Display row because the baby device is always dark
+- **THEN** the list shows Sound detection, Quiet mode, Talk-back, Open at start, Name of this device, Check setup, Language, About and Advanced, and no Display row because the baby device is always dark
+
+#### Scenario: Connection block on top
+
+- **WHEN** a device opens Settings with the project server in use
+- **THEN** a Connection block above the rows names the project server with "Who runs it?" and points to the "Only same Wi-Fi or my own server" switch in Advanced
 
 #### Scenario: Finding the alarm tone
 
 - **WHEN** the parent opens Settings
-- **THEN** the connection alarm tone is under This device › Alerts and the server addresses are under This device › Advanced
+- **THEN** the connection alarm tone is an inline list on the Alerts page and the server addresses are under Advanced
+
+#### Scenario: Depth limit
+
+- **WHEN** a test opens every Settings row and every link on its page
+- **THEN** no page lies more than 2 levels below the Settings list
 
 ### Requirement: Settings closes when monitoring ends
 
-Ending monitoring SHALL close the Settings overlay and show Home, whichever Settings page was open. The next opening of Settings SHALL show the overview. Back after the Open-at-start link on Home SHALL return to Home. Back inside Settings SHALL stay one level up, and Back from the alarm tone picker SHALL return to Settings. The same SHALL hold in the browser client for the settings route.
+Ending monitoring SHALL close the Settings overlay and show Home, whichever Settings page was open. The next opening of Settings SHALL show the list. Home SHALL have no Open-at-start link; Back from Settings › Open at start SHALL return to the Settings list. Back inside Settings SHALL stay one level up, and the alarm tone SHALL be an inline list on the Alerts page. The same SHALL hold in the browser client for the settings route.
 
 #### Scenario: Monitoring ends under Settings
 
-- **WHEN** the parent is on Settings > Connections and monitoring stops
-- **THEN** Home is shown, and opening Settings later shows the overview
+- **WHEN** the parent is on Settings › Alerts and monitoring stops
+- **THEN** Home is shown, and opening Settings later shows the list
 
 #### Scenario: Back after the Open-at-start link
 
-- **WHEN** the parent taps the Open-at-start line on Home and then Back
-- **THEN** Home is shown, not the Settings overview
+- **WHEN** the parent looks on Home for the Open-at-start link, then opens Settings › Open at start from the gear and presses Back
+- **THEN** Home has no such link, and Back shows the Settings list
 
 #### Scenario: Back inside Settings is unchanged
 
-- **WHEN** the parent opens Settings from the gear, then Connections, and presses Back twice
-- **THEN** the overview is shown first and Home second
+- **WHEN** the parent opens Settings from the gear on Home, then Alerts, and presses Back twice
+- **THEN** the Settings list is shown first and Home second
 
 #### Scenario: Alarm tone picker returns to Settings
 
-- **WHEN** the parent opens the alarm tone picker from Settings and presses Back
-- **THEN** the Settings overview is shown
+- **WHEN** the parent picks a tone in the inline list on Settings › Alerts and presses Back
+- **THEN** the tone is kept and the Settings list is shown, not Home
 
 #### Scenario: Web monitoring ends under Settings
 
@@ -395,12 +429,12 @@ Each Home role card SHALL have a header naming this device's role ("As baby devi
 
 ### Requirement: Buttons in the connection row
 
-Every Home row SHALL show a Rename (pencil) button and a Forget (trash) button directly in the row, each a separate button of at least 48 × 48 dp with a label that names the connection; neither SHALL be hidden in a menu. On the parent role every row SHALL also have a "More" button (⋮) whose menu holds only "Connect automatically"; baby rows SHALL have no such button.
+Every Home row SHALL show a Rename (pencil) button and a Forget (trash) button directly in the row, each a separate button of at least 48 × 48 dp with a label that names the connection; neither SHALL be hidden in a menu. On the parent role every row SHALL also have a "More" button (⋮) whose menu holds only "Connect automatically"; baby rows SHALL have no such button. A row SHALL have no separate Start button or pill: tapping the row outside its buttons starts the connection.
 
 #### Scenario: Rename and forget are visible in the row
 
 - **WHEN** the parent role has 3 saved connections and Home is shown
-- **THEN** each row shows its name, a last-used line, a pencil, a trash and a ⋮ button on the name line (a second line only at large font scale), and nothing is started
+- **THEN** each row shows its name, a last-used line, a pencil, a trash and a ⋮ button and no Start pill, and nothing is started
 
 #### Scenario: Menu holds only the automatic start
 
@@ -729,3 +763,120 @@ The parent's stop confirmation SHALL show "Keep monitoring" and "Stop monitoring
 
 - **WHEN** the font scale is 200 % and the buttons no longer fit side by side
 - **THEN** they are stacked at equal width and both stay fully readable
+
+### Requirement: Default role follows the pairings
+
+The first saved pairing SHALL set the default role. When the last pairing of the default role is forgotten while the other role keeps a pairing, the default role SHALL switch to the other role. A device whose start mode was _Ask every time_ SHALL take, once after the update, its only paired role, otherwise the role it used last, otherwise _Parent unit_.
+
+#### Scenario: Update from Ask every time
+
+- **WHEN** a device with both roles paired, whose start mode was "Ask every time", starts for the first time after the update, and it last ran as baby unit
+- **THEN** its default role is _Baby unit_ and it opens on the baby Home
+
+#### Scenario: Update from Ask every time with one paired role
+
+- **WHEN** a device whose start mode was "Ask every time" has only a baby pairing and no record of the role it used last, and starts for the first time after the update
+- **THEN** its default role is _Baby unit_ and it opens on the baby Home, not on an empty parent Home
+
+#### Scenario: Default role follows the forget
+
+- **WHEN** both roles are paired, the default role is _Parent unit_, and the user forgets the last parent pairing
+- **THEN** the default role becomes _Baby unit_ and the next start opens on the baby Home
+
+### Requirement: Default role star
+
+Each role header on Home SHALL carry a star: filled on the default role, outline on the other paired role. Tapping the outline star SHALL make that role the default and fill it. With one paired role the star SHALL be filled and not tappable. Home SHALL NOT show an "Open at start" link. The star SHALL have a text description for screen readers and a touch target of at least 48 dp.
+
+#### Scenario: Making baby the default
+
+- **WHEN** both roles are paired, parent is the default, and the user taps the outline star on the baby header
+- **THEN** the baby star is filled, the parent star is outline, and the next start opens as baby unit
+
+#### Scenario: No link on Home
+
+- **WHEN** Home is shown with both roles paired
+- **THEN** it has no "Open at start" link and the only way to change the default role on Home is the star
+
+### Requirement: Other role as one line
+
+When exactly one role is paired, Home SHALL show the other role as one line under the saved connections ("Use this device as a baby device too" or "... a parent device too"); tapping it SHALL start the setup of that role. With both roles paired the line SHALL NOT be shown.
+
+#### Scenario: Parent only
+
+- **WHEN** only a parent pairing "Nursery" exists
+- **THEN** Home shows the parent header with "Nursery" and the line "Use this device as a baby device too", and tapping the line opens the baby setup
+
+#### Scenario: Both roles paired
+
+- **WHEN** a parent and a baby pairing exist
+- **THEN** no other-role line is shown
+
+### Requirement: Settings gear is the only route
+
+Home and both monitors SHALL show a gear button at the top right that opens Settings, and it SHALL be the only route into Settings. The parent More sheet SHALL list session actions only (end monitoring, test alarm, rename this connection) and SHALL NOT contain a Settings row; Home SHALL NOT contain a text link to Settings.
+
+#### Scenario: Gear on the monitor
+
+- **WHEN** the parent opens the monitor and taps the gear
+- **THEN** Settings opens with the status bar on top, and Back returns to the monitor
+
+#### Scenario: More sheet without Settings
+
+- **WHEN** the parent opens the More sheet while monitoring
+- **THEN** it holds the session actions end monitoring, test alarm and rename this connection, and no Settings row
+
+### Requirement: Advanced warning once
+
+Opening Advanced SHALL show one warning ("Change advanced settings?") with Continue and Cancel; Cancel SHALL return to the Settings list. After Continue the Advanced page SHALL show its settings without a second "Show advanced settings" switch.
+
+#### Scenario: Opening Advanced
+
+- **WHEN** the user taps Advanced and then Continue
+- **THEN** the Advanced settings show with no further switch or warning
+
+#### Scenario: Cancelling the warning
+
+- **WHEN** the user taps Advanced and then Cancel
+- **THEN** the Settings list is shown and Advanced stays closed
+
+### Requirement: Signaling servers as a list
+
+Advanced SHALL list the signaling servers as rows titled with the server name, a "Default" chip on the project server and a trash icon of at least 48 dp that asks for confirmation before removing the row. The project server row SHALL have no trash icon and SHALL point to the "Only same Wi-Fi or my own server" switch, the one control that turns it off. New entries SHALL keep today's URL check ("Settings in Basic and Advanced").
+
+#### Scenario: Removing a server
+
+- **WHEN** the user taps the trash icon of "relay.example.org" and confirms
+- **THEN** the row is gone and the other rows are unchanged
+
+#### Scenario: Project server row cannot be removed
+
+- **WHEN** the user looks at the project server row in the server list
+- **THEN** it shows the "Default" chip and no trash icon, and it points to the "Only same Wi-Fi or my own server" switch
+
+### Requirement: Developer entry in dev builds
+
+In debug and dev builds Settings SHALL show Developer as its own main entry; release builds SHALL NOT show it. The About page SHALL NOT repeat the limits text of the setup screen.
+
+#### Scenario: Release build
+
+- **WHEN** a release build opens Settings
+- **THEN** there is no Developer entry
+
+#### Scenario: Dev build
+
+- **WHEN** a dev build opens Settings
+- **THEN** Developer is a main entry, not a row inside Advanced
+
+### Requirement: Quiet mode explanation
+
+Wherever the baby device's Quiet mode state is shown (Settings › Quiet mode, the parent's "Baby device is in Quiet mode" line on Android and in the browser parent's silence block, the baby touch-wake detail), one line SHALL say: "Calls and messages won't ring or buzz this device." The baby awake screen SHALL keep its existing line and not repeat this one.
+
+#### Scenario: Parent sees Quiet mode
+
+- **WHEN** the baby device is in Quiet mode and the parent looks at the monitor
+- **THEN** the meta line says the baby device is in Quiet mode and shows the explanation line
+
+#### Scenario: Awake screen not duplicated
+
+- **WHEN** the baby device shows its awake screen with Quiet mode on
+- **THEN** it shows its existing line only, without a second explanation
