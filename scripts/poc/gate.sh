@@ -859,8 +859,8 @@ uid_table() { # serial: "uid bytes" per uid (untagged netstats buckets, rx + tx)
 		on && /rb=[0-9]+/ { match($0, /rb=[0-9]+/); b[uid] += substr($0, RSTART + 3, RLENGTH - 3); match($0, /tb=[0-9]+/); b[uid] += substr($0, RSTART + 3, RLENGTH - 3) }
 		END { for (u in b) print u, b[u] + 0 }' || true
 }
-top_talkers() { # serial "start table file": the five uids that moved the most bytes since the start table
-	uid_table "$1" | awk 'NR == FNR { s[$1] = $2; next } { d = $2 - s[$1]; if (d > 0) print d, $1 }' "$2" - |
+top_talkers() { # serial "start table file": the five uids that moved the most bytes since the start table (uid -1 is the total)
+	uid_table "$1" | awk 'NR == FNR { s[$1] = $2; next } $1 >= 0 { d = $2 - s[$1]; if (d > 0) print d, $1 }' "$2" - |
 		sort -rn | head -5 | while read -r d u; do
 			echo "    uid $u: $d B ($(adb -s "$1" shell cmd package list packages -U --uid "$u" 2>/dev/null | tr -d '\r' | awk '{ sub(/^package:/, "", $1); printf "%s ", $1 }'))"
 		done || true
