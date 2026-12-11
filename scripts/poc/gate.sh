@@ -274,7 +274,21 @@ maestro_assert() {
 		save_full_logcats "$(basename "$flow" .yaml)-attempt3"
 		return 1
 	fi
+	# An "isn't responding" dialog over the app hides a correct screen: hide_error_dialogs does not stop one for
+	# System UI (local multi gate 2026-12-11, AC-13a: the baby screen was right under it). Answer Wait, try once more.
+	if anr_dialog_shown "$serial" "$flow"; then
+		log "an ANR dialog covered the app in $flow on $serial; tapping Wait and running it once more"
+		maestro_once "$serial" dismiss-system-dialogs.yaml || true
+		maestro_run "$serial" "$flow" && return 0
+		save_full_logcats "$(basename "$flow" .yaml)-attempt2"
+	fi
 	return 1
+}
+
+# The view tree save_screens took after the failed flow holds the system ANR dialog's Wait button.
+anr_dialog_shown() {
+	local serial=$1 flow=$2
+	grep -q 'android:id/aerr_wait' "$OUT/views-$(basename "$flow" .yaml)-$serial.xml" 2>/dev/null
 }
 
 # Starts monitoring as if paired (debug-only activity, DUMP permission: adb shell only).
@@ -769,8 +783,8 @@ for s in "${DEVICES[@]}"; do
 	# emulator, so an early line (QL-2.1's send_gate) was gone when its check ran.
 	enlarge_logcat_ring "$s"
 	adb -s "$s" shell settings put global stay_on_while_plugged_in 0
-	# A system ANR dialog ("Messages isn't responding" on a loaded CI emulator) covers the app and fails
-	# the first UI assertion (AC-1, PR #267 run); grant_all sets this too, but only from AC-12 on.
+	# A system ANR dialog ("Messages isn't responding" on a loaded CI emulator) covered the app in AC-1 (#267);
+	# grant_all sets this too, but only from AC-12 on. It does not stop one for System UI: maestro_assert answers that.
 	adb -s "$s" shell settings put global hide_error_dialogs 1 >/dev/null 2>&1 || true
 	adb -s "$s" shell input keyevent KEYCODE_WAKEUP
 	adb -s "$s" shell wm dismiss-keyguard || true
