@@ -167,7 +167,7 @@ export async function createWebApp(): Promise<AppController> {
   // iOS Safari cannot talk: alert audio after getUserMedia is not proven there (spec `web-client`).
   const talkSupported = browserTalkSupported(navigator);
   const alerts = createAlertPlayer(core, gate, timers);
-  return new WebController({
+  const controller = new WebController({
     core,
     clock,
     page,
@@ -194,6 +194,7 @@ export async function createWebApp(): Promise<AppController> {
       localMode: isLocalMode(window.location, allowDevLoopback),
       subtle: window.crypto?.subtle,
       locks: navigator.locks,
+      storage: navigator.storage,
     }),
     canVibrate: browserCanVibrate(),
     talkMic: {
@@ -219,6 +220,9 @@ export async function createWebApp(): Promise<AppController> {
     ...localModeDeps(core, timers, allowDevLoopback),
     allowDevLoopback,
   });
+  // The remembered pairing, if any, is back before the first screen (design D12).
+  await controller.restored;
+  return controller;
 }
 
 /** The camera scanner of the parent pairing screen (native `BarcodeDetector`, zxing otherwise). */

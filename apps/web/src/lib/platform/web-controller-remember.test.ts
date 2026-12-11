@@ -73,7 +73,7 @@ describe("WebController: Remember this browser", () => {
     second.controller.startConnection("parent", "web");
     await flush();
     expect(second.core.configs[0]?.psk_b64url).toBe(store.record?.pskB64Url);
-    expect(second.core.configs[0]?.mailboxes.length).toBeGreaterThan(0);
+    expect((second.core.configs[0]?.mailboxes ?? []).length).toBeGreaterThan(0);
   });
 
   // spec: web-client/baby-reload-with-the-switch-on

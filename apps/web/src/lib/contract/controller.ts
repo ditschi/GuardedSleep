@@ -162,6 +162,11 @@ export interface AppController {
   setAdaptStartVolume(enabled: boolean): void;
   /** Parent: Settings was opened; learns the browser's permission state without asking. */
   refreshAdaptStartVolume(): void;
+  /**
+   * Web only: "Remember this browser". On creates the encrypted store and writes the current
+   * pairing; off deletes the whole store. Android has no counterpart (its pairings are stored).
+   */
+  setRememberBrowser(on: boolean): void;
   /** Switches the running session to the setting now; not stored. */
   switchSessionAlertSetting(setting: AlertSettingUi): void;
   /** Hides the risky chip for the running monitoring run only; never stored. */

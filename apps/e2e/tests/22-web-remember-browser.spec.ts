@@ -148,7 +148,11 @@ test("a second tab shows no row and the other-tab hint; after the first closes, 
     await expect(second.getByTestId("settings_remember_browser_other_tab")).toBeVisible();
 
     await dual.parentPage.close();
-    await second.reload();
+    // The browser frees a closed page's lock a moment later; a reload must not race it.
+    await expect
+      .poll(() => second.evaluate(async () => (await navigator.locks.query()).held?.length ?? 0))
+      .toBe(0);
+    await second.goto("/");
     await expect(second.getByTestId("connection_row_parent_web")).toBeVisible({ timeout: 20_000 });
   });
 });

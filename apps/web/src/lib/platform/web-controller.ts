@@ -59,7 +59,7 @@ import type { SignalingFactory } from "./signaling";
 import { ParentTalkControls, type TalkMicPort } from "./parent-talk";
 import type { MicrophonePermission } from "./talk-audio";
 import { MergedState } from "./merged-state";
-import type { RememberStore } from "./remember-store";
+import type { RememberedRecord, RememberStore } from "./remember-store";
 import { PairingKeeper } from "./pairing-keeper";
 import { createRunListener, type RunHost } from "./run-listener";
 import { newPendingPairing, type RunStart, type Run } from "./run-state";
@@ -274,6 +274,11 @@ export class WebController implements AppController {
   /** The role the in-memory pairing was made for, and the day it was last used (memory only). */
   private pairedRole: Role | null = null;
   private lastUsedDay: number | null = null;
+  /** Settles once the remembered pairing, if any, is back (or there is none); `createWebApp` awaits it. */
+  readonly restored: Promise<void>;
+  /** This page holds the Web Lock, so it alone may restore and write the remembered pairing. */
+  private rememberLock = false;
+  private restoring = false;
 
   /**
    * The link verified once since the user started monitoring. Memory only (a reload is a new page
@@ -295,7 +300,7 @@ export class WebController implements AppController {
       projectHost: deps.projectServer?.host ?? null,
       projectServer: deps.projectServer?.enabled ? (deps.projectServer.info ?? null) : null,
     });
-    void this.readRememberState();
+    this.restored = this.readRememberState();
     this.admission = this.localMode ? deps.admission : undefined;
     if (this.localMode) void this.readLanAddress();
     this.page = deps.page ?? idleWatch();
@@ -404,15 +409,106 @@ export class WebController implements AppController {
   }
 
   /** One read of the PC's own address for the Advanced readout; the value is never logged. */
-  /** The switch is on exactly when the remembered store exists (design D13). */
+  /**
+   * The switch is on exactly when the remembered store exists (design D13). Only the page that holds
+   * the Web Lock restores (D14); a store that cannot be read for a transient reason keeps its data
+   * and makes the switch unavailable for this page (D29).
+   */
   private async readRememberState(): Promise<void> {
     const store = this.deps.rememberStore;
     if (!store) return;
-    if ((await store.probe()) === "unavailable") {
-      this.updateSettingsState({ rememberBrowser: "unavailable" });
-      return;
+    try {
+      if ((await store.probe()) === "unavailable") return this.rememberIs("unavailable");
+      if (!(await store.exists())) return this.rememberIs("off");
+      if ((await store.acquire()) === "other_tab") return this.rememberIs("other_tab");
+      this.rememberLock = true;
+      const record = await store.load();
+      if (record) this.restorePairing(record);
+      // On exactly while the store exists (D13); a record that could not be opened deleted it.
+      this.rememberIs((await store.exists()) ? "on" : "off");
+    } catch {
+      this.rememberIs("unavailable");
     }
-    this.updateSettingsState({ rememberBrowser: (await store.exists()) ? "on" : "off" });
+  }
+
+  private rememberIs(state: SettingsState["rememberBrowser"]): void {
+    this.updateSettingsState({ rememberBrowser: state });
+  }
+
+  /** The remembered pairing is back as the one connection row; nothing starts (design D12). */
+  private restorePairing(record: RememberedRecord): void {
+    this.restoring = true;
+    this.keeper.stored = {
+      pskB64Url: record.pskB64Url,
+      urls: record.urls,
+      pairedBefore: record.pairedBefore,
+      parentSecret: record.parentSecret,
+      pinUntilS: record.pinUntilS,
+    };
+    this.setApp({ paired: true, peerName: record.name });
+    // `setApp` took the role of a pairing made now; this one was made before, for its own role.
+    this.pairedRole = record.role;
+    this.lastUsedDay = record.lastUsedDay;
+    this.setApp({});
+    this.restoring = false;
+  }
+
+  setRememberBrowser(on: boolean): void {
+    void (on ? this.enableRemember() : this.disableRemember());
+  }
+
+  private async enableRemember(): Promise<void> {
+    const store = this.deps.rememberStore;
+    if (!store || this.settingsState.rememberBrowser !== "off") return;
+    try {
+      if (!this.rememberLock) {
+        if ((await store.acquire()) === "other_tab") return this.rememberIs("other_tab");
+        this.rememberLock = true;
+      }
+      await store.create();
+      this.rememberIs("on");
+      this.persistRemembered();
+      // Ask once; a refusal changes nothing (D6).
+      void store.requestPersistence();
+    } catch {
+      this.rememberIs("unavailable");
+    }
+  }
+
+  private async disableRemember(): Promise<void> {
+    const store = this.deps.rememberStore;
+    if (!store || this.settingsState.rememberBrowser !== "on") return;
+    try {
+      await store.remove();
+      this.rememberIs("off");
+    } catch {
+      this.rememberIs("unavailable");
+    }
+  }
+
+  /** The pairing as remembered, or null while there is none. */
+  private rememberedRecord(): RememberedRecord | null {
+    const stored = this.keeper.stored;
+    if (!stored || !this.appState.paired || this.pairedRole === null) return null;
+    return {
+      role: this.pairedRole,
+      pskB64Url: stored.pskB64Url,
+      urls: stored.urls,
+      pairedBefore: stored.pairedBefore,
+      parentSecret: stored.parentSecret,
+      pinUntilS: stored.pinUntilS,
+      name: this.appState.peerName,
+      lastUsedDay: this.lastUsedDay,
+    };
+  }
+
+  /** Writes the pairing when the switch is on and this page holds the lock. */
+  private persistRemembered(): void {
+    const store = this.deps.rememberStore;
+    const record = this.rememberedRecord();
+    if (!store || !record || this.restoring) return;
+    if (this.settingsState.rememberBrowser !== "on" || !this.rememberLock) return;
+    store.save(record).catch(() => this.rememberIs("unavailable"));
   }
 
   private async readLanAddress(): Promise<void> {
@@ -1264,6 +1360,7 @@ export class WebController implements AppController {
     this.appState = { ...merged, ...this.connectionFields(merged) };
     this.appStore.set(this.appState);
     if (patch.monitoring !== undefined) this.page.setMonitoring(patch.monitoring);
+    if (becamePaired || "peerName" in patch || patch.monitoring === true) this.persistRemembered();
   }
 
   /**

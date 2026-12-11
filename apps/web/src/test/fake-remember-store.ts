@@ -1,3 +1,5 @@
+import type { RememberedRecord } from "../lib/platform/remember-store";
+
 /**
  * An in-memory `RememberStore` for controller tests (`remember-this-browser`, design D18). It
  * records every call, so a test sees what the controller asked of the browser's storage. The
@@ -5,22 +7,13 @@
  *
  * - `acquire()` takes the page's Web Lock (D14, D24) and says whether this page holds it;
  * - `load()` returns the remembered pairing, or null;
+ * - `create()` makes the store without a pairing (switch turned on before pairing);
  * - `save(record)` writes it, creating the store on the first write;
  * - `requestPersistence()` asks the browser once for persistent storage, true when granted;
  * - `remove()` deletes the whole store (one delete path, D30).
  */
 
-export interface RememberedRecord {
-  /** The role the pairing was made for. */
-  role: "parent" | "baby";
-  pskB64Url: string;
-  urls: string[];
-  pairedBefore: boolean;
-  parentSecret: string | null;
-  pinUntilS: number | null;
-  name: string | null;
-  lastUsedDay: number | null;
-}
+export type { RememberedRecord };
 
 export class FakeRememberStore {
   readonly calls: string[] = [];
@@ -45,6 +38,10 @@ export class FakeRememberStore {
   acquire(): Promise<"held" | "other_tab"> {
     this.calls.push("acquire");
     return Promise.resolve(this.lock);
+  }
+  create(): Promise<void> {
+    this.calls.push("create");
+    return Promise.resolve();
   }
   load(): Promise<RememberedRecord | null> {
     this.calls.push("load");

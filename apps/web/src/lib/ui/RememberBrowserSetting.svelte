@@ -1,9 +1,9 @@
 <script lang="ts">
-  import type { RememberBrowser } from "../contract";
+  import { useController, type RememberBrowser } from "../contract";
   import { t } from "../i18n/store";
   import Switch from "./Switch.svelte";
 
-  // The switch reads only contract state; turning it on or off arrives with the restore slice.
+  const controller = useController();
   const { state }: { state: RememberBrowser } = $props();
 </script>
 
@@ -13,6 +13,7 @@
     checked={state === "on"}
     disabled={state === "unavailable" || state === "other_tab"}
     testid="settings_remember_browser"
+    onchange={(on) => controller.setRememberBrowser(on)}
   />
   <p class="gs-hint" data-testid="settings_remember_browser_disclosure">
     {$t("webScreens.settings.rememberBrowser.disclosure")}
