@@ -96,11 +96,8 @@ pub struct LanRelay {
 }
 
 impl LanRelay {
-    fn with<T: Default>(&self, f: impl FnOnce(&mut Relay<SeededEntropy>) -> T) -> T {
-        match self.inner.lock() {
-            Ok(mut r) => f(&mut r),
-            Err(_) => T::default(),
-        }
+    fn with<T>(&self, f: impl FnOnce(&mut Relay<SeededEntropy>) -> T) -> T {
+        f(&mut crate::lock_core(&self.inner, "LanRelay"))
     }
 }
 

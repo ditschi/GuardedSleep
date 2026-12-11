@@ -6,7 +6,7 @@
 // where it is allowed; the workspace lint denies it everywhere else and the core forbids it.
 #![allow(unsafe_code)]
 
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use guardedsleep_core::hub::{BabyHub, HubAction, HubConfig, HubInput, LinkId, LinkResume};
 use guardedsleep_core::invite::{
@@ -22,6 +22,17 @@ mod remote_types;
 
 // The namespace keeps the Kotlin package `uniffi.guardedsleep_core` that the Android code imports.
 uniffi::setup_scaffolding!("guardedsleep_core");
+
+/// Locks a core object. A poisoned lock means an earlier call panicked half-way through a state
+/// change, so the state may be half-updated: continuing (or answering with empty actions, which
+/// would silence alarms without a trace) is wrong. Fail loudly instead; release builds use
+/// `panic = "abort"`, so this only ever fires where unwinding is on (debug and tests), and UniFFI
+/// reports the panic to the host as an exception.
+#[allow(clippy::panic)] // fail-closed on corrupt state is the point; see above
+pub(crate) fn lock_core<'a, T>(m: &'a Mutex<T>, what: &str) -> MutexGuard<'a, T> {
+    m.lock()
+        .unwrap_or_else(|_| panic!("{what} state is poisoned by an earlier panic"))
+}
 
 #[derive(Debug, uniffi::Error)]
 pub enum CoreError {
@@ -67,10 +78,7 @@ impl CoreBabyHub {
 
     /// `now_ms` is a monotonic millisecond clock that keeps running in deep sleep.
     pub fn handle(&self, now_ms: u64, input: HubInput) -> Vec<HubAction> {
-        match self.inner.lock() {
-            Ok(mut h) => h.handle(now_ms, input),
-            Err(_) => Vec::new(),
-        }
+        lock_core(&self.inner, "BabyHub").handle(now_ms, input)
     }
 
     /// One link platform's input stream (what a `CoreLink` host feeds): the hub sorts hub-wide
@@ -83,17 +91,13 @@ impl CoreBabyHub {
     /// The persisted resume bits (one per link, in link order) for the start that resumes a
     /// session after the process died; call before that start.
     pub fn set_resume(&self, resume: Vec<LinkResume>) {
-        if let Ok(mut h) = self.inner.lock() {
-            h.set_resume(&resume);
-        }
+        lock_core(&self.inner, "BabyHub").set_resume(&resume);
     }
 
     /// The PSK-derived signaling room id of link `link`, empty for an unknown link.
     pub fn room_id(&self, link: u8) -> String {
-        match self.inner.lock() {
-            Ok(h) => h.room_id(LinkId(link)).unwrap_or_default().to_owned(),
-            Err(_) => String::new(),
-        }
+        let hub = lock_core(&self.inner, "BabyHub");
+        hub.room_id(LinkId(link)).unwrap_or_default().to_owned()
     }
 }
 
@@ -108,10 +112,7 @@ impl CoreSession {
 
     /// `now_ms` is a monotonic millisecond clock that keeps running in deep sleep.
     pub fn handle(&self, now_ms: u64, input: Input) -> Vec<Action> {
-        match self.inner.lock() {
-            Ok(mut s) => s.handle(now_ms, input),
-            Err(_) => Vec::new(),
-        }
+        lock_core(&self.inner, "Session").handle(now_ms, input)
     }
 }
 
@@ -133,18 +134,12 @@ impl CoreLink {
     /// `now_ms` is a monotonic millisecond clock that keeps running in deep sleep; call with
     /// `Tick` at least every 500 ms while monitoring.
     pub fn handle(&self, now_ms: u64, input: LinkInput) -> Vec<LinkAction> {
-        match self.inner.lock() {
-            Ok(mut l) => l.handle(now_ms, input),
-            Err(_) => Vec::new(),
-        }
+        lock_core(&self.inner, "Link").handle(now_ms, input)
     }
 
     /// The PSK-derived signaling room id.
     pub fn room_id(&self) -> String {
-        match self.inner.lock() {
-            Ok(l) => l.room_id().to_owned(),
-            Err(_) => String::new(),
-        }
+        lock_core(&self.inner, "Link").room_id().to_owned()
     }
 }
 
@@ -438,5 +433,32 @@ mod saved_parent_links {
     #[test]
     fn a_baby_device_saves_five_parent_links() {
         assert_eq!(super::max_saved_parent_links(), 5);
+    }
+}
+
+#[cfg(test)]
+mod lock_tests {
+    use super::*;
+
+    #[test]
+    fn a_poisoned_core_lock_fails_loudly_instead_of_continuing() {
+        let m = Arc::new(Mutex::new(0u8));
+        let m2 = Arc::clone(&m);
+        let _ = std::thread::spawn(move || {
+            let _g = m2.lock();
+            std::panic::resume_unwind(Box::new("half-way through a state change"));
+        })
+        .join();
+        assert!(m.is_poisoned());
+        let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            drop(lock_core(&m, "Link"));
+        }));
+        assert!(r.is_err(), "a poisoned lock must not hand out the state");
+    }
+
+    #[test]
+    fn a_healthy_core_lock_is_handed_out() {
+        let m = Mutex::new(7u8);
+        assert_eq!(*lock_core(&m, "Link"), 7);
     }
 }
