@@ -78,7 +78,7 @@ The local binary SHALL treat each registered admission key as held by a page tha
 
 ### Requirement: Per-run page token on the loopback API
 
-The local binary SHALL draw a random token of at least 128 bits at every start and hand it out once, as a `SameSite=Strict; HttpOnly` cookie, to the first browser navigation to the served UI. The admission API, `/lan`, `/lan/candidates` and `/lan-bridge` SHALL answer 403 without it (constant-time compare). The token SHALL NOT be logged, put in a URL or required on the LAN port (owner decision 2026-12-07).
+The local binary SHALL draw a random token of at least 128 bits at every start and hand it out once, as a `SameSite=Strict; HttpOnly` cookie, to the first local HTML GET of the UI (a local process that wins that race denies the UI, it exposes no data). The admission API, `/lan`, `/lan/candidates` and `/lan-bridge` SHALL answer 403 without it (constant-time compare). The token SHALL NOT be logged, put in a URL or required on the LAN port (owner decision 2026-12-07).
 
 #### Scenario: Local process without the cookie
 
