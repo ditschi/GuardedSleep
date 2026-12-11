@@ -56,6 +56,8 @@ pub(crate) struct Mailbox {
     pub members: Vec<Member>,
     /// Relay client ids of the members that carry the peer's role, as of the last `members`.
     pub known_peers: Vec<String>,
+    /// Peer ids answered with `here` and when (bounded by the `members` cap per window).
+    pub announced: Vec<(String, u64)>,
     /// The client id the peer's confirmed session last spoke from on this relay. A confirmed
     /// session counts as reachable here only while a member with this id exists.
     pub peer_client: Option<String>,
@@ -98,6 +100,7 @@ impl Mailbox {
             client_id: None,
             members: Vec::new(),
             known_peers: Vec::new(),
+            announced: Vec::new(),
             peer_client: None,
             here_sent: 0,
             here_next_at: 0,

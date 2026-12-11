@@ -204,3 +204,22 @@ fn debug_of_the_config_does_not_print_the_device_name() {
     assert!(text.contains("device_name"), "{text}");
     assert!(!text.contains("Nursery-canary"), "{text}");
 }
+
+// spec: link-supervision/heartbeat-interval-bounds
+#[test]
+fn a_nan_or_out_of_range_noise_threshold_is_refused() {
+    for bad in [f64::NAN, 0.0, 0.001, 1.5, -0.5, f64::INFINITY] {
+        let mut c = cfg(Role::Baby);
+        c.noise_threshold = bad;
+        assert_eq!(
+            Link::new(c).err(),
+            Some(ConfigError::InvalidTiming),
+            "{bad}"
+        );
+    }
+    for ok in [MIN_NOISE_THRESHOLD, 0.12, MAX_NOISE_THRESHOLD] {
+        let mut c = cfg(Role::Baby);
+        c.noise_threshold = ok;
+        assert!(Link::new(c).is_ok(), "{ok}");
+    }
+}
