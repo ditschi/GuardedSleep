@@ -8,6 +8,7 @@ import android.content.IntentFilter
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.content.ContextCompat
 
 /**
  * The cached "over the keyguard" state of an activity (design D2). Starts true (fail closed);
@@ -46,7 +47,12 @@ class OverKeyguardRefresh {
                 addAction(Intent.ACTION_USER_PRESENT)
             }
         // System broadcasts only; no other app may feed the state.
-        context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        ContextCompat.registerReceiver(
+            context,
+            receiver,
+            filter,
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
     }
 
     fun unregister(context: Context) {
