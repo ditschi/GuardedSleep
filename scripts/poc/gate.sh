@@ -652,7 +652,7 @@ ac14() {
 
 # --- Connection model on the gate stack (alpha-connection-model task 5.4) -----------------------------
 # A second signaling server (gs-gate-signaling-conn, local-gate.sh) issues short-lived TURN credentials
-# (TURN_TTL_S=60) of a coturn in the project profile (gs-gate-turn-conn: REST secret, --user-quota=12,
+# (TURN_TTL_S=60) of a coturn in the project profile (gs-gate-turn-conn: REST secret, --user-quota=6,
 # --max-allocate-lifetime=120, --stale-nonce=600). The apps reach both as localhost through
 # `adb reverse` (local-gate.sh explains why a name and TCP TURN; CONN_SIGNAL); a
 # relay tap (scripts/poc/relay-tap.mjs, CONN_CTL) sits in front of the server and can serve the baby's recorded
