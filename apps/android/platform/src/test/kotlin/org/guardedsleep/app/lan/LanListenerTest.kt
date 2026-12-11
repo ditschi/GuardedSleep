@@ -257,27 +257,71 @@ class LanListenerTest {
 
     // spec: offline-lan/unpaired-device-connects-to-the-listener
     @Test
-    fun aFifthSocketOfOnePeerIsRefusedWhileAnotherPeerStillConnects() {
+    fun aThirdUnauthenticatedSocketOfOnePeerEvictsItsOldestInsteadOfBeingRefused() {
         val l = listener(freePort(), freePort())
         val address = l.openOrFail()
-        val first = (1..4).map { upgrade(address.port) }
-        val fifth = upgrade(address.port)
-        val other = Socket()
-        other.bind(InetSocketAddress("127.0.0.2", 0))
-        other.connect(InetSocketAddress("127.0.0.1", address.port), 1000)
-        other.soTimeout = 7000
-        upgrade(other)
+        val first = upgrade(address.port)
+        assertTrue(readHead(first.getInputStream()).startsWith("HTTP/1.1 101"))
+        val second = upgrade(address.port)
+        val third = upgrade(address.port)
         try {
-            first.forEach { assertTrue(readHead(it.getInputStream()).startsWith("HTTP/1.1 101")) }
-            val head = runCatching { readHead(fifth.getInputStream()) }.getOrDefault("")
-            assertFalse(
-                "no 101 for the fifth socket of one peer: $head",
-                head.startsWith("HTTP/1.1 101"),
-            )
-            assertTrue(readHead(other.getInputStream()).startsWith("HTTP/1.1 101"))
+            assertTrue(readHead(second.getInputStream()).startsWith("HTTP/1.1 101"))
+            assertTrue(readHead(third.getInputStream()).startsWith("HTTP/1.1 101"))
+            awaitEnd(first)
         } finally {
-            (first + fifth + other).forEach { it.close() }
+            listOf(first, second, third).forEach { it.close() }
         }
+    }
+
+    // spec: offline-lan/unpaired-device-connects-to-the-listener
+    @Test
+    fun twoFloodingAddressesCannotKeepAThirdOneOut() {
+        val l = listener(freePort(), freePort())
+        val address = l.openOrFail()
+        val flood =
+            listOf("127.0.0.2", "127.0.0.3").flatMap { ip ->
+                (1..6).map { connectFrom(ip, address) }
+            }
+        val parent = connectFrom("127.0.0.4", address)
+        try {
+            assertTrue(readHead(parent.getInputStream()).startsWith("HTTP/1.1 101"))
+        } finally {
+            (flood + parent).forEach { it.close() }
+        }
+    }
+
+    private fun connectFrom(ip: String, address: LanAddress): Socket {
+        val s = Socket()
+        s.bind(InetSocketAddress(ip, 0))
+        s.connect(InetSocketAddress("127.0.0.1", address.port), 1000)
+        s.soTimeout = 7000
+        return upgrade(s)
+    }
+
+    // The /64 of an IPv6 peer is one source.
+    @Test
+    fun anIpv6PeerIsGroupedByItsSlash64() {
+        val a = java.net.InetAddress.getByName("fd00:1:2:3:aaaa::1")
+        val b = java.net.InetAddress.getByName("fd00:1:2:3:bbbb::2")
+        val c = java.net.InetAddress.getByName("fd00:1:2:4::1")
+        assertEquals(sourceOf(a), sourceOf(b))
+        assertFalse(sourceOf(a) == sourceOf(c))
+        assertEquals("10.0.0.1", sourceOf(java.net.InetAddress.getByName("10.0.0.1")))
+    }
+
+    @Test
+    fun theAuthenticatedPoolIsNeverEvictedByPreAuthSockets() {
+        val pools = SlotPools(2, 2, 2, 1)
+        pools.enter(1, "a")
+        assertTrue(pools.promote(1))
+        assertEquals(emptyList<Long>(), pools.enter(2, "b"))
+        assertEquals(listOf(2L), pools.enter(3, "b"))
+        assertEquals(listOf(3L), pools.enter(4, "b"))
+        // Pool full across sources: the oldest pre-auth goes, id 1 (authenticated) is untouched.
+        pools.enter(5, "c")
+        assertEquals(listOf(4L), pools.enter(6, "d"))
+        assertTrue(pools.promote(5))
+        assertFalse("authenticated pool of two is full", pools.promote(6))
     }
 
     // spec: offline-lan/unpaired-device-connects-to-the-listener
