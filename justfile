@@ -440,8 +440,11 @@ _gate:
     source scripts/lib/require.sh
     require gate kvm docker
     # CI runs the TURN-lifetime probe as its own job in parallel (android-native.yml, `turn-lifetime`)
-    # and sets GS_GATE_TURN_LIFETIME=0 here; locally the default runs it first, as before.
-    if [ "${GS_GATE_TURN_LIFETIME:-1}" != "0" ]; then
+    # and sets GS_GATE_TURN_LIFETIME=0 here; locally the default runs it first, as before, unless GATE_ONLY
+    # picks one phase (that probe needs no emulators: `just turn-lifetime` or an explicit GS_GATE_TURN_LIFETIME=1).
+    turn_default=1
+    if [ -n "${GATE_ONLY:-}" ]; then turn_default=0; fi
+    if [ "${GS_GATE_TURN_LIFETIME:-$turn_default}" != "0" ]; then
       scripts/poc/turn-lifetime.sh
     fi
     scripts/poc/local-gate.sh
