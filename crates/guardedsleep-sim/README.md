@@ -11,7 +11,9 @@ ticked, so a simulated hour runs in a fraction of a second.
 
 ```bash
 # in the build image (see scripts/core-build.sh); cargo is not on the host
-cargo test -p guardedsleep-sim                         # all scenarios x 20 seeds, lint, determinism
+cargo test -p guardedsleep-sim                         # all scenarios x 20 seeds (half the cores; GS_SIM_THREADS=N overrides), lint, determinism
+# red step / iteration: run ONE scenario, not the whole matrix
+cargo run -p guardedsleep-sim --bin gs-sim -- run <scenario-id> --seed N
 cargo run -p guardedsleep-sim --bin gs-sim -- list
 cargo run -p guardedsleep-sim --bin gs-sim -- run wifi-baby-90s --seed 3 --events
 cargo run -p guardedsleep-sim --bin gs-sim -- run happy-path --trace-out /tmp/traces
