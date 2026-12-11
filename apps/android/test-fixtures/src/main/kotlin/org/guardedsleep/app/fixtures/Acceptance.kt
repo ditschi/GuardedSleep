@@ -198,7 +198,8 @@ internal constructor(override val driver: AcceptanceDriver, override val role: R
     ParentAlertsVerbs,
     AudioMonitoringVerbs,
     AlertOutputsVerbs,
-    PairingVerbs {
+    PairingVerbs,
+    LockScreenVerbs {
     override var runStartMs = 0L
     override var chainSinceMs = 0L
     override var attemptsAtRestore = 0
@@ -276,6 +277,11 @@ interface AcceptanceDriver {
     fun liveAttempts(role: Role): Int = unsupported("hasOneConnectionPerAttempt")
 
     fun talk(role: Role, pressed: Boolean): Unit = unsupported("talks")
+
+    fun keyguardLocked(role: Role, locked: Boolean): Unit = unsupported("locksThePhone")
+
+    fun monitorOverKeyguard(role: Role, shown: Boolean): Unit =
+        unsupported("showsMonitorOverKeyguard")
 
     fun ambientLevel(role: Role, rms: Double): Unit = unsupported("measuresAmbientLevel")
 
@@ -397,6 +403,14 @@ class TestPhonesDriver(internal val phones: TestPhones, private val parentIndex:
         if (rms == null) phones.stopNoise() else phones.injectNoise(rms)
 
     override fun ambientLevel(role: Role, rms: Double) = phones.setAmbientLevel(rms)
+
+    override fun talk(role: Role, pressed: Boolean) = controller(role).setTalk(pressed)
+
+    override fun keyguardLocked(role: Role, locked: Boolean) =
+        phones.setKeyguardLocked(role, locked)
+
+    override fun monitorOverKeyguard(role: Role, shown: Boolean) =
+        phones.setMonitorOverKeyguard(role, shown)
 
     override fun networkDown(role: Role) = phones.dropDeviceNetwork(role)
 

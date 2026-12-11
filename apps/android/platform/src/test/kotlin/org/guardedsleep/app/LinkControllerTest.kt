@@ -46,7 +46,7 @@ class LinkControllerTest : LinkHarness() {
             object : TalkGate {
                 override fun micPermission() = mic
 
-                override fun deviceUnlocked() = true
+                override fun talkAllowed() = true
             }
         val starts = java.util.concurrent.atomic.AtomicInteger()
         val baby = unit("nomic", Role.BABY, UnitOptions(talkGate = gate, hostStarts = starts))
@@ -68,7 +68,7 @@ class LinkControllerTest : LinkHarness() {
             object : TalkGate {
                 override fun micPermission() = mic
 
-                override fun deviceUnlocked() = true
+                override fun talkAllowed() = true
             }
         val baby = unit("nomic-pair", Role.BABY, UnitOptions(talkGate = gate))
         baby.controller.startPairing()

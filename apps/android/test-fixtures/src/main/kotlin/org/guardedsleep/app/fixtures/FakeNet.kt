@@ -3,12 +3,15 @@ package org.guardedsleep.app.fixtures
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
+import org.guardedsleep.app.media.AlarmVolume
 import org.guardedsleep.app.media.AttemptListener
 import org.guardedsleep.app.media.AttemptPort
 import org.guardedsleep.app.media.IceCounters
 import org.guardedsleep.app.media.IceServerEntry
 import org.guardedsleep.app.media.InboundAudioStats
 import org.guardedsleep.app.media.MediaEngine
+import org.guardedsleep.app.media.StreamVolume
+import org.guardedsleep.app.media.VolumeMemory
 import org.guardedsleep.app.pairing.DefaultPairingMarker
 import org.guardedsleep.app.pairing.ForgetMarker
 import org.guardedsleep.app.pairing.PairingCipher
@@ -288,6 +291,34 @@ class FakeMedia(val net: FakeNet, val baby: Boolean) : MediaEngine {
 
     /** What the parent's playback measures of the baby's audio ([TestPhones.injectNoise]). */
     @Volatile var remoteRms: Double? = null
+
+    /** Acceptance phones set this: the baby can play a talk (else the baby is muted). */
+    @Volatile var canPlayTalk = false
+
+    /** An alarm stream that takes any level, once [canPlayTalk] is set. */
+    override fun talkVolume(): AlarmVolume? =
+        if (!baby || !canPlayTalk) null
+        else
+            AlarmVolume(
+                object : StreamVolume {
+                    override val max = 15
+                    override val fixed = false
+                    override var index = 3
+                },
+                object : VolumeMemory {
+                    private var saved: Pair<Int, Int>? = null
+
+                    override fun save(previous: Int, set: Int) {
+                        saved = previous to set
+                    }
+
+                    override fun load() = saved
+
+                    override fun clear() {
+                        saved = null
+                    }
+                },
+            )
 
     override fun createAttempt(
         offerer: Boolean,

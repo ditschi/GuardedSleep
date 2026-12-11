@@ -90,7 +90,7 @@ Scenarios:
 
 Tasks:
 
-- [ ] 3.1 Red: `LockScreenActionsAcceptanceTest` (controller DSL) with the keyguard locked. It checks:
+- [x] 3.1 Red: `LockScreenActionsAcceptanceTest` (controller DSL) with the keyguard locked. It checks:
   - Pause at 03:10 pauses until 03:20, and "End pause" and undo end it, with no unlock request;
   - with `showsMonitorOverKeyguard`, a 500 ms hold starts a talk with the 30 s limit, and so does "Start talking";
   - without it, neither a hold nor "Start talking" sends a talk request;
@@ -98,7 +98,7 @@ Tasks:
 
   The talk cases fail today on `ParentIntents.kt:193`. Verify: the planner confirms that failure.
 
-- [ ] 3.2 Green (design D6):
+- [x] 3.2 Green (design D6):
   - rename `TalkGate.deviceUnlocked()` to `talkAllowed()`;
   - the `AppGraph` implementation returns `!isKeyguardLocked || monitorShownOverKeyguard`;
   - `MainActivity` sets the holder only while resumed, a parent session runs and the monitor is the destination, and clears it in `onPause`;
@@ -106,7 +106,7 @@ Tasks:
 
   Verify: 3.1 green; the existing talk-back tests green.
 
-- [ ] 3.3 Commit with the test green.
+- [x] 3.3 Commit with the test green.
 
 ## 4. Slice: every other parent action asks for an unlock
 

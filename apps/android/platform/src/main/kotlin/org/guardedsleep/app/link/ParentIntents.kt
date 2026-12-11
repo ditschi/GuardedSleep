@@ -191,7 +191,7 @@ internal class ParentIntents(
             return
         }
         // Over the keyguard nothing may talk to the child.
-        if (!talkGate.deviceUnlocked()) return
+        if (!talkGate.talkAllowed()) return
         parentModel.talkPressed()
         r.runner.input(LinkInput.SetTalk(true))
     }

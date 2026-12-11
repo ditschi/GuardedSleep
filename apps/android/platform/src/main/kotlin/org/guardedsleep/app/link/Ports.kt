@@ -39,11 +39,11 @@ fun interface ReadinessProvider {
     fun keepBluetooth() = Unit
 }
 
-/** What the parent's talk button may do right now (`talk-back`: permission, unlocked device). */
+/** What the parent's talk button may do right now (`talk-back`: permission, unlocked device or the monitor over the keyguard). */
 interface TalkGate {
     fun micPermission(): Boolean
 
-    fun deviceUnlocked(): Boolean
+    fun talkAllowed(): Boolean
 
     companion object {
         /** No restriction: JVM tests and previews. */
@@ -51,7 +51,7 @@ interface TalkGate {
             object : TalkGate {
                 override fun micPermission() = true
 
-                override fun deviceUnlocked() = true
+                override fun talkAllowed() = true
             }
     }
 }
