@@ -98,7 +98,12 @@ fn relay_entries_are_strict_about_the_kind() {
 
 #[test]
 fn relay_entries_accept_a_port_and_a_conservative_path() {
-    assert!(parse_m(r#"["r:host:8443","r:host/sig","r:host:1/a/b-c_d.e~f%20"]"#).is_ok());
+    assert!(
+        parse_m(
+            r#"["r:host.example:8443","r:host.example/sig","r:host.example:1/a/b-c_d.e~f%20"]"#
+        )
+        .is_ok()
+    );
 }
 
 // spec: pairing/relay-given-as-an-ip-address
@@ -117,6 +122,24 @@ fn a_relay_given_as_an_ipv4_address_is_not_our_code() {
     EntryGroup {
         prefix: "r:",
         rests: &["203.0.113.7:443", "203.0.113.7"],
+    }
+    .assert_refused();
+}
+
+// spec: pairing/relay-given-as-a-local-name
+#[test]
+fn a_relay_named_localhost_or_by_a_single_label_is_refused() {
+    EntryGroup {
+        prefix: "r:",
+        rests: &[
+            "localhost",
+            "localhost:443",
+            "LocalHost:443",
+            "app.localhost",
+            "a.b.localhost:8443/x",
+            "nas",
+            "nas:443",
+        ],
     }
     .assert_refused();
 }

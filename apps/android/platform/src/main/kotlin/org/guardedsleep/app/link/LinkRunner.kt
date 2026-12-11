@@ -578,7 +578,7 @@ class LinkRunner(
 
                     override fun onMessage(frame: SignalingFrame) = post {
                         // A frame over the cap is dropped here (a public relay is untrusted); the
-                        // core caps too.
+                        // core caps too (`MAX_SIGNALING_FRAME_BYTES`).
                         if (isCurrent(mailbox, gen) && frame.text.length <= MAX_FRAME_CHARS) {
                             dispatch(LinkInput.MailboxFrame(id, frame.text))
                         }

@@ -129,6 +129,11 @@ A payload with another version (including v3), a PSK of the wrong length, an inv
 - **WHEN** an invite names the relay mailbox `r:203.0.113.7:443` or `r:[2001:db8::1]`
 - **THEN** it is rejected as not a GuardedSleep code
 
+#### Scenario: Relay given as a local name
+
+- **WHEN** an invite names the relay mailbox `r:localhost:443`, `r:app.localhost` or `r:nas`
+- **THEN** it is rejected as not a GuardedSleep code, because a relay is a public DNS name with at least two labels
+
 #### Scenario: Invite over the size limit
 
 - **WHEN** an otherwise valid invite is 301 bytes long
