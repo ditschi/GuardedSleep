@@ -54,14 +54,14 @@ PKG=org.guardedsleep.app.dev
 RELEASE_MODE=0
 if [[ "${GATE_ONLY:-}" == release ]]; then
 	RELEASE_MODE=1
-	PKG=org.guardedsleep.app.alpha
+	PKG=org.guardedsleep.app
 fi
 DEBUG_LAUNCH=org.guardedsleep.app.debug.DebugLaunchActivity
 DEBUG_INJECT=org.guardedsleep.app.debug.DebugInjectReceiver
 DEBUG_TALK=org.guardedsleep.app.debug.DebugTalkReceiver
-INJECT_ACTION=org.guardedsleep.app.alpha.debug.INJECT_AUDIO
-TALK_ACTION=org.guardedsleep.app.alpha.debug.TALK
-AUDIO_STATE_ACTION=org.guardedsleep.app.alpha.debug.AUDIO_STATE
+INJECT_ACTION=org.guardedsleep.app.debug.INJECT_AUDIO
+TALK_ACTION=org.guardedsleep.app.debug.TALK
+AUDIO_STATE_ACTION=org.guardedsleep.app.debug.AUDIO_STATE
 FLOWS="$ROOT/apps/android/maestro"
 if [[ $RELEASE_MODE == 1 ]]; then
 	# The flows name the dev package in `appId`; the release package differs and is the only change.

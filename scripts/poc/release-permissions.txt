@@ -16,4 +16,4 @@ android.permission.USE_FULL_SCREEN_INTENT
 android.permission.VIBRATE
 android.permission.WAKE_LOCK
 # AndroidX: protects dynamically registered non-exported receivers.
-org.guardedsleep.app.alpha.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+org.guardedsleep.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
