@@ -30,7 +30,6 @@ class AlertFlight(private val nowMs: () -> Long = { System.nanoTime() / 1_000_00
     fun inFlightNow(): Boolean = flag
 
     fun onEvent(event: LinkEvent) {
-        if (event is LinkEvent.NoiseAlertStarted) System.err.println()
         when (event) {
             is LinkEvent.NoiseAlertStarted -> flag = !event.test || takeLocalTest()
             is LinkEvent.NoiseEnded,
