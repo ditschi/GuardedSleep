@@ -1,0 +1,17 @@
+# AC-13: the parents were started listening (the drop phase counts audio packets at A). A listening parent has
+# reacted to a noise event, so it neither rings nor opens the alert screen that holds the claim. One tap on the
+# monitor's Listen toggle turns it off. Ids only, never copy text.
+appId: org.guardedsleep.app.dev
+---
+- launchApp:
+    stopApp: false
+    # Never the default (all: allow): it pulls the whole APK over adb (#203). gate.sh grants with pm grant.
+    permissions:
+      notifications: allow
+- runFlow: dismiss-system-dialogs.yaml
+- extendedWaitUntil:
+    visible:
+      id: "parent_listen"
+    timeout: 20000
+- tapOn:
+    id: "parent_listen"
