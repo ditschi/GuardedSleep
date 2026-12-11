@@ -41,4 +41,5 @@ mod roles;
 mod routing;
 mod soft_window;
 mod surface;
+mod talk_after_listen_outage;
 mod test_alert;

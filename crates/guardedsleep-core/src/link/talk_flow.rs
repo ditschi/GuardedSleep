@@ -355,6 +355,13 @@ impl Link {
         });
     }
 
+    /// An after-talk listen that ends at `until_ms`, without a talk before it (tests of what ends
+    /// it besides the clock).
+    #[cfg(test)]
+    pub(super) fn arm_after_listen_for_test(&mut self, until_ms: u64) {
+        self.talk.listen_until = Some(until_ms);
+    }
+
     /// Whether a parent talk runs (a test alert is unavailable meanwhile).
     pub(super) fn parent_talking(&self) -> bool {
         self.talk.parent.is_some()
@@ -869,15 +876,21 @@ impl Link {
         // A running talk holds the listen: its release re-arms the full length.
         let expired = self.talk.listen_until.is_some_and(|u| now >= u) && !self.parent_talking();
         if expired {
-            self.talk.listen_until = None;
-            if self.watch.listen_intent {
-                self.watch.listen_intent = false;
-                self.send_app(&DataMessage::Listen { enabled: false }, out);
-                emit(out, LinkEvent::ListenChanged { enabled: false });
-                emit(out, LinkEvent::AfterTalkListenEnded);
-            }
-            self.drop_talk_cover(out);
+            self.end_after_listen(out);
         }
+    }
+
+    /// The after-talk listen is over (its time ran out, or a long outage dropped the listen): the
+    /// listen goes off, the end is announced once and the noise event is no longer covered.
+    pub(super) fn end_after_listen(&mut self, out: &mut Vec<LinkAction>) {
+        self.talk.listen_until = None;
+        if self.watch.listen_intent {
+            self.watch.listen_intent = false;
+            self.send_app(&DataMessage::Listen { enabled: false }, out);
+            emit(out, LinkEvent::ListenChanged { enabled: false });
+            emit(out, LinkEvent::AfterTalkListenEnded);
+        }
+        self.drop_talk_cover(out);
     }
 
     /// The answer timeout, the limit and the silent `rate` retry of the parent's talk.

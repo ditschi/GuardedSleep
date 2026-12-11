@@ -1,5 +1,4 @@
-//! The baby's arbitration of talks: one talker, the rate, the budget and the noise
-//! pause.
+//! The baby's arbitration of talks: one talker, the rate, the budget and the noise pause.
 
 use super::budget::{Budget, PAUSE_OVERHEAD, Span};
 use super::{TALK_BUDGET_MS, TALK_MAX_MS, TALK_MIN_GRANT_MS, TALK_NOISE_TAIL_MS, TALK_RATE_MS};
