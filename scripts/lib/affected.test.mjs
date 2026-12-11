@@ -25,7 +25,14 @@ test("loads the real path map", () => {
   for (const n of ["code", "android", "rust", "web", "site", "e2e", "gate", "global", "docs"]) {
     assert.ok(filters[n]?.length > 0, n);
   }
-  assert.deepEqual(filters.code, ["**", "!docs/**", "!**/*.md", "!LICENSE"]);
+  assert.deepEqual(filters.code, [
+    "**",
+    "!docs/**",
+    "!**/*.md",
+    "!LICENSE",
+    "!openspec/changes/**",
+    "!openspec/specs/**",
+  ]);
 });
 
 test("parseFilters handles comments, quotes and rejects other syntax", () => {
@@ -55,6 +62,14 @@ test("plan: nothing, docs only", () => {
   const p = plan(["docs/a.md", "openspec/x/y.md"]);
   assert.deepEqual(p.commands, []);
   assert.ok(p.notes.some((n) => n.includes("documentation only")));
+});
+
+test("plan: OpenSpec bookkeeping is documentation, the glossary feeds the Android acceptance tests", () => {
+  const p = plan(["openspec/changes/x/.openspec.yaml", "openspec/specs/y/spec.md"]);
+  assert.deepEqual(p.commands, []);
+  assert.ok(p.notes.some((n) => n.includes("documentation only")));
+  assert.deepEqual(cmds(plan(["openspec/glossary/pairing.md"])), ["just test-android"]);
+  assert.deepEqual(cmds(plan(["openspec/config.yaml"])), ["just test-android"]);
 });
 
 test("plan: web only uses Vitest --changed per package", () => {

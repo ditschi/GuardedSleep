@@ -20,6 +20,11 @@ code:
   - "!docs/**"
   - "!**/*.md"
   - "!LICENSE"
+  # OpenSpec bookkeeping (proposals, archives, spec text) is validated by lint-text (openspec validate,
+  # spec-check). No test, build or lint-code step reads these trees. openspec/glossary/** and
+  # openspec/config.yaml stay in `code`: the Android acceptance tests read them (AcceptanceTest.kt).
+  - "!openspec/changes/**"
+  - "!openspec/specs/**"
 
 # Inputs of the Android build (ABI libs, Kotlin bindings, JVM tests, APKs). The emulator gate has
 # its own, wider filter (gate).
@@ -34,6 +39,9 @@ android:
   - "apps/android/**"
   - "locales/**"
   - "data/**"
+  # The acceptance tests read the glossary and find the repository root through config.yaml.
+  - "openspec/glossary/**"
+  - "openspec/config.yaml"
   - "scripts/core-build.sh"
   - "scripts/gradle.sh"
   - "scripts/lib/**"
@@ -123,4 +131,6 @@ docs:
   - "docs/**"
   - "**/*.md"
   - "openspec/**"
+  # path.matchesGlob (affected.mjs) skips dotfiles under `**`; dorny matches them already.
+  - "openspec/**/.openspec.yaml"
   - "LICENSE"
