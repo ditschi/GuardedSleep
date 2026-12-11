@@ -160,6 +160,9 @@ private fun gateOf(app: AppState, baby: BabyMonitorState, settingsOpen: Boolean)
     }
 }
 
+private fun showsOverKeyguard(app: AppState, over: Boolean) =
+    over && app.monitoring && app.role != null
+
 private fun isLockedKiosk(app: AppState, baby: BabyMonitorState) =
     app.role == Role.BABY && app.monitoring && baby.kioskLocked
 
@@ -186,7 +189,7 @@ private fun AppNavigator(controller: AppController) {
     OnOverKeyguard { nav.closeSettings() }
     when {
         // The locked phone shows the monitor or the kiosk, whatever else was open (design D3).
-        over && app.monitoring && app.role != null -> OverKeyguardMonitor(controller, nav, app.role)
+        showsOverKeyguard(app, over) -> OverKeyguardMonitor(controller, nav, app.role)
         // First: the baby's step comes before its kiosk lock, and a fresh pairing may already
         // be monitoring.
         nameStep.showing -> NameStepScreen(controller, app, onDone = nameStep.done)
