@@ -202,8 +202,19 @@ maestro_once() { # serial flow [-e KEY=VALUE...]
 	shift 2
 	maestro --device "$serial" test "$@" --format junit \
 		--output "$OUT/maestro-$(basename "$flow" .yaml)-$serial.xml" "$FLOWS/$flow" || rc=$?
+	[[ "$rc" == 0 ]] || save_screens "$(basename "$flow" .yaml)"
 	ensure_reverse "$serial"
 	return "$rc"
+}
+
+# Every emulator's screen and view tree right after a failed flow: Maestro's report names only the missing id,
+# not what was on the screen instead (AC-13d: claim_action missing on A, alert screen or not unknown).
+save_screens() {
+	local tag=$1 dev
+	for dev in "${DEVICES[@]}"; do
+		adb -s "$dev" exec-out screencap -p >"$OUT/screen-$tag-$dev.png" 2>/dev/null || true
+		adb -s "$dev" exec-out uiautomator dump /dev/tty >"$OUT/views-$tag-$dev.xml" 2>/dev/null || true
+	done
 }
 
 # adbd drops an `adb reverse` rule together with the transport that set it. When an emulator reconnects to adb
