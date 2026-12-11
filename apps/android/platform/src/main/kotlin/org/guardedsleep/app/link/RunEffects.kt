@@ -3,6 +3,7 @@ package org.guardedsleep.app.link
 import org.guardedsleep.app.alerts.AlertSink
 import org.guardedsleep.app.alerts.LinkSnapshot
 import org.guardedsleep.app.alerts.NoiseKind
+import org.guardedsleep.app.alerts.Notice
 import org.guardedsleep.app.diag.PocLog
 import org.guardedsleep.app.settings.SettingsRepository
 import org.guardedsleep.app.ui.model.Role
@@ -93,5 +94,16 @@ internal class PreemptingAlertSink(
     override fun noiseAlert(kind: NoiseKind, probe: Boolean) {
         preempt()
         alerts.noiseAlert(kind, probe)
+    }
+
+    // Only the notices that play a tone (`AlertController`: peerStopped, critical battery); a
+    // silent one must not end a talk.
+    override fun notice(notice: Notice) {
+        when (notice) {
+            Notice.PeerStopped -> preempt()
+            is Notice.LowBattery -> if (notice.critical) preempt()
+            else -> Unit
+        }
+        alerts.notice(notice)
     }
 }
