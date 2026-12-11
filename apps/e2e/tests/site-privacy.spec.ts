@@ -6,6 +6,7 @@ const PAGES = [
   SITE_BASE,
   `${SITE_BASE}docs/`,
   `${SITE_BASE}faq/`,
+  `${SITE_BASE}privacy/`,
   `${SITE_BASE}idea/vision/`,
   `${SITE_BASE}de/`,
 ];

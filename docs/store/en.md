@@ -5,9 +5,9 @@ Plain Markdown for the store consoles and the GitHub release page (add-android-r
 ([vision](../concept/vision.md#app-name-and-store-discovery-aso)). Translations are AI-generated like the app copy and
 are not part of the alpha.
 
-## Google Play (`org.guardedsleep.app.alpha`)
+## Google Play (`org.guardedsleep.app`)
 
-**Title** (30 characters at most; Play's limit): `GuardedSleep Baby Monitor`
+**Title** (30 characters at most; Play's limit): `GuardedSleep` (the store name; "GuardedSleep – Privacy Baby Monitor" and "GuardedSleep Baby Monitor" stay in the description for search)
 
 **Short description** (80 characters at most):
 `Privacy-first, encrypted, open-source baby monitor. Audio only, no cloud.`
@@ -24,7 +24,11 @@ yourselves: open source, no account, no ads, no trackers.
 - **Alerts you can trust.** The parent phone raises an alarm when the baby unit goes quiet or the link is lost.
 - **Open source** (AGPL-3.0-or-later): read and verify the code.
 
-This is an alpha test version. Please report problems on the project page.
+This version is part of a test programme: it is not public yet. Please report problems privately through the feedback
+channel named in your invitation, or on the project page.
+
+GuardedSleep is an extra pair of ears, not a medical device. It makes no health claims and does not replace
+supervision or safe-sleep practice.
 
 ## Searchable terms
 
@@ -32,7 +36,8 @@ baby monitor, privacy, encrypted, open source, no cloud, nursery, audio monitor,
 
 ## Where to get it
 
-- **Google Play testing track** (alpha testers).
+- **Google Play closed test** (the test programme): testers join through an invitation link; the listing is not public
+  until Play grants production access.
 - **GitHub Releases:** the signed APK with its SHA-256, for phones without Google Play.
 - **F-Droid clients via IzzyOnDroid; F-Droid main repository later.** (Use exactly this wording; make no promise of the
   F-Droid main repository, see AGENTS.md section 9.)
