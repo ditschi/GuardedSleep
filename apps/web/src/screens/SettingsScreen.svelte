@@ -1,5 +1,4 @@
 <script lang="ts">
-  import DefaultAlertSettingPicker from "../lib/ui/DefaultAlertSettingPicker.svelte";
   import SoftAlertSetting from "../lib/ui/SoftAlertSetting.svelte";
   import AdaptVolumeSetting from "../lib/ui/AdaptVolumeSetting.svelte";
   import { get } from "svelte/store";
@@ -441,7 +440,6 @@
             {$t("webScreens.settings.sensitivityBabyOnly")}
           </p>
         {/if}
-        <DefaultAlertSettingPicker />
         <AlarmToneList />
         <SoftAlertSetting />
         <AdaptVolumeSetting />

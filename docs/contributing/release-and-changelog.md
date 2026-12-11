@@ -69,7 +69,7 @@ Two keys with different jobs (design D8 of `add-android-release`):
 - **Main key certificate (public, generated offline 2026-12-11):** subject and issuer
   `CN=GuardedSleep, OU=GuardedSleep, O=GuardedSleep, C=DE`, RSA 4096, `SHA384withRSA`, valid 2026-12-11 to 2126-11-17,
   SHA-256 `75:7C:FA:17:18:35:8E:85:73:9C:70:8B:F0:3B:78:48:F1:3F:F3:4A:59:97:93:5C:C1:6D:31:24:B8:76:84:53`. Verify a
-  GitHub or IzzyOnDroid APK with `apksigner verify --print-certs app.apk`: the signer's SHA-256 digest must match.
+  GitHub APK or F-Droid release repository APK with `apksigner verify --print-certs app.apk`: the signer's SHA-256 digest must match.
   Put the same value in the release notes and the website once it exists.
 - Keep two encrypted offline copies of each keystore in different places plus the passwords in a password manager.
   Nobody commits `*.p12`, `*.jks` or a password (AGENTS.md section 7, rule 7).

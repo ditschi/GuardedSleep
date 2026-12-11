@@ -61,6 +61,8 @@ See **[CONTRIBUTING.md](CONTRIBUTING.md)** and **[docs/contributing/development.
 
 If you want to contribute ideas or review proposals, start with the [Vision](docs/concept/vision.md) and the [Feature Overview](docs/backlog.md).
 
+Found a security problem? Please report it privately as described in [SECURITY.md](SECURITY.md).
+
 ## License
 
 **GNU Affero General Public License v3.0 or later (AGPL-3.0-or-later).** See [`LICENSE`](LICENSE). Product name and branding: [`docs/legal/trademark.md`](docs/legal/trademark.md). Decision: [ADR-014](openspec/changes/archive/2026-07-07-adr-014-open-source-license-agpl-and-trademark/design.md).

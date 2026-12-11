@@ -38,13 +38,13 @@ Refined 2026-12-08 into vertical slices (red test first, then green). The derive
 
 ## 6. Store texts and CI rows
 
-- [x] 6.1 Store texts in `docs/store/` (short title where needed, searchable terms, "F-Droid clients via IzzyOnDroid; F-Droid main repository later"). Verify: `just lint-text`.
+- [x] 6.1 Store texts in `docs/store/` (short title where needed, searchable terms, "F-Droid clients via our own F-Droid repository; F-Droid main repository later"). Verify: `just lint-text`.
 - [x] 6.2 `docs/ci-gates.md`: one row per new job of `android-release.yml` with runbook and last-catch date. Verify: `just lint-text`.
 - [ ] 6.3 **(owner)** First real release: after 3.4, 4.2 (account, import, closed track created) and 8.1, push `android-v0.1.0-alpha.1` after a green dispatched gate run.
 
 ## 7. After the first release
 
-- [ ] 7.1 Project website download links (after the first published release): while Play is only a closed test, the Play link is the Google Group opt-in link with a note that the listing is not public; the public Play store link follows production access. Switch the "Try it" download, the F-Droid/IzzyOnDroid steps and their QR code, and every docs link that names the dev build (`android-dev` pre-release, `/fdroid/dev/repo`) to the release channel by changing `apps/site/src/data/downloads.ts` only; keep the dev build as a marked tester option. Verify: the `project-website` test `first-release-published` passes against the release URL.
+- [ ] 7.1 Project website download links (after the first published release): while Play is only a closed test, the Play link is the Google Group opt-in link with a note that the listing is not public; the public Play store link follows production access. Switch the "Try it" download, the F-Droid steps and their QR code, and every docs link that names the dev build (`android-dev` pre-release, `/fdroid/dev/repo`) to the release channel by changing `apps/site/src/data/downloads.ts` only; keep the dev build as a marked tester option. Verify: the `project-website` test `first-release-published` passes against the release URL.
 
 ## 8. Code and document follow-ups of the 2026-12-11 decisions
 

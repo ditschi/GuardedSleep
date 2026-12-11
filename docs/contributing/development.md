@@ -248,7 +248,7 @@ Every push to `main` that passes the emulator gate (`android-native` workflow) p
 - **Obtainium (recommended there):** add an app with the source "F-Droid Third-Party Repo" and the same repository URL, so all clients follow one update rule. Tracking the GitHub pre-release is not a supported path: its tag stays `android-dev`.
 - **Downgrades:** a build of an older commit, or an IDE build (`versionCode` 1), is older than an installed dev build. `just install-android` installs with `adb install -r -d` (allowed because debug builds are debuggable) and keeps the data; Neo Store and F-Droid never downgrade.
 - **Listing icon and "What's new":** the repository lists the dev logo (`docs/brand/logo-dev.svg`, rendered to a 512 px PNG with `rsvg-convert`, else ImageMagick) as the app icon. Every build carries a "What's new" text of at most 500 characters: the `feat`, `fix`, `perf` and `security` commit subjects since the previous listed build (`git log`, `scripts/lib/dev-whats-new.mjs`) plus a compare link; a fresh repository or an unrelated history gives a link to the commit. Older builds keep the text they were published with.
-- **Separate from releases:** the dev repository has its own URL (`/fdroid/dev/`), index key, APK key and application id. A later stable repository (IzzyOnDroid at beta, or an own one) uses other keys, and a tester can keep both.
+- **Separate from releases:** the dev repository has its own URL (`/fdroid/dev/`), index key, APK key and application id. A later stable repository (the own release repository at beta) uses other keys, and a tester can keep both.
 
 Owner setup for the F-Droid repository (once, **before** the first merge of this change; otherwise the `dev-repo` job fails on `main` while `dev-apk` still publishes):
 

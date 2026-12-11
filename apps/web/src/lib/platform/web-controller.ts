@@ -154,6 +154,12 @@ export interface ControllerDeps {
    * (`localStorage`; never the PSK). Absent: they last until the page closes.
    */
   alertStorage?: Pick<Storage, "getItem" | "setItem">;
+  /**
+   * The browser can really vibrate (`canVibrate`, platform/vibration.ts). The browser parent has no
+   * alert style: it always gets sound at once, with vibration only where it exists
+   * (`web-client` "Browser parent keeps the sound alert style"). Absent: false.
+   */
+  canVibrate?: boolean;
   /** Wake lock, page visibility and sleep detection; absent in tests that do not need them. */
   page?: PageWatch;
 }
@@ -805,7 +811,10 @@ export class WebController implements AppController {
 
   /** Hands the core the setting of this session; the model shows the same one. */
   private sendAlertSetting(driver: LinkDriver): void {
-    const setting = this.sessionSetting ?? this.settingsState.defaultAlertSetting;
+    // Whatever an older build stored: a vibration-only style could leave the browser silent.
+    const setting = this.alertPreset(
+      this.deps.canVibrate ? "sound_and_vibration" : "screen_and_sound",
+    );
     this.sessionSetting = setting;
     this.parentModel.setAlertSetting(setting);
     driver.input({ type: "set_alert_setting", ...settingToCore(setting) });
@@ -860,9 +869,7 @@ export class WebController implements AppController {
   }
 
   /** The running session only; the stored default stays as it is. */
-  switchSessionAlertSetting(setting: AlertSettingUi): void {
-    this.sessionSetting = setting;
-    this.parentModel.setAlertSetting(setting);
+  switchSessionAlertSetting(_setting: AlertSettingUi): void {
     const driver = this.run?.driver;
     if (driver) this.sendAlertSetting(driver);
   }

@@ -39,7 +39,7 @@ baby monitor, privacy, encrypted, open source, no cloud, nursery, audio monitor,
 - **Google Play closed test** (the test programme): testers join through an invitation link; the listing is not public
   until Play grants production access.
 - **GitHub Releases:** the signed APK with its SHA-256, for phones without Google Play.
-- **F-Droid clients via IzzyOnDroid; F-Droid main repository later.** (Use exactly this wording; make no promise of the
+- **F-Droid clients via our own F-Droid repository; F-Droid main repository later.** (Use exactly this wording; make no promise of the
   F-Droid main repository, see AGENTS.md section 9.)
 
 ## Release page footer (GitHub Releases)
