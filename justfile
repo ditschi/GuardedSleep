@@ -314,7 +314,9 @@ test:
     scripts/lib/slot.sh medium -- just _test
 
 [private]
-_test: _js-deps _js-gen test-rust test-wasm test-web test-android test-tooling
+_test: _js-deps _js-gen test-rust test-wasm test-web test-tooling
+    # CI's `test` job sets GS_SKIP_ANDROID_TESTS=1: the `android` job (`verify-android`) runs the same JVM tests.
+    if [ "${GS_SKIP_ANDROID_TESTS:-}" = 1 ]; then echo "test-android skipped: GS_SKIP_ANDROID_TESTS=1 (the android job runs them)"; else just test-android; fi
 
 # Unit tests of the repository scripts (delta-test planner and the like).
 test-tooling:
@@ -416,9 +418,9 @@ _build-android *gradle_tasks:
 install-android *args:
     scripts/android-install.sh {{ args }}
 
-# What the CI android job runs: build-android plus Android Lint (warnings are errors), the JVM tests and Roborazzi screenshot verification.
+# What the CI android job runs: build-android plus Android Lint (warnings are errors), the JVM tests and Roborazzi screenshot verification, plus the release DevSettings stub test that `_test-android` also runs.
 verify-android:
-    just build-android lintDebug buildLogicTest :core-bindings:testDebugUnitTest :platform:testDebugUnitTest :app:testDebugUnitTest :app:verifyRoborazziDebug
+    just build-android lintDebug buildLogicTest :core-bindings:testDebugUnitTest :platform:testDebugUnitTest :app:testDebugUnitTest :app:verifyRoborazziDebug :app:testReleaseUnitTest --tests org.guardedsleep.app.ui.DevSettingsReleaseTest
 
 # Browser E2E (Playwright, local dev stack). Prints SKIPPED without Playwright browsers unless GS_STRICT=1.
 # Extra arguments go to Playwright, e.g. `just e2e --shard=2/3` (what CI runs per shard) or `just e2e --list`.
