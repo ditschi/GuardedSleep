@@ -281,10 +281,16 @@ fn every_parent_status_carries_the_permission_and_the_changes_of_the_night() {
 }
 
 #[test]
-fn a_non_manager_status_says_it_is_not_one() {
+fn a_status_follows_a_change_of_the_permission() {
     let mut hub = hub_of(&[false]);
     both_connected(&mut hub);
-    let actions = remove(&mut hub, id(0), id(1), 2_000);
-    let status = status_to(&actions, id(1));
-    assert_eq!(status.and_then(|s| s.manager), Some(false));
+    let flag = |hub: &mut BabyHub, manager, now| {
+        let input = HubInput::SetManager {
+            link: id(1),
+            manager,
+        };
+        status_to(&hub.handle(now, input), id(1)).and_then(|s| s.manager)
+    };
+    assert_eq!(flag(&mut hub, true, 2_000), Some(true));
+    assert_eq!(flag(&mut hub, false, 3_000), Some(false));
 }
