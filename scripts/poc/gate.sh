@@ -426,7 +426,7 @@ wifi() { # serial on|off
 wifi_all_on() {
 	for s in "${DEVICES[@]}"; do wifi "$s" on || true; done
 }
-trap 'wifi_all_on; restore_power; dump_logs; stop_log_streams; if [[ $RELEASE_MODE == 1 ]]; then rm -rf "$FLOWS"; fi' EXIT
+trap 'clear_parent_pin; wifi_all_on; restore_power; dump_logs; stop_log_streams; if [[ $RELEASE_MODE == 1 ]]; then rm -rf "$FLOWS"; fi' EXIT
 
 # --- AC-12: UI journey on two emulators (gate-ui-journeys) ---------------------------------------
 # Both devices go through onboarding in the real UI, take the gate's own relay and TURN from Settings ->
@@ -454,6 +454,56 @@ ui_clear() { # serial: a clean app, so no saved pairing leaks into the next phas
 	adb -s "$1" logcat -d >>"$OUT/logcat-history-$1.txt" 2>&1 || true
 	adb -s "$1" shell pm clear "$PKG" >/dev/null
 	adb -s "$1" logcat -c
+}
+# monitor-over-lock-screen 6.1: a PIN on the parent emulator gives a real keyguard. The PIN is cleared by the
+# EXIT trap too, so a failed run never leaves a locked emulator behind (a KEEP_ENV reuse would be stuck).
+LOCK_PIN=2468
+LOCK_NAME=Nursery
+PIN_SET=0
+clear_parent_pin() {
+	[[ $PIN_SET == 1 ]] || return 0
+	PIN_SET=0
+	adb -s "$PARENT" shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
+	adb -s "$PARENT" shell locksettings clear --old "$LOCK_PIN" >/dev/null 2>&1 || true
+}
+lock_and_wake() { # power key off, then wake: the keyguard is up and the app shows over it
+	adb -s "$PARENT" shell input keyevent KEYCODE_SLEEP
+	sleep 3
+	adb -s "$PARENT" shell input keyevent KEYCODE_WAKEUP
+	sleep 3
+}
+unlock_parent() {
+	adb -s "$PARENT" shell input keyevent KEYCODE_WAKEUP
+	sleep 1
+	adb -s "$PARENT" shell input swipe 540 1800 540 600 200
+	sleep 1
+	adb -s "$PARENT" shell input text "$LOCK_PIN"
+	adb -s "$PARENT" shell input keyevent KEYCODE_ENTER
+	sleep 2
+}
+lock_flow() { # phase
+	maestro_run "$PARENT" assert-monitor-over-lock-screen.yaml "PHASE=$1" "NAME=$LOCK_NAME"
+}
+# The real keyguard, the parent after a verified pairing (spec lock-screen-status): the monitor shows over it
+# with no unlock and no name, Pause works and More asks for the unlock. The notification tap from another app
+# is not asserted here (the emulator keyguard sends it to the bouncer); it stays a hardware check.
+ac12_lock_screen() {
+	log "AC-12 lock screen: PIN, open Rename, lock and wake"
+	adb -s "$PARENT" shell locksettings set-pin "$LOCK_PIN" >/dev/null || return 1
+	PIN_SET=1
+	# The emulator never ran the setup wizard, so it may show no notification on a secure lock screen at all.
+	adb -s "$PARENT" shell settings put secure lock_screen_show_notifications 1 >/dev/null 2>&1 || true
+	adb -s "$PARENT" shell settings put secure lock_screen_allow_private_notifications 1 >/dev/null 2>&1 || true
+	# The ongoing monitoring notification is silent (low importance); a lock screen set to alerting only hides it.
+	adb -s "$PARENT" shell settings put secure lock_screen_show_silent_notifications 1 >/dev/null 2>&1 || true
+	lock_flow prepare || return 1
+	lock_and_wake
+	lock_flow woken || return 1
+	unlock_parent
+	unlock_parent
+	clear_parent_pin
+	adb -s "$PARENT" shell am start -n "$PKG/org.guardedsleep.app.MainActivity" >/dev/null
+	return 0
 }
 # Prints the invite shown on the baby's screen (the node tagged baby_pair_code_text), nothing else.
 read_baby_code() {
@@ -524,6 +574,9 @@ ac12() {
 	maestro_assert "$BABY" assert-verified-baby.yaml || fail AC-12 "baby UI not verified"
 	maestro_assert "$PARENT" assert-verified.yaml || fail AC-12 "parent UI not verified"
 	maestro_run "$PARENT" journey-test-alert.yaml || fail AC-12 "test alert did not reach the parent screen"
+	if [[ $RELEASE_MODE == 0 ]]; then
+		ac12_lock_screen || fail AC-12 "the monitor over the lock screen (assert-monitor-over-lock-screen) failed"
+	fi
 	maestro_run "$PARENT" journey-stop-parent.yaml || fail AC-12 "Stop monitoring did not return to the home screen"
 	# The signaling log assertion (two members joined this window) is local-gate.sh's, it owns docker.
 	echo "$t_start $(date +%s)" >"$OUT/ac12-window.txt"
