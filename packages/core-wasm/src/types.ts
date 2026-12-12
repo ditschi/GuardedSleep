@@ -63,6 +63,8 @@ export const LINK_MESSAGE_KEYS = [
   "recovery_path_unavailable",
   "pair_again",
   "baby_unrecognised",
+  "removed",
+  "baby_unreachable",
 ] as const;
 export type LinkMessageKey = (typeof LINK_MESSAGE_KEYS)[number];
 
