@@ -19,9 +19,9 @@ nursery, the other alerts you when your baby needs you. It is a baby monitor tha
 yourselves: open source, no account, no ads, no trackers.
 
 - **Audio only.** Never a continuous picture; it tells you when to act instead of keeping you watching.
-- **Private by design.** Audio travels directly between your two devices, encrypted. Pairing needs a physical QR scan.
+- **Private by design.** Audio travels directly between your two devices, encrypted. You pair the devices in person with a QR code.
 - **Works on your home network.** Local-only mode keeps everything inside your own Wi-Fi.
-- **Alerts you can trust.** The parent phone raises an alarm when the baby unit goes quiet or the link is lost.
+- **Alerts you can trust.** The parent phone raises an alarm when the baby device stops reporting or the link is lost.
 - **Open source** (AGPL-3.0-or-later): read and verify the code.
 
 This version is part of a test programme: it is not public yet. Please report problems privately through the feedback
