@@ -6,7 +6,7 @@ use super::DataMessage;
 use super::encode::message_with;
 use crate::invite::MAX_INVITE_BYTES;
 use crate::protocol::device_name::clean_device_name;
-use crate::protocol::invite_wire::InviteRefusal;
+use crate::protocol::invite_wire::{InviteRefusal, InviteText};
 use crate::protocol::words::WireWord;
 
 /// The check code the joining device shows: exactly four ASCII digits.
@@ -17,7 +17,7 @@ pub(super) fn invite_fields(m: &DataMessage) -> Option<Map<String, Value>> {
         DataMessage::InviteRequest => Some(message_with("invite_request", [])),
         DataMessage::InviteOffer { invite } => Some(message_with(
             "invite_offer",
-            [("invite", Some(invite.as_str().into()))],
+            [("invite", Some(invite.0.as_str().into()))],
         )),
         DataMessage::InviteRefused { reason } => Some(message_with(
             "invite_refused",
@@ -47,7 +47,7 @@ pub(super) fn parse_invite(kind: &str, o: &Map<String, Value>) -> Option<DataMes
             let invite = o.get("invite")?.as_str()?;
             (!invite.is_empty() && invite.len() <= MAX_INVITE_BYTES).then(|| {
                 DataMessage::InviteOffer {
-                    invite: invite.to_owned(),
+                    invite: InviteText(invite.to_owned()),
                 }
             })
         }

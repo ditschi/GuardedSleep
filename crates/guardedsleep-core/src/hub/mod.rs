@@ -507,19 +507,25 @@ impl BabyHub {
                 self.open_invite((by, config, invite.0), now_ms, &mut out);
             }
         }
-        if self.running {
-            self.apply_grace(now_ms, &mut out);
-            self.open_waves(now_ms, &mut out);
-            self.sync_other_parent(now_ms, &mut out);
-            self.sync_manage_info(now_ms, &mut out);
-            self.lapse_claim(now_ms, &mut out);
-            self.lapse_invite(now_ms, &mut out);
-            self.end_probe(now_ms, &mut out);
-        }
+        self.settle(now_ms, &mut out);
         self.lapse_tombstones(now_ms, &mut out);
         self.emit_status(&mut out);
         self.emit_resume(&mut out);
         out
+    }
+
+    /// What follows every input of a running hub: grace, waves, shared state and the timeouts.
+    fn settle(&mut self, now_ms: u64, out: &mut Vec<HubAction>) {
+        if !self.running {
+            return;
+        }
+        self.apply_grace(now_ms, out);
+        self.open_waves(now_ms, out);
+        self.sync_other_parent(now_ms, out);
+        self.sync_manage_info(now_ms, out);
+        self.lapse_claim(now_ms, out);
+        self.lapse_invite(now_ms, out);
+        self.end_probe(now_ms, out);
     }
 
     /// Changes the permission of a live member; a forgotten or unknown link is ignored.

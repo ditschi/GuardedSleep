@@ -13,7 +13,7 @@ use super::rng::SplitMix64;
 use super::secret::SecretBytes;
 use super::state::Link;
 use crate::pairing::ParentSecret;
-use crate::protocol::{DataMessage, DeviceName, InviteRefusal, InviteText, Role};
+use crate::protocol::{DataMessage, DeviceName, InviteRefusal, Role};
 
 /// Keeps the check code apart from every other use of the run's entropy.
 const CHECK_CODE_SALT: u64 = 0xC0DE_C0DE_5EED_1234;
@@ -104,13 +104,15 @@ impl Link {
             return out;
         };
         self.trust.hold = false;
-        let secret = held.secret.to_parent_secret();
+        let mut secret = held.secret.to_parent_secret();
         self.pin_first_parent(
             &secret,
             ParentName(held.name.clone()),
             Some(held.check.clone()),
             &mut out,
         );
+        // The pin keeps its own sealed copy; wipe this one.
+        secret.bytes.zeroize();
         out
     }
 
@@ -152,12 +154,7 @@ impl Link {
             DataMessage::InviteConfirm { accept } => {
                 self.on_invite_ask(ManageAsk::InviteConfirm { accept });
             }
-            DataMessage::InviteOffer { invite } => emit(
-                out,
-                LinkEvent::InviteOffered {
-                    invite: InviteText(invite),
-                },
-            ),
+            DataMessage::InviteOffer { invite } => emit(out, LinkEvent::InviteOffered { invite }),
             DataMessage::InviteRefused { reason } => emit(out, LinkEvent::InviteRefused { reason }),
             DataMessage::InviteDeclined => emit(out, LinkEvent::InviteDeclined),
             DataMessage::InviteJoined { device_name, check } => emit(

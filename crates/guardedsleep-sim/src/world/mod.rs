@@ -41,6 +41,7 @@ mod driver;
 mod events;
 mod faults;
 mod hostile;
+mod hub_json;
 mod ids;
 mod media;
 mod model;

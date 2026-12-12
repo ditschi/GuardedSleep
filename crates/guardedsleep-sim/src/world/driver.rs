@@ -1,6 +1,7 @@
 //! Driving a `Link`: feeding it inputs, recording the trace and performing the actions it returns
 //! on the fake platform.
 
+use super::hub_json::hub_event_json;
 use super::*;
 
 /// The wall clock, like a tick, says nothing about activity.
@@ -63,27 +64,31 @@ impl World {
                         self.exec_one(m, action);
                     }
                 }
-                HubAction::Emit {
-                    event: HubEvent::InviteNeeded { by },
-                } => {
-                    self.record_json(first, hub_event_json(&HubEvent::InviteNeeded { by }));
-                    answers.extend(self.open_invite_input(h, by));
-                }
-                HubAction::Emit {
-                    event: HubEvent::InviteOpened { link },
-                } => {
-                    self.record_json(first, hub_event_json(&HubEvent::InviteOpened { link }));
-                    self.seat_invite_actor(h, link);
-                }
                 HubAction::SetMic { link, enabled } => self.record_json(
                     first,
                     json!({"type": "hub_set_mic", "link": link.0, "enabled": enabled}),
                 ),
-                HubAction::Emit { event } => self.record_json(first, hub_event_json(&event)),
+                HubAction::Emit { event } => self.on_hub_event(h, first, &event, &mut answers),
             }
         }
         for input in answers {
             self.deliver_hub_input(h, a, input);
+        }
+    }
+
+    /// Records a hub event; the invite events also drive the scenario's invite peer.
+    fn on_hub_event(
+        &mut self,
+        h: usize,
+        first: ActorIx,
+        event: &HubEvent,
+        answers: &mut Vec<HubInput>,
+    ) {
+        self.record_json(first, hub_event_json(event));
+        match event {
+            HubEvent::InviteNeeded { by } => answers.extend(self.open_invite_input(h, *by)),
+            HubEvent::InviteOpened { link } => self.seat_invite_actor(h, *link),
+            _ => {}
         }
     }
 
@@ -321,34 +326,5 @@ impl World {
         a.raw = Some(raw);
         self.actors.push(a);
         self.actors.len() - 1
-    }
-}
-
-/// The trace record of a hub event.
-fn hub_event_json(event: &HubEvent) -> Value {
-    match event {
-        HubEvent::Status { status } => json!({"type": "hub_status", "status": {
-            "connected": status.connected, "total": status.total,
-            "link_states": status.links.iter()
-                .map(|l| (l.link.0.to_string(), json!(l.state)))
-                .collect::<serde_json::Map<String, Value>>()}}),
-        HubEvent::LinkReleased { link, .. } => json!({"type": "hub_link_released", "link": link.0}),
-        HubEvent::LinkForgotten { link } => json!({"type": "hub_link_forgotten", "link": link.0}),
-        HubEvent::ParentRemoved { link } => json!({"type": "hub_parent_removed", "link": link.0}),
-        HubEvent::TombstoneKept { link, .. } => {
-            json!({"type": "hub_tombstone_kept", "link": link.0})
-        }
-        HubEvent::TombstoneEnded { link, reason } => {
-            json!({"type": "hub_tombstone_ended", "link": link.0, "reason": reason})
-        }
-        HubEvent::ForgetRefused { link } => json!({"type": "hub_forget_refused", "link": link.0}),
-        HubEvent::InviteNeeded { by } => json!({"type": "hub_invite_needed", "by": by.0}),
-        HubEvent::InviteOpened { link } => json!({"type": "hub_invite_opened", "link": link.0}),
-        HubEvent::InviteEnded { link, added } => {
-            json!({"type": "hub_invite_ended", "link": link.0, "added": added})
-        }
-        HubEvent::Resume { links } => json!({"type": "hub_resume", "links": links.iter()
-            .map(|r| json!({"in_grace": r.in_grace, "trusted_in_session": r.trusted_in_session}))
-            .collect::<Vec<Value>>()}),
     }
 }

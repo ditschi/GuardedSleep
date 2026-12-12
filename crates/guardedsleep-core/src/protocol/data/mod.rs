@@ -3,7 +3,7 @@
 use serde::Serialize;
 
 use super::device_status::DeviceStatus;
-use super::invite_wire::InviteRefusal;
+use super::invite_wire::{InviteRefusal, InviteText};
 use super::manage_wire::{ManageOutcome, ManagedPlace};
 use super::talk_wire::{PlaybackResult, TalkDenyReason, TalkEndWire};
 use crate::invite::InviteMailbox;
@@ -191,7 +191,7 @@ pub enum DataMessage {
     InviteRequest,
     /// Baby hub to the manager: the invite text (the `invite` codec) to show as a QR code.
     InviteOffer {
-        invite: String,
+        invite: InviteText,
     },
     /// Baby hub to the manager: no invite, and why. Authenticated by the channel.
     InviteRefused {

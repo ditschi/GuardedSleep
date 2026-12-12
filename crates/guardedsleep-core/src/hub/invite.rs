@@ -10,7 +10,7 @@
 use super::{BabyHub, HubAction, HubEvent, LinkId, hub_nonce};
 use crate::invite::MAX_INVITE_BYTES;
 use crate::link::{JoinNote, Link, LinkAction, LinkConfig, LinkInput};
-use crate::protocol::{DataMessage, InviteRefusal};
+use crate::protocol::{DataMessage, InviteRefusal, InviteText};
 
 /// How long an invite is valid (the baby invite's 5 minutes).
 pub const INVITE_WINDOW_MS: u64 = 5 * 60 * 1_000;
@@ -100,7 +100,7 @@ impl BabyHub {
         let (Some(id), Some(mut link)) = (id, link) else {
             return self.refuse_invite(by, InviteRefusal::Unavailable, out);
         };
-        if invite.is_empty() || invite.len() > MAX_INVITE_BYTES || !self.is_open(by) {
+        if !self.is_open(by) || !(1..=MAX_INVITE_BYTES).contains(&invite.len()) {
             return self.refuse_invite(by, InviteRefusal::Unavailable, out);
         }
         link.join_hub(hub_nonce(self.entropy));
@@ -116,7 +116,13 @@ impl BabyHub {
         out.push(HubAction::Emit {
             event: HubEvent::InviteOpened { link: id },
         });
-        self.send_to(by, &DataMessage::InviteOffer { invite }, out);
+        self.send_to(
+            by,
+            &DataMessage::InviteOffer {
+                invite: InviteText(invite),
+            },
+            out,
+        );
         let seed = self.entropy ^ u64::from(id.0).wrapping_mul(0xA24B_AED4_963E_E407);
         self.drive_pending(now, LinkInput::Start { entropy: seed }, out);
     }
@@ -291,15 +297,14 @@ impl BabyHub {
 #[cfg(test)]
 impl BabyHub {
     /// A device proved the pending invite and sent its pin.
-    pub(crate) fn join_pending_for_test(&mut self, name: &str, check: Option<&str>, byte: u8) {
+    pub(crate) fn join_pending_for_test(
+        &mut self,
+        name: &crate::link::ParentName,
+        check: Option<crate::link::CheckCode>,
+        secret: &crate::pairing::ParentSecret,
+    ) {
         if let Some(open) = self.invite.open.as_mut() {
-            use crate::link::{CheckCode, ParentName};
-            let secret = crate::pairing::ParentSecret {
-                bytes: vec![byte; crate::pairing::PARENT_SECRET_LEN],
-            };
-            let check = check.map(|c| CheckCode(c.to_owned()));
-            open.link
-                .join_for_test(&ParentName(name.to_owned()), check, &secret);
+            open.link.join_for_test(name, check, secret);
         }
     }
 }

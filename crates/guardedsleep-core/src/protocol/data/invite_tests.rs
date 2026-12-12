@@ -12,7 +12,7 @@ fn the_seven_invite_messages_round_trip() {
     let all = [
         DataMessage::InviteRequest,
         DataMessage::InviteOffer {
-            invite: r#"{"v":4}"#.into(),
+            invite: InviteText(r#"{"v":4}"#.into()),
         },
         DataMessage::InviteRefused {
             reason: InviteRefusal::Busy,
@@ -97,7 +97,7 @@ mod properties {
 
         #[test]
         fn an_offer_round_trips_only_within_the_invite_size(invite in "\\PC{0,400}") {
-            let m = DataMessage::InviteOffer { invite: invite.clone() };
+            let m = DataMessage::InviteOffer { invite: InviteText(invite.clone()) };
             let got = round_trip(&m);
             if invite.is_empty() || invite.len() > MAX_INVITE_BYTES {
                 prop_assert_eq!(got, None);

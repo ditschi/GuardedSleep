@@ -59,6 +59,62 @@ fn refusal(actions: &[HubAction]) -> Option<InviteRefusal> {
     })
 }
 
+/// What a joining device sends in its pin (the secret is `byte` repeated).
+#[derive(Clone, Copy)]
+struct Pin {
+    name: &'static str,
+    check: Option<&'static str>,
+    byte: u8,
+}
+
+const DADS_PHONE: Pin = Pin {
+    name: "Dad's phone",
+    check: Some("4711"),
+    byte: 9,
+};
+const STRANGER: Pin = Pin {
+    name: "Stranger",
+    check: Some("0001"),
+    byte: 9,
+};
+const FIRST: Pin = Pin {
+    name: "First",
+    check: Some("1111"),
+    byte: 9,
+};
+const SECOND: Pin = Pin {
+    name: "Second",
+    check: Some("2222"),
+    byte: 8,
+};
+const NO_NAME: Pin = Pin {
+    name: "  ",
+    check: Some("4711"),
+    byte: 9,
+};
+const NO_CHECK: Pin = Pin {
+    name: "Dad's phone",
+    check: None,
+    byte: 9,
+};
+const DAD: Pin = Pin {
+    name: "Dad",
+    check: Some("1234"),
+    byte: 9,
+};
+
+/// A device proved the pending invite and sent its pin.
+fn join(hub: &mut BabyHub, pin: Pin) {
+    let secret = crate::pairing::ParentSecret {
+        bytes: vec![pin.byte; crate::pairing::PARENT_SECRET_LEN],
+    };
+    hub.join_pending_for_test(
+        &crate::link::ParentName(pin.name.to_owned()),
+        pin.check.map(|c| crate::link::CheckCode(c.to_owned())),
+        &secret,
+    );
+}
+
 fn ended(actions: &[HubAction]) -> Option<bool> {
     events(actions).into_iter().find_map(|e| match e {
         HubEvent::InviteEnded { added, .. } => Some(*added),
@@ -72,7 +128,7 @@ fn a_manager_opens_an_invite_and_gets_the_text() {
     let mut hub = hub_of(1);
     let actions = open(&mut hub, 2_000);
     assert!(sent(&actions, id(0)).contains(&DataMessage::InviteOffer {
-        invite: "gsinvite".into()
+        invite: InviteText("gsinvite".into())
     }));
     assert_eq!(hub.pending_invite(), Some(id(1)));
     assert_eq!(hub.link_count(), 1, "the pending link is not a saved one");
@@ -84,7 +140,7 @@ fn a_manager_opens_an_invite_and_gets_the_text() {
 fn the_added_device_is_pinned_only_after_the_inviter_confirms() {
     let mut hub = hub_of(1);
     open(&mut hub, 2_000);
-    hub.join_pending_for_test("Dad's phone", Some("4711"), 9);
+    join(&mut hub, DADS_PHONE);
     let joined = tick(&mut hub, 3_000);
     assert!(sent(&joined, id(0)).contains(&DataMessage::InviteJoined {
         device_name: "Dad's phone".into(),
@@ -123,7 +179,7 @@ fn adding_after_the_pin_window_ended_stores_nothing() {
         input: LinkInput::WallClock { unix_s },
     };
     hub.handle(2_100, clock(50));
-    hub.join_pending_for_test("Dad's phone", Some("4711"), 9);
+    join(&mut hub, DADS_PHONE);
     tick(&mut hub, 3_000);
     // The inviter takes long: the window of the pin is over when "Add" arrives.
     hub.handle(60_000, clock(150));
@@ -142,7 +198,7 @@ fn adding_after_the_pin_window_ended_stores_nothing() {
 fn refusing_the_device_stores_nothing() {
     let mut hub = hub_of(1);
     open(&mut hub, 2_000);
-    hub.join_pending_for_test("Stranger", Some("0001"), 9);
+    join(&mut hub, STRANGER);
     tick(&mut hub, 3_000);
     let done = ask(
         &mut hub,
@@ -159,9 +215,9 @@ fn refusing_the_device_stores_nothing() {
 fn a_second_device_burns_the_invite() {
     let mut hub = hub_of(1);
     open(&mut hub, 2_000);
-    hub.join_pending_for_test("First", Some("1111"), 9);
+    join(&mut hub, FIRST);
     tick(&mut hub, 3_000);
-    hub.join_pending_for_test("Second", Some("2222"), 8);
+    join(&mut hub, SECOND);
     let burned = tick(&mut hub, 3_500);
     assert_eq!(refusal(&burned), Some(InviteRefusal::Burned));
     assert_eq!(ended(&burned), Some(false));
@@ -184,7 +240,7 @@ fn an_invite_nobody_answers_expires() {
 fn a_device_without_a_name_is_refused() {
     let mut hub = hub_of(1);
     open(&mut hub, 2_000);
-    hub.join_pending_for_test("  ", Some("4711"), 9);
+    join(&mut hub, NO_NAME);
     let refused = tick(&mut hub, 3_000);
     assert_eq!(refusal(&refused), Some(InviteRefusal::Unnamed));
     assert_eq!(ended(&refused), Some(false));
@@ -197,7 +253,7 @@ fn a_device_without_a_name_is_refused() {
 fn a_device_without_a_check_code_is_refused_and_no_empty_code_is_relayed() {
     let mut hub = hub_of(1);
     open(&mut hub, 2_000);
-    hub.join_pending_for_test("Dad's phone", None, 9);
+    join(&mut hub, NO_CHECK);
     let refused = tick(&mut hub, 3_000);
     assert_eq!(refusal(&refused), Some(InviteRefusal::Unsupported));
     assert_eq!(ended(&refused), Some(false));
@@ -213,7 +269,7 @@ fn a_device_without_a_check_code_is_refused_and_no_empty_code_is_relayed() {
 fn a_joined_device_waits_two_minutes_for_the_answer() {
     let mut hub = hub_of(1);
     open(&mut hub, 2_000);
-    hub.join_pending_for_test("Dad", Some("1234"), 9);
+    join(&mut hub, DAD);
     tick(&mut hub, 3_000);
     let late = tick(&mut hub, 3_000 + INVITE_CONFIRM_MS + 1);
     assert_eq!(refusal(&late), Some(InviteRefusal::Expired));
