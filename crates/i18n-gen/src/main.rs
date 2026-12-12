@@ -128,6 +128,11 @@ fn write(dir: &Path, files: &Files) -> std::io::Result<()> {
         if let Some(parent) = target.parent() {
             std::fs::create_dir_all(parent)?;
         }
+        // Unchanged files stay untouched: `pnpm build` regenerates while the Vite dev server of the
+        // E2E run watches the output, and any rewrite restarts it mid-test.
+        if std::fs::read_to_string(&target).is_ok_and(|old| old == *content) {
+            continue;
+        }
         std::fs::write(target, content)?;
     }
     Ok(())
