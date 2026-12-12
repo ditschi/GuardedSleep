@@ -63,3 +63,27 @@ class KeyguardManageGate(
         return ManageAccess.NEEDS_UNLOCK
     }
 }
+
+/**
+ * The lock port of "Invite a parent device" (`parent-invites-parent`, design D5). It asks the
+ * system at every call; a missing service is [org.guardedsleep.app.link.InviteLock.UNKNOWN], which
+ * fails closed. The unlock request goes to the resumed activity, if any, and nothing waits for it.
+ */
+class KeyguardInviteGate(
+    private val context: android.content.Context,
+    private val unlock: () -> Unit,
+) : org.guardedsleep.app.link.InviteGate {
+    override fun lock(): org.guardedsleep.app.link.InviteLock {
+        val keyguard =
+            context.getSystemService(KeyguardManager::class.java)
+                ?: return org.guardedsleep.app.link.InviteLock.UNKNOWN
+        if (!keyguard.isDeviceSecure) return org.guardedsleep.app.link.InviteLock.NO_SECURE_LOCK
+        val on =
+            context.getSystemService(PowerManager::class.java)?.isInteractive
+                ?: return org.guardedsleep.app.link.InviteLock.UNKNOWN
+        return if (on && !keyguard.isKeyguardLocked) org.guardedsleep.app.link.InviteLock.UNLOCKED
+        else org.guardedsleep.app.link.InviteLock.KEYGUARD
+    }
+
+    override fun requestUnlock() = unlock()
+}

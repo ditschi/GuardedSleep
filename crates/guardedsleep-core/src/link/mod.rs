@@ -52,6 +52,7 @@ mod hub_gate;
 mod ice_batch;
 mod inbound;
 mod input;
+mod invite;
 mod lan_candidates;
 mod lan_listener;
 mod levels;
@@ -101,7 +102,12 @@ pub use constants::{
 pub(crate) use constants::{ALERT_LOG_CAP, MAX_AUDIO_GAP_MS};
 pub use event::LinkEvent;
 pub(crate) use hub_gate::GateOutcome;
+#[cfg(test)]
+pub(crate) use invite::CheckCode;
+pub(crate) use invite::JoinNote;
 pub(crate) use manage::ManageAsk;
+#[cfg(test)]
+pub(crate) use proofs::ParentName;
 // (ChainToneKind is defined below with the other binding types.)
 pub use message_keys::message_keys;
 pub use quality::{IceStats, LinkQuality, QualityCause, QualityModel, QualityRating};
@@ -360,13 +366,23 @@ pub enum LinkInput {
     RemoveParentDevice {
         id: u32,
     },
+    /// Parent (manager): ask the baby unit for an invite for another parent device
+    /// (`parent-invites-parent`). The platform asks only while the device is unlocked.
+    RequestInvite,
+    /// Parent (manager): drop the open invite and whatever waits on it.
+    CancelInvite,
+    /// Parent (manager): answer "Add" (`accept`) or "Not this device" for the waiting device.
+    ConfirmInvite {
+        accept: bool,
+    },
     /// Baby hub member: what the hub knows of the other parent device, told to this link's parent
     /// in its status (`multi-parent-pairings`). The hub sends it; platforms never do.
     SetOtherParent {
         state: crate::protocol::OtherParent,
     },
-    /// Baby hub member: the permission of this pairing and the manage changes of the run, told to
-    /// this link's parent in its status (`parent-manager-role`). The hub sends it.
+    /// Baby hub member: the permission of this pairing and the manage changes of the run (a count
+    /// for the notice, no limit), told to this link's parent in its status
+    /// (`parent-manager-role`). The hub sends it.
     SetManageInfo {
         manager: bool,
         changes: u8,

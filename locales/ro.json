@@ -69,7 +69,7 @@
       "linkLostText": "Nicio conexiune cu dispozitivul bebelușului. Du-te să vezi cum e copilul.",
       "peerStoppedTitle": "Monitorizare oprită",
       "peerStoppedText": "Monitorizarea a fost oprită pe dispozitivul bebelușului. Nu vei auzi nimic până nu este pornită din nou.",
-      "removalNoticeTitle": "Un dispozitiv de părinte a fost eliminat",
+      "removalNoticeTitle": "Un dispozitiv de părinte a fost adăugat sau eliminat",
       "removalNoticeText": "Deschide GuardedSleep ca să vezi câte modificări s-au făcut în noaptea asta.",
       "restoredTitle": "Conectat din nou",
       "restoredText": "Nemonitorizat timp de {duration}.",
@@ -340,7 +340,7 @@
         "ackNote": "Sunet oprit pentru {time}. Te alertăm din nou dacă tot nu e conexiune."
       },
       "manage": {
-        "notice": "Un dispozitiv de părinte a fost eliminat",
+        "notice": "Un dispozitiv de părinte a fost adăugat sau eliminat",
         "noticeCount": "În noaptea asta: {count, plural, one {# modificare} few {# modificări} other {# de modificări}}"
       },
       "parent": {

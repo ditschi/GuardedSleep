@@ -69,7 +69,7 @@
       "linkLostText": "Keine Verbindung zum Babygerät. Sehen Sie jetzt nach dem Kind.",
       "peerStoppedTitle": "Babygerät hat die Überwachung beendet",
       "peerStoppedText": "Die Überwachung wurde am Babygerät beendet. Sie hören nichts, bis sie wieder gestartet wird.",
-      "removalNoticeTitle": "Ein Elterngerät wurde entfernt",
+      "removalNoticeTitle": "Ein Elterngerät wurde hinzugefügt oder entfernt",
       "removalNoticeText": "Öffnen Sie GuardedSleep, um zu sehen, wie viele Änderungen heute Nacht gemacht wurden.",
       "restoredTitle": "Wieder verbunden",
       "restoredText": "Nicht überwacht für {duration}.",
@@ -345,7 +345,7 @@
         "ackNote": "Ton für {time} aus. Wir alarmieren Sie erneut, falls noch keine Verbindung besteht."
       },
       "manage": {
-        "notice": "Ein Elterngerät wurde entfernt",
+        "notice": "Ein Elterngerät wurde hinzugefügt oder entfernt",
         "noticeCount": "Heute Nacht: {count, plural, one {# Änderung} other {# Änderungen}}"
       },
       "parent": {

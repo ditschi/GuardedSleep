@@ -114,12 +114,30 @@ internal class RunListener(
     override fun onEvent(event: LinkEvent, at: ElapsedMs) {
         if (!host.isCurrent(r) || quiet) return
         persist(event)
+        if (isParent) joinerEvent(event)
         if (isParent && event is LinkEvent.PeerHeartbeat) {
             // Gate evidence: liveness by heartbeats while the quiet baby sends no audio.
             PocLog.event("heartbeat_rx", "n" to ++r.heartbeatsRx)
         }
         if (isParent) host.parentModel.onEvent(event, at) else host.babyModel.onEvent(event, at)
         if (!isParent) host.devSound.event(event, at)
+    }
+
+    /** The joining device's own screen: its check code and the "not accepted" answer. */
+    private fun joinerEvent(event: LinkEvent) {
+        val pending = r.pending ?: return
+        when (event) {
+            is LinkEvent.CheckCode -> {
+                pending.checkCode = event.code
+                val hint = if (pending.unreachableShown) PairingError.UNREACHABLE else null
+                host.publishPairing(JoinerView.connecting(pending, hint))
+            }
+            is LinkEvent.InviteDeclined -> {
+                host.publishPairing(JoinerView.declined())
+                host.endPendingRun(r)
+            }
+            else -> Unit
+        }
     }
 
     private fun persist(event: LinkEvent) {
@@ -244,7 +262,7 @@ internal class RunListener(
         if (pending.unreachableShown) return
         if (now - pending.startedAt < UNREACHABLE_AFTER_MS) return
         pending.unreachableShown = true
-        host.publishPairing(PairingState(PairingPhase.CONNECTING, error = PairingError.UNREACHABLE))
+        host.publishPairing(JoinerView.connecting(pending, PairingError.UNREACHABLE))
     }
 
     private companion object {

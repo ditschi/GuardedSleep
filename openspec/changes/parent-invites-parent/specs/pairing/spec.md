@@ -30,6 +30,15 @@ The PSK of an invited pairing SHALL NOT be derived from, or reuse, the requester
 - **WHEN** grandma's tablet proved the pairing and mum has not answered yet
 - **THEN** the baby unit holds the pin in memory only and has stored no pairing
 
+### Requirement: The pin carries an optional check code
+
+The pin message of a first-pairing parent SHALL carry its 4-digit check code in the optional field `check`, which a receiver without invite support ignores. The code SHALL be drawn at the start of the pairing, shown on the joining device from the scan on, and SHALL carry no key material. A baby unit holding a pending invite SHALL refuse a pin without it.
+
+#### Scenario: Older joining app (failure guard)
+
+- **WHEN** a joining app that sends no `check` field scans an invite
+- **THEN** the baby unit refuses it as unsupported and stores nothing, while the same app still pairs through the ordinary join window
+
 ### Requirement: No remote pairing
 
 An invite SHALL remain a physical scan or a paste on the new device. The baby unit and the inviting parent device SHALL NOT send an invite to any address, account, messenger or relay on behalf of the user, and the invite SHALL NOT be derivable from any identifier of the new device.

@@ -35,6 +35,13 @@ internal class LanSession(
         PairingPayload.decodePsk(psk)?.let { lan.register(handleOf(slot), it) }
     }
 
+    /** Admits the pending link of a hub invite and tells its core where this phone listens. */
+    fun admitPending(run: Run, psk: String) {
+        register(run.slot, psk)
+        val address = lan.open() ?: return
+        run.runner.input(LinkInput.LanListener(address.host, address.port.toUShort()))
+    }
+
     /** The invite ended (cancelled or expired): nothing stays open unless monitoring is. */
     fun inviteEnded() {
         // The invite's key frees its admission slot, unless the invite became a saved pairing.

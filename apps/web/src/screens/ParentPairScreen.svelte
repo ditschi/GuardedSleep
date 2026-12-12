@@ -72,7 +72,12 @@
     controller.submitPairingCode(pasted);
   }
 
+  /** "Try again" is offered this many times; then only a new code or invite helps. */
+  const MAX_RETRIES = 3;
+  let retries = $state(0);
+
   function retry(): void {
+    retries += 1;
     controller.cancelPairing();
     if (scanner && camera !== "unavailable") void allowCamera();
   }
@@ -80,6 +85,7 @@
   const showCamera = $derived(camera === "starting" || camera === "scanning");
   const connecting = $derived($pairing?.phase === "connecting");
   const error = $derived($pairing?.phase === "failed" ? ($pairing?.error ?? null) : null);
+  const checkCode = $derived($pairing?.checkCode ?? null);
 </script>
 
 <div class="gs-screen" data-screen="parent_pair">
@@ -164,15 +170,37 @@
       <span class="gs-dot" aria-hidden="true"></span>
       {$t("native.ui.pair.parent.connecting")}
     </p>
+    {#if checkCode}
+      <p class="gs-check-code" data-testid="parent_pair_check_code">
+        {$t("native.ui.pair.parent.checkCode", { code: checkCode })}
+      </p>
+      <p class="gs-hint" data-testid="parent_pair_check_code_hint">
+        {$t("native.ui.pair.parent.checkCodeHint")}
+      </p>
+    {/if}
     {#if $pairing?.error === "unreachable"}
       <Banner tone="warn" message={$t(pairErrorKey("unreachable"))} testid="parent_pair_error" />
     {/if}
   {:else if error}
     <div class="gs-stack gs-stack--tight">
       <Banner tone="bad" message={$t(pairErrorKey(error))} testid="parent_pair_error" />
-      <Button variant="tonal" testid="parent_pair_retry" onclick={retry}>
-        {$t("native.ui.common.tryAgain")}
-      </Button>
+      {#if error === "not_accepted"}
+        <Button
+          variant="tonal"
+          testid="parent_pair_not_accepted_ok"
+          onclick={() => controller.cancelPairing()}
+        >
+          {$t("native.ui.common.ok")}
+        </Button>
+      {:else if retries < MAX_RETRIES}
+        <Button variant="tonal" testid="parent_pair_retry" onclick={retry}>
+          {$t("native.ui.common.tryAgain")}
+        </Button>
+      {:else}
+        <p class="gs-hint" data-testid="parent_pair_retries_used">
+          {$t("native.ui.pair.error.retriesUsed")}
+        </p>
+      {/if}
     </div>
   {/if}
 </div>

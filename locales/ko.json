@@ -69,7 +69,7 @@
       "linkLostText": "아기 기기와 연결되지 않아요. 지금 바로 아이를 살펴보세요.",
       "peerStoppedTitle": "아기 기기가 지켜보기를 멈췄어요",
       "peerStoppedText": "아기 기기에서 지켜보기가 중지되었어요. 다시 시작할 때까지 아무 소리도 들리지 않아요.",
-      "removalNoticeTitle": "보호자 기기가 제거되었습니다",
+      "removalNoticeTitle": "부모 기기가 추가되거나 제거되었습니다",
       "removalNoticeText": "GuardedSleep을 열어 오늘 밤 변경 횟수를 확인하세요.",
       "restoredTitle": "다시 연결됨",
       "restoredText": "{duration} 동안 지켜보지 못했어요.",
@@ -340,7 +340,7 @@
         "ackNote": "{time} 동안 소리를 꺼요. 그때까지 연결되지 않으면 다시 알려드릴게요."
       },
       "manage": {
-        "notice": "보호자 기기가 제거되었습니다",
+        "notice": "부모 기기가 추가되거나 제거되었습니다",
         "noticeCount": "오늘 밤: {count, plural, other {#건의 변경}}"
       },
       "parent": {

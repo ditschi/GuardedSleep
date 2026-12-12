@@ -25,7 +25,12 @@ internal class RunForgetter(
         val target = r.allLinks.firstOrNull { it.slot == slot } ?: return RunForget.NO_RUN
         val hub =
             target.hub ?: return if (target.verified) RunForget.REFUSED else RunForget.SINGLE_LINK
-        return when (hub.forget(hub.seats[target.seatIndex], ElapsedMs(clock.elapsedMs()))) {
+        return when (
+            hub.forget(
+                hub.seat(target.seatIndex) ?: return RunForget.NO_RUN,
+                ElapsedMs(clock.elapsedMs()),
+            )
+        ) {
             HubForget.FORGOTTEN -> {
                 // The primary keeps carrying the clock, the ticks and the microphone; a seat that
                 // only served this parent ends (its mailboxes were closed by the hub's actions).
@@ -48,7 +53,11 @@ internal class RunForgetter(
         val r = babyRun() ?: return
         val target = r.allLinks.firstOrNull { it.slot == slot } ?: return
         val hub = target.hub ?: return
-        hub.setManager(hub.seats[target.seatIndex], enabled, ElapsedMs(clock.elapsedMs()))
+        hub.setManager(
+            hub.seat(target.seatIndex) ?: return,
+            enabled,
+            ElapsedMs(clock.elapsedMs()),
+        )
     }
 
     /** The running session when it is a baby's and [role] is the baby role (the only hub). */

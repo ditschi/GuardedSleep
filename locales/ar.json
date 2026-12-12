@@ -69,7 +69,7 @@
       "linkLostText": "لا اتصال بجهاز الطفل. تفقّد الطفل الآن.",
       "peerStoppedTitle": "أوقف جهاز الطفل المراقبة",
       "peerStoppedText": "أُوقفت المراقبة على جهاز الطفل. لن تسمع شيئًا حتى تبدأ من جديد.",
-      "removalNoticeTitle": "تمت إزالة جهاز أحد الوالدين",
+      "removalNoticeTitle": "تمت إضافة جهاز ولي أمر أو إزالته",
       "removalNoticeText": "افتح GuardedSleep لمعرفة عدد التغييرات التي جرت هذه الليلة.",
       "restoredTitle": "عاد الاتصال",
       "restoredText": "لم تكن هناك مراقبة لمدة {duration}.",
@@ -340,7 +340,7 @@
         "ackNote": "الصوت متوقف لمدة {time}. سننبّهك مجددًا إن لم يعد الاتصال."
       },
       "manage": {
-        "notice": "تمت إزالة جهاز أحد الوالدين",
+        "notice": "تمت إضافة جهاز ولي أمر أو إزالته",
         "noticeCount": "هذه الليلة: {count, plural, zero {لا تغييرات} one {تغيير واحد} two {تغييران} few {# تغييرات} many {# تغييرًا} other {# تغيير}}"
       },
       "parent": {

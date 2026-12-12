@@ -4,6 +4,7 @@
 
 use serde_json::{Map, Value, json};
 
+use super::invite::invite_fields;
 use super::manage::manage_fields;
 use super::{DataMessage, NoiseEventRef};
 use crate::protocol::PROTOCOL_VERSION;
@@ -18,6 +19,7 @@ pub fn encode_data_message(m: &DataMessage) -> String {
         Family::Pairing => pairing_fields(m),
         Family::Talk => talk_fields(m),
         Family::Manage => manage_fields(m),
+        Family::Invite => invite_fields(m),
     };
     // A family function that does not know its variant yields `null`, which no peer accepts and
     // the round-trip tests of every family catch.
@@ -32,6 +34,7 @@ enum Family {
     Pairing,
     Talk,
     Manage,
+    Invite,
 }
 
 fn family_of(m: &DataMessage) -> Family {
@@ -67,6 +70,13 @@ fn family_of(m: &DataMessage) -> Family {
         | DataMessage::ManagePlaces { .. }
         | DataMessage::ManageRemove { .. }
         | DataMessage::ManageResult { .. } => Family::Manage,
+        DataMessage::InviteRequest
+        | DataMessage::InviteOffer { .. }
+        | DataMessage::InviteRefused { .. }
+        | DataMessage::InviteCancel
+        | DataMessage::InviteJoined { .. }
+        | DataMessage::InviteDeclined
+        | DataMessage::InviteConfirm { .. } => Family::Invite,
     }
 }
 
@@ -210,11 +220,16 @@ fn hub_fields(m: &DataMessage) -> Option<Map<String, Value>> {
 
 fn pairing_fields(m: &DataMessage) -> Option<Map<String, Value>> {
     match m {
-        DataMessage::ParentPin { secret, name } => Some(message_with(
+        DataMessage::ParentPin {
+            secret,
+            name,
+            check,
+        } => Some(message_with(
             "parent_pin",
             [
                 ("secret", Some(json!(secret))),
                 ("name", Some(clean_device_name(name).into())),
+                ("check", check.as_ref().map(|c| c.as_str().into())),
             ],
         )),
         DataMessage::PinAck { name } => Some(message_with(

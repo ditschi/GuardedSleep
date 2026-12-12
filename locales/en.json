@@ -79,7 +79,7 @@
       "linkLostText": "No connection to the baby device. Check on the child now.",
       "peerStoppedTitle": "Baby device stopped monitoring",
       "peerStoppedText": "Monitoring was stopped on the baby device. You will not hear anything until it is started again.",
-      "removalNoticeTitle": "A parent device was removed",
+      "removalNoticeTitle": "A parent device was added or removed",
       "removalNoticeText": "Open GuardedSleep to see how many changes were made tonight.",
       "restoredTitle": "Connected again",
       "restoredText": "Not monitored for {duration}.",
@@ -240,7 +240,9 @@
           "cameraWhy": "GuardedSleep uses the camera only to read the code.",
           "pasteLabel": "Or paste the code",
           "pasteSubmit": "Connect",
-          "connecting": "Connecting to the baby device…"
+          "connecting": "Connecting to the baby device…",
+          "checkCode": "Check code: {code}",
+          "checkCodeHint": "Tell this code to the person who is adding this device. It must match the one on their screen."
         },
         "error": {
           "cameraDenied": "Camera not allowed.",
@@ -251,7 +253,9 @@
           "mismatch": "The code doesn't match. Scan the code that is on the baby device right now.",
           "alreadyPaired": "This baby device is already paired with another device.",
           "unreachable": "Can't find the baby device yet. Make sure both devices are online.",
-          "incomplete": "This code is incomplete. Copy the whole code from the baby device."
+          "incomplete": "This code is incomplete. Copy the whole code from the baby device.",
+          "notAccepted": "Not accepted. This device was not added. Ask for a new invite.",
+          "retriesUsed": "Still not working. Ask for a new code or invite."
         }
       },
       "home": {
@@ -374,9 +378,32 @@
         "keep": "Keep",
         "removedDone": "{name} was removed.",
         "onlyBabyDevice": "Only the baby device can do that.",
-        "noMoreChanges": "No more changes tonight",
-        "notice": "A parent device was removed",
+        "notice": "A parent device was added or removed",
         "noticeCount": "Tonight: {count, plural, one {# change} other {# changes}}"
+      },
+      "invite": {
+        "entry": "Invite a parent device",
+        "needsUpdate": "Update the baby device to use this",
+        "noLock": "Set a screen lock to invite a parent device",
+        "title": "Invite a parent device",
+        "requesting": "Asking the baby device…",
+        "scanHint": "On the new device, choose to add a baby device and scan this code. It works once, for 5 minutes.",
+        "countdown": "Valid for {time}",
+        "qrAlt": "Invite code",
+        "cancel": "Cancel",
+        "dialogTitle": "{name} wants to join",
+        "check": "Code: {code}",
+        "checkHint": "Is this the code on that device? If not, tap Not this device.",
+        "add": "Add",
+        "decline": "Not this device",
+        "ok": "OK",
+        "refusedBusy": "An invite is already open",
+        "refusedFull": "10 parent devices are saved. Forget one on the baby device first.",
+        "refusedUnavailable": "The baby device can't make an invite now.",
+        "refusedBurned": "Two devices tried to join. Start again.",
+        "refusedExpired": "The invite ran out. Start again.",
+        "refusedUnnamed": "That device has no name. Name it on that device and start again.",
+        "refusedUnsupported": "That device's app is too old to join this way. Update it and start again."
       },
       "parent": {
         "allQuietSince": "All quiet since {time}",

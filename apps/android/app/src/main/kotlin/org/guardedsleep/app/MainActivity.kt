@@ -39,6 +39,42 @@ class MainActivity : ComponentActivity() {
         )
     }
 
+    /**
+     * The pairing code and an invite code are secrets, and the monitor over the lock screen shows a
+     * name and a level to anyone: no screenshots, recents thumbnail or screen recording then.
+     */
+    private fun keepSecretsOutOfScreenshots(controller: AppController) {
+        lifecycleScope.launch {
+            combine(
+                    controller.pairing.map { it?.codePayload != null },
+                    controller.parent.map { it.invite != null },
+                    snapshotFlow { overKeyguard.value },
+                ) { code, invite, over ->
+                    code || invite || over
+                }
+                .distinctUntilChanged()
+                .collect { shown ->
+                    if (shown) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                    else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                }
+        }
+    }
+
+    /** The invite lock port asks the resumed activity to unlock; nothing waits for the result. */
+    private fun offerUnlockWhileResumed() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                try {
+                    graph().unlockRequester = {
+                        ActivityKeyguardDismisser(this@MainActivity).dismiss {}
+                    }
+                } finally {
+                    graph().unlockRequester = null
+                }
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val controller = controllerProvider(this)
@@ -58,22 +94,7 @@ class MainActivity : ComponentActivity() {
                     window.decorView.isSoundEffectsEnabled = !baby
                 }
         }
-        // The pairing code is a secret, and the monitor over the lock screen shows a name and a
-        // level
-        // to anyone: no screenshots, recents thumbnail or screen recording in either case.
-        lifecycleScope.launch {
-            combine(
-                    controller.pairing.map { it?.codePayload != null },
-                    snapshotFlow { overKeyguard.value },
-                ) { code, over ->
-                    code || over
-                }
-                .distinctUntilChanged()
-                .collect { shown ->
-                    if (shown) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                    else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                }
-        }
+        keepSecretsOutOfScreenshots(controller)
         // Over the lock screen only while a session runs; no turn-screen-on, no keep-screen-on, so
         // the system timeout rules (`lock-screen-status`, design D4).
         val lockSurface = lockSurfaceProvider(this) ?: WindowLockSurface(this)
@@ -100,6 +121,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+        offerUnlockWhileResumed()
         overKeyguard.register(this)
         val unlockGate = KeyguardUnlockGate(this)
         val manageGate = KeyguardManageGate(this)

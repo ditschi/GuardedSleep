@@ -59,6 +59,8 @@ export class RememberKeeper {
   private restored = false;
   /** The bound passed: a late result of the restore changes nothing any more. */
   private gaveUp = false;
+  /** The start-up restore; a switch change waits for it, so its late verdict cannot undo the change. */
+  private settled: Promise<void> = Promise.resolve();
 
   constructor(
     private readonly store: RememberStore | undefined,
@@ -72,6 +74,11 @@ export class RememberKeeper {
    * lock that never answers must not keep the page from mounting).
    */
   restore(): Promise<void> {
+    this.settled = this.runRestore();
+    return this.settled;
+  }
+
+  private runRestore(): Promise<void> {
     return new Promise((resolve) => {
       const cancel = this.timers.after(() => {
         this.gaveUp = true;
@@ -195,6 +202,7 @@ export class RememberKeeper {
 
   private async turnOn(): Promise<void> {
     const store = this.store;
+    await this.settled;
     if (!store || this.host.switchState() !== "off") return;
     try {
       if (!this.lock) {
@@ -212,6 +220,7 @@ export class RememberKeeper {
   }
 
   private async turnOff(): Promise<void> {
+    await this.settled;
     if (!this.store || this.host.switchState() !== "on") return;
     try {
       await this.remove();

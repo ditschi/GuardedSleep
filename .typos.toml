@@ -55,6 +55,8 @@ Avent = "Avent"
 # typos only supports English locales. Non-English message JSON uses CSpell where a dictionary exists (cspell-i18n-*.json).
 extend-exclude = [
   ".git/**",
+  # Owner-facing decision notes of agent runs are German (typos is English only).
+  "scratchpad/**",
   # Generated vectors, traces and scenarios carry base64 ids that typos would "correct".
   "crates/guardedsleep-core/vectors/**",
   "crates/guardedsleep-sim/scenarios/**",

@@ -200,7 +200,8 @@ internal constructor(override val driver: AcceptanceDriver, override val role: R
     AlertOutputsVerbs,
     PairingVerbs,
     LockScreenVerbs,
-    ParentManagerVerbs {
+    ParentManagerVerbs,
+    ParentInviteVerbs {
     override var runStartMs = 0L
     override var chainSinceMs = 0L
     override var attemptsAtRestore = 0

@@ -1,0 +1,29 @@
+Error: nothing published yet
+ ❯ get state src/test/parent-model-harness.ts:25:25
+     23|     model,
+     24|     get state(): ParentMonitorState {
+     25|       if (!state) throw new Error("nothing published yet");
+       |                         ^
+     26|       return state;
+     27|     },
+ ❯ src/lib/platform/parent-model-invite.test.ts:10:14
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/lib/platform/parent-model-invite.test.ts > invites on the web parent > a request from the contract does nothing and leaves no invite
+TypeError: c.requestInvite is not a function
+ ❯ src/lib/platform/parent-model-invite.test.ts:17:7
+     15|   it("a request from the contract does nothing and leaves no invite", …
+     16|     const c = createFakeController();
+     17|     c.requestInvite();
+       |       ^
+     18|     c.confirmInvite(true);
+     19|     c.cancelInvite();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed (2)
+   Start at  05:31:22
+   Duration  805ms (environment 48%, transform 23%, setup 23%, import 4%, tests 1%)

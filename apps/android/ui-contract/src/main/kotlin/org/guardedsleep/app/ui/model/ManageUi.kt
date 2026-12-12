@@ -32,7 +32,6 @@ data class ManagePlaceUi(
 enum class ManageAnswerUi {
     REMOVED,
     ONLY_BABY_DEVICE,
-    NO_MORE_CHANGES,
 }
 
 /** The list the baby unit sent a manager, and its last answer. */
@@ -40,8 +39,6 @@ data class ManagePlacesUi(
     val places: List<ManagePlaceUi> = emptyList(),
     /** Parent devices connected right now. */
     val connected: Int = 0,
-    /** Manage changes the baby unit still allows tonight. */
-    val changesLeft: Int = 3,
     val answer: ManageAnswerUi? = null,
     /** The most saved parent devices a baby unit lists. */
     val capacity: Int = 10,

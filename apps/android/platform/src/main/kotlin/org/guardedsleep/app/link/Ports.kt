@@ -59,6 +59,44 @@ interface TalkGate {
     }
 }
 
+/**
+ * What the platform knows of the device lock at call time (`parent-invite` "Unlocked device only").
+ */
+enum class InviteLock {
+    /** A secure screen lock exists, the screen is on and the keyguard is gone. */
+    UNLOCKED,
+
+    /** Locked or screen off: the tap asks the system to unlock and nothing more. */
+    KEYGUARD,
+
+    /** No secure screen lock set. */
+    NO_SECURE_LOCK,
+
+    /** The platform cannot tell; counts as not unlocked. */
+    UNKNOWN,
+}
+
+/**
+ * The lock port of "Invite a parent device", next to [TalkGate]. It is asked at every call and
+ * never cached; the core input leaves only for [InviteLock.UNLOCKED].
+ */
+interface InviteGate {
+    fun lock(): InviteLock
+
+    /** Asks the system to unlock; nothing is kept waiting for the result. */
+    fun requestUnlock()
+
+    companion object {
+        /** Fails closed: JVM tests and previews that do not care about invites. */
+        val Closed =
+            object : InviteGate {
+                override fun lock() = InviteLock.UNKNOWN
+
+                override fun requestUnlock() = Unit
+            }
+    }
+}
+
 /** The settings' "Play chime": the chime at the chosen level, outside a run. */
 fun interface TalkChimePreview {
     fun play(pct: Int)

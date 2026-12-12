@@ -11,7 +11,7 @@ Each has a recommended answer; "Recommended" is what design.md and the draft spe
 - [x] 3. **Web parent as inviter?** A browser cannot tell whether the phone or laptop is locked. Recommended: not in this change; a web device can still be invited (scan or paste) and shows the notices.
 - [x] 4. **Allow an invite while two parents already hold both places?** The new device would get "places full" until one of them disconnects. Recommended: allow it; the inviter's screen says "It connects when a place is free".
 - [x] 5. **QR only, or also a copy or share button?** Copy and share would make a remote invite through a messenger easy (a screenshot of the QR can be sent anyway, but not by one tap). Recommended: QR only (screen capture is blocked while it shows); the new device can still paste text it received some other way.
-- [x] 6. **Limits and notice:** 5 minutes valid, one open invite, at most 3 manage actions per night shared with removals, a persistent notice (one quiet notification, no alarm sound) on the baby device and the other parent after "Add". Recommended: as listed.
+- [x] 6. **Limits and notice:** 5 minutes valid, one open invite, no per-night limit (owner 2026-12-12), a persistent notice (one quiet notification, no alarm sound) on the baby device and the other parent after "Add". Recommended: as listed.
 
 ## Rule: Only a connected, trusted parent device with an unlocked screen can ask for an invite
 
@@ -95,7 +95,7 @@ Core and simulation (burn rule, refusal); Kotlin acceptance DSL for the code, th
 
 - confirmed: The baby device holds 10 saved parent pairings; "Invite a parent device" says "10 parent devices are saved. Forget one on the baby device first, or ask a manager to remove one that is not connected." and creates no invite.
 - confirmed: The baby device holds 4 pairings; one open invite counts as the fifth place, so a second request while it is open is refused with "An invite is already open".
-- confirmed: The 4th invite request in one session (after three offered, even cancelled ones) is ignored and the parent sees "No more invites tonight"; a new session starts a new count.
+- confirmed (owner, 2026-12-12): There is no limit on invites per night; the one-open-invite rule and the 10-saved cap bound them.
 - confirmed: Mum and dad are connected and grandma's tablet joins; grandma gets "places full" (existing notice) and the inviter's screen said before the scan "It connects when one of you disconnects".
 - confirmed (attack): A trusted parent device requests an invite every 10 seconds all night; at most 3 invites are ever offered and no further mailbox is opened.
 - confirmed: The baby device is a web baby device (single parent); the action is not offered.

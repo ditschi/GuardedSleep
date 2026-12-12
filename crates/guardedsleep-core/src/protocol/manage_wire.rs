@@ -8,9 +8,6 @@ use super::words::WireWord;
 /// The most places a list carries: one per saved parent pairing of a baby hub.
 pub const MAX_MANAGED_PLACES: usize = 10;
 
-/// Removals per session of the baby unit: the budget that bounds a stolen manager unit.
-pub const MAX_MANAGE_CHANGES: u8 = 3;
-
 /// One saved parent device in the manager's list.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
@@ -36,8 +33,6 @@ pub enum ManageOutcome {
     Removed,
     /// Refused, with the plain reply "Only the baby device can do that".
     OnlyBabyDevice,
-    /// The budget of manage actions of this session is used up ("No more changes tonight").
-    NoMoreChanges,
 }
 
 impl WireWord for ManageOutcome {
@@ -45,7 +40,6 @@ impl WireWord for ManageOutcome {
         match word {
             "removed" => Some(ManageOutcome::Removed),
             "only_baby_device" => Some(ManageOutcome::OnlyBabyDevice),
-            "no_more_changes" => Some(ManageOutcome::NoMoreChanges),
             _ => None,
         }
     }
@@ -56,7 +50,6 @@ impl ManageOutcome {
         match self {
             ManageOutcome::Removed => "removed",
             ManageOutcome::OnlyBabyDevice => "only_baby_device",
-            ManageOutcome::NoMoreChanges => "no_more_changes",
         }
     }
 }
