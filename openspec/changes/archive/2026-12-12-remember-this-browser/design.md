@@ -262,7 +262,7 @@ Critical Reviewer, 2026-12-12, on the first proposal commit: APPROVED WITH CONCE
 
 ## Decision log (owner review pending)
 
-Planner decisions taken while the owner was away (2026-12-12); each is open for owner review.
+Planner decisions taken while the owner was away (2026-12-12); the owner accepted all of them, D1–D35, on 2026-12-12.
 
 D1 Opt-in, default OFF, per browser profile. One switch "Remember this browser" in Settings (connection block / This device). No prompt after pairing (keeps flow simple). REVIEW: maybe also offer once after first pairing.
 D2 Scope: both roles (web parent: all saved baby connections up to 5; web baby: its single pairing). Everything needed to resume (PSK, peer pin/parent secret material, names, mailbox config) is stored.

@@ -172,7 +172,7 @@ Applies only if the user turned on "Remember this browser" (off by default, web 
 - **Can do:** anyone who can run the page in this browser profile can resume monitoring: a person with the profile, an extension at any time, same-user malware, or script injected into our origin on any visit.
 - **Stopped by:** opt-in; Off, Forget, Forget all and a role change delete the whole database; an unreadable store is deleted; a transient error keeps the data and makes the switch unavailable for that page; no loopback origins.
 - **Encryption buys** Safari Keychain wrapping of the key, ciphertext under casual inspection of the profile, and parity with Android. It is **not** crypto-shredding and does not protect against the attackers above, because the page can always use the key.
-- **Residual:** accepted for alpha pending the owner review of the change (`remember-this-browser`, D4). A shared computer or a profile other people use is the case to avoid.
+- **Residual:** accepted for alpha by the owner on 2026-12-12 (`remember-this-browser`, D4). A shared computer or a profile other people use is the case to avoid.
 
 ## 4. Availability
 
