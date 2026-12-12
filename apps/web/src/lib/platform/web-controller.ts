@@ -291,12 +291,16 @@ export class WebController implements AppController {
       projectHost: deps.projectServer?.host ?? null,
       projectServer: deps.projectServer?.enabled ? (deps.projectServer.info ?? null) : null,
     });
-    this.remember = new RememberKeeper(deps.rememberStore, {
-      switchState: () => this.settingsState.rememberBrowser,
-      setSwitchState: (state) => this.updateSettingsState({ rememberBrowser: state }),
-      currentRecord: () => this.paired.record(this.keeper.stored, this.appState),
-      showRestored: (record) => this.showRestoredPairing(record),
-    });
+    this.remember = new RememberKeeper(
+      deps.rememberStore,
+      {
+        switchState: () => this.settingsState.rememberBrowser,
+        setSwitchState: (state) => this.updateSettingsState({ rememberBrowser: state }),
+        currentRecord: () => this.paired.record(this.keeper.stored, this.appState),
+        showRestored: (record) => this.showRestoredPairing(record),
+      },
+      deps.timers,
+    );
     this.restored = this.remember.restore();
     this.admission = this.localMode ? deps.admission : undefined;
     if (this.localMode) void this.readLanAddress();

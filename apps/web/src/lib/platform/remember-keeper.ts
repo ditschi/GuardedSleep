@@ -1,6 +1,10 @@
 import type { AppState, RememberBrowser } from "../contract";
+import type { Timers } from "./clock";
 import type { RememberedRecord, RememberStore } from "./remember-store";
 import type { StoredPairing } from "./run-state";
+
+/** A restore that has not settled by then is given up, so the page mounts anyway. */
+export const RESTORE_BOUND_MS = 3000;
 
 /** What the keeper needs from the controller that owns it. */
 export interface RememberHost {
@@ -51,28 +55,65 @@ export class RememberKeeper {
   /** This page holds the Web Lock, so it alone may restore and write the remembered pairing. */
   private lock = false;
   private restoring = false;
+  /** The bound passed: a late result of the restore changes nothing any more. */
+  private gaveUp = false;
 
   constructor(
     private readonly store: RememberStore | undefined,
     private readonly host: RememberHost,
+    private readonly timers: Timers,
   ) {}
 
-  /** Reads the store once at start; settles when the remembered pairing, if any, is back. */
-  async restore(): Promise<void> {
+  /**
+   * Reads the store once at start; settles when the remembered pairing, if any, is back, or after
+   * `RESTORE_BOUND_MS` with the switch unavailable and the data kept (a blocked database or a
+   * lock that never answers must not keep the page from mounting).
+   */
+  restore(): Promise<void> {
+    return new Promise((resolve) => {
+      const cancel = this.timers.after(() => {
+        this.gaveUp = true;
+        this.failed();
+        resolve();
+      }, RESTORE_BOUND_MS);
+      void this.readStore().then(() => {
+        cancel();
+        resolve();
+      });
+    });
+  }
+
+  private async readStore(): Promise<void> {
     const store = this.store;
     if (!store) return;
     try {
-      if ((await store.probe()) === "unavailable") return this.host.setSwitchState("unavailable");
-      if (!(await store.exists())) return this.host.setSwitchState("off");
-      if ((await store.acquire()) === "other_tab") return this.host.setSwitchState("other_tab");
-      this.lock = true;
-      const record = await store.load();
-      if (record) this.show(record);
-      // On exactly while the store exists (D13); a record that could not be opened deleted it.
-      this.host.setSwitchState((await store.exists()) ? "on" : "off");
+      const closed = await this.closedReason(store);
+      this.settle(closed ?? (await this.openAndRead(store)));
     } catch {
-      this.failed();
+      this.settle("unavailable");
     }
+  }
+
+  /** Why the store cannot be read at all (no support, none stored, another tab), or null. */
+  private async closedReason(store: RememberStore): Promise<RememberBrowser | null> {
+    if ((await store.probe()) === "unavailable") return "unavailable";
+    if (!(await store.exists())) return "off";
+    return (await store.acquire()) === "other_tab" ? "other_tab" : null;
+  }
+
+  private async openAndRead(store: RememberStore): Promise<RememberBrowser> {
+    if (this.gaveUp) return "unavailable";
+    this.lock = true;
+    const record = await store.load();
+    if (this.gaveUp) return "unavailable";
+    if (record) this.show(record);
+    // On exactly while the store exists (D13); a record that could not be opened deleted it.
+    return (await store.exists()) ? "on" : "off";
+  }
+
+  /** The restore's own verdict on the switch, unless the bound already gave the page up. */
+  private settle(state: RememberBrowser): void {
+    if (!this.gaveUp) this.host.setSwitchState(state);
   }
 
   setSwitch(on: boolean): void {

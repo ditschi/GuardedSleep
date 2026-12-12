@@ -161,7 +161,9 @@ function deleteDatabase(factory: IDBFactory): Promise<void> {
     const request = factory.deleteDatabase(REMEMBER_DB_NAME);
     request.onsuccess = () => resolve();
     request.onerror = () => reject(fail(request));
-    // Our own connections are closed after each step, so a block ends by itself.
+    // Another tab's open connection blocks the delete; settle instead of waiting for it. The
+    // delete still runs once that connection closes, and the next start finds the store gone.
+    request.onblocked = () => reject(new Error("indexeddb"));
   });
 }
 
