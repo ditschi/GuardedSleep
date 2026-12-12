@@ -102,6 +102,7 @@ internal class UnitOptions(
     val settings: SettingsRepository? = null,
     val pairings: RolePairings? = null,
     val talkGate: TalkGate = TalkGate.Open,
+    val inviteGate: org.guardedsleep.app.link.InviteGate = org.guardedsleep.app.link.InviteGate.Closed,
     val hostStarts: java.util.concurrent.atomic.AtomicInteger? = null,
     val deviceChecker: DeviceChecker? = null,
     val clock: Clock? = null,
@@ -227,6 +228,7 @@ abstract class LinkHarness {
                 systemDeviceName = { options.systemDeviceName },
                 defaultNames = org.guardedsleep.app.fixtures.ENGLISH_DEFAULT_NAMES,
                 talkGate = options.talkGate,
+                inviteGate = options.inviteGate,
                 deviceChecker = options.deviceChecker,
             )
         controller.updateSettings { it.copy(signalingUrls = listOf("wss://fake.example")) }
