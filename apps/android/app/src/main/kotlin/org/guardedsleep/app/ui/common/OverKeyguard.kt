@@ -50,11 +50,15 @@ private val WithoutUnlock =
         "parent_talk_stop",
     )
 
-/** [gated] for the control tagged [tag], except the ones that need no unlock. */
+/**
+ * [gated] for the control tagged [tag], except the ones that need no unlock. The `manage_` controls
+ * run their own call-time [ManageGate] and never wait for an unlock (`parent-manager-role`).
+ */
 @Composable
 fun gatedFor(tag: String, action: () -> Unit): () -> Unit {
     val gate = LocalUnlockGate.current
-    return if (tag in WithoutUnlock) action else ({ gate.request(action) })
+    val own = tag in WithoutUnlock || tag.startsWith("manage_")
+    return if (own) action else ({ gate.request(action) })
 }
 
 /**
@@ -72,7 +76,10 @@ fun OnOverKeyguard(onTrue: () -> Unit) {
     }
 }
 
-/** What the manage gate found at call time (`parent-manager-role` "Managing places needs an unlocked device"). */
+/**
+ * What the manage gate found at call time (`parent-manager-role` "Managing places needs an unlocked
+ * device").
+ */
 enum class ManageAccess {
     ALLOWED,
 

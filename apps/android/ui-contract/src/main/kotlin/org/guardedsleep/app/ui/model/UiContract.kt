@@ -394,8 +394,8 @@ data class ParentMonitorState(
     val places: ManagePlacesUi? = null,
     /**
      * Manage changes tonight that this device has not acknowledged; null when none. Shown as "A
-     * parent device was removed" and "Tonight: N changes" until [AppController.acknowledgeRemovalNotice].
-     * Names no device.
+     * parent device was removed" and "Tonight: N changes" until
+     * [AppController.acknowledgeRemovalNotice]. Names no device.
      */
     val removalNotice: Int? = null,
     /** The path of the live link; null until a link is up. */

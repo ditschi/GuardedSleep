@@ -572,7 +572,8 @@ class LinkController(
 
     override fun removeParentDevice(id: Long) = parentIntents.removeParentDevice(id)
 
-    override fun acknowledgeRemovalNotice() = parentIntents.acknowledgeRemovalNotice()
+    override fun acknowledgeRemovalNotice() =
+        parentIntents.acknowledgeRemovalNotice().also { babyModel.acknowledgeRemovalNotice() }
 
     private fun resumeRun(
         role: Role,
@@ -830,6 +831,7 @@ class LinkController(
 
             override fun parentRemoved(r: Run) {
                 forgetter.removedByManager(r.slot)
+                babyModel.onManageChange()
                 // A kept tombstone stays a seat until the core ends it.
                 if (r !== run && r.tombstoneSlot == null) {
                     run?.let { it.extras = it.extras - r }

@@ -69,6 +69,8 @@ class TalkModelTest {
                 null,
                 null,
                 null,
+                null,
+                null,
             )
         )
 

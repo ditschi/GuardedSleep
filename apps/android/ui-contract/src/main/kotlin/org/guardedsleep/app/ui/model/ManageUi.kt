@@ -10,7 +10,9 @@ enum class ManageEntryUi {
     NEEDS_UPDATE,
 }
 
-/** One saved parent device of the baby unit, as its device name and flags (never a connection name). */
+/**
+ * One saved parent device of the baby unit, as its device name and flags (never a connection name).
+ */
 data class ManagePlaceUi(
     /** The baby unit's id of this place for the running session; what a removal names. */
     val id: Long,
@@ -41,4 +43,6 @@ data class ManagePlacesUi(
     /** Manage changes the baby unit still allows tonight. */
     val changesLeft: Int = 3,
     val answer: ManageAnswerUi? = null,
+    /** The most saved parent devices a baby unit lists. */
+    val capacity: Int = 10,
 )

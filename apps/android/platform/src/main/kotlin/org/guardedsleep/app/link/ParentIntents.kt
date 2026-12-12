@@ -49,7 +49,7 @@ internal class ParentIntents(
 
     fun removeParentDevice(id: Long) = manageInput(LinkInput.RemoveParentDevice(id.toUInt()))
 
-    fun acknowledgeRemovalNotice() {}
+    fun acknowledgeRemovalNotice() = parentModel.acknowledgeRemovalNotice()
 
     fun setListen(mode: ListenMode) {
         val r = currentRun() ?: return

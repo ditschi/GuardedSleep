@@ -136,6 +136,9 @@ class ParentModel(
     /** The two stop cards (places full, removed) and their notifications. */
     private val cards = StopCards(sink, chain)
 
+    /** "Manage places" and the removal notice (`parent-manager-role`). */
+    private val manage = ManageView(sink::removalNoticeNotification)
+
     /** The controller deletes the saved pairing when the baby device proved a removal. */
     var onRemovedByManager by cards::onRemovedByManager
 
@@ -204,9 +207,9 @@ class ParentModel(
             // one notification replace the chain. The controller deletes the pairing.
             on<LinkEvent.Removed> { _, _ -> cards.removed() }
             onIgnored<LinkEvent.RefusedRemoved>()
-            // `parent-manager-role`: the manage screen (a later slice) will show these.
-            onIgnored<LinkEvent.ManagePlaces>()
-            onIgnored<LinkEvent.ManageResult>()
+            // `parent-manager-role`: the manage screen shows the list and the answer.
+            on<LinkEvent.ManagePlaces> { e, _ -> manage.onPlaces(e) }
+            on<LinkEvent.ManageResult> { e, _ -> manage.onResult(e) }
             on<LinkEvent.ConnectedChime> { _, _ -> chain.onChime() }
             onIgnored<LinkEvent.Failed>()
             on<LinkEvent.AlertChannelDue> { e, _ -> onChannelDue(e.channel) }
@@ -234,14 +237,19 @@ class ParentModel(
      */
     private var testStartVolume: StartVolumeUi? = null
 
-    @Synchronized
-    fun setTestStartVolume(word: StartVolumeUi?) {
-        testStartVolume = word
+    /** Runs [block] under the lock a caller holds and shows the result at once. */
+    private inline fun change(block: () -> Unit) {
+        block()
         publish(ElapsedMs(clock.elapsedMs()))
     }
 
     @Synchronized
-    fun reset() {
+    fun setTestStartVolume(word: StartVolumeUi?) = change {
+        testStartVolume = word
+    }
+
+    @Synchronized
+    fun reset() = change {
         testStartVolume = null
         phase = LinkPhase.IDLE
         last = null
@@ -252,6 +260,7 @@ class ParentModel(
         peerAbsentSince = null
         chain.reset()
         cards.reset()
+        manage.clear()
         eventActive = false
         claim.clear()
         raisedEventId = null
@@ -274,7 +283,6 @@ class ParentModel(
         hints = emptySet()
         notes.reset()
         lastSnapshot = null
-        publish(ElapsedMs(clock.elapsedMs()))
     }
 
     /** The monitoring run starts now: the hero's "Monitoring for {duration}" counts from here. */
@@ -294,31 +302,27 @@ class ParentModel(
      * The setting this run handed to the core (reset with the run, so a quick switch is not kept).
      */
     @Synchronized
-    fun setAlertSetting(setting: AlertSettingUi) {
+    fun setAlertSetting(setting: AlertSettingUi) = change {
         alertSetting = setting
         // Every switch shows the chip again when the new setting is risky.
         riskyChipDismissed = false
-        publish(ElapsedMs(clock.elapsedMs()))
     }
 
     /** The parent hides the risky chip for this run; memory only, cleared by the next start. */
     @Synchronized
-    fun dismissRiskyChip() {
+    fun dismissRiskyChip() = change {
         riskyChipDismissed = true
-        publish(ElapsedMs(clock.elapsedMs()))
     }
 
     @Synchronized
-    fun setReadiness(issues: List<ReadinessIssue>, ownBatteryPct: Int? = null) {
+    fun setReadiness(issues: List<ReadinessIssue>, ownBatteryPct: Int? = null) = change {
         readiness = issues
         this.ownBatteryPct = ownBatteryPct
-        publish(ElapsedMs(clock.elapsedMs()))
     }
 
     @Synchronized
-    fun setOutput(output: OutputUi) {
+    fun setOutput(output: OutputUi) = change {
         this.output = output
-        publish(ElapsedMs(clock.elapsedMs()))
     }
 
     /**
@@ -326,9 +330,8 @@ class ParentModel(
      * `RestorePause`); an expired one is dropped.
      */
     @Synchronized
-    fun showStoredPause(untilWallMs: Long?, noiseSeen: Boolean = false) {
+    fun showStoredPause(untilWallMs: Long?, noiseSeen: Boolean = false) = change {
         pauseView.showStored(untilWallMs, noiseSeen)
-        publish(ElapsedMs(clock.elapsedMs()))
     }
 
     /**
@@ -336,16 +339,14 @@ class ParentModel(
      * `RestoreSoftWindow`); null, an expired end or a window switched off clears it.
      */
     @Synchronized
-    fun showStoredSoftWindow(untilWallMs: Long?) {
+    fun showStoredSoftWindow(untilWallMs: Long?) = change {
         pauseView.showStoredSoft(untilWallMs)
-        publish(ElapsedMs(clock.elapsedMs()))
     }
 
     /** The pairing or the role is gone: no pause and no gentle-alert window to show. */
     @Synchronized
-    fun clearPause() {
+    fun clearPause() = change {
         pauseView.clear()
-        publish(ElapsedMs(clock.elapsedMs()))
     }
 
     /** Core clock end to wall clock, from the instant [now] on the same clock. */
@@ -506,10 +507,9 @@ class ParentModel(
 
     /** The ICE round-trip time of the live attempt, for the diagnostics line. */
     @Synchronized
-    fun onRtt(ms: Long?) {
+    fun onRtt(ms: Long?) = change {
         rating.onRtt(ms)
         publishLink(ElapsedMs(clock.elapsedMs()))
-        publish(ElapsedMs(clock.elapsedMs()))
     }
 
     /** The core rates the link from the loss the runner hands it; the model keeps only the path. */
@@ -604,15 +604,13 @@ class ParentModel(
 
     /** The talk button went down: the last result is stale now. */
     @Synchronized
-    fun talkPressed() {
+    fun talkPressed() = change {
         talk.pressed()
-        publish(ElapsedMs(clock.elapsedMs()))
     }
 
     @Synchronized
-    fun setTalkPermission(p: TalkPermission) {
+    fun setTalkPermission(p: TalkPermission) = change {
         talk.permission = p
-        publish(ElapsedMs(clock.elapsedMs()))
     }
 
     /** True while a request or a talk runs (the platform interrupts only then). */
@@ -626,16 +624,14 @@ class ParentModel(
 
     /** OK on the "Connected again" card: the card and its sound result go together. */
     @Synchronized
-    fun dismissRestored() {
+    fun dismissRestored() = change {
         quiet.restoredAfterMs = null
         quiet.missed = null
-        publish(ElapsedMs(clock.elapsedMs()))
     }
 
     @Synchronized
-    fun dismissMissed() {
+    fun dismissMissed() = change {
         quiet.missed = null
-        publish(ElapsedMs(clock.elapsedMs()))
     }
 
     // ---- internals ---------------------------------------------------------------------------
@@ -725,11 +721,18 @@ class ParentModel(
         }
     }
 
+    /** OK on the notice: the banner and its notification end. */
+    @Synchronized
+    fun acknowledgeRemovalNotice() = change {
+        manage.acknowledge(peerStatus)
+    }
+
     private fun staleHint(now: ElapsedMs): Boolean =
         peerAbsentSince?.let { now - it > STALE_PAIRING_MS } == true
 
     private fun publish(now: ElapsedMs) {
         val connected = phase == LinkPhase.CONNECTED
+        val peerUi = SilenceMapping.peerStatus(peerStatus)
         _state.value =
             ParentMonitorState(
                 link =
@@ -742,7 +745,7 @@ class ParentModel(
                         ),
                         connected,
                     ),
-                peer = SilenceMapping.peerStatus(peerStatus),
+                peer = peerUi,
                 // Hidden while this parent's own link is not connected.
                 otherParent = LinkMapping.otherParent(peerStatus?.otherParent).takeIf { connected },
                 babyThreshold = peerStatus?.noiseThreshold?.toFloat(),
@@ -758,6 +761,9 @@ class ParentModel(
                 connectionPrompt = chain.prompt,
                 placesFull = cards.placesFull,
                 removed = cards.removed,
+                manageEntry = manage.entry(peerStatus, peerUi.isWebClient),
+                places = manage.places,
+                removalNotice = manage.notice(peerStatus),
                 riskyChipDismissed = riskyChipDismissed,
                 listen = listen,
                 monitoringSinceElapsedMs = monitoringSince?.value,
