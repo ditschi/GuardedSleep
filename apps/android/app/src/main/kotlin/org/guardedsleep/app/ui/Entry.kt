@@ -38,6 +38,7 @@ import org.guardedsleep.app.ui.model.AppState
 import org.guardedsleep.app.ui.model.BabyMonitorState
 import org.guardedsleep.app.ui.model.PairingPhase
 import org.guardedsleep.app.ui.model.PairingState
+import org.guardedsleep.app.ui.model.ParentMonitorState
 import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.model.Theme
 import org.guardedsleep.app.ui.screens.BabyKioskScreen
@@ -197,8 +198,7 @@ private fun AppNavigator(controller: AppController) {
         gate != null -> GateScreen(gate, controller, nav)
         // Before the monitoring screen: the core stopped this parent, so it must never look
         // monitored, even while `app.monitoring` still reads true.
-        parent.placesFull -> PlacesFullScreen(controller)
-        parent.removed -> RemovedScreen(controller)
+        parent.stopped -> StopCardScreen(controller, parent.placesFull)
         nav.overlay != Overlay.NONE -> OverlayScreen(controller, nav, app.viewRole)
         app.monitoring -> MonitoringScreen(controller, nav, app.role)
         pairing != null ->
@@ -212,6 +212,14 @@ private fun AppNavigator(controller: AppController) {
             )
     }
 }
+
+private val ParentMonitorState.stopped
+    get() = placesFull || removed
+
+/** The two stop cards of a parent the core stopped; places full comes first. */
+@Composable
+private fun StopCardScreen(controller: AppController, placesFull: Boolean) =
+    if (placesFull) PlacesFullScreen(controller) else RemovedScreen(controller)
 
 /** Whether the name step shows, and how it ends. */
 private class NameStep(val showing: Boolean, val done: () -> Unit)
