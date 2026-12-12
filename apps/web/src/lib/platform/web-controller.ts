@@ -480,6 +480,8 @@ export class WebController implements AppController {
 
   // The web client keeps no saved pairings, so there is no default to remove.
   clearDefaultConnection(_role: Role): void {}
+  // The web baby holds one parent and has no manager permission (parent-manager-role).
+  setConnectionManager(_role: Role, _id: string, _enabled: boolean): void {}
 
   // No automatic start on the web client, so there is nothing to leave.
   chooseAnotherConnection(): void {}
@@ -1270,6 +1272,7 @@ export class WebController implements AppController {
               selected: true,
               lastUsedDay: this.lastUsedDay,
               connected: false,
+              manager: false,
             },
           ];
     return {
