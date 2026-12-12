@@ -15,6 +15,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -126,6 +127,8 @@ internal class ConnectionRowActions(
     val dialogs: RowDialogs,
     val onStart: () -> Unit,
     val onAutoConnect: (Boolean) -> Unit,
+    /** Baby: lets this parent device manage the baby device, or not (`parent-manager-role`). */
+    val onManager: (Boolean) -> Unit = {},
 )
 
 /**
@@ -179,6 +182,7 @@ internal fun ConnectionRow(spec: ConnectionRowSpec, actions: ConnectionRowAction
         ) {
             ConnectionTexts(spec, key)
         }
+        if (spec.role == Role.BABY) ManagerSwitch(key, spec.connection.manager, actions.onManager)
         ConnectionButtons(
             RowButtonsSpec(key, spec, renameLabel, forgetLabel, moreLabel),
             RowButtonsActions(rename, forget, pencilFocus, menu, actions.onAutoConnect),
@@ -206,6 +210,14 @@ private fun ConnectionTexts(spec: ConnectionRowSpec, key: String) {
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
+    if (spec.connection.manager) {
+        Text(
+            stringResource(R.string.native_ui_connections_manager_label),
+            Modifier.semantics(mergeDescendants = true) {}.testTag("connection_manager_label_$key"),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.primary,
+        )
+    }
     if (spec.connection.connected) {
         Body(
             stringResource(R.string.native_ui_connections_connected_locked),
@@ -301,6 +313,30 @@ private fun AutoConnectMenu(
                     role = SemanticsRole.Checkbox
                     toggleableState = ToggleableState(isDefault)
                 },
+        )
+    }
+}
+
+/** The baby's switch "May manage this baby device" with its one line; it works while monitoring. */
+@Composable
+private fun ManagerSwitch(key: String, on: Boolean, onChange: (Boolean) -> Unit) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                stringResource(R.string.native_ui_connections_manager_switch),
+                Modifier.weight(1f),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Switch(on, onChange, Modifier.testTag("connection_manager_switch_$key"))
+        }
+        Body(
+            stringResource(R.string.native_ui_connections_manager_hint),
+            Modifier.semantics(mergeDescendants = true) {},
+            tag = "connection_manager_hint_$key",
         )
     }
 }

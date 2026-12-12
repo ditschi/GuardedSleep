@@ -52,6 +52,7 @@ internal fun linkConfig(c: JSONObject) =
         onlyLocal = c.optBoolean("only_local", false),
         projectHost = c.optString("project_host", "").ifEmpty { null },
         connectedSinceStart = c.optBoolean("connected_since_start", false),
+        manager = c.optBoolean("manager", false),
     )
 
 private fun plan(p: JSONObject) = ChannelPlan(p.getBoolean("on"), p.getLong("delay_ms").toULong())

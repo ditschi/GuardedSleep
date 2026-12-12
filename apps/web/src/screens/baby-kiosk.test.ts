@@ -37,6 +37,7 @@ describe("web baby: status line and shape-coded marks", () => {
           selected: true,
           lastUsedDay: null,
           connected: false,
+          manager: false,
         },
       ],
     }));

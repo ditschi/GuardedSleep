@@ -350,6 +350,8 @@ pub struct LinkConfig {
     pub only_local: bool,
     /// The project server's host (lower-case DNS name) for `only_local`; `None` filters nothing.
     pub project_host: Option<String>,
+    /// Baby: this parent pairing may manage the baby device. Stays on the baby device.
+    pub manager: bool,
 }
 
 /// The parent secret (32 bytes) as it crosses the boundary: in `LinkConfig::pinned_parent` and in
@@ -1158,6 +1160,7 @@ pub enum HubInput {
     Tick,
     ReopenJoin,
     ForgetLink { link: LinkId },
+    SetManager { link: LinkId, manager: bool },
     AudioLevel { rms: f64 },
     Shared { input: LinkInput },
     Link { link: LinkId, input: LinkInput },
@@ -1217,6 +1220,7 @@ pub enum HubLinkState {
 pub struct HubLinkStatus {
     pub link: LinkId,
     pub state: HubLinkState,
+    pub manager: bool,
 }
 
 #[uniffi::remote(Record)]

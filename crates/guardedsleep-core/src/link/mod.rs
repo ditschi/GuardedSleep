@@ -607,6 +607,12 @@ pub struct LinkConfig {
     #[serde(default)]
     #[cfg_attr(feature = "tsify", tsify(optional))]
     pub project_host: Option<String>,
+    /// Baby: this parent pairing may manage the baby device (`parent-manager-role`). Off for a
+    /// record that has no such field. Set only by the baby device's own switch (stored with the
+    /// pairing, changed on a running link by `HubInput::SetManager`); no parent message touches it,
+    /// no signal or data message carries it and it is not part of `Debug`.
+    #[serde(default)]
+    pub manager: bool,
 }
 
 fn default_true() -> bool {

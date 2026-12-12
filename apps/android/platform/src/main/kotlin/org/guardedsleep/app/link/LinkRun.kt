@@ -44,6 +44,8 @@ internal class PendingPairing(
     var peerDeviceName: String? = null,
     /** The link verified in this pairing run, so the first record carries the flag. */
     var connected: Boolean = false,
+    /** The stored pairing's manager permission, handed to the core at start (baby only). */
+    val manager: Boolean = false,
 ) {
     companion object {
         /** A pairing run from a stored record: it resumes monitoring, nothing is first-verified. */
@@ -56,6 +58,7 @@ internal class PendingPairing(
                 parentSecret = stored.parentSecretB64url?.let { PairingPayload.decodePsk(it) },
                 mailboxes = stored.mailboxes,
                 pinUntilS = stored.pinUntilS,
+                manager = stored.manager,
             )
 
         /** The baby's own invite: it expires with the QR code. */

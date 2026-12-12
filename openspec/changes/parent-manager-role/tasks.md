@@ -12,9 +12,11 @@ Scenarios: `pairing/several-parents-on-one-baby-unit`, `pairing/new-pairing-neve
 
 ## 2. Slice: the permission lives on the baby device (parent-manager: grant-on-the-baby-device, first-parent-on-an-empty-list, last-manager-forgotten, parent-tries-to-grant-itself, revoked-during-use; pairing: forget-removes-the-permission, flag-stays-off-the-wire; device-setup: switch-while-monitoring, label)
 
-- [ ] 2.1 Red: core and DSL tests: flag in the pairing record and `LinkConfig`, default rule, hub input that changes a running link, no parent message changes it.
-- [ ] 2.2 Green: core, baby parent-list switch, copy.
-- [ ] 2.3 Commit with the test green
+Scenarios: `parent-manager/grant-on-the-baby-device`, `parent-manager/first-parent-on-an-empty-list`, `parent-manager/last-manager-forgotten`, `parent-manager/parent-tries-to-grant-itself-attack`, `parent-manager/revoked-during-use-failure`, `pairing/forget-removes-the-permission`, `pairing/flag-stays-off-the-wire-failure-guard`, `device-setup/switch-while-monitoring`, `device-setup/label`
+
+- [x] 2.1 Red: core and DSL tests: flag in the pairing record and `LinkConfig`, default rule, hub input that changes a running link, no parent message changes it.
+- [x] 2.2 Green: core, baby parent-list switch, copy.
+- [x] 2.3 Commit with the test green
 
 ## 3. Slice: a manager removes an offline non-manager (parent-manager: remove-a-parent-device-that-is-offline, dad-is-listening, remove-a-manager, not-a-manager, request-without-the-parent-secret, pause-set-by-the-removed-parent, slot-is-free, removal-loop; pairing: names-on-the-manage-places-screen; link-supervision: removal-does-not-touch-running-links)
 

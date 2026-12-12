@@ -2,6 +2,7 @@
 //! (`test_support`); the simulation and the integration tests cover the same flows end to end.
 
 mod claims;
+mod manager;
 mod probe;
 mod rejoin;
 mod release;

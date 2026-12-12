@@ -1,4 +1,4 @@
-import type { CoreApi, DeviceStatus, InviteMailbox } from "@guardedsleep/core-wasm";
+import type { CoreApi, DeviceStatus } from "@guardedsleep/core-wasm";
 import { get, readable, writable, type Readable } from "svelte/store";
 import {
   defaultAppState,
@@ -44,8 +44,11 @@ import { BabyModel } from "./baby-model";
 import type { Clock, Timers } from "./clock";
 import { encodeBase64Url } from "./encoding";
 import { userTurnServers } from "./ice-servers";
-import { mailboxesForUrls, signalingUrlsOf } from "./invite-mailboxes";
-import { buildLinkConfig, type LinkConfigSource, type NoiseGate } from "./link-config";
+import { buildInviteOffer } from "./invite-offer";
+import { signalingUrlsOf } from "./invite-mailboxes";
+import { RunSettings, settingChanged } from "./run-settings";
+import { PairingMailboxes } from "./pairing-mailboxes";
+import { buildLinkConfig, type LinkConfigSource } from "./link-config";
 import { LinkDriver, type LinkDriverOptions } from "./link-driver";
 import type { MediaEngine } from "./media-engine";
 import { idleWatch, type PageWatch } from "./page-watch";
@@ -53,7 +56,7 @@ import { BabyTalkModel, ParentTalkModel, preemptingAlerts } from "./talk-model";
 import { AdaptStartVolume } from "./adapt-volume";
 import type { AmbientMeasurer } from "./ambient-measurer";
 import { ParentModel } from "./parent-model";
-import { INVITE_VALIDITY_MS, OWN_BATTERY_LOW_PCT, PSK_BYTES } from "./policy";
+import { OWN_BATTERY_LOW_PCT } from "./policy";
 import type { SignalingFactory } from "./signaling";
 import { ParentTalkControls, type TalkMicPort } from "./parent-talk";
 import type { MicrophonePermission } from "./talk-audio";
@@ -64,9 +67,8 @@ import type { RememberedRecord, RememberStore } from "./remember-store";
 import { PairingKeeper } from "./pairing-keeper";
 import { createRunListener, type RunHost } from "./run-listener";
 import { newPendingPairing, type RunStart, type Run } from "./run-state";
-import { elapsedAt } from "../time";
 import type { AdmissionRegistry } from "./admission-registry";
-import { formatLanAddress, isPrivateLanHost, type LanAddress } from "./lan-address";
+import { formatLanAddress, type LanAddress } from "./lan-address";
 
 /** Tells the controller when the network came back (the core then retries at once). */
 export interface NetworkWatcher {
@@ -173,15 +175,6 @@ function micBlocked(state: MicrophonePermission): boolean {
   return state === "prompt" || state === "denied";
 }
 
-/** True when any of the named settings differs between two states. */
-function settingChanged(
-  before: SettingsState,
-  after: SettingsState,
-  ...keys: (keyof SettingsState)[]
-): boolean {
-  return keys.some((key) => before[key] !== after[key]);
-}
-
 /** The failure key of a microphone that could not be opened: refused by the user, or missing. */
 function micFailureKey(error: DOMException | null): string {
   const refused = error?.name === "NotAllowedError" || error?.name === "SecurityError";
@@ -270,6 +263,8 @@ export class WebController implements AppController {
   /** Settles once the remembered pairing, if any, is back (or there is none); `createWebApp` awaits it. */
   readonly restored: Promise<void>;
   private readonly remember: RememberKeeper;
+  private readonly mailboxes: PairingMailboxes;
+  private readonly runSettings: RunSettings;
 
   /**
    * The link verified once since the user started monitoring. Memory only (a reload is a new page
@@ -291,16 +286,14 @@ export class WebController implements AppController {
       projectHost: deps.projectServer?.host ?? null,
       projectServer: deps.projectServer?.enabled ? (deps.projectServer.info ?? null) : null,
     });
-    this.remember = new RememberKeeper(
-      deps.rememberStore,
-      {
-        switchState: () => this.settingsState.rememberBrowser,
-        setSwitchState: (state) => this.updateSettingsState({ rememberBrowser: state }),
-        currentRecord: () => this.paired.record(this.keeper.stored, this.appState),
-        showRestored: (record) => this.showRestoredPairing(record),
-      },
-      deps.timers,
-    );
+    this.runSettings = new RunSettings({
+      core: deps.core,
+      run: () => this.run,
+      settings: () => this.settingsState,
+      closeSoftWindow: () => this.parentModel.closeSoftWindow(),
+    });
+    this.mailboxes = this.createMailboxes(deps);
+    this.remember = this.createRemember(deps);
     this.restored = this.remember.restore();
     this.admission = this.localMode ? deps.admission : undefined;
     if (this.localMode) void this.readLanAddress();
@@ -345,6 +338,32 @@ export class WebController implements AppController {
     this.watchPage();
     this.watchSound();
     this.watchBattery();
+  }
+
+  private createMailboxes(deps: ControllerDeps): PairingMailboxes {
+    return new PairingMailboxes({
+      settings: () => this.settingsState,
+      projectServer: deps.projectServer,
+      defaultMailboxUrls: () => deps.defaultMailboxUrls(),
+      core: deps.core,
+      // The other device named the project server and this one will not use it: say so once.
+      droppedProjectServer: () => {
+        if (this.appState.role === "parent") this.setApp({ onlyLocalPeerHint: true });
+      },
+    });
+  }
+
+  private createRemember(deps: ControllerDeps): RememberKeeper {
+    return new RememberKeeper(
+      deps.rememberStore,
+      {
+        switchState: () => this.settingsState.rememberBrowser,
+        setSwitchState: (state) => this.updateSettingsState({ rememberBrowser: state }),
+        currentRecord: () => this.paired.record(this.keeper.stored, this.appState),
+        showRestored: (record) => this.showRestoredPairing(record),
+      },
+      deps.timers,
+    );
   }
 
   /** What a run reports back to the controller: models, pairing keeper and remembered pairing. */
@@ -429,11 +448,14 @@ export class WebController implements AppController {
     this.setApp({});
   }
 
-  readonly setRememberBrowser = (on: boolean): void => this.remember.setSwitch(on);
+  setRememberBrowser(on: boolean): void {
+    this.remember.setSwitch(on);
+  }
 
   /** Lets go of the remember lock when the page leaves, takes it again on a cache restore. */
-  readonly watchRememberLock = (win: Pick<Window, "addEventListener">): void =>
+  watchRememberLock(win: Pick<Window, "addEventListener">): void {
     this.remember.watchPage(win);
+  }
 
   /** One read of the PC's own address for the Advanced readout; the value is never logged. */
   private async readLanAddress(): Promise<void> {
@@ -519,6 +541,8 @@ export class WebController implements AppController {
 
   // The web client keeps no saved pairings, so there is no default to remove.
   clearDefaultConnection(_role: Role): void {}
+  // The web baby holds one parent and has no manager permission (parent-manager-role).
+  setConnectionManager(_role: Role, _id: string, _enabled: boolean): void {}
 
   // No automatic start on the web client, so there is nothing to leave.
   chooseAnotherConnection(): void {}
@@ -572,29 +596,7 @@ export class WebController implements AppController {
       });
     }
     this.babyModel.setGate(after);
-    if (this.run?.driver) this.applySettingsToRun(this.run, before, after);
-  }
-
-  /** What a running link is told when a setting it depends on changed. */
-  private applySettingsToRun(r: Run, before: SettingsState, after: SettingsState): void {
-    const driver = r.driver;
-    if (!driver) return;
-    if (r.role === "baby" && settingChanged(before, after, "threshold", "holdSeconds")) {
-      driver.input({ type: "set_noise_gate", ...this.noiseGateOf(after) });
-    }
-    if (settingChanged(before, after, "alertGainPct")) {
-      driver.media((m) => m.setPlaybackGainPct(after.alertGainPct));
-    }
-    if (
-      r.role === "parent" &&
-      settingChanged(before, after, "softAlertEnabled", "softAlertWindowMin")
-    ) {
-      this.sendSoftAlert(driver);
-      if (!after.softAlertEnabled) this.parentModel.closeSoftWindow();
-    }
-    if (settingChanged(before, after, "talkBackEnabled", "talkVolumePct", "talkChime")) {
-      this.sendTalkSettings();
-    }
+    if (this.run?.driver) this.runSettings.apply(this.run, before, after);
   }
 
   setTurnServer(url: string, username: string, password: string): TurnSaveResult {
@@ -699,42 +701,33 @@ export class WebController implements AppController {
   }
 
   private showInvite(lan: LanAddress | null): void {
-    const urls = this.newPairingUrls();
-    const lanMailboxes: InviteMailbox[] = lan
-      ? [{ kind: "lan", url: `ws://${formatLanAddress(lan)}` }]
-      : [];
-    // The local binary's own loopback mailbox is for this page only: no other device can reach
-    // it, and a release core rejects a loopback `l:` entry as a whole invite.
-    const shared = this.withOnlyLocal(mailboxesForUrls(urls)).filter(
-      (m) => m.kind !== "lan" || isPrivateLanHost(new URL(m.url).hostname),
-    );
-    const mailboxes = [...lanMailboxes, ...shared];
-    const now = this.deps.clock.elapsedMs();
-    const psk = this.deps.randomBytes(PSK_BYTES);
-    const expiresAtS = Math.floor(this.deps.clock.wallMs() / 1000) + INVITE_VALIDITY_MS / 1000;
-    const invite = mailboxes.length ? this.deps.core.buildInvite(psk, mailboxes, expiresAtS) : null;
-    const pskB64Url = encodeBase64Url(psk);
-    psk.fill(0);
-    if (!invite?.ok) {
+    const urls = this.mailboxes.newPairingUrls();
+    const offer = buildInviteOffer({
+      core: this.deps.core,
+      urls,
+      lan,
+      withOnlyLocal: (mailboxes) => this.mailboxes.withOnlyLocal(mailboxes),
+      randomBytes: (length) => this.deps.randomBytes(length),
+      nowElapsed: this.deps.clock.elapsedMs(),
+      nowWallMs: this.deps.clock.wallMs(),
+    });
+    if (!offer.ok) {
       this.pairingStore.set(makePairingState("failed", { error: "unreachable" }));
       return;
     }
-    const pending = newPendingPairing({
-      pskB64Url,
-      urls,
-      startedAt: now,
-      expiresAtElapsedMs: elapsedAt(now + INVITE_VALIDITY_MS),
-      parentSecret: null,
-      pinUntilS: expiresAtS,
-    });
     this.pairingStore.set(
       makePairingState("showing_code", {
-        codePayload: invite.text,
-        expiresAtElapsedMs: pending.expiresAtElapsedMs,
-        lanInInvite: lanMailboxes.length > 0,
+        codePayload: offer.text,
+        expiresAtElapsedMs: offer.pending.expiresAtElapsedMs,
+        lanInInvite: offer.lanInInvite,
       }),
     );
-    void this.startRun({ role: "baby", pending, pairedBefore: false, monitoring: false });
+    void this.startRun({
+      role: "baby",
+      pending: offer.pending,
+      pairedBefore: false,
+      monitoring: false,
+    });
   }
 
   refreshPairingCode(): void {
@@ -1046,22 +1039,6 @@ export class WebController implements AppController {
   }
 
   /**
-   * The noise gate of the settings; a threshold below the core's lowest is raised to it (the
-   * core's own constant, no copy).
-   */
-  private noiseGateOf(s: SettingsState): NoiseGate {
-    const threshold = Math.min(1, Math.max(this.deps.core.minNoiseThreshold(), s.threshold));
-    return { threshold, hold_ms: s.holdSeconds * 1000 };
-  }
-
-  private sendTalkSettings(): void {
-    const driver = this.run?.driver;
-    if (!driver || this.run?.role !== "baby") return;
-    const { talkBackEnabled: enabled, talkVolumePct, talkChime: chime } = this.settingsState;
-    driver.input({ type: "set_talk_back", enabled, level: snapTalkVolume(talkVolumePct), chime });
-  }
-
-  /**
    * The browser suspended or resumed this device's audio. A suspended baby cannot play a talk, so
    * the core reports `muted` and the black screen shows how to turn sound back on.
    */
@@ -1176,7 +1153,7 @@ export class WebController implements AppController {
     // A browser captures raw (no echo cancellation), which the playback check needs; the
     // settings are this page's; a suspended audio context cannot play a talk.
     driver.input({ type: "set_raw_capture", raw: true });
-    this.sendTalkSettings();
+    this.runSettings.sendTalkSettings();
     this.webTalkStore.update((w) => ({ ...w, soundSuspended: !this.deps.gate.unlocked }));
     driver.input({ type: "set_talk_muted", muted: !this.deps.gate.unlocked });
   }
@@ -1187,18 +1164,8 @@ export class WebController implements AppController {
     // Every run starts with the default; a switch of an earlier session does not carry over.
     this.sessionSetting = null;
     this.sendAlertSetting(driver);
-    this.sendSoftAlert(driver);
+    this.runSettings.sendSoftAlert(driver);
     this.adaptVolume.send(driver);
-  }
-
-  /** The soft alert setting of this device; the core decides what the window does. */
-  private sendSoftAlert(driver: LinkDriver): void {
-    const { softAlertEnabled, softAlertWindowMin } = this.settingsState;
-    driver.input({
-      type: "set_soft_alert",
-      enabled: softAlertEnabled,
-      window_ms: softAlertWindowMin * 60_000,
-    });
   }
 
   private onMediaFailed(run: Run, error: DOMException | null): void {
@@ -1243,42 +1210,13 @@ export class WebController implements AppController {
   private configSource(): LinkConfigSource {
     return {
       randomBytes: (length) => this.deps.randomBytes(length),
-      noiseGate: (settings) => this.noiseGateOf(settings),
-      withOnlyLocal: (mailboxes) => this.withOnlyLocal(mailboxes),
+      noiseGate: (settings) => this.runSettings.noiseGateOf(settings),
+      withOnlyLocal: (mailboxes) => this.mailboxes.withOnlyLocal(mailboxes),
       mailboxAllowed: this.mailboxAllowed,
       deviceName: () => this.settingsState.deviceName,
       allowDevLoopback: this.deps.allowDevLoopback ?? false,
       projectHost: this.deps.projectServer?.host ?? null,
     };
-  }
-
-  /**
-   * The mailboxes of a NEW pairing (baby only): the advanced list when set, else the project server
-   * when the build offers it and "Only same Wi-Fi or my own server" is off, else the deployment's
-   * own `/signaling`. Existing records never consult this.
-   */
-  private newPairingUrls(): string[] {
-    const s = this.settingsState;
-    if (s.signalingUrls.length > 0) return s.signalingUrls;
-    const project = this.deps.projectServer;
-    if (project?.enabled && !s.onlyLocal) return [project.mailboxUrl];
-    return this.deps.defaultMailboxUrls();
-  }
-
-  /**
-   * The ONE place where "Only same Wi-Fi or my own server" (`SettingsState.onlyLocal`) filters the
-   * project server out of a mailbox set (a new invite, an invite received here); the core owns the
-   * rule. Without a project server (a build or test that has none) there is nothing to drop.
-   */
-  private withOnlyLocal(mailboxes: InviteMailbox[]): InviteMailbox[] {
-    const project = this.deps.projectServer;
-    if (!this.settingsState.onlyLocal || !project) return mailboxes;
-    const kept = this.deps.core.filterOnlyLocal(mailboxes, project.host);
-    // The other device named the project server and this one will not use it: say so once.
-    if (this.appState.role === "parent" && kept.length < mailboxes.length) {
-      this.setApp({ onlyLocalPeerHint: true });
-    }
-    return kept;
   }
 
   // ---- state -------------------------------------------------------------------------------

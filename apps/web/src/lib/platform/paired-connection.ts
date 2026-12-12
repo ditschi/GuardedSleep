@@ -79,6 +79,7 @@ export class PairedConnection {
               selected: true,
               lastUsedDay: this.lastUsedDay,
               connected: false,
+              manager: false,
             },
           ];
     return {

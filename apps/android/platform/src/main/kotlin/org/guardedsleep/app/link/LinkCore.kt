@@ -101,6 +101,16 @@ internal class BabyHubHost(
     }
 
     /**
+     * Changes the manager permission of the running link of [seat] at once (`parent-manager-role`).
+     * The core applies it; nothing a parent sends can reach this input.
+     */
+    fun setManager(seat: HubSeat, enabled: Boolean, now: ElapsedMs) {
+        val link = seats.indexOf(seat).takeIf { it >= 0 }?.toUByte() ?: return
+        val actions = hub.handle(now.value.toULong(), HubInput.SetManager(link, enabled))
+        route(link, actions)
+    }
+
+    /**
      * The hub's actions for the runner of [origin] come back; the others go to their runners. Hub
      * events are handled here, [seen] sees them too.
      */

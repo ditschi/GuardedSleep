@@ -4,21 +4,23 @@ Rows of the acceptance vocabulary for this capability (see [`openspec/glossary.m
 
 ## Actions
 
-| Term                 | DSL                                 | Meaning                                                                         |
-| -------------------- | ----------------------------------- | ------------------------------------------------------------------------------- |
-| set up new device    | `setsUpNewDevice`                   | The device asks to set up a new connection; the baby device shows an invite.    |
-| scan the invite      | `scansTheInviteOf`                  | The parent device scans the invite the baby device shows; pairing gets time.    |
-| night passes         | `timePassesPastMidnight`            | Time passes until one hour after the next local midnight.                       |
-| quiet mode on        | `hasQuietModeOn`                    | The baby phone has silenced itself with its quiet-mode rule.                    |
-| forget connection    | `forgetsSavedConnection`            | The user forgets the saved connection at a position of the device's list.       |
-| name connections     | `hasSavedConnectionsNamed`          | The saved connections carry these names, in list order.                         |
-| forget by name       | `forgetsSavedConnectionNamed`       | The user forgets the saved connection with this name.                           |
-| connect without scan | `connectsWithoutScan`               | The named saved connection starts monitoring with no scan and no invite.        |
-| rename at position   | `renamesSavedConnectionAt`          | The user renames the saved connection at a position of the list.                |
-| try to forget all    | `triesToForgetEverySavedConnection` | The user taps the trash of every saved connection; the device does what it may. |
-| choose role, cancel  | `choosesTheRoleAndCancels`          | The user taps the large role choice and cancels the scan or invite at once.     |
-| choose default role  | `choosesDefaultRole`                | The user makes a role the default role of the device.                           |
-| mark automatic       | `marksAsAutomaticConnection`        | The user marks a saved connection as the one that starts automatically.         |
+| Term                 | DSL                                 | Meaning                                                                          |
+| -------------------- | ----------------------------------- | -------------------------------------------------------------------------------- |
+| set up new device    | `setsUpNewDevice`                   | The device asks to set up a new connection; the baby device shows an invite.     |
+| scan the invite      | `scansTheInviteOf`                  | The parent device scans the invite the baby device shows; pairing gets time.     |
+| night passes         | `timePassesPastMidnight`            | Time passes until one hour after the next local midnight.                        |
+| quiet mode on        | `hasQuietModeOn`                    | The baby phone has silenced itself with its quiet-mode rule.                     |
+| forget connection    | `forgetsSavedConnection`            | The user forgets the saved connection at a position of the device's list.        |
+| name connections     | `hasSavedConnectionsNamed`          | The saved connections carry these names, in list order.                          |
+| forget by name       | `forgetsSavedConnectionNamed`       | The user forgets the saved connection with this name.                            |
+| connect without scan | `connectsWithoutScan`               | The named saved connection starts monitoring with no scan and no invite.         |
+| rename at position   | `renamesSavedConnectionAt`          | The user renames the saved connection at a position of the list.                 |
+| try to forget all    | `triesToForgetEverySavedConnection` | The user taps the trash of every saved connection; the device does what it may.  |
+| choose role, cancel  | `choosesTheRoleAndCancels`          | The user taps the large role choice and cancels the scan or invite at once.      |
+| choose default role  | `choosesDefaultRole`                | The user makes a role the default role of the device.                            |
+| mark automatic       | `marksAsAutomaticConnection`        | The user marks a saved connection as the one that starts automatically.          |
+| manager on           | `turnsOnManagerFor`                 | The user switches "May manage this baby device" on for the named parent device.  |
+| manager off          | `turnsOffManagerFor`                | The user switches "May manage this baby device" off for the named parent device. |
 
 ## Observations
 
@@ -59,3 +61,5 @@ Rows of the acceptance vocabulary for this capability (see [`openspec/glossary.m
 | forget marker        | `hasAForgetMarker`                                       | A forget marker ("forgetting <pairing id>") is on disk.                                               |
 | no forget marker     | `hasNoForgetMarker`                                      | No forget marker is on disk.                                                                          |
 | saved secrets now    | `savedSecretsNow`                                        | The PSK and pin of each saved connection now, to compare later.                                       |
+| manager label shown  | `seesManagerLabelOn`                                     | The named saved parent device carries the manager label.                                              |
+| manager label absent | `seesNoManagerLabelOn`                                   | The named saved parent device carries no manager label.                                               |

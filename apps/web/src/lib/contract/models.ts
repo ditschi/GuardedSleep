@@ -678,6 +678,8 @@ export interface ConnectionUi {
    * Always false on the web, whose baby holds one pairing and has no forget while monitoring.
    */
   connected: boolean;
+  /** The web baby has no manager permission (`parent-manager-role`); always false. */
+  manager: boolean;
 }
 
 export interface AppState {

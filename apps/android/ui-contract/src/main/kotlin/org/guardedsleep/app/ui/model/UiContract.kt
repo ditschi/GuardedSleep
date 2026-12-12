@@ -841,6 +841,11 @@ data class ConnectionUi(
      * (`baby-hub-five-parents` §5). False on the parent side.
      */
     val connected: Boolean = false,
+    /**
+     * Baby side: this parent device may remove parent devices that are not connected
+     * (`parent-manager-role`). False on the parent side.
+     */
+    val manager: Boolean = false,
 ) {
     override fun toString(): String =
         "ConnectionUi(id=$id, isDefault=$isDefault, selected=$selected)"
@@ -1047,6 +1052,12 @@ interface AppController {
 
     /** Removes the default mark of [role]; Home is shown at app start again. */
     fun clearDefaultConnection(role: Role)
+
+    /**
+     * Baby: lets the parent device of connection [id] manage this device (or not), at once, also
+     * while monitoring. Ignored on the parent role.
+     */
+    fun setConnectionManager(role: Role, id: ConnectionId, enabled: Boolean)
 
     /** Forgets exactly one connection of [role]; the other role keeps its pairings. */
     fun forgetConnection(role: Role, id: ConnectionId)

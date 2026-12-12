@@ -15,7 +15,15 @@ const TODAY = 20_000;
 const ID = "web";
 
 function connection(name: string | null): ConnectionUi {
-  return { id: ID, name, isDefault: false, selected: true, lastUsedDay: TODAY, connected: false };
+  return {
+    id: ID,
+    name,
+    isDefault: false,
+    selected: true,
+    lastUsedDay: TODAY,
+    connected: false,
+    manager: false,
+  };
 }
 
 /** A paired device of `role` that is not monitoring, with its one connection on the role screen. */

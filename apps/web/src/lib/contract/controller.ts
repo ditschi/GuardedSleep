@@ -97,6 +97,8 @@ export interface AppController {
   renameConnection(role: Role, id: string, name: string): boolean;
   setDefaultConnection(role: Role, id: string): void;
   clearDefaultConnection(role: Role): void;
+  /** Baby: lets a parent device manage this one; a no-op on the web (single parent, no manager). */
+  setConnectionManager(role: Role, id: string, enabled: boolean): void;
   chooseAnotherConnection(): void;
   /** Forgets exactly one connection; monitoring stops first when it is the one in use. */
   forgetConnection(role: Role, id: string): void;

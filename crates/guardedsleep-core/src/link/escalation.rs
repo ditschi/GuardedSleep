@@ -12,6 +12,16 @@ use crate::mailbox::MailboxKind;
 const PLACES_FULL_CAUSE: &str = "places_full";
 
 impl Link {
+    /// Whether the baby device let this parent pairing manage it (`LinkConfig::manager`).
+    pub fn is_manager(&self) -> bool {
+        self.cfg.manager
+    }
+
+    /// The baby device's switch for this pairing; the only way the flag changes on a running link.
+    pub(crate) fn set_manager(&mut self, manager: bool) {
+        self.cfg.manager = manager;
+    }
+
     pub fn status(&self) -> Option<&LinkStatus> {
         self.outage.last_status.as_ref()
     }

@@ -101,6 +101,7 @@ impl LinkConfig {
             allow_dev_loopback: false,
             only_local: false,
             project_host: None,
+            manager: false,
         }
     }
 
