@@ -14,7 +14,7 @@ describe("the Remember this browser probe", () => {
     expect(await probeRememberStore(fine)).toBe("available");
   });
 
-  // spec: web-client/storage-unavailable
+  // spec: web-client/storage-unavailable-failure
   it.each([
     ["no secure context", { isSecureContext: false }],
     ["no WebCrypto subtle", { hasSubtle: false }],

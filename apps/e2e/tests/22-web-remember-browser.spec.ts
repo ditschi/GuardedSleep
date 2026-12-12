@@ -27,7 +27,7 @@ test("the switch is off by default, with the disclosure, and leaves no database"
 });
 
 test("an IndexedDB that refuses to open gives a disabled switch with a hint", async ({ page }) => {
-  // spec: web-client/storage-unavailable
+  // spec: web-client/storage-unavailable-failure
   await page.addInitScript(() => {
     IDBFactory.prototype.open = () => {
       throw new DOMException("blocked", "SecurityError");
@@ -42,7 +42,7 @@ test("an IndexedDB that refuses to open gives a disabled switch with a hint", as
 // The dump helper itself, shown red against a deliberately plaintext store (design D26): without
 // this the "only ciphertext" scenario below could pass on a helper that finds nothing.
 test("the database dump helper flags a plaintext record", async ({ page }) => {
-  // spec: web-client/only-ciphertext-in-the-database
+  // spec: web-client/only-ciphertext-in-the-database-failure-guard
   await page.goto("/");
   await page.evaluate(
     (name) =>
@@ -85,7 +85,7 @@ test("a remembered pairing survives reloads as a row, a tap connects, and only c
   // spec: web-client/parent-reload-with-the-switch-on
   // spec: web-client/baby-reload-with-the-switch-on
   // spec: web-client/no-automatic-start-after-a-reload
-  // spec: web-client/only-ciphertext-in-the-database
+  // spec: web-client/only-ciphertext-in-the-database-failure-guard
   await withDual({ timeoutMs: 240_000 }, async (dual) => {
     for (const page of [dual.babyPage, dual.parentPage]) await turnOn(page);
     const invite = await pairWeb(dual);
@@ -158,7 +158,7 @@ test("a second tab shows no row and the other-tab hint; after the first closes, 
 });
 
 test("with the switch on, no other storage holds the key, the name or a room id", async () => {
-  // spec: web-client/never-another-storage
+  // spec: web-client/never-another-storage-failure-guard
   // spec: web-client/rename-is-remembered
   const roomIds = new Set<string>();
   await withDual({ timeoutMs: 180_000 }, async (dual) => {
@@ -237,7 +237,7 @@ test("turning the switch off removes the database and a reload shows no row", as
 });
 
 test("a tampered record gives no row and no database after the reload", async () => {
-  // spec: web-client/unreadable-store
+  // spec: web-client/unreadable-store-failure
   await withDual({ timeoutMs: 180_000 }, async (dual) => {
     const page = dual.parentPage;
     await turnOn(page);

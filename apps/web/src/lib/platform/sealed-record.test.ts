@@ -28,7 +28,7 @@ async function sealed() {
 }
 
 describe("sealed record", () => {
-  // spec: web-client/only-ciphertext-in-the-database
+  // spec: web-client/only-ciphertext-in-the-database-failure-guard
   it("round-trips the pairing and has the shape {id, v, iv, ct}", async () => {
     const { key, record } = await sealed();
     expect(Object.keys(record).sort()).toEqual(["ct", "id", "iv", "v"]);

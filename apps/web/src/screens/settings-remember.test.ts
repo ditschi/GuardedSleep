@@ -31,7 +31,7 @@ describe("Remember this browser in Settings", () => {
     expect(screen.queryByTestId("settings_remember_browser_unavailable")).toBeNull();
   });
 
-  // spec: web-client/storage-unavailable
+  // spec: web-client/storage-unavailable-failure
   // spec: web-client/loopback-origin
   it("is disabled with the hint when the browser cannot remember here", async () => {
     open("/settings", withRemember(parentController(), "unavailable"));

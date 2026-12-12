@@ -44,7 +44,7 @@ describe("WebController: Remember this browser", () => {
     }
   });
 
-  // spec: web-client/storage-unavailable
+  // spec: web-client/storage-unavailable-failure
   it("an unavailable store disables the switch and pairing works in memory", async () => {
     const setItem = vi.spyOn(Storage.prototype, "setItem");
     const t = setup({ rememberStore: new FakeRememberStore("unavailable") });
@@ -235,7 +235,7 @@ describe("WebController: Remember this browser, write-through of updates", () =>
     expect(store.record?.lastUsedDay).toBeGreaterThan(0);
   });
 
-  // spec: web-client/never-another-storage
+  // spec: web-client/never-another-storage-failure-guard
   it("no Storage write holds the key or a name while the switch is on", async () => {
     const setItem = vi.spyOn(Storage.prototype, "setItem");
     const { t } = await rememberedParent();
@@ -350,7 +350,7 @@ describe("WebController: Remember this browser, unreadable and failing stores", 
     return JSON.stringify(spies.flatMap((spy) => spy.mock.calls));
   }
 
-  // spec: web-client/unreadable-store
+  // spec: web-client/unreadable-store-failure
   it("a store the adapter found unreadable and deleted gives off, no row and no dialog", async () => {
     const store = new FakeRememberStore();
     store.record = seeded;
@@ -367,7 +367,7 @@ describe("WebController: Remember this browser, unreadable and failing stores", 
     expect(get(t.controller.app).parentConnections).toHaveLength(0);
   });
 
-  // spec: web-client/transient-read-error-keeps-the-data
+  // spec: web-client/transient-read-error-keeps-the-data-failure
   it("a transient read error gives unavailable, no row, no delete and nothing in the console", async () => {
     const store = new FakeRememberStore();
     store.record = seeded;

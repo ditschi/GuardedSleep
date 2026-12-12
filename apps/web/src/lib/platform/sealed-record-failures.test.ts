@@ -39,7 +39,7 @@ async function failureOf(run: () => Promise<unknown>): Promise<unknown> {
  * unknown version, malformed field) deletes the store; a transient storage or crypto error keeps it.
  */
 describe("sealed record failures", () => {
-  // spec: web-client/unreadable-store
+  // spec: web-client/unreadable-store-failure
   it("a tampered record, another key, an unknown version and a malformed field are definite", async () => {
     const { key, value } = await sealed();
     const bytes = new Uint8Array(value.ct);
@@ -58,7 +58,7 @@ describe("sealed record failures", () => {
     }
   });
 
-  // spec: web-client/transient-read-error-keeps-the-data
+  // spec: web-client/transient-read-error-keeps-the-data-failure
   it.each(["UnknownError", "QuotaExceededError", "AbortError", "InvalidStateError"])(
     "a %s from the storage or crypto layer is not definite",
     async (name) => {
