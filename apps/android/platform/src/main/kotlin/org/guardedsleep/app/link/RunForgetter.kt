@@ -40,6 +40,17 @@ internal class RunForgetter(
         }
     }
 
+    /**
+     * Applies the manager permission of [slot] to the running hub link at once. A single-link run
+     * (no hub) reads the stored flag at its next start.
+     */
+    fun setManager(slot: ConnectionId, enabled: Boolean) {
+        val r = babyRun() ?: return
+        val target = r.allLinks.firstOrNull { it.slot == slot } ?: return
+        val hub = target.hub ?: return
+        hub.setManager(hub.seats[target.seatIndex], enabled, ElapsedMs(clock.elapsedMs()))
+    }
+
     /** The running session when it is a baby's and [role] is the baby role (the only hub). */
     private fun babyRun(role: Role = Role.BABY): Run? =
         currentRun()?.takeIf { role == Role.BABY && it.role == Role.BABY }

@@ -60,6 +60,7 @@ internal fun buildLinkConfig(
         onlyLocal = s.onlyLocal,
         projectHost = PROJECT_HOST,
         allowDevLoopback = BuildConfig.DEBUG,
+        manager = pending.manager,
         pairedBefore = spec.pairedBefore,
         connectedSinceStart = spec.connectedSinceStart,
         heartbeatIntervalMs = heartbeat.toULong(),

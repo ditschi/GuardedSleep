@@ -240,6 +240,7 @@ private fun RoleList(controller: AppController, spec: HomeRoleSpec, dialogs: Row
                         if (on) controller.setDefaultConnection(role, c.id)
                         else controller.clearDefaultConnection(role)
                     },
+                    onManager = { on -> controller.setConnectionManager(role, c.id, on) },
                 ),
             )
         }

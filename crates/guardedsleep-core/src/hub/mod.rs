@@ -121,6 +121,13 @@ pub enum HubInput {
     ForgetLink {
         link: LinkId,
     },
+    /// The baby device's switch "May manage this baby device" for one parent pairing: it takes
+    /// effect on the running link at once and touches nothing else (`parent-manager-role`). Only
+    /// the unlocked baby device sends it; no parent message maps to it.
+    SetManager {
+        link: LinkId,
+        manager: bool,
+    },
     /// An input of one parent link: mailbox events, attempt events, the parent's data.
     Link {
         link: LinkId,
@@ -239,6 +246,9 @@ pub enum HubLinkState {
 pub struct HubLinkStatus {
     pub link: LinkId,
     pub state: HubLinkState,
+    /// The baby device lets this parent pairing manage it. Shown on the baby device only: no
+    /// message to a parent, relay frame or log line carries it.
+    pub manager: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -416,7 +426,9 @@ impl BabyHub {
             HubInput::Stop => self.on_stop(now_ms, &mut out),
             HubInput::Tick => self.drive_all(now_ms, &LinkInput::Tick, &mut out),
             HubInput::ReopenJoin => self.reopen_join(now_ms, &mut out),
-            input @ (HubInput::AudioLevel { .. } | HubInput::Shared { .. }) => {
+            input @ (HubInput::AudioLevel { .. }
+            | HubInput::Shared { .. }
+            | HubInput::SetManager { .. }) => {
                 self.on_hub_wide(now_ms, input, &mut out);
             }
             HubInput::Link { link, input } => self.drive(link, now_ms, input, &mut out),
@@ -434,6 +446,17 @@ impl BabyHub {
         out
     }
 
+    /// Changes the permission of a live member; a forgotten or unknown link is ignored.
+    fn set_manager(&mut self, link: LinkId, manager: bool) {
+        if let Some(member) = self
+            .links
+            .get_mut(usize::from(link.0))
+            .and_then(Option::as_mut)
+        {
+            member.set_manager(manager);
+        }
+    }
+
     /// The audio level and the phone-wide inputs reach every link.
     fn on_hub_wide(&mut self, now_ms: u64, input: HubInput, out: &mut Vec<HubAction>) {
         match input {
@@ -446,6 +469,7 @@ impl BabyHub {
                 self.drive_all(now_ms, &input, out);
                 self.follow_gate_settings(&input);
             }
+            HubInput::SetManager { link, manager } => self.set_manager(link, manager),
             _ => {}
         }
     }
@@ -983,6 +1007,7 @@ impl BabyHub {
                 } else {
                     link_state(l)
                 },
+                manager: l.is_manager(),
             })
             .collect();
         let connected = links

@@ -195,6 +195,13 @@ class FakeAppController(
             }.let { if (it.viewRole == role) it.copy(connections = f(it.connections)) else it }
     }
 
+    override fun setConnectionManager(role: Role, id: ConnectionId, enabled: Boolean) {
+        calls += "setConnectionManager:$role:$id:$enabled"
+        editConnections(role) { list ->
+            list.map { if (it.id == id) it.copy(manager = enabled) else it }
+        }
+    }
+
     override fun renameConnection(role: Role, id: ConnectionId, name: String): Boolean {
         calls += "renameConnection:$role:$id"
         val ok =

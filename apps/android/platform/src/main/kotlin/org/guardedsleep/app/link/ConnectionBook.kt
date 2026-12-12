@@ -98,6 +98,7 @@ internal class ConnectionBook(
                 it.id == active,
                 LastUsedDay.clamped(it.lastUsedDay, today),
                 connected = connectedNow(role, it.id),
+                manager = it.manager,
             )
         }
     }
