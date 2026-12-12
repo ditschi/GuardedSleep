@@ -6,13 +6,13 @@
 
 ## 1. What we protect
 
-| Asset                        | Why it matters                                                                                              | Where it lives                                                                    |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| **Audio of the nursery**     | Private, the reason the product exists                                                                      | Microphone of the baby device, then DTLS-SRTP to the parent device                |
-| **PSK and pairing material** | Anyone with the PSK can try to pose as a peer; the parent secret and pin decide who may open the microphone | Android Keystore (AES-GCM, StrongBox if present); browser: memory only            |
-| **Alarm availability**       | A missed alarm is the worst failure. A silent outage is worse than a leak                                   | Core `Link` supervision, parent alert chain (`link-supervision`, `parent-alerts`) |
-| **Metadata**                 | IP addresses, usage times, device names, LAN addresses, room ids                                            | Seen in part by servers, LAN neighbours and alert-output destinations             |
-| **Integrity of the app**     | A tampered build defeats every other control                                                                | Play and GitHub APKs, container images, web bundle                                |
+| Asset                        | Why it matters                                                                                              | Where it lives                                                                                                                             |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Audio of the nursery**     | Private, the reason the product exists                                                                      | Microphone of the baby device, then DTLS-SRTP to the parent device                                                                         |
+| **PSK and pairing material** | Anyone with the PSK can try to pose as a peer; the parent secret and pin decide who may open the microphone | Android Keystore (AES-GCM, StrongBox if present); browser: memory only, or one pairing in IndexedDB if "Remember this browser" is on (3.9) |
+| **Alarm availability**       | A missed alarm is the worst failure. A silent outage is worse than a leak                                   | Core `Link` supervision, parent alert chain (`link-supervision`, `parent-alerts`)                                                          |
+| **Metadata**                 | IP addresses, usage times, device names, LAN addresses, room ids                                            | Seen in part by servers, LAN neighbours and alert-output destinations                                                                      |
+| **Integrity of the app**     | A tampered build defeats every other control                                                                | Play and GitHub APKs, container images, web bundle                                                                                         |
 
 Priority order when goals clash: availability of the alarm, then confidentiality of audio, then metadata minimisation.
 
@@ -121,7 +121,7 @@ Two cases: a page that attacks the hosted web client, and a page that attacks th
 
 - **Can do:** script injection into the web client; cross-origin requests to `localhost`; WebSocket to the LAN port.
 - **Stopped by:**
-  - Web client: strict CSP with Trusted Types, no inline scripts, same-origin resources, and `connect-src` limited to its own origin and configured signaling origins; no blanket `wss:` (`web-client` "Browser security"). Pairing material is in memory only, never in browser storage, enforced by tests (`web-client` "Pairing material in memory only").
+  - Web client: strict CSP with Trusted Types, no inline scripts, same-origin resources, and `connect-src` limited to its own origin and configured signaling origins; no blanket `wss:` (`web-client` "Browser security"). Pairing material is in memory only unless the user turns on "Remember this browser" (section 3.9), never in `localStorage`, `sessionStorage`, the Cache API or cookies, enforced by tests (`web-client` "Pairing material in memory only").
   - Signaling server: refuses to start in production without an origin allowlist and refuses upgrades from other origins (`signaling-relay` "Origin allowlist").
   - Local PC mode: loopback bind, `Origin` and `Host` checks on every request, a 128-bit per-run page token handed out once as a `SameSite=Strict; HttpOnly` cookie (without it the admission API, `/lan`, `/lan/candidates` and `/lan-bridge` answer 403). The LAN port rejects every request that carries an `Origin` header (`offline-lan`).
   - The bridge targets only private IP literals on the LAN port or 8789, holds no key, closes unless the target sends a valid challenge within 3 s, allows 4 sockets, and logs no address (`offline-lan`).
@@ -164,6 +164,16 @@ The invite is shown on the baby unit and scanned by the parent. It holds the PSK
 - **Residual:**
   - **Window before the first parent pins:** an attacker who scans the invite first becomes the pinned parent. Mitigation is physical: QR on the baby device screen, remote pairing is **unbuilt (DEFERRED Phase 2)**. The legitimate parent then sees `baby_unrecognised` or fails to pair.
 
+### 3.9 Someone with the browser profile, an extension or same-user malware (Remember this browser)
+
+Applies only if the user turned on "Remember this browser" (off by default, web client only; not in local PC mode).
+
+- **Stored:** one pairing (role, PSK, mailbox URLs, parent secret, pin end, name, last-used day) in IndexedDB `guardedsleep-remembered`, as AES-256-GCM ciphertext under a non-extractable WebCrypto key, a fresh IV per write and an AAD per record. One tab uses it (Web Lock). No auto-start after a reload: the user taps the remembered row. No expiry.
+- **Can do:** anyone who can run the page in this browser profile can resume monitoring: a person with the profile, an extension at any time, same-user malware, or script injected into our origin on any visit.
+- **Stopped by:** opt-in; Off, Forget, Forget all and a role change delete the whole database; an unreadable store is deleted; a transient error keeps the data and makes the switch unavailable for that page; no loopback origins.
+- **Encryption buys** Safari Keychain wrapping of the key, ciphertext under casual inspection of the profile, and parity with Android. It is **not** crypto-shredding and does not protect against the attackers above, because the page can always use the key.
+- **Residual:** accepted for alpha by the owner on 2026-12-12 (`remember-this-browser`, D4). A shared computer or a profile other people use is the case to avoid.
+
 ## 4. Availability
 
 A missed alarm is the worst failure, and many attackers above can cause one by simply blocking traffic. Controls are in the core, once (AGENTS §5.1):
@@ -191,15 +201,16 @@ A missed alarm is the worst failure, and many attackers above can cause one by s
 
 ## 6. Residual risk summary
 
-| Risk                                             | Level  | Handled by                                                 |
-| ------------------------------------------------ | ------ | ---------------------------------------------------------- |
-| Invite captured before the first parent pins     | Medium | Physical pairing; remote pairing unbuilt                   |
-| Stolen parent or baby phone without OS lock      | Medium | OS screen lock; no in-app lock, no key rotation            |
-| Operator sees IPs and usage times                | Low    | Disclosure; off switch; no-IP-logging test                 |
-| Network or server denial of service              | Medium | Supervision and escalation; failure model                  |
-| Single maintainer, signing and CI trust          | Medium | Offline signing key; SHA-pinned CI; T1 attestation planned |
-| In-origin script in the web client reads the PSK | Low    | CSP, Trusted Types, memory-only                            |
-| Alert output destination on the internet         | Low    | Off by default; TLS; parent confirms warning               |
+| Risk                                                                                 | Level  | Handled by                                                          |
+| ------------------------------------------------------------------------------------ | ------ | ------------------------------------------------------------------- |
+| Invite captured before the first parent pins                                         | Medium | Physical pairing; remote pairing unbuilt                            |
+| Stolen parent or baby phone without OS lock                                          | Medium | OS screen lock; no in-app lock, no key rotation                     |
+| Operator sees IPs and usage times                                                    | Low    | Disclosure; off switch; no-IP-logging test                          |
+| Network or server denial of service                                                  | Medium | Supervision and escalation; failure model                           |
+| Single maintainer, signing and CI trust                                              | Medium | Offline signing key; SHA-pinned CI; T1 attestation planned          |
+| In-origin script in the web client reads the PSK                                     | Low    | CSP, Trusted Types; memory-only unless remembered                   |
+| Remembered browser pairing resumed by a profile user, extension or same-user malware | Medium | Opt-in, off by default; one pairing; Forget; no auto-start; see 3.9 |
+| Alert output destination on the internet                                             | Low    | Off by default; TLS; parent confirms warning                        |
 
 ## 7. Accepted risks
 

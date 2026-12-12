@@ -23,6 +23,7 @@ import { createSoundGate } from "../lib/platform/audio";
 import type { PageWatch } from "../lib/platform/page-watch";
 import type { LanAddress } from "../lib/platform/lan-address";
 import type { AdmissionRegistry } from "../lib/platform/admission-registry";
+import type { RememberStore } from "../lib/platform/remember-store";
 import { createWebSocketSignaling } from "../lib/platform/signaling";
 import { asContext, FakeAudioContext } from "../lib/platform/test-audio";
 import { FakeMedia } from "./fake-media";
@@ -160,6 +161,8 @@ export function setup(
     admission?: AdmissionRegistry;
     /** The browser can vibrate (a touch device with the function); default true. */
     canVibrate?: boolean;
+    /** The store behind "Remember this browser"; none means the page has no such store. */
+    rememberStore?: RememberStore;
   } = {},
 ) {
   FakeWebSocket.instances = [];
@@ -212,6 +215,7 @@ export function setup(
     admission: options.admission,
     alertStorage: window.localStorage,
     canVibrate: options.canVibrate ?? true,
+    rememberStore: options.rememberStore,
   });
   return { controller, time, core, medias, media, ctx, gate, alerts, network };
 }

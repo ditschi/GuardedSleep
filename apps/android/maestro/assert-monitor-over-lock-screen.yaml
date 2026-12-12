@@ -1,0 +1,72 @@
+# monitor-over-lock-screen 6.1: the parent monitor over a real keyguard (a PIN is set). gate.sh drives the
+# phone (PIN, power key, wake, unlock) and runs this flow once per PHASE; Maestro cannot lock the phone midway.
+# Stable ids only, never copy. The only text matched is NAME, a value this run typed, not UI copy.
+# Env: PHASE = prepare | woken. NAME = the connection name the run sets.
+appId: org.guardedsleep.app.dev
+---
+- runFlow:
+    when:
+      true: ${PHASE == 'prepare'}
+    commands:
+      - runFlow: dismiss-system-dialogs.yaml
+      # The name step after pairing may still be up if an earlier flow did not close it.
+      - runFlow:
+          when:
+            visible:
+              id: "pairing_name_done"
+          commands:
+            - tapOn:
+                id: "pairing_name_done"
+      - tapOn:
+          id: "parent_overflow"
+      - tapOn:
+          id: "monitor_more_rename"
+      - tapOn:
+          id: "rename_dialog_field"
+      - inputText: "${NAME}"
+      - hideKeyboard
+      - tapOn:
+          id: "rename_dialog_save"
+      # Open the Rename dialog again: it must be gone after the phone locked and woke.
+      - tapOn:
+          id: "parent_overflow"
+      - tapOn:
+          id: "monitor_more_rename"
+      - extendedWaitUntil:
+          visible:
+            id: "rename_dialog_field"
+          timeout: 10000
+- runFlow:
+    when:
+      true: ${PHASE == 'woken'}
+    commands:
+      # Over the lock screen with no unlock: the monitor and Pause, no dialog, no name.
+      - extendedWaitUntil:
+          visible:
+            id: "monitor_monitored_name"
+          timeout: 15000
+      - assertVisible:
+          id: "alert_pause_button"
+      - assertNotVisible:
+          id: "rename_dialog_field"
+      - assertNotVisible:
+          id: "sheet_more"
+      - assertNotVisible:
+          text: ".*${NAME}.*"
+      # Pause needs no unlock.
+      - tapOn:
+          id: "alert_pause_button"
+      - extendedWaitUntil:
+          visible:
+            id: "pause_end_button|pause_undo_button"
+          timeout: 10000
+      # More does: the system keyguard asks and the sheet stays closed.
+      - tapOn:
+          id: "parent_overflow"
+      - extendedWaitUntil:
+          visible:
+            id: "com.android.systemui:id/(keyguard_pin_view|pinEntry|bouncer_message_view|keyguard_bouncer_container|bouncer_container)"
+          timeout: 10000
+      - assertNotVisible:
+          id: "sheet_more"
+      - pressKey: Back

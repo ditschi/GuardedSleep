@@ -127,6 +127,10 @@ test("pairing material is in memory only: pair, reload, nothing in storage", asy
         stored.filter((k) => !SEEDED_SETTINGS_KEYS.includes(k)),
         "browser storage after the reload",
       ).toEqual([]);
+      // spec: web-client/off-by-default
+      // spec: web-client/page-reload
+      // "Remember this browser" is off: not even an empty IndexedDB database exists.
+      expect(await page.evaluate(() => indexedDB.databases?.() ?? []), "databases").toEqual([]);
     }
 
     // Opening a monitoring address without a session does not resurrect one either.
