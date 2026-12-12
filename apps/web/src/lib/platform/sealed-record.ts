@@ -24,7 +24,7 @@ export class SealedRecordError extends Error {
  * or a failed tag check (`OperationError`). Anything else (disk, quota, abort) may pass, so the
  * data stays.
  */
-export function isDefiniteFailure(error: unknown): boolean {
+export function isDefiniteFailure<E>(error: E): boolean {
   if (error instanceof SealedRecordError) return true;
   // By name, not instanceof: the exception may come from another realm (iframe, node:crypto).
   return error instanceof Error && error.name === "OperationError";
@@ -57,11 +57,10 @@ export async function sealRecord(
   return { id, v: VERSION, iv, ct };
 }
 
-function isBytes(value: unknown): value is ArrayBuffer | ArrayBufferView<ArrayBuffer> {
-  return (
-    ArrayBuffer.isView(value) || Object.prototype.toString.call(value) === "[object ArrayBuffer]"
-  );
-}
+type Bytes = ArrayBuffer | ArrayBufferView<ArrayBuffer>;
+
+const isBytes = <T>(value: T): value is T & Bytes =>
+  ArrayBuffer.isView(value) || Object.prototype.toString.call(value) === "[object ArrayBuffer]";
 
 type Field = keyof RememberedRecord;
 
@@ -70,11 +69,11 @@ type UntrustedFields = { readonly [F in Field]?: unknown };
 
 /** Typed reads of one decoded object: any other shape than the exact one is as bad as a bad tag. */
 class FieldReader {
-  constructor(private readonly fields: UntrustedFields) {}
+  private readonly fields: UntrustedFields;
 
-  static of(value: unknown): FieldReader {
+  constructor(value: unknown) {
     if (typeof value !== "object" || value === null) throw new SealedRecordError();
-    return new FieldReader(value as UntrustedFields);
+    this.fields = value as UntrustedFields;
   }
 
   private raw<T>(field: Field, accepts: (value: unknown) => value is T): T {
@@ -109,20 +108,20 @@ class FieldReader {
   numOrNull(field: Field): number | null {
     return this.raw(field, (v): v is number | null => v === null || typeof v === "number");
   }
-}
 
-function parseRecord(value: unknown): RememberedRecord {
-  const r = FieldReader.of(value);
-  return {
-    role: r.role("role"),
-    pskB64Url: r.str("pskB64Url"),
-    urls: r.strArray("urls"),
-    pairedBefore: r.bool("pairedBefore"),
-    parentSecret: r.strOrNull("parentSecret"),
-    pinUntilS: r.numOrNull("pinUntilS"),
-    name: r.strOrNull("name"),
-    lastUsedDay: r.numOrNull("lastUsedDay"),
-  };
+  /** Field by field: the exact shape of a remembered record, nothing else. */
+  record(): RememberedRecord {
+    return {
+      role: this.role("role"),
+      pskB64Url: this.str("pskB64Url"),
+      urls: this.strArray("urls"),
+      pairedBefore: this.bool("pairedBefore"),
+      parentSecret: this.strOrNull("parentSecret"),
+      pinUntilS: this.numOrNull("pinUntilS"),
+      name: this.strOrNull("name"),
+      lastUsedDay: this.numOrNull("lastUsedDay"),
+    };
+  }
 }
 
 /** The envelope as stored: anything but `{id, v: 1, iv (12 bytes), ct}` is not ours. */
@@ -147,7 +146,7 @@ export async function openRecord(
   const { id, iv, ct } = readEnvelope(value);
   const plain = await subtle.decrypt({ name: "AES-GCM", iv, additionalData: aad(id) }, key, ct);
   try {
-    return parseRecord(JSON.parse(new TextDecoder().decode(plain)));
+    return new FieldReader(JSON.parse(new TextDecoder().decode(plain))).record();
   } catch {
     throw new SealedRecordError();
   }
