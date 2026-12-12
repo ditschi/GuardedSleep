@@ -25,6 +25,16 @@ pub enum PinPurpose {
 }
 
 impl PinPurpose {
+    /// Every purpose, in declaration order: the complete list of HKDF infos of the parent secret.
+    /// A removed-device notice reuses `PlacesFull`, so adding an outcome never adds an info.
+    pub const ALL: [PinPurpose; 5] = [
+        PinPurpose::ParentTag,
+        PinPurpose::BabyTag,
+        PinPurpose::ParentProof,
+        PinPurpose::BabyProof,
+        PinPurpose::PlacesFull,
+    ];
+
     pub fn info(self) -> &'static [u8] {
         match self {
             PinPurpose::ParentTag => b"gs-parent-tag/1",
@@ -71,6 +81,35 @@ impl<'a> PinSecret<'a> {
 /// exactly [`PARENT_SECRET_LEN`] bytes.
 pub fn pin_subkey(secret: &[u8], purpose: PinPurpose) -> Option<[u8; 32]> {
     PinSecret::new(secret)?.subkey(purpose)
+}
+
+/// What the baby tells a proven parent it cannot serve. The tag key and prefix are the
+/// `places_full` ones (`PinPurpose::PlacesFull`); the outcome is bound into the MAC input, so a
+/// notice of one outcome never verifies as the other (`parent-manager-role` D6).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PlacesOutcome {
+    /// Both places are taken. The input stays the original one (no outcome byte).
+    Full,
+    /// The baby keeps a tombstone for this pairing: a manager removed the parent device.
+    Removed,
+}
+
+impl PlacesOutcome {
+    /// The byte appended to the MAC input; `None` keeps the original `places_full` input.
+    pub(crate) fn byte(self) -> Option<u8> {
+        match self {
+            PlacesOutcome::Full => None,
+            PlacesOutcome::Removed => Some(1),
+        }
+    }
+
+    pub fn from_name(name: &str) -> Option<Self> {
+        match name {
+            "full" => Some(PlacesOutcome::Full),
+            "removed" => Some(PlacesOutcome::Removed),
+            _ => None,
+        }
+    }
 }
 
 /// Which side's proof of the parent secret is computed.
@@ -143,5 +182,28 @@ pub(crate) fn places_full_mac(
     fp_baby: &Fingerprint,
     fp_parent: &Fingerprint,
 ) -> Option<String> {
-    Prover::PlacesFull.mac(secret, fp_baby, fp_parent)
+    places_outcome_mac(secret, PlacesOutcome::Full, fp_baby, fp_parent)
+}
+
+/// The tag of a places outcome: the `places_full` tag, with one outcome byte appended to the input
+/// for every outcome but `Full` (so the `Full` tag is exactly [`places_full_mac`]). No new key
+/// derivation: the same HKDF info `gs-places-full/1`.
+pub(crate) fn places_outcome_mac(
+    secret: &PinSecret<'_>,
+    outcome: PlacesOutcome,
+    fp_baby: &Fingerprint,
+    fp_parent: &Fingerprint,
+) -> Option<String> {
+    let key = secret.subkey(PinPurpose::PlacesFull)?;
+    let byte = outcome.byte();
+    let tail = byte.as_slice();
+    hmac_sha256_hex(
+        &key,
+        &[
+            Prover::PlacesFull.prefix(),
+            fp_baby.as_bytes(),
+            fp_parent.as_bytes(),
+            tail,
+        ],
+    )
 }

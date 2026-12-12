@@ -10,8 +10,8 @@ use super::event::{LinkEvent, emit};
 use super::secret::SecretBytes;
 use super::state::{Link, Mode, Phase};
 use crate::pairing::{
-    PARENT_SECRET_LEN, ParentSecret, PinSecret, baby_proof_mac, macs_equal, parent_proof_mac,
-    places_full_mac,
+    PARENT_SECRET_LEN, ParentSecret, PinSecret, PlacesOutcome, baby_proof_mac, macs_equal,
+    parent_proof_mac, places_outcome_mac,
 };
 use crate::protocol::{DataMessage, DeviceName, Role, clean_device_name};
 
@@ -163,11 +163,12 @@ impl Link {
         self.trust.pin = Some(pinned);
         self.sync_session_pin();
         // The pairing is saved (the invite is used) even when both places are taken.
-        if self.trust.places_full {
-            self.refuse_places_full(out);
+        if let Some(outcome) = self.refusal_outcome() {
+            self.refuse_with(outcome, out);
             return;
         }
         self.mark_talk_trusted();
+        self.note_parent_name(&name.0);
         emit(
             out,
             LinkEvent::ParentConnected {
@@ -190,8 +191,8 @@ impl Link {
 
     /// The parent repeats the secret this baby already holds (its acknowledgement was lost).
     fn repeat_parent_pin(&mut self, name: ParentName, out: &mut Vec<LinkAction>) {
-        if self.trust.places_full {
-            self.refuse_places_full(out);
+        if let Some(outcome) = self.refusal_outcome() {
+            self.refuse_with(outcome, out);
             return;
         }
         self.mark_talk_trusted();
@@ -203,8 +204,8 @@ impl Link {
 
     /// Baby: the parent proved the secret; the attempt becomes a link.
     pub(super) fn trust_parent(&mut self, name: ParentName, out: &mut Vec<LinkAction>) {
-        if self.trust.places_full {
-            self.refuse_places_full(out);
+        if let Some(outcome) = self.refusal_outcome() {
+            self.refuse_with(outcome, out);
             return;
         }
         self.trust.proof_due = None;
@@ -218,6 +219,7 @@ impl Link {
             let name = clean_device_name(&self.cfg.device_name);
             self.send_app(&DataMessage::BabyProof { mac, name }, out);
         }
+        self.note_parent_name(&name.0);
         emit(
             out,
             LinkEvent::ParentConnected {
@@ -236,13 +238,13 @@ impl Link {
     /// ends before any trust: no talk rights, no baby proof, no pin acknowledgement, no warning
     /// (the parent is a known one). The outcome goes out with its attempt-bound tag; the attempt
     /// then lingers for [`REFUSE_LINGER_MS`] so the message arrives, and the hub releases the link.
-    fn refuse_places_full(&mut self, out: &mut Vec<LinkAction>) {
+    fn refuse_with(&mut self, outcome: PlacesOutcome, out: &mut Vec<LinkAction>) {
         if self.trust.phase != Phase::Open {
             return;
         }
         let tag = self.trust.pin.as_ref().and_then(|pin| {
             let (fp_parent, fp_baby) = self.parent_baby_fingerprints()?;
-            places_full_mac(&PinSecret(&pin.0), &fp_baby, &fp_parent)
+            places_outcome_mac(&PinSecret(&pin.0), outcome, &fp_baby, &fp_parent)
         });
         let Some(mac) = tag else {
             // No pin or fingerprints to tag with: an untagged outcome would be worthless.
@@ -254,9 +256,29 @@ impl Link {
         let until = self.now.saturating_add(REFUSE_LINGER_MS);
         self.trust.proof_due = Some(until);
         self.trust.phase = Phase::Refusing { until };
-        self.send_app(&DataMessage::PlacesFull { mac }, out);
-        emit(out, LinkEvent::RefusedPlacesFull);
+        match outcome {
+            PlacesOutcome::Full => {
+                self.send_app(&DataMessage::PlacesFull { mac }, out);
+                emit(out, LinkEvent::RefusedPlacesFull);
+            }
+            PlacesOutcome::Removed => {
+                self.send_app(&DataMessage::PlacesRemoved { mac }, out);
+                emit(out, LinkEvent::RefusedRemoved);
+            }
+        }
         self.hold_after_refusal();
+    }
+
+    /// Baby: what a proven parent is told instead of being trusted. A tombstone (the pairing was
+    /// removed by a manager) says "removed"; otherwise both places taken say "full".
+    fn refusal_outcome(&self) -> Option<PlacesOutcome> {
+        if self.cfg.removed_at_s.is_some() {
+            Some(PlacesOutcome::Removed)
+        } else if self.trust.places_full {
+            Some(PlacesOutcome::Full)
+        } else {
+            None
+        }
     }
 
     /// Hub: whether a refusal ended since the last call; the hub then releases this link.
@@ -267,15 +289,8 @@ impl Link {
     /// Parent: the baby says it has no place for this parent. Only a tag over this attempt's two
     /// fingerprints counts; anything else is a bad baby proof.
     pub(super) fn on_places_full(&mut self, mac: &str, out: &mut Vec<LinkAction>) {
-        if self.cfg.role != Role::Parent {
+        if !self.places_notice_verifies(PlacesOutcome::Full, mac, out) {
             return;
-        }
-        let expected = self.trust.pin.as_ref().and_then(|pin| {
-            let (fp_parent, fp_baby) = self.parent_baby_fingerprints()?;
-            places_full_mac(&PinSecret(&pin.0), &fp_baby, &fp_parent)
-        });
-        if !expected.is_some_and(|e| macs_equal(&e, mac)) {
-            return self.refuse_baby("baby_proof_mismatch", out);
         }
         // The baby pinned the secret before it refused: the first pairing is over for good.
         self.acknowledge_pin(out);
@@ -284,6 +299,43 @@ impl Link {
         } else {
             self.stop_after_places_full(out);
         }
+    }
+
+    /// Parent: the baby says it removed this parent device (`parent-manager-role`). Only the
+    /// removed tag over this attempt counts. Unlike "full" this ends the session even for a parent
+    /// that was connected: the pairing is gone on the baby, so there is nothing to retry.
+    pub(super) fn on_places_removed(&mut self, mac: &str, out: &mut Vec<LinkAction>) {
+        if !self.places_notice_verifies(PlacesOutcome::Removed, mac, out) {
+            return;
+        }
+        self.acknowledge_pin(out);
+        self.close_live(out);
+        self.close_all_relays(out);
+        self.mode = Mode::Removed;
+        out.push(LinkAction::ClearResume);
+        emit(out, LinkEvent::Removed);
+    }
+
+    /// Parent: whether `mac` is the baby's tag of `outcome` for this attempt. A wrong one is a bad
+    /// baby proof (reported, the pairing kept); a baby role ignores the message.
+    fn places_notice_verifies(
+        &mut self,
+        outcome: PlacesOutcome,
+        mac: &str,
+        out: &mut Vec<LinkAction>,
+    ) -> bool {
+        if self.cfg.role != Role::Parent {
+            return false;
+        }
+        let expected = self.trust.pin.as_ref().and_then(|pin| {
+            let (fp_parent, fp_baby) = self.parent_baby_fingerprints()?;
+            places_outcome_mac(&PinSecret(&pin.0), outcome, &fp_baby, &fp_parent)
+        });
+        let valid = expected.is_some_and(|e| macs_equal(&e, mac));
+        if !valid {
+            self.refuse_baby("baby_proof_mismatch", out);
+        }
+        valid
     }
 
     /// A parent that was connected since its start is not told to stop: its phone keeps escalating

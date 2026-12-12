@@ -435,6 +435,12 @@ class FakeAppController(
         calls += "acknowledgePeerStopped"
     }
 
+    override fun acknowledgeRemoved() {
+        calls += "acknowledgeRemoved"
+        parentFlow.value = parentFlow.value.copy(removed = false)
+        appFlow.value = appFlow.value.copy(monitoring = false)
+    }
+
     override fun acknowledgePlacesFull() {
         calls += "acknowledgePlacesFull"
         parentFlow.value = parentFlow.value.copy(placesFull = false)

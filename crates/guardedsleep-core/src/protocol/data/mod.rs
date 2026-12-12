@@ -3,11 +3,13 @@
 use serde::Serialize;
 
 use super::device_status::DeviceStatus;
+use super::manage_wire::{ManageOutcome, ManagedPlace};
 use super::talk_wire::{PlaybackResult, TalkDenyReason, TalkEndWire};
 use crate::invite::InviteMailbox;
 use crate::pairing::ParentSecret;
 
 mod encode;
+mod manage;
 mod parse;
 
 pub use encode::encode_data_message;
@@ -120,6 +122,12 @@ pub enum DataMessage {
     PlacesFull {
         mac: String,
     },
+    /// Baby to parent: the baby keeps a tombstone for this pairing, a manager removed the parent
+    /// device (`parent-manager-role`). Tagged like `PlacesFull` with the outcome bound into the
+    /// input (`pairing::PlacesOutcome::Removed`); no new key.
+    PlacesRemoved {
+        mac: String,
+    },
     /// Baby to a pinned parent, right after the parent proof checked out: the baby's own proof of
     /// the secret, bound to both DTLS fingerprints (`pairing::baby_proof_mac`), and the baby's
     /// current device name (display data, outside the MAC).
@@ -156,5 +164,22 @@ pub enum DataMessage {
     TalkPlayback {
         id: u64,
         result: PlaybackResult,
+    },
+    /// Manager to baby hub: send the list of saved parent devices (`parent-manager-role`).
+    ManageListRequest,
+    /// Baby hub to manager: the saved parent devices and what is left of tonight's budget.
+    ManagePlaces {
+        places: Vec<ManagedPlace>,
+        connected: u8,
+        changes_left: u8,
+    },
+    /// Manager to baby hub: remove the saved parent device `id`.
+    ManageRemove {
+        id: u32,
+    },
+    /// Baby hub to manager: what became of the removal of `id`.
+    ManageResult {
+        id: u32,
+        outcome: ManageOutcome,
     },
 }

@@ -15,6 +15,8 @@ pub(super) const SIGNALING_DEAD_MS: u64 = 35_000;
 pub(super) const SIGNALING_OPEN_TIMEOUT_MS: u64 = 15_000;
 pub(super) const LEVEL1_MS: u64 = 20_000;
 pub(super) const LEVEL3_MS: u64 = 180_000;
+/// A parent that reached no baby device for this long shows the calm "can't reach" hint.
+pub(super) const UNREACHABLE_AFTER_MS: u64 = 86_400_000;
 pub(super) const ACK_MS: u64 = 300_000;
 pub(super) const LISTEN_RESUME_MS: u64 = 60_000;
 /// A parent noise event ends after this long without a loud signal (the 2-minute quiet rule).

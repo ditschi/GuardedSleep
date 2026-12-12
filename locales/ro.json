@@ -21,7 +21,9 @@
     "talkAudioOutsideGrant": "Dispozitivul bebelușului a primit sunet de la un dispozitiv al părinților fără o convorbire. Nu l-a redat.",
     "pairAgain": "Acest dispozitiv nu mai cunoaște niciun dispozitiv al părintelui. Atinge Arată un cod nou și asociază din nou.",
     "babyUnrecognised": "Dispozitivul bebelușului nu recunoaște acest dispozitiv. Atinge Arată un cod nou pe dispozitivul bebelușului și asociază din nou.",
-    "lanUnreachable": "Dispozitivele nu se pot contacta în această rețea."
+    "lanUnreachable": "Dispozitivele nu se pot contacta în această rețea.",
+    "removed": "Acest dispozitiv a fost eliminat de pe dispozitivul bebelușului. Pentru a asculta din nou, adaugă-l pe dispozitivul bebelușului.",
+    "babyUnreachable": "Dispozitivul bebelușului nu poate fi contactat. Verifică dacă este pornit și încă asociat."
   },
   "native": {
     "appName": "GuardedSleep",

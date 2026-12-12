@@ -39,6 +39,8 @@ export type CauseHint =
   | "pair_again"
   /** Parent: the baby device does not recognise this device; show a new code on it. */
   | "baby_unrecognised"
+  /** A calm hint after a day without an answer; nothing is claimed about a removal. */
+  | "baby_unreachable"
   /** The connection message outgrew its sealed envelope and was never sent. */
   | "signal_too_large";
 
@@ -241,6 +243,8 @@ export interface ParentMonitorState {
   restoredAfterMs: DurationMs | null;
   /** The baby device was full when this device came: the notice shows instead of the monitor. */
   placesFull: boolean;
+  /** A manager removed this device from the baby device: a card instead of the monitor. */
+  removed: boolean;
   securityWarning: boolean;
   noiseSinceWallMs: number | null;
   noiseIsTest: boolean;
@@ -799,6 +803,7 @@ export function defaultParentMonitor(): ParentMonitorState {
     missed: null,
     restoredAfterMs: null,
     placesFull: false,
+    removed: false,
     securityWarning: false,
     noiseSinceWallMs: null,
     noiseIsTest: false,

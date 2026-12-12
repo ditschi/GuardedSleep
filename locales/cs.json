@@ -21,7 +21,9 @@
     "talkAudioOutsideGrant": "Dětské zařízení přijalo zvuk z rodičovského zařízení bez hovoru. Nepřehrálo ho.",
     "pairAgain": "Toto zařízení už nezná žádné zařízení rodiče. Klepněte na Zobrazit nový kód a spárujte je znovu.",
     "babyUnrecognised": "Zařízení dítěte toto zařízení nepoznává. Na zařízení dítěte klepněte na Zobrazit nový kód a spárujte je znovu.",
-    "lanUnreachable": "Zařízení se v této síti nemohou navzájem spojit."
+    "lanUnreachable": "Zařízení se v této síti nemohou navzájem spojit.",
+    "removed": "Toto zařízení bylo odebráno z dětského zařízení. Chcete-li znovu poslouchat, přidejte je na dětském zařízení.",
+    "babyUnreachable": "Dětské zařízení není dostupné. Zkontrolujte, zda je zapnuté a stále spárované."
   },
   "native": {
     "appName": "GuardedSleep",

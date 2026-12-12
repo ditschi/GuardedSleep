@@ -53,6 +53,8 @@ internal fun linkConfig(c: JSONObject) =
         projectHost = c.optString("project_host", "").ifEmpty { null },
         connectedSinceStart = c.optBoolean("connected_since_start", false),
         manager = c.optBoolean("manager", false),
+        parentName = c.optString("parent_name", ""),
+        removedAtS = if (c.isNull("removed_at_s")) null else c.getLong("removed_at_s").toULong(),
     )
 
 private fun plan(p: JSONObject) = ChannelPlan(p.getBoolean("on"), p.getLong("delay_ms").toULong())

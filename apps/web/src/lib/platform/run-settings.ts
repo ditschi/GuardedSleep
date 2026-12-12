@@ -1,17 +1,9 @@
 import type { CoreApi } from "@guardedsleep/core-wasm";
 import { snapTalkVolume, type SettingsState } from "../contract";
+import { settingChanged } from "./controller-helpers";
 import type { LinkDriver } from "./link-driver";
 import type { NoiseGate } from "./link-config";
 import type { Run } from "./run-state";
-
-/** True when any of the named settings differs between two states. */
-export function settingChanged(
-  before: SettingsState,
-  after: SettingsState,
-  ...keys: (keyof SettingsState)[]
-): boolean {
-  return keys.some((key) => before[key] !== after[key]);
-}
 
 export interface RunSettingsHost {
   core: Pick<CoreApi, "minNoiseThreshold">;

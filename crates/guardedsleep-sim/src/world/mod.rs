@@ -220,6 +220,7 @@ impl World {
         };
         cfg.pin_window_until_s = spec.pin_window_s.map(|s| self.wall_base + s);
         cfg.only_local = spec.only_local;
+        cfg.manager = spec.manager;
         if let Some(n) = &spec.device_name {
             cfg.device_name = n.clone();
         }

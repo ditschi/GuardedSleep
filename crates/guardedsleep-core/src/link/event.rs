@@ -55,6 +55,17 @@ pub enum LinkEvent {
         kbps: u32,
         mb_per_night: u32,
     },
+    /// Parent: the baby unit's list of saved parent devices (`parent-manager-role`).
+    ManagePlaces {
+        places: Vec<crate::protocol::ManagedPlace>,
+        connected: u8,
+        changes_left: u8,
+    },
+    /// Parent: the baby unit's answer to a removal request.
+    ManageResult {
+        id: u32,
+        outcome: crate::protocol::ManageOutcome,
+    },
     /// Parent: noise alert from the baby.
     NoiseAlert {
         rms: f64,
@@ -194,6 +205,11 @@ pub enum LinkEvent {
     PlacesFull,
     /// Baby: this link was refused with `places_full`.
     RefusedPlacesFull,
+    /// Parent: a verified `places_removed` ended the session; the baby device removed this device
+    /// (`parent-manager-role`). The platform deletes the pairing and shows the card.
+    Removed,
+    /// Baby: a tombstone link answered its parent with `places_removed`.
+    RefusedRemoved,
     /// Diagnostic reason of a failed or ended attempt; not a UI key.
     Failed {
         reason: String,

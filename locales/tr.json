@@ -21,7 +21,9 @@
     "talkAudioOutsideGrant": "Bebek cihazı, konuşma olmadan ebeveyn cihazından ses aldı. Sesi çalmadı.",
     "pairAgain": "Bu cihaz artık bir ebeveyn cihazı tanımıyor. Yeni kod göster'e dokunun ve yeniden eşleştirin.",
     "babyUnrecognised": "Bebek cihazı bu cihazı tanımıyor. Bebek cihazında Yeni kod göster'e dokunun ve yeniden eşleştirin.",
-    "lanUnreachable": "Cihazlar bu ağda birbirine ulaşamıyor."
+    "lanUnreachable": "Cihazlar bu ağda birbirine ulaşamıyor.",
+    "removed": "Bu cihaz bebek cihazından kaldırıldı. Yeniden dinlemek için bebek cihazında ekleyin.",
+    "babyUnreachable": "Bebek cihazına ulaşılamıyor. Açık olduğunu ve hâlâ eşleştirilmiş olduğunu kontrol edin."
   },
   "native": {
     "appName": "GuardedSleep",

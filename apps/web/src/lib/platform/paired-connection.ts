@@ -1,16 +1,11 @@
 import type { AppState, ConnectionUi, Role } from "../contract";
+import { localEpochDay } from "./controller-helpers";
 import { recordFromStored } from "./remember-keeper";
 import type { RememberedRecord } from "./remember-store";
 import type { StoredPairing } from "./run-state";
 
 /** The one connection the web client shows (it keeps one in-memory pairing). */
 export const WEB_CONNECTION_ID = "web";
-
-/** Today as a local epoch day (days since 1970-01-01 on the wall clock, as Android's LocalDate). */
-export function localEpochDay(): number {
-  const now = new Date();
-  return Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86_400_000);
-}
 
 type ConnectionFields = Pick<
   AppState,

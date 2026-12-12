@@ -61,6 +61,9 @@ internal fun buildLinkConfig(
         projectHost = PROJECT_HOST,
         allowDevLoopback = BuildConfig.DEBUG,
         manager = pending.manager,
+        parentName = if (role == CoreRole.BABY) pending.parentName else "",
+        // The baby tombstone store (a later step) feeds this; none is kept yet.
+        removedAtS = null,
         pairedBefore = spec.pairedBefore,
         connectedSinceStart = spec.connectedSinceStart,
         heartbeatIntervalMs = heartbeat.toULong(),

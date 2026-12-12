@@ -45,8 +45,10 @@ pub use fingerprint::{
 pub use legacy::pair_proof_mac_v2_legacy;
 pub use mac::macs_equal;
 pub use parent_secret::{PARENT_SECRET_LEN, ParentSecret};
-pub use pin::{PinPurpose, pin_subkey};
-pub(crate) use pin::{PinSecret, baby_proof_mac, parent_proof_mac, places_full_mac};
+pub use pin::{PinPurpose, PlacesOutcome, pin_subkey};
+pub(crate) use pin::{
+    PinSecret, baby_proof_mac, parent_proof_mac, places_full_mac, places_outcome_mac,
+};
 pub use psk::{decode_psk, derive_room_id, encode_psk};
 
 use mac::hmac_sha256_hex;

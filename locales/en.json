@@ -19,7 +19,9 @@
     "babyUnrecognised": "The baby device does not recognise this device. Tap Show new code on the baby device and pair again.",
     "clockSkew": "The clocks of the two devices differ by more than 10 minutes. Check the date and time on both.",
     "recoveryPathUnavailable": "If the connection drops, the devices may not find each other again right now. Monitoring continues.",
-    "lanUnreachable": "The devices can't reach each other on this network."
+    "lanUnreachable": "The devices can't reach each other on this network.",
+    "removed": "This device was removed from the baby device. To listen again, add it on the baby device.",
+    "babyUnreachable": "Can't reach the baby device. Check that it is on and still paired."
   },
   "native": {
     "appName": "GuardedSleep",

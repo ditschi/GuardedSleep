@@ -21,7 +21,9 @@
     "talkAudioOutsideGrant": "Das Babygerät hat von einem Elterngerät Ton ohne Sprechen erhalten. Es hat ihn nicht abgespielt.",
     "pairAgain": "Dieses Gerät kennt kein Elterngerät mehr. Tippen Sie auf Neuen Code anzeigen und koppeln Sie erneut.",
     "babyUnrecognised": "Das Babygerät erkennt dieses Gerät nicht. Tippen Sie am Babygerät auf Neuen Code anzeigen und koppeln Sie erneut.",
-    "lanUnreachable": "Die Geräte erreichen sich in diesem Netzwerk nicht."
+    "lanUnreachable": "Die Geräte erreichen sich in diesem Netzwerk nicht.",
+    "removed": "Dieses Gerät wurde vom Babygerät entfernt. Um wieder zuzuhören, fügen Sie es am Babygerät neu hinzu.",
+    "babyUnreachable": "Das Babygerät ist nicht erreichbar. Prüfen Sie, ob es an und noch gekoppelt ist."
   },
   "native": {
     "appName": "GuardedSleep",

@@ -2,14 +2,19 @@
 //! 20 s without a sign of life, level 2 (the alarm) after `alarm_after_ms`, level 3 after 3 min.
 
 use super::LinkAction;
-use super::constants::{LEVEL1_MS, LEVEL3_MS, MEDIA_BLOCKED_AFTER};
+use super::constants::{LEVEL1_MS, LEVEL3_MS, MEDIA_BLOCKED_AFTER, UNREACHABLE_AFTER_MS};
 use super::event::{LinkEvent, emit};
 use super::state::{Link, Mode};
 use super::status::{LinkState, LinkStatus};
 use crate::mailbox::MailboxKind;
+use crate::protocol::Role;
 
 /// The cause key of a baby with no place left (`places_full`).
 const PLACES_FULL_CAUSE: &str = "places_full";
+/// The cause key of a parent device the baby device removed (`parent-manager-role`).
+const REMOVED_CAUSE: &str = "removed";
+/// The cause key of a baby device that did not answer for a day (calm, never an alarm).
+const UNREACHABLE_CAUSE: &str = "baby_unreachable";
 
 impl Link {
     /// Whether the baby device let this parent pairing manage it (`LinkConfig::manager`).
@@ -125,6 +130,9 @@ impl Link {
             Mode::Idle if !self.has_started => return None,
             Mode::Idle => LinkStatus::plain(LinkState::Stopped, None, None),
             Mode::Failed(key) => LinkStatus::plain(LinkState::FailedNeedsUser, Some(key), None),
+            Mode::Removed => {
+                LinkStatus::plain(LinkState::Stopped, None, Some(REMOVED_CAUSE.to_owned()))
+            }
             Mode::PlacesFull => {
                 LinkStatus::plain(LinkState::Stopped, None, Some(PLACES_FULL_CAUSE.to_owned()))
             }
@@ -168,12 +176,22 @@ impl Link {
         };
         // The quiet chain never reaches level 2, yet the orange state opens the troubleshooter from
         // level 1 (`quiet-until-first-connection` design §2), so its cause is due from there.
+        // The calm hint of a parent that reached no baby device for a day (`parent-manager-role`
+        // D4): it never changes the level, raises no alarm and keeps the pairing, so it cannot
+        // claim a removal it cannot prove. The timer is this core's, from this run's last life.
+        let unreachable =
+            self.cfg.role == Role::Parent && now.saturating_sub(down_since) >= UNREACHABLE_AFTER_MS;
         let cause_from = if self.chain_running() { 1 } else { 2 };
+        // The day-long hint yields to every concrete cause: only no cause or `peer_absent` (the
+        // very thing the hint explains) is replaced, so a blocked network or media stays visible.
+        let shown = self.cause().filter(|_| level >= cause_from);
+        let replaced = unreachable && matches!(shown.as_deref(), None | Some("peer_absent"));
+        let shown = replaced.then(|| UNREACHABLE_CAUSE.to_owned()).or(shown);
         LinkStatus {
             state: self.outage_state(),
             level,
             key: None,
-            cause: hint.or_else(|| self.cause().filter(|_| level >= cause_from)),
+            cause: hint.or(shown),
             acknowledged_until: self.outage.ack_until,
             last_alive_ms: self.outage.last_alive,
             down_since_ms: Some(down_since),

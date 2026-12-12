@@ -21,7 +21,9 @@
     "talkAudioOutsideGrant": "Barnenheten fick ljud från en föräldraenhet utan att någon pratade. Den spelade inte upp det.",
     "pairAgain": "Den här enheten känner inte längre till någon föräldraenhet. Tryck på Visa ny kod och parkoppla igen.",
     "babyUnrecognised": "Babyenheten känner inte igen den här enheten. Tryck på Visa ny kod på babyenheten och parkoppla igen.",
-    "lanUnreachable": "Enheterna kan inte nå varandra i det här nätverket."
+    "lanUnreachable": "Enheterna kan inte nå varandra i det här nätverket.",
+    "removed": "Den här enheten har tagits bort från bebisenheten. Lägg till den på bebisenheten för att lyssna igen.",
+    "babyUnreachable": "Det går inte att nå bebisenheten. Kontrollera att den är på och fortfarande ihopparad."
   },
   "native": {
     "appName": "GuardedSleep",

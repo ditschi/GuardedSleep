@@ -63,6 +63,8 @@ export const LINK_MESSAGE_KEYS = [
   "recovery_path_unavailable",
   "pair_again",
   "baby_unrecognised",
+  "removed",
+  "baby_unreachable",
 ] as const;
 export type LinkMessageKey = (typeof LINK_MESSAGE_KEYS)[number];
 
@@ -140,8 +142,12 @@ export const LINK_EVENT_TYPES = {
   start_volume_tested: true,
   places_full: true,
   refused_places_full: true,
+  removed: true,
+  refused_removed: true,
   quality_changed: true,
   quiet_send_leak: true,
+  manage_places: true,
+  manage_result: true,
 } as const satisfies Record<LinkEvent["type"], true>;
 
 export function isLinkAction(v: unknown): v is LinkAction {

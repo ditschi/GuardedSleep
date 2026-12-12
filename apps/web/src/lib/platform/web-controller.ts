@@ -43,10 +43,16 @@ import { settingFromCore, settingToCore } from "./alert-setting-wire";
 import { BabyModel } from "./baby-model";
 import type { Clock, Timers } from "./clock";
 import { encodeBase64Url } from "./encoding";
-import { userTurnServers } from "./ice-servers";
+import {
+  localEpochDay,
+  micBlocked,
+  micFailureKey,
+  settingChanged,
+  userTurnServers,
+} from "./controller-helpers";
 import { buildInviteOffer } from "./invite-offer";
 import { signalingUrlsOf } from "./invite-mailboxes";
-import { RunSettings, settingChanged } from "./run-settings";
+import { RunSettings } from "./run-settings";
 import { PairingMailboxes } from "./pairing-mailboxes";
 import { buildLinkConfig, type LinkConfigSource } from "./link-config";
 import { LinkDriver, type LinkDriverOptions } from "./link-driver";
@@ -61,7 +67,7 @@ import type { SignalingFactory } from "./signaling";
 import { ParentTalkControls, type TalkMicPort } from "./parent-talk";
 import type { MicrophonePermission } from "./talk-audio";
 import { MergedState } from "./merged-state";
-import { PairedConnection, localEpochDay } from "./paired-connection";
+import { PairedConnection } from "./paired-connection";
 import { RememberKeeper, changesRemembered, storedFromRecord } from "./remember-keeper";
 import type { RememberedRecord, RememberStore } from "./remember-store";
 import { PairingKeeper } from "./pairing-keeper";
@@ -168,17 +174,6 @@ export interface ControllerDeps {
   page?: PageWatch;
   /** The store behind "Remember this browser"; absent: the page has none and the switch is off. */
   rememberStore?: RememberStore;
-}
-
-/** The browser has not allowed the microphone; "unknown" decides at the start as before. */
-function micBlocked(state: MicrophonePermission): boolean {
-  return state === "prompt" || state === "denied";
-}
-
-/** The failure key of a microphone that could not be opened: refused by the user, or missing. */
-function micFailureKey(error: DOMException | null): string {
-  const refused = error?.name === "NotAllowedError" || error?.name === "SecurityError";
-  return refused ? "mic_denied" : "mic_unavailable";
 }
 
 /** The id of the one in-memory pairing; the web has no list, so it is a constant. */
@@ -937,6 +932,12 @@ export class WebController implements AppController {
   /** OK on the places-full notice: the run ends and the device is back on Home, still paired. */
   acknowledgePlacesFull(): void {
     this.parentModel.acknowledgePlacesFull();
+    this.stopMonitoring();
+  }
+
+  /** OK on the removed card: the run ends and the device is back on Home. */
+  acknowledgeRemoved(): void {
+    this.parentModel.acknowledgeRemoved();
     this.stopMonitoring();
   }
 

@@ -49,6 +49,7 @@ import org.guardedsleep.app.ui.model.SettingsState
 import org.guardedsleep.app.ui.model.SmartHomeTarget
 import org.guardedsleep.app.ui.model.TurnSaveResult
 import org.guardedsleep.app.ui.model.TurnServerEntry
+import uniffi.guardedsleep_core.LinkEvent
 import uniffi.guardedsleep_core.LinkInput
 
 /**
@@ -93,6 +94,8 @@ class LinkController(
     private val ambientExecutor: (() -> java.util.concurrent.Executor)? = null,
     /** Sees every input handed to a run's core; tests only. */
     private val inputTap: (LinkInput) -> Unit = {},
+    /** Sees every event a run's core emits; tests only. */
+    private val eventTap: (LinkEvent) -> Unit = {},
     private val chimePreview: TalkChimePreview = TalkChimePreview {},
     /** Offset of the local time zone at an instant, for the night mode window; tests replace it. */
     private val localOffsetMs: (Long) -> Long = NightClock::systemOffsetMs,
@@ -232,6 +235,9 @@ class LinkController(
         babySilence.publishInactive()
         babyModel.setSilenceRestoredNotice(silence.restoreLeftover())
         parentModel.showStored(settingsRepo)
+        parentModel.onRemovedByManager = {
+            forgetter.removedOnParent(connections.activeId(Role.PARENT))
+        }
     }
 
     // ---- app ---------------------------------------------------------------------------------
@@ -550,6 +556,9 @@ class LinkController(
     override fun acknowledgePlacesFull() =
         stopMonitoring().also { parentModel.acknowledgePlacesFull() }
 
+    /** OK on the "removed" card: the run ends, then the card and its notification. */
+    override fun acknowledgeRemoved() = stopMonitoring().also { parentModel.acknowledgeRemoved() }
+
     override fun letAnotherParentJoin() = parentIntents.letAnotherParentJoin()
 
     private fun resumeRun(
@@ -638,6 +647,7 @@ class LinkController(
                 adapt,
                 outputs,
                 network::networkType,
+                eventTap,
             ),
             connectedFlag,
             runHost,
@@ -744,6 +754,14 @@ class LinkController(
 
     override fun playTalkChimeSample() = chimePreview.play(_settings.value.talkVolumePct)
 
+    /**
+     * Hands [input] to the running parent link's core. The manage screen of `parent-manager-role`
+     * will call this; until then it is the way a test acts as the manager.
+     */
+    internal fun manageInput(input: LinkInput) {
+        run?.takeIf { it.role == Role.PARENT }?.runner?.input(input)
+    }
+
     override fun talkSettingsOpened() {
         run?.takeIf { it.role == Role.BABY }?.runner?.input(LinkInput.TalkSettingsOpened)
     }
@@ -798,6 +816,14 @@ class LinkController(
             override fun refreshReadiness() = this@LinkController.refreshReadiness()
 
             override fun connectionsChanged() = refreshApp()
+
+            override fun parentRemoved(r: Run) {
+                forgetter.removedByManager(r.slot)
+                if (r !== run) {
+                    run?.let { it.extras = it.extras - r }
+                    r.runner.abort()
+                }
+            }
 
             override fun recheckReadinessIfDue(at: ElapsedMs) {
                 if (at.value - lastReadinessAt < ReadinessChecker.RECHECK_MS) return
