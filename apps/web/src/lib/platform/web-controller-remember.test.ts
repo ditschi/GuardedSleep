@@ -198,6 +198,16 @@ describe("WebController: Remember this browser, write-through of updates", () =>
     await flush();
     expect(store.record).toMatchObject({ parentSecret: SECRET, pinUntilS: 5000 });
 
+    // After a restore the next run starts with the pinned secret and the end of its window.
+    const second = setup({ rememberStore: store });
+    await flush();
+    second.controller.startConnection("parent", "web");
+    await flush();
+    expect(second.core.configs[0]).toMatchObject({
+      pinned_parent: SECRET,
+      pin_window_until_s: 5000,
+    });
+
     t.core.script = () => [emit({ type: "parent_pinned", secret: SECRET, window_until_s: null })];
     t.time.advance(250);
     await flush();

@@ -71,9 +71,9 @@ Scenarios:
 
 Tasks:
 
-- [ ] 3.1 Red: controller test: `keepMailboxes`, `keepParentSecret`, the pin window end, rename (role screen and monitor More entry) and use (`lastUsedDay`) each write the record; after a restore the next run uses the new mailbox set and the pinned secret; no `Storage.setItem` call holds the PSK or a name. Playwright: with the switch on, rename to "Nursery", reload, dump `localStorage`, `sessionStorage`, caches, cookies and the URL with the decoding helper of 2.1: none contains the PSK, "Nursery" or a room id.
-- [ ] 3.2 Green: write-through calls from the controller paths into the keeper.
-- [ ] 3.3 Commit.
+- [x] 3.1 Red: controller test: `keepMailboxes`, `keepParentSecret`, the pin window end, rename (role screen and monitor More entry) and use (`lastUsedDay`) each write the record; after a restore the next run uses the new mailbox set and the pinned secret; no `Storage.setItem` call holds the PSK or a name. Playwright: with the switch on, rename to "Nursery", reload, dump `localStorage`, `sessionStorage`, caches, cookies and the URL with the decoding helper of 2.1: none contains the PSK, "Nursery" or a room id.
+- [x] 3.2 Green: write-through calls from the controller paths into the keeper.
+- [x] 3.3 Commit.
 
 ## 4. Slice: off, Forget, Forget all and role change delete
 

@@ -348,8 +348,14 @@ export class WebController implements AppController {
       stopMonitoring: () => this.stopMonitoring(),
       refreshTalkPermission: (run) => this.talkControls.refreshPermission(run),
       onPairingStatus: (run, status) => this.keeper.onStatus(run, status),
-      keepParentSecret: (run, secret, untilS) => this.keeper.keepParentSecret(run, secret, untilS),
-      keepMailboxes: (run, mailboxes) => this.keeper.keepMailboxes(run, mailboxes),
+      keepParentSecret: (run, secret, untilS) => {
+        this.keeper.keepParentSecret(run, secret, untilS);
+        this.persistRemembered();
+      },
+      keepMailboxes: (run, mailboxes) => {
+        this.keeper.keepMailboxes(run, mailboxes);
+        this.persistRemembered();
+      },
       checkPairingTimers: (run, now) => this.keeper.checkTimers(run, now),
     };
     this.babyModel.setGate(this.settingsState);
