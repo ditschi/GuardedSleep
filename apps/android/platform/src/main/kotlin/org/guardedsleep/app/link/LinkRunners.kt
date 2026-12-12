@@ -60,15 +60,19 @@ internal class RunnerAssembly(
     fun assemble(r: Run, spec: RunSpec, config: LinkConfig, s: SettingsState) {
         val ice = buildIceConfig(spec.pending.turn, setup.turn.credentials, DebugOptions.relayOnly)
         assemble(
-            r,
-            config,
-            { setup.mediaFactory(spec.role, ice) },
-            hubPeerRuns(setup.pairings, spec, deps.clock, setup.nextRunId).map { (run, peer) ->
-                run to buildLinkConfig(peer, s, "", setup.newSeed())
-            },
-            // A baby with a stored pairing always runs a hub, also with one parent: a manager can
-            // then invite another parent device while it runs (`parent-invites-parent`).
-            withHub = spec.role == Role.BABY,
+            AssemblyPlan(
+                primary = r,
+                config = config,
+                engineFactory = { setup.mediaFactory(spec.role, ice) },
+                others =
+                    hubPeerRuns(setup.pairings, spec, deps.clock, setup.nextRunId).map { (run, peer)
+                        ->
+                        run to buildLinkConfig(peer, s, "", setup.newSeed())
+                    },
+                // A baby with a stored pairing always runs a hub, also with one parent: a manager
+                // can then invite another parent device while it runs (`parent-invites-parent`).
+                withHub = spec.role == Role.BABY,
+            )
         )
     }
 
@@ -88,98 +92,126 @@ internal class RunnerAssembly(
     }
 
     /**
-     * Gives [primary] its runner (config [config]) and, when the core accepts the hub, [others]
-     * theirs (each a run with its config). A refused hub leaves the primary alone, as one link.
+     * Gives the plan's primary its runner and, when the core accepts the hub, the other runs
+     * theirs. A refused hub leaves the primary alone, as one link.
      */
-    fun assemble(
-        primary: Run,
-        config: LinkConfig,
-        engineFactory: () -> MediaEngine,
-        others: List<Pair<Run, LinkConfig>>,
-        withHub: Boolean = others.isNotEmpty(),
-    ) {
-        val role = primary.role
-        val flight = AlertFlight { deps.clock.elapsedMs() }
-        val engine = lazy(engineFactory)
-        val executor = deps.newExecutor()
-        val runs = listOf(primary) + others.map { it.first }
+    private fun assemble(plan: AssemblyPlan) {
+        val primary = plan.primary
+        val shared =
+            SharedParts(
+                primary,
+                lazy(plan.engineFactory),
+                deps.newExecutor(),
+                AlertFlight { deps.clock.elapsedMs() },
+            )
+        val runs = listOf(primary) + plan.others.map { it.first }
         // The run of each hub seat by link id; grows with an invite's pending link.
         val seatRuns = ConcurrentHashMap<Int, Run>()
         runs.forEachIndexed { i, run -> seatRuns[i] = run }
-        fun runOf(seat: HubSeat) = seatRuns[seat.link]
         // Set below; the invite hooks run later, on the runners' thread.
         var hubRef: BabyHubHost? = null
         lateinit var runnerFor: (Run, LinkConfig, HubSeat?) -> LinkRunner
         val hub =
-            if (!withHub) null
+            if (!plan.withHub) null
             else
                 babyHubOrNull(
-                    listOf(config) + others.map { it.second },
-                    onResume = { bits ->
-                        // Bits are per core link id (a run's seat index); ids can skip.
-                        val owned = primary.allLinks.filter { bits.getOrNull(it.seatIndex) != null }
-                        connectedFlag.persistResume(owned, owned.map { bits[it.seatIndex] })
-                        if (host.isCurrent(primary)) host.connectionsChanged()
+                    listOf(plan.config) + plan.others.map { it.second },
+                    hubCallbacks(primary, seatRuns),
+                    InviteRuns(primary, setup.invites, recorder, host, seatRuns, { hubRef }) {
+                        run,
+                        cfg,
+                        seat ->
+                        runnerFor(run, cfg, seat)
                     },
-                    onStatus = { s ->
-                        if (host.isCurrent(primary)) host.babyModel.onParentDevices(s)
-                    },
-                    onParentRemoved = { seat ->
-                        val run = runOf(seat)
-                        if (run != null && host.isCurrent(primary)) host.parentRemoved(run)
-                    },
-                    onTombstoneKept = { seat, removedAtS ->
-                        // Before the pairing goes (the hub emits this first): keep the key
-                        // material.
-                        runOf(seat)?.let { keepTombstone(it, removedAtS) }
-                    },
-                    onTombstoneEnded = { seat -> runOf(seat)?.let { endTombstone(primary, it) } },
-                    invites =
-                        InviteRuns(primary, setup.invites, recorder, host, seatRuns, { hubRef }) {
-                            run,
-                            cfg,
-                            seat ->
-                            runnerFor(run, cfg, seat)
-                        },
                 )
         hubRef = hub
         hub?.setResume(runs.map { it.resume ?: LinkResume(false, false) })
-
         runnerFor = { run, cfg, seat ->
-            LinkRunner(
-                    config = cfg,
-                    signaling = deps.signaling,
-                    mediaFactory = { engine.value },
-                    clock = deps.clock,
-                    executor = executor,
-                    listener =
-                        if (run === primary || run.pending == null) RunListener(run, host, recorder)
-                        else InviteListener(primary, run, host, recorder),
-                    deviceStatus = if (role == Role.BABY) babySilence::deviceStatus else null,
-                    applyQuiet = if (role == Role.BABY) babySilence::applyQuietNow else null,
-                    entropy = deps.random.nextLong(),
-                    connectedFlag = connectedFlag.writerFor(run),
-                    inputTap = deps.inputTap,
-                    eventTap = deps.eventTap,
-                    ambient = deps.adapt.measurer(role == Role.PARENT, flight),
-                    flight = flight,
-                    ambientExecutor = deps.adapt.executor,
-                    outputs = deps.outputs.takeIf { role == Role.PARENT },
-                    seat = seat,
-                    network = deps.network,
-                )
-                .also { hub?.attach(run.seatIndex, it::deliver) }
+            newRunner(shared, run, cfg, seat).also { hub?.attach(run.seatIndex, it::deliver) }
         }
 
         runs.forEachIndexed { i, run ->
             run.hub = hub
             run.seatIndex = i
         }
-        primary.runner = runnerFor(primary, config, hub?.seat(0))
+        primary.runner = runnerFor(primary, plan.config, hub?.seat(0))
         if (hub != null) {
-            primary.extras = others.mapIndexed { i, (run, cfg) ->
-                run.also { it.runner = runnerFor(it, cfg, hub.seat(i + 1)) }
-            }
+            primary.extras =
+                plan.others.mapIndexed { i, (run, cfg) ->
+                    run.also { it.runner = runnerFor(it, cfg, hub.seat(i + 1)) }
+                }
         }
     }
+
+    /**
+     * What the hub tells the platform: persist, show, and keep or end a removed parent's record.
+     */
+    private fun hubCallbacks(primary: Run, seatRuns: Map<Int, Run>) =
+        HubCallbacks(
+            onResume = { bits ->
+                // Bits are per core link id (a run's seat index); ids can skip.
+                val owned = primary.allLinks.filter { bits.getOrNull(it.seatIndex) != null }
+                connectedFlag.persistResume(owned, owned.map { bits[it.seatIndex] })
+                if (host.isCurrent(primary)) host.connectionsChanged()
+            },
+            onStatus = { s -> if (host.isCurrent(primary)) host.babyModel.onParentDevices(s) },
+            onParentRemoved = { seat ->
+                val run = seatRuns[seat.link]
+                if (run != null && host.isCurrent(primary)) host.parentRemoved(run)
+            },
+            // Before the pairing goes (the hub emits this first): keep the key material.
+            onTombstoneKept = { seat, removedAtS ->
+                seatRuns[seat.link]?.let { keepTombstone(it, removedAtS) }
+            },
+            onTombstoneEnded = { seat -> seatRuns[seat.link]?.let { endTombstone(primary, it) } },
+        )
+
+    private fun newRunner(
+        shared: SharedParts,
+        run: Run,
+        cfg: LinkConfig,
+        seat: HubSeat?,
+    ): LinkRunner {
+        val primary = shared.primary
+        val role = primary.role
+        return LinkRunner(
+            config = cfg,
+            signaling = deps.signaling,
+            mediaFactory = { shared.engine.value },
+            clock = deps.clock,
+            executor = shared.executor,
+            listener =
+                if (run === primary || run.pending == null) RunListener(run, host, recorder)
+                else InviteListener(primary, run, host, recorder),
+            deviceStatus = if (role == Role.BABY) babySilence::deviceStatus else null,
+            applyQuiet = if (role == Role.BABY) babySilence::applyQuietNow else null,
+            entropy = deps.random.nextLong(),
+            connectedFlag = connectedFlag.writerFor(run),
+            inputTap = deps.inputTap,
+            eventTap = deps.eventTap,
+            ambient = deps.adapt.measurer(role == Role.PARENT, shared.flight),
+            flight = shared.flight,
+            ambientExecutor = deps.adapt.executor,
+            outputs = deps.outputs.takeIf { role == Role.PARENT },
+            seat = seat,
+            network = deps.network,
+        )
+    }
 }
+
+/** What [RunnerAssembly.assemble] builds from: the primary run, its config and the hub's others. */
+private class AssemblyPlan(
+    val primary: Run,
+    val config: LinkConfig,
+    val engineFactory: () -> MediaEngine,
+    val others: List<Pair<Run, LinkConfig>>,
+    val withHub: Boolean,
+)
+
+/** What every runner of one run shares: the thread, the media engine, the alert flight. */
+private class SharedParts(
+    val primary: Run,
+    val engine: Lazy<MediaEngine>,
+    val executor: ScheduledExecutorService,
+    val flight: AlertFlight,
+)
