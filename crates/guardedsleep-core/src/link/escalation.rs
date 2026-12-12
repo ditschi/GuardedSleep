@@ -182,13 +182,16 @@ impl Link {
         let unreachable =
             self.cfg.role == Role::Parent && now.saturating_sub(down_since) >= UNREACHABLE_AFTER_MS;
         let cause_from = if self.chain_running() { 1 } else { 2 };
+        // The day-long hint yields to every concrete cause: only no cause or `peer_absent` (the
+        // very thing the hint explains) is replaced, so a blocked network or media stays visible.
+        let shown = self.cause().filter(|_| level >= cause_from);
+        let replaced = unreachable && matches!(shown.as_deref(), None | Some("peer_absent"));
+        let shown = replaced.then(|| UNREACHABLE_CAUSE.to_owned()).or(shown);
         LinkStatus {
             state: self.outage_state(),
             level,
             key: None,
-            cause: hint
-                .or_else(|| unreachable.then(|| UNREACHABLE_CAUSE.to_owned()))
-                .or_else(|| self.cause().filter(|_| level >= cause_from)),
+            cause: hint.or(shown),
             acknowledged_until: self.outage.ack_until,
             last_alive_ms: self.outage.last_alive,
             down_since_ms: Some(down_since),

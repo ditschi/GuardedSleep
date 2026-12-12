@@ -37,3 +37,20 @@ fn a_parent_without_an_answer_for_24_hours_shows_the_calm_hint_and_keeps_the_pai
     assert_eq!(cleared(&w, PARENT), 0, "the pairing stays");
     assert_eq!(removed_events(&w, PARENT), 0, "no claim of a removal");
 }
+
+// spec: parent-manager/baby-unit-never-reached-hint
+#[test]
+fn a_concrete_cause_keeps_winning_over_the_day_hint() {
+    let mut w = lone_parent();
+    w.set_net(PARENT, false);
+    w.advance_by(DAY_MS + 120_000, 10_000);
+    assert_eq!(
+        w.status(PARENT).cause.as_deref(),
+        Some("server_unreachable")
+    );
+
+    let mut w = World::blocked_media();
+    w.start_both();
+    w.advance_by(DAY_MS + 120_000, 10_000);
+    assert_eq!(w.status(PARENT).cause.as_deref(), Some("media_blocked"));
+}
