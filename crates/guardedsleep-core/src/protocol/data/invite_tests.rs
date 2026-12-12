@@ -8,7 +8,7 @@ fn round_trip(m: &DataMessage) -> Option<DataMessage> {
 }
 
 #[test]
-fn the_six_invite_messages_round_trip() {
+fn the_seven_invite_messages_round_trip() {
     let all = [
         DataMessage::InviteRequest,
         DataMessage::InviteOffer {
@@ -18,6 +18,7 @@ fn the_six_invite_messages_round_trip() {
             reason: InviteRefusal::Busy,
         },
         DataMessage::InviteCancel,
+        DataMessage::InviteDeclined,
         DataMessage::InviteJoined {
             device_name: "Grandma's tablet".into(),
             check: "0427".into(),

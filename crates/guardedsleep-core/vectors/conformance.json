@@ -8924,6 +8924,20 @@
     "expect": null
   },
   {
+    "name": "data v3: invite_declined",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"invite_declined\",\"v\":3}",
+    "expect": {
+      "type": "invite_declined"
+    }
+  },
+  {
+    "name": "data v3: invite_declined with a v2 envelope",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"invite_declined\",\"v\":2}",
+    "expect": null
+  },
+  {
     "name": "data v3: invite_joined",
     "kind": "parse_data_v3",
     "raw": "{\"type\":\"invite_joined\",\"v\":3,\"device_name\":\"Grandma's tablet\",\"check\":\"0427\"}",

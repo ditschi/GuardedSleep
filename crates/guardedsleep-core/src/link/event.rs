@@ -81,6 +81,9 @@ pub enum LinkEvent {
     InviteRefused {
         reason: crate::protocol::InviteRefusal,
     },
+    /// Parent (joining device): the baby unit did not accept the invite; the platform deletes the
+    /// pairing it prepared for it.
+    InviteDeclined,
     /// Parent (inviter): a device proved the invite and waits for "Add": its name and check code.
     InviteJoined {
         #[cfg_attr(feature = "tsify", tsify(type = "string"))]

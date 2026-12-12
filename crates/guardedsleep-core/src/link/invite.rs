@@ -101,9 +101,13 @@ impl Link {
         out
     }
 
-    /// Hub: the inviter said no, or the invite ended: nothing of the joiner stays.
-    pub(crate) fn discard_held_pin(&mut self) {
+    /// Hub: the inviter said no, or the invite ended: nothing of the joiner stays, and the joining
+    /// device is told so over the channel it already has (so it deletes its prepared pairing).
+    pub(crate) fn decline_joiner(&mut self) -> Vec<LinkAction> {
         self.trust.held = None;
+        let mut out = Vec::new();
+        self.send_app(&DataMessage::InviteDeclined, &mut out);
+        out
     }
 
     /// Parent: the check code drawn for this pairing, shown by the joining device.
@@ -129,6 +133,7 @@ impl Link {
                 },
             ),
             DataMessage::InviteRefused { reason } => emit(out, LinkEvent::InviteRefused { reason }),
+            DataMessage::InviteDeclined => emit(out, LinkEvent::InviteDeclined),
             DataMessage::InviteJoined { device_name, check } => emit(
                 out,
                 LinkEvent::InviteJoined {

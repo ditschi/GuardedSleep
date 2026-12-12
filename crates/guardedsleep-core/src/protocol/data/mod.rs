@@ -206,6 +206,9 @@ pub enum DataMessage {
         device_name: String,
         check: String,
     },
+    /// Baby hub to the joining device: the invite was not accepted (refused, timed out or ended),
+    /// so it deletes the pairing it prepared. Authenticated by the channel; no new key or MAC.
+    InviteDeclined,
     /// Manager to baby hub: add the waiting device (`accept`) or discard it.
     InviteConfirm {
         accept: bool,

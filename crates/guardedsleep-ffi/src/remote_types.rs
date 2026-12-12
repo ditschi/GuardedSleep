@@ -843,6 +843,8 @@ pub enum LinkEvent {
     InviteRefused {
         reason: InviteRefusal,
     },
+    /// Joining parent device: the baby unit did not accept the invite.
+    InviteDeclined,
     /// Manager parent: a device proved the invite and waits for "Add".
     InviteJoined {
         name: DeviceName,

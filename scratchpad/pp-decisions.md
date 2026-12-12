@@ -3,10 +3,12 @@
 ## E1 Ablehnung gegenueber dem beitretenden Geraet
 
 - Frage: Soll das beitretende Geraet eine ausdrueckliche Ablehnung ("nicht angenommen") sehen?
-- Wahl: Nein; es sieht nur eine Stoerung/Zeitablauf.
-- Alternativen: (a) neue authentisierte Nachricht (Pro: klare UX; Contra: neue MAC/Krypto, laut
-  Vorgabe unerwuenscht). (b) Status quo (Pro: keine neue Krypto; Contra: schwaecherer Hinweis).
-- Umkehrbar: ja, spaeter als eigene Aenderung.
+- Wahl (geaendert 2026-12-12, Eigner, Review I2): Ja. Die Baby-Einheit sendet `invite_declined`
+  ueber den schon bestehenden authentisierten DataChannel; das Geraet loescht sein vorbereitetes
+  Pairing. Kein neuer MAC, kein neuer Schluessel, keine neue Info-Zeichenfolge.
+- Alternativen: (b) Status quo, nur Stoerung/Zeitablauf (Pro: nichts Neues; Contra: die Spec
+  verspricht den Hinweis "nicht angenommen", und das Geraet haette ein totes Pairing behalten).
+- Umkehrbar: ja.
 
 ## E2 Pruefcode als reine Menschenpruefung
 

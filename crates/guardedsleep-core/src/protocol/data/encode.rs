@@ -75,6 +75,7 @@ fn family_of(m: &DataMessage) -> Family {
         | DataMessage::InviteRefused { .. }
         | DataMessage::InviteCancel
         | DataMessage::InviteJoined { .. }
+        | DataMessage::InviteDeclined
         | DataMessage::InviteConfirm { .. } => Family::Invite,
     }
 }

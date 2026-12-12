@@ -60,3 +60,37 @@ fn another_secret_burns_the_invite() {
     l.hold_pin(&secret(8), &ParentName("Eve".into()), Some("0001".into()));
     assert_eq!(l.take_join_note(), Some(JoinNote::Second));
 }
+
+fn sent_texts(actions: &[LinkAction]) -> Vec<String> {
+    actions
+        .iter()
+        .filter_map(|a| match a {
+            LinkAction::SendData { text, .. } => Some(text.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+// spec: parent-invite/not-this-device
+#[test]
+fn declining_tells_the_joiner_and_forgets_its_pin() {
+    let mut l = pending_baby();
+    l.hold_pin(&secret(9), &ParentName("Gran".into()), Some("4711".into()));
+    let actions = l.decline_joiner();
+    let texts = sent_texts(&actions);
+    assert_eq!(texts.len(), 1, "{actions:?}");
+    assert_eq!(
+        crate::protocol::parse_data_message(&texts[0]),
+        Some(crate::protocol::DataMessage::InviteDeclined)
+    );
+    assert!(l.confirm_held_pin().is_empty());
+}
+
+// spec: parent-invite/not-this-device
+#[test]
+fn the_joining_parent_hears_that_the_invite_was_not_accepted() {
+    let mut l = started(Role::Parent).0;
+    let mut out = Vec::new();
+    l.on_invite_message(crate::protocol::DataMessage::InviteDeclined, &mut out);
+    assert!(events(out).contains(&LinkEvent::InviteDeclined));
+}

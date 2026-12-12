@@ -198,8 +198,8 @@ impl BabyHub {
         let Some(mut open) = self.invite.open.take() else {
             return;
         };
-        open.link.discard_held_pin();
-        for action in open.link.release(now) {
+        let told = open.link.decline_joiner();
+        for action in told.into_iter().chain(open.link.release(now)) {
             if !matches!(action, LinkAction::SetMicEnabled { .. }) {
                 out.push(HubAction::Link {
                     link: open.id,

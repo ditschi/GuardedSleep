@@ -414,6 +414,7 @@ fn is_proof_message(msg: &DataMessage) -> bool {
             | DataMessage::PlacesRemoved { .. }
             | DataMessage::ParentProof { .. }
             | DataMessage::BabyProof { .. }
+            | DataMessage::InviteDeclined
     )
 }
 

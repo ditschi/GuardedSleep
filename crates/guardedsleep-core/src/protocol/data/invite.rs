@@ -24,6 +24,7 @@ pub(super) fn invite_fields(m: &DataMessage) -> Option<Map<String, Value>> {
             [("reason", Some(reason.word().into()))],
         )),
         DataMessage::InviteCancel => Some(message_with("invite_cancel", [])),
+        DataMessage::InviteDeclined => Some(message_with("invite_declined", [])),
         DataMessage::InviteJoined { device_name, check } => Some(message_with(
             "invite_joined",
             [
@@ -54,6 +55,7 @@ pub(super) fn parse_invite(kind: &str, o: &Map<String, Value>) -> Option<DataMes
             reason: InviteRefusal::from_word(o.get("reason")?.as_str()?)?,
         }),
         "invite_cancel" => Some(DataMessage::InviteCancel),
+        "invite_declined" => Some(DataMessage::InviteDeclined),
         "invite_joined" => {
             let device_name = clean_device_name(o.get("device_name")?.as_str()?);
             let check = o.get("check")?.as_str()?;
