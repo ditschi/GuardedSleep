@@ -241,12 +241,13 @@ maestro_run() {
 	maestro_once "$serial" "$flow" "${envs[@]}"
 }
 maestro_once() { # serial flow [-e KEY=VALUE...]
-	local serial=$1 flow=$2 rc=0
+	local serial=$1 flow=$2 rc=0 dev
 	shift 2
 	maestro --device "$serial" test "$@" --format junit \
 		--output "$OUT/maestro-$(basename "$flow" .yaml)-$serial.xml" "$FLOWS/$flow" || rc=$?
 	[[ "$rc" == 0 ]] || save_screens "$(basename "$flow" .yaml)"
-	ensure_reverse "$serial"
+	# adbd drops the rule of every device that reconnected meanwhile, not only the Maestro device's (AC-1b).
+	for dev in "${DEVICES[@]}"; do ensure_reverse "$dev"; done
 	return "$rc"
 }
 
@@ -347,6 +348,7 @@ launch() { # serial role psk [psk2: the baby's second parent pairing, AC-13] [ps
 	# the core starts no alert sound for it (AC-14 needs the sound path).
 	# LAUNCH_ADAPT=true|false sets the parent's "Adapt start volume to surroundings" (AC-14), before the service starts.
 	if [[ -n "${LAUNCH_ADAPT:-}" ]]; then more+=(--es adapt_start_volume "$LAUNCH_ADAPT"); fi
+	ensure_reverse "$serial" # a reconnect since the last repair would leave the app without wss://localhost
 	adb -s "$serial" shell am start -n "$PKG/$DEBUG_LAUNCH" \
 		--es role "$role" --es psk_b64url "$psk" "${more[@]}" --es signal_urls "$SIGNAL" \
 		--es turn_url "$TURN_URL" --es turn_user poc --es turn_pass poc --es relay_only true \

@@ -33,7 +33,7 @@ Scenarios:
 
 Tasks:
 
-- [ ] 1.1 Red: `LockScreenSurfaceTest` (activity test, fake `LockSurface`). It checks:
+- [x] 1.1 Red: `LockScreenSurfaceTest` (activity test, fake `LockSurface`). It checks:
   - with a running parent session `MainActivity` asks `show(true)`, after Stop `show(false)`;
   - the window never has `FLAG_KEEP_SCREEN_ON` and never turns the screen on;
   - the ongoing notification's content intent targets `LockScreenEntryActivity`, which is `showWhenLocked` in the manifest, not exported, and immutable;
@@ -43,8 +43,8 @@ Tasks:
 
   Verify: the planner confirms the failures.
 
-- [ ] 1.2 Green (design D4): the `LockSurface` seam over `setShowWhenLocked`, driven from the `controller.app` flow next to the `FLAG_SECURE` toggle; `LockScreenEntryActivity` and its manifest entry; the notification content intent switched to it. Verify: 1.1 green; `AlertScreenOnTest` still green.
-- [ ] 1.3 Commit with the test green.
+- [x] 1.2 Green (design D4): the `LockSurface` seam over `setShowWhenLocked`, driven from the `controller.app` flow next to the `FLAG_SECURE` toggle; `LockScreenEntryActivity` and its manifest entry; the notification content intent switched to it. Verify: 1.1 green; `AlertScreenOnTest` still green.
+- [x] 1.3 Commit with the test green.
 
 ## 2. Slice: no names over the lock screen, parent and alert screen
 
@@ -57,7 +57,7 @@ Scenarios:
 
 Tasks:
 
-- [ ] 2.1 Red: `OverKeyguardNamesTest` (Compose). The connection is named "Nursery", the parent device "Mom's Pixel" and the baby device "Crib phone", with the baby battery at 64 %. Under `LocalOverKeyguard = true` it checks:
+- [x] 2.1 Red: `OverKeyguardNamesTest` (Compose). The connection is named "Nursery", the parent device "Mom's Pixel" and the baby device "Crib phone", with the baby battery at 64 %. Under `LocalOverKeyguard = true` it checks:
   - the status nodes (connection state, noise meter, battery) equal the run with `false`;
   - `monitor_monitored_name` holds the neutral label;
   - no text node anywhere contains one of the three names, an address or a fingerprint, also with the `StatusBar` headline shown;
@@ -65,7 +65,7 @@ Tasks:
 
   With `false` "Nursery" shows again. A unit test checks the D2 refresh: initial true, `ACTION_SCREEN_OFF` sets true, `ACTION_USER_PRESENT` sets false. Verify: the planner confirms the failures are names shown.
 
-- [ ] 2.2 Green (design D2, D5):
+- [x] 2.2 Green (design D2, D5):
   - the `overKeyguard` state in `MainActivity` and `AlertActivity` with the D2 refresh points, starting true;
   - `LocalOverKeyguard`;
   - `customPeerName` and `peerDisplayName` return the new "Baby device" key while it is true;
@@ -73,7 +73,7 @@ Tasks:
 
   Verify: 2.1 green; `DeviceNamePrivacyTest` still green.
 
-- [ ] 2.3 Commit with the test green.
+- [x] 2.3 Commit with the test green.
 
 ## 3. Slice: Pause and talk without an unlock
 
@@ -90,7 +90,7 @@ Scenarios:
 
 Tasks:
 
-- [ ] 3.1 Red: `LockScreenActionsAcceptanceTest` (controller DSL) with the keyguard locked. It checks:
+- [x] 3.1 Red: `LockScreenActionsAcceptanceTest` (controller DSL) with the keyguard locked. It checks:
   - Pause at 03:10 pauses until 03:20, and "End pause" and undo end it, with no unlock request;
   - with `showsMonitorOverKeyguard`, a 500 ms hold starts a talk with the 30 s limit, and so does "Start talking";
   - without it, neither a hold nor "Start talking" sends a talk request;
@@ -98,7 +98,7 @@ Tasks:
 
   The talk cases fail today on `ParentIntents.kt:193`. Verify: the planner confirms that failure.
 
-- [ ] 3.2 Green (design D6):
+- [x] 3.2 Green (design D6):
   - rename `TalkGate.deviceUnlocked()` to `talkAllowed()`;
   - the `AppGraph` implementation returns `!isKeyguardLocked || monitorShownOverKeyguard`;
   - `MainActivity` sets the holder only while resumed, a parent session runs and the monitor is the destination, and clears it in `onPause`;
@@ -106,7 +106,7 @@ Tasks:
 
   Verify: 3.1 green; the existing talk-back tests green.
 
-- [ ] 3.3 Commit with the test green.
+- [x] 3.3 Commit with the test green.
 
 ## 4. Slice: every other parent action asks for an unlock
 
@@ -119,7 +119,7 @@ Scenarios:
 
 Tasks:
 
-- [ ] 4.1 Red: `OverKeyguardGateTest` (Compose, fake gate) and an acceptance case for the tile. It checks:
+- [x] 4.1 Red: `OverKeyguardGateTest` (Compose, fake gate) and an acceptance case for the tile. It checks:
   - **Default-deny walk:** clicking every clickable node of the parent monitor outside the allowlist requests an unlock and changes nothing until the unlock succeeds. The allowlist is `alert_pause_button`, banner "End pause", `pause_undo_button`, `parent_talk` and `parent_talk_stop`. The walk covers Listen, the 5 and 30 min chips, `parent_overflow` and its entries, `settings_gear` and banner call-to-action buttons.
   - **Stop:** Stop followed by `cancelsTheUnlock` leaves monitoring running.
   - **Settings:** Settings opens after `unlocks`.
@@ -132,7 +132,7 @@ Tasks:
 
   Verify: the planner confirms the failures are missing unlock requests or a wrong destination.
 
-- [ ] 4.2 Green (design D3):
+- [x] 4.2 Green (design D3):
   - `gated { }` around `requestDismissKeyguard`, querying `isKeyguardLocked` on each call; wrap the call behind an app interface if the pinned Robolectric shadow lacks it;
   - route every monitor action outside the allowlist through it, banner actions that call `startActivity` included;
   - close sheets on the true edge;
@@ -141,7 +141,7 @@ Tasks:
 
   Verify: 4.1 green; `QuickTileAcceptanceTest` green.
 
-- [ ] 4.3 Commit with the test green.
+- [x] 4.3 Commit with the test green.
 
 ## 5. Slice: the baby kiosk over the system lock screen
 
@@ -156,7 +156,7 @@ Scenarios:
 
 Tasks:
 
-- [ ] 5.1 Red: `OverKeyguardKioskTest` (Compose, plus the activity test of slice 1 for the baby role). The baby has two parents connected, one named "Mom's Pixel", and the connection is named "Nursery". It checks:
+- [x] 5.1 Red: `OverKeyguardKioskTest` (Compose, plus the activity test of slice 1 for the baby role). The baby has two parents connected, one named "Mom's Pixel", and the connection is named "Nursery". It checks:
   - the kiosk asks `show(true)` and after Stop `show(false)`;
   - `baby_peer` reads "2 parents connected", and with one or no parent "1 parent connected" or "No parent connected";
   - `baby_row_connection` holds the neutral label, and no text node contains either name, with the touched panel and the Stop dialog open;
@@ -166,7 +166,7 @@ Tasks:
 
   Verify: the planner confirms the failures.
 
-- [ ] 5.2 Green:
+- [x] 5.2 Green:
   - the zero key and the plural key plus machine translations;
   - `parentName` and the kiosk connection name read `LocalOverKeyguard`;
   - the count comes from the connected parent links the baby model already has;
@@ -174,7 +174,7 @@ Tasks:
 
   Verify: 5.1 green; `BabyChipAcceptanceTest`, `WhoIsListeningAcceptanceTest` and `BabyForgetLockedTests` green.
 
-- [ ] 5.3 Commit with the test green.
+- [x] 5.3 Commit with the test green.
 
 ## 6. Slice: real keyguard in the emulator gate
 

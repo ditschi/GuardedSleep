@@ -14,6 +14,7 @@ import org.guardedsleep.app.link.MonitorHost
 import org.guardedsleep.app.link.NetworkWatcher
 import org.guardedsleep.app.link.OwnBattery
 import org.guardedsleep.app.link.ReadinessProvider
+import org.guardedsleep.app.link.TalkGate
 import org.guardedsleep.app.media.AmbientCapture
 import org.guardedsleep.app.media.AmbientCaptureFactory
 import org.guardedsleep.app.outputs.MqttClient
@@ -125,6 +126,12 @@ private constructor(
         lateinit var controller: LinkController
             private set
 
+        /** The system keyguard is up; talk is dropped unless the monitor is shown over it. */
+        @Volatile var keyguardLocked = false
+
+        /** The monitoring screen is shown over the keyguard (`lock-screen-status`). */
+        @Volatile var monitorOverKeyguard = false
+
         /** The platform callback of the network watcher, and how often it was invoked. */
         @Volatile private var onAvailable: (() -> Unit)? = null
         val availableSignals = java.util.concurrent.atomic.AtomicInteger()
@@ -175,6 +182,29 @@ private constructor(
             controller.onForeground()
         }
 
+        private fun keyguardTalkGate() =
+            object : TalkGate {
+                override fun micPermission() = true
+
+                // Mirrors the production gate (AppGraph).
+                override fun talkAllowed() = !keyguardLocked || monitorOverKeyguard
+            }
+
+        // The real decorator, so the failed-output item takes the production path.
+        private fun testReadiness() =
+            OutputHealthReadiness(
+                object : ReadinessProvider {
+                    // Something to show: the test alert was never run, the battery is half.
+                    override fun check() = listOf(ReadinessIssue.NEVER_TESTED)
+
+                    override fun ownBatteryPct() = OWN_BATTERY_PCT
+
+                    override fun ownBattery() =
+                        OwnBattery(OWN_BATTERY_PCT, plugged = role != Role.BABY || babyPlugged)
+                },
+                outputHealth,
+            )
+
         private fun build(): LinkController {
             lateinit var c: LinkController
             pairings =
@@ -204,6 +234,7 @@ private constructor(
                         FakeMedia(net, r == Role.BABY).also {
                             if (r == Role.BABY) {
                                 it.micRms = noiseRms
+                                it.canPlayTalk = true
                                 babyMedia += it
                             } else {
                                 it.remoteRms = noiseRms
@@ -211,26 +242,10 @@ private constructor(
                             }
                         }
                     },
+                    talkGate = keyguardTalkGate(),
                     silence = silence,
                     alerts = sink,
-                    // The real decorator, so the failed-output item takes the production path.
-                    readiness =
-                        OutputHealthReadiness(
-                            object : ReadinessProvider {
-                                // Something to show: the test alert was never run, the battery is
-                                // half.
-                                override fun check() = listOf(ReadinessIssue.NEVER_TESTED)
-
-                                override fun ownBatteryPct() = OWN_BATTERY_PCT
-
-                                override fun ownBattery() =
-                                    OwnBattery(
-                                        OWN_BATTERY_PCT,
-                                        plugged = role != Role.BABY || babyPlugged,
-                                    )
-                            },
-                            outputHealth,
-                        ),
+                    readiness = testReadiness(),
                     devSound = babyDevSound.takeIf { role == Role.BABY },
                     deviceName = { controller.settings.value.deviceName },
                     systemDeviceName = { systemDeviceName },
@@ -600,6 +615,14 @@ private constructor(
      */
     fun relayRejectsProtocol(rejects: Boolean) {
         net.relay.rejectProtocol = rejects
+    }
+
+    fun setKeyguardLocked(role: Role, locked: Boolean) {
+        phone(role).keyguardLocked = locked
+    }
+
+    fun setMonitorOverKeyguard(role: Role, shown: Boolean) {
+        phone(role).monitorOverKeyguard = shown
     }
 
     /**

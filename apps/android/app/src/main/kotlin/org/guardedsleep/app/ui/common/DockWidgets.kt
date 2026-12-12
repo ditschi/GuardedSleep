@@ -57,7 +57,7 @@ fun DockTile(
         modifier
             .heightIn(min = 72.dp)
             .background(container, RoundedCornerShape(22.dp))
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(role = Role.Button, onClick = gatedFor(tag, onClick))
             .semantics { contentDescription = accessibilityLabel }
             .padding(horizontal = 4.dp, vertical = 8.dp)
             .testTag(tag),
@@ -165,7 +165,8 @@ fun MetaLine(text: String, onClick: (() -> Unit)?, modifier: Modifier = Modifier
     val base = modifier.fillMaxWidth().heightIn(min = 32.dp)
     Text(
         text,
-        (if (onClick != null) base.clickable(role = Role.Button, onClick = onClick) else base)
+        (if (onClick != null) base.clickable(role = Role.Button, onClick = gated(onClick))
+            else base)
             .testTag("parent_meta"),
         style = MaterialTheme.typography.bodyMedium,
         color = LocalAppColors.current.secondaryText,
