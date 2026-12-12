@@ -57,12 +57,12 @@ class SavedConnectionsAcceptanceTest {
 
     // spec: pairing/new-pairing-never-replaces-a-saved-one-failure
     @Test
-    fun aBabyDeviceWithFiveSavedParentDevicesShowsNoInviteAndKeepsAll() {
-        val world = worldWith(babySaved = 5, parentSaved = 0, pinned = true)
+    fun aBabyDeviceWithTenSavedParentDevicesShowsNoInviteAndKeepsAll() {
+        val world = worldWith(babySaved = 10, parentSaved = 0, pinned = true)
         val before = world.baby.savedSecretsNow()
         world.baby.setsUpNewDevice()
         world.baby.seesNoInvite()
-        world.baby.seesSavedConnections(5)
+        world.baby.seesSavedConnections(10)
         world.baby.seesSavedPairingsKept(before)
     }
 
