@@ -514,7 +514,7 @@ class LinkController(
      */
     fun ensureRun(): EnsureRun {
         val existing = run
-        if (existing != null && !existing.missesHub(pairings)) {
+        if (existing != null && !existing.missesHub()) {
             promote(existing)
             return EnsureRun.RUNNING
         }
@@ -678,9 +678,43 @@ class LinkController(
             runHost,
             recorder,
             babySilence,
-            RunSetup(pairings, mediaFactory, turnSettings, { ++runCounter }, ::newSeed),
+            RunSetup(
+                pairings,
+                mediaFactory,
+                turnSettings,
+                { ++runCounter },
+                ::newSeed,
+                inviteMaker,
+            ),
         )
     }
+
+    /**
+     * The pending link of a hub invite: the same invite a baby shows, built on the hub's request.
+     */
+    private val inviteMaker =
+        object : InviteMaker {
+            override fun make(): BuiltInvite? {
+                val s = _settings.value
+                val slot = connections.newPairingId(Role.BABY) ?: return null
+                val invite =
+                    BabyInvite.create(inviteUrls(s), random, clock, lanSession.inviteUrl())
+                        ?: return null
+                val spec = RunSpec.pairing(Role.BABY, slot, invite.pending)
+                val config = buildLinkConfig(spec, s, deviceName(), newSeed())
+                val r = Run(++runCounter, Role.BABY, slot, invite.pending, true, pairings)
+                return BuiltInvite(r, config, invite.text)
+            }
+
+            override fun admit(run: Run) {
+                run.pending?.let { lanSession.admitPending(run, it.psk) }
+            }
+
+            override fun release(run: Run) {
+                // A pending key frees its admission slot; a saved pairing keeps its own.
+                if (run.slot !in pairings.savedIds(Role.BABY)) lanSession.forgotten(run.slot)
+            }
+        }
 
     private fun stopRun(userStop: Boolean) {
         val r = synchronized(this) { run.also { run = null } } ?: return

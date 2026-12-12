@@ -144,6 +144,7 @@ internal class Run(
 
     /** The shared hub of this run and its seat in it; null for a run of one link. */
     var hub: BabyHubHost? = null
+    /** The core's link id of this run in the hub (the index of a saved link; ids can skip). */
     var seatIndex = 0
 
     /**

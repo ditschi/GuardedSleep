@@ -36,7 +36,7 @@ class InviteBabyTest : LinkHarness() {
     private class RecordingLan : LanHost {
         val open = CopyOnWriteArrayList<String>()
 
-        override fun open(): LanAddress? = null
+        override fun open(): LanAddress? = LanAddress("192.168.1.20", 47800)
 
         override fun register(handle: String, psk: ByteArray) {
             open += handle
@@ -114,7 +114,9 @@ class InviteBabyTest : LinkHarness() {
         assertEquals(3, s.baby.pairings.savedIds(Role.BABY).size)
         assertTrue(
             "the new pairing is not a manager",
-            s.baby.pairings.savedIds(Role.BABY).count { s.baby.pairings.store(Role.BABY, it).load()?.manager == true } == 1,
+            s.baby.pairings.savedIds(Role.BABY).count {
+                s.baby.pairings.store(Role.BABY, it).load()?.manager == true
+            } == 1,
         )
     }
 

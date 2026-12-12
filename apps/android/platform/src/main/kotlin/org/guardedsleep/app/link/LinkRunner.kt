@@ -227,6 +227,16 @@ class LinkRunner(
         }
     }
 
+    /**
+     * A pending link opened after the hub's own start never saw the wall clock the hub fans out (it
+     * is sent at start and every 60 s). Report it now, so the invite window can be checked.
+     */
+    fun reportWallClockNow() = post {
+        if (tornDown) return@post
+        lastWallMs = -1L
+        reportWallClock()
+    }
+
     /** Baby: the unlocked baby UI opens a rejoin window; the hub decides and acts. */
     fun reopenJoin() = post {
         if (tornDown || !::link.isInitialized) return@post

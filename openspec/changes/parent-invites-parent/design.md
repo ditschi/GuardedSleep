@@ -76,6 +76,17 @@ A new `HubInput` (name decided in the slice) opens one extra link with the invit
 - **Cons:** the hub stops being fixed-size at start; mutation testing must cover the new edges.
 - **Recommendation:** adopt. Cheaper alternatives (the platform opens a second, separate pairing session on the baby device) would move safety logic into the platform and are discarded.
 
+### D4a: The baby always runs the hub (also with one parent)
+
+A baby that monitors builds the hub path for every run, not only with two or more saved
+pairings. Why: the invite needs the hub (pending link, shared gate, seat limits), and a baby with
+one saved parent (Mum alone) must be invitable by that parent. Building the hub on demand would
+restart the live link of the only parent (an outage she sees), so it is built from the start. The
+hub also covers the first pairing of a run, so a pairing that turns into monitoring keeps its
+link. Single-parent behaviour (alarms, connection stages, pause, talk-back) is unchanged: the hub
+with one seat forwards exactly what the single link did. The existing single-parent `:platform`
+tests pass without an assertion change; the emulator gate AC-1/3/4/12 proves it on a device.
+
 ### D5: "Unlocked" is asked at call time, the core enforces
 
 - **Android:** the lock fact is not pushed to the core. The platform answers at call time through the same `gated {}` as `monitor-over-lock-screen` (`TalkGate.deviceUnlocked() = !KeyguardManager.isKeyguardLocked`, `AppGraph.kt:216-219`), plus `isDeviceSecure`, and fails closed (unknown is false). Invite request, offer display and "Add" each ask again; a lock, screen off or leaving the invite screen cancels the invite and clears it. The invite screen sets `FLAG_SECURE` (the baby's invite screen already does while the pairing code shows). Over the lock screen the action asks for an unlock and does nothing more: no deferred continuation, no request waits, the user taps again after the unlock (review I5). A device with no secure lock does not offer the action.

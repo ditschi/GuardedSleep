@@ -1,5 +1,7 @@
 package org.guardedsleep.app.link
 
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
 import org.guardedsleep.app.pairing.PairingLoad
 import org.guardedsleep.app.pairing.RolePairings
 import org.guardedsleep.app.pairing.StoredPairing
@@ -40,7 +42,41 @@ internal class SingleLinkCore(private val core: CoreLink) : LinkCore {
  * A runner's place under a [BabyHubHost]. The primary runner also carries what exists once per
  * phone: the clock, the ticks, the microphone, the device status and the media engine.
  */
-class HubSeat(val core: LinkCore, val primary: Boolean)
+class HubSeat(val core: LinkCore, val primary: Boolean, val link: Int)
+
+/**
+ * What the baby hub asks of the platform for a parent-invites-parent invite
+ * (`parent-invites-parent` slice 7). The core decides everything (who may invite, the windows, add
+ * or decline); the platform only builds the pending link's inputs and holds its runner, mailboxes
+ * and LAN admission.
+ */
+internal interface InviteSeats {
+    /** The pending link's config and invite text for a manager's request; null when none exists. */
+    fun build(): BuiltInvite?
+
+    /** The core opened the pending link [link]: its runner starts and its admission opens. */
+    fun opened(link: Int)
+
+    /**
+     * The pending link [link] ended undecided or declined and the core released it (its mailboxes
+     * are closed): the runner ends and the admission goes. Never called for an added link.
+     */
+    fun released(link: Int)
+
+    companion object {
+        val NONE =
+            object : InviteSeats {
+                override fun build(): BuiltInvite? = null
+
+                override fun opened(link: Int) = Unit
+
+                override fun released(link: Int) = Unit
+            }
+    }
+}
+
+/** The pending link of one invite before the core gave it an id. */
+internal class BuiltInvite(val run: Run, val config: LinkConfig, val text: String)
 
 /** What the hub answered to a forget of one link. */
 internal enum class HubForget {
@@ -69,14 +105,33 @@ internal class BabyHubHost(
     private val onTombstoneKept: (HubSeat, Long) -> Unit = { _, _ -> },
     /** The hub ended the tombstone of this seat (delivered, expired or dropped). */
     private val onTombstoneEnded: (HubSeat) -> Unit = {},
+    /** The parent-invites-parent hooks; none for a hub that is only built for tests. */
+    private val invites: InviteSeats = InviteSeats.NONE,
 ) {
     private val hub = CoreBabyHub(HubConfig(configs))
-    private val deliver = arrayOfNulls<(LinkAction) -> Unit>(configs.size)
-    private var open = configs.size
 
-    /** The seats in [configs] order; the first is the primary. */
-    val seats: List<HubSeat> =
-        configs.indices.map { HubSeat(SeatCore(it.toUByte()), primary = it == 0) }
+    /** Keyed by the core's link id: a pending link burns ids, so ids are not list positions. */
+    private val deliver = ConcurrentHashMap<Int, (LinkAction) -> Unit>()
+    private val open = AtomicInteger(configs.size)
+
+    /** Declined pending links the core has not released yet (the linger keeps their mailboxes). */
+    private val declined = ConcurrentHashMap.newKeySet<Int>()
+
+    /** The seats by link id; ids 0 until the saved links in [configs] order, the first primary. */
+    val seats: ConcurrentHashMap<Int, HubSeat> =
+        ConcurrentHashMap<Int, HubSeat>().also { m ->
+            configs.indices.forEach { m[it] = HubSeat(SeatCore(it.toUByte()), it == 0, it) }
+        }
+
+    fun seat(link: Int): HubSeat? = seats[link]
+
+    /** The seat of the pending link the core just opened. */
+    fun addSeat(link: Int): HubSeat {
+        open.incrementAndGet()
+        return HubSeat(SeatCore(link.toUByte()), primary = false, link = link).also {
+            seats[link] = it
+        }
+    }
 
     /** The persisted bits of a resuming start; only when some link was trusted before. */
     fun setResume(bits: List<LinkResume>) {
@@ -93,10 +148,11 @@ internal class BabyHubHost(
      * any thread (the hub is locked); the actions it causes run on the runners' thread.
      */
     fun forget(seat: HubSeat, now: ElapsedMs): HubForget {
-        val link = seats.indexOf(seat).takeIf { it >= 0 }?.toUByte() ?: return HubForget.UNKNOWN
+        if (seats[seat.link] !== seat) return HubForget.UNKNOWN
+        val link = seat.link.toUByte()
         var result = HubForget.UNKNOWN
         val actions = hub.handle(now.value.toULong(), HubInput.ForgetLink(link))
-        route(link, actions) { e ->
+        route(now.value.toULong(), link, actions) { e ->
             when (e) {
                 is HubEvent.LinkForgotten -> result = HubForget.FORGOTTEN
                 is HubEvent.ForgetRefused -> result = HubForget.REFUSED
@@ -111,9 +167,10 @@ internal class BabyHubHost(
      * The core applies it; nothing a parent sends can reach this input.
      */
     fun setManager(seat: HubSeat, enabled: Boolean, now: ElapsedMs) {
-        val link = seats.indexOf(seat).takeIf { it >= 0 }?.toUByte() ?: return
+        if (seats[seat.link] !== seat) return
+        val link = seat.link.toUByte()
         val actions = hub.handle(now.value.toULong(), HubInput.SetManager(link, enabled))
-        route(link, actions)
+        route(now.value.toULong(), link, actions)
     }
 
     /**
@@ -121,28 +178,63 @@ internal class BabyHubHost(
      * events are handled here, [seen] sees them too.
      */
     private fun route(
+        now: ULong,
         origin: LinkId,
         actions: List<HubAction>,
         seen: (HubEvent) -> Unit = {},
     ): List<LinkAction> {
         val mine = ArrayList<LinkAction>()
+        val closed = HashSet<Int>()
         for (a in actions) {
             if (a is HubAction.Emit) {
-                when (val e = a.event) {
-                    is HubEvent.Resume -> onResume(e.links)
-                    is HubEvent.Status -> onStatus(e.status)
-                    is HubEvent.TombstoneKept ->
-                        onTombstoneKept(seats[e.link.toInt()], e.removedAtS.toLong())
-                    is HubEvent.TombstoneEnded -> onTombstoneEnded(seats[e.link.toInt()])
-                    is HubEvent.ParentRemoved -> onParentRemoved(seats[e.link.toInt()])
-                    else -> seen(e)
-                }
+                mine += onEvent(now, origin, a.event, seen)
                 continue
             }
             val (target, action) = target(a) ?: continue
+            if (action is LinkAction.CloseMailbox) closed += target.toInt()
             if (target == origin) mine += action else deliver[target.toInt()]?.invoke(action)
         }
+        // After the whole batch: the runner got its close actions first (one queue, in order).
+        for (id in closed) if (declined.remove(id)) invites.released(id)
         return mine
+    }
+
+    /** One hub event; the actions it causes for [origin] come back. */
+    private fun onEvent(
+        now: ULong,
+        origin: LinkId,
+        e: HubEvent,
+        seen: (HubEvent) -> Unit,
+    ): List<LinkAction> {
+        when (e) {
+            is HubEvent.Resume -> onResume(e.links)
+            is HubEvent.Status -> onStatus(e.status)
+            is HubEvent.TombstoneKept ->
+                seats[e.link.toInt()]?.let { onTombstoneKept(it, e.removedAtS.toLong()) }
+            is HubEvent.TombstoneEnded -> seats[e.link.toInt()]?.let(onTombstoneEnded)
+            is HubEvent.ParentRemoved -> seats[e.link.toInt()]?.let(onParentRemoved)
+            is HubEvent.InviteNeeded -> return openInvite(now, origin, e.by, seen)
+            is HubEvent.InviteOpened -> invites.opened(e.link.toInt())
+            is HubEvent.InviteEnded -> if (!e.added) declined += e.link.toInt()
+            else -> seen(e)
+        }
+        return emptyList()
+    }
+
+    /** A manager asked: the platform builds the pending link, the core opens it. */
+    private fun openInvite(
+        now: ULong,
+        origin: LinkId,
+        by: LinkId,
+        seen: (HubEvent) -> Unit,
+    ): List<LinkAction> {
+        // No invite to offer: the core's own build window ends the request (inviter may ask again).
+        val built = invites.build() ?: return emptyList()
+        val input = HubInput.OpenInvite(by, built.config, built.text)
+        val actions = hub.handle(now, input)
+        // The hub copied the seed; wipe ours.
+        built.config.seed.fill(0)
+        return route(now, origin, actions, seen)
     }
 
     /** The hub's mic switch is per link: the runner of that link gates its own sender. */
@@ -155,13 +247,13 @@ internal class BabyHubHost(
 
     private inner class SeatCore(private val link: LinkId) : LinkCore {
         override fun handle(nowMs: ULong, input: LinkInput): List<LinkAction> =
-            route(link, hub.handleLink(nowMs, link, input))
+            route(nowMs, link, hub.handleLink(nowMs, link, input))
 
         override fun reopenJoin(nowMs: ULong): List<LinkAction> =
-            route(link, hub.handle(nowMs, HubInput.ReopenJoin))
+            route(nowMs, link, hub.handle(nowMs, HubInput.ReopenJoin))
 
         override fun close() {
-            if (--open == 0) hub.close()
+            if (open.decrementAndGet() == 0) hub.close()
         }
     }
 }
@@ -177,6 +269,7 @@ internal fun babyHubOrNull(
     onParentRemoved: (HubSeat) -> Unit = {},
     onTombstoneKept: (HubSeat, Long) -> Unit = { _, _ -> },
     onTombstoneEnded: (HubSeat) -> Unit = {},
+    invites: InviteSeats = InviteSeats.NONE,
 ): BabyHubHost? {
     val host =
         try {
@@ -187,6 +280,7 @@ internal fun babyHubOrNull(
                 onParentRemoved,
                 onTombstoneKept,
                 onTombstoneEnded,
+                invites,
             )
         } catch (e: Exception) {
             null
@@ -215,12 +309,11 @@ internal fun otherParentPairings(
             }
         }
 
-/** A baby run that started before a second parent pairing was saved runs without its hub. */
-internal fun Run.missesHub(pairings: RolePairings) =
-    role == Role.BABY &&
-        pending == null &&
-        extras.isEmpty() &&
-        otherParentPairings(pairings, slot).isNotEmpty()
+/**
+ * A baby run without its hub: a first pairing that became the monitoring run. The baby always runs
+ * a hub for a stored pairing, even with one parent, so that a manager can invite another.
+ */
+internal fun Run.missesHub() = role == Role.BABY && pending == null && hub == null
 
 /**
  * The other parent pairings a monitoring baby run adds to its hub (none for a parent or a check).

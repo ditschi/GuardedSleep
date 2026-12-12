@@ -31,6 +31,9 @@ internal class InviteView {
     }
 
     fun onOffered(e: LinkEvent.InviteOffered, atMs: Long) {
+        // An offer that was already on its way when the parent cancelled or locked must not bring
+        // the code back: only an invite this device is waiting for shows.
+        if (invite != InviteUi.Requesting) return
         invite = InviteUi.Showing(e.invite, atMs)
     }
 

@@ -1,6 +1,7 @@
 package org.guardedsleep.app.link
 
 import java.security.SecureRandom
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ScheduledExecutorService
 import org.guardedsleep.app.config.DebugOptions
 import org.guardedsleep.app.media.IceConfig
@@ -39,6 +40,8 @@ internal class RunSetup(
     val turn: TurnSettings,
     val nextRunId: () -> Int,
     val newSeed: () -> ByteArray,
+    /** Builds the pending link of a parent-invites-parent invite and holds its LAN admission. */
+    val invites: InviteMaker = InviteMaker.NONE,
 )
 
 /**
@@ -63,6 +66,9 @@ internal class RunnerAssembly(
             hubPeerRuns(setup.pairings, spec, deps.clock, setup.nextRunId).map { (run, peer) ->
                 run to buildLinkConfig(peer, s, "", setup.newSeed())
             },
+            // A baby with a stored pairing always runs a hub, also with one parent: a manager can
+            // then invite another parent device while it runs (`parent-invites-parent`).
+            withHub = spec.role == Role.BABY,
         )
     }
 
@@ -90,48 +96,65 @@ internal class RunnerAssembly(
         config: LinkConfig,
         engineFactory: () -> MediaEngine,
         others: List<Pair<Run, LinkConfig>>,
+        withHub: Boolean = others.isNotEmpty(),
     ) {
         val role = primary.role
         val flight = AlertFlight { deps.clock.elapsedMs() }
         val engine = lazy(engineFactory)
         val executor = deps.newExecutor()
         val runs = listOf(primary) + others.map { it.first }
+        // The run of each hub seat by link id; grows with an invite's pending link.
+        val seatRuns = ConcurrentHashMap<Int, Run>()
+        runs.forEachIndexed { i, run -> seatRuns[i] = run }
+        fun runOf(seat: HubSeat) = seatRuns[seat.link]
+        // Set below; the invite hooks run later, on the runners' thread.
+        var hubRef: BabyHubHost? = null
+        lateinit var runnerFor: (Run, LinkConfig, HubSeat?) -> LinkRunner
         val hub =
-            if (others.isEmpty()) null
+            if (!withHub) null
             else
                 babyHubOrNull(
                     listOf(config) + others.map { it.second },
                     onResume = { bits ->
-                        connectedFlag.persistResume(runs, bits)
+                        // Bits are per core link id (a run's seat index); ids can skip.
+                        val owned = primary.allLinks.filter { bits.getOrNull(it.seatIndex) != null }
+                        connectedFlag.persistResume(owned, owned.map { bits[it.seatIndex] })
                         if (host.isCurrent(primary)) host.connectionsChanged()
                     },
                     onStatus = { s ->
                         if (host.isCurrent(primary)) host.babyModel.onParentDevices(s)
                     },
                     onParentRemoved = { seat ->
-                        // The seat list is the run list (same order); the hub is set below.
-                        val i = hubSeatIndex(runs, seat)
-                        if (i != null && host.isCurrent(primary)) host.parentRemoved(runs[i])
+                        val run = runOf(seat)
+                        if (run != null && host.isCurrent(primary)) host.parentRemoved(run)
                     },
                     onTombstoneKept = { seat, removedAtS ->
                         // Before the pairing goes (the hub emits this first): keep the key
                         // material.
-                        hubSeatIndex(runs, seat)?.let { keepTombstone(runs[it], removedAtS) }
+                        runOf(seat)?.let { keepTombstone(it, removedAtS) }
                     },
-                    onTombstoneEnded = { seat ->
-                        hubSeatIndex(runs, seat)?.let { endTombstone(primary, runs[it]) }
-                    },
+                    onTombstoneEnded = { seat -> runOf(seat)?.let { endTombstone(primary, it) } },
+                    invites =
+                        InviteRuns(primary, setup.invites, recorder, host, seatRuns, { hubRef }) {
+                            run,
+                            cfg,
+                            seat ->
+                            runnerFor(run, cfg, seat)
+                        },
                 )
+        hubRef = hub
         hub?.setResume(runs.map { it.resume ?: LinkResume(false, false) })
 
-        fun runnerFor(run: Run, cfg: LinkConfig, index: Int) =
+        runnerFor = { run, cfg, seat ->
             LinkRunner(
                     config = cfg,
                     signaling = deps.signaling,
                     mediaFactory = { engine.value },
                     clock = deps.clock,
                     executor = executor,
-                    listener = RunListener(run, host, recorder),
+                    listener =
+                        if (run === primary || run.pending == null) RunListener(run, host, recorder)
+                        else InviteListener(primary, run, host, recorder),
                     deviceStatus = if (role == Role.BABY) babySilence::deviceStatus else null,
                     applyQuiet = if (role == Role.BABY) babySilence::applyQuietNow else null,
                     entropy = deps.random.nextLong(),
@@ -142,24 +165,21 @@ internal class RunnerAssembly(
                     flight = flight,
                     ambientExecutor = deps.adapt.executor,
                     outputs = deps.outputs.takeIf { role == Role.PARENT },
-                    seat = hub?.seats?.get(index),
+                    seat = seat,
                     network = deps.network,
                 )
-                .also { hub?.attach(index, it::deliver) }
+                .also { hub?.attach(run.seatIndex, it::deliver) }
+        }
 
-        primary.runner = runnerFor(primary, config, 0)
         runs.forEachIndexed { i, run ->
             run.hub = hub
             run.seatIndex = i
         }
+        primary.runner = runnerFor(primary, config, hub?.seat(0))
         if (hub != null) {
             primary.extras = others.mapIndexed { i, (run, cfg) ->
-                run.also { it.runner = runnerFor(it, cfg, i + 1) }
+                run.also { it.runner = runnerFor(it, cfg, hub.seat(i + 1)) }
             }
         }
     }
 }
-
-/** The index of [seat] in the run list, which has the order of the hub's seats. */
-private fun hubSeatIndex(runs: List<Run>, seat: HubSeat): Int? =
-    runs.indexOfFirst { it.hub?.seats?.getOrNull(it.seatIndex) === seat }.takeIf { it >= 0 }
