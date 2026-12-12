@@ -99,6 +99,7 @@ function appActions({ app, soundUnlocked }: Stores, log: Log) {
     },
     setDefaultConnection: stub(log, "setDefaultConnection"),
     clearDefaultConnection: stub(log, "clearDefaultConnection"),
+    setConnectionManager: stub(log, "setConnectionManager"),
     chooseAnotherConnection: stub(log, "chooseAnotherConnection"),
     forgetConnection: stub(log, "forgetConnection"),
     forgetAll() {

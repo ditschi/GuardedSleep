@@ -148,12 +148,12 @@ class RoleStateTest {
     private fun pairing(psk: String) = StoredPairing(psk, listOf("wss://h.example"), true)
 
     @Test
-    fun theCapsAreFiveBabyDevicesOnAParentAndFiveParentDevicesOnABaby() {
+    fun theCapsAreFiveBabyDevicesOnAParentAndTenParentDevicesOnABaby() {
         assertEquals(5, RolePairings.capOf(Role.PARENT))
-        assertEquals(5, RolePairings.capOf(Role.BABY))
+        assertEquals(10, RolePairings.capOf(Role.BABY))
         val s = Slots(tmp.root)
         assertEquals(5, s.pairings.ids(Role.PARENT).size)
-        assertEquals(5, s.pairings.ids(Role.BABY).size)
+        assertEquals(10, s.pairings.ids(Role.BABY).size)
     }
 
     @Test
