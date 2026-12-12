@@ -119,6 +119,8 @@ class ManagePlacesUiTest : ShotBase() {
         open()
         assertTrue(controller.calls.isEmpty())
         onNodeWithTag("manage_places_screen").assertDoesNotExist()
+        onNodeWithTag("manage_places_unlock")
+            .assertTextEquals(str(R.string.native_ui_manage_unlock_first))
     }
 
     // spec: parent-manager/no-screen-lock-set-failure-guard

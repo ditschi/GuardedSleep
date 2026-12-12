@@ -43,5 +43,5 @@ Scenarios: `parent-manager/remove-a-parent-device-that-is-offline`, `parent-mana
 
 ## 6. Close
 
-- [ ] 6.1 `just mutants` on the changed Rust, `just lint`, `just test-affected`, `just spec-check`, `just code-health --changed`, once after the last slice; emulator gate once for the keyguard.
+- [x] 6.1 `just mutants` on the changed Rust, `just lint`, `just test-affected`, `just spec-check`, `just code-health --changed`, once after the last slice; emulator gate once for the keyguard.
 - [x] 6.2 Sync AGENTS.md §9 (Multi-parent row: manager role, 10 saved), the glossary `openspec/glossary/parent-manager.md` and the DSL verbs.

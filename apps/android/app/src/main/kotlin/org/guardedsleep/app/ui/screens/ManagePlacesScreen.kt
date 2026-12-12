@@ -41,6 +41,7 @@ internal class ManageUiState {
 
     /** The device has no secure screen lock: the entry says so and sends nothing. */
     var noLock by mutableStateOf(false)
+    var needsUnlock by mutableStateOf(false)
 
     /** Name of the last removed place, for "{name} was removed." (this screen only, no storage). */
     var removedName by mutableStateOf<String?>(null)
@@ -75,10 +76,14 @@ internal fun ManageEntry(
     if (ui.manage.noLock) {
         Body(stringResource(R.string.native_ui_manage_no_lock), tag = "manage_places_no_lock")
     }
+    if (ui.manage.needsUnlock) {
+        Body(stringResource(R.string.native_ui_manage_unlock_first), tag = "manage_places_unlock")
+    }
 }
 
 private fun openManage(gate: ManageGate, controller: AppController, ui: MonitorUi) {
     ui.manage.noLock = false
+    ui.manage.needsUnlock = false
     when (gate.check()) {
         ManageAccess.ALLOWED -> {
             ui.manage.target = null
@@ -86,7 +91,7 @@ private fun openManage(gate: ManageGate, controller: AppController, ui: MonitorU
             controller.requestManagePlaces()
         }
         ManageAccess.NO_SECURE_LOCK -> ui.manage.noLock = true
-        ManageAccess.NEEDS_UNLOCK -> Unit
+        ManageAccess.NEEDS_UNLOCK -> ui.manage.needsUnlock = true
     }
 }
 
