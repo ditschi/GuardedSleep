@@ -312,6 +312,15 @@ impl Link {
             LinkInput::RemoveParentDevice { id } => {
                 self.send_app(&DataMessage::ManageRemove { id }, out);
             }
+            LinkInput::RequestInvite => {
+                self.send_app(&DataMessage::InviteRequest, out);
+            }
+            LinkInput::CancelInvite => {
+                self.send_app(&DataMessage::InviteCancel, out);
+            }
+            LinkInput::ConfirmInvite { accept } => {
+                self.send_app(&DataMessage::InviteConfirm { accept }, out);
+            }
             _ => probe::ignored(Group::Parent),
         }
     }

@@ -7,6 +7,7 @@ import org.guardedsleep.app.ui.model.AlertOutput
 import org.guardedsleep.app.ui.model.AlertSettingUi
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.ListenMode
+import org.guardedsleep.app.ui.model.ManageEntryUi
 import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.model.SettingsState
 import org.guardedsleep.app.ui.model.TalkPermission
@@ -19,6 +20,7 @@ internal class ParentIntents(
     private val alerts: AlertSink,
     private val clock: Clock,
     private val talkGate: TalkGate,
+    private val inviteGate: InviteGate,
     private val currentRun: () -> Run?,
 ) {
     private fun parentRun(): Run? = currentRun()?.takeIf { it.role == Role.PARENT }
@@ -48,6 +50,42 @@ internal class ParentIntents(
     fun requestManagePlaces() = manageInput(LinkInput.RequestManageList)
 
     fun removeParentDevice(id: Long) = manageInput(LinkInput.RemoveParentDevice(id.toUInt()))
+
+    /**
+     * The lock fact is asked now, not cached (`parent-invite` "Unlocked device only"): only an
+     * unlocked device sends the request, a locked one asks the system to unlock and keeps nothing
+     * waiting, any other answer does nothing.
+     */
+    fun requestInvite() {
+        val r = parentRun() ?: return
+        when (inviteGate.lock()) {
+            InviteLock.UNLOCKED -> Unit
+            InviteLock.KEYGUARD -> return inviteGate.requestUnlock()
+            InviteLock.NO_SECURE_LOCK,
+            InviteLock.UNKNOWN -> return
+        }
+        val s = parentModel.state.value
+        if (s.manageEntry != ManageEntryUi.AVAILABLE || s.link.phase != LinkPhase.CONNECTED) return
+        parentModel.inviteRequested()
+        r.runner.input(LinkInput.RequestInvite)
+    }
+
+    /** Cancel, a lock or leaving the screen: the baby unit is told and the invite is cleared. */
+    fun cancelInvite() {
+        val r = parentRun() ?: return
+        if (parentModel.state.value.invite == null) return
+        r.runner.input(LinkInput.CancelInvite)
+        parentModel.inviteEnded()
+    }
+
+    /** "Add" counts only while the device is unlocked; otherwise it is a cancel. */
+    fun confirmInvite(accept: Boolean) {
+        val r = parentRun() ?: return
+        if (accept && inviteGate.lock() != InviteLock.UNLOCKED) return cancelInvite()
+        if (parentModel.state.value.invite == null) return
+        r.runner.input(LinkInput.ConfirmInvite(accept))
+        parentModel.inviteEnded()
+    }
 
     fun acknowledgeRemovalNotice() = parentModel.acknowledgeRemovalNotice()
 

@@ -23,6 +23,8 @@ export interface RunHost {
   onPairingStatus(run: Run, status: LinkStatus): void;
   keepParentSecret(run: Run, secret: string, untilS: number | null): void;
   keepMailboxes(run: Run, mailboxes: InviteMailbox[]): void;
+  showCheckCode(run: Run, code: string): void;
+  inviteDeclined(run: Run): void;
   checkPairingTimers(run: Run, now: ElapsedMs): void;
 }
 
@@ -61,6 +63,10 @@ function keepPairingEvent(host: RunHost, r: Run, event: LinkEvent): void {
     host.keepParentSecret(r, event.secret, event.window_until_s ?? null);
   } else if (event.type === "mailboxes_updated") {
     host.keepMailboxes(r, event.mailboxes);
+  } else if (event.type === "check_code") {
+    host.showCheckCode(r, event.code);
+  } else if (event.type === "invite_declined") {
+    host.inviteDeclined(r);
   }
 }
 

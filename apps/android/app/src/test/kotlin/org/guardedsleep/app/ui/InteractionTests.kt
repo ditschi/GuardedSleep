@@ -4,6 +4,7 @@ package org.guardedsleep.app.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
@@ -243,6 +244,75 @@ class InteractionTests : ShotBase() {
         onNodeWithTag("baby_pair_copy").assertDoesNotExist()
         onNodeWithTag("baby_pair_brighter").assertDoesNotExist()
         onNodeWithTag("baby_pair_new_code").assertIsDisplayed()
+    }
+
+    private fun ComposeUiTest.showJoiner(
+        view: org.guardedsleep.app.ui.screens.PairParentView,
+        onCancel: () -> Unit = {},
+    ) = show {
+        CompositionLocalProvider(
+            org.guardedsleep.app.ui.screens.LocalScannerView provides { _, _ -> }
+        ) {
+            org.guardedsleep.app.ui.screens.ParentPairContent(
+                view,
+                org.guardedsleep.app.ui.screens.PasteField(
+                    "",
+                    {},
+                    androidx.compose.runtime.remember { FocusRequester() },
+                ),
+                org.guardedsleep.app.ui.screens.PairParentActions({}, {}, {}, {}, onCancel),
+            )
+        }
+    }
+
+    // spec: parent-invite/check-code-at-scan-time
+    @Test
+    fun theJoiningParentShowsItsCheckCodeWhileConnecting() = runComposeUiTest {
+        val code = org.guardedsleep.app.ui.screens.ShownCheckCode("4821")
+        showJoiner(
+            org.guardedsleep.app.ui.screens.PairParentView(
+                org.guardedsleep.app.ui.model.PairingPhase.CONNECTING,
+                null,
+                true,
+                code,
+            )
+        )
+        onNodeWithTag("parent_pair_check_code").assertIsDisplayed()
+        onNodeWithText("Check code: 4821").assertIsDisplayed()
+    }
+
+    // spec: pairing/single-use
+    @Test
+    fun aDeclinedJoinerSeesNotAcceptedWithOk() = runComposeUiTest {
+        var done = false
+        showJoiner(
+            org.guardedsleep.app.ui.screens.PairParentView(
+                org.guardedsleep.app.ui.model.PairingPhase.FAILED,
+                org.guardedsleep.app.ui.model.PairingError.NOT_ACCEPTED,
+                true,
+            ),
+            onCancel = { done = true },
+        )
+        onNodeWithTag("parent_pair_error").assertIsDisplayed()
+        onNodeWithTag("parent_pair_not_accepted_ok").performClick()
+        assertEquals(true, done)
+    }
+
+    // spec: parent-invite/no-answer-failure
+    @Test
+    fun tryAgainIsOfferedOnlyWhileRetriesAreLeft() = runComposeUiTest {
+        val unreachable = org.guardedsleep.app.ui.model.PairingError.UNREACHABLE
+        val failed = org.guardedsleep.app.ui.model.PairingPhase.FAILED
+        showJoiner(
+            org.guardedsleep.app.ui.screens.PairParentView(
+                failed,
+                unreachable,
+                true,
+                retriesLeft = false,
+            )
+        )
+        onNodeWithTag("parent_pair_retry").assertDoesNotExist()
+        onNodeWithTag("parent_pair_retries_used").assertIsDisplayed()
     }
 
     @Test

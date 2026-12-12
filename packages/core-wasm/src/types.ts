@@ -148,6 +148,11 @@ export const LINK_EVENT_TYPES = {
   quiet_send_leak: true,
   manage_places: true,
   manage_result: true,
+  check_code: true,
+  invite_declined: true,
+  invite_offered: true,
+  invite_refused: true,
+  invite_joined: true,
 } as const satisfies Record<LinkEvent["type"], true>;
 
 export function isLinkAction(v: unknown): v is LinkAction {

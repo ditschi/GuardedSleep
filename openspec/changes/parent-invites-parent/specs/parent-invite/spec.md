@@ -100,10 +100,30 @@ After the new parent device proved the pairing and sent a non-empty device name,
 
 The new device SHALL generate a 4-digit check code and show it on its own screen, and the inviter's confirmation SHALL show the same code beside the name, so that the people in the room compare what they see. The code SHALL carry no key material.
 
+#### Scenario: Check code at scan time
+
+- **WHEN** a parent device starts a first pairing, before any pin is sent
+- **THEN** it shows its 4-digit check code at once, and the same code goes to the baby unit with the pin
+
+#### Scenario: Invitee waits for the inviter
+
+- **WHEN** the baby unit holds the joining device's pin and the inviter has not decided yet
+- **THEN** the joining device's proof deadline does not run out while it waits
+
 #### Scenario: Codes differ
 
 - **WHEN** the code on the inviter's dialog is not the one shown on the device in the room
 - **THEN** the inviter taps "Not this device" and nothing is stored
+
+#### Scenario: Device without a name (failure guard)
+
+- **WHEN** the joining device sends an empty name
+- **THEN** the baby unit refuses it as unusable, stores nothing and tells the inviter that the device has no name
+
+#### Scenario: Device without a check code (failure guard)
+
+- **WHEN** the joining device sends no check code, as an older app does
+- **THEN** the baby unit refuses it as unsupported, stores nothing and never relays an empty code to the inviter
 
 ### Requirement: A second device burns the invite
 
@@ -128,6 +148,11 @@ On "Not this device", at the timeout, when the inviter's link ends, when the inv
 - **WHEN** mum does not answer within 2 minutes
 - **THEN** the result is the same as "Not this device"
 
+#### Scenario: Add after the pin window (failure)
+
+- **WHEN** mum taps "Add" after the window in which the baby unit may still pin a new parent device has ended
+- **THEN** the result is the same as "Not this device": nothing is stored and no unpinned link stays
+
 #### Scenario: Waiting device hears nothing (failure guard)
 
 - **WHEN** the new device waits for mum's answer while the baby makes noise
@@ -135,7 +160,7 @@ On "Not this device", at the timeout, when the inviter's link ends, when the inv
 
 ### Requirement: Invite limits
 
-The baby unit SHALL keep at most one open invite, SHALL count an open invite as one of the saved parent places (10 per baby unit, `parent-manager-role`), and SHALL count every invite request, also a cancelled or expired one, in the one per-night budget of 3 manage actions it shares with removals. It SHALL refuse a request when 10 parent pairings are saved. A refusal SHALL be an authenticated answer bound to the request, and the inviter SHALL see the reason in plain words.
+The baby unit SHALL keep at most one open invite, and SHALL count an open invite as one of the saved parent places (10 per baby unit, `parent-manager-role`). It SHALL refuse a request when 10 parent pairings are saved. A refusal SHALL be an authenticated answer bound to the request, and the inviter SHALL see the reason in plain words.
 
 #### Scenario: Ten parent devices saved
 
@@ -146,11 +171,6 @@ The baby unit SHALL keep at most one open invite, SHALL count an open invite as 
 
 - **WHEN** an invite is open and dad asks for another
 - **THEN** the baby unit refuses with "An invite is already open"
-
-#### Scenario: Invites all night (attack)
-
-- **WHEN** a trusted parent device asks for an invite every 10 seconds all night
-- **THEN** the baby unit builds at most 3 together with any removals of that night and refuses every later request with "No more changes tonight"
 
 #### Scenario: Both places held
 
@@ -164,7 +184,7 @@ After "Add", the baby unit and every other connected parent device SHALL show a 
 #### Scenario: Dad sees it
 
 - **WHEN** mum added grandma's tablet while dad's phone is connected
-- **THEN** dad's phone shows "A parent device was added" until he acknowledges it, with one quiet notification
+- **THEN** dad's phone shows "A parent device was added or removed" until he acknowledges it, with one quiet notification
 
 #### Scenario: Removed at the cot
 

@@ -6,9 +6,7 @@ use super::grace::PARENT_GRACE_MS;
 use super::tombstone::Removal;
 use super::{BabyHub, HubAction, HubEvent, LinkId};
 use crate::link::ManageAsk;
-use crate::protocol::{
-    DataMessage, MAX_MANAGE_CHANGES, MAX_MANAGED_PLACES, ManageOutcome, ManagedPlace,
-};
+use crate::protocol::{DataMessage, MAX_MANAGED_PLACES, ManageOutcome, ManagedPlace};
 
 /// Who asked, and when (the hub's clock).
 #[derive(Clone, Copy)]
@@ -42,6 +40,11 @@ impl BabyHub {
         for ask in asks {
             match *ask {
                 ManageAsk::List => self.send_places(who, out),
+                ManageAsk::Invite => self.on_invite_request(from, now, out),
+                ManageAsk::InviteCancel => self.on_invite_answer(from, None, now, out),
+                ManageAsk::InviteConfirm { accept } => {
+                    self.on_invite_answer(from, Some(accept), now, out);
+                }
                 ManageAsk::Remove { id } => {
                     let outcome = self.remove_place(who, id, out);
                     self.send_to(from, &DataMessage::ManageResult { id, outcome }, out);
@@ -64,7 +67,6 @@ impl BabyHub {
         let msg = DataMessage::ManagePlaces {
             places,
             connected: u8::try_from(connected).unwrap_or(u8::MAX),
-            changes_left: MAX_MANAGE_CHANGES.saturating_sub(self.manage_changes),
         };
         self.send_to(who.link, &msg, out);
     }
@@ -81,7 +83,7 @@ impl BabyHub {
         })
     }
 
-    /// Whether `from` may remove `target` right now (the budget aside): an offline non-manager
+    /// Whether `from` may remove `target` right now: an offline non-manager
     /// that no claim and no grace window still depends on.
     fn removable(&self, who: Asker, target: LinkId) -> bool {
         let Some(link) = self.live(target) else {
@@ -102,10 +104,7 @@ impl BabyHub {
         let Some(target) = target.filter(|t| self.removable(who, *t)) else {
             return ManageOutcome::OnlyBabyDevice;
         };
-        if self.manage_changes >= MAX_MANAGE_CHANGES {
-            return ManageOutcome::NoMoreChanges;
-        }
-        self.manage_changes += 1;
+        self.manage_changes = self.manage_changes.saturating_add(1);
         // The tombstone needs a wall clock to expire; without one the pairing is simply dropped.
         match self.wall_now_s(who.now) {
             Some(at_s) => {

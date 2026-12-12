@@ -85,6 +85,28 @@ export class PairingKeeper {
     }
   }
 
+  /** Joining device: the check code the core derived, shown while waiting for the inviter. */
+  showCheckCode(r: Run, code: string): void {
+    const pending = r.pending;
+    if (!pending || r.role !== "parent") return;
+    pending.checkCode = code;
+    this.publishConnecting(pending);
+  }
+
+  /** Joining device: the baby unit did not accept; nothing of this pairing is kept. */
+  inviteDeclined(r: Run): void {
+    if (!r.pending || r.role !== "parent") return;
+    this.host.pairingStore.set(makePairingState("failed", { error: "not_accepted" }));
+    this.host.endPendingRun(r);
+  }
+
+  private publishConnecting(pending: PendingPairing): void {
+    const error = pending.unreachableShown ? "unreachable" : null;
+    this.host.pairingStore.set(
+      makePairingState("connecting", { error, checkCode: pending.checkCode }),
+    );
+  }
+
   checkTimers(r: Run, now: ElapsedMs): void {
     const pending = r.pending;
     if (!pending) return;
@@ -94,7 +116,7 @@ export class PairingKeeper {
       this.host.endPendingRun(r);
     } else if (unreachableDue(r, pending, now)) {
       pending.unreachableShown = true;
-      this.host.pairingStore.set(makePairingState("connecting", { error: "unreachable" }));
+      this.publishConnecting(pending);
     }
   }
 

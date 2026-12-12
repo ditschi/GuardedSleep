@@ -3,12 +3,14 @@
 use serde::Serialize;
 
 use super::device_status::DeviceStatus;
+use super::invite_wire::{InviteRefusal, InviteText};
 use super::manage_wire::{ManageOutcome, ManagedPlace};
 use super::talk_wire::{PlaybackResult, TalkDenyReason, TalkEndWire};
 use crate::invite::InviteMailbox;
 use crate::pairing::ParentSecret;
 
 mod encode;
+mod invite;
 mod manage;
 mod parse;
 
@@ -105,6 +107,10 @@ pub enum DataMessage {
     ParentPin {
         secret: ParentSecret,
         name: String,
+        /// The four-digit check code the joining device shows (`parent-invites-parent`); `None`
+        /// from an older parent, which shows none.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        check: Option<String>,
     },
     /// Baby to parent: the secret was pinned, and the baby's device name (display data, never part
     /// of a proof; empty means none, and an old baby omits the field).
@@ -171,7 +177,6 @@ pub enum DataMessage {
     ManagePlaces {
         places: Vec<ManagedPlace>,
         connected: u8,
-        changes_left: u8,
     },
     /// Manager to baby hub: remove the saved parent device `id`.
     ManageRemove {
@@ -181,5 +186,30 @@ pub enum DataMessage {
     ManageResult {
         id: u32,
         outcome: ManageOutcome,
+    },
+    /// Manager to baby hub: make an invite for another parent device (`parent-invites-parent`).
+    InviteRequest,
+    /// Baby hub to the manager: the invite text (the `invite` codec) to show as a QR code.
+    InviteOffer {
+        invite: InviteText,
+    },
+    /// Baby hub to the manager: no invite, and why. Authenticated by the channel.
+    InviteRefused {
+        reason: InviteRefusal,
+    },
+    /// Manager to baby hub: drop the open invite and whatever is pending on it.
+    InviteCancel,
+    /// Baby hub to the manager: a device proved the invite and waits; its own name and the four
+    /// digit check code it shows. Neither carries key material.
+    InviteJoined {
+        device_name: String,
+        check: String,
+    },
+    /// Baby hub to the joining device: the invite was not accepted (refused, timed out or ended),
+    /// so it deletes the pairing it prepared. Authenticated by the channel; no new key or MAC.
+    InviteDeclined,
+    /// Manager to baby hub: add the waiting device (`accept`) or discard it.
+    InviteConfirm {
+        accept: bool,
     },
 }

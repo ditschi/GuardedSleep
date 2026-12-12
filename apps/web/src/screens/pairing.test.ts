@@ -285,6 +285,37 @@ describe("S05 parent pair screen", () => {
     expect(controller.calls).toContainEqual(["cancelPairing"]);
   });
 
+  it("shows the check code while connecting, as the inviter's dialog needs it", async () => {
+    // spec: parent-invite/check-code-at-scan-time
+    open("/parent/pair", controller, scanner);
+    controller.pairing.set(makePairingState("connecting", { checkCode: "4821" }));
+    expect(await screen.findByTestId("parent_pair_check_code")).toHaveTextContent("4821");
+    expect(screen.getByTestId("parent_pair_check_code_hint")).toBeInTheDocument();
+    expect(document.body.textContent).not.toContain(PSK);
+  });
+
+  it("says 'not accepted' and offers OK instead of Try again", async () => {
+    // spec: parent-invite/not-this-device
+    open("/parent/pair", controller, scanner);
+    controller.pairing.set(makePairingState("failed", { error: "not_accepted" }));
+    const ok = await screen.findByTestId("parent_pair_not_accepted_ok");
+    expect(screen.getByTestId("parent_pair_error")).toHaveTextContent("Not accepted");
+    expect(screen.queryByTestId("parent_pair_retry")).toBeNull();
+    await fireEvent.click(ok);
+    expect(controller.calls.at(-1)).toEqual(["cancelPairing"]);
+  });
+
+  it("offers 'Try again' only three times, then asks for a new code", async () => {
+    open("/parent/pair", controller, scanner);
+    for (let i = 0; i < 3; i++) {
+      controller.pairing.set(makePairingState("failed", { error: "unreachable" }));
+      await fireEvent.click(await screen.findByTestId("parent_pair_retry"));
+    }
+    controller.pairing.set(makePairingState("failed", { error: "unreachable" }));
+    expect(await screen.findByTestId("parent_pair_error")).toBeInTheDocument();
+    expect(screen.queryByTestId("parent_pair_retry")).toBeNull();
+  });
+
   it("warns that the baby device cannot be found while still connecting", async () => {
     open("/parent/pair", controller, scanner);
     controller.pairing.set(makePairingState("connecting", { error: "unreachable" }));

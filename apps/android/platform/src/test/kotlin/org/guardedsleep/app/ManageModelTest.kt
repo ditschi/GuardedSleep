@@ -74,14 +74,13 @@ class ManageModelTest {
     @Test
     fun theListNumbersThePlacesAndARemovalLeavesItAtOnce() {
         model.onEvent(
-            LinkEvent.ManagePlaces(listOf(place(1u, you = true), place(2u)), 2u, 3u),
+            LinkEvent.ManagePlaces(listOf(place(1u, you = true), place(2u)), 2u),
             clock.now,
         )
         assertEquals(listOf(1, 2), model.state.value.places?.places?.map { it.position })
         model.onEvent(LinkEvent.ManageResult(2u, ManageOutcome.REMOVED), clock.now)
         val shown = model.state.value.places
         assertEquals(listOf(1L), shown?.places?.map { it.id })
-        assertEquals(2, shown?.changesLeft)
         assertEquals(ManageAnswerUi.REMOVED, shown?.answer)
     }
 
@@ -97,5 +96,14 @@ class ManageModelTest {
         assertNull(model.state.value.removalNotice)
         model.onEvent(peer(true, 2u), clock.now)
         assertEquals(2, model.state.value.removalNotice)
+    }
+
+    // spec: parent-invite/names-stay-off-the-lock-screen-failure-guard
+    @Test
+    fun theNoticeCarriesNoDeviceNameToTheNotificationSink() {
+        model.onEvent(LinkEvent.InviteJoined("Grandma's tablet", "4821"), clock.now)
+        model.onEvent(peer(true, 1u), clock.now)
+        assertTrue(sink.events.any { it is SinkEvent.RemovalNoticeNotification })
+        assertTrue(sink.events.none { it.toString().contains("Grandma") })
     }
 }

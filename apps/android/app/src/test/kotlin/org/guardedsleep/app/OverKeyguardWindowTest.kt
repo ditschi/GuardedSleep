@@ -9,6 +9,7 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.test.core.app.ApplicationProvider
 import org.guardedsleep.app.ui.FakeAppController
 import org.guardedsleep.app.ui.model.AppState
+import org.guardedsleep.app.ui.model.InviteUi
 import org.guardedsleep.app.ui.model.Role
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -91,6 +92,22 @@ class OverKeyguardWindowTest {
         Snapshot.sendApplyNotifications()
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals("no FLAG_SECURE after the unlock", false, activity.secure())
+    }
+
+    // spec: parent-invite/no-copy-no-share
+    @Test
+    fun theWindowIsSecureWhileAnInviteCodeShows() {
+        val activity = main()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals("open without an invite", false, activity.secure())
+        controller.parentFlow.value =
+            controller.parentFlow.value.copy(invite = InviteUi.Showing("invite-text", 0L))
+        Snapshot.sendApplyNotifications()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertTrue("FLAG_SECURE while the code shows", activity.secure())
+        controller.parentFlow.value = controller.parentFlow.value.copy(invite = null)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals("open after the invite ended", false, activity.secure())
     }
 
     // spec: lock-screen-status/stop-on-the-locked-parent-phone-failure

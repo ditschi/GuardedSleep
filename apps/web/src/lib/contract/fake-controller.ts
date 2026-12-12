@@ -226,6 +226,9 @@ function manageActions(log: Log) {
     acknowledgeRemoved: stub(log, "acknowledgeRemoved"),
     letAnotherParentJoin: stub(log, "letAnotherParentJoin"),
     requestManagePlaces: stub(log, "requestManagePlaces"),
+    requestInvite: stub(log, "requestInvite"),
+    cancelInvite: stub(log, "cancelInvite"),
+    confirmInvite: stub(log, "confirmInvite"),
     removeParentDevice: stub(log, "removeParentDevice"),
     acknowledgeRemovalNotice: stub(log, "acknowledgeRemovalNotice"),
   } satisfies Partial<AppController>;

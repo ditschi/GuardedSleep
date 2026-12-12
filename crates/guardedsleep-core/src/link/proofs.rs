@@ -17,7 +17,7 @@ use crate::protocol::{DataMessage, DeviceName, Role, clean_device_name};
 
 /// The device name a parent introduces itself with over the verified DataChannel (at most 64
 /// characters, control characters removed): the baby shows "Connected to <name>".
-pub(super) struct ParentName(pub(super) String);
+pub(crate) struct ParentName(pub(crate) String);
 
 impl Link {
     /// Parent, right after the attempt verified: the first time the secret and the device name
@@ -77,10 +77,12 @@ impl Link {
                 window_until_s: self.trust.window_until,
             },
         );
+        self.emit_check_code(out);
         self.send_app(
             &DataMessage::ParentPin {
                 secret,
                 name: name.0,
+                check: self.trust.check.clone(),
             },
             out,
         );
@@ -130,25 +132,37 @@ impl Link {
         &mut self,
         secret: &ParentSecret,
         name: ParentName,
+        check: Option<String>,
         out: &mut Vec<LinkAction>,
     ) {
         match self.trust.pin.as_ref() {
-            None => self.pin_first_parent(secret, name, out),
+            None => self.pin_first_parent(secret, name, check, out),
             Some(pin) if pin.same(&secret.bytes) => self.repeat_parent_pin(name, out),
             Some(_) => self.refuse_parent("parent_secret_mismatch", out),
         }
     }
 
-    fn pin_first_parent(
+    pub(super) fn pin_first_parent(
         &mut self,
         secret: &ParentSecret,
         name: ParentName,
+        check: Option<String>,
         out: &mut Vec<LinkAction>,
     ) {
+        // A joiner that dials again after the inviter said no hears it now.
+        if self.trust.declined {
+            self.send_app(&DataMessage::InviteDeclined, out);
+            return;
+        }
         // Only while the invite is valid: after that a secret from "the parent" would be a PSK
         // holder's.
         if !self.baby_window_open() {
             return;
+        }
+        // A pending invite link keeps the pin in memory until the inviter confirms; nothing is
+        // emitted, acknowledged or trusted before.
+        if self.trust.hold {
+            return self.hold_pin(secret, &name, check.map(super::invite::CheckCode));
         }
         let Some(pinned) = SecretBytes::from_slice(&secret.bytes) else {
             return;

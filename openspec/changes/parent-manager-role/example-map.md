@@ -35,11 +35,11 @@ Core and simulation (pairing record, hub); Kotlin acceptance DSL for the switch.
 - confirmed (failure): Mum tries to remove another manager or herself; refused with "Only the baby device can do that".
 - confirmed (failure): Mum's phone is locked; Manage places asks to unlock first and sends nothing.
 - confirmed (attack): A device with mum's PSK but not her parent secret sends `remove_parent`; ignored.
-- confirmed (attack): A compromised manager removes and invites in a loop; the fourth action in a night is refused with "No more changes tonight".
+- confirmed (owner, 2026-12-12): There is no limit on the number of manage actions in a night; managers are trusted and a limit could block adding people in an emergency. The notice counts them.
 
 ### Seam
 
-Core and simulation (authorisation, budget, pause end); Kotlin acceptance DSL for the screen, confirmation and unlock rule.
+Core and simulation (authorisation, pause end); Kotlin acceptance DSL for the screen, confirmation and unlock rule.
 
 ## Rule: The removed device learns it and cleans up
 

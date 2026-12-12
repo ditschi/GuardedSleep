@@ -445,6 +445,18 @@ class FakeAppController(
         calls += "requestManagePlaces"
     }
 
+    override fun requestInvite() {
+        calls += "requestInvite"
+    }
+
+    override fun cancelInvite() {
+        calls += "cancelInvite"
+    }
+
+    override fun confirmInvite(accept: Boolean) {
+        calls += "confirmInvite $accept"
+    }
+
     override fun removeParentDevice(id: Long) {
         calls += "removeParentDevice $id"
     }

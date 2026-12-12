@@ -29,6 +29,10 @@ object WriterAllowlist {
         "needs a baby unit that sends the manager flag to a second parent device, which the " +
             "one-parent journey host cannot stage (`parent-manager-role`); proven by " +
             "ManageModelTest and ManagePlacesUiTest"
+    private const val INVITE =
+        "an invite is made by a manager parent for a second parent device, which the one-parent " +
+            "journey host cannot stage (`parent-invites-parent`); proven by InviteGateTest and " +
+            "InviteUiTest"
     private const val QUIET_LINK =
         "comes from the core's quality rating or the ICE statistics; the fake media reports none " +
             "(`quiet-link-no-rtp`); proven by QuietLinkModelTest, IceStatsPollTest and QuietLinkUiTest"
@@ -72,10 +76,15 @@ object WriterAllowlist {
             "BabyMonitorState.removalNotice" to MANAGER,
             "ParentMonitorState.places.answer" to MANAGER,
             "ParentMonitorState.places.capacity" to MANAGER,
-            "ParentMonitorState.places.changesLeft" to MANAGER,
             "ParentMonitorState.places.connected" to MANAGER,
             "ParentMonitorState.places.places" to MANAGER,
             "ParentMonitorState.removalNotice" to MANAGER,
+            "ParentMonitorState.invite" to INVITE,
+            "PairingState.checkCode" to
+                "shown only on the device that joins through a parent invite, while it connects; " +
+                    "an invite needs a manager parent and a baby unit with a free place, which " +
+                    "the one-parent journey host cannot stage (`parent-invites-parent`); proven " +
+                    "by InviteJoinerTest, InviteUiTest and InviteGateTest",
             "ParentMonitorState.removed" to
                 "a removal needs a second parent device and a baby unit with a manager, which a " +
                     "one-device journey cannot stage (`parent-manager-role`); proven at platform " +

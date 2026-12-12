@@ -54,6 +54,7 @@ internal fun MonitorSheets(
     controller: AppController,
     ui: MonitorUi,
 ) {
+    frame.p.invite?.let { InviteOverlay(it, frame.elapsed, controller) }
     when (val sheet = ui.sheet) {
         null -> Unit
         ParentSheet.MORE -> MoreSheet(frame, controller, ui)

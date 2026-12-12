@@ -430,6 +430,18 @@ class LinkControllerTest : LinkHarness() {
         assertTrue(!parent.store.exists())
     }
 
+    // spec: parent-invite/check-code-at-scan-time
+    @Test
+    fun theJoiningParentShowsItsCheckCodeFromTheScanOnAndKeepsItWhenUnreachable() {
+        val parent = parentWithAnotherCode(11)
+        scheduler.advanceBy(1500)
+        val code = parent.controller.pairing.value?.checkCode
+        assertTrue("code was $code", code != null && Regex("\\d{4}").matches(code))
+        scheduler.advanceBy(20_000)
+        assertEquals(PairingError.UNREACHABLE, parent.controller.pairing.value?.error)
+        assertEquals(code, parent.controller.pairing.value?.checkCode)
+    }
+
     @Test
     fun refusedForegroundServiceIsVisibleAndAlarmsTheParent() {
         val parent = unit("parent", Role.PARENT, UnitOptions(hostThrows = true))

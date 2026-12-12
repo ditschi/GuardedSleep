@@ -197,6 +197,13 @@ export class ParentModel {
     // The manage screen (a later slice of `parent-manager-role`) will show these.
     manage_places: () => {},
     manage_result: () => {},
+    // The pairing keeper shows the joiner's check code and the decline (`parent-invite`); the web
+    // client never invites a parent device, so the inviter events do not arrive.
+    check_code: () => {},
+    invite_declined: () => {},
+    invite_offered: () => {},
+    invite_refused: () => {},
+    invite_joined: () => {},
     // Measured on the web by the parent only; the baby page never shows the word.
     start_volume_tested: () => {},
     chain_tone: (e) => {

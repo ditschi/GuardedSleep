@@ -40,6 +40,7 @@ fn the_parent_secret_travels_only_in_parent_pin_and_never_in_debug() {
             bytes: vec![0xab; 32],
         },
         name: "Pixel 8".into(),
+        check: None,
     };
     assert!(encode_data_message(&msg).contains(&"ab".repeat(32)));
     assert!(!format!("{msg:?}").contains("abab"));

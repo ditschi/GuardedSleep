@@ -69,7 +69,7 @@
       "linkLostText": "Brak połączenia z urządzeniem dziecka. Sprawdź teraz, co z dzieckiem.",
       "peerStoppedTitle": "Monitorowanie zatrzymane",
       "peerStoppedText": "Monitorowanie zatrzymano na urządzeniu dziecka. Nic nie usłyszysz, dopóki nie zostanie uruchomione ponownie.",
-      "removalNoticeTitle": "Usunięto urządzenie rodzica",
+      "removalNoticeTitle": "Dodano lub usunięto urządzenie rodzica",
       "removalNoticeText": "Otwórz GuardedSleep, aby zobaczyć, ile zmian wprowadzono tej nocy.",
       "restoredTitle": "Połączono ponownie",
       "restoredText": "Brak monitorowania przez {duration}.",
@@ -340,7 +340,7 @@
         "ackNote": "Dźwięk wyłączony na {time}. Powiadomimy Cię ponownie, jeśli nadal nie będzie połączenia."
       },
       "manage": {
-        "notice": "Usunięto urządzenie rodzica",
+        "notice": "Dodano lub usunięto urządzenie rodzica",
         "noticeCount": "Tej nocy: {count, plural, one {# zmiana} few {# zmiany} many {# zmian} other {# zmiany}}"
       },
       "parent": {

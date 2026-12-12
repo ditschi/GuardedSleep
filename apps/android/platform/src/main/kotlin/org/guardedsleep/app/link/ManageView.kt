@@ -36,7 +36,6 @@ internal class ManageView(private val post: (Boolean) -> Unit) {
                         )
                     },
                 connected = e.connected.toInt(),
-                changesLeft = e.changesLeft.toInt(),
             )
     }
 
@@ -48,8 +47,6 @@ internal class ManageView(private val post: (Boolean) -> Unit) {
             shown.copy(
                 places =
                     if (removed) shown.places.filter { it.id != e.id.toLong() } else shown.places,
-                changesLeft =
-                    if (removed) (shown.changesLeft - 1).coerceAtLeast(0) else shown.changesLeft,
                 answer = answerOf(e.outcome),
             )
     }
@@ -96,6 +93,5 @@ internal class ManageView(private val post: (Boolean) -> Unit) {
         when (outcome) {
             ManageOutcome.REMOVED -> ManageAnswerUi.REMOVED
             ManageOutcome.ONLY_BABY_DEVICE -> ManageAnswerUi.ONLY_BABY_DEVICE
-            ManageOutcome.NO_MORE_CHANGES -> ManageAnswerUi.NO_MORE_CHANGES
         }
 }

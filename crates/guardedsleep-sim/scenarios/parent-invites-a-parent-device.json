@@ -1,0 +1,41 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "parent-invites-a-parent-device",
+  "description": "Mum (a manager) asks for an invite at 20 s and gets the invite text; grandma's tablet scans it at 30 s and pairs on the pending link; mum sees its name and check code and taps Add at 50 s. The baby unit saves the pairing and grandma connects. Nothing of grandma is stored before Add.",
+  "spec": "parent-invite/mum-invites-from-her-own-phone",
+  "seed": 1,
+  "peers": [
+    { "id": "baby-a", "role": "baby", "psk": "A", "hub": "H", "manager": true },
+    { "id": "baby-n", "role": "baby", "psk": "B", "hub": "H", "invite": true },
+    { "id": "parent-a", "role": "parent", "psk": "A", "device_name": "Mum's phone" },
+    {
+      "id": "parent-n",
+      "role": "parent",
+      "psk": "B",
+      "device_name": "Grandma's tablet",
+      "invite": true
+    }
+  ],
+  "timeline": [
+    { "at": 0, "do": "start" },
+    { "at": 20000, "do": "input", "peer": "parent-a", "input": { "type": "request_invite" } },
+    { "at": 30000, "do": "start", "peer": "parent-n" },
+    {
+      "at": 50000,
+      "do": "input",
+      "peer": "parent-a",
+      "input": { "type": "confirm_invite", "accept": true }
+    },
+    { "at": 90000, "do": "end" }
+  ],
+  "assert": [
+    { "peer": "parent-a", "state": "connected", "at_ms": 15000 },
+    { "peer": "parent-a", "event": "invite_offered", "within_ms": [20000, 22000], "count": 1 },
+    { "peer": "parent-a", "event": "invite_joined", "within_ms": [30000, 50000], "count": 1 },
+    { "peer": "parent-n", "event": "check_code", "within_ms": [30000, 30000], "count": 1 },
+    { "peer": "parent-n", "state": "connected", "at_ms": 80000 },
+    { "peer": "baby-a", "event": "hub_invite_opened", "count": 1 },
+    { "peer": "baby-a", "event": "hub_invite_ended", "within_ms": [50000, 52000], "count": 1 },
+    { "peer": "parent-a", "never": "link_lost" }
+  ]
+}

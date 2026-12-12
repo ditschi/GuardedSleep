@@ -184,7 +184,6 @@ private fun answerText(answer: ManageAnswerUi?, removedName: String?): String? =
             removedName?.let { stringResource(R.string.native_ui_manage_removed_done, it) }
         ManageAnswerUi.ONLY_BABY_DEVICE ->
             stringResource(R.string.native_ui_manage_only_baby_device)
-        ManageAnswerUi.NO_MORE_CHANGES -> stringResource(R.string.native_ui_manage_no_more_changes)
     }
 
 /**

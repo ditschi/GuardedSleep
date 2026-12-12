@@ -398,6 +398,10 @@ data class ParentMonitorState(
      * [AppController.acknowledgeRemovalNotice]. Names no device.
      */
     val removalNotice: Int? = null,
+    /** "Invite a parent device" on the monitor (`parent-invites-parent`). */
+    val inviteEntry: InviteEntryUi = InviteEntryUi.HIDDEN,
+    /** The invite in progress on this device; memory only, null when none. */
+    val invite: InviteUi? = null,
     /** The path of the live link; null until a link is up. */
     val connectionPath: ConnectionPath? = null,
     /**
@@ -629,6 +633,9 @@ enum class PairingError {
     ALREADY_PAIRED,
     UNREACHABLE,
     INCOMPLETE_PASTE,
+
+    /** The baby unit did not accept this device as a new parent (`parent-invites-parent`). */
+    NOT_ACCEPTED,
 }
 
 data class PairingState(
@@ -637,6 +644,8 @@ data class PairingState(
     val codePayload: String? = null,
     val expiresAtElapsedMs: Long? = null,
     val error: PairingError? = null,
+    /** Joining parent: the 4-digit check code to read out in the room; no key material. */
+    val checkCode: String? = null,
 ) {
     // The payload contains the PSK: keep it out of logs and crash reports.
     override fun toString(): String =
@@ -1213,6 +1222,15 @@ interface AppController {
 
     /** The manager confirmed the removal of the place [id] of the last list. */
     fun removeParentDevice(id: Long)
+
+    /** The manager tapped "Invite a parent device": the platform asks its lock fact first. */
+    fun requestInvite()
+
+    /** Cancel, a lock, or the invite screen leaving the front: the invite ends and is cleared. */
+    fun cancelInvite()
+
+    /** "Add" or "Not this device" for the joining device; "Add" only counts while unlocked. */
+    fun confirmInvite(accept: Boolean)
 
     /** OK on "A parent device was removed" (parent monitor or baby kiosk): the notice ends. */
     fun acknowledgeRemovalNotice()

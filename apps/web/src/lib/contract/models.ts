@@ -61,7 +61,7 @@ export type SlowCause = "mobile_data" | "relayed";
  * (design: no web manage UI), so the mirror holds the contract defaults only.
  */
 export type ManageEntry = "hidden" | "available" | "needs_update";
-export type ManageAnswer = "removed" | "only_baby_device" | "no_more_changes";
+export type ManageAnswer = "removed" | "only_baby_device";
 export interface ManagePlace {
   id: number;
   name: string;
@@ -71,10 +71,21 @@ export interface ManagePlace {
   you: boolean;
   removable: boolean;
 }
+/*
+ * "Invite a parent device" (`parent-invites-parent`, InviteUi.kt). The web client never offers it
+ * (no OS lock state in a browser), so the mirror holds the contract defaults only.
+ */
+export type InviteEntry = "hidden" | "available" | "needs_screen_lock" | "needs_update";
+export type InviteRefusal =
+  "busy" | "full" | "unavailable" | "burned" | "expired" | "unnamed" | "unsupported";
+export type InviteUi =
+  | { type: "requesting" }
+  | { type: "showing"; shownAtElapsedMs: number }
+  | { type: "joined"; deviceName: string; check: string }
+  | { type: "refused"; reason: InviteRefusal };
 export interface ManagePlaces {
   places: ManagePlace[];
   connected: number;
-  changesLeft: number;
   answer: ManageAnswer | null;
   capacity: number;
 }
@@ -270,6 +281,10 @@ export interface ParentMonitorState {
   removed: boolean;
   /** "Manage places" on the monitor; the web client never offers it. */
   manageEntry: ManageEntry;
+  /** "Invite a parent device" on the monitor; the web client never offers it. */
+  inviteEntry: InviteEntry;
+  /** The invite in progress; always null on the web. */
+  invite: InviteUi | null;
   /** The list the baby unit sent a manager; null before. */
   places: ManagePlaces | null;
   /** Manage changes tonight not yet acknowledged; null when none. */
@@ -373,7 +388,9 @@ export type PairingError =
   | "key_mismatch"
   | "already_paired"
   | "unreachable"
-  | "incomplete_paste";
+  | "incomplete_paste"
+  /** Joining device: the baby unit did not accept the invite (`LinkEvent.InviteDeclined`). */
+  | "not_accepted";
 
 export interface PairingState {
   phase: PairingPhase;
@@ -383,6 +400,8 @@ export interface PairingState {
   error: PairingError | null;
   /** Web only: the shown code carries this PC's own address on the local network (local PC mode). */
   lanInInvite: boolean;
+  /** Joining device: the four-digit check code to read out to the inviter; not key material. */
+  checkCode: string | null;
 }
 
 /**
@@ -836,6 +855,8 @@ export function defaultParentMonitor(): ParentMonitorState {
     placesFull: false,
     removed: false,
     manageEntry: "hidden",
+    inviteEntry: "hidden",
+    invite: null,
     places: null,
     removalNotice: null,
     securityWarning: false,
@@ -971,6 +992,7 @@ export function makePairingState(
     expiresAtElapsedMs: fields.expiresAtElapsedMs ?? null,
     error: fields.error ?? null,
     lanInInvite: fields.lanInInvite ?? false,
+    checkCode: fields.checkCode ?? null,
   };
   const redacted = (): Omit<PairingState, "codePayload"> & { codePayload: string | null } => ({
     phase: state.phase,
@@ -978,6 +1000,7 @@ export function makePairingState(
     expiresAtElapsedMs: state.expiresAtElapsedMs,
     error: state.error,
     lanInInvite: state.lanInInvite,
+    checkCode: state.checkCode,
   });
   Object.defineProperties(state, {
     toJSON: { value: redacted, enumerable: false },

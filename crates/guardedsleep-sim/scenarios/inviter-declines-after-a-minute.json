@@ -1,0 +1,39 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "inviter-declines-after-a-minute",
+  "description": "Grandma's tablet proves the invite at 31 s; mum looks at the code for about 60 s and taps Not this device at 90 s. The baby unit stores nothing, the tablet is told it was not accepted (on its next redial, within the 20 s linger) and never pins, and mum is not refused or disconnected.",
+  "spec": "parent-invite/not-this-device",
+  "seed": 1,
+  "peers": [
+    { "id": "baby-a", "role": "baby", "psk": "A", "hub": "H", "manager": true },
+    { "id": "baby-n", "role": "baby", "psk": "B", "hub": "H", "invite": true },
+    { "id": "parent-a", "role": "parent", "psk": "A", "device_name": "Mum's phone" },
+    {
+      "id": "parent-n",
+      "role": "parent",
+      "psk": "B",
+      "device_name": "Grandma's tablet",
+      "invite": true
+    }
+  ],
+  "timeline": [
+    { "at": 0, "do": "start" },
+    { "at": 20000, "do": "input", "peer": "parent-a", "input": { "type": "request_invite" } },
+    { "at": 30000, "do": "start", "peer": "parent-n" },
+    {
+      "at": 90000,
+      "do": "input",
+      "peer": "parent-a",
+      "input": { "type": "confirm_invite", "accept": false }
+    },
+    { "at": 120000, "do": "end" }
+  ],
+  "assert": [
+    { "peer": "parent-a", "event": "invite_joined", "within_ms": [30000, 50000], "count": 1 },
+    { "peer": "parent-a", "event": "invite_refused", "count": 0 },
+    { "peer": "baby-a", "event": "hub_invite_ended", "within_ms": [90000, 92000], "count": 1 },
+    { "peer": "parent-n", "event": "invite_declined", "within_ms": [90000, 110000], "count": 1 },
+    { "peer": "parent-n", "never": "parent_connected" },
+    { "peer": "parent-a", "never": "link_lost" }
+  ]
+}

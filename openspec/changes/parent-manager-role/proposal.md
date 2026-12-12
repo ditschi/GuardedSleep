@@ -13,7 +13,7 @@ Second change, stacked under `parent-invites-parent` in PR #297; this one is bui
 - **Manager permission per saved parent**, granted and revoked only on the baby device, as a "May manage this baby device" switch in its parent list. Default: the first parent saved on a baby unit whose saved parent list is empty. Stored encrypted with the pairing, never sent to other peers.
 - **A connected, unlocked manager can remove a saved parent device that is a non-manager and not connected** (and not in its grace after a drop). The baby core decides over the trusted DataChannel; the platform only relays. A removal ends no running session, alert, claim or talk-back, because the target is by definition offline.
 - **A bounded tombstone on the baby unit** (at most 30 days, until delivered, at most 10): it only answers "removed" to the removed device's next attempt, authenticated by the existing pairing proof path and the existing places-full tag (no new key derivation). The removed device deletes that baby from its own list, shows an info card and, if its app is running, one audible-once notification. If the baby unit is never reached, the device shows a calm "Can't reach the baby device" after 24 hours, never an alarm.
-- **Unlocked only** (call-time check, secure lock required), one confirmation dialog ("cannot be undone"), persistent notices for everyone else, and **one shared per-night budget of 3 manage actions** (removals plus invites).
+- **Unlocked only** (call-time check, secure lock required), one confirmation dialog ("cannot be undone"), persistent notices for everyone else.
 - **Saved parent devices on a baby unit: 10 instead of 5**, with the hub opening links in waves of at most 5 in the join window (per-IP relay limits).
 - **Cut** (owner, same day, option B): the management-only session after "places full". A manager must be connected to manage. Question 4 (remove a connected parent during an alert) is moot.
 
@@ -25,7 +25,7 @@ Tier: **T0** (alpha). Owner exception to the WIP limit, 2026-12-11.
 
 ### New Capabilities
 
-- `parent-manager`: the permission, removal of an offline parent, the tombstone and the removed-device notice, the Manage places screen, confirmation, unlocked-only, notices, the per-night budget and the capability bit.
+- `parent-manager`: the permission, removal of an offline parent, the tombstone and the removed-device notice, the Manage places screen, confirmation, unlocked-only, notices and the capability bit.
 
 ### Modified Capabilities
 

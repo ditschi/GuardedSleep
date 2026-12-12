@@ -1,3 +1,5 @@
+// aihealth: disable=large_file -- stacked manager and invite slices took it past 600 lines;
+// the split by responsibility is a refactor of its own.
 package org.guardedsleep.app.link
 
 import java.security.SecureRandom
@@ -89,6 +91,8 @@ class LinkController(
     private val defaultNames: DefaultNames,
     /** Parent: microphone permission and unlocked device, asked before every `set_talk`. */
     private val talkGate: TalkGate = TalkGate.Open,
+    /** Parent: the lock fact asked before an invite request, "Add" and while a code shows. */
+    private val inviteGate: InviteGate = InviteGate.Closed,
     /** Parent: opens the microphone for the start-volume measurement; null measures nothing. */
     private val ambientCaptures: AmbientCaptureFactory? = null,
     private val ambientExecutor: (() -> java.util.concurrent.Executor)? = null,
@@ -205,8 +209,9 @@ class LinkController(
 
     private val parentModel =
         ParentModel(clock, preemptingAlerts, parentEffects) {
-            _settings.value.threshold.toDouble()
-        }
+                _settings.value.threshold.toDouble()
+            }
+            .also { it.inviteLock = inviteGate::lock }
     private val babySilence = BabySilence(silence, babyModel)
 
     private val forgetter =
@@ -570,6 +575,12 @@ class LinkController(
 
     override fun requestManagePlaces() = parentIntents.requestManagePlaces()
 
+    override fun requestInvite() = parentIntents.requestInvite()
+
+    override fun cancelInvite() = parentIntents.cancelInvite()
+
+    override fun confirmInvite(accept: Boolean) = parentIntents.confirmInvite(accept)
+
     override fun removeParentDevice(id: Long) = parentIntents.removeParentDevice(id)
 
     override fun acknowledgeRemovalNotice() =
@@ -698,6 +709,7 @@ class LinkController(
             alerts,
             clock,
             talkGate,
+            inviteGate,
             currentRun = { run },
         )
 

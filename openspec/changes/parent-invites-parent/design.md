@@ -95,11 +95,17 @@ A new `HubInput` (name decided in the slice) opens one extra link with the invit
 
 ### D7: Limits
 
-Open invite: 1; per night: one shared counter of 3 manage actions with removals (`parent-manager-role`), cancelled and expired invites counted; saved parents: 10 including the pending one; invite window: 5 minutes; confirmation window: 2 minutes. One counter and one open invite replace the separate caps of the first draft (KISS). A refusal is authenticated and bound to the request like "places full", so a man in the middle cannot fake "no invites" to confuse the inviter. Numbers are a recommendation; the owner may change them (question 6).
+Open invite: 1; no per-night limit (owner 2026-12-12, see "Discarded alternatives"); saved parents: 10 including the pending one; invite window: 5 minutes; confirmation window: 2 minutes. One open invite replaces the separate caps of the first draft (KISS). A refusal is authenticated and bound to the request like "places full", so a man in the middle cannot fake "no invites" to confuse the inviter. Numbers are a recommendation; the owner may change them (question 6).
 
 ### D8: Protocol
 
-New data messages in the core (`invite_request`, `invite_offer {invite}`, `invite_refused {reason}`, `invite_cancel`, `invite_joined {device_name}`, `invite_confirm {accept}`), tsify and UniFFI generated, vectors and negative vectors in every binding. An older baby device ignores `invite_request`, so the baby unit reports a capability bit that `parent-manager-role` also uses; the action is offered only when it is set, otherwise "Update the baby device to use this". There is no 10 s timer. No new MAC label or HKDF info string is introduced (the messages ride the DTLS DataChannel, §7.3); the refusal is authenticated by the channel, not by a new MAC. Everything crosses only the DTLS DataChannel, never a mailbox.
+New data messages in the core (`invite_request`, `invite_offer {invite}`, `invite_refused {reason}`, `invite_cancel`, `invite_joined {device_name}`, `invite_confirm {accept}`), tsify and UniFFI generated, vectors and negative vectors in every binding. An older baby device ignores `invite_request`, so the baby unit reports a capability bit that `parent-manager-role` also uses; the action is offered only when it is set, otherwise "Update the baby device to use this". The capability bit is the `manager` field of the baby unit's `DeviceStatus` (absent on an older baby unit, `Some(true)` when it builds invites and the connection may manage, `Some(false)` otherwise); the Android entry follows it (`ManageView.entry`, then `InviteView.entry`), and the invite entry says "Update the baby device to use this" when it is absent (review I8). There is no 10 s timer. No new MAC label or HKDF info string is introduced (the messages ride the DTLS DataChannel, §7.3); the refusal is authenticated by the channel, not by a new MAC. Everything crosses only the DTLS DataChannel, never a mailbox.
+
+The joining device's pin carries one optional field, `check` (its 4-digit check code), so the baby unit can show the same code to the inviter. The field is optional so an older joining app still pairs normally through the ordinary join window (an old app's pin is parsed as before); on a pending invite the baby unit refuses a pin without `check` as "unsupported" and never relays an empty code. The code is drawn when the joiner starts, so it is on its screen from the scan on. It is a number people compare, not key material, and is not covered by any MAC beyond the DTLS channel. A device that is not accepted gets an explicit `invite_declined` over the same pinned channel (no new MAC or key), so it says "not accepted" instead of waiting.
+
+Every first-pairing parent now sends `check`, not only an invited one, and the 4-digit code is drawn at the start of the pairing, so the random stream of the simulation shifted and the recorded traces were re-blessed once (reviewed by hand; the review is I1 of the core review). The code is part of the ordinary join, which is why every parent emits `CheckCode`.
+
+Redaction rule for the invite text (review M9): the core's `InviteText` redacts its `Debug`, but across UniFFI it is a plain String. The platform keeps it only in `InviteUi.Showing`, whose `toString` is fixed text, never in a log, Intent, notification or store; `InviteJoinerTest` guards it. A wrapper record in the FFI is not worth the binding churn for one String that never leaves the contract state.
 
 ### D9: Notices
 
@@ -107,6 +113,7 @@ After "Add" the core emits an info event to the baby unit and every other connec
 
 ## Discarded alternatives
 
+- **Night budget of 3 manage actions (removals and invites together):** removed by owner 2026-12-12 because managers are trusted and it could block adding people in an emergency. The notice (D9) still counts the changes.
 - **Remote invite by messenger link or code (b of D1):** needs the baby unit to accept an unauthenticated joiner from the internet with a code that travels over a third party; contradicts §9 until a decision; the unlock rule would be meaningless. Stays `DEFERRED` ("Remote pairing by invite code").
 - **Relay-hosted short code lookup (c of D1):** a relay would learn and could replay invite material; AGENTS.md §7.1 allows only sealed envelopes. Discarded.
 - **Inviter generates the PSK (b of D2):** parent code would own key generation and the baby unit could not enforce limits first; discarded.
@@ -142,14 +149,14 @@ Perspective of the Critical Reviewer on the first draft (one round). Verdict of 
 ## Answers to the independent review
 
 - **C1 tombstone contradicts "forget is not told"; C2 silent removal; C3 untrusted places-full session:** all three belong to `parent-manager-role` (tombstone as a scoped exception, persistent notices, session cut by owner decision); this change adds no session of its own.
-- **I1 takeover persistence:** a stolen unlocked manager phone is bounded to 3 changes a night (removals and invites together), and every change leaves an acknowledged banner and a kiosk line (D7, D9). Residual R1.
+- **I1 takeover persistence:** a stolen unlocked manager phone needs the manager permission, an unlocked device and the QR in person for an invite, and every change leaves an acknowledged banner and a kiosk line (D7, D9). Residual R1.
 - **I2 name spoof and QR race:** check code, non-empty name, burn rule (D6).
 - **I3 undeclared MAC/HKDF:** none introduced (D8).
 - **I4 device names versus the pairing spec:** the joiner's own name travels in its pin; the baby's local connection name never leaves (`pairing` delta of `parent-manager-role`).
 - **I5 pushed lock fact versus call-time `gated {}`, `isDeviceSecure`:** call-time, fail closed, secure lock required, no deferred continuation (D5).
 - **I6 baby platform and `LinkId`:** the pending link has a stable id, the platform keys by it (D4, task 1.0).
 - **I7 new device cleanup:** a refused device deletes its prepared pairing and offers "Try again" at most 3 times.
-- **I9 coherent limits:** 2 connected, 10 saved, one open invite, one counter of 3 a night shared with removals, invite 5 min, confirmation 2 min.
+- **I9 coherent limits:** 2 connected, 10 saved, one open invite, no night limit, invite 5 min, confirmation 2 min.
 - **I10 slice and spec-check gaps:** each scenario is named in a slice in tasks.md with a unique slug.
 - **I11 old clients:** capability bit (D8).
 - **M-items and KISS cuts:** cut 1 (places-full session) lives in `parent-manager-role`; cut 3 applied (D7).
