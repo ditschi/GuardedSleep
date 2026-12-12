@@ -94,9 +94,7 @@ class InviteUiTest : ShotBase() {
     @Test
     fun theConfirmationNamesTheDeviceAndItsCode() = runComposeUiTest {
         val controller =
-            parent(
-                state(InviteEntryUi.AVAILABLE, InviteUi.Joined("Grandma's tablet", "4821"))
-            )
+            parent(state(InviteEntryUi.AVAILABLE, InviteUi.Joined("Grandma's tablet", "4821")))
         onNodeWithTag("invite_dialog_title").assertTextEquals("Grandma's tablet wants to join")
         onNodeWithTag("invite_check").assertTextEquals("Code: 4821")
         onNodeWithTag("invite_dialog_add").performClick()

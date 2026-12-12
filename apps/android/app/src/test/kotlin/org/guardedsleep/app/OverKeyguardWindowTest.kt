@@ -9,6 +9,7 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.test.core.app.ApplicationProvider
 import org.guardedsleep.app.ui.FakeAppController
 import org.guardedsleep.app.ui.model.AppState
+import org.guardedsleep.app.ui.model.InviteUi
 import org.guardedsleep.app.ui.model.Role
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -17,7 +18,6 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
-import org.guardedsleep.app.ui.model.InviteUi
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config

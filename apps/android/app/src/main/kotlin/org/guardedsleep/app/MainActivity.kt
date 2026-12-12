@@ -64,9 +64,10 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             combine(
                     controller.pairing.map { it?.codePayload != null },
+                    controller.parent.map { it.invite != null },
                     snapshotFlow { overKeyguard.value },
-                ) { code, over ->
-                    code || over
+                ) { code, invite, over ->
+                    code || invite || over
                 }
                 .distinctUntilChanged()
                 .collect { shown ->
