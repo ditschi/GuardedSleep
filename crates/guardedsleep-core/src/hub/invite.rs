@@ -10,12 +10,14 @@
 use super::{BabyHub, HubAction, HubEvent, LinkId, hub_nonce};
 use crate::invite::MAX_INVITE_BYTES;
 use crate::link::{JoinNote, Link, LinkAction, LinkConfig, LinkInput};
-use crate::protocol::{DataMessage, InviteRefusal, InviteText};
+use crate::protocol::{DataMessage, InviteRefusal, InviteText, Role};
 
 /// How long an invite is valid (the baby invite's 5 minutes).
 pub const INVITE_WINDOW_MS: u64 = 5 * 60 * 1_000;
 /// How long the inviter has to answer after a device proved the invite.
 pub const INVITE_CONFIRM_MS: u64 = 2 * 60 * 1_000;
+/// How long the platform has to answer `InviteNeeded`; after it the hub takes new requests again.
+pub const INVITE_BUILD_MS: u64 = 10 * 1_000;
 
 /// The one open invite: its pending link and who asked.
 pub(super) struct Open {
@@ -29,8 +31,8 @@ pub(super) struct Open {
 
 #[derive(Default)]
 pub(super) struct InviteState {
-    /// A manager asked and the platform has not opened the invite yet.
-    asked: Option<LinkId>,
+    /// A manager asked (and when) and the platform has not opened the invite yet.
+    asked: Option<(LinkId, u64)>,
     open: Option<Open>,
     /// Ids spent on invites of this process (cancelled, expired or added): never reused.
     made: u8,
@@ -47,11 +49,11 @@ impl BabyHub {
     }
 
     /// A trusted manager asked for an invite.
-    pub(super) fn on_invite_request(&mut self, from: LinkId, out: &mut Vec<HubAction>) {
+    pub(super) fn on_invite_request(&mut self, from: LinkId, now: u64, out: &mut Vec<HubAction>) {
         if let Some(reason) = self.invite_refusal() {
             return self.refuse_invite(from, reason, out);
         }
-        self.invite.asked = Some(from);
+        self.invite.asked = Some((from, now));
         out.push(HubAction::Emit {
             event: HubEvent::InviteNeeded { by: from },
         });
@@ -91,11 +93,15 @@ impl BabyHub {
         now: u64,
         out: &mut Vec<HubAction>,
     ) {
-        if self.invite.asked.take() != Some(by) || !self.running {
+        if self.invite.asked.take().map(|(who, _)| who) != Some(by) || !self.running {
             return;
         }
         let id = self.next_invite_id();
-        let link = Link::new(config).ok();
+        // The pending link is a baby-side link that may never manage; the platform's config is
+        // checked here, not trusted.
+        let link = (config.role == Role::Baby && !config.manager)
+            .then(|| Link::new(config).ok())
+            .flatten();
         let (Some(id), Some(mut link)) = (id, link) else {
             return self.refuse_invite(by, InviteRefusal::Unavailable, out);
         };
@@ -270,23 +276,39 @@ impl BabyHub {
         self.held.resize(len, false);
         self.released_since.resize(len, None);
         self.grace.grow(id);
-        self.invite.made = u8::try_from(len.saturating_sub(self.links.len())).unwrap_or(0);
+        // The burned ids before `id` are empty slots now, so the next id is `links.len()` again.
+        self.invite.made = 0;
     }
 
     /// Time limits and the inviter going away end the invite.
     pub(super) fn lapse_invite(&mut self, now: u64, out: &mut Vec<HubAction>) {
+        if self
+            .invite
+            .asked
+            .is_some_and(|(_, at)| now.saturating_sub(at) >= INVITE_BUILD_MS)
+        {
+            // The platform never built the invite; the inviter may ask again.
+            self.invite.asked = None;
+        }
         let Some(open) = self.invite.open.as_ref() else {
             return;
         };
-        let expired = now.saturating_sub(open.since) >= INVITE_WINDOW_MS
-            || open
-                .waiting_since
-                .is_some_and(|t| now.saturating_sub(t) >= INVITE_CONFIRM_MS);
+        // A device that proved the invite gets the whole confirm window, even when the invite's
+        // own 5 minutes are over by then; the code itself works for 5 minutes only.
+        let expired = match open.waiting_since {
+            Some(t) => now.saturating_sub(t) >= INVITE_CONFIRM_MS,
+            None => now.saturating_sub(open.since) >= INVITE_WINDOW_MS,
+        };
         if expired {
             self.end_invite(Some(InviteRefusal::Expired), now, out);
-        } else if !self.is_open(open.by) {
+        } else if !self.inviter_can_decide(open.by) {
+            // Gone, or no longer allowed to manage: nobody may add the device any more.
             self.end_invite(None, now, out);
         }
+    }
+
+    fn inviter_can_decide(&self, by: LinkId) -> bool {
+        self.is_open(by) && self.link(by).is_some_and(Link::is_manager)
     }
 
     /// Forgets everything of the invite when monitoring starts or stops.

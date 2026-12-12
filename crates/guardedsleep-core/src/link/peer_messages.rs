@@ -47,6 +47,9 @@ impl Link {
             DataMessage::PinAck { name } => self.on_pin_ack(DeviceName(name), out),
             DataMessage::PlacesFull { mac } => self.on_places_full(&mac, out),
             DataMessage::PlacesRemoved { mac } => self.on_places_removed(&mac, out),
+            // The joining parent waits for its proof while the inviter decides, so the answer
+            // "not accepted" arrives in this state (`parent-invite/not-this-device`).
+            DataMessage::InviteDeclined => self.on_invite_message(msg, out),
             _ => {}
         }
     }

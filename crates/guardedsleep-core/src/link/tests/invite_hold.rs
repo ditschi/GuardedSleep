@@ -119,6 +119,25 @@ fn the_joining_parent_hears_that_the_invite_was_not_accepted() {
     assert!(events(out).contains(&LinkEvent::InviteDeclined));
 }
 
+// spec: parent-invite/not-this-device
+#[test]
+fn the_answer_reaches_a_joiner_that_still_waits_for_the_proof() {
+    let mut l = started(Role::Parent).0;
+    l.trust.proof_due = Some(1_000);
+    let mut out = Vec::new();
+    l.on_peer_message(crate::protocol::DataMessage::InviteDeclined, &mut out);
+    assert!(events(out).contains(&LinkEvent::InviteDeclined));
+}
+
+#[test]
+fn a_baby_ignores_the_not_accepted_answer() {
+    let mut l = started(Role::Baby).0;
+    l.trust.proof_due = Some(1_000);
+    let mut out = Vec::new();
+    l.on_peer_message(crate::protocol::DataMessage::InviteDeclined, &mut out);
+    assert!(!events(out).contains(&LinkEvent::InviteDeclined));
+}
+
 fn shown_check_codes(actions: &[LinkAction]) -> Vec<String> {
     actions
         .iter()
@@ -146,4 +165,24 @@ fn a_parent_shows_its_check_code_from_the_scan_on() {
 fn a_baby_shows_no_check_code_at_the_start() {
     let (_, start) = started(Role::Baby);
     assert!(shown_check_codes(&start).is_empty());
+}
+
+// spec: parent-invite/request-from-a-device-without-the-parent-secret-attack
+#[test]
+fn a_baby_unit_drops_the_answers_that_only_a_parent_may_get() {
+    let mut l = started(Role::Baby).0;
+    let mut out = Vec::new();
+    for msg in [
+        crate::protocol::DataMessage::InviteDeclined,
+        crate::protocol::DataMessage::InviteOffer {
+            invite: crate::protocol::InviteText("x".into()),
+        },
+        crate::protocol::DataMessage::InviteJoined {
+            device_name: "n".into(),
+            check: "1234".into(),
+        },
+    ] {
+        l.on_invite_message(msg, &mut out);
+    }
+    assert!(events(out).is_empty());
 }

@@ -148,16 +148,21 @@ impl Link {
     /// An invite message of the peer: a manager's request on the baby side, the baby unit's answer
     /// on the parent side. Anything else, or the wrong role, is dropped.
     pub(super) fn on_invite_message(&mut self, msg: DataMessage, out: &mut Vec<LinkAction>) {
+        let parent = self.cfg.role == Role::Parent;
         match msg {
             DataMessage::InviteRequest => self.on_invite_ask(ManageAsk::Invite),
             DataMessage::InviteCancel => self.on_invite_ask(ManageAsk::InviteCancel),
             DataMessage::InviteConfirm { accept } => {
                 self.on_invite_ask(ManageAsk::InviteConfirm { accept });
             }
-            DataMessage::InviteOffer { invite } => emit(out, LinkEvent::InviteOffered { invite }),
-            DataMessage::InviteRefused { reason } => emit(out, LinkEvent::InviteRefused { reason }),
-            DataMessage::InviteDeclined => emit(out, LinkEvent::InviteDeclined),
-            DataMessage::InviteJoined { device_name, check } => emit(
+            DataMessage::InviteOffer { invite } if parent => {
+                emit(out, LinkEvent::InviteOffered { invite })
+            }
+            DataMessage::InviteRefused { reason } if parent => {
+                emit(out, LinkEvent::InviteRefused { reason })
+            }
+            DataMessage::InviteDeclined if parent => emit(out, LinkEvent::InviteDeclined),
+            DataMessage::InviteJoined { device_name, check } if parent => emit(
                 out,
                 LinkEvent::InviteJoined {
                     name: DeviceName(device_name),

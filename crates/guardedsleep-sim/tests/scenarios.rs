@@ -188,6 +188,29 @@ fn the_canary_list_of_a_run_has_the_run_time_parent_secret() {
     set.self_check().expect("scanner self check");
 }
 
+/// The inviter's own pairing secrets are canaries of an invite run: mum's PSK and her parent
+/// secret may never reach a log, in any encoding, while she invites a second parent device. The
+/// run is scanned by `run_scenario_with_canary`; this pins that the secrets were on the list.
+// spec: pairing/inviter-s-secrets-stay-out-attack
+#[test]
+fn the_inviters_secrets_are_canaries_of_an_invite_run() {
+    for id in [
+        "parent-invites-a-parent-device",
+        "inviter-declines-after-a-minute",
+    ] {
+        let res = run_scenario_with_canary(&scenario(id), Seed(1)).unwrap();
+        assert!(res.clean(), "{id}: {}", res.report());
+        assert!(res.world.canary_lines() > 10, "the canary scanned nothing");
+        let set = res.world.canary_set().unwrap();
+        for name in ["psk", "parent_secret", "invite", "room_id", "psk_other"] {
+            assert!(
+                set.has(name),
+                "{id}: canary `{name}` missing from an invite run"
+            );
+        }
+    }
+}
+
 /// The baby device name is a canary of the run; it may travel only inside the DataChannel.
 // spec: pairing/baby-device-name-never-leaves-the-channel-failure-guard
 #[test]

@@ -1,7 +1,7 @@
 //! `parent-invites-parent` slices 1 to 3: a trusted manager invites a parent device. The hub
 //! decides; the platform builds the pairing and persists the pin that `ParentPinned` names.
 
-use super::super::invite::{INVITE_CONFIRM_MS, INVITE_WINDOW_MS};
+use super::super::invite::{INVITE_BUILD_MS, INVITE_CONFIRM_MS, INVITE_WINDOW_MS};
 use super::super::test_support::{events, id, link_config, of_link, tick};
 use super::super::*;
 use crate::protocol::{InviteRefusal, InviteText, parse_data_message};
@@ -371,4 +371,103 @@ fn a_refused_or_cancelled_invite_is_no_change() {
         4_000,
     );
     assert_eq!(hub.manage_changes, 0);
+}
+
+// spec: parent-invite/request-from-a-device-without-the-parent-secret-attack
+#[test]
+fn a_request_over_a_link_that_never_proved_the_parent_secret_is_ignored() {
+    let links = vec![{
+        let mut c = link_config(0);
+        c.manager = true;
+        c
+    }];
+    let mut hub = BabyHub::new(HubConfig { links }).expect("a valid hub");
+    hub.handle(0, HubInput::Start { entropy: 7 });
+    // No `trust`: the peer holds the PSK but has not proved the parent secret.
+    hub.links[0]
+        .as_mut()
+        .expect("a member")
+        .baby_message_for_test(DataMessage::InviteRequest);
+    let actions = tick(&mut hub, 2_000);
+    assert!(!events(&actions).contains(&&HubEvent::InviteNeeded { by: id(0) }));
+    assert!(sent(&actions, id(0)).is_empty(), "no answer: {actions:?}");
+    assert_eq!(hub.pending_invite(), None);
+}
+
+// spec: parent-invite/invite-already-open
+#[test]
+fn a_platform_that_never_builds_the_invite_does_not_block_the_next_request() {
+    let mut hub = hub_of(1);
+    let first = ask(&mut hub, DataMessage::InviteRequest, 2_000);
+    assert!(events(&first).contains(&&HubEvent::InviteNeeded { by: id(0) }));
+    tick(&mut hub, 2_000 + INVITE_BUILD_MS + 1);
+    let again = ask(
+        &mut hub,
+        DataMessage::InviteRequest,
+        3_000 + INVITE_BUILD_MS,
+    );
+    assert!(events(&again).contains(&&HubEvent::InviteNeeded { by: id(0) }));
+}
+
+// spec: link-supervision/invite-window-ends
+#[test]
+fn a_device_that_joins_late_still_gets_the_whole_confirm_window() {
+    let mut hub = hub_of(1);
+    open(&mut hub, 2_000);
+    let late = 2_000 + INVITE_WINDOW_MS - 30_000;
+    join(&mut hub, DADS_PHONE);
+    tick(&mut hub, late);
+    tick(&mut hub, late + INVITE_CONFIRM_MS - 1_000);
+    assert!(
+        hub.pending_invite().is_some(),
+        "30 s of the code left, 2 min to answer"
+    );
+    tick(&mut hub, late + INVITE_CONFIRM_MS + 1_000);
+    assert_eq!(hub.pending_invite(), None);
+}
+
+// spec: parent-invite/not-a-manager
+#[test]
+fn an_inviter_that_loses_the_permission_ends_its_invite() {
+    let mut hub = hub_of(1);
+    open(&mut hub, 2_000);
+    hub.handle(
+        2_500,
+        HubInput::SetManager {
+            link: id(0),
+            manager: false,
+        },
+    );
+    tick(&mut hub, 3_000);
+    assert_eq!(hub.pending_invite(), None);
+}
+
+// spec: parent-invite/waiting-device-hears-nothing-failure-guard
+// spec: link-supervision/pending-link-is-silent-failure-guard
+#[test]
+fn a_joined_pending_link_still_gets_no_status_alert_or_microphone() {
+    let mut hub = hub_of(1);
+    open(&mut hub, 2_000);
+    join(&mut hub, DADS_PHONE);
+    let mut seen = Vec::new();
+    for step in 0..60u64 {
+        let now = 3_000 + step * 1_000;
+        seen.extend(hub.handle(now, HubInput::AudioLevel { rms: 0.9 }));
+        seen.extend(tick(&mut hub, now));
+    }
+    for action in of_link(&seen, id(1)) {
+        match action {
+            LinkAction::SetMicEnabled { .. } | LinkAction::ProbeTone { .. } => {
+                panic!("a sound path to the waiting device: {action:?}")
+            }
+            LinkAction::SendData { text, .. } => assert!(
+                !matches!(
+                    parse_data_message(text),
+                    Some(DataMessage::DeviceStatus(_) | DataMessage::NoiseAlert { .. })
+                ),
+                "{text}"
+            ),
+            _ => {}
+        }
+    }
 }
