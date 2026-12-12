@@ -14,6 +14,8 @@ export class FakeRememberStore {
   created = false;
   /** While set, `acquire` answers only after it resolves (a slow Web Lock). */
   acquireGate: Promise<void> | null = null;
+  /** While set, the next `exists` answers with this (a slow probe that saw no store). */
+  existsOnce: Promise<boolean> | null = null;
 
   constructor(
     private readonly availability: "available" | "unavailable" = "available",
@@ -27,6 +29,11 @@ export class FakeRememberStore {
   }
   exists(): Promise<boolean> {
     this.calls.push("exists");
+    const late = this.existsOnce;
+    if (late) {
+      this.existsOnce = null;
+      return late;
+    }
     return Promise.resolve(this.record !== null || this.created);
   }
   acquire(): Promise<"held" | "other_tab"> {

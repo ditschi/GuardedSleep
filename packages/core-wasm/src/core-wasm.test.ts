@@ -29,6 +29,8 @@ const RECORDED: { at: number; input: object; actions: LinkAction[] }[] = [
     at: 1000,
     input: { type: "start", entropy: 42 },
     actions: [
+      // A parent shows its check code first, before any mailbox opens (parent invites).
+      { type: "emit", event: { type: "check_code", code: "4266" } },
       { type: "open_mailbox", id: 0, kind: "relay", url: "wss://relay.test" },
       {
         type: "emit",
