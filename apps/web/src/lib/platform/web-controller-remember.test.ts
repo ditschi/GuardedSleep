@@ -19,6 +19,21 @@ import { FakeRememberStore, type RememberedRecord } from "../../test/fake-rememb
 
 afterEach(() => vi.restoreAllMocks());
 
+type Started = ReturnType<typeof setup>;
+
+/** A controller on this store, after its restore settled. */
+async function started(store: FakeRememberStore): Promise<Started> {
+  const t = setup({ rememberStore: store });
+  await flush();
+  return t;
+}
+
+/** The switch shows `state` and nothing was restored. */
+function expectNoRow(t: Started, state: string): void {
+  expect(get(t.controller.settings).rememberBrowser).toBe(state);
+  expect(get(t.controller.app).paired).toBe(false);
+}
+
 describe("WebController: Remember this browser", () => {
   // spec: web-client/off-by-default
   // spec: web-client/page-reload
@@ -26,8 +41,7 @@ describe("WebController: Remember this browser", () => {
   it("with the switch off the store sees only the start-up checks and no storage holds the pairing", async () => {
     const setItem = vi.spyOn(Storage.prototype, "setItem");
     const store = new FakeRememberStore();
-    const t = setup({ rememberStore: store });
-    await flush();
+    const t = await started(store);
     await pairedParent(t);
     t.controller.renameConnection("parent", "web", "Nursery");
     await flush();
@@ -101,8 +115,7 @@ describe("WebController: Remember this browser", () => {
       lastUsedDay: 20_000,
     };
     store.record = record;
-    const t = setup({ rememberStore: store });
-    await flush();
+    const t = await started(store);
 
     const app = get(t.controller.app);
     expect(app).toMatchObject({ paired: true, role: null, monitoring: false });
@@ -119,8 +132,7 @@ describe("WebController: Remember this browser", () => {
   it("turning the switch on while paired writes at once and asks for persistence once", async () => {
     const store = new FakeRememberStore();
     store.persistenceGranted = false;
-    const t = setup({ rememberStore: store });
-    await flush();
+    const t = await started(store);
     await pairedParent(t);
     t.controller.renameConnection("parent", "web", "Nursery");
     await flush();
@@ -148,11 +160,9 @@ describe("WebController: Remember this browser", () => {
       name: "Nursery",
       lastUsedDay: 20_000,
     };
-    const t = setup({ rememberStore: store });
-    await flush();
+    const t = await started(store);
 
-    expect(get(t.controller.settings).rememberBrowser).toBe("other_tab");
-    expect(get(t.controller.app).paired).toBe(false);
+    expectNoRow(t, "other_tab");
     expect(store.calls).not.toContain("load");
     await pairedParent(t);
     expect(store.calls).not.toContain("save");
@@ -164,8 +174,7 @@ describe("WebController: Remember this browser, write-through of updates", () =>
 
   async function rememberedParent() {
     const store = new FakeRememberStore();
-    const t = setup({ rememberStore: store });
-    await flush();
+    const t = await started(store);
     t.controller.setRememberBrowser(true);
     await pairedParent(t);
     await flush();
@@ -253,8 +262,7 @@ describe("WebController: Remember this browser, write-through of updates", () =>
 describe("WebController: Remember this browser, deleting", () => {
   async function remembered() {
     const store = new FakeRememberStore();
-    const t = setup({ rememberStore: store });
-    await flush();
+    const t = await started(store);
     t.controller.setRememberBrowser(true);
     await pairedParent(t);
     await flush();
@@ -314,8 +322,7 @@ describe("WebController: Remember this browser, deleting", () => {
   it("after a restore, choosing the other role forgets the pairing and deletes the store", async () => {
     const { store, t: first } = await remembered();
     expect(first.controller).toBeDefined();
-    const t = setup({ rememberStore: store });
-    await flush();
+    const t = await started(store);
     expect(get(t.controller.app)).toMatchObject({ paired: true, role: null });
 
     t.controller.chooseRole("baby");
@@ -360,10 +367,8 @@ describe("WebController: Remember this browser, unreadable and failing stores", 
       store.record = null;
       return Promise.resolve(null);
     };
-    const t = setup({ rememberStore: store });
-    await flush();
-    expect(get(t.controller.settings).rememberBrowser).toBe("off");
-    expect(get(t.controller.app).paired).toBe(false);
+    const t = await started(store);
+    expectNoRow(t, "off");
     expect(get(t.controller.app).parentConnections).toHaveLength(0);
   });
 
@@ -372,10 +377,8 @@ describe("WebController: Remember this browser, unreadable and failing stores", 
     const store = new FakeRememberStore();
     store.record = seeded;
     store.load = () => Promise.reject(new DOMException("disk busy", "UnknownError"));
-    const t = setup({ rememberStore: store });
-    await flush();
-    expect(get(t.controller.settings).rememberBrowser).toBe("unavailable");
-    expect(get(t.controller.app).paired).toBe(false);
+    const t = await started(store);
+    expectNoRow(t, "unavailable");
     expect(store.calls).not.toContain("remove");
     expect(store.record).not.toBeNull();
     const output = logged();

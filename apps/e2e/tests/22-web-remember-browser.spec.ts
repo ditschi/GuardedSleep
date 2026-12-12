@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { withDual } from "./utils/dual-test";
+import type { DualContexts } from "./utils/dual-context";
 import {
   findSecrets,
   readRememberDb,
@@ -12,6 +13,28 @@ import { expectConnected, pairWeb } from "./utils/web";
  * `remember-this-browser` (web-client): the switch in Settings. The other scenarios of the change
  * extend this file slice by slice.
  */
+
+const PARENT_ROW = "connection_row_parent_web";
+
+/** The remembered pairing is back as the parent's connection row. */
+async function expectParentRow(page: Page): Promise<void> {
+  await expect(page.getByTestId(PARENT_ROW)).toBeVisible({ timeout: 20_000 });
+}
+
+/** The parent turns the switch on, pairs with the baby and reloads: the row is back. */
+async function pairedAndReloaded(dual: DualContexts): Promise<void> {
+  await turnOn(dual.parentPage);
+  await pairWeb(dual);
+  await dual.parentPage.reload();
+  await expectParentRow(dual.parentPage);
+}
+
+async function renameTo(page: Page, name: string): Promise<void> {
+  await page.getByTestId("parent_overflow").click();
+  await page.getByTestId("monitor_more_rename").click();
+  await page.getByTestId("rename_dialog_field").fill(name);
+  await page.getByTestId("rename_dialog_save").click();
+}
 
 test("the switch is off by default, with the disclosure, and leaves no database", async ({
   page,
@@ -90,10 +113,7 @@ test("a remembered pairing survives reloads as a row, a tap connects, and only c
     for (const page of [dual.babyPage, dual.parentPage]) await turnOn(page);
     const invite = await pairWeb(dual);
     const key = (JSON.parse(invite) as { k: string }).k;
-    await dual.parentPage.getByTestId("parent_overflow").click();
-    await dual.parentPage.getByTestId("monitor_more_rename").click();
-    await dual.parentPage.getByTestId("rename_dialog_field").fill("Nursery");
-    await dual.parentPage.getByTestId("rename_dialog_save").click();
+    await renameTo(dual.parentPage, "Nursery");
 
     await Promise.all([dual.babyPage.reload(), dual.parentPage.reload()]);
     const rows = [
@@ -110,9 +130,7 @@ test("a remembered pairing survives reloads as a row, a tap connects, and only c
     // About twenty reloads: the row is there every time (the lock is released and retaken).
     for (let i = 0; i < 20; i++) {
       await dual.parentPage.reload();
-      await expect(dual.parentPage.getByTestId("connection_row_parent_web")).toBeVisible({
-        timeout: 20_000,
-      });
+      await expectParentRow(dual.parentPage);
     }
 
     for (const page of [dual.babyPage, dual.parentPage]) {
@@ -132,12 +150,7 @@ test("a remembered pairing survives reloads as a row, a tap connects, and only c
 test("a second tab shows no row and the other-tab hint; after the first closes, a reload restores it", async () => {
   // spec: web-client/second-tab
   await withDual({ timeoutMs: 240_000 }, async (dual) => {
-    await turnOn(dual.parentPage);
-    await pairWeb(dual);
-    await dual.parentPage.reload();
-    await expect(dual.parentPage.getByTestId("connection_row_parent_web")).toBeVisible({
-      timeout: 20_000,
-    });
+    await pairedAndReloaded(dual);
 
     const second = await dual.parentPage.context().newPage();
     await second.goto("/");
@@ -179,10 +192,7 @@ test("with the switch on, no other storage holds the key, the name or a room id"
     }
     const invite = await pairWeb(dual);
     const key = (JSON.parse(invite) as { k: string }).k;
-    await dual.parentPage.getByTestId("parent_overflow").click();
-    await dual.parentPage.getByTestId("monitor_more_rename").click();
-    await dual.parentPage.getByTestId("rename_dialog_field").fill("Nursery");
-    await dual.parentPage.getByTestId("rename_dialog_save").click();
+    await renameTo(dual.parentPage, "Nursery");
     await dual.parentPage.reload();
     await expect(dual.parentPage.getByTestId("connection_row_parent_web")).toContainText(
       "Nursery",
@@ -217,12 +227,7 @@ test("turning the switch off removes the database and a reload shows no row", as
   // spec: web-client/turned-off
   // spec: web-client/forget-in-the-browser
   await withDual({ timeoutMs: 180_000 }, async (dual) => {
-    await turnOn(dual.parentPage);
-    await pairWeb(dual);
-    await dual.parentPage.reload();
-    await expect(dual.parentPage.getByTestId("connection_row_parent_web")).toBeVisible({
-      timeout: 20_000,
-    });
+    await pairedAndReloaded(dual);
     await dual.parentPage.getByTestId("settings_gear").click();
     await dual.parentPage.getByTestId("settings_remember_browser").uncheck();
     await expect(dual.parentPage.getByTestId("settings_remember_browser")).not.toBeChecked();
@@ -240,10 +245,7 @@ test("a tampered record gives no row and no database after the reload", async ()
   // spec: web-client/unreadable-store-failure
   await withDual({ timeoutMs: 180_000 }, async (dual) => {
     const page = dual.parentPage;
-    await turnOn(page);
-    await pairWeb(dual);
-    await page.reload();
-    await expect(page.getByTestId("connection_row_parent_web")).toBeVisible({ timeout: 20_000 });
+    await pairedAndReloaded(dual);
     await page.evaluate(async (name) => {
       const wait = <T>(request: IDBRequest<T>): Promise<T> =>
         new Promise((resolve, reject) => {

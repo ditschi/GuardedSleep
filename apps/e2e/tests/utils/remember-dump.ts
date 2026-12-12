@@ -56,11 +56,11 @@ export async function readRememberDb(page: Page): Promise<RememberDump | null> {
   return page.evaluate(readInPage, REMEMBER_DB);
 }
 
+const isObject = (value: unknown): value is object => typeof value === "object" && value !== null;
+
 function bytesOf(value: unknown): number[] | null {
-  if (value && typeof value === "object" && "bytes" in value) {
-    return (value as { bytes: number[] }).bytes;
-  }
-  return null;
+  const isBinary = isObject(value) && "bytes" in value;
+  return isBinary ? (value as { bytes: number[] }).bytes : null;
 }
 
 /** Every binary field of the dump, as byte arrays. */

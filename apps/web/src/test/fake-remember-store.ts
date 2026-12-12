@@ -1,17 +1,6 @@
 import type { RememberedRecord } from "../lib/platform/remember-store";
 
-/**
- * An in-memory `RememberStore` for controller tests (`remember-this-browser`, design D18). It
- * records every call, so a test sees what the controller asked of the browser's storage. The
- * port beyond `probe` and `exists`:
- *
- * - `acquire()` takes the page's Web Lock (D14, D24) and says whether this page holds it;
- * - `load()` returns the remembered pairing, or null;
- * - `create()` makes the store without a pairing (switch turned on before pairing);
- * - `save(record)` writes it, creating the store on the first write;
- * - `requestPersistence()` asks the browser once for persistent storage, true when granted;
- * - `remove()` deletes the whole store (one delete path, D30).
- */
+/** An in-memory `RememberStore` for controller tests (design D18); `calls` records every call. */
 
 export type { RememberedRecord };
 
