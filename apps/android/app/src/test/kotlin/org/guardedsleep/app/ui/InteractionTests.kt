@@ -255,7 +255,11 @@ class InteractionTests : ShotBase() {
         ) {
             org.guardedsleep.app.ui.screens.ParentPairContent(
                 view,
-                org.guardedsleep.app.ui.screens.PasteField("", {}, FocusRequester()),
+                org.guardedsleep.app.ui.screens.PasteField(
+                    "",
+                    {},
+                    androidx.compose.runtime.remember { FocusRequester() },
+                ),
                 org.guardedsleep.app.ui.screens.PairParentActions({}, {}, {}, {}, onCancel),
             )
         }

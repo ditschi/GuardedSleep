@@ -150,7 +150,8 @@ class ManagePlacesUiTest : ShotBase() {
     fun theParentNoticeStaysUntilItIsAcknowledged() = runComposeUiTest {
         val controller = fake(ParentMonitorState(link = Connected, removalNotice = 2))
         parent(controller)
-        onNodeWithTag("removal_notice_title").assertTextEquals("A parent device was removed")
+        onNodeWithTag("removal_notice_title")
+            .assertTextEquals("A parent device was added or removed")
         onNodeWithTag("removal_notice_count").assertTextEquals("Tonight: 2 changes")
         onNodeWithTag("removal_notice_ok").performClick()
         assertEquals(listOf("acknowledgeRemovalNotice"), controller.calls)
