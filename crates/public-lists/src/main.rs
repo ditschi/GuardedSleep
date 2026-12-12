@@ -29,9 +29,43 @@ fn arg(argv: &[String], name: &str) -> Option<PathBuf> {
         .map(PathBuf::from)
 }
 
+/// Writes only when the content differs: the E2E tests run `pnpm build` (whose `prebuild` calls this
+/// generator) while the Vite dev server watches the output, and a rewrite of identical bytes
+/// still restarts that server in the middle of a test.
 fn write(dir: &Path, name: &str, content: &str) -> std::io::Result<()> {
     std::fs::create_dir_all(dir)?;
-    std::fs::write(dir.join(name), content)
+    let target = dir.join(name);
+    if std::fs::read_to_string(&target).is_ok_and(|old| old == content) {
+        return Ok(());
+    }
+    std::fs::write(target, content)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::write;
+
+    #[test]
+    fn identical_content_keeps_the_file_untouched() {
+        let dir = std::env::temp_dir().join(format!("gs-public-lists-{}", std::process::id()));
+        write(&dir, "a.ts", "one").unwrap();
+        let first = std::fs::metadata(dir.join("a.ts"))
+            .unwrap()
+            .modified()
+            .unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        write(&dir, "a.ts", "one").unwrap();
+        assert_eq!(
+            std::fs::metadata(dir.join("a.ts"))
+                .unwrap()
+                .modified()
+                .unwrap(),
+            first
+        );
+        write(&dir, "a.ts", "two").unwrap();
+        assert_eq!(std::fs::read_to_string(dir.join("a.ts")).unwrap(), "two");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 }
 
 fn today(argv: &[String]) -> Result<Date, String> {
