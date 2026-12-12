@@ -103,6 +103,8 @@ fun PairParentScreen(controller: AppController) {
                     PackageManager.PERMISSION_GRANTED
             }
     var denials by remember { mutableIntStateOf(0) }
+    // "Try again" is offered three times; then only a new code or invite helps.
+    var retries by remember { mutableIntStateOf(0) }
     val launcher =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
             refresh++
@@ -120,6 +122,7 @@ fun PairParentScreen(controller: AppController) {
             state?.error,
             granted,
             state?.checkCode?.let(::ShownCheckCode),
+            retriesLeft = retries < MAX_RETRIES,
         ),
         PasteField(pasted, { pasted = it }, remember { FocusRequester() }),
         PairParentActions(
@@ -132,7 +135,10 @@ fun PairParentScreen(controller: AppController) {
                     launcher.launch(Manifest.permission.CAMERA)
                 }
             },
-            onRetry = { controller.startPairing() },
+            onRetry = {
+                retries++
+                controller.startPairing()
+            },
             onCancel = { controller.cancelPairing() },
         ),
     )
@@ -163,7 +169,11 @@ class PairParentView(
     val cameraGranted: Boolean,
     /** The joining device's check code, shown from the scan on. */
     val checkCode: ShownCheckCode? = null,
+    /** False after the third "Try again": the screen then asks for a new code or invite. */
+    val retriesLeft: Boolean = true,
 )
+
+private const val MAX_RETRIES = 3
 
 /** The 4 digits of a check code, as the joining device shows them. */
 @JvmInline value class ShownCheckCode(val digits: String)
@@ -196,7 +206,7 @@ fun ParentPairContent(view: PairParentView, paste: PasteField, actions: PairPare
             if (view.checkCode != null) CheckCodeCard(view.checkCode.digits)
             if (connecting) ConnectingRow()
             if (view.error != null && view.error != PairingError.CAMERA_DENIED) {
-                ErrorBlock(view.error, actions.onRetry, actions.onCancel)
+                ErrorBlock(view.error, view.retriesLeft, actions.onRetry, actions.onCancel)
             }
             if (!connecting) PasteSection(paste, actions.onSubmitPaste)
             QuietButton(
@@ -312,7 +322,12 @@ private fun PasteSection(paste: PasteField, onSubmit: () -> Unit) {
 }
 
 @Composable
-private fun ErrorBlock(error: PairingError, onRetry: () -> Unit, onDone: () -> Unit) {
+private fun ErrorBlock(
+    error: PairingError,
+    retriesLeft: Boolean,
+    onRetry: () -> Unit,
+    onDone: () -> Unit,
+) {
     val text =
         when (error) {
             PairingError.NOT_OUR_CODE -> R.string.native_ui_pair_error_not_ours
@@ -342,12 +357,17 @@ private fun ErrorBlock(error: PairingError, onRetry: () -> Unit, onDone: () -> U
                 color = StateColors.OnState,
             )
         }
-        ErrorActions(error, onRetry, onDone)
+        ErrorActions(error, retriesLeft, onRetry, onDone)
     }
 }
 
 @Composable
-private fun ErrorActions(error: PairingError, onRetry: () -> Unit, onDone: () -> Unit) {
+private fun ErrorActions(
+    error: PairingError,
+    retriesLeft: Boolean,
+    onRetry: () -> Unit,
+    onDone: () -> Unit,
+) {
     if (error == PairingError.NOT_ACCEPTED) {
         SecondaryButton(
             ControlLabel(
@@ -358,7 +378,12 @@ private fun ErrorActions(error: PairingError, onRetry: () -> Unit, onDone: () ->
             modifier = Modifier.fillMaxWidth(),
         )
     }
-    if (error == PairingError.UNREACHABLE) {
+    if (error == PairingError.UNREACHABLE && !retriesLeft) {
+        Body(
+            stringResource(R.string.native_ui_pair_error_retries_used),
+            tag = "parent_pair_retries_used",
+        )
+    } else if (error == PairingError.UNREACHABLE) {
         SecondaryButton(
             ControlLabel(
                 stringResource(R.string.native_ui_common_try_again),

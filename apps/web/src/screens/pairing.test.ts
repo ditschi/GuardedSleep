@@ -287,7 +287,6 @@ describe("S05 parent pair screen", () => {
 
   it("shows the check code while connecting, as the inviter's dialog needs it", async () => {
     // spec: parent-invite/check-code-at-scan-time
-    // spec: parent-invite/codes-differ
     open("/parent/pair", controller, scanner);
     controller.pairing.set(makePairingState("connecting", { checkCode: "4821" }));
     expect(await screen.findByTestId("parent_pair_check_code")).toHaveTextContent("4821");

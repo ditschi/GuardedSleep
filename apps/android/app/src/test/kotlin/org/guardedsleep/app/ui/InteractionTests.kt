@@ -294,6 +294,23 @@ class InteractionTests : ShotBase() {
         assertEquals(true, done)
     }
 
+    // spec: parent-invite/no-answer-failure
+    @Test
+    fun tryAgainIsOfferedOnlyWhileRetriesAreLeft() = runComposeUiTest {
+        val unreachable = org.guardedsleep.app.ui.model.PairingError.UNREACHABLE
+        val failed = org.guardedsleep.app.ui.model.PairingPhase.FAILED
+        showJoiner(
+            org.guardedsleep.app.ui.screens.PairParentView(
+                failed,
+                unreachable,
+                true,
+                retriesLeft = false,
+            )
+        )
+        onNodeWithTag("parent_pair_retry").assertDoesNotExist()
+        onNodeWithTag("parent_pair_retries_used").assertIsDisplayed()
+    }
+
     @Test
     fun noRecordedClockLeak() {
         assertEquals(1_000_000L, ELAPSED)
