@@ -116,12 +116,20 @@ test("the database dump helper flags a plaintext record", async ({ page }) => {
   expect(recordShapeProblems(dump!)).toContain("ct decodes to JSON");
 });
 
-/** Turns the switch on from the role screen and comes back to it. */
+/**
+ * Turns the switch on from the role screen and comes back to it. The checkbox is checked at once
+ * (its box is local), but the store exists only after the page created the database and its key;
+ * a navigation before that aborts the creation, and the next page rightly finds the switch off.
+ * So the test waits for the key, which is the last thing the creation writes.
+ */
 async function turnOn(page: Page): Promise<void> {
   await page.goto("/");
   await page.getByTestId("settings_gear").click();
   await page.getByTestId("settings_remember_browser").check();
   await expect(page.getByTestId("settings_remember_browser")).toBeChecked();
+  await expect
+    .poll(async () => (await readRememberDb(page))?.stores.key?.length ?? 0, { timeout: 20_000 })
+    .toBe(1);
   await page.goto("/");
 }
 
