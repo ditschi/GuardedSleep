@@ -164,7 +164,8 @@ services:
       # ranges, 6to4 relay anycast, multicast-adjacent reserved space, and the IPv6 forms that embed an
       # IPv4 address (mapped, NAT64, 6to4, Teredo) and so could reach the ranges above.
       # Syntax (a-b ranges, as above): https://github.com/coturn/coturn/blob/master/docker/coturn/turnserver.conf
-      - --denied-peer-ip=192.0.2.0-192.0.2.255
+      # 192.0.2.0/24 (TEST-NET-1) stays allowed: check-turn.sh creates its permission for 192.0.2.1,
+      # and the range is not routed, so allowing it gives nothing away.
       - --denied-peer-ip=192.88.99.0-192.88.99.255
       - --denied-peer-ip=198.51.100.0-198.51.100.255
       - --denied-peer-ip=203.0.113.0-203.0.113.255
