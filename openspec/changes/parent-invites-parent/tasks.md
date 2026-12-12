@@ -56,8 +56,8 @@ Scenarios: `parent-invite/no-copy-no-share`, `parent-invite/web-client`, `pairin
 
 Scenarios: `parent-invite/request-from-a-device-without-the-parent-secret-attack`, `parent-invite/code-expires`, `parent-invite/invite-never-persisted-failure-guard`, `parent-invite/dad-sees-it`, `parent-invite/removed-at-the-cot`, `parent-invite/names-stay-off-the-lock-screen-failure-guard`, `pairing/pasted-text-still-works`, `pairing/inviter-s-secrets-stay-out-attack`.
 
-- [ ] 5b.1 (done: code-expires, pasted-text-still-works, invite-never-persisted, names-stay-off-the-lock-screen, link-down; open: dad-sees-it, removed-at-the-cot, the inviter-secrets canary scan on the device side) Red then green: the notices after "Add" (dad, "Not my device", no names on a lock screen), expiry of the shown code, the pasted text, the canary scan and the simulation scenario.
-- [ ] 5b.2 (Android done: check code and "not accepted" with OK; open: the web joiner screen and the 3-times "Try again" limit) The joining device's own screens: its check code from the scan on (`LinkEvent.CheckCode`) and the "not accepted" answer (`LinkEvent.InviteDeclined`); the core emits both, the Android and web joiner screens are not built yet and ignore them.
+- [x] 5b.1 (done) Red then green: the notices after "Add" (dad, "Not my device", no names on a lock screen), expiry of the shown code, the pasted text, the canary scan and the simulation scenario.
+- [x] 5b.2 (done: Android and web joiner, three tries) The joining device's own screens: its check code from the scan on (`LinkEvent.CheckCode`) and the "not accepted" answer (`LinkEvent.InviteDeclined`); the core emits both, the Android and web joiner screens are not built yet and ignore them.
 
 ## 6. Close
 

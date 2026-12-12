@@ -38,6 +38,7 @@ class BabyConnectionTests : ShotBase() {
         }
     }
 
+    // spec: parent-invite/removed-at-the-cot
     @Test
     fun theBabyNamesTheParentAndNotMyDeviceForgetsThePairingAfterConfirmation() = runComposeUiTest {
         val c =

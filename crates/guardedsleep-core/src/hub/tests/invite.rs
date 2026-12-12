@@ -6,7 +6,7 @@ use super::super::test_support::{events, id, link_config, of_link, tick};
 use super::super::*;
 use crate::protocol::{InviteRefusal, InviteText, parse_data_message};
 
-fn hub_of(n: u8) -> BabyHub {
+pub(super) fn hub_of(n: u8) -> BabyHub {
     let links = (0..n)
         .map(|i| {
             let mut c = link_config(i);
@@ -21,7 +21,7 @@ fn hub_of(n: u8) -> BabyHub {
     hub
 }
 
-fn sent(actions: &[HubAction], link: LinkId) -> Vec<DataMessage> {
+pub(super) fn sent(actions: &[HubAction], link: LinkId) -> Vec<DataMessage> {
     of_link(actions, link)
         .into_iter()
         .filter_map(|a| match a {
@@ -31,7 +31,7 @@ fn sent(actions: &[HubAction], link: LinkId) -> Vec<DataMessage> {
         .collect()
 }
 
-fn ask(hub: &mut BabyHub, msg: DataMessage, now: u64) -> Vec<HubAction> {
+pub(super) fn ask(hub: &mut BabyHub, msg: DataMessage, now: u64) -> Vec<HubAction> {
     hub.links[0]
         .as_mut()
         .expect("a member")
@@ -39,7 +39,7 @@ fn ask(hub: &mut BabyHub, msg: DataMessage, now: u64) -> Vec<HubAction> {
     tick(hub, now)
 }
 
-fn open(hub: &mut BabyHub, now: u64) -> Vec<HubAction> {
+pub(super) fn open(hub: &mut BabyHub, now: u64) -> Vec<HubAction> {
     let needed = ask(hub, DataMessage::InviteRequest, now);
     assert!(events(&needed).contains(&&HubEvent::InviteNeeded { by: id(0) }));
     hub.handle(
@@ -52,7 +52,7 @@ fn open(hub: &mut BabyHub, now: u64) -> Vec<HubAction> {
     )
 }
 
-fn refusal(actions: &[HubAction]) -> Option<InviteRefusal> {
+pub(super) fn refusal(actions: &[HubAction]) -> Option<InviteRefusal> {
     sent(actions, id(0)).into_iter().find_map(|m| match m {
         DataMessage::InviteRefused { reason } => Some(reason),
         _ => None,
@@ -61,18 +61,18 @@ fn refusal(actions: &[HubAction]) -> Option<InviteRefusal> {
 
 /// What a joining device sends in its pin (the secret is `byte` repeated).
 #[derive(Clone, Copy)]
-struct Pin {
-    name: &'static str,
-    check: Option<&'static str>,
-    byte: u8,
+pub(super) struct Pin {
+    pub(super) name: &'static str,
+    pub(super) check: Option<&'static str>,
+    pub(super) byte: u8,
 }
 
-const DADS_PHONE: Pin = Pin {
+pub(super) const DADS_PHONE: Pin = Pin {
     name: "Dad's phone",
     check: Some("4711"),
     byte: 9,
 };
-const STRANGER: Pin = Pin {
+pub(super) const STRANGER: Pin = Pin {
     name: "Stranger",
     check: Some("0001"),
     byte: 9,
@@ -104,7 +104,7 @@ const DAD: Pin = Pin {
 };
 
 /// A device proved the pending invite and sent its pin.
-fn join(hub: &mut BabyHub, pin: Pin) {
+pub(super) fn join(hub: &mut BabyHub, pin: Pin) {
     let secret = crate::pairing::ParentSecret {
         bytes: vec![pin.byte; crate::pairing::PARENT_SECRET_LEN],
     };
@@ -115,7 +115,7 @@ fn join(hub: &mut BabyHub, pin: Pin) {
     );
 }
 
-fn ended(actions: &[HubAction]) -> Option<bool> {
+pub(super) fn ended(actions: &[HubAction]) -> Option<bool> {
     events(actions).into_iter().find_map(|e| match e {
         HubEvent::InviteEnded { added, .. } => Some(*added),
         _ => None,

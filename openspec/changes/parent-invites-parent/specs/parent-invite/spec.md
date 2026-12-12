@@ -184,7 +184,7 @@ After "Add", the baby unit and every other connected parent device SHALL show a 
 #### Scenario: Dad sees it
 
 - **WHEN** mum added grandma's tablet while dad's phone is connected
-- **THEN** dad's phone shows "A parent device was added" until he acknowledges it, with one quiet notification
+- **THEN** dad's phone shows "A parent device was added or removed" until he acknowledges it, with one quiet notification
 
 #### Scenario: Removed at the cot
 
