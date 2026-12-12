@@ -41,33 +41,6 @@ fn write(dir: &Path, name: &str, content: &str) -> std::io::Result<()> {
     std::fs::write(target, content)
 }
 
-#[cfg(test)]
-mod tests {
-    use super::write;
-
-    #[test]
-    fn identical_content_keeps_the_file_untouched() {
-        let dir = std::env::temp_dir().join(format!("gs-public-lists-{}", std::process::id()));
-        write(&dir, "a.ts", "one").unwrap();
-        let first = std::fs::metadata(dir.join("a.ts"))
-            .unwrap()
-            .modified()
-            .unwrap();
-        std::thread::sleep(std::time::Duration::from_millis(20));
-        write(&dir, "a.ts", "one").unwrap();
-        assert_eq!(
-            std::fs::metadata(dir.join("a.ts"))
-                .unwrap()
-                .modified()
-                .unwrap(),
-            first
-        );
-        write(&dir, "a.ts", "two").unwrap();
-        assert_eq!(std::fs::read_to_string(dir.join("a.ts")).unwrap(), "two");
-        std::fs::remove_dir_all(&dir).unwrap();
-    }
-}
-
 fn today(argv: &[String]) -> Result<Date, String> {
     match arg(argv, "--today") {
         Some(text) => Date::parse(&text.to_string_lossy())
@@ -173,5 +146,32 @@ fn main() -> ExitCode {
     match run(&argv) {
         Ok(()) => ExitCode::SUCCESS,
         Err(code) => code,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::write;
+
+    #[test]
+    fn identical_content_keeps_the_file_untouched() {
+        let dir = std::env::temp_dir().join(format!("gs-public-lists-{}", std::process::id()));
+        write(&dir, "a.ts", "one").unwrap();
+        let first = std::fs::metadata(dir.join("a.ts"))
+            .unwrap()
+            .modified()
+            .unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        write(&dir, "a.ts", "one").unwrap();
+        assert_eq!(
+            std::fs::metadata(dir.join("a.ts"))
+                .unwrap()
+                .modified()
+                .unwrap(),
+            first
+        );
+        write(&dir, "a.ts", "two").unwrap();
+        assert_eq!(std::fs::read_to_string(dir.join("a.ts")).unwrap(), "two");
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }
