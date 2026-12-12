@@ -9,7 +9,7 @@ In progress (agent run, core slices 1 to 3 built; owner review pending, see `scr
 
 ## 0. Preparation (no scenarios)
 
-- [ ] 0.1 Baby platform: key pairings and links by the stable `LinkId`, not by list position (shared with `parent-manager-role` slice 1; do it once).
+- [ ] 0.1 Baby platform: key pairings and links by the stable `LinkId`, not by list position (shared with `parent-manager-role` slice 1; do it once). Note: `parent-manager-role` 1.2 keyed a static hub; a pending link burns ids, so seats and delivery are keyed by `LinkId` in slice 7.
 - [ ] 0.2 Spike, decided before slice 4: whether `FLAG_SECURE`, `isDeviceSecure` and the `gated {}` call-time check behave the same on the emulator and a hardware phone; the result is written into design.md D5.
 
 ## 1. Slice: a trusted parent gets an invite and the new device pairs (parent-invite: mum-invites-from-her-own-phone, link-down; pairing: own-pairing-per-parent-device, single-use)
@@ -58,6 +58,12 @@ Scenarios: `parent-invite/request-from-a-device-without-the-parent-secret-attack
 
 - [x] 5b.1 (done) Red then green: the notices after "Add" (dad, "Not my device", no names on a lock screen), expiry of the shown code, the pasted text, the canary scan and the simulation scenario.
 - [x] 5b.2 (done: Android and web joiner, three tries) The joining device's own screens: its check code from the scan on (`LinkEvent.CheckCode`) and the "not accepted" answer (`LinkEvent.InviteDeclined`); the core emits both, the Android and web joiner screens are not built yet and ignore them.
+
+## 7. Slice: the baby platform carries out the pending link (parent-invite: mum-adds-grandma-s-tablet, not-this-device; pairing: own-pairing-per-parent-device; link-supervision: pending-link-is-silent-failure-guard)
+
+- [ ] 7.1 Red: `InviteBabyTest` in `:platform` (confirm saves a parent of its own; decline saves nothing and keeps the LAN admission for the 20 s linger)
+- [ ] 7.2 Seats and delivery keyed by `LinkId` (0.1); handle `InviteNeeded`, `InviteOpened`, `InviteEnded`; hold the pending link over relay and LAN; persist through the existing store
+- [ ] 7.3 Commit with the test green
 
 ## 6. Close
 
