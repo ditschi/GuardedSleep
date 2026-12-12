@@ -1106,7 +1106,14 @@
       "urlHint": "O dispositivo do bebê grava esses endereços no código dele, e o dispositivo dos pais também os usa.",
       "lanAddressLabel": "Endereço deste PC nesta rede",
       "lanAddressHint": "Os outros dispositivos desta rede chegam a este PC neste endereço. Só é preciso para resolver problemas.",
-      "sensitivityBabyOnly": "A sensibilidade é definida no dispositivo do bebê."
+      "sensitivityBabyOnly": "A sensibilidade é definida no dispositivo do bebê.",
+      "rememberBrowser": {
+        "label": "Lembrar este navegador",
+        "disclosure": "Qualquer pessoa que use este perfil do navegador ou as suas extensões pode ouvir o dispositivo do bebé. Ative isto apenas no seu próprio dispositivo.",
+        "mayDelete": "O navegador pode apagá-lo, por exemplo numa janela privada ou após uma semana sem visitas.",
+        "unavailable": "Este navegador não consegue lembrar a ligação aqui. Continua a funcionar até fechar esta página.",
+        "otherTab": "O GuardedSleep está aberto noutro separador."
+      }
     },
     "guard": {
       "wakeLockHeld": "A tela fica ligada",

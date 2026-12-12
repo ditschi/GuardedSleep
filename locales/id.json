@@ -1106,7 +1106,14 @@
       "urlHint": "Perangkat bayi menulis alamat ini ke dalam kodenya, jadi perangkat orang tua juga memakainya.",
       "lanAddressLabel": "Alamat PC ini di jaringan ini",
       "lanAddressHint": "Perangkat lain di jaringan ini menjangkau PC ini lewat alamat ini. Hanya perlu untuk pemecahan masalah.",
-      "sensitivityBabyOnly": "Sensitivitas diatur di perangkat bayi."
+      "sensitivityBabyOnly": "Sensitivitas diatur di perangkat bayi.",
+      "rememberBrowser": {
+        "label": "Ingat browser ini",
+        "disclosure": "Siapa pun yang memakai profil browser ini atau ekstensinya dapat mendengarkan perangkat bayi. Aktifkan hanya di perangkat Anda sendiri.",
+        "mayDelete": "Browser dapat menghapusnya, misalnya di jendela pribadi atau setelah seminggu tanpa kunjungan.",
+        "unavailable": "Browser ini tidak dapat mengingat koneksi di sini. Koneksi tetap berfungsi sampai Anda menutup halaman ini.",
+        "otherTab": "GuardedSleep terbuka di tab lain."
+      }
     },
     "guard": {
       "wakeLockHeld": "Layar dijaga tetap menyala",

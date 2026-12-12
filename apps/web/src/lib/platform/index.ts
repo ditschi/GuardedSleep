@@ -16,7 +16,8 @@ import {
 import { createClock, createTimers } from "./clock";
 import { createAdmissionRegistry, type AdmissionRegistry } from "./admission-registry";
 import { localLanDeps } from "./lan-candidates";
-import { localModeOrigin } from "./local-mode";
+import { isLocalMode, localModeOrigin } from "./local-mode";
+import { createRememberStore, type RememberStore } from "./remember-store";
 import { connectedUrl, withLanBridge } from "./lan-bridge";
 import { createPageWatch, type WakeLockApi } from "./page-watch";
 import { createQrScanner, type BarcodeDetectorCtor } from "./qr-scanner";
@@ -139,6 +140,18 @@ function localAdmission(core: CoreApi, timers: ReturnType<typeof createTimers>):
   return registry;
 }
 
+/** The remembered-pairing store on this page's own IndexedDB, WebCrypto and Web Locks. */
+function browserRememberStore(allowDevLoopback: boolean): RememberStore {
+  return createRememberStore({
+    indexedDB: window.indexedDB,
+    isSecureContext: window.isSecureContext,
+    localMode: isLocalMode(window.location, allowDevLoopback),
+    subtle: window.crypto?.subtle,
+    locks: navigator.locks,
+    storage: navigator.storage,
+  });
+}
+
 /**
  * Builds the real controller on the browser APIs: the WASM core, WebSocket, RTCPeerConnection and
  * Web Audio. The only place that wires the platform together; `main.ts` calls it and hands the
@@ -166,7 +179,7 @@ export async function createWebApp(): Promise<AppController> {
   // iOS Safari cannot talk: alert audio after getUserMedia is not proven there (spec `web-client`).
   const talkSupported = browserTalkSupported(navigator);
   const alerts = createAlertPlayer(core, gate, timers);
-  return new WebController({
+  const controller = new WebController({
     core,
     clock,
     page,
@@ -187,6 +200,7 @@ export async function createWebApp(): Promise<AppController> {
         talkSend: talkSupported,
       }),
     alertStorage: storageOrUndefined(),
+    rememberStore: browserRememberStore(allowDevLoopback),
     canVibrate: browserCanVibrate(),
     talkMic: {
       supported: talkSupported,
@@ -211,6 +225,10 @@ export async function createWebApp(): Promise<AppController> {
     ...localModeDeps(core, timers, allowDevLoopback),
     allowDevLoopback,
   });
+  // The remembered pairing, if any, is back before the first screen (design D12).
+  await controller.restored;
+  controller.watchRememberLock(window);
+  return controller;
 }
 
 /** The camera scanner of the parent pairing screen (native `BarcodeDetector`, zxing otherwise). */

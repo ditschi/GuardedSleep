@@ -1106,7 +1106,14 @@
       "urlHint": "Babyenheten skriver in de här adresserna i sin kod, så föräldraenheten använder dem också.",
       "lanAddressLabel": "Den här datorns adress i nätverket",
       "lanAddressHint": "Andra enheter i det här nätverket når datorn på den här adressen. Behövs bara vid felsökning.",
-      "sensitivityBabyOnly": "Känsligheten ställs in på babyenheten."
+      "sensitivityBabyOnly": "Känsligheten ställs in på babyenheten.",
+      "rememberBrowser": {
+        "label": "Kom ihåg den här webbläsaren",
+        "disclosure": "Alla som använder den här webbläsarprofilen eller dess tillägg kan lyssna på bebisenheten. Slå bara på det på din egen enhet.",
+        "mayDelete": "Webbläsaren kan radera det, till exempel i ett privat fönster eller efter en vecka utan besök.",
+        "unavailable": "Den här webbläsaren kan inte komma ihåg anslutningen här. Den fungerar tills du stänger sidan.",
+        "otherTab": "GuardedSleep är öppet i en annan flik."
+      }
     },
     "guard": {
       "wakeLockHeld": "Skärmen hålls på",

@@ -1106,7 +1106,14 @@
       "urlHint": "Babyenheden skriver disse adresser i sin kode, så forældreenheden bruger dem også.",
       "lanAddressLabel": "Denne computers adresse på netværket",
       "lanAddressHint": "Andre enheder på dette netværk når computeren på denne adresse. Er kun nødvendig ved fejlfinding.",
-      "sensitivityBabyOnly": "Følsomheden indstilles på babyenheden."
+      "sensitivityBabyOnly": "Følsomheden indstilles på babyenheden.",
+      "rememberBrowser": {
+        "label": "Husk denne browser",
+        "disclosure": "Alle, der bruger denne browserprofil eller dens udvidelser, kan lytte med på babyenheden. Slå kun dette til på din egen enhed.",
+        "mayDelete": "Browseren kan slette det, for eksempel i et privat vindue eller efter en uge uden besøg.",
+        "unavailable": "Denne browser kan ikke huske forbindelsen her. Den virker, indtil du lukker siden.",
+        "otherTab": "GuardedSleep er åben i en anden fane."
+      }
     },
     "guard": {
       "wakeLockHeld": "Skærmen holdes tændt",

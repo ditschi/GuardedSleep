@@ -1105,7 +1105,14 @@
     },
     "settings": {
       "lanAddressLabel": "Dirección de este PC en esta red",
-      "lanAddressHint": "Los demás dispositivos de esta red llegan a este PC en esta dirección. Solo hace falta para resolver problemas."
+      "lanAddressHint": "Los demás dispositivos de esta red llegan a este PC en esta dirección. Solo hace falta para resolver problemas.",
+      "rememberBrowser": {
+        "label": "Recordar este navegador",
+        "disclosure": "Cualquier persona que use este perfil del navegador o sus extensiones puede escuchar el dispositivo del bebé. Actívalo solo en tu propio dispositivo.",
+        "mayDelete": "El navegador puede borrarlo, por ejemplo en una ventana privada o tras una semana sin visitas.",
+        "unavailable": "Este navegador no puede recordar la conexión aquí. Sigue funcionando hasta que cierres esta página.",
+        "otherTab": "GuardedSleep está abierto en otra pestaña."
+      }
     },
     "laptop": {
       "title": "Revisa primero este portátil",
