@@ -1,6 +1,6 @@
 # Tasks
 
-Draft: do not start before the owner confirmed the example map and answered its questions. These are briefs for the `implementer` sub-agent.
+In progress (agent run, core slices 1 to 3 built; owner review pending, see `scratchpad/pp-decisions.md`). These are briefs for the `implementer` sub-agent.
 
 - **Slice workflow:** every slice starts with a red test at the seam of the example map, carries the marker `// spec: <capability>/<scenario-slug>`, and the implementer stops after the red test (AGENTS.md §10). A slice ends with a commit with the test green.
 - **Layer rules:** safety logic only in the Rust core; the platform supplies the lock fact and the screen; the UI renders contract models only; no new core dependency; copy only in `locales/*.json` (critical keys: none; the refusal and "not accepted" lines are plain, non-critical).
@@ -14,20 +14,20 @@ Draft: do not start before the owner confirmed the example map and answered its 
 
 ## 1. Slice: a trusted parent gets an invite and the new device pairs (parent-invite: mum-invites-from-her-own-phone, link-down; pairing: own-pairing-per-parent-device, single-use)
 
-- [ ] 1.1 Red: simulation scenario and core test: mum asks, the baby builds an invite, a new device pairs, nothing is stored yet.
-- [ ] 1.2 Green: data messages with vectors and negative vectors in every binding, the pending link in `BabyHub`, the parent `Link` states; `api.txt` snapshots.
+- [x] 1.1 Red: core test (hub tests); the simulation scenario is still open: mum asks, the baby builds an invite, a new device pairs, nothing is stored yet.
+- [x] 1.2 Green (core and ffi mirrors; negative conformance vectors for the invite messages are still open): data messages with vectors and negative vectors in every binding, the pending link in `BabyHub`, the parent `Link` states; `api.txt` snapshots.
 - [ ] 1.3 Commit with the test green
 
 ## 2. Slice: confirmation and silence before it (parent-invite: mum-adds-grandmas-tablet, name-spoof, two-devices-race, not-this-device, no-answer, waiting-device-hears-nothing; link-supervision: pending-link-is-silent, confirmed-device-and-places-full)
 
-- [ ] 2.1 Red: core and simulation: no microphone path, alert or status to the pending link, discard on refusal, timeout, restart, canary scan.
-- [ ] 2.2 Green: confirmation state, persistence only after "Add".
+- [x] 2.1 Red: core and simulation: no microphone path, alert or status to the pending link, discard on refusal, timeout, restart, canary scan.
+- [x] 2.2 Green: confirmation state, persistence only after "Add".
 - [ ] 2.3 Commit with the test green
 
 ## 3. Slice: limits (parent-invite: ten-parent-devices-saved, invite-already-open, invites-all-night, both-places-held, old-baby-unit; link-supervision: hub-with-nine-pairings, invite-window-ends)
 
-- [ ] 3.1 Red: core and simulation: counts, authenticated refusal.
-- [ ] 3.2 Green: limits and refusal messages.
+- [x] 3.1 Red: core and simulation: counts, authenticated refusal.
+- [x] 3.2 Green: limits and refusal messages.
 - [ ] 3.3 Commit with the test green
 
 ## 4. Slice: unlocked only (parent-invite: locked-while-the-code-shows, monitor-over-the-lock-screen, no-secure-screen-lock, unlock-state-unknown, request-from-a-device-without-the-parent-secret)

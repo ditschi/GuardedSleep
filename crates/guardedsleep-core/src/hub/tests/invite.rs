@@ -78,7 +78,8 @@ fn a_manager_opens_an_invite_and_gets_the_text() {
     assert_eq!(hub.link_count(), 1, "the pending link is not a saved one");
 }
 
-// spec: parent-invite/mum-invites-from-her-own-phone
+// spec: parent-invite/mum-adds-grandmas-tablet
+// spec: pairing/pin-waits-in-memory
 #[test]
 fn the_added_device_is_pinned_only_after_the_inviter_confirms() {
     let mut hub = hub_of(1);
@@ -134,6 +135,7 @@ fn a_second_device_burns_the_invite() {
 }
 
 // spec: parent-invite/no-answer
+// spec: link-supervision/invite-window-ends
 #[test]
 fn an_invite_nobody_answers_expires() {
     let mut hub = hub_of(1);
@@ -155,7 +157,7 @@ fn a_joined_device_waits_two_minutes_for_the_answer() {
     assert_eq!(hub.link_count(), 1);
 }
 
-// spec: parent-invite/one-invite-at-a-time
+// spec: parent-invite/invite-already-open
 #[test]
 fn a_second_request_while_one_is_open_is_busy() {
     let mut hub = hub_of(1);
@@ -164,7 +166,7 @@ fn a_second_request_while_one_is_open_is_busy() {
     assert_eq!(refusal(&again), Some(InviteRefusal::Busy));
 }
 
-// spec: parent-invite/ten-saved
+// spec: parent-invite/ten-parent-devices-saved
 #[test]
 fn a_full_list_refuses_the_invite() {
     let mut hub = hub_of(10);
@@ -172,7 +174,7 @@ fn a_full_list_refuses_the_invite() {
     assert_eq!(refusal(&actions), Some(InviteRefusal::Full));
 }
 
-// spec: parent-invite/shared-budget
+// spec: parent-invite/invites-all-night
 #[test]
 fn the_invite_spends_the_night_budget() {
     let mut hub = hub_of(1);
@@ -184,7 +186,8 @@ fn the_invite_spends_the_night_budget() {
     assert_eq!(refusal(&actions), Some(InviteRefusal::NoMoreChanges));
 }
 
-// spec: parent-invite/a-waiting-device-hears-nothing
+// spec: parent-invite/waiting-device-hears-nothing
+// spec: link-supervision/pending-link-is-silent
 #[test]
 fn the_pending_link_gets_no_audio_status_or_microphone() {
     let mut hub = hub_of(1);
@@ -202,4 +205,19 @@ fn the_invite_text_never_shows_in_debug_output() {
     let mut hub = hub_of(1);
     let actions = open(&mut hub, 2_000);
     assert!(!format!("{actions:?}").contains("gsinvite"));
+}
+
+// spec: parent-invite/not-a-manager
+#[test]
+fn a_device_that_may_not_manage_gets_no_answer() {
+    let mut hub = hub_of(2);
+    hub.links[1]
+        .as_mut()
+        .expect("a member")
+        .baby_message_for_test(DataMessage::InviteRequest);
+    super::super::test_support::trust(&mut hub, id(1));
+    let actions = tick(&mut hub, 2_000);
+    assert!(sent(&actions, id(1)).is_empty());
+    assert!(!events(&actions).contains(&&HubEvent::InviteNeeded { by: id(1) }));
+    assert_eq!(hub.pending_invite(), None);
 }

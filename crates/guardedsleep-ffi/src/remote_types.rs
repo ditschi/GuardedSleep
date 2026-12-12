@@ -21,9 +21,9 @@ use guardedsleep_core::mailbox::MailboxKind;
 use guardedsleep_core::output::OutputEvent;
 use guardedsleep_core::pairing::ParentSecret;
 use guardedsleep_core::protocol::{
-    CandidateType, DeviceName, DeviceStatus, Dnd, IceCandidate, ManageOutcome, ManagedPlace,
-    NetworkType, OtherParent, PeerSilence, PlaybackResult, Ringer, Role, SilenceStatus,
-    TalkAudible, TalkDenyReason, TalkStatus, Talker, UnitWarning,
+    CandidateType, DeviceName, DeviceStatus, Dnd, IceCandidate, InviteRefusal, InviteText,
+    ManageOutcome, ManagedPlace, NetworkType, OtherParent, PeerSilence, PlaybackResult, Ringer,
+    Role, SilenceStatus, TalkAudible, TalkDenyReason, TalkStatus, Talker, UnitWarning,
 };
 use guardedsleep_core::session::{Action, Input, SessionConfig, SessionEvent, SessionState};
 use guardedsleep_core::talk::{TalkEndReason, TalkLevel, TalkState};
@@ -183,6 +183,17 @@ pub enum ManageOutcome {
     Removed,
     OnlyBabyDevice,
     NoMoreChanges,
+}
+
+/// Why the baby unit made no invite.
+#[uniffi::remote(Enum)]
+pub enum InviteRefusal {
+    NoMoreChanges,
+    Busy,
+    Full,
+    Unavailable,
+    Burned,
+    Expired,
 }
 
 /// `uncertain` after three talks in a row that the playback check could not confirm.
@@ -815,6 +826,23 @@ pub enum LinkEvent {
     Status {
         status: LinkStatus,
     },
+    /// Parent: the four-digit check code the joining device shows.
+    CheckCode {
+        code: String,
+    },
+    /// Manager parent: the invite text the baby unit made (it holds the PSK: show once, never log).
+    InviteOffered {
+        invite: InviteText,
+    },
+    /// Manager parent: the baby unit refused or ended the invite.
+    InviteRefused {
+        reason: InviteRefusal,
+    },
+    /// Manager parent: a device proved the invite and waits for "Add".
+    InviteJoined {
+        name: DeviceName,
+        check: String,
+    },
     ChainTone {
         tone: ChainToneKind,
     },
@@ -1185,6 +1213,13 @@ pub struct AlarmToneDemo {
 
 // A peer's device name crosses the boundary as a plain string (its `Debug` in the core redacts it).
 // `remote`: the type lives in the core, which carries no binding attributes.
+// The invite text crosses as a plain string (its `Debug` in the core prints only the length).
+uniffi::custom_type!(InviteText, String, {
+    remote,
+    lower: |text| text.0,
+    try_lift: |v| Ok(InviteText(v)),
+});
+
 uniffi::custom_type!(DeviceName, String, {
     remote,
     lower: |name| name.0,
@@ -1208,15 +1243,34 @@ pub struct HubConfig {
 
 #[uniffi::remote(Enum)]
 pub enum HubInput {
-    Start { entropy: u64 },
+    Start {
+        entropy: u64,
+    },
     Stop,
     Tick,
     ReopenJoin,
-    ForgetLink { link: LinkId },
-    SetManager { link: LinkId, manager: bool },
-    AudioLevel { rms: f64 },
-    Shared { input: LinkInput },
-    Link { link: LinkId, input: LinkInput },
+    ForgetLink {
+        link: LinkId,
+    },
+    OpenInvite {
+        by: LinkId,
+        config: LinkConfig,
+        invite: InviteText,
+    },
+    SetManager {
+        link: LinkId,
+        manager: bool,
+    },
+    AudioLevel {
+        rms: f64,
+    },
+    Shared {
+        input: LinkInput,
+    },
+    Link {
+        link: LinkId,
+        input: LinkInput,
+    },
 }
 
 #[uniffi::remote(Enum)]
@@ -1230,6 +1284,16 @@ pub enum HubAction {
 pub enum HubEvent {
     Status {
         status: HubStatus,
+    },
+    InviteNeeded {
+        by: LinkId,
+    },
+    InviteOpened {
+        link: LinkId,
+    },
+    InviteEnded {
+        link: LinkId,
+        added: bool,
     },
     LinkReleased {
         link: LinkId,
