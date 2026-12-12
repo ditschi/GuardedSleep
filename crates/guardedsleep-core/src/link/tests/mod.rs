@@ -19,6 +19,7 @@ mod escalation;
 mod fault_alerts;
 mod hub_proofs;
 mod ice;
+mod invite_hold;
 mod lan_admission;
 mod lan_candidates;
 mod lan_confirm;

@@ -47,8 +47,12 @@ impl Link {
         name: &ParentName,
         check: Option<String>,
     ) {
-        if self.trust.held.is_some() {
-            self.audio.joined = Some(JoinNote::Second);
+        if let Some(held) = self.trust.held.as_ref() {
+            // The same device again (a new attempt after a blip): nothing new to tell the hub.
+            // Another secret is another device, and the invite is burned.
+            if !held.secret.same(&secret.bytes) {
+                self.audio.joined = Some(JoinNote::Second);
+            }
             return;
         }
         let Some(secret) = SecretBytes::from_slice(&secret.bytes) else {
