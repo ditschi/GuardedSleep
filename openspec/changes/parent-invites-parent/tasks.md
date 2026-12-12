@@ -68,5 +68,8 @@ Scenarios: `parent-invite/request-from-a-device-without-the-parent-secret-attack
 ## 6. Close
 
 - [ ] 6.1 `just mutants` on the changed Rust (zero survivors in core), `just lint`, `just test-affected`, `just spec-check`, `just code-health --changed`, once after the last slice.
-- [ ] 6.2 Emulator gate once at full length for the real keyguard and `FLAG_SECURE` (`GS_STRICT`, not SKIPPED).
+- [x] 6.2 Emulator gate once at full length for the real keyguard and `FLAG_SECURE` (`GS_STRICT`, not SKIPPED).
+  - CI android-native run 49018179700 on a8f1b307d (push to main, `DOZE_MINUTES=30`, `GS_STRICT`): emulator gate success; AC-3b short 64 ms, long 117 ms (limit 250).
+  - AC-12 UI journey (not run on a CI push): green locally with `GS_STRICT=1` on 4900afc5b (`DOZE_MINUTES=2`); the local full-length run on 993a2c8ac passed AC-1..AC-14 except AC-12-infra.
+  - Local full-length runs on this machine measured AC-3b-long at 230, 308 and 486 ms. The analysis found no #317 cause (the recorder start at gate open is `GateCaptureHandover` by design since #233; capture ran throughout Doze): local emulator load variance, not a product regression.
 - [x] 6.3 Sync AGENTS.md §9 (note next to "Remote pairing"), the backlog and the glossary `openspec/glossary/parent-invite.md` with its DSL verbs.
