@@ -45,7 +45,7 @@ class RolePairingsTest {
     }
 
     @Test
-    fun theCapIsFiveOnAParentDeviceAndFiveOnABabyDevice() {
+    fun theCapIsFiveBabyDevicesOnAParentDeviceAndTenParentDevicesOnABabyDevice() {
         assertEquals(ConnectionId("1"), pairings.freeId(Role.PARENT))
         (1..5).forEach {
             assertEquals(ConnectionId("$it"), pairings.freeId(Role.PARENT))
@@ -54,10 +54,11 @@ class RolePairingsTest {
         assertNull("no sixth pairing", pairings.freeId(Role.PARENT))
         assertEquals((1..5).map { ConnectionId("$it") }, pairings.savedIds(Role.PARENT))
         assertEquals(ConnectionId("1"), pairings.freeId(Role.BABY))
-        (1..5).forEach {
+        (1..RolePairings.capOf(Role.BABY)).forEach {
             pairings.store(Role.BABY, ConnectionId("$it")).save(pairing("b$it"))
         }
-        assertNull("no sixth pairing", pairings.freeId(Role.BABY))
+        assertEquals(10, RolePairings.capOf(Role.BABY))
+        assertNull("no eleventh pairing", pairings.freeId(Role.BABY))
     }
 
     // spec: pairing/third-parent-device
