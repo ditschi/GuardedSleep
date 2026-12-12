@@ -71,6 +71,8 @@ extend-exclude = [
   "apps/site/src/content/docs/de/**",
   "apps/site/src/content/docs/fr/**",
   "apps/site/src/content/docs/es/**",
+  # Machine-translated store listings; en.md stays checked.
+  "docs/store/de.md",
   # Skills from skills.sh are kept verbatim (skills-lock.json); fix spelling upstream.
   ".claude/skills/systematic-debugging/**",
   ".claude/skills/verification-before-completion/**",
