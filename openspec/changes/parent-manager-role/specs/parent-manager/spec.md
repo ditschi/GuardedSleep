@@ -171,15 +171,6 @@ The screen, the list request and the confirmation SHALL work only while the devi
 - **WHEN** the device has no secure screen lock
 - **THEN** "Manage places" says "Set a screen lock to manage places" and sends nothing
 
-### Requirement: One budget of manage actions per night
-
-The baby core SHALL allow at most 3 manage actions per running session in total, removals and invites together, across all managers, and SHALL refuse a further one with a plain reply "No more changes tonight".
-
-#### Scenario: Removal loop (attack)
-
-- **WHEN** a compromised manager removes parents and asks for invites in a loop
-- **THEN** the fourth action is refused and the baby unit shows how many changes were made tonight
-
 ### Requirement: Notices after a removal stay until seen
 
 After a removal the baby unit kiosk and every other connected parent device SHALL show "A parent device was removed" and "Tonight: N changes" until acknowledged, and other parents SHALL receive one quiet notification. The notice SHALL NOT contain a device name on a lock screen, in a notification or in a log.

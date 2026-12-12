@@ -1,6 +1,7 @@
 //! Driving a `Link`: feeding it inputs, recording the trace and performing the actions it returns
 //! on the fake platform.
 
+use super::hub_json::hub_event_json;
 use super::*;
 
 /// The wall clock, like a tick, says nothing about activity.
@@ -50,21 +51,68 @@ impl World {
             return;
         };
         let actions = slot.hub.handle(now, input);
-        let members = slot.members.clone();
-        let first = members.first().copied().unwrap_or(a);
+        let first = slot.members.first().copied().unwrap_or(a);
+        let mut answers = Vec::new();
         for action in actions {
             match action {
                 HubAction::Link { link, action } => {
-                    if let Some(m) = members.get(usize::from(link.0)) {
-                        self.exec_one(*m, action);
+                    let member = self
+                        .hubs
+                        .get(h)
+                        .and_then(|s| s.members.get(usize::from(link.0)).copied());
+                    if let Some(m) = member {
+                        self.exec_one(m, action);
                     }
                 }
                 HubAction::SetMic { link, enabled } => self.record_json(
                     first,
                     json!({"type": "hub_set_mic", "link": link.0, "enabled": enabled}),
                 ),
-                HubAction::Emit { event } => self.record_json(first, hub_event_json(&event)),
+                HubAction::Emit { event } => self.on_hub_event(h, first, &event, &mut answers),
             }
+        }
+        for input in answers {
+            self.deliver_hub_input(h, a, input);
+        }
+    }
+
+    /// Records a hub event; the invite events also drive the scenario's invite peer.
+    fn on_hub_event(
+        &mut self,
+        h: usize,
+        first: ActorIx,
+        event: &HubEvent,
+        answers: &mut Vec<HubInput>,
+    ) {
+        self.record_json(first, hub_event_json(event));
+        match event {
+            HubEvent::InviteNeeded { by } => answers.extend(self.open_invite_input(h, *by)),
+            HubEvent::InviteOpened { link } => self.seat_invite_actor(h, *link),
+            _ => {}
+        }
+    }
+
+    /// The platform's answer to `HubEvent::InviteNeeded`: the config of the scenario's invite
+    /// peer and a fixed invite text (the real codec is the platform's, tested elsewhere).
+    fn open_invite_input(&self, h: usize, by: LinkId) -> Option<HubInput> {
+        let ix = self.actors.iter().position(|a| a.invite_hub == Some(h))?;
+        Some(HubInput::OpenInvite {
+            by,
+            config: self.actors[ix].cfg.clone(),
+            invite: InviteText("sim-invite".to_owned()),
+        })
+    }
+
+    /// The invite peer becomes the member behind the hub's pending link.
+    fn seat_invite_actor(&mut self, h: usize, link: LinkId) {
+        let Some(ix) = self.actors.iter().position(|a| a.invite_hub == Some(h)) else {
+            return;
+        };
+        self.actors[ix].hub = Some((h, link));
+        if let Some(slot) = self.hubs.get_mut(h)
+            && usize::from(link.0) == slot.members.len()
+        {
+            slot.members.push(ActorIx::from(ix));
         }
     }
 
@@ -278,29 +326,5 @@ impl World {
         a.raw = Some(raw);
         self.actors.push(a);
         self.actors.len() - 1
-    }
-}
-
-/// The trace record of a hub event.
-fn hub_event_json(event: &HubEvent) -> Value {
-    match event {
-        HubEvent::Status { status } => json!({"type": "hub_status", "status": {
-            "connected": status.connected, "total": status.total,
-            "link_states": status.links.iter()
-                .map(|l| (l.link.0.to_string(), json!(l.state)))
-                .collect::<serde_json::Map<String, Value>>()}}),
-        HubEvent::LinkReleased { link, .. } => json!({"type": "hub_link_released", "link": link.0}),
-        HubEvent::LinkForgotten { link } => json!({"type": "hub_link_forgotten", "link": link.0}),
-        HubEvent::ParentRemoved { link } => json!({"type": "hub_parent_removed", "link": link.0}),
-        HubEvent::TombstoneKept { link, .. } => {
-            json!({"type": "hub_tombstone_kept", "link": link.0})
-        }
-        HubEvent::TombstoneEnded { link, reason } => {
-            json!({"type": "hub_tombstone_ended", "link": link.0, "reason": reason})
-        }
-        HubEvent::ForgetRefused { link } => json!({"type": "hub_forget_refused", "link": link.0}),
-        HubEvent::Resume { links } => json!({"type": "hub_resume", "links": links.iter()
-            .map(|r| json!({"in_grace": r.in_grace, "trusted_in_session": r.trusted_in_session}))
-            .collect::<Vec<Value>>()}),
     }
 }

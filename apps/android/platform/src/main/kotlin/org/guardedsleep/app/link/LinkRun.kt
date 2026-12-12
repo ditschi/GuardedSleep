@@ -22,6 +22,8 @@ internal class PendingPairing(
     val startedAt: ElapsedMs,
     val expiresAt: ElapsedMs?,
     var unreachableShown: Boolean = false,
+    /** The joining parent's check code, kept for every later state of the pairing screen. */
+    var checkCode: String? = null,
     /** The parent secret of a stored pairing (a pending first pairing has none yet). */
     val parentSecret: ByteArray? = null,
     /**
@@ -142,6 +144,7 @@ internal class Run(
 
     /** The shared hub of this run and its seat in it; null for a run of one link. */
     var hub: BabyHubHost? = null
+    /** The core's link id of this run in the hub (the index of a saved link; ids can skip). */
     var seatIndex = 0
 
     /**

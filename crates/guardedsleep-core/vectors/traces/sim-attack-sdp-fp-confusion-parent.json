@@ -26,7 +26,10 @@
     "mailboxes": [{ "kind": "relay", "url": "wss://relay-0.invalid" }],
     "allow_dev_loopback": false,
     "only_local": false,
-    "project_host": null
+    "project_host": null,
+    "manager": false,
+    "parent_name": "",
+    "removed_at_s": null
   },
   "steps": [
     { "n": 0, "now": 0, "input": { "type": "start", "entropy": 569173874 } },
@@ -214,6 +217,7 @@
   ],
   "expect": [
     [
+      { "type": "emit", "event": { "type": "check_code", "code": "4331" } },
       { "type": "open_mailbox", "id": 0, "kind": "relay", "url": "wss://relay-0.invalid" },
       {
         "type": "emit",

@@ -78,6 +78,8 @@ internal fun ColumnScope.MonitorMiddle(
     MiddleCards(frame, controller, ui)
     MiddleStatus(frame, ui, bars)
     ConnectionActions(frame, controller, ui)
+    ManageEntry(frame.p.manageEntry, controller, ui)
+    InviteEntry(frame.p.inviteEntry, controller)
 }
 
 @Composable
@@ -105,6 +107,7 @@ private fun ColumnScope.MiddleCards(frame: MonitorFrame, controller: AppControll
     if (restoredAfterMs == null) {
         p.missed?.let { MissedCard(it, frame.wall) { controller.dismissMissedEvents() } }
     }
+    p.removalNotice?.let { RemovalNoticeCard(it) { controller.acknowledgeRemovalNotice() } }
     BannerStack(
         frame.banners.shown,
         frame.banners.folded,

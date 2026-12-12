@@ -1,3 +1,5 @@
+// aihealth: disable=large_file -- stacked manager and invite slices took it past 600 lines;
+// the split by responsibility is a refactor of its own.
 package org.guardedsleep.app.link
 
 import java.security.SecureRandom
@@ -89,6 +91,8 @@ class LinkController(
     private val defaultNames: DefaultNames,
     /** Parent: microphone permission and unlocked device, asked before every `set_talk`. */
     private val talkGate: TalkGate = TalkGate.Open,
+    /** Parent: the lock fact asked before an invite request, "Add" and while a code shows. */
+    private val inviteGate: InviteGate = InviteGate.Closed,
     /** Parent: opens the microphone for the start-volume measurement; null measures nothing. */
     private val ambientCaptures: AmbientCaptureFactory? = null,
     private val ambientExecutor: (() -> java.util.concurrent.Executor)? = null,
@@ -205,8 +209,9 @@ class LinkController(
 
     private val parentModel =
         ParentModel(clock, preemptingAlerts, parentEffects) {
-            _settings.value.threshold.toDouble()
-        }
+                _settings.value.threshold.toDouble()
+            }
+            .also { it.inviteLock = inviteGate::lock }
     private val babySilence = BabySilence(silence, babyModel)
 
     private val forgetter =
@@ -568,6 +573,19 @@ class LinkController(
 
     override fun letAnotherParentJoin() = parentIntents.letAnotherParentJoin()
 
+    override fun requestManagePlaces() = parentIntents.requestManagePlaces()
+
+    override fun requestInvite() = parentIntents.requestInvite()
+
+    override fun cancelInvite() = parentIntents.cancelInvite()
+
+    override fun confirmInvite(accept: Boolean) = parentIntents.confirmInvite(accept)
+
+    override fun removeParentDevice(id: Long) = parentIntents.removeParentDevice(id)
+
+    override fun acknowledgeRemovalNotice() =
+        parentIntents.acknowledgeRemovalNotice().also { babyModel.acknowledgeRemovalNotice() }
+
     private fun resumeRun(
         role: Role,
         slot: ConnectionId,
@@ -660,9 +678,43 @@ class LinkController(
             runHost,
             recorder,
             babySilence,
-            RunSetup(pairings, mediaFactory, turnSettings, { ++runCounter }, ::newSeed),
+            RunSetup(
+                pairings,
+                mediaFactory,
+                turnSettings,
+                { ++runCounter },
+                ::newSeed,
+                inviteMaker,
+            ),
         )
     }
+
+    /**
+     * The pending link of a hub invite: the same invite a baby shows, built on the hub's request.
+     */
+    private val inviteMaker =
+        object : InviteMaker {
+            override fun make(): BuiltInvite? {
+                val s = _settings.value
+                val slot = connections.newPairingId(Role.BABY) ?: return null
+                val invite =
+                    BabyInvite.create(inviteUrls(s), random, clock, lanSession.inviteUrl())
+                        ?: return null
+                val spec = RunSpec.pairing(Role.BABY, slot, invite.pending)
+                val config = buildLinkConfig(spec, s, deviceName(), newSeed())
+                val r = Run(++runCounter, Role.BABY, slot, invite.pending, true, pairings)
+                return BuiltInvite(r, config, invite.text)
+            }
+
+            override fun admit(run: Run) {
+                run.pending?.let { lanSession.admitPending(run, it.psk) }
+            }
+
+            override fun release(run: Run) {
+                // A pending key frees its admission slot; a saved pairing keeps its own.
+                if (run.slot !in pairings.savedIds(Role.BABY)) lanSession.forgotten(run.slot)
+            }
+        }
 
     private fun stopRun(userStop: Boolean) {
         val r = synchronized(this) { run.also { run = null } } ?: return
@@ -691,6 +743,7 @@ class LinkController(
             alerts,
             clock,
             talkGate,
+            inviteGate,
             currentRun = { run },
         )
 
@@ -762,12 +815,10 @@ class LinkController(
     override fun playTalkChimeSample() = chimePreview.play(_settings.value.talkVolumePct)
 
     /**
-     * Hands [input] to the running parent link's core. The manage screen of `parent-manager-role`
-     * will call this; until then it is the way a test acts as the manager.
+     * Hands [input] to the running parent link's core: the manage screen's two calls, and the way a
+     * test acts as the manager.
      */
-    internal fun manageInput(input: LinkInput) {
-        run?.takeIf { it.role == Role.PARENT }?.runner?.input(input)
-    }
+    internal fun manageInput(input: LinkInput) = parentIntents.manageInput(input)
 
     override fun talkSettingsOpened() {
         run?.takeIf { it.role == Role.BABY }?.runner?.input(LinkInput.TalkSettingsOpened)
@@ -826,6 +877,7 @@ class LinkController(
 
             override fun parentRemoved(r: Run) {
                 forgetter.removedByManager(r.slot)
+                babyModel.onManageChange()
                 // A kept tombstone stays a seat until the core ends it.
                 if (r !== run && r.tombstoneSlot == null) {
                     run?.let { it.extras = it.extras - r }

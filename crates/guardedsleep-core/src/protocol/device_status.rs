@@ -148,6 +148,14 @@ pub struct DeviceStatus {
     /// the core).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub no_sound: Option<bool>,
+    /// Baby hub: this pairing may manage the saved parent devices (set by the core). Its presence
+    /// also tells the parent that the baby unit knows the manage messages.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub manager: Option<bool>,
+    /// Baby hub: manage changes done in this run, a count for the notice and no limit (set by the
+    /// core).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub manage_changes: Option<u8>,
 }
 
 fn sort_dedup_warnings(w: &mut Vec<UnitWarning>) {
@@ -212,6 +220,8 @@ impl DeviceStatus {
         self.local_candidate = opt_word(o, "local_candidate")?;
         self.network = opt_word(o, "network")?;
         self.no_sound = opt_bool(o, "no_sound")?;
+        self.manager = opt_bool(o, "manager")?;
+        self.manage_changes = opt_uint(o, "manage_changes", u64::from(u8::MAX))?.map(|n| n as u8);
         Some(())
     }
 }

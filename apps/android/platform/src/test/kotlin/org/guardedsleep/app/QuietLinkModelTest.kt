@@ -57,6 +57,8 @@ class QuietLinkModelTest {
                 null,
                 null,
                 noSound,
+                null,
+                null,
             )
         )
 

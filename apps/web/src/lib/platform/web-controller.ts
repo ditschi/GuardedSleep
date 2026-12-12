@@ -377,6 +377,8 @@ export class WebController implements AppController {
         this.keeper.keepParentSecret(run, secret, untilS);
         this.remember.persist();
       },
+      showCheckCode: (run, code) => this.keeper.showCheckCode(run, code),
+      inviteDeclined: (run) => this.keeper.inviteDeclined(run),
       keepMailboxes: (run, mailboxes) => {
         this.keeper.keepMailboxes(run, mailboxes);
         this.remember.persist();
@@ -940,6 +942,20 @@ export class WebController implements AppController {
     this.parentModel.acknowledgeRemoved();
     this.stopMonitoring();
   }
+
+  /** The web client never manages places (`parent-manager-role`); the contract keeps the intents. */
+  requestManagePlaces(): void {}
+
+  /** The web client never invites a parent device (`parent-invite`): no OS lock state to ask. */
+  requestInvite(): void {}
+
+  cancelInvite(): void {}
+
+  confirmInvite(): void {}
+
+  removeParentDevice(): void {}
+
+  acknowledgeRemovalNotice(): void {}
 
   /** The core decides whether a place opens; a refusal changes nothing here. */
   letAnotherParentJoin(): void {

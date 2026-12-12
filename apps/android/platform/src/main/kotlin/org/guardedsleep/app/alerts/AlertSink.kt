@@ -127,6 +127,13 @@ interface AlertSink {
      */
     fun removedNotification(shown: Boolean) {}
 
+    /**
+     * The one quiet notification of "A parent device was removed" on another parent device
+     * (`parent-manager-role`): normal channel, private on the lock screen, the text names no
+     * device, kept until [shown] is false (OK on the banner).
+     */
+    fun removalNoticeNotification(shown: Boolean) {}
+
     // Connection alarm tone (`add-connection-alarm-tone`); defaults keep other sinks compiling.
     /** What the tone picker plays now (a preview or the full-volume test). */
     val alarmTonePlayback: StateFlow<AlarmTonePlayback>

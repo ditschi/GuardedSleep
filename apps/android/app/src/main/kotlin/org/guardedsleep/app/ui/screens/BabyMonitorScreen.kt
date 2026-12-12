@@ -119,6 +119,7 @@ fun BabyMonitorScreen(controller: AppController, onSettings: () -> Unit) {
                         { controller.startPairing() },
                     )
                 }
+                b.removalNotice?.let { RemovalNoticeCard(it, controller::acknowledgeRemovalNotice) }
                 b.quietSendMegabytes?.let { QuietSendNotice(it) { controller.dismissQuietSend() } }
                 LockControls(controller, left)
                 BabyFacts(b, app)

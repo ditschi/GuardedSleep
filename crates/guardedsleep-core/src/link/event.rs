@@ -59,12 +59,35 @@ pub enum LinkEvent {
     ManagePlaces {
         places: Vec<crate::protocol::ManagedPlace>,
         connected: u8,
-        changes_left: u8,
     },
     /// Parent: the baby unit's answer to a removal request.
     ManageResult {
         id: u32,
         outcome: crate::protocol::ManageOutcome,
+    },
+    /// Parent, first pairing: the four-digit check code this device shows next to the inviter's
+    /// dialog (`parent-invites-parent`). Not key material.
+    CheckCode {
+        code: String,
+    },
+    /// Parent (inviter): the baby unit made an invite. Secret-class: it holds the PSK of the new
+    /// pairing, so platforms show it as a QR code and never log, store or share it.
+    InviteOffered {
+        #[cfg_attr(feature = "tsify", tsify(type = "string"))]
+        invite: crate::protocol::InviteText,
+    },
+    /// Parent (inviter): the baby unit refused or ended the invite, and why.
+    InviteRefused {
+        reason: crate::protocol::InviteRefusal,
+    },
+    /// Parent (joining device): the baby unit did not accept the invite; the platform deletes the
+    /// pairing it prepared for it.
+    InviteDeclined,
+    /// Parent (inviter): a device proved the invite and waits for "Add": its name and check code.
+    InviteJoined {
+        #[cfg_attr(feature = "tsify", tsify(type = "string"))]
+        name: DeviceName,
+        check: String,
     },
     /// Parent: noise alert from the baby.
     NoiseAlert {

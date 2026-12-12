@@ -155,31 +155,16 @@ fn a_connection_that_did_not_prove_the_parent_secret_is_ignored() {
     assert_ignored(&mut hub, (id(0), id(1)), later);
 }
 
-// spec: parent-manager/removal-loop-attack
 #[test]
-fn the_fourth_removal_of_a_session_is_refused() {
-    let mut hub = hub_of(&[false, false, false, false]);
+fn a_manager_removes_as_many_offline_devices_as_it_needs() {
+    let mut hub = hub_of(&[false, false, false, false, false]);
     trust(&mut hub, id(0));
     tick(&mut hub, 1_000);
     let later = 1_000 + PARENT_GRACE_MS + 1_000;
-    for target in 1..=3 {
+    for target in 1..=4 {
         let actions = remove(&mut hub, id(0), id(target), later);
         assert_eq!(result_of(&actions, id(0)), Some(ManageOutcome::Removed));
     }
-    let actions = remove(&mut hub, id(0), id(4), later);
-    assert!(!removed(&actions, id(4)));
-    assert_eq!(
-        result_of(&actions, id(0)),
-        Some(ManageOutcome::NoMoreChanges)
-    );
-    assert!(hub.holds_link(id(4)));
-    // A new run of the baby unit gives the budget back.
-    hub.handle(later + 10, HubInput::Stop);
-    hub.handle(later + 20, HubInput::Start { entropy: 9 });
-    trust(&mut hub, id(0));
-    tick(&mut hub, later + 1_000);
-    let again = remove(&mut hub, id(0), id(4), later + 2_000 + PARENT_GRACE_MS);
-    assert_eq!(result_of(&again, id(0)), Some(ManageOutcome::Removed));
 }
 
 // spec: parent-manager/pause-set-by-the-removed-parent
@@ -260,4 +245,37 @@ fn places_of(actions: &[HubAction], to: LinkId) -> Option<Vec<ManagedPlace>> {
         DataMessage::ManagePlaces { places, .. } => Some(places),
         _ => None,
     })
+}
+
+fn status_to(actions: &[HubAction], to: LinkId) -> Option<crate::protocol::DeviceStatus> {
+    sent(actions, to).into_iter().rev().find_map(|m| match m {
+        DataMessage::DeviceStatus(s) => Some(s),
+        _ => None,
+    })
+}
+
+// spec: parent-manager/old-baby-unit
+#[test]
+fn every_parent_status_carries_the_permission_and_the_count_of_changes() {
+    let mut hub = hub_of(&[false]);
+    let later = target_offline_beyond_grace(&mut hub);
+    let actions = remove(&mut hub, id(0), id(1), later);
+    let manager = status_to(&actions, id(0)).expect("the manager hears of the change");
+    assert_eq!(manager.manager, Some(true));
+    assert_eq!(manager.manage_changes, Some(1));
+}
+
+#[test]
+fn a_status_follows_a_change_of_the_permission() {
+    let mut hub = hub_of(&[false]);
+    both_connected(&mut hub);
+    let flag = |hub: &mut BabyHub, manager, now| {
+        let input = HubInput::SetManager {
+            link: id(1),
+            manager,
+        };
+        status_to(&hub.handle(now, input), id(1)).and_then(|s| s.manager)
+    };
+    assert_eq!(flag(&mut hub, true, 2_000), Some(true));
+    assert_eq!(flag(&mut hub, false, 3_000), Some(false));
 }

@@ -12,11 +12,7 @@ use crate::protocol::words::WireWord;
 pub(super) fn manage_fields(m: &DataMessage) -> Option<Map<String, Value>> {
     match m {
         DataMessage::ManageListRequest => Some(message_with("manage_list", [])),
-        DataMessage::ManagePlaces {
-            places,
-            connected,
-            changes_left,
-        } => Some(message_with(
+        DataMessage::ManagePlaces { places, connected } => Some(message_with(
             "manage_places",
             [
                 (
@@ -24,7 +20,6 @@ pub(super) fn manage_fields(m: &DataMessage) -> Option<Map<String, Value>> {
                     Some(Value::Array(places.iter().map(place_json).collect())),
                 ),
                 ("connected", Some((*connected).into())),
-                ("changes_left", Some((*changes_left).into())),
             ],
         )),
         DataMessage::ManageRemove { id } => {
@@ -63,7 +58,6 @@ pub(super) fn parse_manage(kind: &str, o: &Map<String, Value>) -> Option<DataMes
             Some(DataMessage::ManagePlaces {
                 places: list.iter().map(parse_place).collect::<Option<_>>()?,
                 connected: small(o, "connected")?,
-                changes_left: small(o, "changes_left")?,
             })
         }
         "manage_remove" => Some(DataMessage::ManageRemove { id: id_of(o)? }),

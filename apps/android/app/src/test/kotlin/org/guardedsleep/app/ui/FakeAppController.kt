@@ -441,6 +441,32 @@ class FakeAppController(
         appFlow.value = appFlow.value.copy(monitoring = false)
     }
 
+    override fun requestManagePlaces() {
+        calls += "requestManagePlaces"
+    }
+
+    override fun requestInvite() {
+        calls += "requestInvite"
+    }
+
+    override fun cancelInvite() {
+        calls += "cancelInvite"
+    }
+
+    override fun confirmInvite(accept: Boolean) {
+        calls += "confirmInvite $accept"
+    }
+
+    override fun removeParentDevice(id: Long) {
+        calls += "removeParentDevice $id"
+    }
+
+    override fun acknowledgeRemovalNotice() {
+        calls += "acknowledgeRemovalNotice"
+        parentFlow.value = parentFlow.value.copy(removalNotice = null)
+        babyFlow.value = babyFlow.value.copy(removalNotice = null)
+    }
+
     override fun acknowledgePlacesFull() {
         calls += "acknowledgePlacesFull"
         parentFlow.value = parentFlow.value.copy(placesFull = false)

@@ -98,12 +98,22 @@ impl Link {
         let Some(due) = self.trust.proof_due else {
             return;
         };
-        if self.now < due {
+        if self.now < due || self.waits_for_the_inviter() {
             return;
         }
         match self.cfg.role {
             Role::Baby => self.refuse_parent("parent_proof_missing", out),
             Role::Parent => self.refuse_baby("baby_proof_missing", out),
+        }
+    }
+
+    /// An invite waits for a person: the pending baby link holds the joiner's pin, and the joining
+    /// parent waits for the acknowledgement inside its invite window. Neither is a missing proof
+    /// (`parent-invite`, "invitee-waits-for-the-inviter"); the invite windows bound the wait.
+    fn waits_for_the_inviter(&self) -> bool {
+        match self.cfg.role {
+            Role::Baby => self.trust.held.is_some(),
+            Role::Parent => self.trust.window_until.is_some() && self.parent_unacked(),
         }
     }
 

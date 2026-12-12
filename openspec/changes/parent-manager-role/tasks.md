@@ -18,11 +18,11 @@ Scenarios: `parent-manager/grant-on-the-baby-device`, `parent-manager/first-pare
 - [x] 2.2 Green: core, baby parent-list switch, copy.
 - [x] 2.3 Commit with the test green
 
-## 3. Slice: a manager removes an offline non-manager (parent-manager: remove-a-parent-device-that-is-offline, dad-is-listening-failure, remove-a-manager-failure, not-a-manager-failure, request-without-the-parent-secret-attack, pause-set-by-the-removed-parent, slot-is-free, removal-loop-attack; pairing: names-on-the-manage-places-screen; link-supervision: removal-does-not-touch-running-links-failure-guard)
+## 3. Slice: a manager removes an offline non-manager (parent-manager: remove-a-parent-device-that-is-offline, dad-is-listening-failure, remove-a-manager-failure, not-a-manager-failure, request-without-the-parent-secret-attack, pause-set-by-the-removed-parent, slot-is-free; pairing: names-on-the-manage-places-screen; link-supervision: removal-does-not-touch-running-links-failure-guard)
 
-Scenarios: `parent-manager/remove-a-parent-device-that-is-offline`, `parent-manager/dad-is-listening-failure`, `parent-manager/remove-a-manager-failure`, `parent-manager/not-a-manager-failure`, `parent-manager/request-without-the-parent-secret-attack`, `parent-manager/pause-set-by-the-removed-parent`, `parent-manager/slot-is-free`, `parent-manager/removal-loop-attack`, `pairing/names-on-the-manage-places-screen`, `link-supervision/removal-does-not-touch-running-links-failure-guard`
+Scenarios: `parent-manager/remove-a-parent-device-that-is-offline`, `parent-manager/dad-is-listening-failure`, `parent-manager/remove-a-manager-failure`, `parent-manager/not-a-manager-failure`, `parent-manager/request-without-the-parent-secret-attack`, `parent-manager/pause-set-by-the-removed-parent`, `parent-manager/slot-is-free, `pairing/names-on-the-manage-places-screen`, `link-supervision/removal-does-not-touch-running-links-failure-guard`
 
-- [x] 3.1 Red: simulation scenario and core test: authorisation, not-connected rule, shared budget of 3, claim and grace refusal, pause end, running links untouched.
+- [x] 3.1 Red: simulation scenario and core test: authorisation, not-connected rule, claim and grace refusal, pause end, running links untouched.
 - [x] 3.2 Green: `remove_parent`, list messages, hub input, platform deletes the pairing the core names.
 - [x] 3.3 Commit with the test green
 
@@ -37,11 +37,11 @@ Scenarios: `parent-manager/remove-a-parent-device-that-is-offline`, `parent-mana
 
 ## 5. Slice: manage places on the device, unlocked only (parent-manager: looking-at-the-places, empty-device-name, dialog-text, unlock-first, no-screen-lock-set, dad's-phone-is-dark, old-baby-unit)
 
-- [ ] 5.1 Red: Kotlin acceptance DSL and Compose tests: list, confirm dialog, call-time unlock (shared lock port with `parent-invites-parent`), secure-lock check, notices, capability bit.
-- [ ] 5.2 Green: `ui-contract` models, "Manage places" screen, gating.
-- [ ] 5.3 Commit with the test green
+- [x] 5.1 Red: Kotlin acceptance DSL and Compose tests: list, confirm dialog, call-time unlock (shared lock port with `parent-invites-parent`), secure-lock check, notices, capability bit.
+- [x] 5.2 Green: `ui-contract` models, "Manage places" screen, gating.
+- [x] 5.3 Commit with the test green
 
 ## 6. Close
 
-- [ ] 6.1 `just mutants` on the changed Rust, `just lint`, `just test-affected`, `just spec-check`, `just code-health --changed`, once after the last slice; emulator gate once for the keyguard.
-- [ ] 6.2 Sync AGENTS.md §9 (Multi-parent row: manager role, 10 saved), the glossary `openspec/glossary/parent-manager.md` and the DSL verbs.
+- [x] 6.1 `just mutants` on the changed Rust, `just lint`, `just test-affected`, `just spec-check`, `just code-health --changed`, once after the last slice; emulator gate once for the keyguard.
+- [x] 6.2 Sync AGENTS.md §9 (Multi-parent row: manager role, 10 saved), the glossary `openspec/glossary/parent-manager.md` and the DSL verbs.

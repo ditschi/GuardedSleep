@@ -150,6 +150,14 @@ pub(super) struct Trust {
     /// Parent that was connected since its start: the baby said `places_full`. Sticky cause of the
     /// status until an attempt is trusted.
     pub(super) places_full_seen: bool,
+    /// Parent: the four-digit check code drawn with the secret (`parent-invites-parent`).
+    pub(super) check: Option<String>,
+    /// Baby, pending invite link: the first pin is held, not stored, until the inviter confirms.
+    pub(super) hold: bool,
+    /// Baby, pending invite link: the pin of the device that proved the invite, in memory only.
+    pub(super) held: Option<super::invite::HeldPin>,
+    /// Baby, pending invite link: the inviter said no; a joiner that dials again hears it again. Parent: the decline was reported.
+    pub(super) declined: bool,
 }
 
 impl Trust {
@@ -350,12 +358,16 @@ pub(super) struct BabyAudio {
     pub(super) event: Option<NoiseEventRef>,
     /// Hub member only: what the hub told about the other parent device, sent in the status.
     pub(super) other_parent: Option<OtherParent>,
+    /// The hub's word on the permission and the run's manage changes (`SetManageInfo`).
+    pub(super) manage_info: Option<(bool, u8)>,
     /// Hub member only: a `noise_ack` of the parent that the hub has not taken yet.
     pub(super) claim_ack: Option<super::claim::ClaimAck>,
     /// Hub member only: a trusted parent sent `reopen_join` that the hub has not taken yet.
     pub(super) rejoin_asked: bool,
     /// Hub member only: manage requests of a trusted manager that the hub has not taken yet.
     pub(super) manage_asked: Vec<super::manage::ManageAsk>,
+    /// Pending invite link only: what the joining device did, until the hub takes it.
+    pub(super) joined: Option<super::invite::JoinNote>,
     /// Hub member only: the hub runs the one noise gate; this link gets its outcome and holds
     /// the level samples and gate restarts the hub has not taken yet.
     pub(super) hub_gated: bool,
@@ -398,9 +410,11 @@ impl BabyAudio {
             event_seq: 0,
             event: None,
             other_parent: None,
+            manage_info: None,
             claim_ack: None,
             rejoin_asked: false,
             manage_asked: Vec::new(),
+            joined: None,
             hub_gated: false,
             gate_sample: None,
             gate_restart: false,

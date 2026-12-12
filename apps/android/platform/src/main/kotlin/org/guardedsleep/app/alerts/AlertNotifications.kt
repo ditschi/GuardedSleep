@@ -30,6 +30,7 @@ internal object NotificationIds {
     const val CHAIN_PROMPT = 2013
     const val PLACES_FULL = 2014
     const val REMOVED = 2015
+    const val REMOVAL_NOTICE = 2016
 }
 
 /** A noise alert: its texts and whether it may take the screen. */
@@ -190,6 +191,15 @@ internal class AlertNotifications(
             .setContentTitle(context.getString(R.string.native_notif_public_title))
             .setContentText(context.getString(R.string.core_removed))
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setAutoCancel(false)
+            .build()
+
+    /** "A parent device was removed" on another parent: no name, private on the lock screen. */
+    fun removalNotice(): Notification =
+        chainBuilder(AlertChannels.NOTICE)
+            .setContentTitle(context.getString(R.string.native_notif_removal_notice_title))
+            .setContentText(context.getString(R.string.native_notif_removal_notice_text))
+            .setPriority(NotificationCompat.PRIORITY_LOW)
             .setAutoCancel(false)
             .build()
 

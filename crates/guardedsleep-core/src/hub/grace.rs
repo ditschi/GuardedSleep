@@ -160,6 +160,20 @@ impl Grace {
             .collect()
     }
 
+    /// A member joined by invite at index `id` (ids burned before it stay forgotten gaps): it
+    /// counts as trusted, so no join window releases it; a grace period applies until it is open.
+    pub fn grow(&mut self, id: LinkId) {
+        let gap = Slot {
+            forgotten: true,
+            ..Slot::default()
+        };
+        self.slots.resize(usize::from(id.0), gap);
+        self.slots.push(Slot {
+            trusted: true,
+            ..Slot::default()
+        });
+    }
+
     /// The member is forgotten for good: no rule releases, opens or counts it again.
     pub fn forget(&mut self, link: LinkId) {
         if let Some(slot) = self.slots.get_mut(usize::from(link.0)) {

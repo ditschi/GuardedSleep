@@ -31,6 +31,11 @@ class BabyModel(private val clock: Clock) {
     private var security = false
     private var firstContact: ElapsedMs? = null
 
+    /**
+     * Removals a manager made in this run; the kiosk notice counts them (`parent-manager-role`).
+     */
+    private var manageChanges = 0
+
     @Synchronized
     fun reset(keepNotice: Boolean = true) {
         last = null
@@ -42,6 +47,7 @@ class BabyModel(private val clock: Clock) {
         parentName = null
         security = false
         firstContact = null
+        manageChanges = 0
         _state.value =
             BabyMonitorState(
                 threshold = _state.value.threshold,
@@ -85,6 +91,19 @@ class BabyModel(private val clock: Clock) {
             }
             else -> Unit
         }
+    }
+
+    /** A manager removed a parent device: the kiosk shows how many changes were made tonight. */
+    @Synchronized
+    fun onManageChange() {
+        manageChanges += 1
+        _state.value = _state.value.copy(removalNotice = manageChanges)
+    }
+
+    /** OK on the kiosk notice; it returns with the next change. */
+    @Synchronized
+    fun acknowledgeRemovalNotice() {
+        _state.value = _state.value.copy(removalNotice = null)
     }
 
     /** The user closed the quiet-send notice; it returns only if the core reports a leak again. */

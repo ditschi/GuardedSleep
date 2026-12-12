@@ -1,0 +1,102 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "invitee-waits-for-the-inviter",
+  "description": "The invited device proves the invite at 31 s and mum answers only at 100 s (about 70 s later, as the design allows two minutes). The pending link must not time the device out or burn the invite before Add; the baby unit shows no unknown-parent warning.",
+  "spec": "parent-invite/invitee-waits-for-the-inviter",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H",
+      "manager": true
+    },
+    {
+      "id": "baby-n",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H",
+      "invite": true
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A",
+      "device_name": "Mum's phone"
+    },
+    {
+      "id": "parent-n",
+      "role": "parent",
+      "psk": "B",
+      "device_name": "Grandma's tablet",
+      "invite": true
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 20000,
+      "do": "input",
+      "peer": "parent-a",
+      "input": {
+        "type": "request_invite"
+      }
+    },
+    {
+      "at": 30000,
+      "do": "start",
+      "peer": "parent-n"
+    },
+    {
+      "at": 100000,
+      "do": "input",
+      "peer": "parent-a",
+      "input": {
+        "type": "confirm_invite",
+        "accept": true
+      }
+    },
+    {
+      "at": 140000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-a",
+      "event": "invite_joined",
+      "within_ms": [30000, 50000],
+      "count": 1
+    },
+    {
+      "peer": "parent-n",
+      "event": "check_code",
+      "within_ms": [30000, 30000],
+      "count": 1
+    },
+    {
+      "peer": "baby-a",
+      "event": "hub_invite_ended",
+      "within_ms": [100000, 102000],
+      "count": 1
+    },
+    {
+      "peer": "parent-a",
+      "event": "invite_refused",
+      "count": 0
+    },
+    {
+      "peer": "parent-n",
+      "state": "connected",
+      "at_ms": 130000
+    },
+    {
+      "peer": "parent-a",
+      "never": "link_lost"
+    }
+  ]
+}

@@ -479,4 +479,21 @@ describe("WebController: Remember this browser, unreadable and failing stores", 
     await flush();
     expect(store.calls).not.toContain("save");
   });
+
+  it("a switch turned on while the start-up restore is pending stays on and is written", async () => {
+    const store = new FakeRememberStore();
+    let answer: (exists: boolean) => void = () => {};
+    store.existsOnce = new Promise((resolve) => (answer = resolve));
+    const t = setup({ rememberStore: store });
+    await flush();
+    t.controller.setRememberBrowser(true);
+    await flush();
+    answer(false);
+    await flush();
+    await pairedParent(t);
+    await flush();
+
+    expect(get(t.controller.settings).rememberBrowser).toBe("on");
+    expect(store.saved.length).toBeGreaterThan(0);
+  });
 });
