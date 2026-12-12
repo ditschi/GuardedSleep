@@ -3,12 +3,14 @@
 use serde::Serialize;
 
 use super::device_status::DeviceStatus;
+use super::invite_wire::InviteRefusal;
 use super::manage_wire::{ManageOutcome, ManagedPlace};
 use super::talk_wire::{PlaybackResult, TalkDenyReason, TalkEndWire};
 use crate::invite::InviteMailbox;
 use crate::pairing::ParentSecret;
 
 mod encode;
+mod invite;
 mod manage;
 mod parse;
 
@@ -181,5 +183,27 @@ pub enum DataMessage {
     ManageResult {
         id: u32,
         outcome: ManageOutcome,
+    },
+    /// Manager to baby hub: make an invite for another parent device (`parent-invites-parent`).
+    InviteRequest,
+    /// Baby hub to the manager: the invite text (the `invite` codec) to show as a QR code.
+    InviteOffer {
+        invite: String,
+    },
+    /// Baby hub to the manager: no invite, and why. Authenticated by the channel.
+    InviteRefused {
+        reason: InviteRefusal,
+    },
+    /// Manager to baby hub: drop the open invite and whatever is pending on it.
+    InviteCancel,
+    /// Baby hub to the manager: a device proved the invite and waits; its own name and the four
+    /// digit check code it shows. Neither carries key material.
+    InviteJoined {
+        device_name: String,
+        check: String,
+    },
+    /// Manager to baby hub: add the waiting device (`accept`) or discard it.
+    InviteConfirm {
+        accept: bool,
     },
 }

@@ -32,6 +32,7 @@ mod data;
 mod device_name;
 mod device_status;
 mod fields;
+mod invite_wire;
 mod manage_wire;
 mod other_parent;
 mod role;
@@ -73,6 +74,7 @@ pub use device_status::{
     CandidateType, DeviceStatus, Dnd, MAX_NEXT_ALARM_MIN, MAX_UNIT_WARNINGS, NEXT_ALARM_STEP_MIN,
     NetworkType, Ringer, UnitWarning,
 };
+pub use invite_wire::InviteRefusal;
 pub use manage_wire::{MAX_MANAGE_CHANGES, MAX_MANAGED_PLACES, ManageOutcome, ManagedPlace};
 pub use other_parent::OtherParent;
 pub use server_message::{IceServersFrame, Member, ServerMessage, parse_server_message};

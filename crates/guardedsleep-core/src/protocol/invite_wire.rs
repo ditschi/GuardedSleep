@@ -1,0 +1,45 @@
+//! The invite messages between a trusted manager parent and a baby hub (`parent-invites-parent`).
+//! They ride the verified DTLS DataChannel only, never a mailbox, and introduce no key or MAC.
+
+use serde::{Deserialize, Serialize};
+
+use super::words::WireWord;
+
+/// Why the baby unit does not make an invite: an authenticated answer on the DataChannel, so a
+/// man in the middle cannot fake it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
+pub enum InviteRefusal {
+    /// The budget of manage actions of this session is used up ("No more changes tonight").
+    NoMoreChanges,
+    /// One invite is open already.
+    Busy,
+    /// The baby unit holds the most saved parent devices already.
+    Full,
+    /// Anything else, for example the baby unit cannot make an invite now.
+    Unavailable,
+}
+
+impl WireWord for InviteRefusal {
+    fn from_word(word: &str) -> Option<Self> {
+        match word {
+            "no_more_changes" => Some(InviteRefusal::NoMoreChanges),
+            "busy" => Some(InviteRefusal::Busy),
+            "full" => Some(InviteRefusal::Full),
+            "unavailable" => Some(InviteRefusal::Unavailable),
+            _ => None,
+        }
+    }
+}
+
+impl InviteRefusal {
+    pub(super) fn word(self) -> &'static str {
+        match self {
+            InviteRefusal::NoMoreChanges => "no_more_changes",
+            InviteRefusal::Busy => "busy",
+            InviteRefusal::Full => "full",
+            InviteRefusal::Unavailable => "unavailable",
+        }
+    }
+}

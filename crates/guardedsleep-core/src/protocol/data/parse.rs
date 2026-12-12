@@ -3,6 +3,7 @@
 
 use serde_json::{Map, Value};
 
+use super::invite::parse_invite;
 use super::manage::parse_manage;
 use super::{DataMessage, NoiseEventRef};
 use crate::invite::InviteMailbox;
@@ -61,6 +62,7 @@ fn parse_versioned(raw: &str, version: WireVersion) -> Option<DataMessage> {
         .or_else(|| parse_pairing(&o))
         .or_else(|| parse_talk(&o))
         .or_else(|| parse_manage(kind_of(&o)?, &o))
+        .or_else(|| parse_invite(kind_of(&o)?, &o))
 }
 
 /// The `type` of a message; a message without a string `type` is unknown.
