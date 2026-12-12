@@ -29,6 +29,7 @@ import org.guardedsleep.app.ui.common.BannerSpec
 import org.guardedsleep.app.ui.common.Glyph
 import org.guardedsleep.app.ui.common.MinTouch
 import org.guardedsleep.app.ui.common.formatTime
+import org.guardedsleep.app.ui.common.gatedFor
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.PauseUi
 
@@ -93,7 +94,7 @@ private fun PauseChip(label: String, tag: String, onClick: () -> Unit) {
         Modifier.heightIn(min = MinTouch)
             .widthIn(min = MinTouch)
             .border(BorderStroke(1.5.dp, content), RoundedCornerShape(24.dp))
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(role = Role.Button, onClick = gatedFor(tag, onClick))
             .padding(horizontal = 14.dp)
             .testTag(tag),
         contentAlignment = Alignment.Center,

@@ -18,6 +18,7 @@ import uniffi.guardedsleep_core.TalkLevel
 /** Entry points for notification tests: the classes are only named in intents, never started. */
 object FakeEntryPoints : EntryPoints {
     override val mainActivity = android.app.Activity::class.java
+    override val lockScreenEntry = android.app.Activity::class.java
     override val alertActivity = android.app.Activity::class.java
     override val alertActionReceiver = android.content.BroadcastReceiver::class.java
 }

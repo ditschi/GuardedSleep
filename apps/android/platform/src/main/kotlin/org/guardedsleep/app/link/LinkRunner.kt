@@ -417,7 +417,7 @@ class LinkRunner(
     }
 
     private fun dispatch(input: LinkInput) {
-        if (tornDown) return
+        if (tornDown || !::link.isInitialized) return
         val now = ElapsedMs(clock.elapsedMs())
         val actions =
             try {

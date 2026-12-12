@@ -18,6 +18,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -27,6 +28,7 @@ import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.ui.common.BatteryReading
 import org.guardedsleep.app.ui.common.Glyph
 import org.guardedsleep.app.ui.common.KioskAttention
+import org.guardedsleep.app.ui.common.LocalOverKeyguard
 import org.guardedsleep.app.ui.common.SoundReading
 import org.guardedsleep.app.ui.common.formatDuration
 import org.guardedsleep.app.ui.common.formatTime
@@ -169,12 +171,22 @@ internal fun InfoRow(
     }
 }
 
-/** The parent device's name: what it sent, else the saved one, else the plain words. */
+/**
+ * The parent device's name: what it sent, else the saved one, else the plain words. Over the lock
+ * screen it is the count of connected parent devices instead, never a name (`lock-screen-status`,
+ * design D5); without a count of its own the baby counts the one link it has.
+ */
 @Composable
-internal fun parentDeviceValue(b: BabyMonitorState, app: AppState): String =
-    b.parentName?.takeIf { it.isNotEmpty() }
+internal fun parentDeviceValue(b: BabyMonitorState, app: AppState): String {
+    if (LocalOverKeyguard.current) {
+        val count = b.parentDevices?.connected ?: if (b.link.phase == LinkPhase.CONNECTED) 1 else 0
+        return if (count == 0) stringResource(R.string.native_ui_kiosk_parents_none)
+        else pluralStringResource(R.plurals.native_ui_kiosk_parents_connected, count, count)
+    }
+    return b.parentName?.takeIf { it.isNotEmpty() }
         ?: app.peerName?.takeIf { it.isNotEmpty() }
         ?: stringResource(R.string.native_ui_common_parent_unit_default)
+}
 
 /** "Parent devices: 1 of 2 connected"; only when the baby unit has more than one pairing. */
 @Composable

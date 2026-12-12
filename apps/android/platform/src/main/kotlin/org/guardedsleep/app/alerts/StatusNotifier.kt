@@ -46,7 +46,7 @@ class StatusNotifier(
             PendingIntent.getActivity(
                 context,
                 0,
-                Intent(context, entryPoints.mainActivity),
+                Intent(context, entryPoints.lockScreenEntry),
                 PendingIntent.FLAG_IMMUTABLE,
             )
         val baby = role == Role.BABY
