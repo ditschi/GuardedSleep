@@ -9,6 +9,8 @@ export type Notice =
   | { type: "peer_stopped" }
   /** The baby device is full (`baby-hub-five-parents`): one soft tone, no system notification. */
   | { type: "places_full" }
+  /** A manager removed this device from the baby device: one soft tone, no notification. */
+  | { type: "removed" }
   | { type: "link_restored"; downMs: number }
   | { type: "low_battery"; pct: number; critical: boolean }
   | { type: "charger_unplugged" }

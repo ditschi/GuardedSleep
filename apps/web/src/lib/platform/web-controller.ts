@@ -1,4 +1,4 @@
-import type { CoreApi, DeviceStatus, IceServer, InviteMailbox } from "@guardedsleep/core-wasm";
+import type { CoreApi, DeviceStatus, InviteMailbox } from "@guardedsleep/core-wasm";
 import { get, readable, writable, type Readable } from "svelte/store";
 import {
   defaultAppState,
@@ -44,7 +44,13 @@ import { settingFromCore, settingToCore } from "./alert-setting-wire";
 import { BabyModel } from "./baby-model";
 import type { Clock, Timers } from "./clock";
 import { encodeBase64Url } from "./encoding";
-import { toRtcIceServer } from "./ice-servers";
+import {
+  localEpochDay,
+  micBlocked,
+  micFailureKey,
+  settingChanged,
+  userTurnServers,
+} from "./controller-helpers";
 import { mailboxesForUrls, signalingUrlsOf } from "./invite-mailboxes";
 import { buildLinkConfig, type LinkConfigSource, type NoiseGate } from "./link-config";
 import { LinkDriver, type LinkDriverOptions } from "./link-driver";
@@ -164,36 +170,10 @@ export interface ControllerDeps {
   page?: PageWatch;
 }
 
-/** The browser has not allowed the microphone; "unknown" decides at the start as before. */
-function micBlocked(state: MicrophonePermission): boolean {
-  return state === "prompt" || state === "denied";
-}
-
-/** True when any of the named settings differs between two states. */
-function settingChanged(
-  before: SettingsState,
-  after: SettingsState,
-  ...keys: (keyof SettingsState)[]
-): boolean {
-  return keys.some((key) => before[key] !== after[key]);
-}
-
-/** The failure key of a microphone that could not be opened: refused by the user, or missing. */
-function micFailureKey(error: DOMException | null): string {
-  const refused = error?.name === "NotAllowedError" || error?.name === "SecurityError";
-  return refused ? "mic_denied" : "mic_unavailable";
-}
-
 /** The id of the one in-memory pairing; the web has no list, so it is a constant. */
 const WEB_CONNECTION_ID = "web";
 /** The web keeps one in-memory pairing per role. */
 const WEB_CONNECTION_CAPS = { parent: 1, baby: 1 };
-
-/** Today as a local epoch day (days since 1970-01-01 on the wall clock, as Android's LocalDate). */
-function localEpochDay(): number {
-  const now = new Date();
-  return Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86_400_000);
-}
 
 /** The first app state: today's date and the cap of one in-memory pairing per role. */
 function initialApp(): AppState {
@@ -907,6 +887,12 @@ export class WebController implements AppController {
     this.stopMonitoring();
   }
 
+  /** OK on the removed card: the run ends and the device is back on Home. */
+  acknowledgeRemoved(): void {
+    this.parentModel.acknowledgeRemoved();
+    this.stopMonitoring();
+  }
+
   /** The core decides whether a place opens; a refusal changes nothing here. */
   letAnotherParentJoin(): void {
     this.run?.driver?.input({ type: "request_rejoin" });
@@ -1287,13 +1273,4 @@ export class WebController implements AppController {
     this.settingsState = { ...this.settingsState, ...patch };
     this.settingsStore.set(this.settingsState);
   }
-}
-
-/** The user-entered TURN entry as the browser takes it; the credentials stay in this array. */
-function userTurnServers(turn: TurnEntry | null): RTCIceServer[] {
-  if (turn === null) return [];
-  const entry: IceServer = { urls: [turn.url] };
-  if (turn.username !== "") entry.username = turn.username;
-  if (turn.password !== "") entry.credential = turn.password;
-  return [toRtcIceServer(entry)];
 }

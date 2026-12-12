@@ -350,6 +350,13 @@ interface Sine {
 const segmentsMs = (segments: readonly ToneSegment[]): number =>
   segments.reduce((sum, s) => sum + s.ms, 0);
 
+/** The notices that get the one soft tone. */
+const SOFT_NOTICES: ReadonlySet<Notice["type"]> = new Set([
+  "peer_stopped",
+  "places_full",
+  "removed",
+]);
+
 /**
  * Parent alert tones. The baby's own audio is the noise alert (parent-alerts spec), so a noise
  * event adds no tone; tones are for the connection levels, a stopped baby device and the local
@@ -449,7 +456,7 @@ export class AlertPlayer implements AlertSink, AlarmToneControl {
 
   notice(notice: Notice): void {
     // One soft tone, no loop: the baby device stopped on purpose.
-    if (notice.type === "peer_stopped" || notice.type === "places_full") this.softTone();
+    if (SOFT_NOTICES.has(notice.type)) this.softTone();
   }
 
   clear(): void {

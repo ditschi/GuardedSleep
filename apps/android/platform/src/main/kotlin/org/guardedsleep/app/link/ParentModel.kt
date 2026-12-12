@@ -133,8 +133,11 @@ class ParentModel(
 
     private val chain = NotConnectedChain(sink)
 
-    /** The baby device refused this start: two other parents use it. Until OK. */
-    private var placesFull = false
+    /** The two stop cards (places full, removed) and their notifications. */
+    private val cards = StopCards(sink, chain)
+
+    /** The controller deletes the saved pairing when the baby device proved a removal. */
+    var onRemovedByManager by cards::onRemovedByManager
 
     /** One handler per core event; a test compares the keys with the core's variants. */
     internal val eventTable =
@@ -189,14 +192,18 @@ class ParentModel(
             // The not-connected chain and the connection chime (`quiet-until-first-connection`):
             // the core decides when; the model only passes them on and keeps the prompt flag.
             on<LinkEvent.ChainTone> { e, _ ->
-                if (!placesFull) chain.onTone(e.tone == ChainToneKind.URGENT)
+                if (!cards.showing) chain.onTone(e.tone == ChainToneKind.URGENT)
             }
-            on<LinkEvent.ChainPrompt> { _, _ -> if (!placesFull) chain.onPrompt() }
+            on<LinkEvent.ChainPrompt> { _, _ -> if (!cards.showing) chain.onPrompt() }
             // `baby-hub-five-parents`: the refusal replaces the chain with one notice. The core
             // stops the session itself and clears the resume state (`LinkAction.ClearResume`).
-            on<LinkEvent.PlacesFull> { _, _ -> onPlacesFull() }
+            on<LinkEvent.PlacesFull> { _, _ -> cards.placesFull() }
             // Baby-side only.
             onIgnored<LinkEvent.RefusedPlacesFull>()
+            // `parent-manager-role`: the baby device proved it removed this device; one card and
+            // one notification replace the chain. The controller deletes the pairing.
+            on<LinkEvent.Removed> { _, _ -> cards.removed() }
+            onIgnored<LinkEvent.RefusedRemoved>()
             // `parent-manager-role`: the manage screen (a later slice) will show these.
             onIgnored<LinkEvent.ManagePlaces>()
             onIgnored<LinkEvent.ManageResult>()
@@ -244,7 +251,7 @@ class ParentModel(
         everConnected = false
         peerAbsentSince = null
         chain.reset()
-        placesFull = false
+        cards.reset()
         eventActive = false
         claim.clear()
         raisedEventId = null
@@ -437,20 +444,14 @@ class ParentModel(
         publish(now)
     }
 
-    private fun onPlacesFull() {
-        chain.end()
-        if (placesFull) return
-        placesFull = true
-        sink.placesFullNotification(true)
-    }
-
     /** OK on the notice: it and its notification end; the controller returns to Home. */
-    @Synchronized
-    fun acknowledgePlacesFull() {
-        if (!placesFull) return
-        placesFull = false
-        sink.placesFullNotification(false)
-        publish(ElapsedMs(clock.elapsedMs()))
+    @Synchronized fun acknowledgePlacesFull() = publishIf(cards.acknowledgePlacesFull())
+
+    /** OK on the removed card: it and its notification end; the controller returns to Home. */
+    @Synchronized fun acknowledgeRemoved() = publishIf(cards.acknowledgeRemoved())
+
+    private fun publishIf(changed: Boolean) {
+        if (changed) publish(ElapsedMs(clock.elapsedMs()))
     }
 
     private fun onRestored(e: LinkEvent.LinkRestored) {
@@ -751,7 +752,8 @@ class ParentModel(
                 claimedElsewhere = claim.elsewhere,
                 alertSetting = alertSetting,
                 connectionPrompt = chain.prompt,
-                placesFull = placesFull,
+                placesFull = cards.placesFull,
+                removed = cards.removed,
                 riskyChipDismissed = riskyChipDismissed,
                 listen = listen,
                 monitoringSinceElapsedMs = monitoringSince?.value,

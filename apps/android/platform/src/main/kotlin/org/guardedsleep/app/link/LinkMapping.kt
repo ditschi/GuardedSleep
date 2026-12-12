@@ -41,6 +41,7 @@ object LinkMapping {
             "media_blocked" -> CauseHint.MEDIA_BLOCKED
             "pair_again" -> CauseHint.PAIR_AGAIN
             "baby_unrecognised" -> CauseHint.BABY_UNRECOGNISED
+            "baby_unreachable" -> CauseHint.BABY_UNREACHABLE
             else -> null
         }
 

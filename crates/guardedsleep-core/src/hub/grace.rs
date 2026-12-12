@@ -170,6 +170,17 @@ impl Grace {
         }
     }
 
+    /// The member became a tombstone: released and never trusted, so only a join or rejoin window
+    /// opens it and no probe does.
+    pub fn tombstone(&mut self, link: LinkId) {
+        if let Some(slot) = self.slots.get_mut(usize::from(link.0)) {
+            *slot = Slot {
+                released: true,
+                ..Slot::default()
+            };
+        }
+    }
+
     pub fn is_released(&self, link: LinkId) -> bool {
         self.slot(link).is_some_and(|s| s.released)
     }

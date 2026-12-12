@@ -235,6 +235,9 @@ class LinkController(
         babySilence.publishInactive()
         babyModel.setSilenceRestoredNotice(silence.restoreLeftover())
         parentModel.showStored(settingsRepo)
+        parentModel.onRemovedByManager = {
+            forgetter.removedOnParent(connections.activeId(Role.PARENT))
+        }
     }
 
     // ---- app ---------------------------------------------------------------------------------
@@ -552,6 +555,9 @@ class LinkController(
     /** OK on the notice: the run it kept is released, then the notice and its notification end. */
     override fun acknowledgePlacesFull() =
         stopMonitoring().also { parentModel.acknowledgePlacesFull() }
+
+    /** OK on the "removed" card: the run ends, then the card and its notification. */
+    override fun acknowledgeRemoved() = stopMonitoring().also { parentModel.acknowledgeRemoved() }
 
     override fun letAnotherParentJoin() = parentIntents.letAnotherParentJoin()
 

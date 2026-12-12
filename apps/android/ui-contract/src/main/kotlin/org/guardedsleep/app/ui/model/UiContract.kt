@@ -44,6 +44,8 @@ enum class CauseHint {
      * recovers it.
      */
     BABY_UNRECOGNISED,
+    /** A calm hint after a day without an answer; it claims nothing about a removal. */
+    BABY_UNREACHABLE,
     /**
      * The connection message outgrew its sealed envelope, so it was never sent (the core's
      * `signal_oversized`): nothing will connect until the devices are updated or paired again.
@@ -381,6 +383,11 @@ data class ParentMonitorState(
      * screen shows until OK.
      */
     val placesFull: Boolean = false,
+    /**
+     * A manager removed this device from the baby device (`parent-manager-role`); the card shows
+     * until OK. The text names no device.
+     */
+    val removed: Boolean = false,
     /** The path of the live link; null until a link is up. */
     val connectionPath: ConnectionPath? = null,
     /**
@@ -1182,6 +1189,9 @@ interface AppController {
 
     /** OK on the "places full" notice: it and its notification end, Home shows. */
     fun acknowledgePlacesFull()
+
+    /** OK on the "removed" card: the saved pairing is gone, its notification ends, Home shows. */
+    fun acknowledgeRemoved()
 
     /**
      * "Let another parent device join" (`baby-hub-five-parents`): a connected parent asks the baby

@@ -47,6 +47,7 @@ const CAUSES: Record<string, CauseHint> = {
   media_blocked: "media_blocked",
   pair_again: "pair_again",
   baby_unrecognised: "baby_unrecognised",
+  baby_unreachable: "baby_unreachable",
 };
 
 export function causeHintOf(key: string | null): CauseHint | null {

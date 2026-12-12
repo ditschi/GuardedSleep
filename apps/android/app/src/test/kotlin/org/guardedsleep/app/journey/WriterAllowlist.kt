@@ -65,6 +65,9 @@ object WriterAllowlist {
             "ParentMonitorState.link.slowDelaySeconds" to QUIET_LINK,
             "ParentMonitorState.peer.noSound" to QUIET_LINK,
             "ParentMonitorState.peer.sendLeakKbps" to QUIET_LINK,
+            "ParentMonitorState.removed" to
+                "needs a baby tombstone store (`parent-manager-role` slice 4, still open on " +
+                    "Android); proven by RemovedModelTest and the simulation scenario",
             "ParentMonitorState.claimOffered" to MULTI_PARENT,
             "ParentMonitorState.claimResult" to MULTI_PARENT,
             "ParentMonitorState.claimedElsewhere.sinceWallMs" to MULTI_PARENT,

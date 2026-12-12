@@ -99,6 +99,7 @@ const ENUMS = {
     "media_blocked",
     "pair_again",
     "baby_unrecognised",
+    "baby_unreachable",
     "signal_too_large",
   ] satisfies CauseHint[],
   LinkHint: ["clock_skew", "recovery_path_unavailable"] satisfies LinkHint[],

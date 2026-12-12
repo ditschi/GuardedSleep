@@ -626,6 +626,12 @@ pub struct LinkConfig {
     /// name; only shown to a manager, never logged and not part of `Debug`.
     #[serde(default)]
     pub parent_name: String,
+    /// Baby: this pairing was removed by a manager at this wall-clock second (Unix seconds); the
+    /// link is a tombstone that only answers its parent with `places_removed` until it is
+    /// delivered or older than 30 days (`parent-manager-role` D6). `None` for a saved pairing.
+    #[serde(default)]
+    #[cfg_attr(feature = "tsify", tsify(optional))]
+    pub removed_at_s: Option<u64>,
 }
 
 fn default_true() -> bool {

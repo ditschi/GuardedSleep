@@ -50,6 +50,7 @@ mod probe;
 mod test_support;
 #[cfg(test)]
 mod tests;
+mod tombstone;
 mod waves;
 use gate::HubGate;
 use grace::{At, Grace, Step, View};
@@ -60,13 +61,15 @@ pub use grace::{
 use log::AlertLog;
 use places::{Decision, SlotView, places};
 use probe::ProbeWindow;
+pub use tombstone::{MAX_TOMBSTONES, TOMBSTONE_TTL_S, TombstoneEnd};
 
 /// The nonce of the event ids of one run, drawn from the run's entropy.
 fn hub_nonce(entropy: u64) -> u32 {
     u32::try_from((entropy ^ (entropy >> 32)) & 0xFFFF_FFFF).unwrap_or(0)
 }
 
-/// How many parent pairings (links) one baby hub holds (`baby-hub-five-parents`).
+/// How many saved parent pairings (links) one baby hub holds (`baby-hub-five-parents`); tombstones
+/// come on top, at most [`MAX_TOMBSTONES`].
 pub const MAX_SAVED_PARENT_LINKS: usize = 10;
 pub use places::MAX_TRUSTED_PARENT_LINKS;
 
@@ -203,8 +206,16 @@ pub enum HubEvent {
     /// A link was forgotten for good (`ForgetLink`).
     LinkForgotten { link: LinkId },
     /// A manager removed the link's parent device (`parent-manager-role`): the platform deletes
-    /// the stored pairing, name and permission of exactly this link.
+    /// the saved pairing's name and permission of exactly this link, and its stored secret too
+    /// unless a [`HubEvent::TombstoneKept`] for the same link came just before.
     ParentRemoved { link: LinkId },
+    /// The removed pairing stays as a tombstone (`parent-manager-role` D4): the platform keeps its
+    /// sealed record, now marked removed at `removed_at_s` (Unix seconds), and loads it again as
+    /// a tombstone link at the next start. Sent only when the hub knew the wall clock.
+    TombstoneKept { link: LinkId, removed_at_s: u64 },
+    /// A tombstone is over (delivered, expired or dropped for a newer one): the platform deletes
+    /// its sealed record.
+    TombstoneEnded { link: LinkId, reason: TombstoneEnd },
     /// `ForgetLink` was refused: the link is trusted.
     ForgetRefused { link: LinkId },
     /// The two resume bits of every link (in link order), on change. The platform persists them
@@ -277,10 +288,18 @@ pub struct LinkResume {
     pub trusted_in_session: bool,
 }
 
-/// One to [`MAX_SAVED_PARENT_LINKS`] links, all of them baby links.
+/// One to [`MAX_SAVED_PARENT_LINKS`] saved links and at most [`MAX_TOMBSTONES`] tombstones, all of
+/// them baby links.
 fn is_valid_hub_shape(cfg: &HubConfig) -> bool {
-    let n = cfg.links.len();
-    n != 0 && n <= MAX_SAVED_PARENT_LINKS && cfg.links.iter().all(|l| l.role == Role::Baby)
+    let tombstones = cfg
+        .links
+        .iter()
+        .filter(|l| l.removed_at_s.is_some())
+        .count();
+    let saved = cfg.links.len() - tombstones;
+    (1..=MAX_SAVED_PARENT_LINKS).contains(&saved)
+        && tombstones <= MAX_TOMBSTONES
+        && cfg.links.iter().all(|l| l.role == Role::Baby)
 }
 
 pub struct BabyHub {
@@ -320,6 +339,16 @@ pub struct BabyHub {
     parent_rejoins: u8,
     /// Manage actions done in this session; at most [`manage::MAX_MANAGE_CHANGES`].
     manage_changes: u8,
+    /// The platform's last wall clock (Unix seconds) and the hub's clock when it arrived: a
+    /// tombstone is made and expires only against a known wall clock.
+    wall: Option<(u64, u64)>,
+}
+
+/// The requests a driven link left behind for the hub.
+struct AfterDrive {
+    ack: Option<ClaimAck>,
+    rejoin: bool,
+    refused: bool,
 }
 
 /// A parent's claim for the current noise event, on the hub's clock.
@@ -366,6 +395,7 @@ impl BabyHub {
             resume: None,
             parent_rejoins: 0,
             manage_changes: 0,
+            wall: None,
             links: links.into_iter().map(Some).collect(),
             talk: TalkArbiter::default(),
             running: false,
@@ -392,13 +422,22 @@ impl BabyHub {
         self.link(link).is_some()
     }
 
-    /// The saved pairings the hub still holds (forgotten ones are not counted).
+    /// The saved pairings the hub still holds (forgotten ones and tombstones are not counted).
     pub fn link_count(&self) -> usize {
-        self.links.iter().flatten().count()
+        self.links
+            .iter()
+            .flatten()
+            .filter(|l| !l.is_tombstone())
+            .count()
     }
 
     fn link(&self, id: LinkId) -> Option<&Link> {
         self.links.get(usize::from(id.0)).and_then(Option::as_ref)
+    }
+
+    /// A saved pairing: not forgotten and not a tombstone.
+    fn live(&self, id: LinkId) -> Option<&Link> {
+        self.link(id).filter(|l| !l.is_tombstone())
     }
 
     /// The PSK-derived room id of one link.
@@ -428,6 +467,7 @@ impl BabyHub {
 
     pub fn handle(&mut self, now_ms: u64, input: HubInput) -> Vec<HubAction> {
         let mut out = Vec::new();
+        self.note_wall_clock(now_ms, &input);
         match input {
             HubInput::Start { entropy } => self.on_start(now_ms, entropy, &mut out),
             HubInput::Stop => self.on_stop(now_ms, &mut out),
@@ -448,6 +488,7 @@ impl BabyHub {
             self.lapse_claim(now_ms, &mut out);
             self.end_probe(now_ms, &mut out);
         }
+        self.lapse_tombstones(now_ms, &mut out);
         self.emit_status(&mut out);
         self.emit_resume(&mut out);
         out
@@ -564,6 +605,11 @@ impl BabyHub {
         if self.link(id).is_none() {
             return;
         }
+        if self.is_tombstone(id) {
+            // "Forget all" purges the tombstones too.
+            self.end_tombstone(id, TombstoneEnd::Dropped, now, out);
+            return;
+        }
         if self.is_open(id) {
             out.push(HubAction::Emit {
                 event: HubEvent::ForgetRefused { link: id },
@@ -580,11 +626,16 @@ impl BabyHub {
     /// tombstone, so the ids of the other links do not move.
     fn drop_link(&mut self, id: LinkId, now: u64, out: &mut Vec<HubAction>) {
         self.close_link(id, now, out);
-        let i = usize::from(id.0);
-        if let Some(member) = self.links.get_mut(i) {
+        if let Some(member) = self.links.get_mut(usize::from(id.0)) {
             drop(member.take());
         }
         self.grace.forget(id);
+        self.clear_member_state(id, now);
+    }
+
+    /// Everything the hub kept about link `id` besides the link itself.
+    fn clear_member_state(&mut self, id: LinkId, now: u64) {
+        let i = usize::from(id.0);
         self.talk.release_owner(id.0, crate::time::MonoMs::new(now));
         if let Some(since) = self.released_since.get_mut(i) {
             *since = None;
@@ -689,6 +740,9 @@ impl BabyHub {
     }
 
     fn apply_gate(&mut self, id: LinkId, outcome: GateOutcome, out: &mut Vec<HubAction>) {
+        if self.is_tombstone(id) {
+            return;
+        }
         let now = self.link(id).map_or(0, Link::now_ms);
         let Some(actions) = self.run_link(id, |link| {
             link.is_active().then(|| link.apply_hub_gate(outcome))
@@ -705,7 +759,12 @@ impl BabyHub {
         if !matches!(input, LinkInput::SetNoiseGate { .. }) {
             return;
         }
-        if let Some(link) = self.links.iter().flatten().find(|l| l.is_active()) {
+        if let Some(link) = self
+            .links
+            .iter()
+            .flatten()
+            .find(|l| l.is_active() && !l.is_tombstone())
+        {
             self.gate.set_params(link.gate_params());
         }
     }
@@ -792,18 +851,20 @@ impl BabyHub {
     }
 
     fn drive(&mut self, id: LinkId, now: u64, input: LinkInput, out: &mut Vec<HubAction>) {
-        // A forgotten member is a tombstone: nothing reaches it.
-        if self.link(id).is_none() {
+        // A forgotten member is gone and a tombstone takes no audio or status: nothing reaches it.
+        if self.link(id).is_none() || self.tombstone_ignores(id, &input) {
             return;
         }
         let full = self.places_full_for(id, now);
-        let Some((actions, ack, rejoin, refused)) = self.run_link(id, |link| {
+        let Some((actions, after)) = self.run_link(id, |link| {
             link.set_places_full(full);
             (
                 link.handle(now, input),
-                link.take_noise_ack(),
-                link.take_rejoin_request(),
-                link.take_refusal_over(),
+                AfterDrive {
+                    ack: link.take_noise_ack(),
+                    rejoin: link.take_rejoin_request(),
+                    refused: link.take_refusal_over(),
+                },
             )
         }) else {
             return;
@@ -811,10 +872,15 @@ impl BabyHub {
         for action in actions {
             self.route(id, now, action, out);
         }
-        if let Some(ack) = ack {
+        self.after_drive(id, now, after, out);
+    }
+
+    /// What the hub does with the requests a link left behind while it was driven.
+    fn after_drive(&mut self, id: LinkId, now: u64, after: AfterDrive, out: &mut Vec<HubAction>) {
+        if let Some(ack) = after.ack {
             self.on_claim(id, ack, now, out);
         }
-        if rejoin {
+        if after.rejoin {
             self.parent_reopen_join(now, out);
         }
         if self.running {
@@ -823,7 +889,10 @@ impl BabyHub {
                 .unwrap_or_default();
             self.on_manage_asks(id, &asks, now, out);
         }
-        if refused && self.running {
+        if after.refused && self.is_tombstone(id) {
+            // Delivered: the removed device heard it; the tombstone and its secret go.
+            self.end_tombstone(id, TombstoneEnd::Delivered, now, out);
+        } else if after.refused && self.running {
             self.release_refused(id, now, out);
         }
     }
@@ -984,6 +1053,9 @@ impl BabyHub {
         for i in 0..self.links.len() {
             let Ok(n) = u8::try_from(i) else { continue };
             let id = LinkId(n);
+            if self.is_tombstone(id) {
+                continue;
+            }
             let state = if self.link_count() < 2 {
                 OtherParent::None
             } else if self.open_others(id).is_empty() {
@@ -1018,6 +1090,7 @@ impl BabyHub {
             .iter()
             .enumerate()
             .filter_map(|(i, l)| l.as_ref().map(|l| (i, l)))
+            .filter(|(_, l)| !l.is_tombstone())
             .map(|(i, l)| HubLinkStatus {
                 link: LinkId(u8::try_from(i).unwrap_or(u8::MAX)),
                 state: if self

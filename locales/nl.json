@@ -21,7 +21,9 @@
     "talkAudioOutsideGrant": "Het babyapparaat kreeg geluid van een ouderapparaat zonder dat er gesproken werd. Het heeft dit niet afgespeeld.",
     "pairAgain": "Dit apparaat kent geen ouderapparaat meer. Tik op Nieuwe code tonen en koppel opnieuw.",
     "babyUnrecognised": "Het babyapparaat herkent dit apparaat niet. Tik op het babyapparaat op Nieuwe code tonen en koppel opnieuw.",
-    "lanUnreachable": "De apparaten kunnen elkaar op dit netwerk niet bereiken."
+    "lanUnreachable": "De apparaten kunnen elkaar op dit netwerk niet bereiken.",
+    "removed": "Dit apparaat is verwijderd van het babyapparaat. Om weer mee te luisteren, voeg je het opnieuw toe op het babyapparaat.",
+    "babyUnreachable": "Het babyapparaat is niet te bereiken. Controleer of het aan staat en nog gekoppeld is."
   },
   "native": {
     "appName": "GuardedSleep",

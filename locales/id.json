@@ -21,7 +21,9 @@
     "talkAudioOutsideGrant": "Perangkat bayi menerima suara dari perangkat orang tua tanpa sesi bicara. Perangkat tidak memutarnya.",
     "pairAgain": "Perangkat ini tidak lagi mengenal perangkat orang tua. Ketuk Tampilkan kode baru lalu pasangkan lagi.",
     "babyUnrecognised": "Perangkat bayi tidak mengenali perangkat ini. Ketuk Tampilkan kode baru di perangkat bayi lalu pasangkan lagi.",
-    "lanUnreachable": "Perangkat tidak dapat saling terhubung di jaringan ini."
+    "lanUnreachable": "Perangkat tidak dapat saling terhubung di jaringan ini.",
+    "removed": "Perangkat ini telah dihapus dari perangkat bayi. Untuk mendengarkan lagi, tambahkan di perangkat bayi.",
+    "babyUnreachable": "Tidak dapat menjangkau perangkat bayi. Periksa apakah menyala dan masih terhubung."
   },
   "native": {
     "appName": "GuardedSleep",

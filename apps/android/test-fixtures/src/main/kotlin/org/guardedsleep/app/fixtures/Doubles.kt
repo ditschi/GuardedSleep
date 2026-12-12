@@ -112,6 +112,8 @@ sealed interface SinkEvent {
     data class NotConnectedNotification(val shown: Boolean) : SinkEvent
 
     data class PlacesFullNotification(val shown: Boolean) : SinkEvent
+
+    data class RemovedNotification(val shown: Boolean) : SinkEvent
 }
 
 /** Records every sink call into one event log; the per-kind views below are read from it. */
@@ -283,6 +285,10 @@ class RecordingSink(private val nowMs: () -> Long = { 0L }) : AlertSink {
 
     override fun placesFullNotification(shown: Boolean) {
         log += SinkEvent.PlacesFullNotification(shown)
+    }
+
+    override fun removedNotification(shown: Boolean) {
+        log += SinkEvent.RemovedNotification(shown)
     }
 }
 

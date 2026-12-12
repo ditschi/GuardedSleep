@@ -18,6 +18,7 @@
   import BabyPairScreen from "./screens/BabyPairScreen.svelte";
   import ParentMonitorScreen from "./screens/ParentMonitorScreen.svelte";
   import PlacesFullScreen from "./screens/PlacesFullScreen.svelte";
+  import RemovedScreen from "./screens/RemovedScreen.svelte";
   import ParentPairScreen from "./screens/ParentPairScreen.svelte";
   import RoleScreen from "./screens/RoleScreen.svelte";
   import SettingsScreen from "./screens/SettingsScreen.svelte";
@@ -64,7 +65,7 @@
     const id = $route.id;
     const role = id === "baby" ? "baby" : id === "parent" ? "parent" : null;
     // The places-full notice stands in for the monitor and needs no running session.
-    const noticeUp = role === "parent" && $parent.placesFull;
+    const noticeUp = role === "parent" && ($parent.placesFull || $parent.removed);
     if (role !== null && !noticeUp && !($app.role === role && $app.monitoring)) {
       router.navigate("/", { replace: true });
     }
@@ -109,7 +110,7 @@
 <PageAttention />
 <a class="gs-skip" href="#main">{$t("webShell.skipToContent")}</a>
 <main id="main" bind:this={main}>
-  {#if $app.role === "parent" && $app.monitoring && !$parent.placesFull && ($route.id === "parent" || $route.id === "settings")}
+  {#if $app.role === "parent" && $app.monitoring && !$parent.placesFull && !$parent.removed && ($route.id === "parent" || $route.id === "settings")}
     <!-- Every parent screen shows the status bar while monitoring, Settings and sheets included. -->
     <div class="gs-statusbar-slot"><StatusBar /></div>
   {/if}
@@ -122,7 +123,9 @@
   {:else if $route.id === "parentPair"}
     <ParentPairScreen />
   {:else if $route.id === "parent"}
-    {#if $parent.placesFull}
+    {#if $parent.removed}
+      <RemovedScreen />
+    {:else if $parent.placesFull}
       <PlacesFullScreen />
     {:else}
       <ParentMonitorScreen />

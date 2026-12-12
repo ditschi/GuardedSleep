@@ -7064,6 +7064,109 @@
     "expect": null
   },
   {
+    "name": "places outcome: removed adds one outcome byte",
+    "kind": "places_outcome",
+    "outcome": "removed",
+    "secret": "1111111111111111111111111111111111111111111111111111111111111111",
+    "fp_baby": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+    "fp_parent": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "expect": "4be52d4f409d0e206043e5e41a61216da5f406dfba29d52f3bac443f329076b2"
+  },
+  {
+    "name": "places outcome: full is the places full tag",
+    "kind": "places_outcome",
+    "outcome": "full",
+    "secret": "1111111111111111111111111111111111111111111111111111111111111111",
+    "fp_baby": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+    "fp_parent": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "expect": "1396df8becec2c09dcca890242173eb20bfe4562a0a21d6ab304f16929845c18"
+  },
+  {
+    "name": "places outcome: removed with swapped fingerprints (another attempt)",
+    "kind": "places_outcome",
+    "outcome": "removed",
+    "secret": "1111111111111111111111111111111111111111111111111111111111111111",
+    "fp_baby": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "fp_parent": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+    "expect": "9c43a2c4f6d9460fef48b1e0b4ca868b2fdd3d1983b2e7617ecc5f3cb151e2fe"
+  },
+  {
+    "name": "places outcome: removed under another secret",
+    "kind": "places_outcome",
+    "outcome": "removed",
+    "secret": "1212121212121212121212121212121212121212121212121212121212121212",
+    "fp_baby": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+    "fp_parent": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "expect": "a103f68c12f9bfc25aa001c6c6e33ef0e5c3500a61d7b199aae5a0bd7ac9bc75"
+  },
+  {
+    "name": "places outcome: an unknown outcome has no tag",
+    "kind": "places_outcome",
+    "outcome": "gone",
+    "secret": "1111111111111111111111111111111111111111111111111111111111111111",
+    "fp_baby": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+    "fp_parent": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "expect": null
+  },
+  {
+    "name": "places outcome: removed with a secret of the wrong length",
+    "kind": "places_outcome",
+    "outcome": "removed",
+    "secret": "11111111111111111111111111111111111111111111111111111111111111",
+    "fp_baby": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+    "fp_parent": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "expect": null
+  },
+  {
+    "name": "places outcome: removed with a short fingerprint",
+    "kind": "places_outcome",
+    "outcome": "removed",
+    "secret": "1111111111111111111111111111111111111111111111111111111111111111",
+    "fp_baby": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e",
+    "fp_parent": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "expect": null
+  },
+  {
+    "name": "places notice: a full tag presented as removed is refused",
+    "kind": "places_notice",
+    "outcome": "removed",
+    "secret": "1111111111111111111111111111111111111111111111111111111111111111",
+    "fp_baby": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+    "fp_parent": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "mac": "1396df8becec2c09dcca890242173eb20bfe4562a0a21d6ab304f16929845c18",
+    "expect": false
+  },
+  {
+    "name": "places notice: a removed tag presented as full is refused",
+    "kind": "places_notice",
+    "outcome": "full",
+    "secret": "1111111111111111111111111111111111111111111111111111111111111111",
+    "fp_baby": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+    "fp_parent": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "mac": "4be52d4f409d0e206043e5e41a61216da5f406dfba29d52f3bac443f329076b2",
+    "expect": false
+  },
+  {
+    "name": "places notice: the removed tag verifies as removed",
+    "kind": "places_notice",
+    "outcome": "removed",
+    "secret": "1111111111111111111111111111111111111111111111111111111111111111",
+    "fp_baby": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+    "fp_parent": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "mac": "4be52d4f409d0e206043e5e41a61216da5f406dfba29d52f3bac443f329076b2",
+    "expect": true
+  },
+  {
+    "name": "places notice: the full tag verifies as full",
+    "kind": "places_notice",
+    "outcome": "full",
+    "secret": "1111111111111111111111111111111111111111111111111111111111111111",
+    "fp_baby": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+    "fp_parent": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "mac": "1396df8becec2c09dcca890242173eb20bfe4562a0a21d6ab304f16929845c18",
+    "expect": true
+  },
+  {
     "name": "pin subkey: places_full",
     "kind": "pin_subkey",
     "secret": "1111111111111111111111111111111111111111111111111111111111111111",
@@ -7095,6 +7198,27 @@
     "name": "data v3: places_full mac not hex",
     "kind": "parse_data_v3",
     "raw": "{\"type\": \"places_full\", \"v\": 3, \"mac\": \"zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz\"}",
+    "expect": null
+  },
+  {
+    "name": "data v3: places_removed",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\": \"places_removed\", \"v\": 3, \"mac\": \"ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB\"}",
+    "expect": {
+      "type": "places_removed",
+      "mac": "abababababababababababababababababababababababababababababababab"
+    }
+  },
+  {
+    "name": "data v3: places_removed without a mac",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\": \"places_removed\", \"v\": 3}",
+    "expect": null
+  },
+  {
+    "name": "data v3: places_removed mac too short",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\": \"places_removed\", \"v\": 3, \"mac\": \"ababababababababababababababababababababababababababababababab\"}",
     "expect": null
   },
   {
