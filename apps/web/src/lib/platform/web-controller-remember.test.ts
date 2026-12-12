@@ -385,4 +385,36 @@ describe("WebController: Remember this browser, unreadable and failing stores", 
     expect(output.includes(seeded.pskB64Url)).toBe(false);
     expect(output.includes("Nursery")).toBe(false);
   });
+
+  // A start-up step that never settles must not keep the page from mounting (safety relevant).
+  it.each(["acquire", "load"] as const)(
+    "a restore that hangs in %s is given up after the bound: unavailable, data kept, late result ignored",
+    async (step) => {
+      const store = new FakeRememberStore();
+      store.record = seeded;
+      let release: () => void = () => undefined;
+      const stuck = new Promise<never>((_, reject) => {
+        release = () => reject(new Error("late"));
+      });
+      store[step] = () => stuck;
+      const t = setup({ rememberStore: store });
+      let settled = false;
+      void t.controller.restored.then(() => {
+        settled = true;
+      });
+      await flush();
+      expect(settled).toBe(false);
+
+      t.time.advance(3000);
+      await flush();
+      expect(settled).toBe(true);
+      expectNoRow(t, "unavailable");
+
+      release();
+      await flush();
+      expectNoRow(t, "unavailable");
+      expect(store.calls).not.toContain("remove");
+      expect(store.record).not.toBeNull();
+    },
+  );
 });
