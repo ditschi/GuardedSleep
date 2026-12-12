@@ -514,7 +514,7 @@ class LinkController(
      */
     fun ensureRun(): EnsureRun {
         val existing = run
-        if (existing != null && !existing.missesHub()) {
+        if (existing != null && !existing.missesHub(pairings)) {
             promote(existing)
             return EnsureRun.RUNNING
         }

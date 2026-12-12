@@ -310,10 +310,15 @@ internal fun otherParentPairings(
         }
 
 /**
- * A baby run without its hub: a first pairing that became the monitoring run. The baby always runs
- * a hub for a stored pairing, even with one parent, so that a manager can invite another.
+ * A baby run that does not serve every saved parent pairing: it started before one was saved (the
+ * hub, also a one-parent one, is built at the start from what is saved then).
  */
-internal fun Run.missesHub() = role == Role.BABY && pending == null && hub == null
+internal fun Run.missesHub(pairings: RolePairings): Boolean {
+    if (role != Role.BABY || pending != null) return false
+    if (hub == null) return true
+    val served = allLinks.map { it.slot }.toSet()
+    return otherParentPairings(pairings, slot).any { (id, _) -> id !in served }
+}
 
 /**
  * The other parent pairings a monitoring baby run adds to its hub (none for a parent or a check).
