@@ -68,12 +68,14 @@ class InviteBabyTest : LinkHarness() {
 
     private class Scene(val baby: Unit2, val mum: Unit2, val lan: RecordingLan)
 
-    private fun scene(): Scene {
+    private fun scene(second: Boolean = true): Scene {
         val lan = RecordingLan()
         val baby = unit("baby-hub", Role.BABY, UnitOptions(lan = lan))
         baby.pairings.store(Role.BABY, ConnectionId("1")).save(saved(1, Role.BABY, true))
         // A second saved parent makes the baby a hub, as in the manager tests.
-        baby.pairings.store(Role.BABY, ConnectionId("2")).save(saved(2, Role.BABY, false))
+        if (second) {
+            baby.pairings.store(Role.BABY, ConnectionId("2")).save(saved(2, Role.BABY, false))
+        }
         baby.controller.chooseRole(Role.BABY)
         val mum = unit("mum", Role.PARENT, UnitOptions(inviteGate = unlocked))
         mum.pairings.store(Role.PARENT, ConnectionId("1")).save(saved(1, Role.PARENT, false))
@@ -132,5 +134,16 @@ class InviteBabyTest : LinkHarness() {
         assertEquals("admission stays during the 20 s linger", 3, s.lan.open.size)
         scheduler.advanceBy(21_000)
         assertEquals("admission is released after the linger", 2, s.lan.open.size)
+    }
+
+    // spec: parent-invite/mum-invites-from-her-own-phone
+    @Test
+    fun aBabyWithOnlyMumSavedCanInviteDad() {
+        val s = scene(second = false)
+        val dad = joinerArrives(s)
+        await("mum is asked") { s.mum.controller.parent.value.invite is InviteUi.Joined }
+        s.mum.controller.confirmInvite(true)
+        await("dad paired", 8_000) { dad.controller.pairing.value?.phase == PairingPhase.PAIRED }
+        assertEquals(2, s.baby.pairings.savedIds(Role.BABY).size)
     }
 }
