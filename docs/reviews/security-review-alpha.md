@@ -60,6 +60,6 @@ GitHub reported three moderate advisories for `css-what` 7.0.0 (stack exhaustion
 ## Owner follow-ups
 
 1. Done 2026-12-12: GitHub private vulnerability reporting is enabled (the channel named in `SECURITY.md`).
-2. Deploy the #294 compose changes to `gs.mydata.rocks` through `ditschi/homelab` and run `docker/public-server/check-turn.sh`.
+2. Done 2026-12-12: the #294 coturn changes are live on `gs.mydata.rocks` (`ditschi/homelab` #160, #161, #162). The first deploy showed two faults that the review had missed: a deny entry for `::` that coturn reads as "every peer" (removed), and the TURN check's own test peer 192.0.2.1 falling into a new deny (TEST-NET-1 allowed again). The public-server template also started coturn with an unknown `--config-file` option since 2026-11-10 (now `-c`).
 3. Decide the C19 residual (own WebSocket reader or accept); recommendation: accept for alpha, revisit before beta.
 4. Optional later: `IDEA` entries for an independent human audit, IPv6 /48 grouping of TURN client keys, and `gs-relay-admit/3`.
