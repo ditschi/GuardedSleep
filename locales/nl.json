@@ -1112,7 +1112,14 @@
       "urlHint": "Het babyapparaat schrijft deze adressen in zijn code, dus het ouderapparaat gebruikt ze ook.",
       "lanAddressLabel": "Adres van deze pc op dit netwerk",
       "lanAddressHint": "Andere apparaten op dit netwerk bereiken deze pc op dit adres. Alleen nodig bij het oplossen van problemen.",
-      "sensitivityBabyOnly": "Gevoeligheid stel je in op het babyapparaat."
+      "sensitivityBabyOnly": "Gevoeligheid stel je in op het babyapparaat.",
+      "rememberBrowser": {
+        "label": "Onthoud deze browser",
+        "disclosure": "Iedereen die dit browserprofiel of de extensies ervan gebruikt, kan meeluisteren met het babyapparaat. Zet dit alleen aan op je eigen apparaat.",
+        "mayDelete": "De browser kan het verwijderen, bijvoorbeeld in een privévenster of na een week zonder bezoek.",
+        "unavailable": "Deze browser kan de verbinding hier niet onthouden. Hij werkt wel tot je deze pagina sluit.",
+        "otherTab": "GuardedSleep is geopend in een ander tabblad."
+      }
     },
     "guard": {
       "wakeLockHeld": "Scherm blijft aan",

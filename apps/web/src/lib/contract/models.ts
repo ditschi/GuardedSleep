@@ -570,7 +570,15 @@ export interface ProjectServerInfo {
 /** The path the last verified link took (`diag_connection_path`). */
 export type ConnectionPath = "lan" | "internet" | "relayed";
 
+/**
+ * "Remember this browser" (web only, `remember-this-browser`): on exactly when the remembered
+ * store exists; "unavailable" where the browser cannot keep one safely; "other_tab" when another
+ * tab of this browser holds it. Always "off" on Android.
+ */
+export type RememberBrowser = "off" | "on" | "unavailable" | "other_tab";
+
 export interface SettingsState {
+  rememberBrowser: RememberBrowser;
   /**
    * The name of this device the other device shows at the first verification. Empty by default
    * (no name is invented); memory only on the web, like all pairing data.
@@ -877,6 +885,7 @@ export function defaultBabyMonitor(): BabyMonitorState {
 
 export function defaultSettings(): SettingsState {
   return {
+    rememberBrowser: "off",
     deviceName: "",
     theme: "dark",
     language: null,

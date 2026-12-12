@@ -74,12 +74,13 @@ Both phones in Doze, baby on charger (Persona B) and once on battery; repeat on 
 
 Chromium-based browsers only for the alpha (Chrome, Edge): Firefox does not expose the DTLS certificate in its stats, so the mandatory fingerprint check fails and the page shows "This browser can't verify the secure connection".
 
-| ID            | Scenario                                        | Pass / record                                                                                |
-| ------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| S-web-baby    | Laptop Chrome/Edge as baby ↔ native parent      | pairing, noise alert, probe, outage recovery; parent shows silence status "unknown"          |
-| S-web-parent  | Android Chrome as parent ↔ native baby          | alerts with the tab open; document what happens with the tab backgrounded and the screen off |
-| S-web-reload  | Reload the web page                             | re-pairing required (PSK is memory-only) — shown honestly                                    |
-| S-mobile-data | Both phones on mobile data, public server, TURN | pairing and recovery work (Persona A smoke)                                                  |
+| ID             | Scenario                                                                                                                                                                   | Pass / record                                                                                                                                                          |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S-web-baby     | Laptop Chrome/Edge as baby ↔ native parent                                                                                                                                 | pairing, noise alert, probe, outage recovery; parent shows silence status "unknown"                                                                                    |
+| S-web-parent   | Android Chrome as parent ↔ native baby                                                                                                                                     | alerts with the tab open; document what happens with the tab backgrounded and the screen off                                                                           |
+| S-web-reload   | Reload the web page                                                                                                                                                        | re-pairing required (PSK is memory-only unless "Remember this browser" is on) — shown honestly                                                                         |
+| S-web-remember | Firefox and Safari (macOS and iOS): switch on "Remember this browser", reload, restart the browser, close and reopen a private window (D15), open a second tab, switch off | after reload and restart the remembered row appears and a tap resumes; private window: gone after closing (D15); second tab: no second use; off: row gone, no database |
+| S-mobile-data  | Both phones on mobile data, public server, TURN                                                                                                                            | pairing and recovery work (Persona A smoke)                                                                                                                            |
 
 ## 5a. Round 5 — connection model (after `alpha-connection-model` and `add-offline-lan`)
 

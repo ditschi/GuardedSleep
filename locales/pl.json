@@ -1112,7 +1112,14 @@
       "urlHint": "Urządzenie dziecka zapisuje te adresy w swoim kodzie, więc urządzenie rodzica też ich używa.",
       "lanAddressLabel": "Adres tego komputera w tej sieci",
       "lanAddressHint": "Inne urządzenia w tej sieci łączą się z tym komputerem pod tym adresem. Potrzebne tylko do rozwiązywania problemów.",
-      "sensitivityBabyOnly": "Czułość ustawia się na urządzeniu dziecka."
+      "sensitivityBabyOnly": "Czułość ustawia się na urządzeniu dziecka.",
+      "rememberBrowser": {
+        "label": "Zapamiętaj tę przeglądarkę",
+        "disclosure": "Każdy, kto korzysta z tego profilu przeglądarki lub jej rozszerzeń, może podsłuchiwać urządzenie dziecka. Włączaj to tylko na własnym urządzeniu.",
+        "mayDelete": "Przeglądarka może to usunąć, na przykład w oknie prywatnym lub po tygodniu bez odwiedzin.",
+        "unavailable": "Ta przeglądarka nie może tu zapamiętać połączenia. Działa ono do zamknięcia tej strony.",
+        "otherTab": "GuardedSleep jest otwarty w innej karcie."
+      }
     },
     "guard": {
       "wakeLockHeld": "Ekran pozostaje włączony",

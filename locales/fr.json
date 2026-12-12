@@ -1111,7 +1111,14 @@
     },
     "settings": {
       "lanAddressLabel": "Adresse de ce PC sur ce réseau",
-      "lanAddressHint": "Les autres appareils de ce réseau joignent ce PC à cette adresse. Utile seulement pour le dépannage."
+      "lanAddressHint": "Les autres appareils de ce réseau joignent ce PC à cette adresse. Utile seulement pour le dépannage.",
+      "rememberBrowser": {
+        "label": "Mémoriser ce navigateur",
+        "disclosure": "Toute personne qui utilise ce profil de navigateur ou ses extensions peut écouter l'appareil bébé. N'activez cette option que sur votre propre appareil.",
+        "mayDelete": "Le navigateur peut l'effacer, par exemple dans une fenêtre privée ou après une semaine sans visite.",
+        "unavailable": "Ce navigateur ne peut pas mémoriser la connexion ici. Elle fonctionne jusqu'à la fermeture de cette page.",
+        "otherTab": "GuardedSleep est ouvert dans un autre onglet."
+      }
     },
     "laptop": {
       "title": "Vérifiez d'abord cet ordinateur",

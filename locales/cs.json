@@ -1112,7 +1112,14 @@
       "urlHint": "Zařízení dítěte tyto adresy zapíše do svého kódu, takže je používá i zařízení rodiče.",
       "lanAddressLabel": "Adresa tohoto počítače v této síti",
       "lanAddressHint": "Ostatní zařízení v této síti se k tomuto počítači připojují na této adrese. Potřebné jen při řešení potíží.",
-      "sensitivityBabyOnly": "Citlivost se nastavuje na zařízení dítěte."
+      "sensitivityBabyOnly": "Citlivost se nastavuje na zařízení dítěte.",
+      "rememberBrowser": {
+        "label": "Zapamatovat tento prohlížeč",
+        "disclosure": "Kdokoli, kdo používá tento profil prohlížeče nebo jeho rozšíření, může poslouchat dětské zařízení. Zapněte to jen na vlastním zařízení.",
+        "mayDelete": "Prohlížeč to může smazat, například v anonymním okně nebo po týdnu bez návštěvy.",
+        "unavailable": "Tento prohlížeč si zde nemůže spojení zapamatovat. Funguje, dokud tuto stránku nezavřete.",
+        "otherTab": "GuardedSleep je otevřený na jiné kartě."
+      }
     },
     "guard": {
       "wakeLockHeld": "Displej zůstává zapnutý",

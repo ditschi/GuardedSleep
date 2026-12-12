@@ -217,7 +217,8 @@ describe("TalkUi mirrors the sealed interface of UiContract.kt", () => {
 
 const WEB_ONLY_FIELDS: Record<string, string[]> = {
   PairingState: ["lanInInvite"],
-  SettingsState: ["projectServer"],
+  // rememberBrowser: "Remember this browser" is web only (`remember-this-browser`).
+  SettingsState: ["projectServer", "rememberBrowser"],
 };
 
 // Android keeps the project server disclosure on AppState; the web keeps it on SettingsState.
@@ -326,6 +327,8 @@ describe("AppController mirrors UiContract.kt", () => {
       "allowMicrophone",
       // The browser asks for the microphone at the setting and re-reads the grant on the screen.
       "refreshAdaptStartVolume",
+      // "Remember this browser" (`remember-this-browser`): the web keeps no stored pairings.
+      "setRememberBrowser",
       // Local PC mode: a laptop parent runs the alarm-safety checks (offline-lan).
       "localMode",
       "localOrigin",
