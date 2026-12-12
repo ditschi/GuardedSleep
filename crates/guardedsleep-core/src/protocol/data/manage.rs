@@ -98,3 +98,7 @@ fn parse_place(v: &Value) -> Option<ManagedPlace> {
         removable: o.get("removable")?.as_bool()?,
     })
 }
+
+#[cfg(test)]
+#[path = "manage_tests.rs"]
+mod tests;
