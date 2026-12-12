@@ -1,5 +1,5 @@
-// aihealth: disable=large_file -- the parent/controller seam grew past 600 lines through the stacked
-// manager and invite slices (598 and 600 before); the split by responsibility is a refactor of its own.
+// aihealth: disable=large_file -- stacked manager and invite slices took it past 600 lines;
+// the split by responsibility is a refactor of its own.
 package org.guardedsleep.app.link
 
 import java.security.SecureRandom
