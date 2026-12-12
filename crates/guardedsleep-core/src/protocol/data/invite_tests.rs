@@ -64,3 +64,49 @@ fn malformed_invite_messages_are_dropped() {
         assert_eq!(parse_data_message(&framed), None, "{raw}");
     }
 }
+
+mod properties {
+    use super::*;
+    use proptest::prelude::*;
+
+    proptest! {
+        #[test]
+        fn a_joined_message_with_four_digits_round_trips(
+            name in "[A-Za-z0-9 ']{1,40}",
+            check in "[0-9]{4}",
+        ) {
+            let m = DataMessage::InviteJoined {
+                device_name: clean_device_name(&name),
+                check,
+            };
+            prop_assert_eq!(round_trip(&m), Some(m));
+        }
+
+        #[test]
+        fn a_joined_message_with_any_other_check_is_dropped(
+            check in "\\PC{0,8}".prop_filter("not a four digit code", |c| !is_check_code(c)),
+        ) {
+            let raw = serde_json::json!({
+                "type": "invite_joined", "v": 3, "device_name": "a", "check": check,
+            })
+            .to_string();
+            prop_assert_eq!(parse_data_message(&raw), None);
+        }
+
+        #[test]
+        fn an_offer_round_trips_only_within_the_invite_size(invite in "\\PC{0,400}") {
+            let m = DataMessage::InviteOffer { invite: invite.clone() };
+            let got = round_trip(&m);
+            if invite.is_empty() || invite.len() > MAX_INVITE_BYTES {
+                prop_assert_eq!(got, None);
+            } else {
+                prop_assert_eq!(got, Some(m));
+            }
+        }
+
+        #[test]
+        fn no_text_makes_the_invite_parser_panic(raw in "\\PC{0,200}") {
+            let _ = parse_data_message(&raw);
+        }
+    }
+}

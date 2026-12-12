@@ -99,6 +99,11 @@ pub struct PeerSpec {
     /// `parent-manager-role`).
     #[serde(default)]
     pub manager: bool,
+    /// `parent-invites-parent`. Baby with `hub`: not a saved pairing; its config is what the
+    /// platform builds when the hub asks for an invite (the pending link). Parent: joins by that
+    /// invite, so the global `start` skips it and a `start` step for it begins the scan.
+    #[serde(default)]
+    pub invite: bool,
     /// Baby in a hub: the resume bits the platform persisted for this pairing; the hub starts as
     /// a resume after process death when any member has them (`BabyHub::set_resume`).
     #[serde(default)]

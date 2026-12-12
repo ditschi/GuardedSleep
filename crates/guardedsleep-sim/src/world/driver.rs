@@ -50,20 +50,63 @@ impl World {
             return;
         };
         let actions = slot.hub.handle(now, input);
-        let members = slot.members.clone();
-        let first = members.first().copied().unwrap_or(a);
+        let first = slot.members.first().copied().unwrap_or(a);
+        let mut answers = Vec::new();
         for action in actions {
             match action {
                 HubAction::Link { link, action } => {
-                    if let Some(m) = members.get(usize::from(link.0)) {
-                        self.exec_one(*m, action);
+                    let member = self
+                        .hubs
+                        .get(h)
+                        .and_then(|s| s.members.get(usize::from(link.0)).copied());
+                    if let Some(m) = member {
+                        self.exec_one(m, action);
                     }
+                }
+                HubAction::Emit {
+                    event: HubEvent::InviteNeeded { by },
+                } => {
+                    self.record_json(first, hub_event_json(&HubEvent::InviteNeeded { by }));
+                    answers.extend(self.open_invite_input(h, by));
+                }
+                HubAction::Emit {
+                    event: HubEvent::InviteOpened { link },
+                } => {
+                    self.record_json(first, hub_event_json(&HubEvent::InviteOpened { link }));
+                    self.seat_invite_actor(h, link);
                 }
                 HubAction::SetMic { link, enabled } => self.record_json(
                     first,
                     json!({"type": "hub_set_mic", "link": link.0, "enabled": enabled}),
                 ),
                 HubAction::Emit { event } => self.record_json(first, hub_event_json(&event)),
+            }
+        }
+        for input in answers {
+            self.deliver_hub_input(h, a, input);
+        }
+    }
+
+    /// The platform's answer to `HubEvent::InviteNeeded`: the config of the scenario's invite
+    /// peer and a fixed invite text (the real codec is the platform's, tested elsewhere).
+    fn open_invite_input(&self, h: usize, by: LinkId) -> Option<HubInput> {
+        let ix = self.actors.iter().position(|a| a.invite_hub == Some(h))?;
+        Some(HubInput::OpenInvite {
+            by,
+            config: self.actors[ix].cfg.clone(),
+            invite: InviteText("sim-invite".to_owned()),
+        })
+    }
+
+    /// The invite peer becomes the member behind the hub's pending link.
+    fn seat_invite_actor(&mut self, h: usize, link: LinkId) {
+        let Some(ix) = self.actors.iter().position(|a| a.invite_hub == Some(h)) else {
+            return;
+        };
+        self.actors[ix].hub = Some((h, link));
+        if let Some(slot) = self.hubs.get_mut(h) {
+            if usize::from(link.0) == slot.members.len() {
+                slot.members.push(ActorIx::from(ix));
             }
         }
     }

@@ -604,6 +604,14 @@ pub enum LinkInput {
     RemoveParentDevice {
         id: u32,
     },
+    /// Parent manager: ask the baby unit for an invite for another parent device.
+    RequestInvite,
+    /// Parent manager: drop the open invite.
+    CancelInvite,
+    /// Parent manager: "Add" (`accept`) or "Not this device" for the waiting device.
+    ConfirmInvite {
+        accept: bool,
+    },
     /// Baby hub: the permission of this pairing and the run's manage changes. The hub sends it.
     SetManageInfo {
         manager: bool,

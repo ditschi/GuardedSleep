@@ -24,6 +24,11 @@ pub struct Actor {
     pub link: Option<Link>,
     /// The baby hub this actor's link lives in, and its id there (`link` is then `None`).
     pub hub: Option<(usize, LinkId)>,
+    /// A baby that is the pending link of an invite of this hub, once the hub opens one
+    /// (`PeerSpec::invite`).
+    pub invite_hub: Option<usize>,
+    /// A parent that joins by an invite: the global `start` skips it.
+    pub late: bool,
     /// `(nonce, seq)` of every real noise alert this actor received on the wire.
     pub wire_events: Vec<(u32, u32)>,
     pub cfg: LinkConfig,
@@ -68,7 +73,7 @@ pub struct HubSlot {
 
 /// Whether a core (a link of its own or one inside a hub) runs for this actor.
 pub fn is_linked(actor: &Actor) -> bool {
-    actor.link.is_some() || actor.hub.is_some()
+    actor.link.is_some() || actor.hub.is_some() || actor.invite_hub.is_some()
 }
 
 impl Actor {
@@ -82,6 +87,8 @@ impl Actor {
             role,
             link: None,
             hub: None,
+            invite_hub: None,
+            late: false,
             wire_events: Vec::new(),
             cfg,
             raw: None,

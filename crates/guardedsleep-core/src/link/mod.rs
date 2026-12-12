@@ -362,6 +362,15 @@ pub enum LinkInput {
     RemoveParentDevice {
         id: u32,
     },
+    /// Parent (manager): ask the baby unit for an invite for another parent device
+    /// (`parent-invites-parent`). The platform asks only while the device is unlocked.
+    RequestInvite,
+    /// Parent (manager): drop the open invite and whatever waits on it.
+    CancelInvite,
+    /// Parent (manager): answer "Add" (`accept`) or "Not this device" for the waiting device.
+    ConfirmInvite {
+        accept: bool,
+    },
     /// Baby hub member: what the hub knows of the other parent device, told to this link's parent
     /// in its status (`multi-parent-pairings`). The hub sends it; platforms never do.
     SetOtherParent {

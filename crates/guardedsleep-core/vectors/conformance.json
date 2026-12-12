@@ -8775,5 +8775,281 @@
         }
       ]
     ]
+  },
+  {
+    "name": "data v3: invite_request",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"invite_request\",\"v\":3}",
+    "expect": {
+      "type": "invite_request"
+    }
+  },
+  {
+    "name": "data v3: invite_request with a v2 envelope",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"invite_request\",\"v\":2}",
+    "expect": null
+  },
+  {
+    "name": "data v3: invite_request extra fields are ignored",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"invite_request\",\"v\":3,\"x\":1}",
+    "expect": {
+      "type": "invite_request"
+    }
+  },
+  {
+    "name": "data v3: invite_offer",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"invite_offer\",\"v\":3,\"invite\":\"{\\\"v\\\":4}\"}",
+    "expect": {
+      "type": "invite_offer",
+      "invite": "{\"v\":4}"
+    }
+  },
+  {
+    "name": "data v3: invite_offer without an invite",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"invite_offer\",\"v\":3}",
+    "expect": null
+  },
+  {
+    "name": "data v3: invite_offer with an empty invite",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"invite_offer\",\"v\":3,\"invite\":\"\"}",
+    "expect": null
+  },
+  {
+    "name": "data v3: invite_offer with a non-text invite",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"invite_offer\",\"v\":3,\"invite\":7}",
+    "expect": null
+  },
+  {
+    "name": "data v3: invite_offer over 300 bytes",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"invite_offer\",\"v\":3,\"invite\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}",
+    "expect": null
+  },
+  {
+    "name": "data v3: invite_offer on the v2 envelope",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"invite_offer\",\"v\":2,\"invite\":\"x\"}",
+    "expect": null
+  },
+  {
+    "name": "data v3: invite_refused: no_more_changes",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"invite_refused\",\"v\":3,\"reason\":\"no_more_changes\"}",
+    "expect": {
+      "type": "invite_refused",
+      "reason": "no_more_changes"
+    }
+  },
+  {
+    "name": "data v3: invite_refused: busy",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"invite_refused\",\"v\":3,\"reason\":\"busy\"}",
+    "expect": {
+      "type": "invite_refused",
+      "reason": "busy"
+    }
+  },
+  {
+    "name": "data v3: invite_refused: full",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"invite_refused\",\"v\":3,\"reason\":\"full\"}",
+    "expect": {
+      "type": "invite_refused",
+      "reason": "full"
+    }
+  },
+  {
+    "name": "data v3: invite_refused: unavailable",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"invite_refused\",\"v\":3,\"reason\":\"unavailable\"}",
+    "expect": {
+      "type": "invite_refused",
+      "reason": "unavailable"
+    }
+  },
+  {
+    "name": "data v3: invite_refused: burned",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"invite_refused\",\"v\":3,\"reason\":\"burned\"}",
+    "expect": {
+      "type": "invite_refused",
+      "reason": "burned"
+    }
+  },
+  {
+    "name": "data v3: invite_refused: expired",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"invite_refused\",\"v\":3,\"reason\":\"expired\"}",
+    "expect": {
+      "type": "invite_refused",
+      "reason": "expired"
+    }
+  },
+  {
+    "name": "data v3: invite_refused with an unknown reason",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"invite_refused\",\"v\":3,\"reason\":\"nope\"}",
+    "expect": null
+  },
+  {
+    "name": "data v3: invite_refused without a reason",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"invite_refused\",\"v\":3}",
+    "expect": null
+  },
+  {
+    "name": "data v3: invite_refused with a non-text reason",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"invite_refused\",\"v\":3,\"reason\":1}",
+    "expect": null
+  },
+  {
+    "name": "data v3: invite_cancel",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"invite_cancel\",\"v\":3}",
+    "expect": {
+      "type": "invite_cancel"
+    }
+  },
+  {
+    "name": "data v3: invite_cancel with a v2 envelope",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"invite_cancel\",\"v\":2}",
+    "expect": null
+  },
+  {
+    "name": "data v3: invite_joined",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"invite_joined\",\"v\":3,\"device_name\":\"Grandma's tablet\",\"check\":\"0427\"}",
+    "expect": {
+      "type": "invite_joined",
+      "device_name": "Grandma's tablet",
+      "check": "0427"
+    }
+  },
+  {
+    "name": "data v3: invite_joined name loses control characters",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"invite_joined\",\"v\":3,\"device_name\":\"\\u0007  Tablet\\n\",\"check\":\"0427\"}",
+    "expect": {
+      "type": "invite_joined",
+      "device_name": "Tablet",
+      "check": "0427"
+    }
+  },
+  {
+    "name": "data v3: invite_joined without a check",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"invite_joined\",\"v\":3,\"device_name\":\"a\"}",
+    "expect": null
+  },
+  {
+    "name": "data v3: invite_joined check too short",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"invite_joined\",\"v\":3,\"device_name\":\"a\",\"check\":\"042\"}",
+    "expect": null
+  },
+  {
+    "name": "data v3: invite_joined check too long",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"invite_joined\",\"v\":3,\"device_name\":\"a\",\"check\":\"04271\"}",
+    "expect": null
+  },
+  {
+    "name": "data v3: invite_joined check not digits",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"invite_joined\",\"v\":3,\"device_name\":\"a\",\"check\":\"04a7\"}",
+    "expect": null
+  },
+  {
+    "name": "data v3: invite_joined check as a number",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"invite_joined\",\"v\":3,\"device_name\":\"a\",\"check\":427}",
+    "expect": null
+  },
+  {
+    "name": "data v3: invite_joined check with non-ASCII digits",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"invite_joined\",\"v\":3,\"device_name\":\"a\",\"check\":\"\\u0664\\u0662\\u0667\\u0660\"}",
+    "expect": null
+  },
+  {
+    "name": "data v3: invite_joined without a name",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"invite_joined\",\"v\":3,\"check\":\"0427\"}",
+    "expect": null
+  },
+  {
+    "name": "data v3: invite_confirm accept",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"invite_confirm\",\"v\":3,\"accept\":true}",
+    "expect": {
+      "type": "invite_confirm",
+      "accept": true
+    }
+  },
+  {
+    "name": "data v3: invite_confirm refuse",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"invite_confirm\",\"v\":3,\"accept\":false}",
+    "expect": {
+      "type": "invite_confirm",
+      "accept": false
+    }
+  },
+  {
+    "name": "data v3: invite_confirm without accept",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"invite_confirm\",\"v\":3}",
+    "expect": null
+  },
+  {
+    "name": "data v3: invite_confirm accept as text",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"invite_confirm\",\"v\":3,\"accept\":\"yes\"}",
+    "expect": null
+  },
+  {
+    "name": "data v3: invite_confirm accept as a number",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"invite_confirm\",\"v\":3,\"accept\":1}",
+    "expect": null
+  },
+  {
+    "name": "data v3: parent_pin with a check code",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"parent_pin\",\"v\":3,\"secret\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"name\":\"Pixel 8\",\"check\":\"0427\"}",
+    "expect": {
+      "type": "parent_pin",
+      "secret": "1111111111111111111111111111111111111111111111111111111111111111",
+      "name": "Pixel 8",
+      "check": "0427"
+    }
+  },
+  {
+    "name": "data v3: parent_pin with a malformed check code means none",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"parent_pin\",\"v\":3,\"secret\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"name\":\"Pixel 8\",\"check\":\"12\"}",
+    "expect": {
+      "type": "parent_pin",
+      "secret": "1111111111111111111111111111111111111111111111111111111111111111",
+      "name": "Pixel 8"
+    }
+  },
+  {
+    "name": "data v3: parent_pin with a check code that is not text means none",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"parent_pin\",\"v\":3,\"secret\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"name\":\"Pixel 8\",\"check\":1234}",
+    "expect": {
+      "type": "parent_pin",
+      "secret": "1111111111111111111111111111111111111111111111111111111111111111",
+      "name": "Pixel 8"
+    }
   }
 ]

@@ -20,7 +20,9 @@ use guardedsleep_core::pairing::{
     encode_psk, extract_sha256_fingerprint, extract_sha256_fingerprint_v2_legacy,
     pair_proof_mac_v3, verify_admission,
 };
-use guardedsleep_core::protocol::{DataMessage, Role, encode_data_message, parse_data_message};
+use guardedsleep_core::protocol::{
+    DataMessage, InviteText, Role, encode_data_message, parse_data_message,
+};
 use guardedsleep_core::testing::{
     colon_fingerprint, decode_message, nonce_of, rewrite_message, seal_key,
 };
@@ -243,11 +245,15 @@ impl World {
         let link = Link::new(cfg.clone()).map_err(|e| format!("peer {}: {e:?}", spec.id))?;
         let mut a = Actor::new(&spec.id, spec.role, cfg.clone(), link.room_id().to_owned());
         a.wall_offset_s = spec.wall_offset_s;
+        a.late = spec.invite && spec.role == Role::Parent;
         match hub.and_then(|h| hub_cfgs.get_mut(h).map(|c| (h, c))) {
+            Some((h, _)) if spec.invite => a.invite_hub = Some(h),
             Some((h, cfgs)) => {
                 a.hub = Some((h, LinkId(u8::try_from(cfgs.len()).unwrap_or(u8::MAX))));
                 cfgs.push(cfg);
             }
+            // An invite baby has no link of its own: the hub's pending link is its link.
+            None if spec.invite && spec.role == Role::Baby => {}
             None => a.link = Some(link),
         }
         if let Some(d) = &spec.sdp_direction {
@@ -400,7 +406,7 @@ impl World {
 
     fn link_actors(&self) -> Vec<ActorIx> {
         (0..self.actors.len())
-            .filter(|i| self.actors[*i].raw.is_none())
+            .filter(|i| self.actors[*i].raw.is_none() && !self.actors[*i].late)
             .map(ActorIx::from)
             .collect()
     }
