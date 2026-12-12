@@ -1,6 +1,5 @@
 // aihealth: disable=primitive_obsession -- the WebSocketListener close and byte-count signatures
-// are
-// fixed by OkHttp and the JDK; the listener only forwards them.
+// are fixed by OkHttp and the JDK; the listener only forwards them.
 package org.guardedsleep.app.net
 
 import java.io.IOException
