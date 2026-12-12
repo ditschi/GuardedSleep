@@ -349,6 +349,7 @@
   ],
   "expect": [
     [
+      { "type": "emit", "event": { "type": "check_code", "code": "4331" } },
       { "type": "open_mailbox", "id": 0, "kind": "relay", "url": "wss://relay-0.invalid" },
       {
         "type": "emit",

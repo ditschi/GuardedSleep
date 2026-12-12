@@ -295,7 +295,13 @@ impl BabyHub {
     /// A device proved the pending invite and sent its pin.
     pub(crate) fn join_pending_for_test(&mut self, name: &str, check: Option<&str>, byte: u8) {
         if let Some(open) = self.invite.open.as_mut() {
-            open.link.join_for_test(name, check, byte);
+            use crate::link::{CheckCode, ParentName};
+            let secret = crate::pairing::ParentSecret {
+                bytes: vec![byte; crate::pairing::PARENT_SECRET_LEN],
+            };
+            let check = check.map(|c| CheckCode(c.to_owned()));
+            open.link
+                .join_for_test(&ParentName(name.to_owned()), check, &secret);
         }
     }
 }

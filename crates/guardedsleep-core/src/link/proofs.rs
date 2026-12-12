@@ -17,7 +17,7 @@ use crate::protocol::{DataMessage, DeviceName, Role, clean_device_name};
 
 /// The device name a parent introduces itself with over the verified DataChannel (at most 64
 /// characters, control characters removed): the baby shows "Connected to <name>".
-pub(super) struct ParentName(pub(super) String);
+pub(crate) struct ParentName(pub(crate) String);
 
 impl Link {
     /// Parent, right after the attempt verified: the first time the secret and the device name
@@ -53,13 +53,8 @@ impl Link {
         };
         let mut bytes = [0u8; PARENT_SECRET_LEN];
         rng.fill_bytes(&mut bytes);
-        let mut code = [0u8; 4];
-        rng.fill_bytes(&mut code);
         let secret = SecretBytes(bytes);
         bytes.zeroize();
-        // Four digits for people to compare; the tiny modulo bias does not matter, no key is
-        // derived from it.
-        self.trust.check = Some(format!("{:04}", u32::from_le_bytes(code) % 10_000));
         self.trust.window_until = until;
         self.trust.drawn_in_run = until.is_none();
         self.trust.pin = Some(secret);
@@ -162,7 +157,7 @@ impl Link {
         // A pending invite link keeps the pin in memory until the inviter confirms; nothing is
         // emitted, acknowledged or trusted before.
         if self.trust.hold {
-            return self.hold_pin(secret, &name, check);
+            return self.hold_pin(secret, &name, check.map(super::invite::CheckCode));
         }
         let Some(pinned) = SecretBytes::from_slice(&secret.bytes) else {
             return;

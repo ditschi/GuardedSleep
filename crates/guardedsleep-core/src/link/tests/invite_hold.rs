@@ -2,7 +2,7 @@
 //! (`parent-invites-parent`): the proof deadline waits, and the same device may reconnect.
 
 use super::common::*;
-use crate::link::invite::JoinNote;
+use crate::link::invite::{CheckCode, JoinNote};
 use crate::link::proofs::ParentName;
 use crate::link::*;
 use crate::pairing::{PARENT_SECRET_LEN, ParentSecret};
@@ -35,7 +35,11 @@ fn proof_missing(actions: &[LinkAction]) -> bool {
 #[test]
 fn a_held_pin_suspends_the_proof_deadline() {
     let mut l = pending_baby();
-    l.hold_pin(&secret(9), &ParentName("Gran".into()), Some("4711".into()));
+    l.hold_pin(
+        &secret(9),
+        &ParentName("Gran".into()),
+        Some(CheckCode("4711".into())),
+    );
     l.keep_alive_for_test(60_000);
     let actions = l.handle(60_000, LinkInput::Tick);
     assert!(!proof_missing(&actions), "{actions:?}");
@@ -45,9 +49,17 @@ fn a_held_pin_suspends_the_proof_deadline() {
 #[test]
 fn the_same_device_sending_its_pin_again_is_not_a_second_device() {
     let mut l = pending_baby();
-    l.hold_pin(&secret(9), &ParentName("Gran".into()), Some("4711".into()));
+    l.hold_pin(
+        &secret(9),
+        &ParentName("Gran".into()),
+        Some(CheckCode("4711".into())),
+    );
     assert!(matches!(l.take_join_note(), Some(JoinNote::Joined { .. })));
-    l.hold_pin(&secret(9), &ParentName("Gran".into()), Some("4711".into()));
+    l.hold_pin(
+        &secret(9),
+        &ParentName("Gran".into()),
+        Some(CheckCode("4711".into())),
+    );
     assert_eq!(l.take_join_note(), None);
 }
 
@@ -55,9 +67,17 @@ fn the_same_device_sending_its_pin_again_is_not_a_second_device() {
 #[test]
 fn another_secret_burns_the_invite() {
     let mut l = pending_baby();
-    l.hold_pin(&secret(9), &ParentName("Gran".into()), Some("4711".into()));
+    l.hold_pin(
+        &secret(9),
+        &ParentName("Gran".into()),
+        Some(CheckCode("4711".into())),
+    );
     l.take_join_note();
-    l.hold_pin(&secret(8), &ParentName("Eve".into()), Some("0001".into()));
+    l.hold_pin(
+        &secret(8),
+        &ParentName("Eve".into()),
+        Some(CheckCode("0001".into())),
+    );
     assert_eq!(l.take_join_note(), Some(JoinNote::Second));
 }
 
@@ -75,7 +95,11 @@ fn sent_texts(actions: &[LinkAction]) -> Vec<String> {
 #[test]
 fn declining_tells_the_joiner_and_forgets_its_pin() {
     let mut l = pending_baby();
-    l.hold_pin(&secret(9), &ParentName("Gran".into()), Some("4711".into()));
+    l.hold_pin(
+        &secret(9),
+        &ParentName("Gran".into()),
+        Some(CheckCode("4711".into())),
+    );
     let actions = l.decline_joiner();
     let texts = sent_texts(&actions);
     assert_eq!(texts.len(), 1, "{actions:?}");
@@ -93,4 +117,33 @@ fn the_joining_parent_hears_that_the_invite_was_not_accepted() {
     let mut out = Vec::new();
     l.on_invite_message(crate::protocol::DataMessage::InviteDeclined, &mut out);
     assert!(events(out).contains(&LinkEvent::InviteDeclined));
+}
+
+fn shown_check_codes(actions: &[LinkAction]) -> Vec<String> {
+    actions
+        .iter()
+        .filter_map(|a| match a {
+            LinkAction::Emit {
+                event: LinkEvent::CheckCode { code },
+            } => Some(code.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+// spec: parent-invite/check-code-at-scan
+#[test]
+fn a_parent_shows_its_check_code_from_the_scan_on() {
+    let (_, start) = started(Role::Parent);
+    let codes = shown_check_codes(&start);
+    assert_eq!(codes.len(), 1, "{start:?}");
+    assert_eq!(codes[0].len(), 4, "{codes:?}");
+    assert!(codes[0].chars().all(|c| c.is_ascii_digit()));
+}
+
+// spec: parent-invite/check-code-at-scan
+#[test]
+fn a_baby_shows_no_check_code_at_the_start() {
+    let (_, start) = started(Role::Baby);
+    assert!(shown_check_codes(&start).is_empty());
 }

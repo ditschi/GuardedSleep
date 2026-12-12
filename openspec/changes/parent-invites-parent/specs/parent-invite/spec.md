@@ -100,6 +100,16 @@ After the new parent device proved the pairing and sent a non-empty device name,
 
 The new device SHALL generate a 4-digit check code and show it on its own screen, and the inviter's confirmation SHALL show the same code beside the name, so that the people in the room compare what they see. The code SHALL carry no key material.
 
+#### Scenario: Check code at scan time
+
+- **WHEN** a parent device starts a first pairing, before any pin is sent
+- **THEN** it shows its 4-digit check code at once, and the same code goes to the baby unit with the pin
+
+#### Scenario: Invitee waits for the inviter
+
+- **WHEN** the baby unit holds the joining device's pin and the inviter has not decided yet
+- **THEN** the joining device's proof deadline does not run out while it waits
+
 #### Scenario: Codes differ
 
 - **WHEN** the code on the inviter's dialog is not the one shown on the device in the room

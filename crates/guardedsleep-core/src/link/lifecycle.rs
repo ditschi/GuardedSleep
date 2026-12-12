@@ -52,9 +52,11 @@ impl Link {
         // A pending invite link keeps holding its first pin across the hub's start.
         fresh.trust.hold = self.trust.hold;
         fresh.trust.last_parent_warn = self.trust.last_parent_warn;
+        fresh.trust.check = self.trust.check.take();
         fresh.talk = self.talk.carry_over();
         fresh.sync_session_pin();
         *self = fresh;
+        self.show_check_code(entropy, out);
         for id in self.relay_ids() {
             self.open_relay(id, out);
         }

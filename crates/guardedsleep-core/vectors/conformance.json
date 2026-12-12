@@ -1039,6 +1039,13 @@
     "expect": [
       [
         {
+          "type": "emit",
+          "event": {
+            "type": "check_code",
+            "code": "2353"
+          }
+        },
+        {
           "type": "open_mailbox",
           "id": 0,
           "kind": "relay",
@@ -1141,13 +1148,13 @@
           "type": "emit",
           "event": {
             "type": "check_code",
-            "code": "2384"
+            "code": "2353"
           }
         },
         {
           "type": "send_data",
           "attempt": 1,
-          "text": "{\"type\":\"parent_pin\",\"v\":3,\"secret\":\"b82dfde680c1964a263e95de9d92b637c82fb56107fe74a0d3679f844d9b0a20\",\"name\":\"\",\"check\":\"2384\"}"
+          "text": "{\"type\":\"parent_pin\",\"v\":3,\"secret\":\"b82dfde680c1964a263e95de9d92b637c82fb56107fe74a0d3679f844d9b0a20\",\"name\":\"\",\"check\":\"2353\"}"
         },
         {
           "type": "send_data",
@@ -1437,6 +1444,13 @@
     "expect": [
       [
         {
+          "type": "emit",
+          "event": {
+            "type": "check_code",
+            "code": "2353"
+          }
+        },
+        {
           "type": "open_mailbox",
           "id": 0,
           "kind": "relay",
@@ -1539,13 +1553,13 @@
           "type": "emit",
           "event": {
             "type": "check_code",
-            "code": "2384"
+            "code": "2353"
           }
         },
         {
           "type": "send_data",
           "attempt": 1,
-          "text": "{\"type\":\"parent_pin\",\"v\":3,\"secret\":\"b82dfde680c1964a263e95de9d92b637c82fb56107fe74a0d3679f844d9b0a20\",\"name\":\"\",\"check\":\"2384\"}"
+          "text": "{\"type\":\"parent_pin\",\"v\":3,\"secret\":\"b82dfde680c1964a263e95de9d92b637c82fb56107fe74a0d3679f844d9b0a20\",\"name\":\"\",\"check\":\"2353\"}"
         },
         {
           "type": "send_data",
@@ -1778,6 +1792,13 @@
     "expect": [
       [
         {
+          "type": "emit",
+          "event": {
+            "type": "check_code",
+            "code": "2353"
+          }
+        },
+        {
           "type": "open_mailbox",
           "id": 0,
           "kind": "relay",
@@ -1880,13 +1901,13 @@
           "type": "emit",
           "event": {
             "type": "check_code",
-            "code": "2384"
+            "code": "2353"
           }
         },
         {
           "type": "send_data",
           "attempt": 1,
-          "text": "{\"type\":\"parent_pin\",\"v\":3,\"secret\":\"b82dfde680c1964a263e95de9d92b637c82fb56107fe74a0d3679f844d9b0a20\",\"name\":\"\",\"check\":\"2384\"}"
+          "text": "{\"type\":\"parent_pin\",\"v\":3,\"secret\":\"b82dfde680c1964a263e95de9d92b637c82fb56107fe74a0d3679f844d9b0a20\",\"name\":\"\",\"check\":\"2353\"}"
         },
         {
           "type": "send_data",
@@ -2509,6 +2530,13 @@
     "expect": [
       [
         {
+          "type": "emit",
+          "event": {
+            "type": "check_code",
+            "code": "2353"
+          }
+        },
+        {
           "type": "open_mailbox",
           "id": 0,
           "kind": "relay",
@@ -2711,6 +2739,13 @@
     ],
     "expect": [
       [
+        {
+          "type": "emit",
+          "event": {
+            "type": "check_code",
+            "code": "2353"
+          }
+        },
         {
           "type": "open_mailbox",
           "id": 0,
@@ -2938,6 +2973,13 @@
     ],
     "expect": [
       [
+        {
+          "type": "emit",
+          "event": {
+            "type": "check_code",
+            "code": "2353"
+          }
+        },
         {
           "type": "open_mailbox",
           "id": 0,
@@ -3175,6 +3217,13 @@
     "expect": [
       [
         {
+          "type": "emit",
+          "event": {
+            "type": "check_code",
+            "code": "2353"
+          }
+        },
+        {
           "type": "open_mailbox",
           "id": 0,
           "kind": "relay",
@@ -3277,13 +3326,13 @@
           "type": "emit",
           "event": {
             "type": "check_code",
-            "code": "2384"
+            "code": "2353"
           }
         },
         {
           "type": "send_data",
           "attempt": 1,
-          "text": "{\"type\":\"parent_pin\",\"v\":3,\"secret\":\"b82dfde680c1964a263e95de9d92b637c82fb56107fe74a0d3679f844d9b0a20\",\"name\":\"\",\"check\":\"2384\"}"
+          "text": "{\"type\":\"parent_pin\",\"v\":3,\"secret\":\"b82dfde680c1964a263e95de9d92b637c82fb56107fe74a0d3679f844d9b0a20\",\"name\":\"\",\"check\":\"2353\"}"
         },
         {
           "type": "send_data",
@@ -3454,6 +3503,13 @@
     ],
     "expect": [
       [
+        {
+          "type": "emit",
+          "event": {
+            "type": "check_code",
+            "code": "2353"
+          }
+        },
         {
           "type": "open_mailbox",
           "id": 0,
@@ -3711,6 +3767,13 @@
     "expect": [
       [
         {
+          "type": "emit",
+          "event": {
+            "type": "check_code",
+            "code": "2353"
+          }
+        },
+        {
           "type": "open_mailbox",
           "id": 0,
           "kind": "relay",
@@ -3812,13 +3875,13 @@
           "type": "emit",
           "event": {
             "type": "check_code",
-            "code": "2384"
+            "code": "2353"
           }
         },
         {
           "type": "send_data",
           "attempt": 1,
-          "text": "{\"type\":\"parent_pin\",\"v\":3,\"secret\":\"b82dfde680c1964a263e95de9d92b637c82fb56107fe74a0d3679f844d9b0a20\",\"name\":\"\",\"check\":\"2384\"}"
+          "text": "{\"type\":\"parent_pin\",\"v\":3,\"secret\":\"b82dfde680c1964a263e95de9d92b637c82fb56107fe74a0d3679f844d9b0a20\",\"name\":\"\",\"check\":\"2353\"}"
         },
         {
           "type": "send_data",
@@ -4307,6 +4370,13 @@
     ],
     "expect": [
       [
+        {
+          "type": "emit",
+          "event": {
+            "type": "check_code",
+            "code": "2353"
+          }
+        },
         {
           "type": "open_mailbox",
           "id": 0,
@@ -8546,6 +8616,13 @@
     "expect": [
       [
         {
+          "type": "emit",
+          "event": {
+            "type": "check_code",
+            "code": "6819"
+          }
+        },
+        {
           "type": "open_mailbox",
           "id": 0,
           "kind": "relay",
@@ -8626,6 +8703,13 @@
     ],
     "expect": [
       [
+        {
+          "type": "emit",
+          "event": {
+            "type": "check_code",
+            "code": "6819"
+          }
+        },
         {
           "type": "open_mailbox",
           "id": 0,
@@ -8708,6 +8792,13 @@
     ],
     "expect": [
       [
+        {
+          "type": "emit",
+          "event": {
+            "type": "check_code",
+            "code": "6819"
+          }
+        },
         {
           "type": "open_mailbox",
           "id": 0,

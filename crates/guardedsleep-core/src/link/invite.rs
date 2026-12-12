@@ -9,10 +9,18 @@ use super::LinkAction;
 use super::event::{LinkEvent, emit};
 use super::manage::ManageAsk;
 use super::proofs::ParentName;
+use super::rng::SplitMix64;
 use super::secret::SecretBytes;
 use super::state::Link;
 use crate::pairing::ParentSecret;
-use crate::protocol::{DataMessage, DeviceName, InviteRefusal, InviteText};
+use crate::protocol::{DataMessage, DeviceName, InviteRefusal, InviteText, Role};
+
+/// Keeps the check code apart from every other use of the run's entropy.
+const CHECK_CODE_SALT: u64 = 0xC0DE_C0DE_5EED_1234;
+
+/// The four-digit code a joining device shows and sends with its pin (not key material).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct CheckCode(pub(crate) String);
 
 /// The pin of the device that proved the invite, kept in memory only (wiped on drop).
 pub(super) struct HeldPin {
@@ -43,7 +51,7 @@ impl Link {
         &mut self,
         secret: &ParentSecret,
         name: &ParentName,
-        check: Option<String>,
+        check: Option<CheckCode>,
     ) {
         if let Some(held) = self.trust.held.as_ref() {
             // The same device again (a new attempt after a blip): nothing new to tell the hub.
@@ -60,7 +68,7 @@ impl Link {
             self.audio.joined = Some(JoinNote::Unusable(InviteRefusal::Unnamed));
             return;
         }
-        let Some(check) = check else {
+        let Some(CheckCode(check)) = check else {
             self.audio.joined = Some(JoinNote::Unusable(InviteRefusal::Unsupported));
             return;
         };
@@ -115,6 +123,19 @@ impl Link {
         out
     }
 
+    /// Parent, first pairing: the check code is drawn when the run starts, so the joining device
+    /// shows it from the scan on and the inviter can compare it before anything else happens. It
+    /// is a number for people to compare, not key material, so it comes from the run's entropy
+    /// and never from the CSPRNG that keys and nonces use (the tiny modulo bias does not matter).
+    pub(super) fn show_check_code(&mut self, entropy: u64, out: &mut Vec<LinkAction>) {
+        if self.cfg.role != Role::Parent || self.trust.pin.is_some() {
+            return;
+        }
+        let mut mix = SplitMix64(entropy ^ CHECK_CODE_SALT);
+        self.trust.check = Some(format!("{:04}", mix.next() % 10_000));
+        self.emit_check_code(out);
+    }
+
     /// Parent: the check code drawn for this pairing, shown by the joining device.
     pub(super) fn emit_check_code(&self, out: &mut Vec<LinkAction>) {
         if let Some(code) = &self.trust.check {
@@ -161,15 +182,13 @@ impl Drop for HeldPin {
 #[cfg(test)]
 impl Link {
     /// A device proved the invite and sent its pin (the hub tests of the invite).
-    pub(crate) fn join_for_test(&mut self, name: &str, check: Option<&str>, byte: u8) {
+    pub(crate) fn join_for_test(
+        &mut self,
+        name: &ParentName,
+        check: Option<CheckCode>,
+        secret: &ParentSecret,
+    ) {
         self.trust_for_test();
-        let secret = ParentSecret {
-            bytes: vec![byte; crate::pairing::PARENT_SECRET_LEN],
-        };
-        self.hold_pin(
-            &secret,
-            &ParentName(name.to_owned()),
-            check.map(str::to_owned),
-        );
+        self.hold_pin(secret, name, check);
     }
 }

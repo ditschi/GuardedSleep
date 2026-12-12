@@ -102,8 +102,12 @@ pub use constants::{
 pub(crate) use constants::{ALERT_LOG_CAP, MAX_AUDIO_GAP_MS};
 pub use event::LinkEvent;
 pub(crate) use hub_gate::GateOutcome;
+#[cfg(test)]
+pub(crate) use invite::CheckCode;
 pub(crate) use invite::JoinNote;
 pub(crate) use manage::ManageAsk;
+#[cfg(test)]
+pub(crate) use proofs::ParentName;
 // (ChainToneKind is defined below with the other binding types.)
 pub use message_keys::message_keys;
 pub use quality::{IceStats, LinkQuality, QualityCause, QualityModel, QualityRating};
