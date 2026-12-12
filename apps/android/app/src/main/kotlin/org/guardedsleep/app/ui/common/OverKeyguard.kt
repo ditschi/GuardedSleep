@@ -71,3 +71,25 @@ fun OnOverKeyguard(onTrue: () -> Unit) {
         was = over
     }
 }
+
+/** What the manage gate found at call time (`parent-manager-role` "Managing places needs an unlocked device"). */
+enum class ManageAccess {
+    ALLOWED,
+
+    /** Locked or screen off: the system was asked to unlock, nothing else happens. */
+    NEEDS_UNLOCK,
+
+    /** The device has no secure screen lock. */
+    NO_SECURE_LOCK,
+}
+
+/**
+ * The call-time check of "Manage places": unlike [UnlockGate] it never runs the action after an
+ * unlock; the user taps again. It fails closed.
+ */
+fun interface ManageGate {
+    fun check(): ManageAccess
+}
+
+/** The gate the activity provides; the default allows (previews, tests that need no gate). */
+val LocalManageGate = compositionLocalOf { ManageGate { ManageAccess.ALLOWED } }

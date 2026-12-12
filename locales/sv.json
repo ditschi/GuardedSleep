@@ -69,6 +69,8 @@
       "linkLostText": "Ingen anslutning till babyenheten. Titta till barnet nu.",
       "peerStoppedTitle": "Övervakningen stoppad",
       "peerStoppedText": "Övervakningen stoppades på babyenheten. Du hör ingenting förrän den startas igen.",
+      "removalNoticeTitle": "En föräldraenhet togs bort",
+      "removalNoticeText": "Öppna GuardedSleep för att se hur många ändringar som gjordes i natt.",
       "restoredTitle": "Ansluten igen",
       "restoredText": "Inte övervakat i {duration}.",
       "missedTitle": "Under avbrottet",
@@ -336,6 +338,10 @@
         },
         "ack": "Jag tittar",
         "ackNote": "Ljudet är av i {time}. Vi larmar dig igen om anslutningen fortfarande saknas."
+      },
+      "manage": {
+        "notice": "En föräldraenhet togs bort",
+        "noticeCount": "I natt: {count, plural, one {# ändring} other {# ändringar}}"
       },
       "parent": {
         "allQuietSince": "Tyst sedan {time}",

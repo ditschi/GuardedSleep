@@ -69,6 +69,8 @@
       "linkLostText": "Aucune connexion avec l'appareil bébé. Allez voir l'enfant maintenant.",
       "peerStoppedTitle": "L'appareil bébé a arrêté la surveillance",
       "peerStoppedText": "La surveillance a été arrêtée sur l'appareil bébé. Vous n'entendrez rien tant qu'il n'est pas relancé.",
+      "removalNoticeTitle": "Un appareil parent a été retiré",
+      "removalNoticeText": "Ouvrez GuardedSleep pour voir combien de modifications ont été faites cette nuit.",
       "restoredTitle": "Connexion rétablie",
       "restoredText": "Non surveillé pendant {duration}.",
       "missedTitle": "Pendant la coupure",
@@ -336,6 +338,10 @@
         },
         "ack": "Je vérifie",
         "ackNote": "Son coupé pendant {time}. Nous vous alerterons à nouveau si la connexion n'est toujours pas rétablie."
+      },
+      "manage": {
+        "notice": "Un appareil parent a été retiré",
+        "noticeCount": "Cette nuit : {count, plural, one {# modification} many {# de modifications} other {# modifications}}"
       },
       "parent": {
         "allQuietSince": "Tout est calme depuis {time}",

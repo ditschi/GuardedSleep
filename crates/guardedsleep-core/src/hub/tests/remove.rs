@@ -269,7 +269,7 @@ fn status_to(actions: &[HubAction], to: LinkId) -> Option<crate::protocol::Devic
     })
 }
 
-// spec: parent-manager/the-parent-is-told-before-it-asks
+// spec: parent-manager/old-baby-unit
 #[test]
 fn every_parent_status_carries_the_permission_and_the_changes_of_the_night() {
     let mut hub = hub_of(&[false]);

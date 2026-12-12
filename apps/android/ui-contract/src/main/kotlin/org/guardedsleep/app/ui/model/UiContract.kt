@@ -388,6 +388,16 @@ data class ParentMonitorState(
      * until OK. The text names no device.
      */
     val removed: Boolean = false,
+    /** "Manage places" on the monitor (`parent-manager-role`). */
+    val manageEntry: ManageEntryUi = ManageEntryUi.HIDDEN,
+    /** The list the baby unit sent after [AppController.requestManagePlaces]; null before. */
+    val places: ManagePlacesUi? = null,
+    /**
+     * Manage changes tonight that this device has not acknowledged; null when none. Shown as "A
+     * parent device was removed" and "Tonight: N changes" until [AppController.acknowledgeRemovalNotice].
+     * Names no device.
+     */
+    val removalNotice: Int? = null,
     /** The path of the live link; null until a link is up. */
     val connectionPath: ConnectionPath? = null,
     /**
@@ -551,6 +561,11 @@ data class BabyMonitorState(
     val parentChip: ParentChipUi = ParentChipUi.WAITING,
     /** Connected of paired parent devices; null unless two parent pairings exist. */
     val parentDevices: ParentDevicesUi? = null,
+    /**
+     * Manage changes tonight a manager made, until the kiosk acknowledges them; null when none
+     * (`parent-manager-role` "Notices after a removal stay until seen").
+     */
+    val removalNotice: Int? = null,
     val micLevel: Float = 0f,
     val threshold: Float = Sensitivity.DEFAULT_THRESHOLD,
     val holdSeconds: Int = 5,
@@ -1192,6 +1207,15 @@ interface AppController {
 
     /** OK on the "removed" card: the saved pairing is gone, its notification ends, Home shows. */
     fun acknowledgeRemoved()
+
+    /** A manager opened "Manage places" on an unlocked device: ask the baby unit for the list. */
+    fun requestManagePlaces()
+
+    /** The manager confirmed the removal of the place [id] of the last list. */
+    fun removeParentDevice(id: Long)
+
+    /** OK on "A parent device was removed" (parent monitor or baby kiosk): the notice ends. */
+    fun acknowledgeRemovalNotice()
 
     /**
      * "Let another parent device join" (`baby-hub-five-parents`): a connected parent asks the baby
