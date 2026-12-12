@@ -1,6 +1,14 @@
 import { get } from "svelte/store";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { flush, pairedParent, setup } from "../../test/controller-fixtures";
+import {
+  emit,
+  flush,
+  nextRunMailboxes,
+  pairedParent,
+  RELAY_MAILBOX,
+  SECRET,
+  setup,
+} from "../../test/controller-fixtures";
 import { FakeRememberStore, type RememberedRecord } from "../../test/fake-remember-store";
 
 /**
@@ -147,5 +155,86 @@ describe("WebController: Remember this browser", () => {
     expect(store.calls).not.toContain("load");
     await pairedParent(t);
     expect(store.calls).not.toContain("save");
+  });
+});
+
+describe("WebController: Remember this browser, write-through of updates", () => {
+  const NEW_MAILBOX = { kind: "relay" as const, url: "wss://moved.test/sig" };
+
+  async function rememberedParent() {
+    const store = new FakeRememberStore();
+    const t = setup({ rememberStore: store });
+    await flush();
+    t.controller.setRememberBrowser(true);
+    await pairedParent(t);
+    await flush();
+    return { store, t };
+  }
+
+  // spec: web-client/updates-are-remembered
+  it("a new mailbox set from the baby is written, and the next run after a restore uses it", async () => {
+    const { store, t } = await rememberedParent();
+    // Written when the baby reports it, not only when the next run starts.
+    t.core.script = () => [
+      emit({ type: "mailboxes_updated", mailboxes: [RELAY_MAILBOX, NEW_MAILBOX] }),
+    ];
+    t.time.advance(250);
+    await flush();
+    expect(store.record?.urls).toContain(NEW_MAILBOX.url);
+    await nextRunMailboxes(t, [RELAY_MAILBOX, NEW_MAILBOX]);
+
+    const second = setup({ rememberStore: store });
+    await flush();
+    second.controller.startConnection("parent", "web");
+    await flush();
+    expect(second.core.configs[0]?.mailboxes.map((m) => m.url)).toContain(NEW_MAILBOX.url);
+  });
+
+  // spec: web-client/updates-are-remembered
+  it("the pinned parent secret and the end of its window are written", async () => {
+    const { store, t } = await rememberedParent();
+    t.core.script = () => [emit({ type: "parent_pinned", secret: SECRET, window_until_s: 5000 })];
+    t.time.advance(250);
+    await flush();
+    expect(store.record).toMatchObject({ parentSecret: SECRET, pinUntilS: 5000 });
+
+    t.core.script = () => [emit({ type: "parent_pinned", secret: SECRET, window_until_s: null })];
+    t.time.advance(250);
+    await flush();
+    expect(store.record?.pinUntilS).toBeNull();
+  });
+
+  // spec: web-client/rename-is-remembered
+  it("a rename writes the new name at once", async () => {
+    const { store, t } = await rememberedParent();
+    expect(t.controller.renameConnection("parent", "web", "Nursery")).toBe(true);
+    await flush();
+    expect(store.record?.name).toBe("Nursery");
+  });
+
+  // spec: web-client/updates-are-remembered
+  it("using the connection writes the day of use", async () => {
+    const { store, t } = await rememberedParent();
+    t.controller.stopMonitoring();
+    await flush();
+    const before = store.saved.length;
+    t.controller.startConnection("parent", "web");
+    await flush();
+    expect(store.saved.length).toBeGreaterThan(before);
+    expect(store.record?.lastUsedDay).toBeGreaterThan(0);
+  });
+
+  // spec: web-client/never-another-storage
+  it("no Storage write holds the key or a name while the switch is on", async () => {
+    const setItem = vi.spyOn(Storage.prototype, "setItem");
+    const { t } = await rememberedParent();
+    t.controller.renameConnection("parent", "web", "Nursery");
+    await nextRunMailboxes(t, [RELAY_MAILBOX, NEW_MAILBOX]);
+    await flush();
+    const psk = Buffer.from(Uint8Array.from({ length: 32 }, (_, i) => i + 1)).toString("base64url");
+    const written = JSON.stringify(setItem.mock.calls);
+    for (const secret of ["Nursery", psk, SECRET, NEW_MAILBOX.url]) {
+      expect(written.includes(secret)).toBe(false);
+    }
   });
 });

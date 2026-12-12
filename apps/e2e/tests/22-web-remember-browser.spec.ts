@@ -156,3 +156,59 @@ test("a second tab shows no row and the other-tab hint; after the first closes, 
     await expect(second.getByTestId("connection_row_parent_web")).toBeVisible({ timeout: 20_000 });
   });
 });
+
+test("with the switch on, no other storage holds the key, the name or a room id", async () => {
+  // spec: web-client/never-another-storage
+  // spec: web-client/rename-is-remembered
+  const roomIds = new Set<string>();
+  await withDual({ timeoutMs: 180_000 }, async (dual) => {
+    for (const page of [dual.babyPage, dual.parentPage]) {
+      page.on("websocket", (socket) => {
+        const read = (frame: { payload: string | Buffer }): void => {
+          try {
+            const message = JSON.parse(String(frame.payload)) as { roomId?: string };
+            if (message.roomId) roomIds.add(message.roomId);
+          } catch {
+            // Not a JSON text frame.
+          }
+        };
+        socket.on("framereceived", read);
+        socket.on("framesent", read);
+      });
+      await turnOn(page);
+    }
+    const invite = await pairWeb(dual);
+    const key = (JSON.parse(invite) as { k: string }).k;
+    await dual.parentPage.getByTestId("parent_overflow").click();
+    await dual.parentPage.getByTestId("monitor_more_rename").click();
+    await dual.parentPage.getByTestId("rename_dialog_field").fill("Nursery");
+    await dual.parentPage.getByTestId("rename_dialog_save").click();
+    await dual.parentPage.reload();
+    await expect(dual.parentPage.getByTestId("connection_row_parent_web")).toContainText(
+      "Nursery",
+      {
+        timeout: 20_000,
+      },
+    );
+
+    // Everything except the remembered database itself, which the ciphertext test covers.
+    const others = await dual.parentPage.evaluate(async () => {
+      const cacheDump: Record<string, string[]> = {};
+      for (const name of await caches.keys()) {
+        const cache = await caches.open(name);
+        cacheDump[name] = (await cache.keys()).map((r) => r.url);
+      }
+      return JSON.stringify({
+        local: Object.fromEntries(Object.entries(localStorage)),
+        session: Object.fromEntries(Object.entries(sessionStorage)),
+        cookie: document.cookie,
+        url: location.href,
+        cacheDump,
+      });
+    });
+    expect(roomIds.size).toBeGreaterThan(0);
+    for (const secret of [key, "Nursery", ...roomIds]) {
+      expect(others.includes(secret), `storage holds ${secret.slice(0, 4)}…`).toBe(false);
+    }
+  });
+});
