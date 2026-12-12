@@ -16,6 +16,15 @@ internal class InviteView {
     var invite: InviteUi? = null
         private set
 
+    /** `parent-invites-parent`: the invite screen shows what the baby unit made. */
+    fun handlers(on: DispatchBuilder<LinkEvent, ElapsedMs>) {
+        on.on<LinkEvent.InviteOffered> { e, now -> onOffered(e, now.value) }
+        on.on<LinkEvent.InviteRefused> { e, _ -> onRefused(e) }
+        on.on<LinkEvent.InviteJoined> { e, _ -> onJoined(e) }
+        // The joining device shows its own check code; a parent in this role never does.
+        on.onIgnored<LinkEvent.CheckCode>()
+    }
+
     fun requested() {
         invite = InviteUi.Requesting
     }
