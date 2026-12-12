@@ -15,6 +15,7 @@ const VERBS: &[(&str, VerbFn)] = &[
     ("input", World::verb_input),
     ("reopen_join", World::verb_reopen_join),
     ("forget_link", World::verb_forget_link),
+    ("remove_parent_device", World::verb_remove_parent_device),
     ("levels", World::verb_levels),
     ("talk_levels", World::verb_talk_levels),
     ("network_down", World::verb_network_down),
@@ -171,6 +172,30 @@ impl World {
         };
         if let Some((h, link)) = self.actors[a].hub {
             self.deliver_hub_input(h, a, HubInput::ForgetLink { link });
+        }
+    }
+
+    /// `remove_parent_device`: the manager parent `peer` removes the saved parent device of the
+    /// baby peer `target` (a member of the hub the manager's baby belongs to). The place id is the
+    /// hub's random per-run id, so the verb looks it up the way the manager's list would show it.
+    fn verb_remove_parent_device(&mut self, st: &Step) {
+        let Some(a) = self.peer_ix(st) else {
+            return;
+        };
+        let target = st.target.clone().unwrap_or_default();
+        let Some(t) = self.actor_ix(&target) else {
+            self.violations
+                .push(format!("step `{}`: unknown target `{target}`", st.verb));
+            return;
+        };
+        let place = self.actors[t]
+            .hub
+            .and_then(|(h, link)| self.hubs.get(h).and_then(|slot| slot.hub.place_id(link)));
+        match place {
+            Some(id) => self.deliver(a, LinkInput::RemoveParentDevice { id }),
+            None => self
+                .violations
+                .push(format!("step `{}`: `{target}` is in no hub", st.verb)),
         }
     }
 }

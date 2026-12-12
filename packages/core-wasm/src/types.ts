@@ -142,6 +142,8 @@ export const LINK_EVENT_TYPES = {
   refused_places_full: true,
   quality_changed: true,
   quiet_send_leak: true,
+  manage_places: true,
+  manage_result: true,
 } as const satisfies Record<LinkEvent["type"], true>;
 
 export function isLinkAction(v: unknown): v is LinkAction {

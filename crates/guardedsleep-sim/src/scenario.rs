@@ -95,6 +95,10 @@ pub struct PeerSpec {
     /// one hub, one noise gate and one microphone (`multi-parent-pairings`).
     #[serde(default)]
     pub hub: Option<String>,
+    /// Baby: this parent pairing may manage the baby device (`LinkConfig::manager`,
+    /// `parent-manager-role`).
+    #[serde(default)]
+    pub manager: bool,
     /// Baby in a hub: the resume bits the platform persisted for this pairing; the hub starts as
     /// a resume after process death when any member has them (`BabyHub::set_resume`).
     #[serde(default)]
@@ -225,6 +229,9 @@ pub struct Step {
     pub relay: Option<usize>,
     /// `lan_readdress`: the `host:port` the LAN listener `relay` has from now on.
     pub address: Option<String>,
+    /// `remove_parent_device`: the baby peer of the hub whose saved parent device `peer` (a
+    /// manager parent) removes. The hub's per-run place id is looked up by the simulation.
+    pub target: Option<String>,
     /// `input`: any `LinkInput` in its serde form.
     pub input: Option<Value>,
     /// `levels`, `talk_levels`: the RMS (0..1) fed every 100 ms for `for_ms`.

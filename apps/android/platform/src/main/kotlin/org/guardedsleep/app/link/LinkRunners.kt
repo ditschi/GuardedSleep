@@ -11,6 +11,7 @@ import org.guardedsleep.app.signaling.SignalingFactory
 import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.model.SettingsState
 import uniffi.guardedsleep_core.LinkConfig
+import uniffi.guardedsleep_core.LinkEvent
 import uniffi.guardedsleep_core.LinkInput
 import uniffi.guardedsleep_core.LinkResume
 import uniffi.guardedsleep_core.NetworkType
@@ -27,6 +28,8 @@ internal class RunnerDeps(
     val outputs: OutputSink? = null,
     /** The default network's kind for the ICE statistics; unknown by default. */
     val network: () -> NetworkType? = { null },
+    /** Sees every event of every runner's core; tests only. */
+    val eventTap: (LinkEvent) -> Unit = {},
 )
 
 /** What the configs of a run are built from: the pairings, the engine and the TURN entry. */
@@ -90,6 +93,11 @@ internal class RunnerAssembly(
                     onStatus = { s ->
                         if (host.isCurrent(primary)) host.babyModel.onParentDevices(s)
                     },
+                    onParentRemoved = { seat ->
+                        // The seat list is the run list (same order); the hub is set below.
+                        val i = hubSeatIndex(runs, seat)
+                        if (i != null && host.isCurrent(primary)) host.parentRemoved(runs[i])
+                    },
                 )
         hub?.setResume(runs.map { it.resume ?: LinkResume(false, false) })
 
@@ -106,6 +114,7 @@ internal class RunnerAssembly(
                     entropy = deps.random.nextLong(),
                     connectedFlag = connectedFlag.writerFor(run),
                     inputTap = deps.inputTap,
+                    eventTap = deps.eventTap,
                     ambient = deps.adapt.measurer(role == Role.PARENT, flight),
                     flight = flight,
                     ambientExecutor = deps.adapt.executor,
@@ -127,3 +136,7 @@ internal class RunnerAssembly(
         }
     }
 }
+
+/** The index of [seat] in the run list, which has the order of the hub's seats. */
+private fun hubSeatIndex(runs: List<Run>, seat: HubSeat): Int? =
+    runs.indexOfFirst { it.hub?.seats?.getOrNull(it.seatIndex) === seat }.takeIf { it >= 0 }

@@ -291,6 +291,7 @@ fn hub_event_json(event: &HubEvent) -> Value {
                 .collect::<serde_json::Map<String, Value>>()}}),
         HubEvent::LinkReleased { link, .. } => json!({"type": "hub_link_released", "link": link.0}),
         HubEvent::LinkForgotten { link } => json!({"type": "hub_link_forgotten", "link": link.0}),
+        HubEvent::ParentRemoved { link } => json!({"type": "hub_parent_removed", "link": link.0}),
         HubEvent::ForgetRefused { link } => json!({"type": "hub_forget_refused", "link": link.0}),
         HubEvent::Resume { links } => json!({"type": "hub_resume", "links": links.iter()
             .map(|r| json!({"in_grace": r.in_grace, "trusted_in_session": r.trusted_in_session}))

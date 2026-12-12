@@ -46,6 +46,12 @@ internal interface RunHost {
     /** A parent link of the baby hub became (or stopped being) verified: the lists show it. */
     fun connectionsChanged()
 
+    /**
+     * A manager removed the parent device of [r] (`parent-manager-role`): the hub forgot its link,
+     * so its record and key go, and a seat that only served it ends.
+     */
+    fun parentRemoved(r: Run)
+
     /** Re-checks the parent's readiness when the last check is old enough. */
     fun recheckReadinessIfDue(at: ElapsedMs)
 

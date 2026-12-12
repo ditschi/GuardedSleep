@@ -21,9 +21,9 @@ use guardedsleep_core::mailbox::MailboxKind;
 use guardedsleep_core::output::OutputEvent;
 use guardedsleep_core::pairing::ParentSecret;
 use guardedsleep_core::protocol::{
-    CandidateType, DeviceName, DeviceStatus, Dnd, IceCandidate, NetworkType, OtherParent,
-    PeerSilence, PlaybackResult, Ringer, Role, SilenceStatus, TalkAudible, TalkDenyReason,
-    TalkStatus, Talker, UnitWarning,
+    CandidateType, DeviceName, DeviceStatus, Dnd, IceCandidate, ManageOutcome, ManagedPlace,
+    NetworkType, OtherParent, PeerSilence, PlaybackResult, Ringer, Role, SilenceStatus,
+    TalkAudible, TalkDenyReason, TalkStatus, Talker, UnitWarning,
 };
 use guardedsleep_core::session::{Action, Input, SessionConfig, SessionEvent, SessionState};
 use guardedsleep_core::talk::{TalkEndReason, TalkLevel, TalkState};
@@ -164,6 +164,25 @@ pub enum OtherParent {
     None,
     Connected,
     Absent,
+}
+
+/// One saved parent device in a manager's list.
+#[uniffi::remote(Record)]
+pub struct ManagedPlace {
+    pub id: u32,
+    pub name: String,
+    pub connected: bool,
+    pub manager: bool,
+    pub you: bool,
+    pub removable: bool,
+}
+
+/// The baby unit's answer to a removal request.
+#[uniffi::remote(Enum)]
+pub enum ManageOutcome {
+    Removed,
+    OnlyBabyDevice,
+    NoMoreChanges,
 }
 
 /// `uncertain` after three talks in a row that the playback check could not confirm.
@@ -352,6 +371,8 @@ pub struct LinkConfig {
     pub project_host: Option<String>,
     /// Baby: this parent pairing may manage the baby device. Stays on the baby device.
     pub manager: bool,
+    /// Baby: the device name the parent sent itself, kept with the pairing for a manager's list.
+    pub parent_name: String,
 }
 
 /// The parent secret (32 bytes) as it crosses the boundary: in `LinkConfig::pinned_parent` and in
@@ -560,6 +581,12 @@ pub enum LinkInput {
     /// Parent: claim the running noise event for this phone (`multi-parent-pairings`).
     ClaimNoise,
     RequestRejoin,
+    /// Parent manager: ask the baby unit for its list of saved parent devices.
+    RequestManageList,
+    /// Parent manager: ask the baby unit to remove the saved parent device `id` of the last list.
+    RemoveParentDevice {
+        id: u32,
+    },
     /// Baby hub: what the hub knows of the other parent device. The hub sends it.
     SetOtherParent {
         state: OtherParent,
@@ -810,6 +837,17 @@ pub enum LinkEvent {
     QuietSendLeak {
         kbps: u32,
         mb_per_night: u32,
+    },
+    /// Parent: the baby unit's list of saved parent devices.
+    ManagePlaces {
+        places: Vec<ManagedPlace>,
+        connected: u8,
+        changes_left: u8,
+    },
+    /// Parent: the baby unit's answer to a removal request.
+    ManageResult {
+        id: u32,
+        outcome: ManageOutcome,
     },
     /// Parent: noise alert from the baby.
     NoiseAlert {
@@ -1183,6 +1221,9 @@ pub enum HubEvent {
         reason: Option<ReleaseReason>,
     },
     LinkForgotten {
+        link: LinkId,
+    },
+    ParentRemoved {
         link: LinkId,
     },
     ForgetRefused {

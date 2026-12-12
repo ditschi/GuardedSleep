@@ -1,0 +1,91 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "manager-cannot-remove-a-connected-parent-device",
+  "description": "Mum (a manager) asks to remove dad's phone while it is connected: the baby unit answers only_baby_device, removes nothing and both parents stay connected.",
+  "spec": "parent-manager/dad-is-listening-failure",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H",
+      "manager": true
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H",
+      "manager": false
+    },
+    {
+      "id": "baby-c",
+      "role": "baby",
+      "psk": "C",
+      "hub": "H",
+      "manager": false
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A",
+      "device_name": "Mum's phone"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B",
+      "device_name": "Dad's phone"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 60000,
+      "do": "input",
+      "peer": "parent-a",
+      "input": {
+        "type": "request_manage_list"
+      }
+    },
+    {
+      "at": 61000,
+      "do": "remove_parent_device",
+      "peer": "parent-a",
+      "target": "baby-b"
+    },
+    {
+      "at": 200000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-a",
+      "event": "manage_result",
+      "where": {
+        "outcome": "only_baby_device"
+      },
+      "within_ms": [61000, 70000],
+      "count": 1
+    },
+    {
+      "peer": "baby-a",
+      "never": "hub_parent_removed"
+    },
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 190000
+    },
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 190000
+    }
+  ]
+}

@@ -4,6 +4,7 @@
 
 use serde_json::{Map, Value, json};
 
+use super::manage::manage_fields;
 use super::{DataMessage, NoiseEventRef};
 use crate::protocol::PROTOCOL_VERSION;
 use crate::protocol::device_name::clean_device_name;
@@ -16,6 +17,7 @@ pub fn encode_data_message(m: &DataMessage) -> String {
         Family::Hub => hub_fields(m),
         Family::Pairing => pairing_fields(m),
         Family::Talk => talk_fields(m),
+        Family::Manage => manage_fields(m),
     };
     // A family function that does not know its variant yields `null`, which no peer accepts and
     // the round-trip tests of every family catch.
@@ -29,6 +31,7 @@ enum Family {
     Hub,
     Pairing,
     Talk,
+    Manage,
 }
 
 fn family_of(m: &DataMessage) -> Family {
@@ -59,12 +62,16 @@ fn family_of(m: &DataMessage) -> Family {
         | DataMessage::TalkDeny { .. }
         | DataMessage::TalkEnd { .. }
         | DataMessage::TalkPlayback { .. } => Family::Talk,
+        DataMessage::ManageListRequest
+        | DataMessage::ManagePlaces { .. }
+        | DataMessage::ManageRemove { .. }
+        | DataMessage::ManageResult { .. } => Family::Manage,
     }
 }
 
 /// A message: its `type`, the protocol version and the fields in the given order. A field that
 /// is `None` is left out.
-fn message_with<const N: usize>(
+pub(super) fn message_with<const N: usize>(
     kind: &str,
     fields: [(&str, Option<Value>); N],
 ) -> Map<String, Value> {

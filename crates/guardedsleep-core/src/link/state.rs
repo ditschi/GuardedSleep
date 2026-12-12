@@ -351,6 +351,8 @@ pub(super) struct BabyAudio {
     pub(super) claim_ack: Option<super::claim::ClaimAck>,
     /// Hub member only: a trusted parent sent `reopen_join` that the hub has not taken yet.
     pub(super) rejoin_asked: bool,
+    /// Hub member only: manage requests of a trusted manager that the hub has not taken yet.
+    pub(super) manage_asked: Vec<super::manage::ManageAsk>,
     /// Hub member only: the hub runs the one noise gate; this link gets its outcome and holds
     /// the level samples and gate restarts the hub has not taken yet.
     pub(super) hub_gated: bool,
@@ -395,6 +397,7 @@ impl BabyAudio {
             other_parent: None,
             claim_ack: None,
             rejoin_asked: false,
+            manage_asked: Vec::new(),
             hub_gated: false,
             gate_sample: None,
             gate_restart: false,

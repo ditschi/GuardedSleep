@@ -46,6 +46,8 @@ internal class PendingPairing(
     var connected: Boolean = false,
     /** The stored pairing's manager permission, handed to the core at start (baby only). */
     val manager: Boolean = false,
+    /** The stored name of the parent device, the core's first value for the manage list. */
+    val parentName: String = "",
 ) {
     companion object {
         /** A pairing run from a stored record: it resumes monitoring, nothing is first-verified. */
@@ -59,6 +61,7 @@ internal class PendingPairing(
                 mailboxes = stored.mailboxes,
                 pinUntilS = stored.pinUntilS,
                 manager = stored.manager,
+                parentName = stored.connectionName.orEmpty(),
             )
 
         /** The baby's own invite: it expires with the QR code. */

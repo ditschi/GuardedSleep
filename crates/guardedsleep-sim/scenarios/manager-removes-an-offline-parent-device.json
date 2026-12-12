@@ -1,0 +1,120 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "manager-removes-an-offline-parent-device",
+  "description": "Mum (a, a manager) and grandma (c) are trusted and connected; dad (b) is saved but away. Grandma's tablet loses the network at 40 s and is released. At 400 s mum asks for the list and removes it: the baby unit answers removed and forgets only grandma's pairing; mum stays connected without a gap.",
+  "spec": "parent-manager/remove-a-parent-device-that-is-offline",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H",
+      "manager": true
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H",
+      "manager": false
+    },
+    {
+      "id": "baby-c",
+      "role": "baby",
+      "psk": "C",
+      "hub": "H",
+      "manager": false
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A",
+      "device_name": "Mum's phone"
+    },
+    {
+      "id": "parent-c",
+      "role": "parent",
+      "psk": "C",
+      "device_name": "Grandma's tablet"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 40000,
+      "do": "network_down",
+      "peer": "parent-c"
+    },
+    {
+      "at": 400000,
+      "do": "input",
+      "peer": "parent-a",
+      "input": {
+        "type": "request_manage_list"
+      }
+    },
+    {
+      "at": 401000,
+      "do": "remove_parent_device",
+      "peer": "parent-a",
+      "target": "baby-c"
+    },
+    {
+      "at": 500000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 30000
+    },
+    {
+      "peer": "parent-c",
+      "state": "connected",
+      "at_ms": 30000
+    },
+    {
+      "peer": "parent-a",
+      "event": "manage_places",
+      "within_ms": [400000, 402000],
+      "count_min": 1
+    },
+    {
+      "peer": "parent-a",
+      "event": "manage_result",
+      "where": {
+        "outcome": "removed"
+      },
+      "within_ms": [401000, 410000],
+      "count": 1
+    },
+    {
+      "peer": "baby-a",
+      "event": "hub_parent_removed",
+      "where": {
+        "link": 2
+      },
+      "within_ms": [401000, 410000],
+      "count": 1
+    },
+    {
+      "peer": "baby-a",
+      "never": "hub_link_forgotten"
+    },
+    {
+      "peer": "parent-a",
+      "never": "link_lost"
+    },
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 490000
+    }
+  ]
+}

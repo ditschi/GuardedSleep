@@ -286,6 +286,19 @@ impl Link {
                 self.on_set_soft_alert(enabled, window_ms)
             }
             LinkInput::RestoreSoftWindow { until_ms } => self.on_restore_soft_window(until_ms),
+            _ => self.parent_manage_input(input, out),
+        }
+    }
+
+    /// The manager's requests to the baby unit; anything else reaching the parent group is ignored.
+    fn parent_manage_input(&mut self, input: LinkInput, out: &mut Vec<LinkAction>) {
+        match input {
+            LinkInput::RequestManageList => {
+                self.send_app(&DataMessage::ManageListRequest, out);
+            }
+            LinkInput::RemoveParentDevice { id } => {
+                self.send_app(&DataMessage::ManageRemove { id }, out);
+            }
             _ => probe::ignored(Group::Parent),
         }
     }
