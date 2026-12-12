@@ -149,6 +149,11 @@ impl Link {
         check: Option<String>,
         out: &mut Vec<LinkAction>,
     ) {
+        // A joiner that dials again after the inviter said no hears it now.
+        if self.trust.declined {
+            self.send_app(&DataMessage::InviteDeclined, out);
+            return;
+        }
         // Only while the invite is valid: after that a secret from "the parent" would be a PSK
         // holder's.
         if !self.baby_window_open() {

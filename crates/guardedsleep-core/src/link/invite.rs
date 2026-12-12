@@ -120,6 +120,7 @@ impl Link {
     /// device is told so over the channel it already has (so it deletes its prepared pairing).
     pub(crate) fn decline_joiner(&mut self) -> Vec<LinkAction> {
         self.trust.held = None;
+        self.trust.declined = true;
         let mut out = Vec::new();
         self.send_app(&DataMessage::InviteDeclined, &mut out);
         out

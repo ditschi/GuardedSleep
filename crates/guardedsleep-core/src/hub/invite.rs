@@ -18,6 +18,9 @@ pub const INVITE_WINDOW_MS: u64 = 5 * 60 * 1_000;
 pub const INVITE_CONFIRM_MS: u64 = 2 * 60 * 1_000;
 /// How long the platform has to answer `InviteNeeded`; after it the hub takes new requests again.
 pub const INVITE_BUILD_MS: u64 = 10 * 1_000;
+/// How long a declined invite's pending link stays to tell a joiner that reconnects: a waiting
+/// joiner redials about every 13 s and may be between two attempts when the inviter says no.
+pub const INVITE_DECLINE_LINGER_MS: u64 = 20 * 1_000;
 
 /// The one open invite: its pending link and who asked.
 pub(super) struct Open {
@@ -27,6 +30,8 @@ pub(super) struct Open {
     since: u64,
     /// When a device proved the invite and waits for the inviter's answer.
     waiting_since: Option<u64>,
+    /// Declined: the link stays until then, only to tell the joiner, and counts as no invite.
+    lingering_until: Option<u64>,
 }
 
 #[derive(Default)]
@@ -41,11 +46,23 @@ pub(super) struct InviteState {
 impl BabyHub {
     /// The pending link of the open invite, if any (its id is stable for the session).
     pub fn pending_invite(&self) -> Option<LinkId> {
-        self.invite.open.as_ref().map(|o| o.id)
+        self.invite
+            .open
+            .as_ref()
+            .filter(|o| o.lingering_until.is_none())
+            .map(|o| o.id)
+    }
+
+    /// The open invite unless it only lingers to tell a declined joiner.
+    fn live_open(&self) -> Option<&Open> {
+        self.invite
+            .open
+            .as_ref()
+            .filter(|o| o.lingering_until.is_none())
     }
 
     pub(super) fn is_pending(&self, id: LinkId) -> bool {
-        self.pending_invite() == Some(id)
+        self.invite.open.as_ref().is_some_and(|o| o.id == id)
     }
 
     /// A trusted manager asked for an invite.
@@ -62,7 +79,7 @@ impl BabyHub {
     fn invite_refusal(&self) -> Option<InviteRefusal> {
         if !self.running {
             Some(InviteRefusal::Unavailable)
-        } else if self.invite.asked.is_some() || self.invite.open.is_some() {
+        } else if self.invite.asked.is_some() || self.live_open().is_some() {
             Some(InviteRefusal::Busy)
         } else if self.link_count() >= super::MAX_SAVED_PARENT_LINKS {
             Some(InviteRefusal::Full)
@@ -96,6 +113,8 @@ impl BabyHub {
         if self.invite.asked.take().map(|(who, _)| who) != Some(by) || !self.running {
             return;
         }
+        // A new invite ends the lingering of a declined one.
+        self.drop_lingering(now, out);
         let id = self.next_invite_id();
         // The pending link is a baby-side link that may never manage; the platform's config is
         // checked here, not trusted.
@@ -117,6 +136,7 @@ impl BabyHub {
             link,
             since: now,
             waiting_since: None,
+            lingering_until: None,
         });
         out.push(HubAction::Emit {
             event: HubEvent::InviteOpened { link: id },
@@ -155,7 +175,7 @@ impl BabyHub {
     }
 
     fn on_join_note(&mut self, note: JoinNote, now: u64, out: &mut Vec<HubAction>) {
-        let Some(by) = self.invite.open.as_ref().map(|o| o.by) else {
+        let Some(by) = self.live_open().map(|o| o.by) else {
             return;
         };
         match note {
@@ -182,7 +202,7 @@ impl BabyHub {
         now: u64,
         out: &mut Vec<HubAction>,
     ) {
-        let mine = self.invite.open.as_ref().filter(|o| o.by == from);
+        let mine = self.live_open().filter(|o| o.by == from);
         let Some(open) = mine else {
             return;
         };
@@ -204,11 +224,25 @@ impl BabyHub {
         out: &mut Vec<HubAction>,
     ) {
         self.invite.asked = None;
+        if self
+            .invite
+            .open
+            .as_ref()
+            .is_some_and(|o| o.lingering_until.is_some())
+        {
+            return self.drop_lingering(now, out);
+        }
         let Some(mut open) = self.invite.open.take() else {
             return;
         };
         let told = open.link.decline_joiner();
-        for action in told.into_iter().chain(open.link.release(now)) {
+        let linger = open.waiting_since.is_some();
+        let released = if linger {
+            Vec::new()
+        } else {
+            open.link.release(now)
+        };
+        for action in told.into_iter().chain(released) {
             if !matches!(action, LinkAction::SetMicEnabled { .. }) {
                 out.push(HubAction::Link {
                     link: open.id,
@@ -216,15 +250,43 @@ impl BabyHub {
                 });
             }
         }
+        let (id, by) = (open.id, open.by);
+        if linger {
+            open.lingering_until = Some(now.saturating_add(INVITE_DECLINE_LINGER_MS));
+            self.invite.open = Some(open);
+        }
         self.invite.made = self.invite.made.saturating_add(1);
         out.push(HubAction::Emit {
             event: HubEvent::InviteEnded {
-                link: open.id,
+                link: id,
                 added: false,
             },
         });
         if let Some(reason) = reason {
-            self.refuse_invite(open.by, reason, out);
+            self.refuse_invite(by, reason, out);
+        }
+    }
+
+    /// Releases the link that only lingers to tell a declined joiner, if there is one.
+    fn drop_lingering(&mut self, now: u64, out: &mut Vec<HubAction>) {
+        if self
+            .invite
+            .open
+            .as_ref()
+            .is_none_or(|o| o.lingering_until.is_none())
+        {
+            return;
+        }
+        let Some(mut open) = self.invite.open.take() else {
+            return;
+        };
+        for action in open.link.release(now) {
+            if !matches!(action, LinkAction::SetMicEnabled { .. }) {
+                out.push(HubAction::Link {
+                    link: open.id,
+                    action,
+                });
+            }
         }
     }
 
@@ -289,6 +351,12 @@ impl BabyHub {
         {
             // The platform never built the invite; the inviter may ask again.
             self.invite.asked = None;
+        }
+        if let Some(until) = self.invite.open.as_ref().and_then(|o| o.lingering_until) {
+            if now >= until {
+                self.drop_lingering(now, out);
+            }
+            return;
         }
         let Some(open) = self.invite.open.as_ref() else {
             return;

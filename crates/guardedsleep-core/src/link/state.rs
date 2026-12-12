@@ -156,6 +156,8 @@ pub(super) struct Trust {
     pub(super) hold: bool,
     /// Baby, pending invite link: the pin of the device that proved the invite, in memory only.
     pub(super) held: Option<super::invite::HeldPin>,
+    /// Baby, pending invite link: the inviter said no; a joiner that dials again is told so.
+    pub(super) declined: bool,
 }
 
 impl Trust {
