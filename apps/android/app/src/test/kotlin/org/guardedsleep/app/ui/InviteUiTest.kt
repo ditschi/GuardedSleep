@@ -77,6 +77,7 @@ class InviteUiTest : ShotBase() {
     }
 
     // spec: parent-invite/no-copy-no-share
+    // spec: pairing/no-send-action
     @Test
     fun theCodeScreenHasCancelAndNoCopyShareOrSave() = runComposeUiTest {
         val controller =

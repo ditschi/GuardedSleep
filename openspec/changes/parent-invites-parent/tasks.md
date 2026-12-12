@@ -14,11 +14,15 @@ In progress (agent run, core slices 1 to 3 built; owner review pending, see `scr
 
 ## 1. Slice: a trusted parent gets an invite and the new device pairs (parent-invite: mum-invites-from-her-own-phone, link-down; pairing: own-pairing-per-parent-device, single-use)
 
+Scenarios: `parent-invite/mum-invites-from-her-own-phone`, `parent-invite/link-down`, `pairing/own-pairing-per-parent-device`, `pairing/single-use`.
+
 - [x] 1.1 Red: core test (hub tests); the simulation scenario is still open: mum asks, the baby builds an invite, a new device pairs, nothing is stored yet.
 - [x] 1.2 Green (core and ffi mirrors; negative conformance vectors for the invite messages are still open): data messages with vectors and negative vectors in every binding, the pending link in `BabyHub`, the parent `Link` states; `api.txt` snapshots.
 - [ ] 1.3 Commit with the test green
 
 ## 2. Slice: confirmation and silence before it (parent-invite: mum-adds-grandmas-tablet, name-spoof, two-devices-race, not-this-device, no-answer, waiting-device-hears-nothing; link-supervision: pending-link-is-silent, confirmed-device-and-places-full)
+
+Scenarios: `parent-invite/mum-adds-grandma-s-tablet`, `parent-invite/name-spoof-attack`, `parent-invite/two-devices-race-attack`, `parent-invite/not-this-device`, `parent-invite/no-answer-failure`, `parent-invite/waiting-device-hears-nothing-failure-guard`, `link-supervision/pending-link-is-silent-failure-guard`, `link-supervision/confirmed-device-and-places-full`, `parent-invite/codes-differ`.
 
 - [ ] 2.1 Red: core and simulation: no microphone path, alert or status to the pending link, discard on refusal, timeout, restart, canary scan.
 - [x] 2.2 Green: confirmation state, persistence only after "Add".
@@ -26,11 +30,15 @@ In progress (agent run, core slices 1 to 3 built; owner review pending, see `scr
 
 ## 3. Slice: limits (parent-invite: ten-parent-devices-saved, invite-already-open, both-places-held, old-baby-unit; link-supervision: hub-with-nine-pairings, invite-window-ends)
 
+Scenarios: `parent-invite/ten-parent-devices-saved`, `parent-invite/invite-already-open`, `parent-invite/both-places-held`, `parent-invite/old-baby-unit`, `link-supervision/hub-with-four-pairings`, `link-supervision/invite-window-ends`.
+
 - [ ] 3.1 Red: core and simulation: counts, authenticated refusal.
 - [x] 3.2 Green: limits and refusal messages.
 - [ ] 3.3 Commit with the test green
 
 ## 4. Slice: unlocked only (parent-invite: locked-while-the-code-shows, monitor-over-the-lock-screen, no-secure-screen-lock, unlock-state-unknown, request-from-a-device-without-the-parent-secret)
+
+Scenarios: `parent-invite/locked-while-the-code-shows-failure`, `parent-invite/monitor-over-the-lock-screen`, `parent-invite/no-secure-screen-lock-failure-guard`, `parent-invite/unlock-state-unknown-failure-guard`.
 
 - [x] 4.1 Red: platform test with a fake lock port (`InviteGateTest`); the core needs no unlock input, the platform gates every input (design D5). The DSL verbs follow in part C.
 - [x] 4.2 Green: lock port next to `TalkGate`, core input, cancel and clear, gating in `ParentIntents`.
@@ -38,9 +46,17 @@ In progress (agent run, core slices 1 to 3 built; owner review pending, see `scr
 
 ## 5. Slice (only after slices 2 to 4 are green: the safety gate comes before the UI): the screens and notices (parent-invite: no-copy-no-share, code-expires, invite-never-persisted, dad-sees-it, removed-at-the-cot, names-stay-off-the-lock-screen, web-client; pairing: no-send-action, pasted-text-still-works)
 
+Scenarios: `parent-invite/no-copy-no-share`, `parent-invite/web-client`, `pairing/no-send-action`.
+
 - [x] 5.1 Red: Compose and DSL tests (`FLAG_SECURE` on the invite screen, no copy or share, confirm dialog, notices); web Vitest for the notice and the missing action.
 - [x] 5.2 Green: `ui-contract` models, Android screens, web notice, `locales/*.json`.
 - [x] 5.3 Commit with the test green
+
+## 5b. Slice: what is still open from slices 1 to 5 (no test exists yet)
+
+Scenarios: `parent-invite/request-from-a-device-without-the-parent-secret-attack`, `parent-invite/code-expires`, `parent-invite/invite-never-persisted-failure-guard`, `parent-invite/dad-sees-it`, `parent-invite/removed-at-the-cot`, `parent-invite/names-stay-off-the-lock-screen-failure-guard`, `pairing/pasted-text-still-works`, `pairing/inviter-s-secrets-stay-out-attack`.
+
+- [ ] 5b.1 Red then green: the notices after "Add" (dad, "Not my device", no names on a lock screen), expiry of the shown code, the pasted text, the canary scan and the simulation scenario.
 
 ## 6. Close
 
