@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
+import { createSocket } from "node:dgram";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -90,7 +91,46 @@ export async function startCoturn(): Promise<Coturn> {
     stop();
     throw error;
   }
+  try {
+    await waitForStun(port);
+  } catch (error) {
+    stop();
+    throw error;
+  }
   return { port, secret, name, stop, logs: () => docker("logs", name) };
+}
+
+/**
+ * Resolves once coturn answers a STUN Binding Request on 127.0.0.1:port/udp. `docker run -d`
+ * returns before the container's network is set up; a browser launched in that window sees
+ * `net::ERR_NETWORK_CHANGED` on its first loads. RFC 5389 section 6: 20-byte header, type 0x0001,
+ * length 0, magic cookie 0x2112A442, 96-bit transaction id.
+ */
+async function waitForStun(port: number, timeoutMs = 30_000): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  const request = Buffer.alloc(20);
+  request.writeUInt16BE(0x0001, 0);
+  request.writeUInt32BE(0x2112a442, 4);
+  randomBytes(12).copy(request, 8);
+  while (Date.now() < deadline) {
+    const answered = await new Promise<boolean>((resolve) => {
+      const socket = createSocket("udp4");
+      const done = (ok: boolean) => {
+        clearTimeout(timer);
+        socket.close();
+        resolve(ok);
+      };
+      const timer = setTimeout(() => done(false), 1_000);
+      socket.on("message", (msg) => done(msg.length >= 20 && msg.readUInt16BE(0) === 0x0101));
+      socket.on("error", () => done(false));
+      socket.send(request, port, "127.0.0.1", (err) => err && done(false));
+    });
+    if (answered) return;
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  throw new Error(
+    `coturn did not answer a STUN Binding Request on 127.0.0.1:${port} within ${timeoutMs / 1000} s`,
+  );
 }
 
 /** The coturn the global setup started (`E2E_COTURN` reaches the workers), or undefined. */
