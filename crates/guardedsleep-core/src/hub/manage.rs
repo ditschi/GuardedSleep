@@ -42,6 +42,11 @@ impl BabyHub {
         for ask in asks {
             match *ask {
                 ManageAsk::List => self.send_places(who, out),
+                ManageAsk::Invite => self.on_invite_request(from, out),
+                ManageAsk::InviteCancel => self.on_invite_answer(from, None, now, out),
+                ManageAsk::InviteConfirm { accept } => {
+                    self.on_invite_answer(from, Some(accept), now, out);
+                }
                 ManageAsk::Remove { id } => {
                     let outcome = self.remove_place(who, id, out);
                     self.send_to(from, &DataMessage::ManageResult { id, outcome }, out);

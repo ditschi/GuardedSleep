@@ -42,6 +42,7 @@ use crate::talk::TalkArbiter;
 mod forget_tests;
 mod gate;
 mod grace;
+mod invite;
 mod log;
 mod manage;
 mod places;
@@ -124,6 +125,14 @@ pub enum HubInput {
     /// (`baby-hub-five-parents`, design section 5). Refused for a trusted link.
     ForgetLink {
         link: LinkId,
+    },
+    /// The platform built the invite the hub asked for (`HubEvent::InviteNeeded`): a fresh baby
+    /// config (new PSK, new mailboxes) and the invite text that holds it. Ignored when nobody
+    /// asked (`parent-invites-parent`).
+    OpenInvite {
+        by: LinkId,
+        config: LinkConfig,
+        invite: crate::protocol::InviteText,
     },
     /// The baby device's switch "May manage this baby device" for one parent pairing: it takes
     /// effect on the running link at once and touches nothing else (`parent-manager-role`). Only
@@ -218,6 +227,14 @@ pub enum HubEvent {
     TombstoneEnded { link: LinkId, reason: TombstoneEnd },
     /// `ForgetLink` was refused: the link is trusted.
     ForgetRefused { link: LinkId },
+    /// The manager link `by` asked to invite a parent device: the platform builds a fresh
+    /// pairing and answers with `HubInput::OpenInvite` (`parent-invites-parent`).
+    InviteNeeded { by: LinkId },
+    /// The invite is open: `link` is its pending link (not a saved one yet).
+    InviteOpened { link: LinkId },
+    /// The invite is over. `added`: the device was added and `link` is now a saved link whose
+    /// pin the platform persists; otherwise nothing of it was stored.
+    InviteEnded { link: LinkId, added: bool },
     /// The two resume bits of every link (in link order), on change. The platform persists them
     /// and hands them back with `set_resume` at the start that resumes a session after the
     /// process died.
@@ -341,6 +358,8 @@ pub struct BabyHub {
     parent_rejoins: u8,
     /// Manage actions done in this session; at most [`crate::protocol::MAX_MANAGE_CHANGES`].
     manage_changes: u8,
+    /// The open invite, if any (`parent-invites-parent`).
+    invite: invite::InviteState,
     /// The platform's last wall clock (Unix seconds) and the hub's clock when it arrived: a
     /// tombstone is made and expires only against a known wall clock.
     wall: Option<(u64, u64)>,
@@ -398,6 +417,7 @@ impl BabyHub {
             resume: None,
             parent_rejoins: 0,
             manage_changes: 0,
+            invite: invite::InviteState::default(),
             wall: None,
             links: links.into_iter().map(Some).collect(),
             talk: TalkArbiter::default(),
@@ -483,6 +503,9 @@ impl BabyHub {
             }
             HubInput::Link { link, input } => self.drive(link, now_ms, input, &mut out),
             HubInput::ForgetLink { link } => self.forget_link(link, now_ms, &mut out),
+            HubInput::OpenInvite { by, config, invite } => {
+                self.open_invite((by, config, invite.0), now_ms, &mut out);
+            }
         }
         if self.running {
             self.apply_grace(now_ms, &mut out);
@@ -490,6 +513,7 @@ impl BabyHub {
             self.sync_other_parent(now_ms, &mut out);
             self.sync_manage_info(now_ms, &mut out);
             self.lapse_claim(now_ms, &mut out);
+            self.lapse_invite(now_ms, &mut out);
             self.end_probe(now_ms, &mut out);
         }
         self.lapse_tombstones(now_ms, &mut out);
@@ -540,6 +564,7 @@ impl BabyHub {
         self.released_since.fill(None);
         self.parent_rejoins = 0;
         self.manage_changes = 0;
+        self.reset_invite(now_ms, out);
         if let Some(resume) = self.resume.take() {
             self.grace.resume(At(now_ms), &resume);
         }
@@ -553,6 +578,7 @@ impl BabyHub {
         if !self.running {
             return;
         }
+        self.reset_invite(now_ms, out);
         self.drive_all(now_ms, &LinkInput::Stop, out);
         self.running = false;
         self.waves.clear();
@@ -831,6 +857,13 @@ impl BabyHub {
                 self.drive(LinkId(i), now, input.clone(), out);
             }
         }
+        // The pending invite link takes the clock and the network, never audio or the gate.
+        if !matches!(
+            input,
+            LinkInput::AudioLevel { .. } | LinkInput::AmbientFrames { .. }
+        ) {
+            self.drive_pending(now, input.clone(), out);
+        }
     }
 
     /// Runs `f` on link `id` with the hub's talk arbiter lent to it.
@@ -859,6 +892,9 @@ impl BabyHub {
     }
 
     fn drive(&mut self, id: LinkId, now: u64, input: LinkInput, out: &mut Vec<HubAction>) {
+        if self.is_pending(id) {
+            return self.drive_pending(now, input, out);
+        }
         // A forgotten member is gone and a tombstone takes no audio or status: nothing reaches it.
         if self.link(id).is_none() || self.tombstone_ignores(id, &input) {
             return;

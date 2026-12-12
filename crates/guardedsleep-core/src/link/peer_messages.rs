@@ -38,9 +38,11 @@ impl Link {
             DataMessage::ParentProof { mac, name } => {
                 self.on_parent_proof(&mac, ParentName(name), out)
             }
-            DataMessage::ParentPin { secret, name } => {
-                self.on_parent_pin(&secret, ParentName(name), out)
-            }
+            DataMessage::ParentPin {
+                secret,
+                name,
+                check,
+            } => self.on_parent_pin(&secret, ParentName(name), check, out),
             // The first pin of a parent is acknowledged, or refused, before any proof exists.
             DataMessage::PinAck { name } => self.on_pin_ack(DeviceName(name), out),
             DataMessage::PlacesFull { mac } => self.on_places_full(&mac, out),
@@ -58,9 +60,11 @@ impl Link {
             DataMessage::TalkEnd { id, .. } => self.on_baby_talk_end(id, out),
             DataMessage::NoiseAck { event } => self.on_peer_noise_ack(event),
             DataMessage::ReopenJoin => self.on_peer_reopen_join(),
-            DataMessage::ParentPin { secret, name } => {
-                self.on_parent_pin(&secret, ParentName(name), out)
-            }
+            DataMessage::ParentPin {
+                secret,
+                name,
+                check,
+            } => self.on_parent_pin(&secret, ParentName(name), check, out),
             _ => self.on_manage_message(msg, out),
         }
     }

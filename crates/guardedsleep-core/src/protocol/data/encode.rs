@@ -219,11 +219,16 @@ fn hub_fields(m: &DataMessage) -> Option<Map<String, Value>> {
 
 fn pairing_fields(m: &DataMessage) -> Option<Map<String, Value>> {
     match m {
-        DataMessage::ParentPin { secret, name } => Some(message_with(
+        DataMessage::ParentPin {
+            secret,
+            name,
+            check,
+        } => Some(message_with(
             "parent_pin",
             [
                 ("secret", Some(json!(secret))),
                 ("name", Some(clean_device_name(name).into())),
+                ("check", check.as_ref().map(|c| c.as_str().into())),
             ],
         )),
         DataMessage::PinAck { name } => Some(message_with(

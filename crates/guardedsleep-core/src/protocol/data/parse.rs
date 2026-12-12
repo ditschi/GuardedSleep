@@ -178,6 +178,11 @@ fn parse_pairing(o: &Map<String, Value>) -> Option<DataMessage> {
         "parent_pin" => Some(DataMessage::ParentPin {
             secret: serde_json::from_value(o.get("secret")?.clone()).ok()?,
             name: device_name_field(o),
+            check: o
+                .get("check")
+                .and_then(Value::as_str)
+                .filter(|c| super::invite::is_check_code(c))
+                .map(str::to_owned),
         }),
         "pin_ack" => Some(DataMessage::PinAck {
             name: device_name_field(o),

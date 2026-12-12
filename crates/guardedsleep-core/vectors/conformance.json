@@ -1138,9 +1138,16 @@
           }
         },
         {
+          "type": "emit",
+          "event": {
+            "type": "check_code",
+            "code": "2384"
+          }
+        },
+        {
           "type": "send_data",
           "attempt": 1,
-          "text": "{\"type\":\"parent_pin\",\"v\":3,\"secret\":\"b82dfde680c1964a263e95de9d92b637c82fb56107fe74a0d3679f844d9b0a20\",\"name\":\"\"}"
+          "text": "{\"type\":\"parent_pin\",\"v\":3,\"secret\":\"b82dfde680c1964a263e95de9d92b637c82fb56107fe74a0d3679f844d9b0a20\",\"name\":\"\",\"check\":\"2384\"}"
         },
         {
           "type": "send_data",
@@ -1529,9 +1536,16 @@
           }
         },
         {
+          "type": "emit",
+          "event": {
+            "type": "check_code",
+            "code": "2384"
+          }
+        },
+        {
           "type": "send_data",
           "attempt": 1,
-          "text": "{\"type\":\"parent_pin\",\"v\":3,\"secret\":\"b82dfde680c1964a263e95de9d92b637c82fb56107fe74a0d3679f844d9b0a20\",\"name\":\"\"}"
+          "text": "{\"type\":\"parent_pin\",\"v\":3,\"secret\":\"b82dfde680c1964a263e95de9d92b637c82fb56107fe74a0d3679f844d9b0a20\",\"name\":\"\",\"check\":\"2384\"}"
         },
         {
           "type": "send_data",
@@ -1863,9 +1877,16 @@
           }
         },
         {
+          "type": "emit",
+          "event": {
+            "type": "check_code",
+            "code": "2384"
+          }
+        },
+        {
           "type": "send_data",
           "attempt": 1,
-          "text": "{\"type\":\"parent_pin\",\"v\":3,\"secret\":\"b82dfde680c1964a263e95de9d92b637c82fb56107fe74a0d3679f844d9b0a20\",\"name\":\"\"}"
+          "text": "{\"type\":\"parent_pin\",\"v\":3,\"secret\":\"b82dfde680c1964a263e95de9d92b637c82fb56107fe74a0d3679f844d9b0a20\",\"name\":\"\",\"check\":\"2384\"}"
         },
         {
           "type": "send_data",
@@ -3253,9 +3274,16 @@
           }
         },
         {
+          "type": "emit",
+          "event": {
+            "type": "check_code",
+            "code": "2384"
+          }
+        },
+        {
           "type": "send_data",
           "attempt": 1,
-          "text": "{\"type\":\"parent_pin\",\"v\":3,\"secret\":\"b82dfde680c1964a263e95de9d92b637c82fb56107fe74a0d3679f844d9b0a20\",\"name\":\"\"}"
+          "text": "{\"type\":\"parent_pin\",\"v\":3,\"secret\":\"b82dfde680c1964a263e95de9d92b637c82fb56107fe74a0d3679f844d9b0a20\",\"name\":\"\",\"check\":\"2384\"}"
         },
         {
           "type": "send_data",
@@ -3781,9 +3809,16 @@
           }
         },
         {
+          "type": "emit",
+          "event": {
+            "type": "check_code",
+            "code": "2384"
+          }
+        },
+        {
           "type": "send_data",
           "attempt": 1,
-          "text": "{\"type\":\"parent_pin\",\"v\":3,\"secret\":\"b82dfde680c1964a263e95de9d92b637c82fb56107fe74a0d3679f844d9b0a20\",\"name\":\"\"}"
+          "text": "{\"type\":\"parent_pin\",\"v\":3,\"secret\":\"b82dfde680c1964a263e95de9d92b637c82fb56107fe74a0d3679f844d9b0a20\",\"name\":\"\",\"check\":\"2384\"}"
         },
         {
           "type": "send_data",

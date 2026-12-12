@@ -53,8 +53,13 @@ impl Link {
         };
         let mut bytes = [0u8; PARENT_SECRET_LEN];
         rng.fill_bytes(&mut bytes);
+        let mut code = [0u8; 4];
+        rng.fill_bytes(&mut code);
         let secret = SecretBytes(bytes);
         bytes.zeroize();
+        // Four digits for people to compare; the tiny modulo bias does not matter, no key is
+        // derived from it.
+        self.trust.check = Some(format!("{:04}", u32::from_le_bytes(code) % 10_000));
         self.trust.window_until = until;
         self.trust.drawn_in_run = until.is_none();
         self.trust.pin = Some(secret);
@@ -77,10 +82,12 @@ impl Link {
                 window_until_s: self.trust.window_until,
             },
         );
+        self.emit_check_code(out);
         self.send_app(
             &DataMessage::ParentPin {
                 secret,
                 name: name.0,
+                check: self.trust.check.clone(),
             },
             out,
         );
@@ -130,25 +137,32 @@ impl Link {
         &mut self,
         secret: &ParentSecret,
         name: ParentName,
+        check: Option<String>,
         out: &mut Vec<LinkAction>,
     ) {
         match self.trust.pin.as_ref() {
-            None => self.pin_first_parent(secret, name, out),
+            None => self.pin_first_parent(secret, name, check, out),
             Some(pin) if pin.same(&secret.bytes) => self.repeat_parent_pin(name, out),
             Some(_) => self.refuse_parent("parent_secret_mismatch", out),
         }
     }
 
-    fn pin_first_parent(
+    pub(super) fn pin_first_parent(
         &mut self,
         secret: &ParentSecret,
         name: ParentName,
+        check: Option<String>,
         out: &mut Vec<LinkAction>,
     ) {
         // Only while the invite is valid: after that a secret from "the parent" would be a PSK
         // holder's.
         if !self.baby_window_open() {
             return;
+        }
+        // A pending invite link keeps the pin in memory until the inviter confirms; nothing is
+        // emitted, acknowledged or trusted before.
+        if self.trust.hold {
+            return self.hold_pin(secret, &name, check);
         }
         let Some(pinned) = SecretBytes::from_slice(&secret.bytes) else {
             return;

@@ -1,0 +1,205 @@
+//! `parent-invites-parent` slices 1 to 3: a trusted manager invites a parent device. The hub
+//! decides; the platform builds the pairing and persists the pin that `ParentPinned` names.
+
+use super::super::invite::{INVITE_CONFIRM_MS, INVITE_WINDOW_MS};
+use super::super::test_support::{events, id, link_config, of_link, tick};
+use super::super::*;
+use crate::protocol::{InviteRefusal, InviteText, parse_data_message};
+
+fn hub_of(n: u8) -> BabyHub {
+    let links = (0..n)
+        .map(|i| {
+            let mut c = link_config(i);
+            c.manager = i == 0;
+            c
+        })
+        .collect();
+    let mut hub = BabyHub::new(HubConfig { links }).expect("a valid hub");
+    hub.handle(0, HubInput::Start { entropy: 7 });
+    super::super::test_support::trust(&mut hub, id(0));
+    tick(&mut hub, 1_000);
+    hub
+}
+
+fn sent(actions: &[HubAction], link: LinkId) -> Vec<DataMessage> {
+    of_link(actions, link)
+        .into_iter()
+        .filter_map(|a| match a {
+            LinkAction::SendData { text, .. } => parse_data_message(text),
+            _ => None,
+        })
+        .collect()
+}
+
+fn ask(hub: &mut BabyHub, msg: DataMessage, now: u64) -> Vec<HubAction> {
+    hub.links[0]
+        .as_mut()
+        .expect("a member")
+        .baby_message_for_test(msg);
+    tick(hub, now)
+}
+
+fn open(hub: &mut BabyHub, now: u64) -> Vec<HubAction> {
+    let needed = ask(hub, DataMessage::InviteRequest, now);
+    assert!(events(&needed).contains(&&HubEvent::InviteNeeded { by: id(0) }));
+    hub.handle(
+        now,
+        HubInput::OpenInvite {
+            by: id(0),
+            config: link_config(40),
+            invite: InviteText("gsinvite".into()),
+        },
+    )
+}
+
+fn refusal(actions: &[HubAction]) -> Option<InviteRefusal> {
+    sent(actions, id(0)).into_iter().find_map(|m| match m {
+        DataMessage::InviteRefused { reason } => Some(reason),
+        _ => None,
+    })
+}
+
+fn ended(actions: &[HubAction]) -> Option<bool> {
+    events(actions).into_iter().find_map(|e| match e {
+        HubEvent::InviteEnded { added, .. } => Some(*added),
+        _ => None,
+    })
+}
+
+// spec: parent-invite/mum-invites-from-her-own-phone
+#[test]
+fn a_manager_opens_an_invite_and_gets_the_text() {
+    let mut hub = hub_of(1);
+    let actions = open(&mut hub, 2_000);
+    assert!(sent(&actions, id(0)).contains(&DataMessage::InviteOffer {
+        invite: "gsinvite".into()
+    }));
+    assert_eq!(hub.pending_invite(), Some(id(1)));
+    assert_eq!(hub.link_count(), 1, "the pending link is not a saved one");
+}
+
+// spec: parent-invite/mum-invites-from-her-own-phone
+#[test]
+fn the_added_device_is_pinned_only_after_the_inviter_confirms() {
+    let mut hub = hub_of(1);
+    open(&mut hub, 2_000);
+    hub.join_pending_for_test("Dad's phone", "4711", 9);
+    let joined = tick(&mut hub, 3_000);
+    assert!(sent(&joined, id(0)).contains(&DataMessage::InviteJoined {
+        device_name: "Dad's phone".into(),
+        check: "4711".into()
+    }));
+    assert!(
+        !events(&joined)
+            .iter()
+            .any(|e| matches!(e, HubEvent::InviteEnded { .. })),
+        "nothing is stored before the answer"
+    );
+    let done = ask(&mut hub, DataMessage::InviteConfirm { accept: true }, 4_000);
+    assert_eq!(ended(&done), Some(true));
+    assert_eq!(hub.link_count(), 2);
+    assert!(hub.holds_link(id(1)));
+    assert_eq!(hub.pending_invite(), None);
+}
+
+// spec: parent-invite/not-this-device
+#[test]
+fn refusing_the_device_stores_nothing() {
+    let mut hub = hub_of(1);
+    open(&mut hub, 2_000);
+    hub.join_pending_for_test("Stranger", "0001", 9);
+    tick(&mut hub, 3_000);
+    let done = ask(
+        &mut hub,
+        DataMessage::InviteConfirm { accept: false },
+        4_000,
+    );
+    assert_eq!(ended(&done), Some(false));
+    assert_eq!(hub.link_count(), 1);
+    assert_eq!(hub.pending_invite(), None);
+}
+
+// spec: parent-invite/two-devices-race
+#[test]
+fn a_second_device_burns_the_invite() {
+    let mut hub = hub_of(1);
+    open(&mut hub, 2_000);
+    hub.join_pending_for_test("First", "1111", 9);
+    tick(&mut hub, 3_000);
+    hub.join_pending_for_test("Second", "2222", 8);
+    let burned = tick(&mut hub, 3_500);
+    assert_eq!(refusal(&burned), Some(InviteRefusal::Burned));
+    assert_eq!(ended(&burned), Some(false));
+    assert_eq!(hub.link_count(), 1);
+}
+
+// spec: parent-invite/no-answer
+#[test]
+fn an_invite_nobody_answers_expires() {
+    let mut hub = hub_of(1);
+    open(&mut hub, 2_000);
+    let late = tick(&mut hub, 2_000 + INVITE_WINDOW_MS + 1);
+    assert_eq!(refusal(&late), Some(InviteRefusal::Expired));
+    assert_eq!(ended(&late), Some(false));
+}
+
+// spec: parent-invite/no-answer
+#[test]
+fn a_joined_device_waits_two_minutes_for_the_answer() {
+    let mut hub = hub_of(1);
+    open(&mut hub, 2_000);
+    hub.join_pending_for_test("Dad", "1234", 9);
+    tick(&mut hub, 3_000);
+    let late = tick(&mut hub, 3_000 + INVITE_CONFIRM_MS + 1);
+    assert_eq!(refusal(&late), Some(InviteRefusal::Expired));
+    assert_eq!(hub.link_count(), 1);
+}
+
+// spec: parent-invite/one-invite-at-a-time
+#[test]
+fn a_second_request_while_one_is_open_is_busy() {
+    let mut hub = hub_of(1);
+    open(&mut hub, 2_000);
+    let again = ask(&mut hub, DataMessage::InviteRequest, 2_500);
+    assert_eq!(refusal(&again), Some(InviteRefusal::Busy));
+}
+
+// spec: parent-invite/ten-saved
+#[test]
+fn a_full_list_refuses_the_invite() {
+    let mut hub = hub_of(10);
+    let actions = ask(&mut hub, DataMessage::InviteRequest, 2_000);
+    assert_eq!(refusal(&actions), Some(InviteRefusal::Full));
+}
+
+// spec: parent-invite/shared-budget
+#[test]
+fn the_invite_spends_the_night_budget() {
+    let mut hub = hub_of(1);
+    for n in 0..3u64 {
+        open(&mut hub, 2_000 + n * 10);
+        ask(&mut hub, DataMessage::InviteCancel, 2_005 + n * 10);
+    }
+    let actions = ask(&mut hub, DataMessage::InviteRequest, 3_000);
+    assert_eq!(refusal(&actions), Some(InviteRefusal::NoMoreChanges));
+}
+
+// spec: parent-invite/a-waiting-device-hears-nothing
+#[test]
+fn the_pending_link_gets_no_audio_status_or_microphone() {
+    let mut hub = hub_of(1);
+    open(&mut hub, 2_000);
+    let actions = hub.handle(2_500, HubInput::AudioLevel { rms: 0.9 });
+    assert!(
+        of_link(&actions, id(1)).is_empty(),
+        "nothing reaches the pending link: {actions:?}"
+    );
+}
+
+// spec: parent-invite/mum-invites-from-her-own-phone
+#[test]
+fn the_invite_text_never_shows_in_debug_output() {
+    let mut hub = hub_of(1);
+    let actions = open(&mut hub, 2_000);
+    assert!(!format!("{actions:?}").contains("gsinvite"));
+}

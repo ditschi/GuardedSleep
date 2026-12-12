@@ -58,6 +58,7 @@ fn pairing_messages_round_trip() {
                 bytes: (0..32).collect(),
             },
             name: "Pixel 8".into(),
+            check: Some("0427".into()),
         },
         DataMessage::PinAck {
             name: String::new(),

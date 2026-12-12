@@ -299,6 +299,11 @@ fn hub_event_json(event: &HubEvent) -> Value {
             json!({"type": "hub_tombstone_ended", "link": link.0, "reason": reason})
         }
         HubEvent::ForgetRefused { link } => json!({"type": "hub_forget_refused", "link": link.0}),
+        HubEvent::InviteNeeded { by } => json!({"type": "hub_invite_needed", "by": by.0}),
+        HubEvent::InviteOpened { link } => json!({"type": "hub_invite_opened", "link": link.0}),
+        HubEvent::InviteEnded { link, added } => {
+            json!({"type": "hub_invite_ended", "link": link.0, "added": added})
+        }
         HubEvent::Resume { links } => json!({"type": "hub_resume", "links": links.iter()
             .map(|r| json!({"in_grace": r.in_grace, "trusted_in_session": r.trusted_in_session}))
             .collect::<Vec<Value>>()}),

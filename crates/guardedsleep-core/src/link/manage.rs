@@ -11,7 +11,17 @@ use crate::protocol::{DataMessage, clean_device_name};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ManageAsk {
     List,
-    Remove { id: u32 },
+    Remove {
+        id: u32,
+    },
+    /// A manager asks for an invite for another parent device (`parent-invites-parent`).
+    Invite,
+    /// The manager drops the open invite.
+    InviteCancel,
+    /// The manager adds the waiting device (`accept`) or discards it.
+    InviteConfirm {
+        accept: bool,
+    },
 }
 
 /// A manager sends at most this many requests between two hub inputs; more are dropped.
@@ -20,6 +30,10 @@ const MAX_PENDING_ASKS: usize = 4;
 impl Link {
     /// Baby hub member: a manage request. It counts only from a connection that proved the
     /// parent secret and only while the baby device lets this pairing manage.
+    pub(super) fn on_invite_ask(&mut self, ask: ManageAsk) {
+        self.on_manage_request(ask);
+    }
+
     fn on_manage_request(&mut self, ask: ManageAsk) {
         if !self.manager_connected() {
             return;
@@ -95,7 +109,7 @@ impl Link {
             DataMessage::ManageResult { id, outcome } => {
                 emit(out, LinkEvent::ManageResult { id, outcome })
             }
-            _ => {}
+            _ => self.on_invite_message(msg, out),
         }
     }
 }

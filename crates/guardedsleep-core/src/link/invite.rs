@@ -1,0 +1,154 @@
+//! Invite a parent device (`parent-invites-parent`): what a link does with the invite messages.
+//! The baby side only records what a trusted manager asked and what the joining device did; the
+//! hub decides (`hub::invite`). The pending link of a hub holds the joiner's pin in memory until
+//! the inviter confirms; the parent side shows what the baby unit answered.
+
+use zeroize::Zeroize;
+
+use super::LinkAction;
+use super::event::{LinkEvent, emit};
+use super::manage::ManageAsk;
+use super::proofs::ParentName;
+use super::secret::SecretBytes;
+use super::state::Link;
+use crate::pairing::ParentSecret;
+use crate::protocol::{DataMessage, DeviceName, InviteText};
+
+/// The pin of the device that proved the invite, kept in memory only (wiped on drop).
+pub(super) struct HeldPin {
+    secret: SecretBytes,
+    name: String,
+    check: Option<String>,
+}
+
+/// What the joining device did on a pending invite link, taken by the hub.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum JoinNote {
+    /// The first device proved the invite: its own name and check code.
+    Joined { name: String, check: String },
+    /// Another device proved the invite while one waited: the invite is burned.
+    Second,
+}
+
+/// The check code of a joiner that sent none (an older parent): the baby unit shows no code, and
+/// the inviter sees an empty one.
+const NO_CHECK: &str = "";
+
+impl Link {
+    /// Hub: this link is the pending link of an invite; the first pin is held until confirmed.
+    pub(crate) fn hold_first_pin(&mut self) {
+        self.trust.hold = true;
+    }
+
+    /// Baby, pending link: the first pin arrived while the hold is on.
+    pub(super) fn hold_pin(
+        &mut self,
+        secret: &ParentSecret,
+        name: &ParentName,
+        check: Option<String>,
+    ) {
+        if self.trust.held.is_some() {
+            self.audio.joined = Some(JoinNote::Second);
+            return;
+        }
+        let Some(secret) = SecretBytes::from_slice(&secret.bytes) else {
+            return;
+        };
+        let note = JoinNote::Joined {
+            name: crate::protocol::clean_device_name(&name.0),
+            check: check.clone().unwrap_or_else(|| NO_CHECK.to_owned()),
+        };
+        self.trust.held = Some(HeldPin {
+            secret,
+            name: name.0.clone(),
+            check,
+        });
+        self.audio.joined = Some(note);
+    }
+
+    /// Hub: what the joining device did since the last input.
+    pub(crate) fn take_join_note(&mut self) -> Option<JoinNote> {
+        self.audio.joined.take()
+    }
+
+    /// Hub: the inviter said "Add": the held pin is pinned now, exactly as a first pin is.
+    pub(crate) fn confirm_held_pin(&mut self) -> Vec<LinkAction> {
+        let mut out = Vec::new();
+        let Some(held) = self.trust.held.take() else {
+            return out;
+        };
+        self.trust.hold = false;
+        let secret = held.secret.to_parent_secret();
+        self.pin_first_parent(
+            &secret,
+            ParentName(held.name.clone()),
+            held.check.clone(),
+            &mut out,
+        );
+        out
+    }
+
+    /// Hub: the inviter said no, or the invite ended: nothing of the joiner stays.
+    pub(crate) fn discard_held_pin(&mut self) {
+        self.trust.held = None;
+    }
+
+    /// Parent: the check code drawn for this pairing, shown by the joining device.
+    pub(super) fn emit_check_code(&self, out: &mut Vec<LinkAction>) {
+        if let Some(code) = &self.trust.check {
+            emit(out, LinkEvent::CheckCode { code: code.clone() });
+        }
+    }
+
+    /// An invite message of the peer: a manager's request on the baby side, the baby unit's answer
+    /// on the parent side. Anything else, or the wrong role, is dropped.
+    pub(super) fn on_invite_message(&mut self, msg: DataMessage, out: &mut Vec<LinkAction>) {
+        match msg {
+            DataMessage::InviteRequest => self.on_invite_ask(ManageAsk::Invite),
+            DataMessage::InviteCancel => self.on_invite_ask(ManageAsk::InviteCancel),
+            DataMessage::InviteConfirm { accept } => {
+                self.on_invite_ask(ManageAsk::InviteConfirm { accept });
+            }
+            DataMessage::InviteOffer { invite } => emit(
+                out,
+                LinkEvent::InviteOffered {
+                    invite: InviteText(invite),
+                },
+            ),
+            DataMessage::InviteRefused { reason } => emit(out, LinkEvent::InviteRefused { reason }),
+            DataMessage::InviteJoined { device_name, check } => emit(
+                out,
+                LinkEvent::InviteJoined {
+                    name: DeviceName(device_name),
+                    check,
+                },
+            ),
+            _ => {}
+        }
+    }
+}
+
+impl Drop for HeldPin {
+    fn drop(&mut self) {
+        self.name.zeroize();
+        if let Some(c) = self.check.as_mut() {
+            c.zeroize();
+        }
+    }
+}
+
+#[cfg(test)]
+impl Link {
+    /// A device proved the invite and sent its pin (the hub tests of the invite).
+    pub(crate) fn join_for_test(&mut self, name: &str, check: &str, byte: u8) {
+        self.trust_for_test();
+        let secret = ParentSecret {
+            bytes: vec![byte; crate::pairing::PARENT_SECRET_LEN],
+        };
+        self.hold_pin(
+            &secret,
+            &ParentName(name.to_owned()),
+            Some(check.to_owned()),
+        );
+    }
+}

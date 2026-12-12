@@ -52,6 +52,7 @@ mod hub_gate;
 mod ice_batch;
 mod inbound;
 mod input;
+mod invite;
 mod lan_candidates;
 mod lan_listener;
 mod levels;
@@ -101,6 +102,7 @@ pub use constants::{
 pub(crate) use constants::{ALERT_LOG_CAP, MAX_AUDIO_GAP_MS};
 pub use event::LinkEvent;
 pub(crate) use hub_gate::GateOutcome;
+pub(crate) use invite::JoinNote;
 pub(crate) use manage::ManageAsk;
 // (ChainToneKind is defined below with the other binding types.)
 pub use message_keys::message_keys;

@@ -107,6 +107,10 @@ pub enum DataMessage {
     ParentPin {
         secret: ParentSecret,
         name: String,
+        /// The four-digit check code the joining device shows (`parent-invites-parent`); `None`
+        /// from an older parent, which shows none.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        check: Option<String>,
     },
     /// Baby to parent: the secret was pinned, and the baby's device name (display data, never part
     /// of a proof; empty means none, and an old baby omits the field).

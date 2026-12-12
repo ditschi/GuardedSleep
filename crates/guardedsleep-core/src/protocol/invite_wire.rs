@@ -19,6 +19,23 @@ pub enum InviteRefusal {
     Full,
     /// Anything else, for example the baby unit cannot make an invite now.
     Unavailable,
+    /// A second device proved the invite while one waited: the invite is burned, start again.
+    Burned,
+    /// The invite window or the confirmation window ended.
+    Expired,
+}
+
+/// The invite text as an event carries it. It holds the PSK of the new pairing, so its `Debug`
+/// prints only the length and nothing reaches a log (AGENTS.md section 7.2, 7.6). On the wire and
+/// in JSON it is the plain string.
+#[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct InviteText(pub String);
+
+impl std::fmt::Debug for InviteText {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "InviteText(<{} bytes>)", self.0.len())
+    }
 }
 
 impl WireWord for InviteRefusal {
@@ -28,6 +45,8 @@ impl WireWord for InviteRefusal {
             "busy" => Some(InviteRefusal::Busy),
             "full" => Some(InviteRefusal::Full),
             "unavailable" => Some(InviteRefusal::Unavailable),
+            "burned" => Some(InviteRefusal::Burned),
+            "expired" => Some(InviteRefusal::Expired),
             _ => None,
         }
     }
@@ -40,6 +59,8 @@ impl InviteRefusal {
             InviteRefusal::Busy => "busy",
             InviteRefusal::Full => "full",
             InviteRefusal::Unavailable => "unavailable",
+            InviteRefusal::Burned => "burned",
+            InviteRefusal::Expired => "expired",
         }
     }
 }

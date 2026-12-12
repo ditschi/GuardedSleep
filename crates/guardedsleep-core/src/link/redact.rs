@@ -30,7 +30,7 @@ pub const BABY_NAME_REDACTED: &str = "<pairing message redacted>";
 fn redacted_text(text: &str) -> Option<&'static str> {
     if carries_parent_pin(text) {
         Some(PARENT_PIN_REDACTED)
-    } else if ["\"pin_ack\"", "\"baby_proof\""]
+    } else if ["\"pin_ack\"", "\"baby_proof\"", "\"invite_offer\""]
         .iter()
         .any(|t| text.contains(t))
     {
