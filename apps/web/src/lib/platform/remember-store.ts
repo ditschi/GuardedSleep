@@ -274,10 +274,13 @@ export function createRememberStore(env: BrowserEnv): RememberStore {
   const queue = serial();
   const { requireAll, withKey } = keyedAccess(env);
   let lock: LockHold | null = null;
-  const openDatabase = async (): Promise<void> => {
-    if (env.indexedDB === undefined) throw new Error("indexeddb");
-    (await openExisting(env.indexedDB))?.close();
-  };
+  // Probe and existence check run in the same queue as create/load/save/remove: a probe open on a
+  // missing database creates it for a moment, which must not overlap create() or `databases()`.
+  const openDatabase = (): Promise<void> =>
+    queue(async () => {
+      if (env.indexedDB === undefined) throw new Error("indexeddb");
+      (await openExisting(env.indexedDB))?.close();
+    });
   /** The record, or null when none; opening runs inside the key's scope. */
   const loadRecord = (): Promise<RememberedRecord | null> =>
     withKey<RememberedRecord | null>(
@@ -297,7 +300,7 @@ export function createRememberStore(env: BrowserEnv): RememberStore {
         hasLocks: env.locks !== undefined,
         openDatabase,
       }),
-    exists: () => databaseExists(env.indexedDB),
+    exists: () => queue(() => databaseExists(env.indexedDB)),
     acquire: () => (lock ??= takeLock(env.locks)).outcome,
     release() {
       lock?.release();
