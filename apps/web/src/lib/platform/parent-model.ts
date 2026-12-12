@@ -186,6 +186,9 @@ export class ParentModel {
     },
     // Baby-side only.
     refused_places_full: () => {},
+    // The manage screen (a later slice of `parent-manager-role`) will show these.
+    manage_places: () => {},
+    manage_result: () => {},
     // Measured on the web by the parent only; the baby page never shows the word.
     start_volume_tested: () => {},
     chain_tone: (e) => {

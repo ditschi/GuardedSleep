@@ -197,6 +197,9 @@ class ParentModel(
             on<LinkEvent.PlacesFull> { _, _ -> onPlacesFull() }
             // Baby-side only.
             onIgnored<LinkEvent.RefusedPlacesFull>()
+            // `parent-manager-role`: the manage screen (a later slice) will show these.
+            onIgnored<LinkEvent.ManagePlaces>()
+            onIgnored<LinkEvent.ManageResult>()
             on<LinkEvent.ConnectedChime> { _, _ -> chain.onChime() }
             onIgnored<LinkEvent.Failed>()
             on<LinkEvent.AlertChannelDue> { e, _ -> onChannelDue(e.channel) }
