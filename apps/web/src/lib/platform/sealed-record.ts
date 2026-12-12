@@ -65,13 +65,16 @@ function isBytes(value: unknown): value is ArrayBuffer | ArrayBufferView<ArrayBu
 
 type Field = keyof RememberedRecord;
 
+/** A decoded object whose fields are not yet trusted. */
+type UntrustedFields = { readonly [F in Field]?: unknown };
+
 /** Typed reads of one decoded object: any other shape than the exact one is as bad as a bad tag. */
 class FieldReader {
-  constructor(private readonly fields: Record<string, unknown>) {}
+  constructor(private readonly fields: UntrustedFields) {}
 
   static of(value: unknown): FieldReader {
     if (typeof value !== "object" || value === null) throw new SealedRecordError();
-    return new FieldReader(value as Record<string, unknown>);
+    return new FieldReader(value as UntrustedFields);
   }
 
   private raw<T>(field: Field, accepts: (value: unknown) => value is T): T {

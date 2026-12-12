@@ -1,4 +1,4 @@
-import type { CoreApi, DeviceStatus, IceServer, InviteMailbox } from "@guardedsleep/core-wasm";
+import type { CoreApi, DeviceStatus, InviteMailbox } from "@guardedsleep/core-wasm";
 import { get, readable, writable, type Readable } from "svelte/store";
 import {
   defaultAppState,
@@ -18,7 +18,6 @@ import {
   type BabyMonitorState,
   type BabyTalkFields,
   type ChannelPlanUi,
-  type ConnectionUi,
   type DeviceBattery,
   type ListenMode,
   type PageGuardState,
@@ -44,7 +43,7 @@ import { settingFromCore, settingToCore } from "./alert-setting-wire";
 import { BabyModel } from "./baby-model";
 import type { Clock, Timers } from "./clock";
 import { encodeBase64Url } from "./encoding";
-import { toRtcIceServer } from "./ice-servers";
+import { userTurnServers } from "./ice-servers";
 import { mailboxesForUrls, signalingUrlsOf } from "./invite-mailboxes";
 import { buildLinkConfig, type LinkConfigSource, type NoiseGate } from "./link-config";
 import { LinkDriver, type LinkDriverOptions } from "./link-driver";
@@ -59,6 +58,8 @@ import type { SignalingFactory } from "./signaling";
 import { ParentTalkControls, type TalkMicPort } from "./parent-talk";
 import type { MicrophonePermission } from "./talk-audio";
 import { MergedState } from "./merged-state";
+import { PairedConnection, localEpochDay } from "./paired-connection";
+import { RememberKeeper, changesRemembered, storedFromRecord } from "./remember-keeper";
 import type { RememberedRecord, RememberStore } from "./remember-store";
 import { PairingKeeper } from "./pairing-keeper";
 import { createRunListener, type RunHost } from "./run-listener";
@@ -188,15 +189,8 @@ function micFailureKey(error: DOMException | null): string {
 }
 
 /** The id of the one in-memory pairing; the web has no list, so it is a constant. */
-const WEB_CONNECTION_ID = "web";
 /** The web keeps one in-memory pairing per role. */
 const WEB_CONNECTION_CAPS = { parent: 1, baby: 1 };
-
-/** Today as a local epoch day (days since 1970-01-01 on the wall clock, as Android's LocalDate). */
-function localEpochDay(): number {
-  const now = new Date();
-  return Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86_400_000);
-}
 
 /** The first app state: today's date and the cap of one in-memory pairing per role. */
 function initialApp(): AppState {
@@ -272,13 +266,10 @@ export class WebController implements AppController {
   private turn: TurnEntry | null = null;
   private run: Run | null = null;
   /** The role the in-memory pairing was made for, and the day it was last used (memory only). */
-  private pairedRole: Role | null = null;
-  private lastUsedDay: number | null = null;
+  private readonly paired = new PairedConnection();
   /** Settles once the remembered pairing, if any, is back (or there is none); `createWebApp` awaits it. */
   readonly restored: Promise<void>;
-  /** This page holds the Web Lock, so it alone may restore and write the remembered pairing. */
-  private rememberLock = false;
-  private restoring = false;
+  private readonly remember: RememberKeeper;
 
   /**
    * The link verified once since the user started monitoring. Memory only (a reload is a new page
@@ -300,7 +291,13 @@ export class WebController implements AppController {
       projectHost: deps.projectServer?.host ?? null,
       projectServer: deps.projectServer?.enabled ? (deps.projectServer.info ?? null) : null,
     });
-    this.restored = this.readRememberState();
+    this.remember = new RememberKeeper(deps.rememberStore, {
+      switchState: () => this.settingsState.rememberBrowser,
+      setSwitchState: (state) => this.updateSettingsState({ rememberBrowser: state }),
+      currentRecord: () => this.paired.record(this.keeper.stored, this.appState),
+      showRestored: (record) => this.showRestoredPairing(record),
+    });
+    this.restored = this.remember.restore();
     this.admission = this.localMode ? deps.admission : undefined;
     if (this.localMode) void this.readLanAddress();
     this.page = deps.page ?? idleWatch();
@@ -338,7 +335,17 @@ export class WebController implements AppController {
         this.babyState.setFields(fields);
       },
     );
-    this.runHost = {
+    this.runHost = this.createRunHost(deps);
+    this.babyModel.setGate(this.settingsState);
+    this.restoreAlertSettings();
+    this.watchPage();
+    this.watchSound();
+    this.watchBattery();
+  }
+
+  /** What a run reports back to the controller: models, pairing keeper and remembered pairing. */
+  private createRunHost(deps: ControllerDeps): RunHost {
+    return {
       timers: deps.timers,
       parentModel: this.parentModel,
       babyModel: this.babyModel,
@@ -350,19 +357,14 @@ export class WebController implements AppController {
       onPairingStatus: (run, status) => this.keeper.onStatus(run, status),
       keepParentSecret: (run, secret, untilS) => {
         this.keeper.keepParentSecret(run, secret, untilS);
-        this.persistRemembered();
+        this.remember.persist();
       },
       keepMailboxes: (run, mailboxes) => {
         this.keeper.keepMailboxes(run, mailboxes);
-        this.persistRemembered();
+        this.remember.persist();
       },
       checkPairingTimers: (run, now) => this.keeper.checkTimers(run, now),
     };
-    this.babyModel.setGate(this.settingsState);
-    this.restoreAlertSettings();
-    this.watchPage();
-    this.watchSound();
-    this.watchBattery();
   }
 
   /** The parent's model, wired to the run's driver and the settings. */
@@ -414,114 +416,20 @@ export class WebController implements AppController {
     });
   }
 
-  /** One read of the PC's own address for the Advanced readout; the value is never logged. */
-  /**
-   * The switch is on exactly when the remembered store exists (design D13). Only the page that holds
-   * the Web Lock restores (D14); a store that cannot be read for a transient reason keeps its data
-   * and makes the switch unavailable for this page (D29).
-   */
-  private async readRememberState(): Promise<void> {
-    const store = this.deps.rememberStore;
-    if (!store) return;
-    try {
-      if ((await store.probe()) === "unavailable") return this.rememberIs("unavailable");
-      if (!(await store.exists())) return this.rememberIs("off");
-      if ((await store.acquire()) === "other_tab") return this.rememberIs("other_tab");
-      this.rememberLock = true;
-      const record = await store.load();
-      if (record) this.restorePairing(record);
-      // On exactly while the store exists (D13); a record that could not be opened deleted it.
-      this.rememberIs((await store.exists()) ? "on" : "off");
-    } catch {
-      this.rememberIs("unavailable");
-    }
-  }
-
-  private rememberIs(state: SettingsState["rememberBrowser"]): void {
-    this.updateSettingsState({ rememberBrowser: state });
-  }
-
   /** The remembered pairing is back as the one connection row; nothing starts (design D12). */
-  private restorePairing(record: RememberedRecord): void {
-    this.restoring = true;
-    this.keeper.stored = {
-      pskB64Url: record.pskB64Url,
-      urls: record.urls,
-      pairedBefore: record.pairedBefore,
-      parentSecret: record.parentSecret,
-      pinUntilS: record.pinUntilS,
-    };
+  private showRestoredPairing(record: RememberedRecord): void {
+    this.keeper.stored = storedFromRecord(record);
     this.setApp({ paired: true, peerName: record.name });
     // `setApp` took the role of a pairing made now; this one was made before, for its own role.
-    this.pairedRole = record.role;
-    this.lastUsedDay = record.lastUsedDay;
+    this.paired.restore(record.role, record.lastUsedDay);
     this.setApp({});
-    this.restoring = false;
   }
 
   setRememberBrowser(on: boolean): void {
-    void (on ? this.enableRemember() : this.disableRemember());
+    this.remember.setSwitch(on);
   }
 
-  private async enableRemember(): Promise<void> {
-    const store = this.deps.rememberStore;
-    if (!store || this.settingsState.rememberBrowser !== "off") return;
-    try {
-      if (!this.rememberLock) {
-        if ((await store.acquire()) === "other_tab") return this.rememberIs("other_tab");
-        this.rememberLock = true;
-      }
-      await store.create();
-      this.rememberIs("on");
-      this.persistRemembered();
-      // Ask once; a refusal changes nothing (D6).
-      void store.requestPersistence();
-    } catch {
-      this.rememberIs("unavailable");
-    }
-  }
-
-  private async disableRemember(): Promise<void> {
-    const store = this.deps.rememberStore;
-    if (!store || this.settingsState.rememberBrowser !== "on") return;
-    try {
-      await this.removeRemembered();
-      this.rememberIs("off");
-    } catch {
-      this.rememberIs("unavailable");
-    }
-  }
-
-  /** The one delete path: off, Forget, Forget all and a role change (D30). */
-  private removeRemembered(): Promise<void> {
-    return this.deps.rememberStore?.remove() ?? Promise.resolve();
-  }
-
-  /** The pairing as remembered, or null while there is none. */
-  private rememberedRecord(): RememberedRecord | null {
-    const stored = this.keeper.stored;
-    if (!stored || !this.appState.paired || this.pairedRole === null) return null;
-    return {
-      role: this.pairedRole,
-      pskB64Url: stored.pskB64Url,
-      urls: stored.urls,
-      pairedBefore: stored.pairedBefore,
-      parentSecret: stored.parentSecret,
-      pinUntilS: stored.pinUntilS,
-      name: this.appState.peerName,
-      lastUsedDay: this.lastUsedDay,
-    };
-  }
-
-  /** Writes the pairing when the switch is on and this page holds the lock. */
-  private persistRemembered(): void {
-    const store = this.deps.rememberStore;
-    const record = this.rememberedRecord();
-    if (!store || !record || this.restoring) return;
-    if (this.settingsState.rememberBrowser !== "on" || !this.rememberLock) return;
-    store.save(record).catch(() => this.rememberIs("unavailable"));
-  }
-
+  /** One read of the PC's own address for the Advanced readout; the value is never logged. */
   private async readLanAddress(): Promise<void> {
     const address = await this.deps.lanAddress?.();
     if (address) this.lanAddressStore.set(formatLanAddress(address));
@@ -559,7 +467,7 @@ export class WebController implements AppController {
   chooseRole(role: Role): void {
     // After a restore `appState.role` is still null, so the pairing's own role decides (D22).
     const otherRole = this.appState.role !== null && this.appState.role !== role;
-    const otherPairing = this.appState.paired && this.pairedRole !== role;
+    const otherPairing = this.paired.isForOtherRole(this.appState, role);
     if (otherRole || otherPairing) this.forgetPairing();
     this.setApp({ role, lastRole: role });
   }
@@ -616,7 +524,7 @@ export class WebController implements AppController {
   }
 
   private isTheConnection(role: Role, id: string): boolean {
-    return this.appState.paired && id === WEB_CONNECTION_ID && role === this.pairedRole;
+    return this.paired.isThe(this.appState, role, id);
   }
 
   // One in-memory pairing: forgetting all clears it, unless a session is running.
@@ -719,9 +627,7 @@ export class WebController implements AppController {
     this.keeper.forget();
     this.setApp({ paired: false, peerName: null, onlyLocalPeerHint: false });
     // The switch stays on; the next pairing re-creates the store under a fresh key (D30).
-    if (wasPaired && this.settingsState.rememberBrowser === "on") {
-      this.removeRemembered().catch(() => this.rememberIs("unavailable"));
-    }
+    if (wasPaired) this.remember.forgotten();
   }
 
   unlockSound(): void {
@@ -1373,55 +1279,17 @@ export class WebController implements AppController {
 
   private setApp(patch: Partial<AppState>): void {
     const becamePaired = patch.paired === true && !this.appState.paired;
-    if (becamePaired) this.pairedRole = this.appState.role;
-    if (becamePaired || patch.monitoring === true) this.lastUsedDay = localEpochDay();
+    if (becamePaired) this.paired.begin(this.appState.role);
+    else if (patch.monitoring === true) this.paired.touch();
     const merged = { ...this.appState, ...patch };
-    this.appState = { ...merged, ...this.connectionFields(merged) };
+    this.appState = { ...merged, ...this.paired.rows(merged) };
     this.appStore.set(this.appState);
     if (patch.monitoring !== undefined) this.page.setMonitoring(patch.monitoring);
-    if (becamePaired || "peerName" in patch || patch.monitoring === true) this.persistRemembered();
-  }
-
-  /**
-   * What the connection row reads: the one in-memory pairing for its role, and today's date taken
-   * afresh on every change so "Used today" is right when the page stays open past midnight.
-   */
-  private connectionFields(
-    app: AppState,
-  ): Pick<AppState, "connections" | "parentConnections" | "babyConnections" | "todayEpochDay"> {
-    const role = app.paired ? this.pairedRole : null;
-    const one: ConnectionUi[] =
-      role === null
-        ? []
-        : [
-            {
-              id: WEB_CONNECTION_ID,
-              name: app.peerName,
-              isDefault: false,
-              selected: true,
-              lastUsedDay: this.lastUsedDay,
-              connected: false,
-            },
-          ];
-    return {
-      connections: role === app.role ? one : [],
-      parentConnections: role === "parent" ? one : [],
-      babyConnections: role === "baby" ? one : [],
-      todayEpochDay: localEpochDay(),
-    };
+    if (changesRemembered(patch, becamePaired)) this.remember.persist();
   }
 
   private updateSettingsState(patch: Partial<SettingsState>): void {
     this.settingsState = { ...this.settingsState, ...patch };
     this.settingsStore.set(this.settingsState);
   }
-}
-
-/** The user-entered TURN entry as the browser takes it; the credentials stay in this array. */
-function userTurnServers(turn: TurnEntry | null): RTCIceServer[] {
-  if (turn === null) return [];
-  const entry: IceServer = { urls: [turn.url] };
-  if (turn.username !== "") entry.username = turn.username;
-  if (turn.password !== "") entry.credential = turn.password;
-  return [toRtcIceServer(entry)];
 }
