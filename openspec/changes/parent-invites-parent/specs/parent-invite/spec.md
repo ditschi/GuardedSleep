@@ -138,6 +138,11 @@ On "Not this device", at the timeout, when the inviter's link ends, when the inv
 - **WHEN** mum does not answer within 2 minutes
 - **THEN** the result is the same as "Not this device"
 
+#### Scenario: Add after the pin window (failure)
+
+- **WHEN** mum taps "Add" after the window in which the baby unit may still pin a new parent device has ended
+- **THEN** the result is the same as "Not this device": nothing is stored and no unpinned link stays
+
 #### Scenario: Waiting device hears nothing (failure guard)
 
 - **WHEN** the new device waits for mum's answer while the baby makes noise

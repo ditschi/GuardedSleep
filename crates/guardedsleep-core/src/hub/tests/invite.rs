@@ -103,6 +103,40 @@ fn the_added_device_is_pinned_only_after_the_inviter_confirms() {
     assert_eq!(hub.pending_invite(), None);
 }
 
+// spec: parent-invite/add-after-the-pin-window
+#[test]
+fn adding_after_the_pin_window_ended_stores_nothing() {
+    let mut hub = hub_of(1);
+    let needed = ask(&mut hub, DataMessage::InviteRequest, 2_000);
+    assert!(events(&needed).contains(&&HubEvent::InviteNeeded { by: id(0) }));
+    let mut config = link_config(40);
+    config.pin_window_until_s = Some(100);
+    hub.handle(
+        2_000,
+        HubInput::OpenInvite {
+            by: id(0),
+            config,
+            invite: InviteText("gsinvite".into()),
+        },
+    );
+    let clock = |unix_s| HubInput::Shared {
+        input: LinkInput::WallClock { unix_s },
+    };
+    hub.handle(2_100, clock(50));
+    hub.join_pending_for_test("Dad's phone", Some("4711"), 9);
+    tick(&mut hub, 3_000);
+    // The inviter takes long: the window of the pin is over when "Add" arrives.
+    hub.handle(60_000, clock(150));
+    let done = ask(
+        &mut hub,
+        DataMessage::InviteConfirm { accept: true },
+        60_100,
+    );
+    assert_eq!(ended(&done), Some(false), "no unpinned link is kept");
+    assert_eq!(hub.link_count(), 1);
+    assert_eq!(hub.pending_invite(), None);
+}
+
 // spec: parent-invite/not-this-device
 #[test]
 fn refusing_the_device_stores_nothing() {

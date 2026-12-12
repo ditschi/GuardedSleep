@@ -84,6 +84,11 @@ impl Link {
         self.audio.joined.take()
     }
 
+    /// Hub: a pin is held and its window is still open, so "Add" can pin it.
+    pub(crate) fn can_pin_held(&self) -> bool {
+        self.trust.held.is_some() && self.baby_window_open()
+    }
+
     /// Hub: the inviter said "Add": the held pin is pinned now, exactly as a first pin is.
     pub(crate) fn confirm_held_pin(&mut self) -> Vec<LinkAction> {
         let mut out = Vec::new();

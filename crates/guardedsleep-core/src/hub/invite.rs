@@ -222,6 +222,15 @@ impl BabyHub {
     /// "Add": the pending link becomes a saved one and pins the held secret, exactly as a first
     /// pin is pinned; the platform persists it from the link's `ParentPinned` event.
     fn add_invited(&mut self, now: u64, out: &mut Vec<HubAction>) {
+        // The window of the pin may be over by now: then nothing is added and nothing stays saved.
+        if self
+            .invite
+            .open
+            .as_ref()
+            .is_none_or(|o| !o.link.can_pin_held())
+        {
+            return self.end_invite(Some(InviteRefusal::Expired), now, out);
+        }
         let Some(open) = self.invite.open.take() else {
             return;
         };
