@@ -190,6 +190,12 @@ export interface AppController {
   requestManagePlaces(): void;
   /** Stub: a manager confirmed the removal of the place [id] (Android only). */
   removeParentDevice(id: number): void;
+  /** Stub: a manager asks to invite a parent device (Android only; the web never offers it). */
+  requestInvite(): void;
+  /** Stub: ends the invite in progress (Android only). */
+  cancelInvite(): void;
+  /** Stub: the inviter's answer to "[name] wants to join" (Android only). */
+  confirmInvite(accept: boolean): void;
   /** Stub: OK on "A parent device was removed"; the notice ends. */
   acknowledgeRemovalNotice(): void;
   /** Stub (4.6, unwired): a connected parent asks the baby device to open a rejoin window. */

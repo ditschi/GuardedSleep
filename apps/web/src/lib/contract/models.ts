@@ -71,6 +71,18 @@ export interface ManagePlace {
   you: boolean;
   removable: boolean;
 }
+/*
+ * "Invite a parent device" (`parent-invites-parent`, InviteUi.kt). The web client never offers it
+ * (no OS lock state in a browser), so the mirror holds the contract defaults only.
+ */
+export type InviteEntry = "hidden" | "available" | "needs_screen_lock" | "needs_update";
+export type InviteRefusal =
+  "no_more_changes" | "busy" | "full" | "unavailable" | "burned" | "expired";
+export type InviteUi =
+  | { type: "requesting" }
+  | { type: "showing"; shownAtElapsedMs: number }
+  | { type: "joined"; deviceName: string; check: string }
+  | { type: "refused"; reason: InviteRefusal };
 export interface ManagePlaces {
   places: ManagePlace[];
   connected: number;
@@ -270,6 +282,10 @@ export interface ParentMonitorState {
   removed: boolean;
   /** "Manage places" on the monitor; the web client never offers it. */
   manageEntry: ManageEntry;
+  /** "Invite a parent device" on the monitor; the web client never offers it. */
+  inviteEntry: InviteEntry;
+  /** The invite in progress; always null on the web. */
+  invite: InviteUi | null;
   /** The list the baby unit sent a manager; null before. */
   places: ManagePlaces | null;
   /** Manage changes tonight not yet acknowledged; null when none. */
@@ -828,6 +844,8 @@ export function defaultParentMonitor(): ParentMonitorState {
     placesFull: false,
     removed: false,
     manageEntry: "hidden",
+    inviteEntry: "hidden",
+    invite: null,
     places: null,
     removalNotice: null,
     securityWarning: false,

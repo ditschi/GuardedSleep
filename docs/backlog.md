@@ -101,7 +101,7 @@ Checks that need a human and real hardware. They do not block an archive; tick o
 - `DEFERRED` (Phase 2) Remote revocation of a device with re-keying, so a lost or stolen device cannot reconnect (failure model F-7).
 - `DEFERRED` (Phase 2) In-app App-Lock (PIN or biometrics); the MVP relies on the OS screen lock (ADR-001).
 - `DEFERRED` (Phase 2) Application-level end-to-end layer with HKDF-derived keys on top of DTLS (ADR-004 §3).
-- `DEFERRED` (Phase 2) Remote pairing by invite code; the MVP requires a physical QR scan.
+- `DEFERRED` (Phase 2) Remote pairing by invite code; the MVP requires a physical QR scan (exception: `parent-invites-parent`, a manager parent's on-screen QR for a further parent device).
 - `IDEA` Babysitter mode: a time-limited invite (6–24 h) whose pairing expires without manual revocation.
 - `IDEA` Audit log of joins and leaves (the notice after a join and the inviter's confirmation moved to `parent-invites-parent`).
 - `IDEA` Key rotation of the pairing key (e.g. every 30 days), distinct from re-keying after revocation; `DEFERRED` per AGENTS.md §9.

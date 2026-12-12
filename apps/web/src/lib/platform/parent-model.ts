@@ -197,6 +197,11 @@ export class ParentModel {
     // The manage screen (a later slice of `parent-manager-role`) will show these.
     manage_places: () => {},
     manage_result: () => {},
+    // The web client never invites a parent device (`parent-invite`), so none of these arrives.
+    check_code: () => {},
+    invite_offered: () => {},
+    invite_refused: () => {},
+    invite_joined: () => {},
     // Measured on the web by the parent only; the baby page never shows the word.
     start_volume_tested: () => {},
     chain_tone: (e) => {

@@ -896,6 +896,13 @@ export class WebController implements AppController {
   /** The web client never manages places (`parent-manager-role`); the contract keeps the intents. */
   requestManagePlaces(): void {}
 
+  /** The web client never invites a parent device (`parent-invite`): no OS lock state to ask. */
+  requestInvite(): void {}
+
+  cancelInvite(): void {}
+
+  confirmInvite(_accept: boolean): void {}
+
   removeParentDevice(_id: number): void {}
 
   acknowledgeRemovalNotice(): void {}

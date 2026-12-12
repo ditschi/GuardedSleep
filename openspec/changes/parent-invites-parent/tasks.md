@@ -38,12 +38,12 @@ In progress (agent run, core slices 1 to 3 built; owner review pending, see `scr
 
 ## 5. Slice (only after slices 2 to 4 are green: the safety gate comes before the UI): the screens and notices (parent-invite: no-copy-no-share, code-expires, invite-never-persisted, dad-sees-it, removed-at-the-cot, names-stay-off-the-lock-screen, web-client; pairing: no-send-action, pasted-text-still-works)
 
-- [ ] 5.1 Red: Compose and DSL tests (`FLAG_SECURE` on the invite screen, no copy or share, confirm dialog, notices); web Vitest for the notice and the missing action.
-- [ ] 5.2 Green: `ui-contract` models, Android screens, web notice, `locales/*.json`.
-- [ ] 5.3 Commit with the test green
+- [x] 5.1 Red: Compose and DSL tests (`FLAG_SECURE` on the invite screen, no copy or share, confirm dialog, notices); web Vitest for the notice and the missing action.
+- [x] 5.2 Green: `ui-contract` models, Android screens, web notice, `locales/*.json`.
+- [x] 5.3 Commit with the test green
 
 ## 6. Close
 
 - [ ] 6.1 `just mutants` on the changed Rust (zero survivors in core), `just lint`, `just test-affected`, `just spec-check`, `just code-health --changed`, once after the last slice.
 - [ ] 6.2 Emulator gate once at full length for the real keyguard and `FLAG_SECURE` (`GS_STRICT`, not SKIPPED).
-- [ ] 6.3 Sync AGENTS.md §9 (note next to "Remote pairing"), the backlog and the glossary `openspec/glossary/parent-invite.md` with its DSL verbs.
+- [x] 6.3 Sync AGENTS.md §9 (note next to "Remote pairing"), the backlog and the glossary `openspec/glossary/parent-invite.md` with its DSL verbs.
