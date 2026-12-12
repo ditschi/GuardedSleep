@@ -485,11 +485,16 @@ export class WebController implements AppController {
     const store = this.deps.rememberStore;
     if (!store || this.settingsState.rememberBrowser !== "on") return;
     try {
-      await store.remove();
+      await this.removeRemembered();
       this.rememberIs("off");
     } catch {
       this.rememberIs("unavailable");
     }
+  }
+
+  /** The one delete path: off, Forget, Forget all and a role change (D30). */
+  private removeRemembered(): Promise<void> {
+    return this.deps.rememberStore?.remove() ?? Promise.resolve();
   }
 
   /** The pairing as remembered, or null while there is none. */
@@ -552,7 +557,10 @@ export class WebController implements AppController {
   // The web client keeps one in-memory pairing, so a role change still forgets it; per-role
   // pairings and a stored start mode are the web-parity IDEA in docs/backlog.md.
   chooseRole(role: Role): void {
-    if (this.appState.role !== null && this.appState.role !== role) this.forgetPairing();
+    // After a restore `appState.role` is still null, so the pairing's own role decides (D22).
+    const otherRole = this.appState.role !== null && this.appState.role !== role;
+    const otherPairing = this.appState.paired && this.pairedRole !== role;
+    if (otherRole || otherPairing) this.forgetPairing();
     this.setApp({ role, lastRole: role });
   }
 
@@ -705,10 +713,15 @@ export class WebController implements AppController {
   trustSmartHomeCertificate(): void {}
 
   forgetPairing(): void {
+    const wasPaired = this.appState.paired;
     this.stopMonitoring();
     this.cancelPairing();
     this.keeper.forget();
     this.setApp({ paired: false, peerName: null, onlyLocalPeerHint: false });
+    // The switch stays on; the next pairing re-creates the store under a fresh key (D30).
+    if (wasPaired && this.settingsState.rememberBrowser === "on") {
+      this.removeRemembered().catch(() => this.rememberIs("unavailable"));
+    }
   }
 
   unlockSound(): void {

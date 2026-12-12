@@ -86,9 +86,9 @@ Scenarios:
 
 Tasks:
 
-- [ ] 4.1 Red: controller test: off deletes the database (the fake records the delete) and keeps the in-memory pairing; Forget and `forgetAll` delete the whole database and keep the switch on, and the next pairing re-creates it under a fresh key (D30); **after a restore with `appState.role` null**, `chooseRole("baby")` (and "Set up new devices" for the baby) forgets the parent pairing and deletes the database, and a new baby pairing is written with `pairedRole` baby (D22); a rename followed at once by Forget leaves no record (ordering). Playwright: off removes `guardedsleep-remembered` from `indexedDB.databases()`; after a reload no row.
-- [ ] 4.2 Green: `chooseRole` compares against `pairedRole` (`if (this.appState.paired && this.pairedRole !== role) this.forgetPairing()`); one delete path for off, Forget, Forget all and role change.
-- [ ] 4.3 Commit.
+- [x] 4.1 Red: controller test: off deletes the database (the fake records the delete) and keeps the in-memory pairing; Forget and `forgetAll` delete the whole database and keep the switch on, and the next pairing re-creates it under a fresh key (D30); **after a restore with `appState.role` null**, `chooseRole("baby")` (and "Set up new devices" for the baby) forgets the parent pairing and deletes the database, and a new baby pairing is written with `pairedRole` baby (D22); a rename followed at once by Forget leaves no record (ordering). Playwright: off removes `guardedsleep-remembered` from `indexedDB.databases()`; after a reload no row.
+- [x] 4.2 Green: `chooseRole` compares against `pairedRole` (`if (this.appState.paired && this.pairedRole !== role) this.forgetPairing()`); one delete path for off, Forget, Forget all and role change.
+- [x] 4.3 Commit.
 
 ## 5. Slice: unreadable store and transient errors
 

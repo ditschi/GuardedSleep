@@ -8,6 +8,7 @@ import {
   RELAY_MAILBOX,
   SECRET,
   setup,
+  startBabyPairing,
 } from "../../test/controller-fixtures";
 import { FakeRememberStore, type RememberedRecord } from "../../test/fake-remember-store";
 
@@ -322,5 +323,12 @@ describe("WebController: Remember this browser, deleting", () => {
     expect(store.calls).toContain("remove");
     expect(store.record).toBeNull();
     expect(get(t.controller.app).paired).toBe(false);
+
+    // The new baby pairing is written under the baby role.
+    await startBabyPairing(t);
+    t.core.script = () => [emit({ type: "parent_pinned", secret: SECRET })];
+    t.time.advance(250);
+    await flush();
+    expect(store.record).toMatchObject({ role: "baby" });
   });
 });
