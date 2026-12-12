@@ -97,4 +97,13 @@ class ManageModelTest {
         model.onEvent(peer(true, 2u), clock.now)
         assertEquals(2, model.state.value.removalNotice)
     }
+
+    // spec: parent-invite/names-stay-off-the-lock-screen-failure-guard
+    @Test
+    fun theNoticeCarriesNoDeviceNameToTheNotificationSink() {
+        model.onEvent(LinkEvent.InviteJoined("Grandma's tablet", "4821"), clock.now)
+        model.onEvent(peer(true, 1u), clock.now)
+        assertTrue(sink.events.any { it is SinkEvent.RemovalNoticeNotification })
+        assertTrue(sink.events.none { it.toString().contains("Grandma") })
+    }
 }

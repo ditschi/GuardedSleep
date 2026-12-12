@@ -103,6 +103,10 @@ New data messages in the core (`invite_request`, `invite_offer {invite}`, `invit
 
 The joining device's pin carries one optional field, `check` (its 4-digit check code), so the baby unit can show the same code to the inviter. The field is optional so an older joining app still pairs normally through the ordinary join window (an old app's pin is parsed as before); on a pending invite the baby unit refuses a pin without `check` as "unsupported" and never relays an empty code. The code is drawn when the joiner starts, so it is on its screen from the scan on. It is a number people compare, not key material, and is not covered by any MAC beyond the DTLS channel. A device that is not accepted gets an explicit `invite_declined` over the same pinned channel (no new MAC or key), so it says "not accepted" instead of waiting.
 
+Every first-pairing parent now sends `check`, not only an invited one, and the 4-digit code is drawn at the start of the pairing, so the random stream of the simulation shifted and the recorded traces were re-blessed once (reviewed by hand; the review is I1 of the core review). The code is part of the ordinary join, which is why every parent emits `CheckCode`.
+
+Redaction rule for the invite text (review M9): the core's `InviteText` redacts its `Debug`, but across UniFFI it is a plain String. The platform keeps it only in `InviteUi.Showing`, whose `toString` is fixed text, never in a log, Intent, notification or store; `InviteJoinerTest` guards it. A wrapper record in the FFI is not worth the binding churn for one String that never leaves the contract state.
+
 ### D9: Notices
 
 After "Add" the core emits an info event to the baby unit and every other connected parent: a banner that stays until acknowledged, one quiet notification, "Tonight: N changes" on the baby kiosk; no alert chain, no names on the lock screen (review I1). This is not telemetry (nothing leaves the pairing). A permanent join history is the existing backlog `IDEA` "audit log of joins and leaves" and stays there.

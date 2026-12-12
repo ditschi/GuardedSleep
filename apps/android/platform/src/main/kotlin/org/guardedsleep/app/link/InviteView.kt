@@ -23,6 +23,7 @@ internal class InviteView {
         on.on<LinkEvent.InviteJoined> { e, _ -> onJoined(e) }
         // The joining device shows its own check code; a parent in this role never does.
         on.onIgnored<LinkEvent.CheckCode>()
+        on.onIgnored<LinkEvent.InviteDeclined>()
     }
 
     fun requested() {

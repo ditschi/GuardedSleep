@@ -115,7 +115,12 @@ fun PairParentScreen(controller: AppController) {
     }
     BackHandler { controller.cancelPairing() }
     ParentPairContent(
-        PairParentView(state?.phase ?: PairingPhase.SCANNING, state?.error, granted),
+        PairParentView(
+            state?.phase ?: PairingPhase.SCANNING,
+            state?.error,
+            granted,
+            state?.checkCode?.let(::ShownCheckCode),
+        ),
         PasteField(pasted, { pasted = it }, remember { FocusRequester() }),
         PairParentActions(
             onCode = { controller.submitPairingCode(it) },
@@ -152,7 +157,16 @@ private fun AskCameraOnce(skip: Boolean, ask: () -> Unit) {
 }
 
 /** What the pairing shows: the phase, the error and whether the camera is allowed. */
-class PairParentView(val phase: PairingPhase, val error: PairingError?, val cameraGranted: Boolean)
+class PairParentView(
+    val phase: PairingPhase,
+    val error: PairingError?,
+    val cameraGranted: Boolean,
+    /** The joining device's check code, shown from the scan on. */
+    val checkCode: ShownCheckCode? = null,
+)
+
+/** The 4 digits of a check code, as the joining device shows them. */
+@JvmInline value class ShownCheckCode(val digits: String)
 
 /** The pasted code and the field that holds it. */
 class PasteField(val text: String, val onChange: (String) -> Unit, val focus: FocusRequester)
@@ -179,9 +193,10 @@ fun ParentPairContent(view: PairParentView, paste: PasteField, actions: PairPare
             )
             if (cameraDenied) CameraDeniedCard(actions.onAllowCamera, paste.focus)
             else ScannerBox(actions.onCode)
+            if (view.checkCode != null) CheckCodeCard(view.checkCode.digits)
             if (connecting) ConnectingRow()
             if (view.error != null && view.error != PairingError.CAMERA_DENIED) {
-                ErrorBlock(view.error, actions.onRetry)
+                ErrorBlock(view.error, actions.onRetry, actions.onCancel)
             }
             if (!connecting) PasteSection(paste, actions.onSubmitPaste)
             QuietButton(
@@ -297,7 +312,7 @@ private fun PasteSection(paste: PasteField, onSubmit: () -> Unit) {
 }
 
 @Composable
-private fun ErrorBlock(error: PairingError, onRetry: () -> Unit) {
+private fun ErrorBlock(error: PairingError, onRetry: () -> Unit, onDone: () -> Unit) {
     val text =
         when (error) {
             PairingError.NOT_OUR_CODE -> R.string.native_ui_pair_error_not_ours
@@ -307,6 +322,7 @@ private fun ErrorBlock(error: PairingError, onRetry: () -> Unit) {
             PairingError.UNREACHABLE -> R.string.native_ui_pair_error_unreachable
             PairingError.INCOMPLETE_PASTE -> R.string.native_ui_pair_error_incomplete
             PairingError.CAMERA_DENIED -> R.string.native_ui_pair_error_camera_denied
+            PairingError.NOT_ACCEPTED -> R.string.native_ui_pair_error_not_accepted
         }
     Column(
         Modifier.fillMaxWidth()
@@ -326,16 +342,47 @@ private fun ErrorBlock(error: PairingError, onRetry: () -> Unit) {
                 color = StateColors.OnState,
             )
         }
-        if (error == PairingError.UNREACHABLE) {
-            SecondaryButton(
-                ControlLabel(
-                    stringResource(R.string.native_ui_common_try_again),
-                    "parent_pair_retry",
-                ),
-                onRetry,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
+        ErrorActions(error, onRetry, onDone)
+    }
+}
+
+@Composable
+private fun ErrorActions(error: PairingError, onRetry: () -> Unit, onDone: () -> Unit) {
+    if (error == PairingError.NOT_ACCEPTED) {
+        SecondaryButton(
+            ControlLabel(
+                stringResource(R.string.native_ui_common_ok),
+                "parent_pair_not_accepted_ok",
+            ),
+            onDone,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+    if (error == PairingError.UNREACHABLE) {
+        SecondaryButton(
+            ControlLabel(
+                stringResource(R.string.native_ui_common_try_again),
+                "parent_pair_retry",
+            ),
+            onRetry,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+/** The 4-digit code the people in the room compare with the inviter's screen. */
+@Composable
+private fun CheckCodeCard(code: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            stringResource(R.string.native_ui_pair_parent_check_code, code),
+            Modifier.testTag("parent_pair_check_code"),
+            style = MaterialTheme.typography.headlineMedium,
+        )
+        Body(
+            stringResource(R.string.native_ui_pair_parent_check_code_hint),
+            tag = "parent_pair_check_code_hint",
+        )
     }
 }
 

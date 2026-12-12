@@ -633,6 +633,9 @@ enum class PairingError {
     ALREADY_PAIRED,
     UNREACHABLE,
     INCOMPLETE_PASTE,
+
+    /** The baby unit did not accept this device as a new parent (`parent-invites-parent`). */
+    NOT_ACCEPTED,
 }
 
 data class PairingState(
@@ -641,6 +644,8 @@ data class PairingState(
     val codePayload: String? = null,
     val expiresAtElapsedMs: Long? = null,
     val error: PairingError? = null,
+    /** Joining parent: the 4-digit check code to read out in the room; no key material. */
+    val checkCode: String? = null,
 ) {
     // The payload contains the PSK: keep it out of logs and crash reports.
     override fun toString(): String =

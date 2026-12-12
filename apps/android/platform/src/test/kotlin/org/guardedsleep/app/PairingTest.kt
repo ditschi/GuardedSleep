@@ -99,11 +99,13 @@ class PairingTest {
         assertEquals(PairingError.NOT_OUR_CODE, rejected(payload(m = "[]")))
     }
 
+    // spec: pairing/pasted-text-still-works
     @Test
     fun acceptsPastedWhitespace() {
         assertTrue(PairingPayload.parse("  \n${payload()}\n ", now) is Result.Ok)
     }
 
+    // spec: parent-invite/code-expires
     @Test
     fun rejectsExpired() = assertEquals(PairingError.EXPIRED, rejected(payload(x = now / 1000 - 1)))
 

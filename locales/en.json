@@ -240,7 +240,9 @@
           "cameraWhy": "GuardedSleep uses the camera only to read the code.",
           "pasteLabel": "Or paste the code",
           "pasteSubmit": "Connect",
-          "connecting": "Connecting to the baby device…"
+          "connecting": "Connecting to the baby device…",
+          "checkCode": "Check code: {code}",
+          "checkCodeHint": "Tell this code to the person who is adding this device. It must match the one on their screen."
         },
         "error": {
           "cameraDenied": "Camera not allowed.",
@@ -251,7 +253,8 @@
           "mismatch": "The code doesn't match. Scan the code that is on the baby device right now.",
           "alreadyPaired": "This baby device is already paired with another device.",
           "unreachable": "Can't find the baby device yet. Make sure both devices are online.",
-          "incomplete": "This code is incomplete. Copy the whole code from the baby device."
+          "incomplete": "This code is incomplete. Copy the whole code from the baby device.",
+          "notAccepted": "Not accepted. This device was not added. Ask for a new invite."
         }
       },
       "home": {

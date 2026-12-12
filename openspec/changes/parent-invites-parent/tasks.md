@@ -24,7 +24,7 @@ Scenarios: `parent-invite/mum-invites-from-her-own-phone`, `parent-invite/link-d
 
 Scenarios: `parent-invite/mum-adds-grandma-s-tablet`, `parent-invite/name-spoof-attack`, `parent-invite/two-devices-race-attack`, `parent-invite/not-this-device`, `parent-invite/no-answer-failure`, `parent-invite/waiting-device-hears-nothing-failure-guard`, `link-supervision/pending-link-is-silent-failure-guard`, `link-supervision/confirmed-device-and-places-full`, `parent-invite/codes-differ`.
 
-- [ ] 2.1 Red: core and simulation: no microphone path, alert or status to the pending link, discard on refusal, timeout, restart, canary scan.
+- [x] 2.1 Red: core and simulation: no microphone path, alert or status to the pending link, discard on refusal, timeout, restart, canary scan.
 - [x] 2.2 Green: confirmation state, persistence only after "Add".
 - [ ] 2.3 Commit with the test green
 
@@ -32,7 +32,7 @@ Scenarios: `parent-invite/mum-adds-grandma-s-tablet`, `parent-invite/name-spoof-
 
 Scenarios: `parent-invite/ten-parent-devices-saved`, `parent-invite/invite-already-open`, `parent-invite/both-places-held`, `parent-invite/old-baby-unit`, `link-supervision/hub-with-four-pairings`, `link-supervision/invite-window-ends`.
 
-- [ ] 3.1 Red: core and simulation: counts, authenticated refusal.
+- [x] 3.1 Red: core and simulation: counts, authenticated refusal.
 - [x] 3.2 Green: limits and refusal messages.
 - [ ] 3.3 Commit with the test green
 
@@ -56,8 +56,8 @@ Scenarios: `parent-invite/no-copy-no-share`, `parent-invite/web-client`, `pairin
 
 Scenarios: `parent-invite/request-from-a-device-without-the-parent-secret-attack`, `parent-invite/code-expires`, `parent-invite/invite-never-persisted-failure-guard`, `parent-invite/dad-sees-it`, `parent-invite/removed-at-the-cot`, `parent-invite/names-stay-off-the-lock-screen-failure-guard`, `pairing/pasted-text-still-works`, `pairing/inviter-s-secrets-stay-out-attack`.
 
-- [ ] 5b.1 Red then green: the notices after "Add" (dad, "Not my device", no names on a lock screen), expiry of the shown code, the pasted text, the canary scan and the simulation scenario.
-- [ ] 5b.2 The joining device's own screens: its check code from the scan on (`LinkEvent.CheckCode`) and the "not accepted" answer (`LinkEvent.InviteDeclined`); the core emits both, the Android and web joiner screens are not built yet and ignore them.
+- [ ] 5b.1 (done: code-expires, pasted-text-still-works, invite-never-persisted, names-stay-off-the-lock-screen, link-down; open: dad-sees-it, removed-at-the-cot, the inviter-secrets canary scan on the device side) Red then green: the notices after "Add" (dad, "Not my device", no names on a lock screen), expiry of the shown code, the pasted text, the canary scan and the simulation scenario.
+- [ ] 5b.2 (Android done: check code and "not accepted" with OK; open: the web joiner screen and the 3-times "Try again" limit) The joining device's own screens: its check code from the scan on (`LinkEvent.CheckCode`) and the "not accepted" answer (`LinkEvent.InviteDeclined`); the core emits both, the Android and web joiner screens are not built yet and ignore them.
 
 ## 6. Close
 
