@@ -1,0 +1,155 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "removed-device-learns-it-was-removed",
+  "description": "Grandma's tablet (c) is trusted, then loses the network and is released. Mum (a, a manager) removes it at 401 s: the baby unit keeps a tombstone. Grandma's tablet comes back at 450 s, a rejoin window opens at 460 s, is told once that it was removed, and the baby unit purges the tombstone; mum stays connected.",
+  "spec": "parent-manager/delivered",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H",
+      "manager": true
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H",
+      "manager": false
+    },
+    {
+      "id": "baby-c",
+      "role": "baby",
+      "psk": "C",
+      "hub": "H",
+      "manager": false
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A",
+      "device_name": "Mum's phone"
+    },
+    {
+      "id": "parent-c",
+      "role": "parent",
+      "psk": "C",
+      "device_name": "Grandma's tablet"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 40000,
+      "do": "network_down",
+      "peer": "parent-c"
+    },
+    {
+      "at": 400000,
+      "do": "input",
+      "peer": "parent-a",
+      "input": {
+        "type": "request_manage_list"
+      }
+    },
+    {
+      "at": 401000,
+      "do": "remove_parent_device",
+      "peer": "parent-a",
+      "target": "baby-c"
+    },
+    {
+      "at": 450000,
+      "do": "network_up",
+      "peer": "parent-c"
+    },
+    {
+      "at": 460000,
+      "do": "reopen_join",
+      "peer": "parent-a"
+    },
+    {
+      "at": 600000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 30000
+    },
+    {
+      "peer": "parent-c",
+      "state": "connected",
+      "at_ms": 30000
+    },
+    {
+      "peer": "parent-a",
+      "event": "manage_places",
+      "within_ms": [400000, 402000],
+      "count_min": 1
+    },
+    {
+      "peer": "parent-a",
+      "event": "manage_result",
+      "where": {
+        "outcome": "removed"
+      },
+      "within_ms": [401000, 410000],
+      "count": 1
+    },
+    {
+      "peer": "baby-a",
+      "event": "hub_parent_removed",
+      "where": {
+        "link": 2
+      },
+      "within_ms": [401000, 410000],
+      "count": 1
+    },
+    {
+      "peer": "baby-a",
+      "never": "hub_link_forgotten"
+    },
+    {
+      "peer": "parent-a",
+      "never": "link_lost"
+    },
+    {
+      "peer": "baby-a",
+      "event": "hub_tombstone_kept",
+      "where": {
+        "link": 2
+      },
+      "within_ms": [401000, 410000],
+      "count": 1
+    },
+    {
+      "peer": "parent-c",
+      "event": "removed",
+      "within_ms": [450000, 600000],
+      "count": 1
+    },
+    {
+      "peer": "baby-a",
+      "event": "hub_tombstone_ended",
+      "where": {
+        "link": 2,
+        "reason": "delivered"
+      },
+      "within_ms": [450000, 600000],
+      "count": 1
+    },
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 590000
+    }
+  ]
+}
