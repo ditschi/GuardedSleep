@@ -280,6 +280,15 @@ class AlertController(
         }
     }
 
+    override fun removedNotification(shown: Boolean) = onMain {
+        if (shown) {
+            tones.playQuiet(tone().soft)
+            nm.notify(NotificationIds.REMOVED, notifications.removed())
+        } else {
+            nm.cancel(NotificationIds.REMOVED)
+        }
+    }
+
     override fun noiseAlert(kind: NoiseKind, probe: Boolean) = onMain {
         wakeLock.acquire()
         // The child's audio is the alert; a preview must not run over it.

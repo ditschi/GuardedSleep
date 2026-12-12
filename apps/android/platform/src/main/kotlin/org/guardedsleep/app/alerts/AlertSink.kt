@@ -120,6 +120,13 @@ interface AlertSink {
      */
     fun placesFullNotification(shown: Boolean) {}
 
+    /**
+     * The one "removed" notification of a parent device a manager removed (`parent-manager-role`):
+     * the soft stage-1 tone once, a normal channel, private on the lock screen, kept until [shown]
+     * is false (OK on the card). The text names no device.
+     */
+    fun removedNotification(shown: Boolean) {}
+
     // Connection alarm tone (`add-connection-alarm-tone`); defaults keep other sinks compiling.
     /** What the tone picker plays now (a preview or the full-volume test). */
     val alarmTonePlayback: StateFlow<AlarmTonePlayback>

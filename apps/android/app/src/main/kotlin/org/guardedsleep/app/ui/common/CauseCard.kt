@@ -36,6 +36,13 @@ private data class CauseCopy(
     val more: List<Int>,
 )
 
+private val CORE_MESSAGES =
+    mapOf(
+        CauseHint.PAIR_AGAIN to R.string.core_pair_again,
+        CauseHint.BABY_UNRECOGNISED to R.string.core_baby_unrecognised,
+        CauseHint.BABY_UNREACHABLE to R.string.core_baby_unreachable,
+    )
+
 private fun causeCopyOf(hint: CauseHint?): CauseCopy =
     when (hint) {
         CauseHint.PEER_ABSENT ->
@@ -73,8 +80,9 @@ private fun causeCopyOf(hint: CauseHint?): CauseCopy =
                 emptyList(),
             )
         // Pairing causes name the fix in the core's own message; there is nothing to fold.
-        CauseHint.PAIR_AGAIN -> CauseCopy(null, R.string.core_pair_again, emptyList())
-        CauseHint.BABY_UNRECOGNISED -> CauseCopy(null, R.string.core_baby_unrecognised, emptyList())
+        CauseHint.PAIR_AGAIN,
+        CauseHint.BABY_UNRECOGNISED,
+        CauseHint.BABY_UNREACHABLE -> CauseCopy(null, CORE_MESSAGES.getValue(hint), emptyList())
         null ->
             CauseCopy(
                 null,

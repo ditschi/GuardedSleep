@@ -77,6 +77,18 @@ internal class ConnectionForgetter(
         refreshApp()
     }
 
+    /**
+     * This parent device learned from the baby device that a manager removed it: the saved baby
+     * pairing goes crash-safely (marker, record and key, marker). The run stays until OK on the
+     * card, which ends it.
+     */
+    fun removedOnParent(id: ConnectionId) {
+        val role = Role.PARENT
+        pairings.forgetMarked(role, id, pairings.pairingIdOf(role, id))
+        lanSession.forgotten(id)
+        refreshApp()
+    }
+
     private fun onForgotten(role: Role, id: ConnectionId, pairingId: PairingId?) {
         val last = leavesNone(role)
         pairings.forgetMarked(role, id, pairingId)

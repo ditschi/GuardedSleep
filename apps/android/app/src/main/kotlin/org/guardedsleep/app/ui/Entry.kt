@@ -187,6 +187,7 @@ private fun AppNavigator(controller: AppController) {
         // Before the monitoring screen: the core stopped this parent, so it must never look
         // monitored, even while `app.monitoring` still reads true.
         parent.placesFull -> PlacesFullScreen(controller)
+        parent.removed -> RemovedScreen(controller)
         nav.overlay != Overlay.NONE -> OverlayScreen(controller, nav, app.viewRole)
         app.monitoring -> MonitoringScreen(controller, nav, app.role)
         pairing != null ->
