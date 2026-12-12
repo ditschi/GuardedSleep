@@ -15,7 +15,9 @@ internal class StopCards(private val sink: AlertSink, private val chain: NotConn
     var removed = false
         private set
 
-    /** Called once per removed card, before its notification (the controller deletes the pairing). */
+    /**
+     * Called once per removed card, before its notification (the controller deletes the pairing).
+     */
     var onRemovedByManager: () -> Unit = {}
 
     /** True while a card shows: the reminders of the chain stay silent. */
