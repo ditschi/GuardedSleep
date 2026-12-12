@@ -74,7 +74,7 @@ class ManageModelTest {
     @Test
     fun theListNumbersThePlacesAndARemovalLeavesItAtOnce() {
         model.onEvent(
-            LinkEvent.ManagePlaces(listOf(place(1u, you = true), place(2u)), 2u, 3u),
+            LinkEvent.ManagePlaces(listOf(place(1u, you = true), place(2u)), 2u),
             clock.now,
         )
         assertEquals(listOf(1, 2), model.state.value.places?.places?.map { it.position })

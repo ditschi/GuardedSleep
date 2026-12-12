@@ -69,7 +69,7 @@
       "linkLostText": "Tidak ada koneksi ke perangkat bayi. Periksa anak sekarang.",
       "peerStoppedTitle": "Perangkat bayi berhenti memantau",
       "peerStoppedText": "Pemantauan dihentikan di perangkat bayi. Anda tidak akan mendengar apa pun sampai dimulai lagi.",
-      "removalNoticeTitle": "Perangkat orang tua dihapus",
+      "removalNoticeTitle": "Perangkat orang tua ditambahkan atau dihapus",
       "removalNoticeText": "Buka GuardedSleep untuk melihat berapa perubahan yang dibuat malam ini.",
       "restoredTitle": "Terhubung kembali",
       "restoredText": "Tidak dipantau selama {duration}.",
@@ -340,7 +340,7 @@
         "ackNote": "Suara dimatikan selama {time}. Kami akan memperingatkan lagi jika masih belum terhubung."
       },
       "manage": {
-        "notice": "Perangkat orang tua dihapus",
+        "notice": "Perangkat orang tua ditambahkan atau dihapus",
         "noticeCount": "Malam ini: {count, plural, other {# perubahan}}"
       },
       "parent": {

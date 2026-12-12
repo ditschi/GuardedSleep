@@ -331,3 +331,44 @@ fn a_device_that_may_not_manage_gets_no_answer() {
     assert!(!events(&actions).contains(&&HubEvent::InviteNeeded { by: id(1) }));
     assert_eq!(hub.pending_invite(), None);
 }
+
+// spec: parent-invite/dad-sees-it
+#[test]
+fn only_an_added_device_counts_as_a_change_for_the_other_parents() {
+    let mut hub = hub_of(1);
+    open(&mut hub, 2_000);
+    assert_eq!(
+        hub.manage_changes, 0,
+        "asking for an invite changes nothing"
+    );
+    join(&mut hub, DADS_PHONE);
+    tick(&mut hub, 3_000);
+    assert_eq!(hub.manage_changes, 0, "a waiting device is no change");
+    let done = ask(&mut hub, DataMessage::InviteConfirm { accept: true }, 4_000);
+    assert_eq!(hub.manage_changes, 1);
+    let later = tick(&mut hub, 5_000);
+    let status = [done, later].concat();
+    let last = sent(&status, id(0))
+        .into_iter()
+        .rev()
+        .find_map(|m| match m {
+            DataMessage::DeviceStatus(s) => Some(s),
+            _ => None,
+        });
+    assert_eq!(last.and_then(|s| s.manage_changes), Some(1));
+}
+
+// spec: parent-invite/dad-sees-it
+#[test]
+fn a_refused_or_cancelled_invite_is_no_change() {
+    let mut hub = hub_of(1);
+    open(&mut hub, 2_000);
+    join(&mut hub, DADS_PHONE);
+    tick(&mut hub, 3_000);
+    ask(
+        &mut hub,
+        DataMessage::InviteConfirm { accept: false },
+        4_000,
+    );
+    assert_eq!(hub.manage_changes, 0);
+}

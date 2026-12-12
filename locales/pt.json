@@ -69,7 +69,7 @@
       "linkLostText": "Sem conexão com o dispositivo do bebê. Verifique a criança agora.",
       "peerStoppedTitle": "Monitoramento interrompido",
       "peerStoppedText": "O monitoramento foi interrompido no dispositivo do bebê. Você não vai ouvir nada até que seja iniciado de novo.",
-      "removalNoticeTitle": "Um dispositivo dos pais foi removido",
+      "removalNoticeTitle": "Um dispositivo dos pais foi adicionado ou removido",
       "removalNoticeText": "Abra o GuardedSleep para ver quantas alterações foram feitas esta noite.",
       "restoredTitle": "Conectado de novo",
       "restoredText": "Sem monitoramento por {duration}.",
@@ -340,7 +340,7 @@
         "ackNote": "Som desligado por {time}. Vamos avisar de novo se ainda não houver conexão."
       },
       "manage": {
-        "notice": "Um dispositivo dos pais foi removido",
+        "notice": "Um dispositivo dos pais foi adicionado ou removido",
         "noticeCount": "Esta noite: {count, plural, one {# alteração} many {# de alterações} other {# alterações}}"
       },
       "parent": {

@@ -69,7 +69,7 @@
       "linkLostText": "Sin conexión con el dispositivo del bebé. Vaya a ver al niño ahora.",
       "peerStoppedTitle": "El dispositivo del bebé dejó de vigilar",
       "peerStoppedText": "Se detuvo la vigilancia en el dispositivo del bebé. No oirás nada hasta que se inicie de nuevo.",
-      "removalNoticeTitle": "Se quitó un dispositivo de padres",
+      "removalNoticeTitle": "Se añadió o quitó un dispositivo de padres",
       "removalNoticeText": "Abre GuardedSleep para ver cuántos cambios se hicieron esta noche.",
       "restoredTitle": "Conectado de nuevo",
       "restoredText": "Sin vigilancia durante {duration}.",
@@ -340,7 +340,7 @@
         "ackNote": "Sonido apagado durante {time}. Le avisaremos de nuevo si sigue sin conexión."
       },
       "manage": {
-        "notice": "Se quitó un dispositivo de padres",
+        "notice": "Se añadió o quitó un dispositivo de padres",
         "noticeCount": "Esta noche: {count, plural, one {# cambio} many {# de cambios} other {# cambios}}"
       },
       "parent": {

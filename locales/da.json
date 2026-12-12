@@ -69,7 +69,7 @@
       "linkLostText": "Ingen forbindelse til babyenheden. Tjek til barnet nu.",
       "peerStoppedTitle": "Overvågning stoppet",
       "peerStoppedText": "Overvågningen blev stoppet på babyenheden. Du hører ingenting, før den startes igen.",
-      "removalNoticeTitle": "En forældreenhed blev fjernet",
+      "removalNoticeTitle": "En forælderenhed er blevet tilføjet eller fjernet",
       "removalNoticeText": "Åbn GuardedSleep for at se, hvor mange ændringer der blev lavet i nat.",
       "restoredTitle": "Forbundet igen",
       "restoredText": "Ikke overvåget i {duration}.",
@@ -340,7 +340,7 @@
         "ackNote": "Lyden er slået fra i {time}. Vi giver dig besked igen, hvis der stadig ikke er forbindelse."
       },
       "manage": {
-        "notice": "En forældreenhed blev fjernet",
+        "notice": "En forælderenhed er blevet tilføjet eller fjernet",
         "noticeCount": "I nat: {count, plural, one {# ændring} other {# ændringer}}"
       },
       "parent": {

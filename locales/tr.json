@@ -69,7 +69,7 @@
       "linkLostText": "Bebek cihazıyla bağlantı yok. Hemen çocuğa bakın.",
       "peerStoppedTitle": "Bebek cihazı izlemeyi durdurdu",
       "peerStoppedText": "Bebek cihazında izleme durduruldu. Yeniden başlatılana kadar hiçbir şey duymayacaksınız.",
-      "removalNoticeTitle": "Bir ebeveyn cihazı kaldırıldı",
+      "removalNoticeTitle": "Bir ebeveyn cihazı eklendi veya kaldırıldı",
       "removalNoticeText": "Bu gece kaç değişiklik yapıldığını görmek için GuardedSleep'i açın.",
       "restoredTitle": "Yeniden bağlandı",
       "restoredText": "{duration} boyunca izlenmedi.",
@@ -340,7 +340,7 @@
         "ackNote": "Ses {time} kapalı. Hâlâ bağlı değilse sizi yeniden uyaracağız."
       },
       "manage": {
-        "notice": "Bir ebeveyn cihazı kaldırıldı",
+        "notice": "Bir ebeveyn cihazı eklendi veya kaldırıldı",
         "noticeCount": "Bu gece: {count, plural, one {# değişiklik} other {# değişiklik}}"
       },
       "parent": {

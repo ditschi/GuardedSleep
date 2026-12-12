@@ -51,7 +51,6 @@ impl BabyHub {
         if let Some(reason) = self.invite_refusal() {
             return self.refuse_invite(from, reason, out);
         }
-        self.manage_changes = self.manage_changes.saturating_add(1);
         self.invite.asked = Some(from);
         out.push(HubAction::Emit {
             event: HubEvent::InviteNeeded { by: from },
@@ -239,6 +238,8 @@ impl BabyHub {
             return;
         };
         let id = open.id;
+        // The other parents hear of it only now: a request or a refused device changed nothing.
+        self.manage_changes = self.manage_changes.saturating_add(1);
         self.grow_to(id, open.link);
         let full = self.places_full_for(id, now);
         let actions = self

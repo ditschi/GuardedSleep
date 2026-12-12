@@ -32,7 +32,7 @@
     { "peer": "parent-a", "state": "connected", "at_ms": 15000 },
     { "peer": "parent-a", "event": "invite_offered", "within_ms": [20000, 22000], "count": 1 },
     { "peer": "parent-a", "event": "invite_joined", "within_ms": [30000, 50000], "count": 1 },
-    { "peer": "parent-n", "event": "check_code", "within_ms": [30000, 40000], "count": 1 },
+    { "peer": "parent-n", "event": "check_code", "within_ms": [30000, 30000], "count": 1 },
     { "peer": "parent-n", "state": "connected", "at_ms": 80000 },
     { "peer": "baby-a", "event": "hub_invite_opened", "count": 1 },
     { "peer": "baby-a", "event": "hub_invite_ended", "within_ms": [50000, 52000], "count": 1 },
