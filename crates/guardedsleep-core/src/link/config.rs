@@ -103,6 +103,7 @@ impl LinkConfig {
             project_host: None,
             manager: false,
             parent_name: String::new(),
+            removed_at_s: None,
         }
     }
 

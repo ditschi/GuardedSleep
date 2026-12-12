@@ -21,7 +21,9 @@
     "talkAudioOutsideGrant": "宝宝设备在没有通话的情况下收到了家长设备发来的声音，并未播放。",
     "pairAgain": "此设备已不再认识家长设备。请点按“显示新码”，然后重新配对。",
     "babyUnrecognised": "宝宝设备无法识别此设备。请在宝宝设备上点按“显示新码”，然后重新配对。",
-    "lanUnreachable": "这些设备在此网络上无法互相连接。"
+    "lanUnreachable": "这些设备在此网络上无法互相连接。",
+    "removed": "此设备已从宝宝设备中移除。要再次收听，请在宝宝设备上重新添加。",
+    "babyUnreachable": "无法连接宝宝设备。请检查它是否已开机并仍处于配对状态。"
   },
   "native": {
     "appName": "GuardedSleep",

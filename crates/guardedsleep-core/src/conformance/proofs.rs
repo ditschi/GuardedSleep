@@ -7,8 +7,9 @@ use super::case::{Case, to_value};
 use super::hex::{from_hex, to_hex};
 use crate::envelope::{MessageClass, TagKey, envelope_ad, pin_tag};
 use crate::pairing::{
-    Fingerprint, PairProofBinding, PinPurpose, PinSecret, baby_proof_mac, derive_room_id,
-    pair_proof_mac_v2_legacy, pair_proof_mac_v3, parent_proof_mac, pin_subkey, places_full_mac,
+    Fingerprint, PairProofBinding, PinPurpose, PinSecret, PlacesOutcome, baby_proof_mac,
+    derive_room_id, pair_proof_mac_v2_legacy, pair_proof_mac_v3, parent_proof_mac, pin_subkey,
+    places_full_mac, places_outcome_mac,
 };
 
 pub(super) const KINDS: &[(&str, Handler)] = &[
@@ -18,6 +19,7 @@ pub(super) const KINDS: &[(&str, Handler)] = &[
     ("parent_proof", parent_proof),
     ("baby_proof", baby_proof),
     ("places_full", places_full),
+    ("places_outcome", places_outcome),
     ("pin_subkey", pin_subkey_case),
     ("pin_tag", pin_tag_case),
 ];
@@ -79,6 +81,19 @@ fn places_full(case: &Case) -> Result<Value, String> {
     let secret = case.secret()?;
     let inputs = proof_inputs(&secret, case, "fp_baby", "fp_parent")?;
     to_value(inputs.and_then(|(secret, baby, parent)| places_full_mac(&secret, &baby, &parent)))
+}
+
+fn places_outcome(case: &Case) -> Result<Value, String> {
+    let secret = case.secret()?;
+    let inputs = proof_inputs(&secret, case, "fp_baby", "fp_parent")?;
+    let outcome = PlacesOutcome::from_name(case.str("outcome")?);
+    to_value(
+        inputs
+            .zip(outcome)
+            .and_then(|((secret, baby, parent), outcome)| {
+                places_outcome_mac(&secret, outcome, &baby, &parent)
+            }),
+    )
 }
 
 fn purpose(case: &Case) -> Result<PinPurpose, String> {

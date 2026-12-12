@@ -21,7 +21,9 @@
     "talkAudioOutsideGrant": "O dispositivo do bebé recebeu som de um dispositivo dos pais sem uma conversa. Não o reproduziu.",
     "pairAgain": "Este dispositivo não conhece mais nenhum dispositivo dos pais. Toque em Mostrar novo código e pareie de novo.",
     "babyUnrecognised": "O dispositivo do bebê não reconhece este dispositivo. Toque em Mostrar novo código no dispositivo do bebê e pareie de novo.",
-    "lanUnreachable": "Os dispositivos não conseguem comunicar entre si nesta rede."
+    "lanUnreachable": "Os dispositivos não conseguem comunicar entre si nesta rede.",
+    "removed": "Este dispositivo foi removido do dispositivo do bebé. Para voltar a ouvir, adicione-o no dispositivo do bebé.",
+    "babyUnreachable": "Não é possível contactar o dispositivo do bebé. Verifique se está ligado e ainda emparelhado."
   },
   "native": {
     "appName": "GuardedSleep",

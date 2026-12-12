@@ -373,6 +373,8 @@ pub struct LinkConfig {
     pub manager: bool,
     /// Baby: the device name the parent sent itself, kept with the pairing for a manager's list.
     pub parent_name: String,
+    /// Baby: wall-clock second a manager removed this pairing; a tombstone answers `removed`.
+    pub removed_at_s: Option<u64>,
 }
 
 /// The parent secret (32 bytes) as it crosses the boundary: in `LinkConfig::pinned_parent` and in
@@ -811,6 +813,10 @@ pub enum LinkEvent {
     ConnectedChime,
     PlacesFull,
     RefusedPlacesFull,
+    /// Parent: a verified removed notice ended the session; the pairing is deleted.
+    Removed,
+    /// Baby: a tombstone link answered its parent with the removed notice.
+    RefusedRemoved,
     /// Escalation reached level 2: this must reach the user as an alarm. Once per outage.
     LinkLost {
         down_ms: u64,

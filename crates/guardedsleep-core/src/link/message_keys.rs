@@ -23,6 +23,9 @@ pub fn message_keys() -> &'static [&'static str] {
         // sticky causes (`LinkStatus::cause`) that tell the user to pair again
         "pair_again",
         "baby_unrecognised",
+        // `parent-manager-role`: a removed device, and a baby device silent for 24 hours
+        "removed",
+        "baby_unreachable",
         // hint keys (`LinkEvent::Hint`)
         HINT_CLOCK_SKEW,
         HINT_RECOVERY,

@@ -189,6 +189,7 @@ fn parse_pairing(o: &Map<String, Value>) -> Option<DataMessage> {
             name: device_name_field(o),
         }),
         "places_full" => Some(DataMessage::PlacesFull { mac: mac_field(o)? }),
+        "places_removed" => Some(DataMessage::PlacesRemoved { mac: mac_field(o)? }),
         _ => None,
     }
 }

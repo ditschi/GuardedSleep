@@ -122,6 +122,12 @@ pub enum DataMessage {
     PlacesFull {
         mac: String,
     },
+    /// Baby to parent: the baby keeps a tombstone for this pairing, a manager removed the parent
+    /// device (`parent-manager-role`). Tagged like `PlacesFull` with the outcome bound into the
+    /// input (`pairing::PlacesOutcome::Removed`); no new key.
+    PlacesRemoved {
+        mac: String,
+    },
     /// Baby to a pinned parent, right after the parent proof checked out: the baby's own proof of
     /// the secret, bound to both DTLS fingerprints (`pairing::baby_proof_mac`), and the baby's
     /// current device name (display data, outside the MAC).

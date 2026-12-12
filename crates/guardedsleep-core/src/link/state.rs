@@ -27,6 +27,9 @@ pub(super) enum Mode {
     Failed(String),
     /// Parent: a baby with no place left said so (`places_full`): stopped, no escalation, no retry.
     PlacesFull,
+    /// Parent: the baby said it removed this device (`places_removed`): stopped for good, no
+    /// escalation, no retry, not even on a start; the platform deletes the pairing.
+    Removed,
 }
 
 /// What the live attempt of a baby hub member is doing besides serving.

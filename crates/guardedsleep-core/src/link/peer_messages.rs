@@ -44,6 +44,7 @@ impl Link {
             // The first pin of a parent is acknowledged, or refused, before any proof exists.
             DataMessage::PinAck { name } => self.on_pin_ack(DeviceName(name), out),
             DataMessage::PlacesFull { mac } => self.on_places_full(&mac, out),
+            DataMessage::PlacesRemoved { mac } => self.on_places_removed(&mac, out),
             _ => {}
         }
     }
@@ -406,6 +407,7 @@ fn is_proof_message(msg: &DataMessage) -> bool {
         DataMessage::PinAck { .. }
             | DataMessage::ParentPin { .. }
             | DataMessage::PlacesFull { .. }
+            | DataMessage::PlacesRemoved { .. }
             | DataMessage::ParentProof { .. }
             | DataMessage::BabyProof { .. }
     )

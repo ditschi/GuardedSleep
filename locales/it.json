@@ -21,7 +21,9 @@
     "talkAudioOutsideGrant": "Il dispositivo del bambino ha ricevuto audio da un dispositivo genitore senza una conversazione. Non l'ha riprodotto.",
     "pairAgain": "Questo dispositivo non conosce più alcun dispositivo del genitore. Tocca Mostra nuovo codice e associa di nuovo.",
     "babyUnrecognised": "Il dispositivo del bambino non riconosce questo dispositivo. Tocca Mostra nuovo codice sul dispositivo del bambino e associa di nuovo.",
-    "lanUnreachable": "I dispositivi non riescono a raggiungersi su questa rete."
+    "lanUnreachable": "I dispositivi non riescono a raggiungersi su questa rete.",
+    "removed": "Questo dispositivo è stato rimosso dal dispositivo del bimbo. Per ascoltare di nuovo, aggiungilo sul dispositivo del bimbo.",
+    "babyUnreachable": "Impossibile raggiungere il dispositivo del bimbo. Controlla che sia acceso e ancora abbinato."
   },
   "native": {
     "appName": "GuardedSleep",

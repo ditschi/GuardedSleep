@@ -205,6 +205,11 @@ pub enum LinkEvent {
     PlacesFull,
     /// Baby: this link was refused with `places_full`.
     RefusedPlacesFull,
+    /// Parent: a verified `places_removed` ended the session; the baby device removed this device
+    /// (`parent-manager-role`). The platform deletes the pairing and shows the card.
+    Removed,
+    /// Baby: a tombstone link answered its parent with `places_removed`.
+    RefusedRemoved,
     /// Diagnostic reason of a failed or ended attempt; not a UI key.
     Failed {
         reason: String,
