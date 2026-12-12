@@ -25,6 +25,10 @@ object WriterAllowlist {
         "needs a baby unit with two parent pairings; the journey host pairs one parent; covered at " +
             "platform level by OtherParentStatusTest and ClaimUiTest and in the UI by KioskTests and " +
             "MonitorBannerTests"
+    private const val MANAGER =
+        "needs a baby unit that sends the manager flag to a second parent device, which the " +
+            "one-parent journey host cannot stage (`parent-manager-role`); proven by " +
+            "ManageModelTest and ManagePlacesUiTest"
     private const val QUIET_LINK =
         "comes from the core's quality rating or the ICE statistics; the fake media reports none " +
             "(`quiet-link-no-rtp`); proven by QuietLinkModelTest, IceStatsPollTest and QuietLinkUiTest"
@@ -65,6 +69,13 @@ object WriterAllowlist {
             "ParentMonitorState.link.slowDelaySeconds" to QUIET_LINK,
             "ParentMonitorState.peer.noSound" to QUIET_LINK,
             "ParentMonitorState.peer.sendLeakKbps" to QUIET_LINK,
+            "BabyMonitorState.removalNotice" to MANAGER,
+            "ParentMonitorState.places.answer" to MANAGER,
+            "ParentMonitorState.places.capacity" to MANAGER,
+            "ParentMonitorState.places.changesLeft" to MANAGER,
+            "ParentMonitorState.places.connected" to MANAGER,
+            "ParentMonitorState.places.places" to MANAGER,
+            "ParentMonitorState.removalNotice" to MANAGER,
             "ParentMonitorState.removed" to
                 "a removal needs a second parent device and a baby unit with a manager, which a " +
                     "one-device journey cannot stage (`parent-manager-role`); proven at platform " +
