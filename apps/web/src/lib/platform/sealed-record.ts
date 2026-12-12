@@ -63,38 +63,76 @@ function isBytes(value: unknown): value is ArrayBuffer | ArrayBufferView<ArrayBu
   );
 }
 
-function isRole(value: unknown): value is RememberedRecord["role"] {
-  return value === "parent" || value === "baby";
+type Field = keyof RememberedRecord;
+
+/** Typed reads of one decoded object: any other shape than the exact one is as bad as a bad tag. */
+class FieldReader {
+  constructor(private readonly fields: Record<string, unknown>) {}
+
+  static of(value: unknown): FieldReader {
+    if (typeof value !== "object" || value === null) throw new SealedRecordError();
+    return new FieldReader(value as Record<string, unknown>);
+  }
+
+  private raw<T>(field: Field, accepts: (value: unknown) => value is T): T {
+    const value = this.fields[field];
+    if (!accepts(value)) throw new SealedRecordError();
+    return value;
+  }
+
+  role(field: Field): RememberedRecord["role"] {
+    return this.raw(field, (v): v is RememberedRecord["role"] => v === "parent" || v === "baby");
+  }
+
+  str(field: Field): string {
+    return this.raw(field, (v): v is string => typeof v === "string");
+  }
+
+  bool(field: Field): boolean {
+    return this.raw(field, (v): v is boolean => typeof v === "boolean");
+  }
+
+  strArray(field: Field): string[] {
+    return this.raw(
+      field,
+      (v): v is string[] => Array.isArray(v) && v.every((item) => typeof item === "string"),
+    );
+  }
+
+  strOrNull(field: Field): string | null {
+    return this.raw(field, (v): v is string | null => v === null || typeof v === "string");
+  }
+
+  numOrNull(field: Field): number | null {
+    return this.raw(field, (v): v is number | null => v === null || typeof v === "number");
+  }
 }
 
-const orNull = (value: unknown, type: "string" | "number"): boolean =>
-  value === null || typeof value === type;
-
-/** Field-by-field: anything else than the exact shape is as bad as a wrong tag. */
 function parseRecord(value: unknown): RememberedRecord {
-  if (typeof value !== "object" || value === null) throw new SealedRecordError();
-  const r = value as Record<string, unknown>;
-  const valid =
-    isRole(r["role"]) &&
-    typeof r["pskB64Url"] === "string" &&
-    Array.isArray(r["urls"]) &&
-    r["urls"].every((u) => typeof u === "string") &&
-    typeof r["pairedBefore"] === "boolean" &&
-    orNull(r["parentSecret"], "string") &&
-    orNull(r["pinUntilS"], "number") &&
-    orNull(r["name"], "string") &&
-    orNull(r["lastUsedDay"], "number");
-  if (!valid) throw new SealedRecordError();
+  const r = FieldReader.of(value);
   return {
-    role: r["role"] as RememberedRecord["role"],
-    pskB64Url: r["pskB64Url"] as string,
-    urls: r["urls"] as string[],
-    pairedBefore: r["pairedBefore"] as boolean,
-    parentSecret: r["parentSecret"] as string | null,
-    pinUntilS: r["pinUntilS"] as number | null,
-    name: r["name"] as string | null,
-    lastUsedDay: r["lastUsedDay"] as number | null,
+    role: r.role("role"),
+    pskB64Url: r.str("pskB64Url"),
+    urls: r.strArray("urls"),
+    pairedBefore: r.bool("pairedBefore"),
+    parentSecret: r.strOrNull("parentSecret"),
+    pinUntilS: r.numOrNull("pinUntilS"),
+    name: r.strOrNull("name"),
+    lastUsedDay: r.numOrNull("lastUsedDay"),
   };
+}
+
+/** The envelope as stored: anything but `{id, v: 1, iv (12 bytes), ct}` is not ours. */
+function readEnvelope(value: unknown): {
+  id: string;
+  iv: ArrayBuffer | ArrayBufferView<ArrayBuffer>;
+  ct: ArrayBuffer | ArrayBufferView<ArrayBuffer>;
+} {
+  if (typeof value !== "object" || value === null) throw new SealedRecordError();
+  const { id, v, iv, ct } = value as Record<string, unknown>;
+  const wellFormed = typeof id === "string" && v === VERSION && isBytes(iv) && isBytes(ct);
+  if (!wellFormed || iv.byteLength !== IV_BYTES) throw new SealedRecordError();
+  return { id, iv, ct };
 }
 
 /** Opens a stored record; rejects on a bad tag, key, id, version, IV or field. */
@@ -103,12 +141,7 @@ export async function openRecord(
   key: CryptoKey,
   value: unknown,
 ): Promise<RememberedRecord> {
-  if (typeof value !== "object" || value === null) throw new SealedRecordError();
-  const { id, v, iv, ct } = value as Record<string, unknown>;
-  if (typeof id !== "string" || v !== VERSION || !isBytes(iv) || !isBytes(ct)) {
-    throw new SealedRecordError();
-  }
-  if (iv.byteLength !== IV_BYTES) throw new SealedRecordError();
+  const { id, iv, ct } = readEnvelope(value);
   const plain = await subtle.decrypt({ name: "AES-GCM", iv, additionalData: aad(id) }, key, ct);
   try {
     return parseRecord(JSON.parse(new TextDecoder().decode(plain)));

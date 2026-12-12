@@ -55,9 +55,9 @@ export interface RememberStore {
 
 /** Whether the browser can create, read and lock a store here; any doubt is "unavailable". */
 export async function probeRememberStore(env: ProbeEnv): Promise<RememberAvailability> {
-  if (!env.isSecureContext || env.localMode || !env.hasSubtle || !env.hasLocks) {
-    return "unavailable";
-  }
+  const lacksSupport = !env.hasSubtle || !env.hasLocks;
+  const notAllowedHere = !env.isSecureContext || env.localMode;
+  if (lacksSupport || notAllowedHere) return "unavailable";
   try {
     await env.openDatabase();
     return "available";
@@ -185,88 +185,103 @@ export interface BrowserEnv {
   storage?: StorageManager | undefined;
 }
 
-export function createRememberStore(env: BrowserEnv): RememberStore {
-  const { indexedDB: factory, subtle, locks } = env;
-  const queue = serial();
-  let lock: Promise<"held" | "other_tab"> | null = null;
+/** Whether a remembered database exists on this device; creates nothing. */
+async function databaseExists(factory: IDBFactory | undefined): Promise<boolean> {
+  if (factory === undefined) return false;
+  // `databases()` creates nothing (Chromium 71+, Safari 14+, Firefox 126+); the aborted
+  // upgrade is the fallback where it is missing.
+  if (typeof factory.databases === "function") {
+    return (await factory.databases()).some((info) => info.name === REMEMBER_DB_NAME);
+  }
+  const db = await openExisting(factory);
+  db?.close();
+  return db !== null;
+}
+
+/**
+ * Takes the lock for the page's lifetime: the callback never settles. A timeout aborts the
+ * request, which means another page holds it.
+ */
+function takeLock(locks: LockManager | undefined): Promise<"held" | "other_tab"> {
+  if (!locks) return Promise.resolve("other_tab");
+  return new Promise((resolve) => {
+    locks
+      .request(
+        REMEMBER_LOCK,
+        { mode: "exclusive", signal: AbortSignal.timeout(LOCK_WAIT_MS) },
+        () => {
+          resolve("held");
+          return new Promise<never>(() => undefined);
+        },
+      )
+      .catch(() => resolve("other_tab"));
+  });
+}
+
+type KeyedUse<T> = (db: IDBDatabase, key: CryptoKey, subtle: SubtleCrypto) => Promise<T>;
+
+/** Opens the database (creating it when asked), hands over its key, and always closes it again. */
+function keyedAccess(env: BrowserEnv) {
   const requireAll = (): { factory: IDBFactory; subtle: SubtleCrypto } => {
-    if (!factory || !subtle) throw new Error("indexeddb");
-    return { factory, subtle };
+    if (!env.indexedDB || !env.subtle) throw new Error("indexeddb");
+    return { factory: env.indexedDB, subtle: env.subtle };
   };
-  const openDatabase = async (): Promise<void> => {
-    if (factory === undefined) throw new Error("indexeddb");
-    (await openExisting(factory))?.close();
-  };
-  const withKey = async <T>(
-    create: boolean,
-    use: (db: IDBDatabase, key: CryptoKey, subtle: SubtleCrypto) => Promise<T>,
-    missing: T,
-  ): Promise<T> => {
-    const { factory: f, subtle: s } = requireAll();
-    const db = create ? await openOrCreate(f) : await openExisting(f);
+  const withKey = async <T>(create: boolean, use: KeyedUse<T>, missing: T): Promise<T> => {
+    const { factory, subtle } = requireAll();
+    const db = create ? await openOrCreate(factory) : await openExisting(factory);
     if (!db) return missing;
     try {
-      return await use(db, await ensureKey(db, s), s);
+      return await use(db, await ensureKey(db, subtle), subtle);
     } finally {
       db.close();
     }
   };
-  const remove = (): Promise<void> => queue(() => deleteDatabase(requireAll().factory));
+  return { requireAll, withKey };
+}
+
+const readSealed = (db: IDBDatabase): Promise<unknown> =>
+  promisify(db.transaction(PAIRING_STORE).objectStore(PAIRING_STORE).get(PAIRING_ID));
+
+async function writeSealed(db: IDBDatabase, sealed: unknown): Promise<void> {
+  const tx = db.transaction(PAIRING_STORE, "readwrite");
+  tx.objectStore(PAIRING_STORE).put(sealed);
+  await finished(tx);
+}
+
+export function createRememberStore(env: BrowserEnv): RememberStore {
+  const queue = serial();
+  const { requireAll, withKey } = keyedAccess(env);
+  let lock: Promise<"held" | "other_tab"> | null = null;
+  const openDatabase = async (): Promise<void> => {
+    if (env.indexedDB === undefined) throw new Error("indexeddb");
+    (await openExisting(env.indexedDB))?.close();
+  };
+  /** The record, or null when none; opening runs inside the key's scope. */
+  const loadRecord = (): Promise<RememberedRecord | null> =>
+    withKey<RememberedRecord | null>(
+      false,
+      async (db, key, subtle) => {
+        const sealed = await readSealed(db);
+        return sealed === undefined ? null : await openRecord(subtle, key, sealed);
+      },
+      null,
+    );
   return {
     probe: () =>
       probeRememberStore({
         isSecureContext: env.isSecureContext,
         localMode: env.localMode,
-        hasSubtle: subtle !== undefined,
-        hasLocks: locks !== undefined,
+        hasSubtle: env.subtle !== undefined,
+        hasLocks: env.locks !== undefined,
         openDatabase,
       }),
-    async exists() {
-      if (factory === undefined) return false;
-      // `databases()` creates nothing (Chromium 71+, Safari 14+, Firefox 126+); the aborted
-      // upgrade is the fallback where it is missing.
-      if (typeof factory.databases === "function") {
-        return (await factory.databases()).some((info) => info.name === REMEMBER_DB_NAME);
-      }
-      const db = await openExisting(factory);
-      db?.close();
-      return db !== null;
-    },
-    acquire() {
-      if (!locks) return Promise.resolve("other_tab");
-      // The lock is held for the page's lifetime: the callback never settles. A timeout aborts the
-      // request, which means another page holds it.
-      lock ??= new Promise((resolve) => {
-        locks
-          .request(
-            REMEMBER_LOCK,
-            { mode: "exclusive", signal: AbortSignal.timeout(LOCK_WAIT_MS) },
-            () => {
-              resolve("held");
-              return new Promise<never>(() => undefined);
-            },
-          )
-          .catch(() => resolve("other_tab"));
-      });
-      return lock;
-    },
+    exists: () => databaseExists(env.indexedDB),
+    acquire: () => (lock ??= takeLock(env.locks)),
     create: () => queue(() => withKey(true, () => Promise.resolve(), undefined)),
     load: () =>
       queue(async () => {
-        const row = await withKey<{ sealed: unknown; key: CryptoKey; s: SubtleCrypto } | null>(
-          false,
-          async (db, key, s) => ({
-            sealed: await promisify(
-              db.transaction(PAIRING_STORE).objectStore(PAIRING_STORE).get(PAIRING_ID),
-            ),
-            key,
-            s,
-          }),
-          null,
-        );
-        if (!row || row.sealed === undefined) return null;
         try {
-          return await openRecord(row.s, row.key, row.sealed);
+          return await loadRecord();
         } catch (error) {
           // Only a definite failure (bad tag, format) deletes the store (D16, D29, D30);
           // a transient one rethrows and keeps the data.
@@ -279,12 +294,8 @@ export function createRememberStore(env: BrowserEnv): RememberStore {
       queue(() =>
         withKey(
           true,
-          async (db, key, s) => {
-            const sealed = await sealRecord(s, key, PAIRING_ID, record);
-            const tx = db.transaction(PAIRING_STORE, "readwrite");
-            tx.objectStore(PAIRING_STORE).put(sealed);
-            await finished(tx);
-          },
+          async (db, key, subtle) =>
+            writeSealed(db, await sealRecord(subtle, key, PAIRING_ID, record)),
           undefined,
         ),
       ),
@@ -295,6 +306,6 @@ export function createRememberStore(env: BrowserEnv): RememberStore {
         return false;
       }
     },
-    remove,
+    remove: () => queue(() => deleteDatabase(requireAll().factory)),
   };
 }
