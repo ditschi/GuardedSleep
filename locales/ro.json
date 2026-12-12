@@ -1112,7 +1112,14 @@
       "urlHint": "Dispozitivul bebelușului scrie aceste adrese în codul lui, deci le folosește și dispozitivul părintelui.",
       "lanAddressLabel": "Adresa acestui PC în această rețea",
       "lanAddressHint": "Celelalte dispozitive din această rețea ajung la acest PC la această adresă. Este necesară doar pentru depanare.",
-      "sensitivityBabyOnly": "Sensibilitatea se setează pe dispozitivul bebelușului."
+      "sensitivityBabyOnly": "Sensibilitatea se setează pe dispozitivul bebelușului.",
+      "rememberBrowser": {
+        "label": "Ține minte acest browser",
+        "disclosure": "Oricine folosește acest profil de browser sau extensiile lui poate asculta dispozitivul bebelușului. Activează asta doar pe propriul dispozitiv.",
+        "mayDelete": "Browserul îl poate șterge, de exemplu într-o fereastră privată sau după o săptămână fără vizite.",
+        "unavailable": "Acest browser nu poate ține minte conexiunea aici. Funcționează până închizi pagina.",
+        "otherTab": "GuardedSleep este deschis în altă filă."
+      }
     },
     "guard": {
       "wakeLockHeld": "Ecranul rămâne pornit",

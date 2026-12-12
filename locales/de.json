@@ -1120,7 +1120,14 @@
     },
     "settings": {
       "lanAddressLabel": "Adresse dieses PCs im Netzwerk",
-      "lanAddressHint": "Andere Geräte in diesem Netzwerk erreichen diesen PC unter dieser Adresse. Nur zur Fehlersuche nötig."
+      "lanAddressHint": "Andere Geräte in diesem Netzwerk erreichen diesen PC unter dieser Adresse. Nur zur Fehlersuche nötig.",
+      "rememberBrowser": {
+        "label": "Diesen Browser merken",
+        "disclosure": "Wer dieses Browserprofil oder seine Erweiterungen nutzt, kann das Babygerät belauschen. Schalten Sie das nur auf Ihrem eigenen Gerät ein.",
+        "mayDelete": "Der Browser kann es löschen, zum Beispiel in einem privaten Fenster oder nach einer Woche ohne Besuch.",
+        "unavailable": "Dieser Browser kann sich die Verbindung hier nicht merken. Sie funktioniert, bis Sie diese Seite schließen.",
+        "otherTab": "GuardedSleep ist in einem anderen Tab geöffnet."
+      }
     },
     "laptop": {
       "title": "Zuerst diesen Laptop prüfen",

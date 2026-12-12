@@ -144,7 +144,7 @@
   "A DTLS-SRTP link, sealed signaling.": "Un enlace DTLS-SRTP, señalización sellada.",
   "Pairing secret": "Secreto de emparejamiento",
   "Stays on your devices.": "Se queda en tus dispositivos.",
-  "Hardware-backed key on Android, memory only in the browser.": "Clave respaldada por hardware en Android, solo en memoria en el navegador.",
+  "Hardware-backed key on Android, memory only in the browser unless you turn on Remember this browser.": "Clave respaldada por hardware en Android, solo en memoria en el navegador, salvo que actives «Recordar este navegador».",
   "Project server": "Servidor del proyecto",
   "Optional.": "Opcional.",
   "No IP logs: addresses are seen while connecting, never written to a log. Switch it off, or run your own.": "Sin registros de IP: las direcciones se ven al conectar, nunca se escriben en un registro. Desactívalo o ejecuta el tuyo.",

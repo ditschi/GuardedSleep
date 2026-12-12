@@ -41,13 +41,14 @@ CTL="gs-pubsrv-ctl-$SUFFIX"
 WORK="$(mktemp -d)"
 mkdir -p "$OUT"
 
-# TEST-NET-2 (198.51.100.0/24) is outside every --denied-peer-ip range, so the client may relay to itself.
-CLIENT_IP=198.51.100.77
-TURN_V4=198.51.100.10
-CTL_V4=198.51.100.11
+# TEST-NET-1 (192.0.2.0/24) is outside every --denied-peer-ip range (compose.yaml keeps it open for
+# check-turn.sh), so the client may relay to itself.
+CLIENT_IP=192.0.2.77
+TURN_V4=192.0.2.10
+CTL_V4=192.0.2.11
 TURN_V6=fd00:5eed:a::10
 DENIED_PEER=10.9.9.9
-HEX_CLIENT="$(printf '%02x%02x%02x%02x' 198 51 100 77)"
+HEX_CLIENT="$(printf '%02x%02x%02x%02x' 192 0 2 77)"
 
 TAG=public-server-logs
 # shellcheck source=scripts/poc/lib/public-server.sh
@@ -61,7 +62,7 @@ trap cleanup EXIT
 SECRET="$(openssl rand -hex 32)"
 ps_fill_env "$SECRET"
 
-docker network create --subnet 198.51.100.0/24 --ipv6 --subnet fd00:5eed:a::/64 "$NET" >/dev/null
+docker network create --subnet 192.0.2.0/24 --ipv6 --subnet fd00:5eed:a::/64 "$NET" >/dev/null
 compose up -d --no-build --pull never signaling coturn
 sleep 3
 compose ps --format '{{.Service}} {{.State}}'

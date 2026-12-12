@@ -41,6 +41,7 @@
   import OnlyLocalSetting from "../lib/ui/OnlyLocalSetting.svelte";
   import AlarmToneList from "../lib/ui/AlarmToneList.svelte";
   import ProjectServerSection from "../lib/ui/ProjectServerSection.svelte";
+  import RememberBrowserSetting from "../lib/ui/RememberBrowserSetting.svelte";
   import Switch from "../lib/ui/Switch.svelte";
   import { createTicker } from "../lib/ui/ticker";
 
@@ -283,6 +284,7 @@
         {$t("native.ui.settings.deviceNameHelp")}
       </p>
     </div>
+    <RememberBrowserSetting state={$settings.rememberBrowser} />
   {:else}
     {#if pageTitle !== null}
       <h2 class="gs-group__title" data-testid="settings_page_title">{$t(pageTitle)}</h2>

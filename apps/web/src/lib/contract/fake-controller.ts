@@ -341,6 +341,10 @@ function talkActions({ parent, settings, alarmTonePlayback }: Stores, log: Log) 
       settings.update((s) => ({ ...s, adaptStartVolume: enabled }));
     },
     refreshAdaptStartVolume: stub(log, "refreshAdaptStartVolume"),
+    setRememberBrowser(on) {
+      log("setRememberBrowser", on);
+      settings.update((s) => ({ ...s, rememberBrowser: on ? "on" : "off" }));
+    },
     dismissTalkPermission() {
       log("dismissTalkPermission");
       parent.update((s) => ({ ...s, talkPermission: "none" }));

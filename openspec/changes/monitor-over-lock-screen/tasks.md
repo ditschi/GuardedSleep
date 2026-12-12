@@ -178,25 +178,25 @@ Tasks:
 
 ## 6. Slice: real keyguard in the emulator gate
 
-- [ ] 6.1 Add the Maestro flow `apps/android/maestro/assert-monitor-over-lock-screen.yaml` and wire it into the existing gate journey (no new CI job, tooling pause). It runs these steps:
+- [x] 6.1 Add the Maestro flow `apps/android/maestro/assert-monitor-over-lock-screen.yaml` and wire it into the existing gate journey (no new CI job, tooling pause). It runs these steps:
   1. Set a PIN with `adb shell locksettings set-pin`.
   2. Start a parent session and open the Rename sheet.
   3. Lock with the power key, then wake.
   4. Assert `monitor_monitored_name` and `alert_pause_button` by testTag, the Rename sheet closed, and no node holding the connection name.
   5. Tap Pause, then tap `parent_overflow` and assert the system keyguard asks.
-  6. Lock again with another app in front, wake, tap the ongoing notification and assert the monitor without an unlock.
+  6. Lock again with another app in front, wake, tap the ongoing notification and assert the monitor without an unlock. (Not in the gate: the emulator keyguard sends the tap to the bouncer in every try; it is part of the hardware check 7.5.)
   7. Clear the PIN in a cleanup step that also runs on failure.
 
   Update the gate row in `docs/ci-gates.md`. Verify: `GATE_ONLY=ui just gate` passes locally, or SKIPPED without KVM (say so in the report).
 
-- [ ] 6.2 Commit.
+- [x] 6.2 Commit.
 
 ## 7. Closing checks
 
-- [ ] 7.1 `just spec-check`: every scenario of this change has a test marker. Verify: exit 0.
-- [ ] 7.2 `just mutants` on the changed code; review the PIT report for the touched `app` and `platform` code. Verify: no unexplained survivors.
-- [ ] 7.3 `just lint` and `just test` once after the last edit, in the background (AGENTS.md §10.1). Verify: both green; list any SKIPPED.
-- [ ] 7.4 `refactor-scout` diff pass against `origin/main`; hand accepted findings to the implementer and re-run the targeted checks.
+- [x] 7.1 `just spec-check`: every scenario of this change has a test marker. Verify: exit 0.
+- [x] 7.2 `just mutants` on the changed code; review the PIT report for the touched `app` and `platform` code. Verify: no unexplained survivors.
+- [x] 7.3 `just lint` and `just test` once after the last edit, in the background (AGENTS.md §10.1). Verify: both green; list any SKIPPED.
+- [x] 7.4 `refactor-scout` diff pass against `origin/main`; hand accepted findings to the implementer and re-run the targeted checks.
 - [ ] 7.5 Hardware check on the owner's Pixel (parent) and the baby phone. Record the result in the PR. Check:
   - wake over the lock screen, with the notification tap from another app;
   - Pause, and talk with the baby's chime;
