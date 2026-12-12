@@ -102,17 +102,17 @@ Tasks:
 - [x] 5.1 Red: controller test: a record that fails with `OperationError`, an unknown `v` or a malformed field deletes the database, state `off`, no row, no dialog; a read that fails with `UnknownError`, `QuotaExceededError` or an aborted transaction gives state `unavailable`, no row and no delete (D29); no console output contains the PSK or the name on either path. Playwright: a tampered record (rewritten through the page) gives no row and no database after the reload.
 - [x] 5.2 Green: the D16/D29 error classification.
 - [x] 5.3 Commit.
-- [ ] 5.4 Manual check row in `docs/contributing/alpha-hardware-test.md`: Firefox and Safari (macOS and iOS): switch on, reload, browser restart, private window closed and reopened (D15), second tab, off.
+- [x] 5.4 Manual check row in `docs/contributing/alpha-hardware-test.md`: Firefox and Safari (macOS and iOS): switch on, reload, browser restart, private window closed and reopened (D15), second tab, off.
 
 ## 6. Docs and guardrails
 
-- [ ] 6.1 AGENTS.md §7.2: web memory only unless "Remember this browser" is on; then IndexedDB only, AES-256-GCM ciphertext under a non-extractable WebCrypto key; never `localStorage`, `sessionStorage`, the Cache API, cookies or URLs; not on loopback origins; name the new tests next to the existing storage tests.
-- [ ] 6.2 AGENTS.md §7.3, as parity (D25): at-rest pairing material uses AES-GCM under a non-extractable platform key, the Android Keystore on Android and WebCrypto on the web; not transport crypto, never in the core.
-- [ ] 6.3 AGENTS.md §9: a row "Remember this browser (web)": built by this change, opt-in, one pairing, no auto-start, no expiry (auto-forget `IDEA`), unavailable on loopback origins (remembered local mode `IDEA`).
-- [ ] 6.4 `docs/concept/threat-model.md`: asset table, browser section, risk row and an extension row per design D4 (profile users, same-user malware, extensions at any time, XSS on any visit); claim only what D25 claims, no shredding.
-- [ ] 6.5 `docs/legal/privacy-policy.md`: the web pairing record is stored on the device only when the user turns the switch on, encrypted, and deleted by off, Forget or role change.
-- [ ] 6.6 Website (D27): `apps/site/src/content/docs/privacy.mdx` (the pairing record row "memory only and lost on reload (web)") and the landing sentence "memory only in the browser" in `apps/site/src/landing/en.html` and every site locale JSON, for example "…memory only in the browser unless you turn on Remember this browser"; site translations stay marked as AI-generated. Grep README.md and SECURITY.md once more.
-- [ ] 6.7 `docs/backlog.md`: the web-parity `IDEA` no longer says the web holds pairings in memory only; add `IDEA` items for the one-time offer after pairing (D1), auto-forget after N unused days (D7) and a hint after the browser forgot the connection (Critical review M8).
+- [x] 6.1 AGENTS.md §7.2: web memory only unless "Remember this browser" is on; then IndexedDB only, AES-256-GCM ciphertext under a non-extractable WebCrypto key; never `localStorage`, `sessionStorage`, the Cache API, cookies or URLs; not on loopback origins; name the new tests next to the existing storage tests.
+- [x] 6.2 AGENTS.md §7.3, as parity (D25): at-rest pairing material uses AES-GCM under a non-extractable platform key, the Android Keystore on Android and WebCrypto on the web; not transport crypto, never in the core.
+- [x] 6.3 AGENTS.md §9: a row "Remember this browser (web)": built by this change, opt-in, one pairing, no auto-start, no expiry (auto-forget `IDEA`), unavailable on loopback origins (remembered local mode `IDEA`).
+- [x] 6.4 `docs/concept/threat-model.md`: asset table, browser section, risk row and an extension row per design D4 (profile users, same-user malware, extensions at any time, XSS on any visit); claim only what D25 claims, no shredding.
+- [x] 6.5 `docs/legal/privacy-policy.md`: the web pairing record is stored on the device only when the user turns the switch on, encrypted, and deleted by off, Forget or role change.
+- [x] 6.6 Website (D27): `apps/site/src/content/docs/privacy.mdx` (the pairing record row "memory only and lost on reload (web)") and the landing sentence "memory only in the browser" in `apps/site/src/landing/en.html` and every site locale JSON, for example "…memory only in the browser unless you turn on Remember this browser"; site translations stay marked as AI-generated. Grep README.md and SECURITY.md once more.
+- [x] 6.7 `docs/backlog.md`: the web-parity `IDEA` no longer says the web holds pairings in memory only; add `IDEA` items for the one-time offer after pairing (D1), auto-forget after N unused days (D7) and a hint after the browser forgot the connection (Critical review M8).
 
 ## 7. Closing checks
 
