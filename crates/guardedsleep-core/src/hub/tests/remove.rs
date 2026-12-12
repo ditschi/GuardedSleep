@@ -261,3 +261,30 @@ fn places_of(actions: &[HubAction], to: LinkId) -> Option<Vec<ManagedPlace>> {
         _ => None,
     })
 }
+
+fn status_to(actions: &[HubAction], to: LinkId) -> Option<crate::protocol::DeviceStatus> {
+    sent(actions, to).into_iter().rev().find_map(|m| match m {
+        DataMessage::DeviceStatus(s) => Some(s),
+        _ => None,
+    })
+}
+
+// spec: parent-manager/the-parent-is-told-before-it-asks
+#[test]
+fn every_parent_status_carries_the_permission_and_the_changes_of_the_night() {
+    let mut hub = hub_of(&[false]);
+    let later = target_offline_beyond_grace(&mut hub);
+    let actions = remove(&mut hub, id(0), id(1), later);
+    let manager = status_to(&actions, id(0)).expect("the manager hears of the change");
+    assert_eq!(manager.manager, Some(true));
+    assert_eq!(manager.manage_changes, Some(1));
+}
+
+#[test]
+fn a_non_manager_status_says_it_is_not_one() {
+    let mut hub = hub_of(&[false]);
+    both_connected(&mut hub);
+    let actions = remove(&mut hub, id(0), id(1), 2_000);
+    let status = status_to(&actions, id(1));
+    assert_eq!(status.and_then(|s| s.manager), Some(false));
+}
