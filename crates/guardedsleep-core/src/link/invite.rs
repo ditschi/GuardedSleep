@@ -120,8 +120,10 @@ impl Link {
     /// device is told so over the channel it already has (so it deletes its prepared pairing).
     pub(crate) fn decline_joiner(&mut self) -> Vec<LinkAction> {
         self.trust.held = None;
-        self.trust.declined = true;
         let mut out = Vec::new();
+        // A send may die with an attempt that closes at that moment, so every redial in the
+        // linger hears it again; the joiner reports it once.
+        self.trust.declined = true;
         self.send_app(&DataMessage::InviteDeclined, &mut out);
         out
     }
@@ -162,7 +164,11 @@ impl Link {
             DataMessage::InviteRefused { reason } if parent => {
                 emit(out, LinkEvent::InviteRefused { reason })
             }
-            DataMessage::InviteDeclined if parent => emit(out, LinkEvent::InviteDeclined),
+            DataMessage::InviteDeclined if parent => {
+                if !std::mem::replace(&mut self.trust.declined, true) {
+                    emit(out, LinkEvent::InviteDeclined);
+                }
+            }
             DataMessage::InviteJoined { device_name, check } if parent => emit(
                 out,
                 LinkEvent::InviteJoined {
