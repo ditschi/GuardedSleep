@@ -66,9 +66,10 @@ object WriterAllowlist {
             "ParentMonitorState.peer.noSound" to QUIET_LINK,
             "ParentMonitorState.peer.sendLeakKbps" to QUIET_LINK,
             "ParentMonitorState.removed" to
-                "a manager's removal request has no screen yet (`parent-manager-role` slice 5, " +
-                    "\"Manage places\"), so no journey can remove a device; proven at platform level " +
-                    "by RemovedDeviceTest and RemovedModelTest and by the simulation scenario",
+                "a removal needs a second parent device and a baby unit with a manager, which a " +
+                    "one-device journey cannot stage (`parent-manager-role`); proven at platform " +
+                    "level by RemovedDeviceTest, RemovedModelTest and ManageModelTest, by " +
+                    "ManagePlacesUiTest and by the simulation scenario",
             "ParentMonitorState.claimOffered" to MULTI_PARENT,
             "ParentMonitorState.claimResult" to MULTI_PARENT,
             "ParentMonitorState.claimedElsewhere.sinceWallMs" to MULTI_PARENT,

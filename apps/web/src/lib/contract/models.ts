@@ -56,6 +56,29 @@ export type LinkQuality = "good" | "slow" | "poor" | "unknown";
 /** What makes a slow link slow, when the core knows it (calm copy, never a warning). */
 export type SlowCause = "mobile_data" | "relayed";
 
+/*
+ * "Manage places" (`parent-manager-role`, ManageUi.kt). The web client never shows the screen
+ * (design: no web manage UI), so the mirror holds the contract defaults only.
+ */
+export type ManageEntry = "hidden" | "available" | "needs_update";
+export type ManageAnswer = "removed" | "only_baby_device" | "no_more_changes";
+export interface ManagePlace {
+  id: number;
+  name: string;
+  position: number;
+  connected: boolean;
+  manager: boolean;
+  you: boolean;
+  removable: boolean;
+}
+export interface ManagePlaces {
+  places: ManagePlace[];
+  connected: number;
+  changesLeft: number;
+  answer: ManageAnswer | null;
+  capacity: number;
+}
+
 export interface LinkUi {
   phase: LinkPhase;
   /** Escalation level 0..3 while not connected (ADR-017 section 7); 0 when connected. */
@@ -245,6 +268,12 @@ export interface ParentMonitorState {
   placesFull: boolean;
   /** A manager removed this device from the baby device: a card instead of the monitor. */
   removed: boolean;
+  /** "Manage places" on the monitor; the web client never offers it. */
+  manageEntry: ManageEntry;
+  /** The list the baby unit sent a manager; null before. */
+  places: ManagePlaces | null;
+  /** Manage changes tonight not yet acknowledged; null when none. */
+  removalNotice: number | null;
   securityWarning: boolean;
   noiseSinceWallMs: number | null;
   noiseIsTest: boolean;
@@ -300,6 +329,8 @@ export interface BabyMonitorState {
    * night in megabytes, shown once until dismissed; null otherwise.
    */
   quietSendMegabytes: number | null;
+  /** Manage changes tonight a manager made, until the kiosk acknowledges them; null when none. */
+  removalNotice: number | null;
   /** The parent is listening (shown on touch-wake only). */
   parentListening: boolean;
   /**
@@ -796,6 +827,9 @@ export function defaultParentMonitor(): ParentMonitorState {
     restoredAfterMs: null,
     placesFull: false,
     removed: false,
+    manageEntry: "hidden",
+    places: null,
+    removalNotice: null,
     securityWarning: false,
     noiseSinceWallMs: null,
     noiseIsTest: false,
@@ -827,6 +861,7 @@ export function defaultBabyMonitor(): BabyMonitorState {
     silenceRestoredNotice: false,
     micSilent: false,
     quietSendMegabytes: null,
+    removalNotice: null,
     parentListening: false,
     parentName: null,
     securityWarning: false,

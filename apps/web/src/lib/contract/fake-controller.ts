@@ -219,6 +219,18 @@ function alertPresetActions() {
   } satisfies Partial<AppController>;
 }
 
+/** The places notices and "Manage places" (Android only, `parent-manager-role`): web intents only record. */
+function manageActions(log: Log) {
+  return {
+    acknowledgePlacesFull: stub(log, "acknowledgePlacesFull"),
+    acknowledgeRemoved: stub(log, "acknowledgeRemoved"),
+    letAnotherParentJoin: stub(log, "letAnotherParentJoin"),
+    requestManagePlaces: stub(log, "requestManagePlaces"),
+    removeParentDevice: stub(log, "removeParentDevice"),
+    acknowledgeRemovalNotice: stub(log, "acknowledgeRemovalNotice"),
+  } satisfies Partial<AppController>;
+}
+
 /** The parent monitor: listen, pause, alerts, restored and missed notices, the page guard. */
 function parentActions({ parent, pageGuard }: Stores, log: Log) {
   return {
@@ -280,9 +292,7 @@ function parentActions({ parent, pageGuard }: Stores, log: Log) {
       parent.update((s) => ({ ...s, restoredAfterMs: null, missed: null }));
     },
     acknowledgePeerStopped: stub(log, "acknowledgePeerStopped"),
-    acknowledgePlacesFull: stub(log, "acknowledgePlacesFull"),
-    acknowledgeRemoved: stub(log, "acknowledgeRemoved"),
-    letAnotherParentJoin: stub(log, "letAnotherParentJoin"),
+    ...manageActions(log),
     retryKeepAwake: stub(log, "retryKeepAwake"),
     dismissAwayReport() {
       log("dismissAwayReport");
