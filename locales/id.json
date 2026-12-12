@@ -293,6 +293,8 @@
         "rowThisDevice": "Perangkat ini",
         "rowParentDevices": "Perangkat orang tua",
         "parentDevicesValue": "{connected} dari {total} terhubung",
+        "parentsNone": "Tidak ada perangkat orang tua yang terhubung",
+        "parentsConnected": "{count, plural, other {# perangkat orang tua terhubung}}",
         "connectionValue": "{name} · perangkat bayi",
         "lastTalkValue": "{time} · {duration}",
         "lastTalkNone": "Belum ada",

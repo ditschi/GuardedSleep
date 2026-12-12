@@ -25,7 +25,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import org.guardedsleep.app.BuildConfig
+import org.guardedsleep.app.ui.common.LocalOverKeyguard
 import org.guardedsleep.app.ui.common.LocalUiEnv
+import org.guardedsleep.app.ui.common.OnOverKeyguard
 import org.guardedsleep.app.ui.common.ScreenFlashOverlay
 import org.guardedsleep.app.ui.common.StatusBar
 import org.guardedsleep.app.ui.common.customPeerName
@@ -159,6 +161,9 @@ private fun gateOf(app: AppState, baby: BabyMonitorState, settingsOpen: Boolean)
     }
 }
 
+private fun showsOverKeyguard(app: AppState, over: Boolean) =
+    over && app.monitoring && app.role != null
+
 private fun isLockedKiosk(app: AppState, baby: BabyMonitorState) =
     app.role == Role.BABY && app.monitoring && baby.kioskLocked
 
@@ -180,7 +185,12 @@ private fun AppNavigator(controller: AppController) {
     CloseSettingsWhenMonitoringEnds(app.monitoring, nav)
     val gate = gateOf(app, baby, nav.inSettings)
     val nameStep = rememberNameStep(app, pairing)
+    // Over the lock screen nothing but the monitor may show: overlays close on the edge.
+    val over = LocalOverKeyguard.current
+    OnOverKeyguard { nav.closeSettings() }
     when {
+        // The locked phone shows the monitor or the kiosk, whatever else was open (design D3).
+        showsOverKeyguard(app, over) -> OverKeyguardMonitor(controller, nav, app.role)
         // First: the baby's step comes before its kiosk lock, and a fresh pairing may already
         // be monitoring.
         nameStep.showing -> NameStepScreen(controller, app, onDone = nameStep.done)
@@ -310,6 +320,12 @@ private fun SettingsOverlay(controller: AppController, nav: Navigation) {
         entryPage = nav.entryPage,
         onPageChange = { nav.settingsPage = it },
     )
+}
+
+@Composable
+private fun OverKeyguardMonitor(controller: AppController, nav: Navigation, role: Role?) {
+    if (role == Role.PARENT) MonitoringScreen(controller, nav, role)
+    else BabyKioskScreen(controller)
 }
 
 @Composable

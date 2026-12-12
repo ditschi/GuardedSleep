@@ -293,6 +293,8 @@
         "rowThisDevice": "Dit toestel",
         "rowParentDevices": "Ouderapparaten",
         "parentDevicesValue": "{connected} van {total} verbonden",
+        "parentsNone": "Geen ouderapparaat verbonden",
+        "parentsConnected": "{count, plural, one {# ouderapparaat verbonden} other {# ouderapparaten verbonden}}",
         "connectionValue": "{name} · babytoestel",
         "lastTalkValue": "{time} · {duration}",
         "lastTalkNone": "Nog niet",

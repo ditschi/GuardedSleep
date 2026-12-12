@@ -293,6 +293,8 @@
         "rowThisDevice": "Denne enhed",
         "rowParentDevices": "Forælderenheder",
         "parentDevicesValue": "{connected} af {total} forbundet",
+        "parentsNone": "Ingen forældreenhed forbundet",
+        "parentsConnected": "{count, plural, one {# forældreenhed forbundet} other {# forældreenheder forbundet}}",
         "connectionValue": "{name} · babyenhed",
         "lastTalkValue": "{time} · {duration}",
         "lastTalkNone": "Ingen endnu",

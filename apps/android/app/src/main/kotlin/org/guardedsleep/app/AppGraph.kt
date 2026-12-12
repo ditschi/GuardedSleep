@@ -60,6 +60,10 @@ import org.guardedsleep.app.wiring.PlatformServices
 @OptIn(ExperimentalCoroutinesApi::class)
 class AppGraph(context: Context) : PlatformServices {
     private val app = context.applicationContext
+
+    /** `MainActivity` sets it only while resumed with a parent session and the monitor shown. */
+    @Volatile var monitorShownOverKeyguard = false
+
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
 
     // Sealed apart from the pairing: forgetting one must not delete the other.
@@ -214,9 +218,12 @@ class AppGraph(context: Context) : PlatformServices {
                         app.checkSelfPermission(Manifest.permission.RECORD_AUDIO) ==
                             PackageManager.PERMISSION_GRANTED
 
-                    // Over the keyguard nobody may talk to the child (stolen or locked phone).
-                    override fun deviceUnlocked() =
-                        app.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked != true
+                    // Over the keyguard only the monitor screen may talk (design D6); the alert
+                    // screen and every other surface stay blocked on a locked phone.
+                    override fun talkAllowed() =
+                        monitorShownOverKeyguard ||
+                            app.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked !=
+                                true
                 },
             chimePreview = AndroidTalkChimePreview(app),
             deviceChecker = DeviceChecker(AndroidDeviceCheckEnv(app, connections)),
@@ -242,6 +249,7 @@ private fun ByteArray.toHex() = joinToString("") { "%02x".format(it) }
 /** The `app` components behind the platform notifications. */
 private object AppEntryPoints : EntryPoints {
     override val mainActivity = MainActivity::class.java
+    override val lockScreenEntry = LockScreenEntryActivity::class.java
     override val alertActivity = AlertActivity::class.java
     override val alertActionReceiver = AlertActionReceiver::class.java
 }

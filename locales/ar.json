@@ -293,6 +293,8 @@
         "rowThisDevice": "هذا الجهاز",
         "rowParentDevices": "أجهزة الوالدين",
         "parentDevicesValue": "{connected} من {total} متصل",
+        "parentsNone": "لا يوجد جهاز للوالدين متصل",
+        "parentsConnected": "{count, plural, zero {# جهاز للوالدين متصل} one {جهاز واحد للوالدين متصل} two {جهازان للوالدين متصلان} few {# أجهزة للوالدين متصلة} many {# جهازًا للوالدين متصلًا} other {# جهاز للوالدين متصل}}",
         "connectionValue": "{name} · جهاز الطفل",
         "lastTalkValue": "{time} · {duration}",
         "lastTalkNone": "لا يوجد بعد",

@@ -293,6 +293,8 @@
         "rowThisDevice": "Este dispositivo",
         "rowParentDevices": "Dispositivos de los padres",
         "parentDevicesValue": "{connected} de {total} conectados",
+        "parentsNone": "Ningún dispositivo de los padres conectado",
+        "parentsConnected": "{count, plural, one {# dispositivo de los padres conectado} many {# de dispositivos de los padres conectados} other {# dispositivos de los padres conectados}}",
         "connectionValue": "{name} · dispositivo del bebé",
         "lastTalkValue": "{time} · {duration}",
         "lastTalkNone": "Ninguna todavía",

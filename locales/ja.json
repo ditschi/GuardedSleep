@@ -293,6 +293,8 @@
         "rowThisDevice": "この端末",
         "rowParentDevices": "保護者端末",
         "parentDevicesValue": "{total}台中{connected}台が接続中",
+        "parentsNone": "接続中の保護者用端末はありません",
+        "parentsConnected": "{count, plural, other {保護者用端末 # 台が接続中}}",
         "connectionValue": "{name} · 赤ちゃん用端末",
         "lastTalkValue": "{time} · {duration}",
         "lastTalkNone": "まだありません",

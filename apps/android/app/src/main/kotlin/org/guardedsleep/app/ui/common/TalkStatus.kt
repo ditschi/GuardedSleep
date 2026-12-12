@@ -210,7 +210,7 @@ private fun TalkSideNotices(p: ParentMonitorState) {
 private fun ListenLine(text: String, tag: String, role: Role?, onClick: () -> Unit) {
     Text(
         text,
-        Modifier.clickable(role = role, onClick = onClick).padding(8.dp).testTag(tag),
+        Modifier.clickable(role = role, onClick = gated(onClick)).padding(8.dp).testTag(tag),
         style = MaterialTheme.typography.bodyLarge,
         color = LocalAppColors.current.ok,
         textAlign = TextAlign.Center,
@@ -245,7 +245,7 @@ private fun AfterTalkListen(
             null,
             onKeepListening,
         )
-        TextButton(onClick = onStopListening, Modifier.testTag("talk_after_listen_stop")) {
+        TextButton(onClick = gated(onStopListening), Modifier.testTag("talk_after_listen_stop")) {
             Text(stringResource(R.string.native_ui_talk_stop_button))
         }
     }

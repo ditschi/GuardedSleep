@@ -293,6 +293,8 @@
         "rowThisDevice": "Acest dispozitiv",
         "rowParentDevices": "Dispozitive de părinte",
         "parentDevicesValue": "{connected} din {total} conectate",
+        "parentsNone": "Niciun dispozitiv de părinte conectat",
+        "parentsConnected": "{count, plural, one {# dispozitiv de părinte conectat} few {# dispozitive de părinte conectate} other {# de dispozitive de părinte conectate}}",
         "connectionValue": "{name} · dispozitivul bebelușului",
         "lastTalkValue": "{time} · {duration}",
         "lastTalkNone": "Încă niciuna",

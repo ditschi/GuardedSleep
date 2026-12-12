@@ -293,6 +293,8 @@
         "rowThisDevice": "此设备",
         "rowParentDevices": "家长设备",
         "parentDevicesValue": "已连接 {connected}/{total}",
+        "parentsNone": "没有已连接的家长设备",
+        "parentsConnected": "{count, plural, other {已连接 # 台家长设备}}",
         "connectionValue": "{name} · 宝宝设备",
         "lastTalkValue": "{time} · {duration}",
         "lastTalkNone": "暂无",
