@@ -58,6 +58,7 @@ mod levels;
 mod lifecycle;
 mod loud_accumulator;
 mod mailbox_update;
+mod manage;
 mod message_keys;
 mod missed_events;
 mod negotiation;
@@ -100,6 +101,7 @@ pub use constants::{
 pub(crate) use constants::{ALERT_LOG_CAP, MAX_AUDIO_GAP_MS};
 pub use event::LinkEvent;
 pub(crate) use hub_gate::GateOutcome;
+pub(crate) use manage::ManageAsk;
 // (ChainToneKind is defined below with the other binding types.)
 pub use message_keys::message_keys;
 pub use quality::{IceStats, LinkQuality, QualityCause, QualityModel, QualityRating};
@@ -352,6 +354,12 @@ pub enum LinkInput {
     /// Parent: ask the baby unit to let the other parent device join again (`reopen_join` over
     /// the DataChannel; `multi-parent-pairings`, "Rejoin limits"). The baby unit decides.
     RequestRejoin,
+    /// Parent: ask the baby unit for the list of saved parent devices (`parent-manager-role`).
+    RequestManageList,
+    /// Parent: ask the baby unit to remove the saved parent device `id` of the last list.
+    RemoveParentDevice {
+        id: u32,
+    },
     /// Baby hub member: what the hub knows of the other parent device, told to this link's parent
     /// in its status (`multi-parent-pairings`). The hub sends it; platforms never do.
     SetOtherParent {
@@ -613,6 +621,11 @@ pub struct LinkConfig {
     /// no signal or data message carries it and it is not part of `Debug`.
     #[serde(default)]
     pub manager: bool,
+    /// Baby: the device name this parent itself sent in its pin or proof, kept with the pairing so
+    /// that a manager sees it for a device that is offline. Never the baby's local connection
+    /// name; only shown to a manager, never logged and not part of `Debug`.
+    #[serde(default)]
+    pub parent_name: String,
 }
 
 fn default_true() -> bool {

@@ -168,6 +168,7 @@ impl Link {
             return;
         }
         self.mark_talk_trusted();
+        self.note_parent_name(&name.0);
         emit(
             out,
             LinkEvent::ParentConnected {
@@ -218,6 +219,7 @@ impl Link {
             let name = clean_device_name(&self.cfg.device_name);
             self.send_app(&DataMessage::BabyProof { mac, name }, out);
         }
+        self.note_parent_name(&name.0);
         emit(
             out,
             LinkEvent::ParentConnected {

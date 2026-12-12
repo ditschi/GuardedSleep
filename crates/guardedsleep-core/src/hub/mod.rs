@@ -43,6 +43,7 @@ mod forget_tests;
 mod gate;
 mod grace;
 mod log;
+mod manage;
 mod places;
 mod probe;
 #[cfg(test)]
@@ -201,6 +202,9 @@ pub enum HubEvent {
     },
     /// A link was forgotten for good (`ForgetLink`).
     LinkForgotten { link: LinkId },
+    /// A manager removed the link's parent device (`parent-manager-role`): the platform deletes
+    /// the stored pairing, name and permission of exactly this link.
+    ParentRemoved { link: LinkId },
     /// `ForgetLink` was refused: the link is trusted.
     ForgetRefused { link: LinkId },
     /// The two resume bits of every link (in link order), on change. The platform persists them
@@ -314,6 +318,8 @@ pub struct BabyHub {
     resume: Option<Vec<LinkResume>>,
     /// Rejoin windows the parent links opened in this session (at most [`MAX_PARENT_REJOINS`]).
     parent_rejoins: u8,
+    /// Manage actions done in this session; at most [`manage::MAX_MANAGE_CHANGES`].
+    manage_changes: u8,
 }
 
 /// A parent's claim for the current noise event, on the hub's clock.
@@ -359,6 +365,7 @@ impl BabyHub {
             restarts: 0,
             resume: None,
             parent_rejoins: 0,
+            manage_changes: 0,
             links: links.into_iter().map(Some).collect(),
             talk: TalkArbiter::default(),
             running: false,
@@ -486,6 +493,7 @@ impl BabyHub {
         self.alerts.clear();
         self.released_since.fill(None);
         self.parent_rejoins = 0;
+        self.manage_changes = 0;
         if let Some(resume) = self.resume.take() {
             self.grace.resume(At(now_ms), &resume);
         }
@@ -562,12 +570,22 @@ impl BabyHub {
             });
             return;
         }
+        self.drop_link(id, now, out);
+        out.push(HubAction::Emit {
+            event: HubEvent::LinkForgotten { link: id },
+        });
+    }
+
+    /// Closes link `id` for good and clears everything the hub kept for it. The index stays as a
+    /// tombstone, so the ids of the other links do not move.
+    fn drop_link(&mut self, id: LinkId, now: u64, out: &mut Vec<HubAction>) {
         self.close_link(id, now, out);
         let i = usize::from(id.0);
         if let Some(member) = self.links.get_mut(i) {
             drop(member.take());
         }
         self.grace.forget(id);
+        self.talk.release_owner(id.0, crate::time::MonoMs::new(now));
         if let Some(since) = self.released_since.get_mut(i) {
             *since = None;
         }
@@ -577,9 +595,6 @@ impl BabyHub {
         if let Some(other) = self.other_parent.get_mut(i) {
             *other = None;
         }
-        out.push(HubAction::Emit {
-            event: HubEvent::LinkForgotten { link: id },
-        });
     }
 
     /// `reopen_join`: the released links open for a rejoin window (a running hub only).
@@ -801,6 +816,12 @@ impl BabyHub {
         }
         if rejoin {
             self.parent_reopen_join(now, out);
+        }
+        if self.running {
+            let asks = self
+                .run_link(id, Link::take_manage_asks)
+                .unwrap_or_default();
+            self.on_manage_asks(id, &asks, now, out);
         }
         if refused && self.running {
             self.release_refused(id, now, out);

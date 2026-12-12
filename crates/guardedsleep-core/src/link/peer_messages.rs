@@ -60,7 +60,7 @@ impl Link {
             DataMessage::ParentPin { secret, name } => {
                 self.on_parent_pin(&secret, ParentName(name), out)
             }
-            _ => {}
+            _ => self.on_manage_message(msg, out),
         }
     }
 
@@ -79,7 +79,7 @@ impl Link {
             | DataMessage::NoiseClaimEnded { .. } => self.on_hub_claim_message(msg, out),
             DataMessage::PinAck { name } => self.on_pin_ack(DeviceName(name), out),
             DataMessage::Mailboxes { mailboxes } => self.on_mailbox_update(&mailboxes, out),
-            _ => {}
+            _ => self.on_manage_message(msg, out),
         }
     }
 
@@ -416,4 +416,13 @@ fn is_low_battery(pct: u8, charging: bool, critical: bool) -> bool {
         return false;
     }
     pct < LOW_BATTERY_PCT
+}
+
+#[cfg(test)]
+impl Link {
+    /// A message of the parent reaches the baby's link (the hub tests of the manage requests).
+    pub(crate) fn baby_message_for_test(&mut self, msg: DataMessage) {
+        let mut out = Vec::new();
+        self.on_message_for_baby(msg, &mut out);
+    }
 }

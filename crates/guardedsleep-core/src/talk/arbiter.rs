@@ -131,6 +131,20 @@ impl TalkArbiter {
         self.playback_ended(now);
     }
 
+    /// The owner of the pause was removed for good: its pause (a running talk or the tail) ends
+    /// now, so it no longer holds the noise gate. The time already used stays in the budget.
+    pub(crate) fn release_owner(&mut self, owner: u8, now: MonoMs) {
+        if let Some(p) = self.pause
+            && p.owner == owner
+        {
+            self.pause = None;
+            self.budget.record(Span {
+                start: p.start,
+                end: p.end_at.map_or(now, |e| e.min(now)),
+            });
+        }
+    }
+
     /// Who talks right now, from the point of view of link `me`: `You` for its own running talk,
     /// `Other` while another link of the hub talks, `None` otherwise (the tail is no talk).
     pub(crate) fn talker_for(&self, me: u8) -> Talker {

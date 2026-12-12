@@ -55,6 +55,17 @@ pub enum LinkEvent {
         kbps: u32,
         mb_per_night: u32,
     },
+    /// Parent: the baby unit's list of saved parent devices (`parent-manager-role`).
+    ManagePlaces {
+        places: Vec<crate::protocol::ManagedPlace>,
+        connected: u8,
+        changes_left: u8,
+    },
+    /// Parent: the baby unit's answer to a removal request.
+    ManageResult {
+        id: u32,
+        outcome: crate::protocol::ManageOutcome,
+    },
     /// Parent: noise alert from the baby.
     NoiseAlert {
         rms: f64,
