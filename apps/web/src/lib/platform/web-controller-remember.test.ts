@@ -28,6 +28,16 @@ async function started(store: FakeRememberStore): Promise<Started> {
   return t;
 }
 
+/** The window events the platform layer feeds the controller: `pagehide` and a cache restore. */
+function pageEvents(t: Started): { hide: () => void; show: () => void } {
+  const win = new EventTarget();
+  t.controller.watchRememberLock(win as unknown as Window);
+  return {
+    hide: () => void win.dispatchEvent(new Event("pagehide")),
+    show: () => void win.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true })),
+  };
+}
+
 /** The switch shows `state` and nothing was restored. */
 function expectNoRow(t: Started, state: string): void {
   expect(get(t.controller.settings).rememberBrowser).toBe(state);
@@ -417,4 +427,37 @@ describe("WebController: Remember this browser, unreadable and failing stores", 
       expect(store.record).not.toBeNull();
     },
   );
+
+  // A reload frees the lock at once, not some time after unload (the next page would see "other tab").
+  it("the page hiding releases the lock, and a bfcache return takes it again", async () => {
+    const store = new FakeRememberStore();
+    store.record = seeded;
+    const t = await started(store);
+    const page = pageEvents(t);
+    expect(get(t.controller.settings).rememberBrowser).toBe("on");
+
+    page.hide();
+    expect(store.calls).toContain("release");
+    store.calls.length = 0;
+
+    page.show();
+    await flush();
+    expect(store.calls).toEqual(["acquire"]);
+    expect(get(t.controller.settings).rememberBrowser).toBe("on");
+  });
+
+  it("a bfcache return that finds the lock taken shows the other-tab hint and writes nothing", async () => {
+    const store = new FakeRememberStore();
+    store.record = seeded;
+    const t = await started(store);
+    const page = pageEvents(t);
+    page.hide();
+    store.lock = "other_tab";
+    page.show();
+    await flush();
+    expect(get(t.controller.settings).rememberBrowser).toBe("other_tab");
+    t.controller.renameConnection("parent", "web", "Other");
+    await flush();
+    expect(store.calls).not.toContain("save");
+  });
 });

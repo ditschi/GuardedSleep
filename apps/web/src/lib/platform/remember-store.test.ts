@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { probeRememberStore, type ProbeEnv } from "./remember-store";
+import { createRememberStore, probeRememberStore, type ProbeEnv } from "./remember-store";
 
 const fine: ProbeEnv = {
   isSecureContext: true,
@@ -38,5 +38,41 @@ describe("the Remember this browser probe", () => {
   it("is unavailable in local PC mode and available on a dev or e2e loopback page", async () => {
     expect(await probeRememberStore({ ...fine, localMode: true })).toBe("unavailable");
     expect(await probeRememberStore({ ...fine, localMode: false })).toBe("available");
+  });
+});
+
+/** Web Locks as far as the adapter uses them: one exclusive holder, a busy lock times out. */
+class FakeLocks {
+  private held = false;
+  request(_name: string, _options: unknown, callback: () => Promise<unknown>): Promise<void> {
+    if (this.held) return Promise.reject(new DOMException("timeout", "AbortError"));
+    this.held = true;
+    return callback().finally(() => {
+      this.held = false;
+    }) as Promise<void>;
+  }
+}
+
+describe("createRememberStore: the page lock", () => {
+  const storeOn = (locks: FakeLocks) =>
+    createRememberStore({
+      indexedDB: undefined,
+      isSecureContext: true,
+      localMode: false,
+      subtle: undefined,
+      locks: locks as unknown as LockManager,
+    });
+
+  it("release frees the lock for the next page at once", async () => {
+    const locks = new FakeLocks();
+    const first = storeOn(locks);
+    expect(await first.acquire()).toBe("held");
+    expect(await storeOn(locks).acquire()).toBe("other_tab");
+
+    first.release();
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(await storeOn(locks).acquire()).toBe("held");
+    // The released page asks anew (a bfcache return) and now finds it taken.
+    expect(await first.acquire()).toBe("other_tab");
   });
 });

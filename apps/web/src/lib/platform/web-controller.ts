@@ -429,9 +429,11 @@ export class WebController implements AppController {
     this.setApp({});
   }
 
-  setRememberBrowser(on: boolean): void {
-    this.remember.setSwitch(on);
-  }
+  readonly setRememberBrowser = (on: boolean): void => this.remember.setSwitch(on);
+
+  /** Lets go of the remember lock when the page leaves, takes it again on a cache restore. */
+  readonly watchRememberLock = (win: Pick<Window, "addEventListener">): void =>
+    this.remember.watchPage(win);
 
   /** One read of the PC's own address for the Advanced readout; the value is never logged. */
   private async readLanAddress(): Promise<void> {

@@ -227,6 +227,7 @@ export async function createWebApp(): Promise<AppController> {
   });
   // The remembered pairing, if any, is back before the first screen (design D12).
   await controller.restored;
+  controller.watchRememberLock(window);
   return controller;
 }
 

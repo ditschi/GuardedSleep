@@ -42,6 +42,8 @@ export interface RememberStore {
   exists(): Promise<boolean>;
   /** Takes this page's Web Lock for its lifetime (D14, D24); "other_tab" when another page holds it. */
   acquire(): Promise<"held" | "other_tab">;
+  /** Gives the lock up now (the page is going away), so the next page does not see "other tab". */
+  release(): void;
   /** Creates the store with its key if it is missing (turning the switch on). */
   create(): Promise<void>;
   /** The remembered pairing; null when none. A record that cannot be opened is deleted (D16, D29). */
@@ -200,24 +202,42 @@ async function databaseExists(factory: IDBFactory | undefined): Promise<boolean>
   return db !== null;
 }
 
+/** The page's lock request: what it came to, and a way to let go of it. */
+interface LockHold {
+  outcome: Promise<"held" | "other_tab">;
+  release: () => void;
+}
+
 /**
- * Takes the lock for the page's lifetime: the callback never settles. A timeout aborts the
- * request, which means another page holds it.
+ * Takes the lock until `release`: the callback holds it open. A timeout aborts the request, which
+ * means another page holds it.
  */
-function takeLock(locks: LockManager | undefined): Promise<"held" | "other_tab"> {
-  if (!locks) return Promise.resolve("other_tab");
-  return new Promise((resolve) => {
+function takeLock(locks: LockManager | undefined): LockHold {
+  if (!locks) return { outcome: Promise.resolve("other_tab"), release: () => undefined };
+  let release = (): void => undefined;
+  let released = false;
+  const outcome = new Promise<"held" | "other_tab">((resolve) => {
     locks
       .request(
         REMEMBER_LOCK,
         { mode: "exclusive", signal: AbortSignal.timeout(LOCK_WAIT_MS) },
         () => {
           resolve("held");
-          return new Promise<never>(() => undefined);
+          return new Promise<void>((done) => {
+            release = done;
+            if (released) done();
+          });
         },
       )
       .catch(() => resolve("other_tab"));
   });
+  return {
+    outcome,
+    release: () => {
+      released = true;
+      release();
+    },
+  };
 }
 
 type KeyedUse<T> = (db: IDBDatabase, key: CryptoKey, subtle: SubtleCrypto) => Promise<T>;
@@ -253,7 +273,7 @@ async function writeSealed(db: IDBDatabase, sealed: unknown): Promise<void> {
 export function createRememberStore(env: BrowserEnv): RememberStore {
   const queue = serial();
   const { requireAll, withKey } = keyedAccess(env);
-  let lock: Promise<"held" | "other_tab"> | null = null;
+  let lock: LockHold | null = null;
   const openDatabase = async (): Promise<void> => {
     if (env.indexedDB === undefined) throw new Error("indexeddb");
     (await openExisting(env.indexedDB))?.close();
@@ -278,7 +298,11 @@ export function createRememberStore(env: BrowserEnv): RememberStore {
         openDatabase,
       }),
     exists: () => databaseExists(env.indexedDB),
-    acquire: () => (lock ??= takeLock(env.locks)),
+    acquire: () => (lock ??= takeLock(env.locks)).outcome,
+    release() {
+      lock?.release();
+      lock = null;
+    },
     create: () => queue(() => withKey(true, () => Promise.resolve(), undefined)),
     load: () =>
       queue(async () => {

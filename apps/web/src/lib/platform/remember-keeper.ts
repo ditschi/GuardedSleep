@@ -120,6 +120,38 @@ export class RememberKeeper {
     void (on ? this.turnOn() : this.turnOff());
   }
 
+  /** A reload frees the lock now, so the next page does not see "another tab" (D14). */
+  watchPage(win: Pick<Window, "addEventListener">): void {
+    win.addEventListener("pagehide", () => this.pageHidden());
+    win.addEventListener("pageshow", (event) => {
+      if ((event as PageTransitionEvent).persisted) this.pageShown();
+    });
+  }
+
+  /** The page is going away or into the back/forward cache: let go of the lock at once. */
+  pageHidden(): void {
+    this.store?.release();
+    this.lock = false;
+  }
+
+  /** The page came back from the back/forward cache: take the lock again, or give way. */
+  pageShown(): void {
+    const store = this.store;
+    if (!store || !this.wantsLock()) return;
+    store
+      .acquire()
+      .then((outcome) => {
+        if (outcome === "held") this.lock = true;
+        else this.host.setSwitchState("other_tab");
+      })
+      .catch(() => this.failed());
+  }
+
+  /** The switch is on and this page lost the lock (it was released on `pagehide`). */
+  private wantsLock(): boolean {
+    return !this.lock && this.host.switchState() === "on";
+  }
+
   /** Writes the pairing when the switch is on and this page holds the lock. */
   persist(): void {
     const record = this.host.currentRecord();

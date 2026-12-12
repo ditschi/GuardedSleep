@@ -13,7 +13,8 @@ export class FakeRememberStore {
 
   constructor(
     private readonly availability: "available" | "unavailable" = "available",
-    private readonly lock: "held" | "other_tab" = "held",
+    /** What the next `acquire` answers; a test may change it. */
+    public lock: "held" | "other_tab" = "held",
   ) {}
 
   probe(): Promise<"available" | "unavailable"> {
@@ -27,6 +28,9 @@ export class FakeRememberStore {
   acquire(): Promise<"held" | "other_tab"> {
     this.calls.push("acquire");
     return Promise.resolve(this.lock);
+  }
+  release(): void {
+    this.calls.push("release");
   }
   create(): Promise<void> {
     this.calls.push("create");

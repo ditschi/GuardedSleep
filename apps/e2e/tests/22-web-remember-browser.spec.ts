@@ -125,6 +125,17 @@ async function turnOn(page: Page): Promise<void> {
   await page.goto("/");
 }
 
+test("two quick navigations in a row keep the switch on, not the other-tab hint", async ({
+  page,
+}) => {
+  // spec: web-client/second-tab
+  await turnOn(page);
+  await page.goto("/");
+  await page.getByTestId("settings_gear").click();
+  await expect(page.getByTestId("settings_remember_browser")).toBeChecked();
+  await expect(page.getByTestId("settings_remember_browser_other_tab")).toHaveCount(0);
+});
+
 test("a remembered pairing survives reloads as a row, a tap connects, and only ciphertext is stored", async () => {
   // spec: web-client/parent-reload-with-the-switch-on
   // spec: web-client/baby-reload-with-the-switch-on
