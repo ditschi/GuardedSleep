@@ -235,3 +235,35 @@ test("turning the switch off removes the database and a reload shows no row", as
     await expect(dual.parentPage.getByTestId("connection_row_parent_web")).toHaveCount(0);
   });
 });
+
+test("a tampered record gives no row and no database after the reload", async () => {
+  // spec: web-client/unreadable-store
+  await withDual({ timeoutMs: 180_000 }, async (dual) => {
+    const page = dual.parentPage;
+    await turnOn(page);
+    await pairWeb(dual);
+    await page.reload();
+    await expect(page.getByTestId("connection_row_parent_web")).toBeVisible({ timeout: 20_000 });
+    await page.evaluate(async (name) => {
+      const wait = <T>(request: IDBRequest<T>): Promise<T> =>
+        new Promise((resolve, reject) => {
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+      const db = await wait(indexedDB.open(name));
+      const tx = db.transaction("pairings", "readwrite");
+      const store = tx.objectStore("pairings");
+      const row = (await wait(store.getAll()))[0] as { ct: ArrayBuffer };
+      const bytes = new Uint8Array(row.ct);
+      bytes[0] = (bytes[0] ?? 0) ^ 1;
+      store.put(row);
+      await new Promise<void>((resolve) => (tx.oncomplete = () => resolve()));
+      db.close();
+    }, REMEMBER_DB);
+
+    await page.goto("/");
+    await expect(page.getByTestId("role_title")).toBeVisible();
+    await expect(page.getByTestId("connection_row_parent_web")).toHaveCount(0);
+    expect(await readRememberDb(page)).toBeNull();
+  });
+});

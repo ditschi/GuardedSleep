@@ -332,3 +332,54 @@ describe("WebController: Remember this browser, deleting", () => {
     expect(store.record).toMatchObject({ role: "baby" });
   });
 });
+
+describe("WebController: Remember this browser, unreadable and failing stores", () => {
+  const seeded: RememberedRecord = {
+    role: "parent",
+    pskB64Url: Buffer.from(Uint8Array.from({ length: 32 }, (_, i) => i + 1)).toString("base64url"),
+    urls: ["wss://relay.test/sig"],
+    pairedBefore: true,
+    parentSecret: null,
+    pinUntilS: null,
+    name: "Nursery",
+    lastUsedDay: 20_000,
+  };
+
+  function logged(): string {
+    const spies = [vi.spyOn(console, "log"), vi.spyOn(console, "warn"), vi.spyOn(console, "error")];
+    return JSON.stringify(spies.flatMap((spy) => spy.mock.calls));
+  }
+
+  // spec: web-client/unreadable-store
+  it("a store the adapter found unreadable and deleted gives off, no row and no dialog", async () => {
+    const store = new FakeRememberStore();
+    store.record = seeded;
+    // The adapter deletes the store itself on a definite failure and answers "no record".
+    store.load = () => {
+      store.calls.push("load");
+      store.record = null;
+      return Promise.resolve(null);
+    };
+    const t = setup({ rememberStore: store });
+    await flush();
+    expect(get(t.controller.settings).rememberBrowser).toBe("off");
+    expect(get(t.controller.app).paired).toBe(false);
+    expect(get(t.controller.app).parentConnections).toHaveLength(0);
+  });
+
+  // spec: web-client/transient-read-error-keeps-the-data
+  it("a transient read error gives unavailable, no row, no delete and nothing in the console", async () => {
+    const store = new FakeRememberStore();
+    store.record = seeded;
+    store.load = () => Promise.reject(new DOMException("disk busy", "UnknownError"));
+    const t = setup({ rememberStore: store });
+    await flush();
+    expect(get(t.controller.settings).rememberBrowser).toBe("unavailable");
+    expect(get(t.controller.app).paired).toBe(false);
+    expect(store.calls).not.toContain("remove");
+    expect(store.record).not.toBeNull();
+    const output = logged();
+    expect(output.includes(seeded.pskB64Url)).toBe(false);
+    expect(output.includes("Nursery")).toBe(false);
+  });
+});
