@@ -188,7 +188,7 @@ describe("WebController: Remember this browser, write-through of updates", () =>
     await flush();
     second.controller.startConnection("parent", "web");
     await flush();
-    expect(second.core.configs[0]?.mailboxes.map((m) => m.url)).toContain(NEW_MAILBOX.url);
+    expect((second.core.configs[0]?.mailboxes ?? []).map((m) => m.url)).toContain(NEW_MAILBOX.url);
   });
 
   // spec: web-client/updates-are-remembered
@@ -209,7 +209,7 @@ describe("WebController: Remember this browser, write-through of updates", () =>
       pin_window_until_s: 5000,
     });
 
-    t.core.script = () => [emit({ type: "parent_pinned", secret: SECRET, window_until_s: null })];
+    t.core.script = () => [emit({ type: "parent_pinned", secret: SECRET })];
     t.time.advance(250);
     await flush();
     expect(store.record?.pinUntilS).toBeNull();
