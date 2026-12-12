@@ -169,7 +169,8 @@ services:
       - --denied-peer-ip=198.51.100.0-198.51.100.255
       - --denied-peer-ip=203.0.113.0-203.0.113.255
       - --denied-peer-ip=240.0.0.0-255.255.255.255
-      - --denied-peer-ip=::
+      # Quoted: a trailing colon would make YAML read a mapping, which compose rejects.
+      - "--denied-peer-ip=::"
       - --denied-peer-ip=::ffff:0:0-::ffff:ffff:ffff
       - --denied-peer-ip=64:ff9b::-64:ff9b::ffff:ffff
       - --denied-peer-ip=64:ff9b:1::-64:ff9b:1:ffff:ffff:ffff:ffff:ffff
