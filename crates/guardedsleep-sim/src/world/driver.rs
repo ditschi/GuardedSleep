@@ -109,10 +109,10 @@ impl World {
             return;
         };
         self.actors[ix].hub = Some((h, link));
-        if let Some(slot) = self.hubs.get_mut(h) {
-            if usize::from(link.0) == slot.members.len() {
-                slot.members.push(ActorIx::from(ix));
-            }
+        if let Some(slot) = self.hubs.get_mut(h)
+            && usize::from(link.0) == slot.members.len()
+        {
+            slot.members.push(ActorIx::from(ix));
         }
     }
 
