@@ -71,8 +71,12 @@ internal class RunListener(
     private val isParent
         get() = r.role == Role.PARENT
 
+    // A tombstone seat answers `places_removed` only: it has no models, record or readings.
+    private val quiet
+        get() = r.tombstoneSlot != null
+
     override fun onStatus(status: LinkStatus, at: ElapsedMs) {
-        if (!host.isCurrent(r)) return
+        if (!host.isCurrent(r) || quiet) return
         if (isParent) host.parentModel.onStatus(status, at) else host.babyModel.onStatus(status, at)
         onPairingStatus(status)
         val verified = status.state == LinkState.CONNECTED
@@ -108,7 +112,7 @@ internal class RunListener(
     }
 
     override fun onEvent(event: LinkEvent, at: ElapsedMs) {
-        if (!host.isCurrent(r)) return
+        if (!host.isCurrent(r) || quiet) return
         persist(event)
         if (isParent && event is LinkEvent.PeerHeartbeat) {
             // Gate evidence: liveness by heartbeats while the quiet baby sends no audio.
@@ -141,7 +145,7 @@ internal class RunListener(
     }
 
     override fun onTick(at: ElapsedMs) {
-        if (!host.isCurrent(r)) return
+        if (!host.isCurrent(r) || quiet) return
         if (isParent) {
             host.parentModel.onTick(at)
             host.recheckReadinessIfDue(at)

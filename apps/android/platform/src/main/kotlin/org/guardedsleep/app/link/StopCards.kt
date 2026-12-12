@@ -39,6 +39,16 @@ internal class StopCards(private val sink: AlertSink, private val chain: NotConn
         sink.removedNotification(true)
     }
 
+    /**
+     * After a restart: the removed card the user has not acknowledged yet, without a new pairing
+     * delete.
+     */
+    fun restoreRemoved() {
+        if (removed) return
+        removed = true
+        sink.removedNotification(true)
+    }
+
     /** True when a card ended. */
     fun acknowledgePlacesFull(): Boolean {
         if (!placesFull) return false

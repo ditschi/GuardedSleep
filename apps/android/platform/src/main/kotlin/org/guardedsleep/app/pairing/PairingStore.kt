@@ -111,6 +111,12 @@ data class StoredPairing(
      * Sealed with the record, never sent, never logged; an older record reads as false.
      */
     val manager: Boolean = false,
+    /**
+     * Baby tombstone (`parent-manager-role`): the Unix second a manager removed this parent device.
+     * Only a [TombstoneStore] record carries it; it keeps the key material the `places_removed`
+     * proof needs and nothing else.
+     */
+    val removedAtS: Long? = null,
 ) {
     /** Something that only a user start, a user stop or forgetting ends. */
     val hasSessionState: Boolean
@@ -213,6 +219,7 @@ class PairingStore(file: File, cipher: PairingCipher) {
                             ?.toInt(),
                         o.optString("pi").ifEmpty { null }?.let(::PairingId),
                         o.optBoolean("mg", false),
+                        o.optLong("ra", -1L).takeIf { it >= 0 },
                     )
                 )
             }
@@ -239,6 +246,7 @@ class PairingStore(file: File, cipher: PairingCipher) {
         pairing.lastUsedDay?.let { o.put("lu", it) }
         pairing.pairingId?.let { o.put("pi", it.value) }
         if (pairing.manager) o.put("mg", true)
+        pairing.removedAtS?.let { o.put("ra", it) }
         if (pairing.mailboxes.isNotEmpty()) {
             o.put(
                 "m",
@@ -435,6 +443,10 @@ class RolePairings(
     val caps: RoleCaps = CAPS,
     /** The marker of the forget order: written after the hub confirmed, cleared after deletion. */
     val forgetMarker: ForgetMarker = ForgetMarker.InMemory(),
+    /** Baby: the removed parent devices whose `places_removed` notice is still owed. */
+    val tombstones: TombstoneStore = InMemoryTombstoneStore(),
+    /** Parent: set while the "removed" card waits for OK; it names no device. */
+    val removedMarker: RemovedMarker = RemovedMarker.InMemory(),
 ) {
     init {
         require(slots.all { (role, list) -> list.size == caps[role].count }) { "one slot per cap" }
@@ -674,4 +686,121 @@ object LastUsedDay {
 
     /** [day] if it lies between 2020-01-01 and tomorrow (a clock set a day ahead), else null. */
     fun clamped(day: Int?, today: Int): Int? = day?.takeIf { it in MIN..(today + 1L) }
+}
+
+/**
+ * The baby's tombstones (`parent-manager-role`): a removed parent device's pairing reduced to what
+ * its `places_removed` answer needs (the PSK, the pinned parent secret, the mailbox set), kept
+ * until the core reports the notice delivered or expired. At most [CAP] (the core's limit).
+ */
+interface TombstoneStore {
+    /** The kept tombstones with their slot, in slot order; an unreadable record is skipped. */
+    fun list(): List<Pair<Int, StoredPairing>>
+
+    /** Keeps [removed] as a tombstone of [removedAtS] in a free slot; null at the cap. */
+    fun keep(removed: StoredPairing, removedAtS: Long): Int?
+
+    /** Deletes the record and its key. */
+    fun purge(slot: Int)
+
+    companion object {
+        /** The core's `MAX_TOMBSTONES`. */
+        const val CAP = 10
+
+        /** Everything but the key material goes: no name, no manager flag, no TURN, no session. */
+        internal fun reduced(removed: StoredPairing, removedAtS: Long) =
+            StoredPairing(
+                removed.pskB64url,
+                removed.signalingUrls,
+                removed.pairedBefore,
+                parentSecretB64url = removed.parentSecretB64url,
+                mailboxes = removed.mailboxes,
+                removedAtS = removedAtS,
+            )
+    }
+}
+
+/** Sealed like any pairing: one file and one Keystore key per slot (guardrail 7.2). */
+class SealedTombstoneStore(private val slots: List<PairingStore>) : TombstoneStore {
+    init {
+        require(slots.size == TombstoneStore.CAP) { "one slot per tombstone" }
+    }
+
+    @Synchronized
+    override fun list(): List<Pair<Int, StoredPairing>> = slots.mapIndexedNotNull { i, s ->
+        s.load()?.takeIf { it.removedAtS != null }?.let { i to it }
+    }
+
+    @Synchronized
+    override fun keep(removed: StoredPairing, removedAtS: Long): Int? {
+        val i = slots.indexOfFirst { !it.exists() }.takeIf { it >= 0 } ?: return null
+        slots[i].save(TombstoneStore.reduced(removed, removedAtS))
+        return i
+    }
+
+    @Synchronized
+    override fun purge(slot: Int) {
+        slots.getOrNull(slot)?.clear()
+    }
+}
+
+/** Keeps tombstones in memory only; the default of tests and previews. */
+class InMemoryTombstoneStore : TombstoneStore {
+    private val kept = sortedMapOf<Int, StoredPairing>()
+
+    @Synchronized override fun list() = kept.toList()
+
+    @Synchronized
+    override fun keep(removed: StoredPairing, removedAtS: Long): Int? {
+        val i = (0 until TombstoneStore.CAP).firstOrNull { it !in kept } ?: return null
+        kept[i] = TombstoneStore.reduced(removed, removedAtS)
+        return i
+    }
+
+    @Synchronized
+    override fun purge(slot: Int) {
+        kept.remove(slot)
+    }
+}
+
+/**
+ * Parent: the "this device was removed" card survives a restart until the user taps OK
+ * (`parent-manager-role`). A bare flag: no device name, no pairing id.
+ */
+interface RemovedMarker {
+    fun isSet(): Boolean
+
+    fun set()
+
+    fun clear()
+
+    /** Kept in memory only (tests). */
+    class InMemory : RemovedMarker {
+        @Volatile private var on = false
+
+        override fun isSet() = on
+
+        override fun set() {
+            on = true
+        }
+
+        override fun clear() {
+            on = false
+        }
+    }
+
+    /** One empty file in [dir] (the no-backup dir, so a restore never shows a stale card). */
+    class Files(dir: File) : RemovedMarker {
+        private val file = File(dir, "removed-notice")
+
+        override fun isSet() = file.exists()
+
+        override fun set() {
+            file.writeText("")
+        }
+
+        override fun clear() {
+            file.delete()
+        }
+    }
 }

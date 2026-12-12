@@ -145,6 +145,18 @@ fn a_lan_only_pairing_with_nothing_joined_names_the_lan_as_unreachable() {
 }
 
 #[test]
+fn the_lan_cause_keeps_winning_over_the_day_long_baby_hint() {
+    // spec: parent-manager/baby-unit-never-reached-hint
+    let mut l = parent_with(vec![lan_entry("ws://192.168.1.20:8787")]);
+    l.handle(86_400_000 + 120_000, LinkInput::Tick);
+    assert_eq!(
+        l.status().unwrap().cause.as_deref(),
+        Some("lan_unreachable"),
+        "a concrete cause is never replaced by the day hint"
+    );
+}
+
+#[test]
 fn a_mixed_pairing_with_nothing_joined_keeps_the_server_unreachable_cause() {
     // spec: offline-lan/recovery-is-impossible
     let l = parent_with(vec![

@@ -65,6 +65,10 @@ internal class BabyHubHost(
     private val onStatus: (HubStatus) -> Unit = {},
     /** A manager removed the parent device of this seat; the hub already forgot its link. */
     private val onParentRemoved: (HubSeat) -> Unit = {},
+    /** The hub kept a tombstone for this seat's parent device (before [onParentRemoved]). */
+    private val onTombstoneKept: (HubSeat, Long) -> Unit = { _, _ -> },
+    /** The hub ended the tombstone of this seat (delivered, expired or dropped). */
+    private val onTombstoneEnded: (HubSeat) -> Unit = {},
 ) {
     private val hub = CoreBabyHub(HubConfig(configs))
     private val deliver = arrayOfNulls<(LinkAction) -> Unit>(configs.size)
@@ -127,6 +131,9 @@ internal class BabyHubHost(
                 when (val e = a.event) {
                     is HubEvent.Resume -> onResume(e.links)
                     is HubEvent.Status -> onStatus(e.status)
+                    is HubEvent.TombstoneKept ->
+                        onTombstoneKept(seats[e.link.toInt()], e.removedAtS.toLong())
+                    is HubEvent.TombstoneEnded -> onTombstoneEnded(seats[e.link.toInt()])
                     is HubEvent.ParentRemoved -> onParentRemoved(seats[e.link.toInt()])
                     else -> seen(e)
                 }
@@ -168,10 +175,19 @@ internal fun babyHubOrNull(
     onResume: (List<LinkResume>) -> Unit = {},
     onStatus: (HubStatus) -> Unit = {},
     onParentRemoved: (HubSeat) -> Unit = {},
+    onTombstoneKept: (HubSeat, Long) -> Unit = { _, _ -> },
+    onTombstoneEnded: (HubSeat) -> Unit = {},
 ): BabyHubHost? {
     val host =
         try {
-            BabyHubHost(configs, onResume, onStatus, onParentRemoved)
+            BabyHubHost(
+                configs,
+                onResume,
+                onStatus,
+                onParentRemoved,
+                onTombstoneKept,
+                onTombstoneEnded,
+            )
         } catch (e: Exception) {
             null
         }
@@ -216,11 +232,29 @@ internal fun hubPeerRuns(
     nextId: () -> Int,
 ): List<Pair<Run, RunSpec>> =
     if (spec.role == Role.BABY && spec.monitoring) {
-        otherParentPairings(pairings, spec.slot).map { (slot, stored) ->
-            val peer =
-                RunSpec.stored(spec.role, slot, stored, clock.elapsedMs())
-                    .resumingFrom(stored, spec.resume != null)
-            Run(nextId(), spec.role, slot, null, true, pairings).also { it.resume = peer.resume } to
-                peer
-        }
+        val live =
+            otherParentPairings(pairings, spec.slot).map { (slot, stored) ->
+                val peer =
+                    RunSpec.stored(spec.role, slot, stored, clock.elapsedMs())
+                        .resumingFrom(stored, spec.resume != null)
+                Run(nextId(), spec.role, slot, null, true, pairings).also {
+                    it.resume = peer.resume
+                } to peer
+            }
+        // A removed parent device's tombstone is a seat of its own; the core decides when it opens.
+        val tombs =
+            pairings.tombstones.list().map { (n, stored) ->
+                // The id names no saved pairing slot, so nothing else matches this run by slot.
+                val peer =
+                    RunSpec.stored(
+                        spec.role,
+                        ConnectionId("tombstone-$n"),
+                        stored,
+                        clock.elapsedMs(),
+                    )
+                Run(nextId(), spec.role, peer.slot, null, true, pairings).also {
+                    it.tombstoneSlot = n
+                } to peer
+            }
+        live + tombs
     } else emptyList()

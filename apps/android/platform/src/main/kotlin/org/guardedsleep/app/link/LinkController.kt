@@ -236,8 +236,11 @@ class LinkController(
         babyModel.setSilenceRestoredNotice(silence.restoreLeftover())
         parentModel.showStored(settingsRepo)
         parentModel.onRemovedByManager = {
+            // The marker first: a crash after the pairing went still shows the card on restart.
+            pairings.removedMarker.set()
             forgetter.removedOnParent(connections.activeId(Role.PARENT))
         }
+        if (pairings.removedMarker.isSet()) parentModel.restoreRemoved()
     }
 
     // ---- app ---------------------------------------------------------------------------------
@@ -557,7 +560,11 @@ class LinkController(
         stopMonitoring().also { parentModel.acknowledgePlacesFull() }
 
     /** OK on the "removed" card: the run ends, then the card and its notification. */
-    override fun acknowledgeRemoved() = stopMonitoring().also { parentModel.acknowledgeRemoved() }
+    override fun acknowledgeRemoved() =
+        stopMonitoring().also {
+            pairings.removedMarker.clear()
+            parentModel.acknowledgeRemoved()
+        }
 
     override fun letAnotherParentJoin() = parentIntents.letAnotherParentJoin()
 
@@ -819,7 +826,8 @@ class LinkController(
 
             override fun parentRemoved(r: Run) {
                 forgetter.removedByManager(r.slot)
-                if (r !== run) {
+                // A kept tombstone stays a seat until the core ends it.
+                if (r !== run && r.tombstoneSlot == null) {
                     run?.let { it.extras = it.extras - r }
                     r.runner.abort()
                 }

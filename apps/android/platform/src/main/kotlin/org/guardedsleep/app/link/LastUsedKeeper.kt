@@ -21,6 +21,7 @@ internal class LastUsedKeeper(
 
     /** Called from the core thread; cheap when nothing is due. */
     fun touch(r: Run) {
+        if (r.tombstoneSlot != null) return // no pairing record of its own
         if (!canWrite(r)) return
         val day = today()
         if (r.lastUsedWritten == day) return
