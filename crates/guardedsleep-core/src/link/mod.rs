@@ -365,6 +365,12 @@ pub enum LinkInput {
     SetOtherParent {
         state: crate::protocol::OtherParent,
     },
+    /// Baby hub member: the permission of this pairing and the manage changes of the run, told to
+    /// this link's parent in its status (`parent-manager-role`). The hub sends it.
+    SetManageInfo {
+        manager: bool,
+        changes: u8,
+    },
     /// Parent: ask the baby phone to go silent. There is no remote "off".
     RequestQuiet,
     /// Baby: result of `apply_quiet` (fresh phone state).

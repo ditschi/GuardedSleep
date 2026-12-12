@@ -314,6 +314,8 @@ pub struct BabyHub {
     last_resume: Option<Vec<LinkResume>>,
     /// What each link's parent was last told about the other parent device.
     other_parent: Vec<Option<OtherParent>>,
+    /// What each link's parent was last told of its permission and the manage changes.
+    manage_info: Vec<Option<(bool, u8)>>,
     /// The going-to-the-baby claim of the running event (never survives a restart).
     claim: Option<Claim>,
     /// The probe tone of a test alert: the other links stay closed while it runs.
@@ -337,7 +339,7 @@ pub struct BabyHub {
     resume: Option<Vec<LinkResume>>,
     /// Rejoin windows the parent links opened in this session (at most [`MAX_PARENT_REJOINS`]).
     parent_rejoins: u8,
-    /// Manage actions done in this session; at most [`manage::MAX_MANAGE_CHANGES`].
+    /// Manage actions done in this session; at most [`crate::protocol::MAX_MANAGE_CHANGES`].
     manage_changes: u8,
     /// The platform's last wall clock (Unix seconds) and the hub's clock when it arrived: a
     /// tombstone is made and expires only against a known wall clock.
@@ -383,6 +385,7 @@ impl BabyHub {
         Ok(Self {
             gate: HubGate::new(gate_params),
             other_parent: vec![None; links.len()],
+            manage_info: vec![None; links.len()],
             claim: None,
             probe: ProbeWindow::default(),
             held: vec![false; links.len()],
@@ -485,6 +488,7 @@ impl BabyHub {
             self.apply_grace(now_ms, &mut out);
             self.open_waves(now_ms, &mut out);
             self.sync_other_parent(now_ms, &mut out);
+            self.sync_manage_info(now_ms, &mut out);
             self.lapse_claim(now_ms, &mut out);
             self.end_probe(now_ms, &mut out);
         }
@@ -530,6 +534,7 @@ impl BabyHub {
         self.claim = None;
         self.reset_probe();
         self.other_parent.fill(None);
+        self.manage_info.fill(None);
         self.grace.clear(At(now_ms));
         self.alerts.clear();
         self.released_since.fill(None);
@@ -645,6 +650,9 @@ impl BabyHub {
         }
         if let Some(other) = self.other_parent.get_mut(i) {
             *other = None;
+        }
+        if let Some(info) = self.manage_info.get_mut(i) {
+            *info = None;
         }
     }
 
@@ -1068,6 +1076,24 @@ impl BabyHub {
                     *slot = Some(state);
                 }
                 self.drive(id, now, LinkInput::SetOtherParent { state }, out);
+            }
+        }
+    }
+
+    /// Tells each link's parent whether its pairing manages and how many manage changes the run
+    /// has used, when that changed. One rule over all members.
+    fn sync_manage_info(&mut self, now: u64, out: &mut Vec<HubAction>) {
+        for i in 0..self.links.len() {
+            let Ok(n) = u8::try_from(i) else { continue };
+            let id = LinkId(n);
+            let Some(link) = self.live(id) else { continue };
+            let info = (link.is_manager(), self.manage_changes);
+            if self.manage_info.get(i).copied().flatten() != Some(info) {
+                if let Some(slot) = self.manage_info.get_mut(i) {
+                    *slot = Some(info);
+                }
+                let (manager, changes) = info;
+                self.drive(id, now, LinkInput::SetManageInfo { manager, changes }, out);
             }
         }
     }

@@ -139,6 +139,8 @@ impl Link {
             (self.audio.audio_seen || self.audio.mic_silent).then_some(self.audio.mic_silent);
         s.noise_threshold = Some(round4(self.audio.gate.params().threshold));
         s.other_parent = self.audio.other_parent;
+        s.manager = self.audio.manage_info.map(|(manager, _)| manager);
+        s.manage_changes = self.audio.manage_info.map(|(_, changes)| changes);
         s.send_leak_kbps = self.baby_facts.leak_kbps;
         s.local_candidate = self.baby_facts.candidate;
         s.network = self.baby_facts.network;
@@ -166,6 +168,17 @@ impl Link {
     /// Baby hub member: the hub's word on the other parent device goes out with the next status.
     pub(super) fn on_set_other_parent(&mut self, state: OtherParent, out: &mut Vec<LinkAction>) {
         self.audio.other_parent = Some(state);
+        self.flush_status(out);
+    }
+
+    /// Baby hub member: the permission and the run's manage changes go out with the next status.
+    pub(super) fn on_set_manage_info(
+        &mut self,
+        manager: bool,
+        changes: u8,
+        out: &mut Vec<LinkAction>,
+    ) {
+        self.audio.manage_info = Some((manager, changes));
         self.flush_status(out);
     }
 

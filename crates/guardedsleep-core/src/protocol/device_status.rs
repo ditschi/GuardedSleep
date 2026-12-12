@@ -4,6 +4,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
+use super::manage_wire::MAX_MANAGE_CHANGES;
 use super::other_parent::OtherParent;
 use super::scalars::{opt_bool, opt_number_in, opt_uint};
 use super::talk_wire::{MAX_TALK_RETRY_MS, TalkAudible, TalkStatus, Talker};
@@ -148,6 +149,13 @@ pub struct DeviceStatus {
     /// the core).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub no_sound: Option<bool>,
+    /// Baby hub: this pairing may manage the saved parent devices (set by the core). Its presence
+    /// also tells the parent that the baby unit knows the manage messages.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub manager: Option<bool>,
+    /// Baby hub: manage changes done in this run, at most [`MAX_MANAGE_CHANGES`] (set by the core).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub manage_changes: Option<u8>,
 }
 
 fn sort_dedup_warnings(w: &mut Vec<UnitWarning>) {
@@ -212,6 +220,9 @@ impl DeviceStatus {
         self.local_candidate = opt_word(o, "local_candidate")?;
         self.network = opt_word(o, "network")?;
         self.no_sound = opt_bool(o, "no_sound")?;
+        self.manager = opt_bool(o, "manager")?;
+        self.manage_changes =
+            opt_uint(o, "manage_changes", u64::from(MAX_MANAGE_CHANGES))?.map(|n| n as u8);
         Some(())
     }
 }

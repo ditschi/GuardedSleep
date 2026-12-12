@@ -150,6 +150,8 @@ fn device_status_messages_round_trip() {
             local_candidate: Some(CandidateType::Srflx),
             network: Some(NetworkType::Wifi),
             no_sound: Some(true),
+            manager: Some(true),
+            manage_changes: Some(2),
         }),
         DataMessage::DeviceStatus(DeviceStatus::default()),
     ]);

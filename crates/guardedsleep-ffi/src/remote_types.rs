@@ -283,6 +283,10 @@ pub struct DeviceStatus {
     pub network: Option<NetworkType>,
     /// Baby: the microphone did not resume after a retry (set by the core).
     pub no_sound: Option<bool>,
+    /// Baby hub: this pairing may manage saved parent devices (set by the core).
+    pub manager: Option<bool>,
+    /// Baby hub: manage changes done in this run (set by the core).
+    pub manage_changes: Option<u8>,
 }
 
 #[uniffi::remote(Enum)]
@@ -588,6 +592,11 @@ pub enum LinkInput {
     /// Parent manager: ask the baby unit to remove the saved parent device `id` of the last list.
     RemoveParentDevice {
         id: u32,
+    },
+    /// Baby hub: the permission of this pairing and the run's manage changes. The hub sends it.
+    SetManageInfo {
+        manager: bool,
+        changes: u8,
     },
     /// Baby hub: what the hub knows of the other parent device. The hub sends it.
     SetOtherParent {
