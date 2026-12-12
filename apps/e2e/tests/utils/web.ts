@@ -20,6 +20,11 @@ const SIGNALING = process.env.E2E_SIGNALING_URL ?? "wss://localhost:18788";
  */
 export async function useE2eSignaling(page: Page, url: string = SIGNALING): Promise<void> {
   await page.goto("/");
+  // Own, shorter timeout: a broken first load should fail here with a clear message, not hang.
+  await expect(
+    page.getByTestId("settings_gear"),
+    "the app did not render its start screen within 30 s (failed first load?)",
+  ).toBeVisible({ timeout: 30_000 });
   await page.getByTestId("settings_gear").click();
   await page.getByTestId("settings_row_advanced").click();
   await page.getByTestId("advanced_warning_continue").click();
