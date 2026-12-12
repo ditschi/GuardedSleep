@@ -463,6 +463,14 @@ fun rolePairings(
         defaults,
         caps,
         forgetMarker,
+        // Files in the phone's folder, so they survive a restart of the unit like on the phone.
+        tombstones =
+            org.guardedsleep.app.pairing.SealedTombstoneStore(
+                (0 until org.guardedsleep.app.pairing.TombstoneStore.CAP).map {
+                    PairingStore(java.io.File(dir, "tombstone-$it.bin"), FakeCipher())
+                }
+            ),
+        removedMarker = org.guardedsleep.app.pairing.RemovedMarker.Files(dir),
     )
 }
 

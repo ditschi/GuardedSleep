@@ -48,6 +48,8 @@ internal class PendingPairing(
     val manager: Boolean = false,
     /** The stored name of the parent device, the core's first value for the manage list. */
     val parentName: String = "",
+    /** Baby tombstone: the Unix second the parent device was removed; null for a live pairing. */
+    val removedAtS: Long? = null,
 ) {
     companion object {
         /** A pairing run from a stored record: it resumes monitoring, nothing is first-verified. */
@@ -62,6 +64,7 @@ internal class PendingPairing(
                 pinUntilS = stored.pinUntilS,
                 manager = stored.manager,
                 parentName = stored.connectionName.orEmpty(),
+                removedAtS = stored.removedAtS,
             )
 
         /** The baby's own invite: it expires with the QR code. */
@@ -140,6 +143,11 @@ internal class Run(
     /** The shared hub of this run and its seat in it; null for a run of one link. */
     var hub: BabyHubHost? = null
     var seatIndex = 0
+
+    /**
+     * The [TombstoneStore] slot of a tombstone seat (it answers `places_removed` only), else null.
+     */
+    var tombstoneSlot: Int? = null
     var autoListenDone = false
 
     /** Parent: heartbeats received from the baby in this run (gate log only). */

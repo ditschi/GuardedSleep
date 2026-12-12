@@ -62,8 +62,8 @@ internal fun buildLinkConfig(
         allowDevLoopback = BuildConfig.DEBUG,
         manager = pending.manager,
         parentName = if (role == CoreRole.BABY) pending.parentName else "",
-        // The baby tombstone store (a later step) feeds this; none is kept yet.
-        removedAtS = null,
+        // A tombstone seat of the baby hub: the core answers `places_removed` only, in its windows.
+        removedAtS = pending.removedAtS?.toULong(),
         pairedBefore = spec.pairedBefore,
         connectedSinceStart = spec.connectedSinceStart,
         heartbeatIntervalMs = heartbeat.toULong(),

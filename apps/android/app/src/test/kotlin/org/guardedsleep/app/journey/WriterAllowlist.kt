@@ -66,8 +66,9 @@ object WriterAllowlist {
             "ParentMonitorState.peer.noSound" to QUIET_LINK,
             "ParentMonitorState.peer.sendLeakKbps" to QUIET_LINK,
             "ParentMonitorState.removed" to
-                "needs a baby tombstone store (`parent-manager-role` slice 4, still open on " +
-                    "Android); proven by RemovedModelTest and the simulation scenario",
+                "a manager's removal request has no screen yet (`parent-manager-role` slice 5, " +
+                    "\"Manage places\"), so no journey can remove a device; proven at platform level " +
+                    "by RemovedDeviceTest and RemovedModelTest and by the simulation scenario",
             "ParentMonitorState.claimOffered" to MULTI_PARENT,
             "ParentMonitorState.claimResult" to MULTI_PARENT,
             "ParentMonitorState.claimedElsewhere.sinceWallMs" to MULTI_PARENT,

@@ -445,15 +445,17 @@ class ParentModel(
     }
 
     /** OK on the notice: it and its notification end; the controller returns to Home. */
+    @Synchronized fun acknowledgePlacesFull() = publishIf(cards.acknowledgePlacesFull())
+
+    /** Shows the removed card again after a restart (the marker says it was not acknowledged). */
     @Synchronized
-    fun acknowledgePlacesFull() {
-        if (cards.acknowledgePlacesFull()) publish(ElapsedMs(clock.elapsedMs()))
-    }
+    fun restoreRemoved() = cards.restoreRemoved().also { publish(ElapsedMs(clock.elapsedMs())) }
 
     /** OK on the removed card: it and its notification end; the controller returns to Home. */
-    @Synchronized
-    fun acknowledgeRemoved() {
-        if (cards.acknowledgeRemoved()) publish(ElapsedMs(clock.elapsedMs()))
+    @Synchronized fun acknowledgeRemoved() = publishIf(cards.acknowledgeRemoved())
+
+    private fun publishIf(changed: Boolean) {
+        if (changed) publish(ElapsedMs(clock.elapsedMs()))
     }
 
     private fun onRestored(e: LinkEvent.LinkRestored) {

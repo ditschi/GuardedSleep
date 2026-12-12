@@ -66,6 +66,21 @@ internal class RunnerAssembly(
         )
     }
 
+    private fun keepTombstone(r: Run, removedAtS: Long) {
+        val stored = r.store.load() ?: return
+        r.tombstoneSlot = setup.pairings.tombstones.keep(stored, removedAtS)
+    }
+
+    /** Delivered, expired or dropped: the record goes; a seat that only served it ends. */
+    private fun endTombstone(primary: Run, r: Run) {
+        r.tombstoneSlot?.let(setup.pairings.tombstones::purge)
+        if (r !== primary && host.isCurrent(primary)) {
+            primary.extras = primary.extras - r
+            r.runner.abort()
+        }
+        r.tombstoneSlot = null
+    }
+
     /**
      * Gives [primary] its runner (config [config]) and, when the core accepts the hub, [others]
      * theirs (each a run with its config). A refused hub leaves the primary alone, as one link.
@@ -97,6 +112,14 @@ internal class RunnerAssembly(
                         // The seat list is the run list (same order); the hub is set below.
                         val i = hubSeatIndex(runs, seat)
                         if (i != null && host.isCurrent(primary)) host.parentRemoved(runs[i])
+                    },
+                    onTombstoneKept = { seat, removedAtS ->
+                        // Before the pairing goes (the hub emits this first): keep the key
+                        // material.
+                        hubSeatIndex(runs, seat)?.let { keepTombstone(runs[it], removedAtS) }
+                    },
+                    onTombstoneEnded = { seat ->
+                        hubSeatIndex(runs, seat)?.let { endTombstone(primary, runs[it]) }
                     },
                 )
         hub?.setResume(runs.map { it.resume ?: LinkResume(false, false) })

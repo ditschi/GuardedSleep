@@ -39,7 +39,10 @@ import org.guardedsleep.app.pairing.DefaultPairingMarker
 import org.guardedsleep.app.pairing.ForgetMarker
 import org.guardedsleep.app.pairing.KeystorePairingCipher
 import org.guardedsleep.app.pairing.PairingStore
+import org.guardedsleep.app.pairing.RemovedMarker
 import org.guardedsleep.app.pairing.RolePairings
+import org.guardedsleep.app.pairing.SealedTombstoneStore
+import org.guardedsleep.app.pairing.TombstoneStore
 import org.guardedsleep.app.pairing.TurnStore
 import org.guardedsleep.app.readiness.AndroidDeviceCheckEnv
 import org.guardedsleep.app.readiness.AndroidReadinessEnv
@@ -101,6 +104,18 @@ class AppGraph(context: Context) : PlatformServices {
             defaults = DefaultPairingMarker.Files(app.filesDir),
             // No-backup dir: the marker names a pairing and must never be restored on a new phone.
             forgetMarker = ForgetMarker.Files(app.noBackupFilesDir),
+            // Sealed and in the no-backup dir like the marker: a tombstone must never be restored
+            // on a new phone. One file and one Keystore key per tombstone.
+            removedMarker = RemovedMarker.Files(app.noBackupFilesDir),
+            tombstones =
+                SealedTombstoneStore(
+                    (0 until TombstoneStore.CAP).map { n ->
+                        PairingStore(
+                            File(app.noBackupFilesDir, "tombstone-$n.bin"),
+                            KeystorePairingCipher("${KeystorePairingCipher.KEY_ALIAS}_tomb$n"),
+                        )
+                    }
+                ),
         )
     override val entryPoints: EntryPoints = AppEntryPoints
     val silence = SilenceController(app, settings, entryPoints)
