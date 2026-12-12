@@ -140,3 +140,22 @@ fn a_removed_notice_adds_no_key_derivation_label() {
     );
     assert_eq!(PinPurpose::from_name("places_removed"), None);
 }
+
+// spec: link-supervision/tombstone-answers-once
+#[test]
+fn the_outcome_byte_table_is_fixed_and_every_outcome_tags_differently() {
+    // Full keeps the unchanged 81-byte input (prefix 17 + two 32-byte digests), Removed appends 0x01.
+    let table = [
+        (PlacesOutcome::Full, None),
+        (PlacesOutcome::Removed, Some(1u8)),
+    ];
+    for (outcome_kind, byte) in table {
+        assert_eq!(outcome_kind.byte(), byte);
+    }
+    let tags: Vec<_> = table
+        .iter()
+        .map(|(o, _)| outcome(*o, &OUTCOME_SECRET, OUTCOME_BABY, OUTCOME_PARENT))
+        .collect();
+    assert!(tags.iter().all(Option::is_some));
+    assert_ne!(tags[0], tags[1]);
+}

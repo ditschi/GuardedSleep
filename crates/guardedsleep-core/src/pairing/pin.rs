@@ -96,7 +96,7 @@ pub enum PlacesOutcome {
 
 impl PlacesOutcome {
     /// The byte appended to the MAC input; `None` keeps the original `places_full` input.
-    fn byte(self) -> Option<u8> {
+    pub(crate) fn byte(self) -> Option<u8> {
         match self {
             PlacesOutcome::Full => None,
             PlacesOutcome::Removed => Some(1),

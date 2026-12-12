@@ -8,8 +8,8 @@ use super::hex::{from_hex, to_hex};
 use crate::envelope::{MessageClass, TagKey, envelope_ad, pin_tag};
 use crate::pairing::{
     Fingerprint, PairProofBinding, PinPurpose, PinSecret, PlacesOutcome, baby_proof_mac,
-    derive_room_id, pair_proof_mac_v2_legacy, pair_proof_mac_v3, parent_proof_mac, pin_subkey,
-    places_full_mac, places_outcome_mac,
+    derive_room_id, macs_equal, pair_proof_mac_v2_legacy, pair_proof_mac_v3, parent_proof_mac,
+    pin_subkey, places_full_mac, places_outcome_mac,
 };
 
 pub(super) const KINDS: &[(&str, Handler)] = &[
@@ -20,6 +20,7 @@ pub(super) const KINDS: &[(&str, Handler)] = &[
     ("baby_proof", baby_proof),
     ("places_full", places_full),
     ("places_outcome", places_outcome),
+    ("places_notice", places_notice),
     ("pin_subkey", pin_subkey_case),
     ("pin_tag", pin_tag_case),
 ];
@@ -94,6 +95,16 @@ fn places_outcome(case: &Case) -> Result<Value, String> {
                 places_outcome_mac(&secret, outcome, &baby, &parent)
             }),
     )
+}
+
+/// Whether the presented `mac` verifies as the notice of `outcome` for the attempt: a tag of the
+/// other outcome must not.
+fn places_notice(case: &Case) -> Result<Value, String> {
+    let expected = places_outcome(case)?;
+    let valid = expected
+        .as_str()
+        .is_some_and(|e| macs_equal(e, case.str("mac").unwrap_or_default()));
+    to_value(valid)
 }
 
 fn purpose(case: &Case) -> Result<PinPurpose, String> {

@@ -29,6 +29,8 @@ The name a manager sees for a parent device SHALL be the device name that parent
 
 A tombstone SHALL be stored sealed with the same Keystore key as a pairing, hold only the material needed to verify the removed device once and answer "removed", live at most 30 days, at most 10 at a time, and SHALL be excluded from backups and never logged.
 
+The baby's "removed" notice SHALL reuse the places-full key and label: that one key covers both refusal outcomes, separated by a fixed trailing outcome byte in the MAC input (none for "places full", `0x01` for "removed"), so a tag of one outcome never verifies as the other and no new key label exists. A removed notice SHALL bind the fresh DTLS fingerprint pair of the attempt it answers, so an old notice cannot be replayed on another attempt.
+
 #### Scenario: Tombstone is purged
 
 - **WHEN** it was delivered, expired or "forget all" ran

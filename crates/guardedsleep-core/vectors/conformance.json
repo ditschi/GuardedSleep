@@ -7127,6 +7127,46 @@
     "expect": null
   },
   {
+    "name": "places notice: a full tag presented as removed is refused",
+    "kind": "places_notice",
+    "outcome": "removed",
+    "secret": "1111111111111111111111111111111111111111111111111111111111111111",
+    "fp_baby": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+    "fp_parent": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "mac": "1396df8becec2c09dcca890242173eb20bfe4562a0a21d6ab304f16929845c18",
+    "expect": false
+  },
+  {
+    "name": "places notice: a removed tag presented as full is refused",
+    "kind": "places_notice",
+    "outcome": "full",
+    "secret": "1111111111111111111111111111111111111111111111111111111111111111",
+    "fp_baby": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+    "fp_parent": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "mac": "4be52d4f409d0e206043e5e41a61216da5f406dfba29d52f3bac443f329076b2",
+    "expect": false
+  },
+  {
+    "name": "places notice: the removed tag verifies as removed",
+    "kind": "places_notice",
+    "outcome": "removed",
+    "secret": "1111111111111111111111111111111111111111111111111111111111111111",
+    "fp_baby": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+    "fp_parent": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "mac": "4be52d4f409d0e206043e5e41a61216da5f406dfba29d52f3bac443f329076b2",
+    "expect": true
+  },
+  {
+    "name": "places notice: the full tag verifies as full",
+    "kind": "places_notice",
+    "outcome": "full",
+    "secret": "1111111111111111111111111111111111111111111111111111111111111111",
+    "fp_baby": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+    "fp_parent": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "mac": "1396df8becec2c09dcca890242173eb20bfe4562a0a21d6ab304f16929845c18",
+    "expect": true
+  },
+  {
     "name": "pin subkey: places_full",
     "kind": "pin_subkey",
     "secret": "1111111111111111111111111111111111111111111111111111111111111111",
