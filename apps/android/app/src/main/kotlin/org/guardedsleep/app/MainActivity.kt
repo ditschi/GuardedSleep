@@ -100,6 +100,18 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+        // The invite lock port asks the resumed activity to unlock; nothing waits for the result.
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                try {
+                    graph().unlockRequester = {
+                        ActivityKeyguardDismisser(this@MainActivity).dismiss {}
+                    }
+                } finally {
+                    graph().unlockRequester = null
+                }
+            }
+        }
         overKeyguard.register(this)
         val unlockGate = KeyguardUnlockGate(this)
         val manageGate = KeyguardManageGate(this)

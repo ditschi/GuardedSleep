@@ -398,6 +398,10 @@ data class ParentMonitorState(
      * [AppController.acknowledgeRemovalNotice]. Names no device.
      */
     val removalNotice: Int? = null,
+    /** "Invite a parent device" on the monitor (`parent-invites-parent`). */
+    val inviteEntry: InviteEntryUi = InviteEntryUi.HIDDEN,
+    /** The invite in progress on this device; memory only, null when none. */
+    val invite: InviteUi? = null,
     /** The path of the live link; null until a link is up. */
     val connectionPath: ConnectionPath? = null,
     /**
@@ -1213,6 +1217,15 @@ interface AppController {
 
     /** The manager confirmed the removal of the place [id] of the last list. */
     fun removeParentDevice(id: Long)
+
+    /** The manager tapped "Invite a parent device": the platform asks its lock fact first. */
+    fun requestInvite()
+
+    /** Cancel, a lock, or the invite screen leaving the front: the invite ends and is cleared. */
+    fun cancelInvite()
+
+    /** "Add" or "Not this device" for the joining device; "Add" only counts while unlocked. */
+    fun confirmInvite(accept: Boolean)
 
     /** OK on "A parent device was removed" (parent monitor or baby kiosk): the notice ends. */
     fun acknowledgeRemovalNotice()

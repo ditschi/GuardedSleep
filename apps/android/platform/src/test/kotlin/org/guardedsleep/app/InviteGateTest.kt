@@ -9,6 +9,7 @@ import org.guardedsleep.app.pairing.storedMailboxesFor
 import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.InviteEntryUi
 import org.guardedsleep.app.ui.model.LinkPhase
+import org.guardedsleep.app.ui.model.ManageEntryUi
 import org.guardedsleep.app.ui.model.Role
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -35,12 +36,12 @@ class InviteGateTest : LinkHarness() {
 
     private fun psk(n: Int) = PairingPayload.b64(ByteArray(32) { n.toByte() })
 
-    private fun saved(manager: Boolean, role: Role) =
+    private fun saved(manager: Boolean, role: Role, n: Int = 1) =
         StoredPairing(
-            psk(1),
+            psk(n),
             listOf("wss://fake.example"),
             true,
-            parentSecretB64url = PairingPayload.b64(ByteArray(32) { 101 }),
+            parentSecretB64url = PairingPayload.b64(ByteArray(32) { (100 + n).toByte() }),
             mailboxes = storedMailboxesFor(listOf("wss://fake.example")),
             connectionName = if (role == Role.BABY) "Mum's phone" else "Baby",
             manager = manager,
@@ -51,6 +52,8 @@ class InviteGateTest : LinkHarness() {
     private fun connectedManager(lock: FakeLock, manager: Boolean = true): Unit2 {
         val baby = unit("baby-hub", Role.BABY)
         baby.pairings.store(Role.BABY, one).save(saved(manager, Role.BABY))
+        // A second saved parent makes the baby a hub, as in the manager tests.
+        baby.pairings.store(Role.BABY, ConnectionId("2")).save(saved(false, Role.BABY, 2))
         baby.controller.chooseRole(Role.BABY)
         val mum =
             unit(
@@ -63,10 +66,19 @@ class InviteGateTest : LinkHarness() {
         baby.controller.startMonitoring()
         mum.controller.startMonitoring()
         await("connected") { mum.controller.parent.value.link.phase == LinkPhase.CONNECTED }
+        if (manager) {
+            await("manager entry") {
+                mum.controller.parent.value.manageEntry == ManageEntryUi.AVAILABLE
+            }
+        }
         return mum
     }
 
-    private fun requests() = inputs.count { it == LinkInput.RequestInvite }
+    /** Inputs reach the core on the run's executor: wait for a positive, settle for a negative. */
+    private fun requests(): Int {
+        scheduler.advanceBy(300)
+        return inputs.count { it == LinkInput.RequestInvite }
+    }
 
     // spec: parent-invite/mum-invites-from-her-own-phone
     @Test
@@ -76,6 +88,7 @@ class InviteGateTest : LinkHarness() {
             mum.controller.parent.value.inviteEntry == InviteEntryUi.AVAILABLE
         }
         mum.controller.requestInvite()
+        await("request reaches the core") { inputs.contains(LinkInput.RequestInvite) }
         assertEquals(1, requests())
     }
 
@@ -90,6 +103,7 @@ class InviteGateTest : LinkHarness() {
         lock.fact = InviteLock.UNLOCKED
         assertEquals("no request kept waiting", 0, requests())
         mum.controller.requestInvite()
+        await("request reaches the core") { inputs.contains(LinkInput.RequestInvite) }
         assertEquals(1, requests())
     }
 
@@ -131,8 +145,8 @@ class InviteGateTest : LinkHarness() {
         mum.controller.requestInvite()
         lock.fact = InviteLock.KEYGUARD
         mum.controller.confirmInvite(true)
-        assertTrue(inputs.none { it == LinkInput.ConfirmInvite(true) })
-        assertTrue(inputs.any { it == LinkInput.CancelInvite })
+        await("cancel reaches the core") { inputs.contains(LinkInput.CancelInvite) }
+        assertTrue(inputs.none { it is LinkInput.ConfirmInvite })
         assertEquals(null, mum.controller.parent.value.invite)
     }
 }

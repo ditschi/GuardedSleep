@@ -32,9 +32,9 @@ In progress (agent run, core slices 1 to 3 built; owner review pending, see `scr
 
 ## 4. Slice: unlocked only (parent-invite: locked-while-the-code-shows, monitor-over-the-lock-screen, no-secure-screen-lock, unlock-state-unknown, request-from-a-device-without-the-parent-secret)
 
-- [ ] 4.1 Red: Kotlin acceptance DSL (fake lock port) and core test for the unlock input.
-- [ ] 4.2 Green: lock port next to `TalkGate`, core input, cancel and clear, gating in `ParentIntents`.
-- [ ] 4.3 Commit with the test green
+- [x] 4.1 Red: platform test with a fake lock port (`InviteGateTest`); the core needs no unlock input, the platform gates every input (design D5). The DSL verbs follow in part C.
+- [x] 4.2 Green: lock port next to `TalkGate`, core input, cancel and clear, gating in `ParentIntents`.
+- [x] 4.3 Commit with the test green
 
 ## 5. Slice (only after slices 2 to 4 are green: the safety gate comes before the UI): the screens and notices (parent-invite: no-copy-no-share, code-expires, invite-never-persisted, dad-sees-it, removed-at-the-cot, names-stay-off-the-lock-screen, web-client; pairing: no-send-action, pasted-text-still-works)
 

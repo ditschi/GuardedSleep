@@ -67,6 +67,9 @@ class AppGraph(context: Context) : PlatformServices {
     /** `MainActivity` sets it only while resumed with a parent session and the monitor shown. */
     @Volatile var monitorShownOverKeyguard = false
 
+    /** The foreground activity's way to ask the system to unlock; null while none is resumed. */
+    @Volatile var unlockRequester: (() -> Unit)? = null
+
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
 
     // Sealed apart from the pairing: forgetting one must not delete the other.
@@ -240,6 +243,7 @@ class AppGraph(context: Context) : PlatformServices {
                             app.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked !=
                                 true
                 },
+            inviteGate = KeyguardInviteGate(app) { unlockRequester?.invoke() },
             chimePreview = AndroidTalkChimePreview(app),
             deviceChecker = DeviceChecker(AndroidDeviceCheckEnv(app, connections)),
             devSound = devSound,

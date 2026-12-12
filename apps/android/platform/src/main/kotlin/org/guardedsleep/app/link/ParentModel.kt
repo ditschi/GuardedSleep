@@ -139,6 +139,12 @@ class ParentModel(
     /** "Manage places" and the removal notice (`parent-manager-role`). */
     private val manage = ManageView(sink::removalNoticeNotification)
 
+    /** "Invite a parent device" (`parent-invites-parent`); memory only. */
+    private val invite = InviteView()
+
+    /** Asked at every publish; the controller sets the platform's lock port. Closed until then. */
+    var inviteLock: () -> InviteLock = { InviteLock.UNKNOWN }
+
     /** The controller deletes the saved pairing when the baby device proved a removal. */
     var onRemovedByManager by cards::onRemovedByManager
 
@@ -210,6 +216,12 @@ class ParentModel(
             // `parent-manager-role`: the manage screen shows the list and the answer.
             on<LinkEvent.ManagePlaces> { e, _ -> manage.onPlaces(e) }
             on<LinkEvent.ManageResult> { e, _ -> manage.onResult(e) }
+            // `parent-invites-parent`: the invite screen shows what the baby unit made.
+            on<LinkEvent.InviteOffered> { e, now -> invite.onOffered(e, now.value) }
+            on<LinkEvent.InviteRefused> { e, _ -> invite.onRefused(e) }
+            on<LinkEvent.InviteJoined> { e, _ -> invite.onJoined(e) }
+            // The joining device shows its own check code; a parent in this role never does.
+            onIgnored<LinkEvent.CheckCode>()
             on<LinkEvent.ConnectedChime> { _, _ -> chain.onChime() }
             onIgnored<LinkEvent.Failed>()
             on<LinkEvent.AlertChannelDue> { e, _ -> onChannelDue(e.channel) }
@@ -261,6 +273,7 @@ class ParentModel(
         chain.reset()
         cards.reset()
         manage.clear()
+        invite.clear()
         eventActive = false
         claim.clear()
         raisedEventId = null
@@ -721,6 +734,12 @@ class ParentModel(
         }
     }
 
+    /** The request is out; the screen waits for the baby unit's answer. */
+    @Synchronized fun inviteRequested() = change { invite.requested() }
+
+    /** The invite ended on this device (cancel, lock, decision): nothing of it stays. */
+    @Synchronized fun inviteEnded() = change { invite.clear() }
+
     /** OK on the notice: the banner and its notification end. */
     @Synchronized
     fun acknowledgeRemovalNotice() = change {
@@ -733,6 +752,7 @@ class ParentModel(
     private fun publish(now: ElapsedMs) {
         val connected = phase == LinkPhase.CONNECTED
         val peerUi = SilenceMapping.peerStatus(peerStatus)
+        val manageEntry = manage.entry(peerStatus, peerUi.isWebClient)
         _state.value =
             ParentMonitorState(
                 link =
@@ -761,7 +781,9 @@ class ParentModel(
                 connectionPrompt = chain.prompt,
                 placesFull = cards.placesFull,
                 removed = cards.removed,
-                manageEntry = manage.entry(peerStatus, peerUi.isWebClient),
+                manageEntry = manageEntry,
+                inviteEntry = invite.entry(manageEntry, connected, inviteLock()),
+                invite = invite.invite,
                 places = manage.places,
                 removalNotice = manage.notice(peerStatus),
                 riskyChipDismissed = riskyChipDismissed,
