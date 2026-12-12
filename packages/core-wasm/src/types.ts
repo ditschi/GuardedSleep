@@ -149,6 +149,7 @@ export const LINK_EVENT_TYPES = {
   manage_places: true,
   manage_result: true,
   check_code: true,
+  invite_declined: true,
   invite_offered: true,
   invite_refused: true,
   invite_joined: true,

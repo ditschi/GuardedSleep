@@ -197,8 +197,10 @@ export class ParentModel {
     // The manage screen (a later slice of `parent-manager-role`) will show these.
     manage_places: () => {},
     manage_result: () => {},
-    // The web client never invites a parent device (`parent-invite`), so none of these arrives.
+    // The pairing keeper shows the joiner's check code and the decline (`parent-invite`); the web
+    // client never invites a parent device, so the inviter events do not arrive.
     check_code: () => {},
+    invite_declined: () => {},
     invite_offered: () => {},
     invite_refused: () => {},
     invite_joined: () => {},

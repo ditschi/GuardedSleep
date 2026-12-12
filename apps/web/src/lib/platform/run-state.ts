@@ -33,6 +33,8 @@ export interface PendingPairing {
    * `window_until_s` of `parent_pinned`. Null once the baby acknowledged the secret.
    */
   pinUntilS: number | null;
+  /** Joining device: the check code from the scan on; null until the core reports it. */
+  checkCode: string | null;
 }
 
 /** The fields a pairing run starts with; the rest of `PendingPairing` starts empty. */
@@ -42,7 +44,13 @@ export type PendingStart = Pick<
 >;
 
 export function newPendingPairing(start: PendingStart): PendingPairing {
-  return { ...start, unreachableShown: false, pinnedSecret: null, receivedUrls: null };
+  return {
+    ...start,
+    unreachableShown: false,
+    pinnedSecret: null,
+    receivedUrls: null,
+    checkCode: null,
+  };
 }
 
 export interface Run {

@@ -320,6 +320,8 @@ export class WebController implements AppController {
       refreshTalkPermission: (run) => this.talkControls.refreshPermission(run),
       onPairingStatus: (run, status) => this.keeper.onStatus(run, status),
       keepParentSecret: (run, secret, untilS) => this.keeper.keepParentSecret(run, secret, untilS),
+      showCheckCode: (run, code) => this.keeper.showCheckCode(run, code),
+      inviteDeclined: (run) => this.keeper.inviteDeclined(run),
       keepMailboxes: (run, mailboxes) => this.keeper.keepMailboxes(run, mailboxes),
       checkPairingTimers: (run, now) => this.keeper.checkTimers(run, now),
     };

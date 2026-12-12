@@ -254,7 +254,8 @@
           "alreadyPaired": "This baby device is already paired with another device.",
           "unreachable": "Can't find the baby device yet. Make sure both devices are online.",
           "incomplete": "This code is incomplete. Copy the whole code from the baby device.",
-          "notAccepted": "Not accepted. This device was not added. Ask for a new invite."
+          "notAccepted": "Not accepted. This device was not added. Ask for a new invite.",
+          "retriesUsed": "Still not working. Ask for a new code or invite."
         }
       },
       "home": {
@@ -384,7 +385,6 @@
         "entry": "Invite a parent device",
         "needsUpdate": "Update the baby device to use this",
         "noLock": "Set a screen lock to invite a parent device",
-        "unlockFirst": "Unlock your device, then tap again.",
         "title": "Invite a parent device",
         "requesting": "Asking the baby device…",
         "scanHint": "On the new device, choose to add a baby device and scan this code. It works once, for 5 minutes.",

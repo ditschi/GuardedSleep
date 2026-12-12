@@ -147,6 +147,7 @@ const ENUMS = {
     "already_paired",
     "unreachable",
     "incomplete_paste",
+    "not_accepted",
   ] satisfies PairingError[],
   Theme: ["dark", "light", "system"] satisfies Theme[],
   NightMode: ["off", "on", "auto"] satisfies NightMode[],
@@ -366,6 +367,7 @@ describe("makePairingState", () => {
       "expiresAtElapsedMs",
       "error",
       "lanInInvite",
+      "checkCode",
     ]);
   });
 });

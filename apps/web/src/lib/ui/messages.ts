@@ -18,6 +18,8 @@ export function pairErrorKey(error: PairingError): MessageKey {
       return "native.ui.pair.error.unreachable";
     case "incomplete_paste":
       return "native.ui.pair.error.incomplete";
+    case "not_accepted":
+      return "native.ui.pair.error.notAccepted";
   }
 }
 

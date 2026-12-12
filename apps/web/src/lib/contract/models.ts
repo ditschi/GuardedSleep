@@ -388,7 +388,9 @@ export type PairingError =
   | "key_mismatch"
   | "already_paired"
   | "unreachable"
-  | "incomplete_paste";
+  | "incomplete_paste"
+  /** Joining device: the baby unit did not accept the invite (`LinkEvent.InviteDeclined`). */
+  | "not_accepted";
 
 export interface PairingState {
   phase: PairingPhase;
@@ -398,6 +400,8 @@ export interface PairingState {
   error: PairingError | null;
   /** Web only: the shown code carries this PC's own address on the local network (local PC mode). */
   lanInInvite: boolean;
+  /** Joining device: the four-digit check code to read out to the inviter; not key material. */
+  checkCode: string | null;
 }
 
 /**
@@ -979,6 +983,7 @@ export function makePairingState(
     expiresAtElapsedMs: fields.expiresAtElapsedMs ?? null,
     error: fields.error ?? null,
     lanInInvite: fields.lanInInvite ?? false,
+    checkCode: fields.checkCode ?? null,
   };
   const redacted = (): Omit<PairingState, "codePayload"> & { codePayload: string | null } => ({
     phase: state.phase,
@@ -986,6 +991,7 @@ export function makePairingState(
     expiresAtElapsedMs: state.expiresAtElapsedMs,
     error: state.error,
     lanInInvite: state.lanInInvite,
+    checkCode: state.checkCode,
   });
   Object.defineProperties(state, {
     toJSON: { value: redacted, enumerable: false },
