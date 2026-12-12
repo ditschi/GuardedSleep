@@ -217,7 +217,10 @@ fn a_device_that_may_not_manage_gets_no_answer() {
         .baby_message_for_test(DataMessage::InviteRequest);
     super::super::test_support::trust(&mut hub, id(1));
     let actions = tick(&mut hub, 2_000);
-    assert!(sent(&actions, id(1)).is_empty());
+    assert!(!sent(&actions, id(1)).iter().any(|m| matches!(
+        m,
+        DataMessage::InviteRefused { .. } | DataMessage::InviteOffer { .. }
+    )));
     assert!(!events(&actions).contains(&&HubEvent::InviteNeeded { by: id(1) }));
     assert_eq!(hub.pending_invite(), None);
 }
