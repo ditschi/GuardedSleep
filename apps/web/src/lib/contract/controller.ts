@@ -191,6 +191,12 @@ export interface AppController {
   acknowledgePlacesFull(): void;
   /** OK on the "removed" card: the run ends and the device is back on Home. */
   acknowledgeRemoved(): void;
+  /** Stub: a manager asks the baby unit for the list of saved parent devices (Android only). */
+  requestManagePlaces(): void;
+  /** Stub: a manager confirmed the removal of the place [id] (Android only). */
+  removeParentDevice(id: number): void;
+  /** Stub: OK on "A parent device was removed"; the notice ends. */
+  acknowledgeRemovalNotice(): void;
   /** Stub (4.6, unwired): a connected parent asks the baby device to open a rejoin window. */
   letAnotherParentJoin(): void;
 

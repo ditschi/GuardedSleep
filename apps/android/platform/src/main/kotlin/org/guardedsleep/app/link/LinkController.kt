@@ -568,6 +568,13 @@ class LinkController(
 
     override fun letAnotherParentJoin() = parentIntents.letAnotherParentJoin()
 
+    override fun requestManagePlaces() = parentIntents.requestManagePlaces()
+
+    override fun removeParentDevice(id: Long) = parentIntents.removeParentDevice(id)
+
+    override fun acknowledgeRemovalNotice() =
+        parentIntents.acknowledgeRemovalNotice().also { babyModel.acknowledgeRemovalNotice() }
+
     private fun resumeRun(
         role: Role,
         slot: ConnectionId,
@@ -762,12 +769,10 @@ class LinkController(
     override fun playTalkChimeSample() = chimePreview.play(_settings.value.talkVolumePct)
 
     /**
-     * Hands [input] to the running parent link's core. The manage screen of `parent-manager-role`
-     * will call this; until then it is the way a test acts as the manager.
+     * Hands [input] to the running parent link's core: the manage screen's two calls, and the way a
+     * test acts as the manager.
      */
-    internal fun manageInput(input: LinkInput) {
-        run?.takeIf { it.role == Role.PARENT }?.runner?.input(input)
-    }
+    internal fun manageInput(input: LinkInput) = parentIntents.manageInput(input)
 
     override fun talkSettingsOpened() {
         run?.takeIf { it.role == Role.BABY }?.runner?.input(LinkInput.TalkSettingsOpened)
@@ -826,6 +831,7 @@ class LinkController(
 
             override fun parentRemoved(r: Run) {
                 forgetter.removedByManager(r.slot)
+                babyModel.onManageChange()
                 // A kept tombstone stays a seat until the core ends it.
                 if (r !== run && r.tombstoneSlot == null) {
                     run?.let { it.extras = it.extras - r }

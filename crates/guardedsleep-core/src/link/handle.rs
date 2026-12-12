@@ -223,10 +223,23 @@ impl Link {
             LinkInput::SetNoiseGate { threshold, hold_ms } => {
                 self.on_set_noise_gate(threshold, hold_ms, out)
             }
-            LinkInput::SetOtherParent { state } => self.on_set_other_parent(state, out),
             LinkInput::QuietSendLeak { kbps } => self.on_quiet_send_leak(kbps, out),
             LinkInput::AudioResumeFailed => self.on_audio_resume_failed(out),
+            hub_word @ (LinkInput::SetOtherParent { .. } | LinkInput::SetManageInfo { .. }) => {
+                self.on_hub_word(hub_word, out)
+            }
             _ => probe::ignored(Group::Baby),
+        }
+    }
+
+    /// What the baby hub tells this member's parent in the status.
+    fn on_hub_word(&mut self, input: LinkInput, out: &mut Vec<LinkAction>) {
+        match input {
+            LinkInput::SetOtherParent { state } => self.on_set_other_parent(state, out),
+            LinkInput::SetManageInfo { manager, changes } => {
+                self.on_set_manage_info(manager, changes, out)
+            }
+            _ => {}
         }
     }
 

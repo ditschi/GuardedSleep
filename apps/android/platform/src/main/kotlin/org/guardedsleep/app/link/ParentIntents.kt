@@ -41,6 +41,16 @@ internal class ParentIntents(
         startSoftAlert(runner, s)
     }
 
+    fun manageInput(input: LinkInput) {
+        parentRun()?.runner?.input(input)
+    }
+
+    fun requestManagePlaces() = manageInput(LinkInput.RequestManageList)
+
+    fun removeParentDevice(id: Long) = manageInput(LinkInput.RemoveParentDevice(id.toUInt()))
+
+    fun acknowledgeRemovalNotice() = parentModel.acknowledgeRemovalNotice()
+
     fun setListen(mode: ListenMode) {
         val r = currentRun() ?: return
         if (parentModel.setListen(mode, ElapsedMs(clock.elapsedMs()))) {

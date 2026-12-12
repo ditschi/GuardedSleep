@@ -69,6 +69,8 @@
       "linkLostText": "Nessuna connessione al dispositivo del bambino. Controlla subito il bambino.",
       "peerStoppedTitle": "Monitoraggio interrotto",
       "peerStoppedText": "Il monitoraggio è stato interrotto sul dispositivo del bambino. Non sentirai nulla finché non viene riavviato.",
+      "removalNoticeTitle": "Un dispositivo genitore è stato rimosso",
+      "removalNoticeText": "Apri GuardedSleep per vedere quante modifiche sono state fatte stanotte.",
       "restoredTitle": "Di nuovo connesso",
       "restoredText": "Non monitorato per {duration}.",
       "missedTitle": "Durante la disconnessione",
@@ -336,6 +338,10 @@
         },
         "ack": "Sto controllando",
         "ackNote": "Suono disattivato per {time}. Ti avviseremo di nuovo se non è ancora connesso."
+      },
+      "manage": {
+        "notice": "Un dispositivo genitore è stato rimosso",
+        "noticeCount": "Stanotte: {count, plural, one {# modifica} many {# di modifiche} other {# modifiche}}"
       },
       "parent": {
         "allQuietSince": "Tutto tranquillo da {time}",

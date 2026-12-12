@@ -69,6 +69,8 @@
       "linkLostText": "与宝宝设备失去连接。请立即去看看孩子。",
       "peerStoppedTitle": "宝宝设备已停止监护",
       "peerStoppedText": "宝宝设备上的监护已停止。在重新开始之前，您将听不到任何声音。",
+      "removalNoticeTitle": "已移除一台家长设备",
+      "removalNoticeText": "打开 GuardedSleep 查看今晚做了多少项更改。",
       "restoredTitle": "已重新连接",
       "restoredText": "有 {duration} 未被监护。",
       "missedTitle": "断开期间",
@@ -336,6 +338,10 @@
         },
         "ack": "我在查看",
         "ackNote": "声音已关闭 {time}。如果仍未连接，我们会再次提醒您。"
+      },
+      "manage": {
+        "notice": "已移除一台家长设备",
+        "noticeCount": "今晚：{count, plural, other {# 项更改}}"
       },
       "parent": {
         "allQuietSince": "自 {time} 起一直安静",

@@ -261,3 +261,36 @@ fn places_of(actions: &[HubAction], to: LinkId) -> Option<Vec<ManagedPlace>> {
         _ => None,
     })
 }
+
+fn status_to(actions: &[HubAction], to: LinkId) -> Option<crate::protocol::DeviceStatus> {
+    sent(actions, to).into_iter().rev().find_map(|m| match m {
+        DataMessage::DeviceStatus(s) => Some(s),
+        _ => None,
+    })
+}
+
+// spec: parent-manager/old-baby-unit
+#[test]
+fn every_parent_status_carries_the_permission_and_the_changes_of_the_night() {
+    let mut hub = hub_of(&[false]);
+    let later = target_offline_beyond_grace(&mut hub);
+    let actions = remove(&mut hub, id(0), id(1), later);
+    let manager = status_to(&actions, id(0)).expect("the manager hears of the change");
+    assert_eq!(manager.manager, Some(true));
+    assert_eq!(manager.manage_changes, Some(1));
+}
+
+#[test]
+fn a_status_follows_a_change_of_the_permission() {
+    let mut hub = hub_of(&[false]);
+    both_connected(&mut hub);
+    let flag = |hub: &mut BabyHub, manager, now| {
+        let input = HubInput::SetManager {
+            link: id(1),
+            manager,
+        };
+        status_to(&hub.handle(now, input), id(1)).and_then(|s| s.manager)
+    };
+    assert_eq!(flag(&mut hub, true, 2_000), Some(true));
+    assert_eq!(flag(&mut hub, false, 3_000), Some(false));
+}

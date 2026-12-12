@@ -941,6 +941,13 @@ export class WebController implements AppController {
     this.stopMonitoring();
   }
 
+  /** The web client never manages places (`parent-manager-role`); the contract keeps the intents. */
+  requestManagePlaces(): void {}
+
+  removeParentDevice(): void {}
+
+  acknowledgeRemovalNotice(): void {}
+
   /** The core decides whether a place opens; a refusal changes nothing here. */
   letAnotherParentJoin(): void {
     this.run?.driver?.input({ type: "request_rejoin" });

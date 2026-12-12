@@ -8,6 +8,9 @@ use super::words::WireWord;
 /// The most places a list carries: one per saved parent pairing of a baby hub.
 pub const MAX_MANAGED_PLACES: usize = 10;
 
+/// Removals per session of the baby unit: the budget that bounds a stolen manager unit.
+pub const MAX_MANAGE_CHANGES: u8 = 3;
+
 /// One saved parent device in the manager's list.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "tsify", derive(tsify::Tsify))]

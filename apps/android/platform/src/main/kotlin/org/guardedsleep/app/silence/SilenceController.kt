@@ -138,6 +138,8 @@ class SilenceController(
             localCandidate = null,
             network = null,
             noSound = null,
+            manager = null,
+            manageChanges = null,
         )
     }
 

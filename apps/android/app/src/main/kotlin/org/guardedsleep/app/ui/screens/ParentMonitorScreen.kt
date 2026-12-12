@@ -68,6 +68,7 @@ enum class ParentSheet {
     BANNERS,
     ALERT_SETTING,
     RENAME,
+    MANAGE,
 }
 
 /** Bars of the last minute in the sound strip: one per second. */
@@ -78,6 +79,7 @@ private const val STRIP_BARS = 60
 internal class MonitorUi(initialSheet: ParentSheet?) {
     var sheet by mutableStateOf(initialSheet)
     var talkHint by mutableStateOf<Int?>(null)
+    val manage = ManageUiState()
 }
 
 /** What the monitor knows this frame: the contract, the two clocks, the banners and the strip. */

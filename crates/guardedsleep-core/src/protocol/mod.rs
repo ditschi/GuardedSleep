@@ -73,7 +73,7 @@ pub use device_status::{
     CandidateType, DeviceStatus, Dnd, MAX_NEXT_ALARM_MIN, MAX_UNIT_WARNINGS, NEXT_ALARM_STEP_MIN,
     NetworkType, Ringer, UnitWarning,
 };
-pub use manage_wire::{MAX_MANAGED_PLACES, ManageOutcome, ManagedPlace};
+pub use manage_wire::{MAX_MANAGE_CHANGES, MAX_MANAGED_PLACES, ManageOutcome, ManagedPlace};
 pub use other_parent::OtherParent;
 pub use server_message::{IceServersFrame, Member, ServerMessage, parse_server_message};
 pub use signal::{

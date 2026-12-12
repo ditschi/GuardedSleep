@@ -69,6 +69,8 @@
       "linkLostText": "Žádné spojení se zařízením dítěte. Jděte se hned podívat na dítě.",
       "peerStoppedTitle": "Sledování zastaveno",
       "peerStoppedText": "Sledování bylo zastaveno na zařízení dítěte. Nic neuslyšíte, dokud se znovu nespustí.",
+      "removalNoticeTitle": "Rodičovské zařízení bylo odebráno",
+      "removalNoticeText": "Otevřete GuardedSleep a uvidíte, kolik změn se dnes v noci stalo.",
       "restoredTitle": "Opět připojeno",
       "restoredText": "Nesledováno {duration}.",
       "missedTitle": "Během výpadku",
@@ -336,6 +338,10 @@
         },
         "ack": "Jdu se podívat",
         "ackNote": "Zvuk vypnut na {time}. Pokud spojení stále chybí, upozorníme vás znovu."
+      },
+      "manage": {
+        "notice": "Rodičovské zařízení bylo odebráno",
+        "noticeCount": "Dnes v noci: {count, plural, one {# změna} few {# změny} many {# změny} other {# změn}}"
       },
       "parent": {
         "allQuietSince": "Klid od {time}",

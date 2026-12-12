@@ -69,6 +69,8 @@
       "linkLostText": "赤ちゃん用端末に接続できません。今すぐお子さんの様子を見てください。",
       "peerStoppedTitle": "赤ちゃん用端末が見守りを停止しました",
       "peerStoppedText": "赤ちゃん用端末で見守りが停止されました。再開されるまで音は聞こえません。",
+      "removalNoticeTitle": "保護者の端末が削除されました",
+      "removalNoticeText": "GuardedSleep を開いて、今夜の変更件数を確認してください。",
       "restoredTitle": "再接続しました",
       "restoredText": "{duration}の間、見守りができていませんでした。",
       "missedTitle": "接続が切れていた間",
@@ -336,6 +338,10 @@
         },
         "ack": "確認中です",
         "ackNote": "{time}の間、音を止めます。それでも接続されていなければ、もう一度お知らせします。"
+      },
+      "manage": {
+        "notice": "保護者の端末が削除されました",
+        "noticeCount": "今夜：{count, plural, other {# 件の変更}}"
       },
       "parent": {
         "allQuietSince": "{time}からずっと静かです",

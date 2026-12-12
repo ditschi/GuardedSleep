@@ -49,6 +49,7 @@ pub(super) fn group_of(input: &LinkInput) -> Group {
         | LinkInput::QuietSendLeak { .. }
         | LinkInput::AudioResumeFailed
         | LinkInput::SetOtherParent { .. }
+        | LinkInput::SetManageInfo { .. }
         | LinkInput::SetNoiseGate { .. } => Group::Baby,
         LinkInput::SetListen { .. }
         | LinkInput::RequestProbe

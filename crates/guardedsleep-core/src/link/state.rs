@@ -350,6 +350,8 @@ pub(super) struct BabyAudio {
     pub(super) event: Option<NoiseEventRef>,
     /// Hub member only: what the hub told about the other parent device, sent in the status.
     pub(super) other_parent: Option<OtherParent>,
+    /// The hub's word on the permission and the run's manage changes (`SetManageInfo`).
+    pub(super) manage_info: Option<(bool, u8)>,
     /// Hub member only: a `noise_ack` of the parent that the hub has not taken yet.
     pub(super) claim_ack: Option<super::claim::ClaimAck>,
     /// Hub member only: a trusted parent sent `reopen_join` that the hub has not taken yet.
@@ -398,6 +400,7 @@ impl BabyAudio {
             event_seq: 0,
             event: None,
             other_parent: None,
+            manage_info: None,
             claim_ack: None,
             rejoin_asked: false,
             manage_asked: Vec::new(),

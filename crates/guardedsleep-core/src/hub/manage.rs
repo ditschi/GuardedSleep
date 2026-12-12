@@ -6,10 +6,9 @@ use super::grace::PARENT_GRACE_MS;
 use super::tombstone::Removal;
 use super::{BabyHub, HubAction, HubEvent, LinkId};
 use crate::link::ManageAsk;
-use crate::protocol::{DataMessage, MAX_MANAGED_PLACES, ManageOutcome, ManagedPlace};
-
-/// Removals per session of the baby unit: the budget that bounds a stolen manager unit.
-pub const MAX_MANAGE_CHANGES: u8 = 3;
+use crate::protocol::{
+    DataMessage, MAX_MANAGE_CHANGES, MAX_MANAGED_PLACES, ManageOutcome, ManagedPlace,
+};
 
 /// Who asked, and when (the hub's clock).
 #[derive(Clone, Copy)]

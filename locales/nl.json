@@ -69,6 +69,8 @@
       "linkLostText": "Geen verbinding met het babyapparaat. Ga nu bij het kind kijken.",
       "peerStoppedTitle": "Bewaking gestopt",
       "peerStoppedText": "De bewaking is gestopt op het babyapparaat. Je hoort niets tot het weer is gestart.",
+      "removalNoticeTitle": "Een ouderapparaat is verwijderd",
+      "removalNoticeText": "Open GuardedSleep om te zien hoeveel wijzigingen er vannacht zijn gedaan.",
       "restoredTitle": "Weer verbonden",
       "restoredText": "{duration} niet bewaakt.",
       "missedTitle": "Tijdens de onderbreking",
@@ -336,6 +338,10 @@
         },
         "ack": "Ik kijk",
         "ackNote": "Geluid uit voor {time}. We waarschuwen je opnieuw als er nog geen verbinding is."
+      },
+      "manage": {
+        "notice": "Een ouderapparaat is verwijderd",
+        "noticeCount": "Vannacht: {count, plural, one {# wijziging} other {# wijzigingen}}"
       },
       "parent": {
         "allQuietSince": "Alles rustig sinds {time}",

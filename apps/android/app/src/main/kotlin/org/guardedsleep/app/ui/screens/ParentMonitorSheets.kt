@@ -58,6 +58,7 @@ internal fun MonitorSheets(
         null -> Unit
         ParentSheet.MORE -> MoreSheet(frame, controller, ui)
         ParentSheet.RENAME -> RenameInUseDialog(frame, controller, ui)
+        ParentSheet.MANAGE -> ManagePlacesSheet(frame.p.places, controller, ui)
         ParentSheet.STOP,
         ParentSheet.CHOOSE_OTHER -> StopSheet(sheet, frame, controller, ui)
         else -> InfoSheet(sheet, frame, controller, ui)

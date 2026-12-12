@@ -150,6 +150,8 @@ fn device_status_messages_round_trip() {
             local_candidate: Some(CandidateType::Srflx),
             network: Some(NetworkType::Wifi),
             no_sound: Some(true),
+            manager: Some(true),
+            manage_changes: Some(2),
         }),
         DataMessage::DeviceStatus(DeviceStatus::default()),
     ]);
@@ -293,5 +295,18 @@ fn heartbeat_ack_fields_are_parsed_encoded_and_optional() {
     assert_eq!(
         encoded,
         r#"{"type":"heartbeat","v":3,"t":1,"seq":4,"ack":9,"ack_hold_ms":250}"#
+    );
+}
+
+#[test]
+fn the_status_carries_the_manager_flag_and_the_changes_of_the_night() {
+    let m = parse(r#"{"type":"device_status","v":3,"manager":true,"manage_changes":2}"#)
+        .expect("status parses");
+    let wire = encode_data_message(&m);
+    assert!(wire.contains(r#""manager":true"#) && wire.contains(r#""manage_changes":2"#));
+    let bad = parse(r#"{"type":"device_status","v":3,"manage_changes":4}"#);
+    assert!(
+        bad.is_none(),
+        "more than three changes a night is no status"
     );
 }
