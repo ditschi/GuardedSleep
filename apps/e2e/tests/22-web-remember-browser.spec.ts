@@ -212,3 +212,26 @@ test("with the switch on, no other storage holds the key, the name or a room id"
     }
   });
 });
+
+test("turning the switch off removes the database and a reload shows no row", async () => {
+  // spec: web-client/turned-off
+  // spec: web-client/forget-in-the-browser
+  await withDual({ timeoutMs: 180_000 }, async (dual) => {
+    await turnOn(dual.parentPage);
+    await pairWeb(dual);
+    await dual.parentPage.reload();
+    await expect(dual.parentPage.getByTestId("connection_row_parent_web")).toBeVisible({
+      timeout: 20_000,
+    });
+    await dual.parentPage.getByTestId("settings_gear").click();
+    await dual.parentPage.getByTestId("settings_remember_browser").uncheck();
+    await expect(dual.parentPage.getByTestId("settings_remember_browser")).not.toBeChecked();
+    await expect
+      .poll(() => readRememberDb(dual.parentPage), { message: "the database is gone" })
+      .toBeNull();
+
+    await dual.parentPage.goto("/");
+    await expect(dual.parentPage.getByTestId("role_title")).toBeVisible();
+    await expect(dual.parentPage.getByTestId("connection_row_parent_web")).toHaveCount(0);
+  });
+});

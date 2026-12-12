@@ -248,3 +248,79 @@ describe("WebController: Remember this browser, write-through of updates", () =>
     }
   });
 });
+
+describe("WebController: Remember this browser, deleting", () => {
+  async function remembered() {
+    const store = new FakeRememberStore();
+    const t = setup({ rememberStore: store });
+    await flush();
+    t.controller.setRememberBrowser(true);
+    await pairedParent(t);
+    await flush();
+    t.controller.stopMonitoring();
+    await flush();
+    expect(store.record).not.toBeNull();
+    return { store, t };
+  }
+
+  // spec: web-client/turned-off
+  it("turning the switch off deletes the store and keeps the pairing in memory", async () => {
+    const { store, t } = await remembered();
+    t.controller.setRememberBrowser(false);
+    await flush();
+    expect(store.calls).toContain("remove");
+    expect(store.record).toBeNull();
+    expect(get(t.controller.settings).rememberBrowser).toBe("off");
+    expect(get(t.controller.app).paired).toBe(true);
+  });
+
+  // spec: web-client/forget-deletes-the-remembered-pairing
+  it("Forget deletes the whole store, keeps the switch on, and the next pairing writes it again", async () => {
+    const { store, t } = await remembered();
+    t.controller.forgetConnection("parent", "web");
+    await flush();
+    expect(store.calls).toContain("remove");
+    expect(store.record).toBeNull();
+    expect(get(t.controller.settings).rememberBrowser).toBe("on");
+
+    store.calls.length = 0;
+    await pairedParent(t);
+    await flush();
+    expect(store.record).not.toBeNull();
+    expect(store.calls.indexOf("remove")).toBe(-1);
+  });
+
+  // spec: web-client/forget-deletes-the-remembered-pairing
+  it("Forget all deletes the whole store", async () => {
+    const { store, t } = await remembered();
+    expect(t.controller.forgetAll()).toBe(true);
+    await flush();
+    expect(store.calls).toContain("remove");
+    expect(store.record).toBeNull();
+    expect(get(t.controller.settings).rememberBrowser).toBe("on");
+  });
+
+  // spec: web-client/forget-deletes-the-remembered-pairing
+  it("a rename followed at once by Forget leaves no record", async () => {
+    const { store, t } = await remembered();
+    t.controller.renameConnection("parent", "web", "Nursery");
+    t.controller.forgetConnection("parent", "web");
+    await flush();
+    expect(store.record).toBeNull();
+  });
+
+  // spec: web-client/role-change-deletes-the-remembered-pairing
+  it("after a restore, choosing the other role forgets the pairing and deletes the store", async () => {
+    const { store, t: first } = await remembered();
+    expect(first.controller).toBeDefined();
+    const t = setup({ rememberStore: store });
+    await flush();
+    expect(get(t.controller.app)).toMatchObject({ paired: true, role: null });
+
+    t.controller.chooseRole("baby");
+    await flush();
+    expect(store.calls).toContain("remove");
+    expect(store.record).toBeNull();
+    expect(get(t.controller.app).paired).toBe(false);
+  });
+});
