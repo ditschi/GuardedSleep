@@ -194,8 +194,8 @@ Tasks:
 ## 7. Closing checks
 
 - [x] 7.1 `just spec-check`: every scenario of this change has a test marker. Verify: exit 0.
-- [ ] 7.2 `just mutants` on the changed code; review the PIT report for the touched `app` and `platform` code. Verify: no unexplained survivors.
-- [ ] 7.3 `just lint` and `just test` once after the last edit, in the background (AGENTS.md §10.1). Verify: both green; list any SKIPPED.
+- [x] 7.2 `just mutants` on the changed code; review the PIT report for the touched `app` and `platform` code. Verify: no unexplained survivors.
+- [x] 7.3 `just lint` and `just test` once after the last edit, in the background (AGENTS.md §10.1). Verify: both green; list any SKIPPED.
 - [x] 7.4 `refactor-scout` diff pass against `origin/main`; hand accepted findings to the implementer and re-run the targeted checks.
 - [ ] 7.5 Hardware check on the owner's Pixel (parent) and the baby phone. Record the result in the PR. Check:
   - wake over the lock screen, with the notification tap from another app;
