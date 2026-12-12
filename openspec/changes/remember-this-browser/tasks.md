@@ -116,8 +116,8 @@ Tasks:
 
 ## 7. Closing checks
 
-- [ ] 7.1 `git fetch && git rebase origin/main`, then `just test-affected`, `just lint-code`, `just fmt-check`, `just spec-check` and `just e2e` (or SKIPPED with the reason).
-- [ ] 7.2 `refactor-scout` in diff mode against `origin/main`; accepted findings go to the implementer.
-- [ ] 7.3 Open the PR **without auto-merge** (D9); the description lists the security-model change and the open owner questions, D10 first (one remembered pairing, not Android's list of 5), then D1 offer, D4 acceptance, D7 auto-forget, D12 no auto-start, D14 one tab, D23 loopback, the disclosure wording, M8 hint.
-- [ ] 7.4 Rollback note in the PR (D31): a revert keeps one start-up line `indexedDB.deleteDatabase("guardedsleep-remembered")` in `index.ts`.
+- [x] 7.1 `git fetch && git rebase origin/main`, then `just test-affected`, `just lint-code`, `just fmt-check`, `just spec-check` and `just e2e` (or SKIPPED with the reason).
+- [x] 7.2 `refactor-scout` in diff mode against `origin/main`; accepted findings go to the implementer.
+- [x] 7.3 Open the PR **without auto-merge** (D9); the description lists the security-model change and the open owner questions, D10 first (one remembered pairing, not Android's list of 5), then D1 offer, D4 acceptance, D7 auto-forget, D12 no auto-start, D14 one tab, D23 loopback, the disclosure wording, M8 hint.
+- [x] 7.4 Rollback note in the PR (D31): a revert keeps one start-up line `indexedDB.deleteDatabase("guardedsleep-remembered")` in `index.ts`.
 - [ ] 7.5 After the owner merges: confirm the example map (`proposed:` → `confirmed:`) with the owner's answers; at archive, consider renaming "Pairing material in memory only" (D20); then archive.
