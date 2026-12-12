@@ -17,7 +17,7 @@ import { createClock, createTimers } from "./clock";
 import { createAdmissionRegistry, type AdmissionRegistry } from "./admission-registry";
 import { localLanDeps } from "./lan-candidates";
 import { isLocalMode, localModeOrigin } from "./local-mode";
-import { createRememberStore } from "./remember-store";
+import { createRememberStore, type RememberStore } from "./remember-store";
 import { connectedUrl, withLanBridge } from "./lan-bridge";
 import { createPageWatch, type WakeLockApi } from "./page-watch";
 import { createQrScanner, type BarcodeDetectorCtor } from "./qr-scanner";
@@ -140,6 +140,18 @@ function localAdmission(core: CoreApi, timers: ReturnType<typeof createTimers>):
   return registry;
 }
 
+/** The remembered-pairing store on this page's own IndexedDB, WebCrypto and Web Locks. */
+function browserRememberStore(allowDevLoopback: boolean): RememberStore {
+  return createRememberStore({
+    indexedDB: window.indexedDB,
+    isSecureContext: window.isSecureContext,
+    localMode: isLocalMode(window.location, allowDevLoopback),
+    subtle: window.crypto?.subtle,
+    locks: navigator.locks,
+    storage: navigator.storage,
+  });
+}
+
 /**
  * Builds the real controller on the browser APIs: the WASM core, WebSocket, RTCPeerConnection and
  * Web Audio. The only place that wires the platform together; `main.ts` calls it and hands the
@@ -188,14 +200,7 @@ export async function createWebApp(): Promise<AppController> {
         talkSend: talkSupported,
       }),
     alertStorage: storageOrUndefined(),
-    rememberStore: createRememberStore({
-      indexedDB: window.indexedDB,
-      isSecureContext: window.isSecureContext,
-      localMode: isLocalMode(window.location, allowDevLoopback),
-      subtle: window.crypto?.subtle,
-      locks: navigator.locks,
-      storage: navigator.storage,
-    }),
+    rememberStore: browserRememberStore(allowDevLoopback),
     canVibrate: browserCanVibrate(),
     talkMic: {
       supported: talkSupported,
