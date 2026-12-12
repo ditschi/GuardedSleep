@@ -176,7 +176,6 @@ private fun JoinedDialog(invite: InviteUi.Joined, controller: AppController) {
 private fun refusalText(reason: InviteRefusalUi): String =
     stringResource(
         when (reason) {
-            InviteRefusalUi.NO_MORE_CHANGES -> R.string.native_ui_invite_refused_no_more_changes
             InviteRefusalUi.BUSY -> R.string.native_ui_invite_refused_busy
             InviteRefusalUi.FULL -> R.string.native_ui_invite_refused_full
             InviteRefusalUi.UNAVAILABLE -> R.string.native_ui_invite_refused_unavailable

@@ -48,7 +48,7 @@ class ManagePlacesUiTest : ShotBase() {
         ParentMonitorState(
             link = Connected,
             manageEntry = ManageEntryUi.AVAILABLE,
-            places = ManagePlacesUi(places, connected = 2, changesLeft = 3, answer = answer),
+            places = ManagePlacesUi(places, connected = 2, answer = answer),
         )
 
     private fun ComposeUiTest.parent(
@@ -134,14 +134,6 @@ class ManagePlacesUiTest : ShotBase() {
         assertTrue(controller.calls.isEmpty())
     }
 
-    // spec: parent-manager/removal-loop-attack
-    @Test
-    fun aRefusedFourthChangeSaysNoMoreChangesTonight() = runComposeUiTest {
-        parent(fake(manager(answer = ManageAnswerUi.NO_MORE_CHANGES)))
-        open()
-        onNodeWithTag("manage_places_answer").assertTextEquals("No more changes tonight")
-    }
-
     // spec: parent-manager/old-baby-unit
     @Test
     fun anOldBabyUnitMakesTheEntrySayUpdateAndSendsNothing() = runComposeUiTest {
@@ -165,7 +157,6 @@ class ManagePlacesUiTest : ShotBase() {
         onNodeWithTag("removal_notice_title").assertDoesNotExist()
     }
 
-    // spec: parent-manager/removal-loop-attack
     @Test
     fun theBabyUnitShowsHowManyChangesWereMadeTonight() = runComposeUiTest {
         val controller =

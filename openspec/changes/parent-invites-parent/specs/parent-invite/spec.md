@@ -160,7 +160,7 @@ On "Not this device", at the timeout, when the inviter's link ends, when the inv
 
 ### Requirement: Invite limits
 
-The baby unit SHALL keep at most one open invite, SHALL count an open invite as one of the saved parent places (10 per baby unit, `parent-manager-role`), and SHALL count every invite request, also a cancelled or expired one, in the one per-night budget of 3 manage actions it shares with removals. It SHALL refuse a request when 10 parent pairings are saved. A refusal SHALL be an authenticated answer bound to the request, and the inviter SHALL see the reason in plain words.
+The baby unit SHALL keep at most one open invite, and SHALL count an open invite as one of the saved parent places (10 per baby unit, `parent-manager-role`). It SHALL refuse a request when 10 parent pairings are saved. A refusal SHALL be an authenticated answer bound to the request, and the inviter SHALL see the reason in plain words.
 
 #### Scenario: Ten parent devices saved
 
@@ -171,11 +171,6 @@ The baby unit SHALL keep at most one open invite, SHALL count an open invite as 
 
 - **WHEN** an invite is open and dad asks for another
 - **THEN** the baby unit refuses with "An invite is already open"
-
-#### Scenario: Invites all night (attack)
-
-- **WHEN** a trusted parent device asks for an invite every 10 seconds all night
-- **THEN** the baby unit builds at most 3 together with any removals of that night and refuses every later request with "No more changes tonight"
 
 #### Scenario: Both places held
 

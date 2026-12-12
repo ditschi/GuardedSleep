@@ -10,7 +10,7 @@
 use super::{BabyHub, HubAction, HubEvent, LinkId, hub_nonce};
 use crate::invite::MAX_INVITE_BYTES;
 use crate::link::{JoinNote, Link, LinkAction, LinkConfig, LinkInput};
-use crate::protocol::{DataMessage, InviteRefusal, MAX_MANAGE_CHANGES};
+use crate::protocol::{DataMessage, InviteRefusal};
 
 /// How long an invite is valid (the baby invite's 5 minutes).
 pub const INVITE_WINDOW_MS: u64 = 5 * 60 * 1_000;
@@ -51,7 +51,7 @@ impl BabyHub {
         if let Some(reason) = self.invite_refusal() {
             return self.refuse_invite(from, reason, out);
         }
-        self.manage_changes += 1;
+        self.manage_changes = self.manage_changes.saturating_add(1);
         self.invite.asked = Some(from);
         out.push(HubAction::Emit {
             event: HubEvent::InviteNeeded { by: from },
@@ -61,8 +61,6 @@ impl BabyHub {
     fn invite_refusal(&self) -> Option<InviteRefusal> {
         if !self.running {
             Some(InviteRefusal::Unavailable)
-        } else if self.manage_changes >= MAX_MANAGE_CHANGES {
-            Some(InviteRefusal::NoMoreChanges)
         } else if self.invite.asked.is_some() || self.invite.open.is_some() {
             Some(InviteRefusal::Busy)
         } else if self.link_count() >= super::MAX_SAVED_PARENT_LINKS {

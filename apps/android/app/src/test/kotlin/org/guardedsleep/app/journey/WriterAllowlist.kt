@@ -72,7 +72,6 @@ object WriterAllowlist {
             "BabyMonitorState.removalNotice" to MANAGER,
             "ParentMonitorState.places.answer" to MANAGER,
             "ParentMonitorState.places.capacity" to MANAGER,
-            "ParentMonitorState.places.changesLeft" to MANAGER,
             "ParentMonitorState.places.connected" to MANAGER,
             "ParentMonitorState.places.places" to MANAGER,
             "ParentMonitorState.removalNotice" to MANAGER,

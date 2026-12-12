@@ -374,7 +374,6 @@
         "keep": "Keep",
         "removedDone": "{name} was removed.",
         "onlyBabyDevice": "Only the baby device can do that.",
-        "noMoreChanges": "No more changes tonight",
         "notice": "A parent device was removed",
         "noticeCount": "Tonight: {count, plural, one {# change} other {# changes}}"
       },
@@ -395,7 +394,6 @@
         "add": "Add",
         "decline": "Not this device",
         "ok": "OK",
-        "refusedNoMoreChanges": "No more changes tonight",
         "refusedBusy": "An invite is already open",
         "refusedFull": "10 parent devices are saved. Forget one on the baby device first.",
         "refusedUnavailable": "The baby device can't make an invite now.",

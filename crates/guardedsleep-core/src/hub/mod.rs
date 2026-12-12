@@ -331,7 +331,7 @@ pub struct BabyHub {
     last_resume: Option<Vec<LinkResume>>,
     /// What each link's parent was last told about the other parent device.
     other_parent: Vec<Option<OtherParent>>,
-    /// What each link's parent was last told of its permission and the manage changes.
+    /// What each link's parent was last told of its permission.
     manage_info: Vec<Option<(bool, u8)>>,
     /// The going-to-the-baby claim of the running event (never survives a restart).
     claim: Option<Claim>,
@@ -356,7 +356,7 @@ pub struct BabyHub {
     resume: Option<Vec<LinkResume>>,
     /// Rejoin windows the parent links opened in this session (at most [`MAX_PARENT_REJOINS`]).
     parent_rejoins: u8,
-    /// Manage actions done in this session; at most [`crate::protocol::MAX_MANAGE_CHANGES`].
+    /// Manage actions done in this session: a count for the notice, never a limit.
     manage_changes: u8,
     /// The open invite, if any (`parent-invites-parent`).
     invite: invite::InviteState,
@@ -1117,7 +1117,7 @@ impl BabyHub {
     }
 
     /// Tells each link's parent whether its pairing manages and how many manage changes the run
-    /// has used, when that changed. One rule over all members.
+    /// has made, when that changed. One rule over all members.
     fn sync_manage_info(&mut self, now: u64, out: &mut Vec<HubAction>) {
         for i in 0..self.links.len() {
             let Ok(n) = u8::try_from(i) else { continue };

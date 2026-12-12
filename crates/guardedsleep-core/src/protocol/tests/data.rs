@@ -300,14 +300,9 @@ fn heartbeat_ack_fields_are_parsed_encoded_and_optional() {
 }
 
 #[test]
-fn the_status_carries_the_manager_flag_and_the_changes_of_the_night() {
+fn the_status_carries_the_manager_flag_and_the_count_of_changes() {
     let m = parse(r#"{"type":"device_status","v":3,"manager":true,"manage_changes":2}"#)
         .expect("status parses");
     let wire = encode_data_message(&m);
     assert!(wire.contains(r#""manager":true"#) && wire.contains(r#""manage_changes":2"#));
-    let bad = parse(r#"{"type":"device_status","v":3,"manage_changes":4}"#);
-    assert!(
-        bad.is_none(),
-        "more than three changes a night is no status"
-    );
 }

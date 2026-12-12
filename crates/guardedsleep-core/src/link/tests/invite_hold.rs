@@ -63,7 +63,7 @@ fn the_same_device_sending_its_pin_again_is_not_a_second_device() {
     assert_eq!(l.take_join_note(), None);
 }
 
-// spec: parent-invite/two-devices-race
+// spec: parent-invite/two-devices-race-attack
 #[test]
 fn another_secret_burns_the_invite() {
     let mut l = pending_baby();
@@ -131,7 +131,7 @@ fn shown_check_codes(actions: &[LinkAction]) -> Vec<String> {
         .collect()
 }
 
-// spec: parent-invite/check-code-at-scan
+// spec: parent-invite/check-code-at-scan-time
 #[test]
 fn a_parent_shows_its_check_code_from_the_scan_on() {
     let (_, start) = started(Role::Parent);
@@ -141,7 +141,7 @@ fn a_parent_shows_its_check_code_from_the_scan_on() {
     assert!(codes[0].chars().all(|c| c.is_ascii_digit()));
 }
 
-// spec: parent-invite/check-code-at-scan
+// spec: parent-invite/check-code-at-scan-time
 #[test]
 fn a_baby_shows_no_check_code_at_the_start() {
     let (_, start) = started(Role::Baby);

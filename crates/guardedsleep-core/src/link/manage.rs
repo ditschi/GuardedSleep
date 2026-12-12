@@ -94,18 +94,9 @@ impl Link {
         match msg {
             DataMessage::ManageListRequest => self.on_manage_request(ManageAsk::List),
             DataMessage::ManageRemove { id } => self.on_manage_request(ManageAsk::Remove { id }),
-            DataMessage::ManagePlaces {
-                places,
-                connected,
-                changes_left,
-            } => emit(
-                out,
-                LinkEvent::ManagePlaces {
-                    places,
-                    connected,
-                    changes_left,
-                },
-            ),
+            DataMessage::ManagePlaces { places, connected } => {
+                emit(out, LinkEvent::ManagePlaces { places, connected })
+            }
             DataMessage::ManageResult { id, outcome } => {
                 emit(out, LinkEvent::ManageResult { id, outcome })
             }

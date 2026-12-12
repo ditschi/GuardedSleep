@@ -11,8 +11,6 @@ use super::words::WireWord;
 #[serde(rename_all = "snake_case")]
 #[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
 pub enum InviteRefusal {
-    /// The budget of manage actions of this session is used up ("No more changes tonight").
-    NoMoreChanges,
     /// One invite is open already.
     Busy,
     /// The baby unit holds the most saved parent devices already.
@@ -45,7 +43,6 @@ impl std::fmt::Debug for InviteText {
 impl WireWord for InviteRefusal {
     fn from_word(word: &str) -> Option<Self> {
         match word {
-            "no_more_changes" => Some(InviteRefusal::NoMoreChanges),
             "busy" => Some(InviteRefusal::Busy),
             "full" => Some(InviteRefusal::Full),
             "unavailable" => Some(InviteRefusal::Unavailable),
@@ -61,7 +58,6 @@ impl WireWord for InviteRefusal {
 impl InviteRefusal {
     pub(super) fn word(self) -> &'static str {
         match self {
-            InviteRefusal::NoMoreChanges => "no_more_changes",
             InviteRefusal::Busy => "busy",
             InviteRefusal::Full => "full",
             InviteRefusal::Unavailable => "unavailable",

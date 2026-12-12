@@ -25,12 +25,11 @@ fn the_four_manage_messages_round_trip() {
         DataMessage::ManageRemove { id: 4_000_000_000 },
         DataMessage::ManageResult {
             id: 7,
-            outcome: ManageOutcome::NoMoreChanges,
+            outcome: ManageOutcome::OnlyBabyDevice,
         },
         DataMessage::ManagePlaces {
             places: vec![place(1, "Grandma's tablet"), place(2, "")],
             connected: 1,
-            changes_left: 3,
         },
     ];
     for m in all {
@@ -40,11 +39,7 @@ fn the_four_manage_messages_round_trip() {
 
 #[test]
 fn every_outcome_word_round_trips() {
-    for outcome in [
-        ManageOutcome::Removed,
-        ManageOutcome::OnlyBabyDevice,
-        ManageOutcome::NoMoreChanges,
-    ] {
+    for outcome in [ManageOutcome::Removed, ManageOutcome::OnlyBabyDevice] {
         let m = DataMessage::ManageResult { id: 1, outcome };
         assert_eq!(round_trip(&m), Some(m));
     }
@@ -59,10 +54,9 @@ fn malformed_manage_messages_are_dropped() {
         r#"{"type":"manage_remove","id":"1"}"#,
         r#"{"type":"manage_result","id":1,"outcome":"deleted"}"#,
         r#"{"type":"manage_result","id":1}"#,
-        r#"{"type":"manage_places","places":"x","connected":0,"changes_left":0}"#,
-        r#"{"type":"manage_places","places":[],"connected":256,"changes_left":0}"#,
-        r#"{"type":"manage_places","places":[],"connected":0}"#,
-        r#"{"type":"manage_places","places":[{"id":1}],"connected":0,"changes_left":0}"#,
+        r#"{"type":"manage_places","places":"x","connected":0}"#,
+        r#"{"type":"manage_places","places":[],"connected":256}"#,
+        r#"{"type":"manage_places","places":[{"id":1}],"connected":0}"#,
     ];
     for raw in bad {
         assert_eq!(parse_data_message(raw), None, "{raw}");
@@ -77,7 +71,6 @@ fn a_list_longer_than_the_saved_limit_is_dropped() {
     let m = DataMessage::ManagePlaces {
         places,
         connected: 0,
-        changes_left: 3,
     };
     assert_eq!(round_trip(&m), None);
 }
@@ -88,7 +81,6 @@ fn a_name_is_cleaned_on_the_wire() {
     let m = DataMessage::ManagePlaces {
         places: vec![place(1, &long)],
         connected: 0,
-        changes_left: 3,
     };
     let Some(DataMessage::ManagePlaces { places, .. }) = round_trip(&m) else {
         panic!("a list is parsed");

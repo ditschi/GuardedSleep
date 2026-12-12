@@ -21,6 +21,6 @@
 ## E3 Budget
 
 - Frage: Zaehlt eine Einladung zum Nachtbudget der Verwaltungsaenderungen?
-- Wahl: Ja, 1 pro Anfrage (auch bei Abbruch), gemeinsames Budget von 3.
+- Wahl (Owner 2026-12-12): Es gibt kein Nachtbudget mehr. Manager sind vertraut, und ein Limit koennte im Notfall das Hinzufuegen von Personen blockieren. Der Zaehler bleibt nur fuer die Hinweise.
 - Alternativen: eigenes Budget (Pro: mehr Spielraum; Contra: mehr Zustand/Angriffsflaeche).
 - Umkehrbar: ja.

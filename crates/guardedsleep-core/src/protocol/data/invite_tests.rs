@@ -33,7 +33,6 @@ fn the_seven_invite_messages_round_trip() {
 #[test]
 fn every_refusal_word_round_trips() {
     for reason in [
-        InviteRefusal::NoMoreChanges,
         InviteRefusal::Busy,
         InviteRefusal::Full,
         InviteRefusal::Unavailable,

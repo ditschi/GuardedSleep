@@ -13,7 +13,6 @@ enum class InviteEntryUi {
 
 /** Why the baby unit made no invite or ended it; plain words only. */
 enum class InviteRefusalUi {
-    NO_MORE_CHANGES,
     BUSY,
     FULL,
     UNAVAILABLE,

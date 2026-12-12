@@ -177,7 +177,6 @@ pub enum DataMessage {
     ManagePlaces {
         places: Vec<ManagedPlace>,
         connected: u8,
-        changes_left: u8,
     },
     /// Manager to baby hub: remove the saved parent device `id`.
     ManageRemove {

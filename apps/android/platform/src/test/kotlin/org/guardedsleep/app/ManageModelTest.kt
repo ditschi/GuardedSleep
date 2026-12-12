@@ -81,7 +81,6 @@ class ManageModelTest {
         model.onEvent(LinkEvent.ManageResult(2u, ManageOutcome.REMOVED), clock.now)
         val shown = model.state.value.places
         assertEquals(listOf(1L), shown?.places?.map { it.id })
-        assertEquals(2, shown?.changesLeft)
         assertEquals(ManageAnswerUi.REMOVED, shown?.answer)
     }
 

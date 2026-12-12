@@ -59,7 +59,6 @@ pub enum LinkEvent {
     ManagePlaces {
         places: Vec<crate::protocol::ManagedPlace>,
         connected: u8,
-        changes_left: u8,
     },
     /// Parent: the baby unit's answer to a removal request.
     ManageResult {

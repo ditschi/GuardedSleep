@@ -4,7 +4,7 @@ In progress (agent run, core slices 1 to 3 built; owner review pending, see `scr
 
 - **Slice workflow:** every slice starts with a red test at the seam of the example map, carries the marker `// spec: <capability>/<scenario-slug>`, and the implementer stops after the red test (AGENTS.md §10). A slice ends with a commit with the test green.
 - **Layer rules:** safety logic only in the Rust core; the platform supplies the lock fact and the screen; the UI renders contract models only; no new core dependency; copy only in `locales/*.json` (critical keys: none; the refusal and "not accepted" lines are plain, non-critical).
-- **Stack:** this change is built after `parent-manager-role` (same PR, which owns the manager flag, the shared per-night budget, the stable ids and the capability bit).
+- **Stack:** this change is built after `parent-manager-role` (same PR, which owns the manager flag, the stable ids and the capability bit).
 - **Order:** stack on `monitor-over-lock-screen` (or `main` once archived); overlap check against open PRs before the start.
 
 ## 0. Preparation (no scenarios)
@@ -20,13 +20,13 @@ In progress (agent run, core slices 1 to 3 built; owner review pending, see `scr
 
 ## 2. Slice: confirmation and silence before it (parent-invite: mum-adds-grandmas-tablet, name-spoof, two-devices-race, not-this-device, no-answer, waiting-device-hears-nothing; link-supervision: pending-link-is-silent, confirmed-device-and-places-full)
 
-- [x] 2.1 Red: core and simulation: no microphone path, alert or status to the pending link, discard on refusal, timeout, restart, canary scan.
+- [ ] 2.1 Red: core and simulation: no microphone path, alert or status to the pending link, discard on refusal, timeout, restart, canary scan.
 - [x] 2.2 Green: confirmation state, persistence only after "Add".
 - [ ] 2.3 Commit with the test green
 
-## 3. Slice: limits (parent-invite: ten-parent-devices-saved, invite-already-open, invites-all-night, both-places-held, old-baby-unit; link-supervision: hub-with-nine-pairings, invite-window-ends)
+## 3. Slice: limits (parent-invite: ten-parent-devices-saved, invite-already-open, both-places-held, old-baby-unit; link-supervision: hub-with-nine-pairings, invite-window-ends)
 
-- [x] 3.1 Red: core and simulation: counts, authenticated refusal.
+- [ ] 3.1 Red: core and simulation: counts, authenticated refusal.
 - [x] 3.2 Green: limits and refusal messages.
 - [ ] 3.3 Commit with the test green
 

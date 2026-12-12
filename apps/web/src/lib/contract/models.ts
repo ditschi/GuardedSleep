@@ -61,7 +61,7 @@ export type SlowCause = "mobile_data" | "relayed";
  * (design: no web manage UI), so the mirror holds the contract defaults only.
  */
 export type ManageEntry = "hidden" | "available" | "needs_update";
-export type ManageAnswer = "removed" | "only_baby_device" | "no_more_changes";
+export type ManageAnswer = "removed" | "only_baby_device";
 export interface ManagePlace {
   id: number;
   name: string;
@@ -77,14 +77,7 @@ export interface ManagePlace {
  */
 export type InviteEntry = "hidden" | "available" | "needs_screen_lock" | "needs_update";
 export type InviteRefusal =
-  | "no_more_changes"
-  | "busy"
-  | "full"
-  | "unavailable"
-  | "burned"
-  | "expired"
-  | "unnamed"
-  | "unsupported";
+  "busy" | "full" | "unavailable" | "burned" | "expired" | "unnamed" | "unsupported";
 export type InviteUi =
   | { type: "requesting" }
   | { type: "showing"; shownAtElapsedMs: number }
@@ -93,7 +86,6 @@ export type InviteUi =
 export interface ManagePlaces {
   places: ManagePlace[];
   connected: number;
-  changesLeft: number;
   answer: ManageAnswer | null;
   capacity: number;
 }

@@ -177,13 +177,11 @@ pub struct ManagedPlace {
 pub enum ManageOutcome {
     Removed,
     OnlyBabyDevice,
-    NoMoreChanges,
 }
 
 /// Why the baby unit made no invite.
 #[uniffi::remote(Enum)]
 pub enum InviteRefusal {
-    NoMoreChanges,
     Busy,
     Full,
     Unavailable,
@@ -293,7 +291,7 @@ pub struct DeviceStatus {
     pub no_sound: Option<bool>,
     /// Baby hub: this pairing may manage saved parent devices (set by the core).
     pub manager: Option<bool>,
-    /// Baby hub: manage changes done in this run (set by the core).
+    /// Baby hub: manage changes done in this run, a count for the notice (set by the core).
     pub manage_changes: Option<u8>,
 }
 
@@ -892,7 +890,6 @@ pub enum LinkEvent {
     ManagePlaces {
         places: Vec<ManagedPlace>,
         connected: u8,
-        changes_left: u8,
     },
     /// Parent: the baby unit's answer to a removal request.
     ManageResult {

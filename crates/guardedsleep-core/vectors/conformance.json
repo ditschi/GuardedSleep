@@ -8929,15 +8929,6 @@
     "expect": null
   },
   {
-    "name": "data v3: invite_refused: no_more_changes",
-    "kind": "parse_data_v3",
-    "raw": "{\"type\":\"invite_refused\",\"v\":3,\"reason\":\"no_more_changes\"}",
-    "expect": {
-      "type": "invite_refused",
-      "reason": "no_more_changes"
-    }
-  },
-  {
     "name": "data v3: invite_refused: busy",
     "kind": "parse_data_v3",
     "raw": "{\"type\":\"invite_refused\",\"v\":3,\"reason\":\"busy\"}",

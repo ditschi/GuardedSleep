@@ -380,8 +380,9 @@ pub enum LinkInput {
     SetOtherParent {
         state: crate::protocol::OtherParent,
     },
-    /// Baby hub member: the permission of this pairing and the manage changes of the run, told to
-    /// this link's parent in its status (`parent-manager-role`). The hub sends it.
+    /// Baby hub member: the permission of this pairing and the manage changes of the run (a count
+    /// for the notice, no limit), told to this link's parent in its status
+    /// (`parent-manager-role`). The hub sends it.
     SetManageInfo {
         manager: bool,
         changes: u8,

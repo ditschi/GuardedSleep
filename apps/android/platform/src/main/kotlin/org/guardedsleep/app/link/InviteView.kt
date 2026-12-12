@@ -61,7 +61,6 @@ internal class InviteView {
 
     private fun refusalOf(r: InviteRefusal) =
         when (r) {
-            InviteRefusal.NO_MORE_CHANGES -> InviteRefusalUi.NO_MORE_CHANGES
             InviteRefusal.BUSY -> InviteRefusalUi.BUSY
             InviteRefusal.FULL -> InviteRefusalUi.FULL
             InviteRefusal.UNAVAILABLE -> InviteRefusalUi.UNAVAILABLE

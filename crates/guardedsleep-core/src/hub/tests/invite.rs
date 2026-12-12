@@ -78,7 +78,7 @@ fn a_manager_opens_an_invite_and_gets_the_text() {
     assert_eq!(hub.link_count(), 1, "the pending link is not a saved one");
 }
 
-// spec: parent-invite/mum-adds-grandmas-tablet
+// spec: parent-invite/mum-adds-grandma-s-tablet
 // spec: pairing/pin-waits-in-memory
 #[test]
 fn the_added_device_is_pinned_only_after_the_inviter_confirms() {
@@ -103,7 +103,7 @@ fn the_added_device_is_pinned_only_after_the_inviter_confirms() {
     assert_eq!(hub.pending_invite(), None);
 }
 
-// spec: parent-invite/add-after-the-pin-window
+// spec: parent-invite/add-after-the-pin-window-failure
 #[test]
 fn adding_after_the_pin_window_ended_stores_nothing() {
     let mut hub = hub_of(1);
@@ -154,7 +154,7 @@ fn refusing_the_device_stores_nothing() {
     assert_eq!(hub.pending_invite(), None);
 }
 
-// spec: parent-invite/two-devices-race
+// spec: parent-invite/two-devices-race-attack
 #[test]
 fn a_second_device_burns_the_invite() {
     let mut hub = hub_of(1);
@@ -168,7 +168,7 @@ fn a_second_device_burns_the_invite() {
     assert_eq!(hub.link_count(), 1);
 }
 
-// spec: parent-invite/no-answer
+// spec: parent-invite/no-answer-failure
 // spec: link-supervision/invite-window-ends
 #[test]
 fn an_invite_nobody_answers_expires() {
@@ -179,7 +179,7 @@ fn an_invite_nobody_answers_expires() {
     assert_eq!(ended(&late), Some(false));
 }
 
-// spec: parent-invite/device-without-a-name
+// spec: parent-invite/device-without-a-name-failure-guard
 #[test]
 fn a_device_without_a_name_is_refused() {
     let mut hub = hub_of(1);
@@ -191,7 +191,8 @@ fn a_device_without_a_name_is_refused() {
     assert_eq!(hub.link_count(), 1);
 }
 
-// spec: parent-invite/device-without-a-check-code
+// spec: parent-invite/device-without-a-check-code-failure-guard
+// spec: pairing/older-joining-app-failure-guard
 #[test]
 fn a_device_without_a_check_code_is_refused_and_no_empty_code_is_relayed() {
     let mut hub = hub_of(1);
@@ -207,7 +208,7 @@ fn a_device_without_a_check_code_is_refused_and_no_empty_code_is_relayed() {
     );
 }
 
-// spec: parent-invite/no-answer
+// spec: parent-invite/no-answer-failure
 #[test]
 fn a_joined_device_waits_two_minutes_for_the_answer() {
     let mut hub = hub_of(1);
@@ -236,20 +237,8 @@ fn a_full_list_refuses_the_invite() {
     assert_eq!(refusal(&actions), Some(InviteRefusal::Full));
 }
 
-// spec: parent-invite/invites-all-night
-#[test]
-fn the_invite_spends_the_night_budget() {
-    let mut hub = hub_of(1);
-    for n in 0..3u64 {
-        open(&mut hub, 2_000 + n * 10);
-        ask(&mut hub, DataMessage::InviteCancel, 2_005 + n * 10);
-    }
-    let actions = ask(&mut hub, DataMessage::InviteRequest, 3_000);
-    assert_eq!(refusal(&actions), Some(InviteRefusal::NoMoreChanges));
-}
-
-// spec: parent-invite/waiting-device-hears-nothing
-// spec: link-supervision/pending-link-is-silent
+// spec: parent-invite/waiting-device-hears-nothing-failure-guard
+// spec: link-supervision/pending-link-is-silent-failure-guard
 #[test]
 fn the_pending_link_gets_no_audio_status_or_microphone() {
     let mut hub = hub_of(1);

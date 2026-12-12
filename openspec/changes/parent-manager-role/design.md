@@ -57,7 +57,7 @@ Stored encrypted with the pairing record, carried in `LinkConfig`, changed only 
 
 ### D3: Removal is a hub input in the core; the platform only relays
 
-`remove_parent {id}` over the pinned DataChannel. The hub checks: trusted link, permission on now, target not a manager, not self, not connected, no grace claim, shared per-night budget (D7), unlock fact (D6). `id` is a random per-pairing id from the list, never derived from the PSK, room id or parent secret. The baby platform keeps a stable `LinkId` per pairing (not positions), so a removal that races with a reorder cannot hit the wrong device. On success the core emits the delete action; the platform deletes the stored pairing.
+`remove_parent {id}` over the pinned DataChannel. The hub checks: trusted link, permission on now, target not a manager, not self, not connected, no grace claim, unlock fact (D6). `id` is a random per-pairing id from the list, never derived from the PSK, room id or parent secret. The baby platform keeps a stable `LinkId` per pairing (not positions), so a removal that races with a reorder cannot hit the wrong device. On success the core emits the delete action; the platform deletes the stored pairing.
 
 ### D4: What the removed device learns, and the tombstone
 
@@ -85,9 +85,9 @@ A manager must be connected to manage; places full is left exactly as built. Thi
 
 The screen, the list and the confirmation need the device unlocked with its screen on and a secure lock set, checked at call time through the same `gated {}` as `monitor-over-lock-screen` (`TalkGate.deviceUnlocked() = !KeyguardManager.isKeyguardLocked`, `AppGraph.kt:216-219`), and fail closed. No deferred continuation: over the lock screen the entry asks for an unlock and does nothing else; after the unlock the user taps again. `isDeviceSecure` is checked so that a device without a lock cannot manage (a swipe-only lock proves nothing). The fact is not pushed; it is read per action (review I5).
 
-### D7: One shared budget per night
+### D7: No budget of manage actions (removed by owner, 2026-12-12)
 
-One counter per session in the baby core: at most 3 manage actions in total, removals and invites together, across all managers, refused with "No more changes tonight" (KISS cut 3). Review I1 (takeover persistence): the counter bounds a stolen unlocked manager phone to 3 changes, and every change leaves a persistent notice (D8).
+The baby core counts the manage actions of a session only for the notice (D8) and never refuses one for their number. Managers are trusted, and a limit could block adding or removing people in an emergency. Review I1 (takeover persistence) is answered by the other protections: manager permission, offline non-managers only for removal, an unlocked manager device, a confirmation, and a persistent notice for every change (D8). The rejected option is under "Discarded alternatives".
 
 ### D8: Notices stay until seen
 
@@ -128,6 +128,7 @@ Plain wording; no "link", "peer", "pairing", "slot"; copy only in `locales/en.js
 - **Re-keying revocation:** `DEFERRED` (failure model F-7).
 - **Management on the web client:** a browser cannot know the lock state.
 - **Tombstone variants B and C:** see D4.
+- **Night budget of 3 manage actions (removals and invites together), "No more changes tonight":** removed by owner 2026-12-12 because managers are trusted and it could block adding people in an emergency.
 - **No cap:** unbounded storage and join burst; see the cost table.
 
 ## Critical review
@@ -137,19 +138,19 @@ Reworked against the independent review. Items for this change:
 - **C1 tombstone contradicts "forget is not told":** resolved, D4 names it an exception for manager removal only.
 - **C2 silent removal:** resolved, D4 and D8.
 - **C3 untrusted `Phase::Refusing` management session:** moot, cut by owner decision O3 (D5).
-- **I1 takeover persistence:** accepted with mitigation: shared budget of 3, persistent notices, kiosk counter (D7, D8). Residual R1.
+- **I1 takeover persistence:** accepted with mitigation: persistent notices and the kiosk counter (D7, D8). Residual R1.
 - **I3 undeclared MAC/HKDF:** none added, the removed outcome reuses the places-full tag with the outcome in the MAC input (D4); the `gs-places-full` info stays in the closed §7.3 list, and the §7.3 sentence needs no change.
 - **I4 device names versus the pairing spec:** resolved, D9.
 - **I5 pushed lock fact versus call-time `gated {}`, `isDeviceSecure`:** resolved, D6.
 - **I6 baby platform and `LinkId`:** resolved, D3 and task 1.
 - **I8 removal side effects:** mostly moot (offline target); pause ended by removal.
-- **I9 coherent limits:** one table: 2 connected, 10 saved, 3 actions per night, 30-day tombstones at most 10, waves of 5.
+- **I9 coherent limits:** one table: 2 connected, 10 saved, 30-day tombstones at most 10, waves of 5.
 - **I10 slice and spec-check gaps:** every scenario maps to a slice (tasks.md).
 - **I11 old clients:** capability bit (D9).
 
 ## Risks / Trade-offs
 
-- **R1:** An unlocked, stolen manager phone can remove up to 3 offline non-manager devices and invite within the budget; persistent notices and the budget limit it.
+- **R1:** An unlocked, stolen manager phone can remove offline non-manager devices and invite; persistent notices and the confirmation limit it.
 - **R2:** A removal cannot be undone; the confirmation is the mitigation.
 - **R3:** A removed device that is never in range keeps a stale entry; the 24 h hint and the card handle it calmly.
 - **R4:** A lost manager phone must be forgotten at the baby device (existing "Lost device hint").
@@ -162,4 +163,4 @@ Remaining owner questions are in example-map.md: tombstone (A) versus nothing (B
 
 ## Testing seams
 
-Core and simulation for permission, removal rules, budget, tombstone, waves, canary; a server test for 10 rooms from one address in waves; Kotlin acceptance DSL for the screens, confirmation, unlock rule and names off the lock screen; emulator gate once for the real keyguard.
+Core and simulation for permission, removal rules, tombstone, waves, canary; a server test for 10 rooms from one address in waves; Kotlin acceptance DSL for the screens, confirmation, unlock rule and names off the lock screen; emulator gate once for the real keyguard.
