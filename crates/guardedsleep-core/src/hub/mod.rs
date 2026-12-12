@@ -49,6 +49,7 @@ mod probe;
 mod test_support;
 #[cfg(test)]
 mod tests;
+mod waves;
 use gate::HubGate;
 use grace::{At, Grace, Step, View};
 pub use grace::{
@@ -65,7 +66,7 @@ fn hub_nonce(entropy: u64) -> u32 {
 }
 
 /// How many parent pairings (links) one baby hub holds (`baby-hub-five-parents`).
-pub const MAX_SAVED_PARENT_LINKS: usize = 5;
+pub const MAX_SAVED_PARENT_LINKS: usize = 10;
 pub use places::MAX_TRUSTED_PARENT_LINKS;
 
 /// A hub-local link id: the position of the pairing in [`HubConfig::links`].
@@ -288,6 +289,8 @@ pub struct BabyHub {
     held: Vec<bool>,
     /// Which links are released, and the grace periods running.
     grace: Grace,
+    /// The join-window waves: the pairings that wait for their turn to start.
+    waves: waves::Waves,
     /// The one noise gate of the hub and its event ids.
     gate: HubGate,
     /// The noise events of the run, for the links that were released while they happened.
@@ -339,6 +342,7 @@ impl BabyHub {
             probe: ProbeWindow::default(),
             held: vec![false; links.len()],
             grace: Grace::new(links.len()),
+            waves: waves::Waves::default(),
             alerts: AlertLog::default(),
             released_since: vec![None; links.len()],
             entropy: 0,
@@ -420,6 +424,7 @@ impl BabyHub {
         }
         if self.running {
             self.apply_grace(now_ms, &mut out);
+            self.open_waves(now_ms, &mut out);
             self.sync_other_parent(now_ms, &mut out);
             self.lapse_claim(now_ms, &mut out);
             self.end_probe(now_ms, &mut out);
@@ -472,10 +477,28 @@ impl BabyHub {
         }
         self.drive_all(now_ms, &LinkInput::Stop, out);
         self.running = false;
+        self.waves.clear();
         self.claim = None;
         self.reset_probe();
         // A user stop ends the session: nothing is left to resume (`trusted_in_session` included).
         self.grace.clear(At(now_ms));
+    }
+
+    /// Starts the pairings whose turn has come (`waves`): one per trusted link, the next wave
+    /// after the pause.
+    fn open_waves(&mut self, now: u64, out: &mut Vec<HubAction>) {
+        let trusted: Vec<bool> = self
+            .links
+            .iter()
+            .map(|l| l.as_ref().is_some_and(Link::peer_open))
+            .collect();
+        let links = &self.links;
+        let due = self.waves.due(now, &trusted, |i| {
+            links.get(usize::from(i)).is_some_and(Option::is_some)
+        });
+        for n in due {
+            self.run_step(Step::Open(LinkId(n)), now, out);
+        }
     }
 
     /// Releases and reopens links by the rules of [`Grace`].
@@ -585,6 +608,7 @@ impl BabyHub {
             }
             Step::Close(id) => self.close_link(id, now, out),
             Step::Reopen(id) | Step::Open(id) => {
+                self.waves.remove(id.0);
                 self.restarts += 1;
                 let seed = self.entropy ^ self.restarts.wrapping_mul(0xD1B5_4A32_D192_ED03);
                 self.drive(id, now, LinkInput::Start { entropy: seed }, out);
@@ -678,13 +702,18 @@ impl BabyHub {
     /// per link, so that no two links draw the same random bytes.
     fn start_links(&mut self, now: u64, entropy: u64, out: &mut Vec<HubAction>) {
         let nonce = hub_nonce(entropy);
+        let mut order = Vec::new();
         for i in 0..self.links.len() {
             let Ok(n) = u8::try_from(i) else { continue };
             self.run_link(LinkId(n), |link| link.join_hub(nonce));
             // A link released before a restart stays closed until its probe or a rejoin opens it.
-            if self.grace.is_parked(LinkId(n)) {
+            if self.grace.is_parked(LinkId(n)) || self.link(LinkId(n)).is_none() {
                 continue;
             }
+            order.push(n);
+        }
+        let first = self.waves.begin(now, self.links.len(), order);
+        for n in first {
             let seed = entropy ^ u64::from(n).wrapping_mul(0x9E37_79B9_7F4A_7C15);
             self.drive(LinkId(n), now, LinkInput::Start { entropy: seed }, out);
         }

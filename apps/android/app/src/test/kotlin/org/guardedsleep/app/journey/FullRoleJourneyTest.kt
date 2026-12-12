@@ -119,16 +119,16 @@ class FullRoleJourneyTest : JourneyHost() {
 
     // spec: device-setup/baby-device-full
     @Test
-    fun aBabyWithFiveSavedShowsTheCountAndTheCapSheetAndStartsNoInvite() {
-        homeWithSavedConnections(Role.BABY, 5)
+    fun aBabyWithTenSavedShowsTheCountAndTheCapSheetAndStartsNoInvite() {
+        homeWithSavedConnections(Role.BABY, 10)
 
-        assertText(Device.BABY, "home_cap_line_baby", "5 of 5 saved")
+        assertText(Device.BABY, "home_cap_line_baby", "10 of 10 saved")
         tap(Device.BABY, "home_new_pairing_baby")
 
         awaitShown(Device.BABY, "cap_sheet_baby")
         assertNotShown(Device.BABY, "baby_pair_cancel")
         assertNull("no invite was started", phones.baby.pairing.value)
-        assertEquals(5, phones.baby.app.value.connections.size)
+        assertEquals(10, phones.baby.app.value.connections.size)
     }
 
     private companion object {

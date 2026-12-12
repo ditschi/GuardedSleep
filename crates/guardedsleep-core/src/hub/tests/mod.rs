@@ -6,3 +6,4 @@ mod probe;
 mod rejoin;
 mod release;
 mod status;
+mod waves;
