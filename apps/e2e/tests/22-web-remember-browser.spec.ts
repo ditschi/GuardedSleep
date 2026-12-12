@@ -21,19 +21,40 @@ async function expectParentRow(page: Page): Promise<void> {
   await expect(page.getByTestId(PARENT_ROW)).toBeVisible({ timeout: 20_000 });
 }
 
+/**
+ * The sealed pairing as it stands in the database, as text; null while none is written yet. The
+ * write follows the state change asynchronously (seal, then IndexedDB), so a test that reloads
+ * waits for it here instead of sleeping.
+ */
+async function sealedPairing(page: Page): Promise<string | null> {
+  const dump = await readRememberDb(page);
+  const record = dump?.stores.pairings?.[0];
+  return record ? JSON.stringify(record.ct) : null;
+}
+
+/** Waits until the pairing is written, or, with `previous`, until it differs from that write. */
+async function writtenSince(page: Page, previous: string | null = null): Promise<string> {
+  await expect.poll(() => sealedPairing(page), { timeout: 20_000 }).not.toBe(previous);
+  return (await sealedPairing(page)) as string;
+}
+
 /** The parent turns the switch on, pairs with the baby and reloads: the row is back. */
 async function pairedAndReloaded(dual: DualContexts): Promise<void> {
   await turnOn(dual.parentPage);
   await pairWeb(dual);
+  await writtenSince(dual.parentPage);
   await dual.parentPage.reload();
   await expectParentRow(dual.parentPage);
 }
 
+/** Renames the parent's connection and waits until the new name is sealed into the database. */
 async function renameTo(page: Page, name: string): Promise<void> {
+  const before = await writtenSince(page);
   await page.getByTestId("parent_overflow").click();
   await page.getByTestId("monitor_more_rename").click();
   await page.getByTestId("rename_dialog_field").fill(name);
   await page.getByTestId("rename_dialog_save").click();
+  await writtenSince(page, before);
 }
 
 test("the switch is off by default, with the disclosure, and leaves no database", async ({
@@ -114,6 +135,7 @@ test("a remembered pairing survives reloads as a row, a tap connects, and only c
     const invite = await pairWeb(dual);
     const key = (JSON.parse(invite) as { k: string }).k;
     await renameTo(dual.parentPage, "Nursery");
+    await writtenSince(dual.babyPage);
 
     await Promise.all([dual.babyPage.reload(), dual.parentPage.reload()]);
     const rows = [
