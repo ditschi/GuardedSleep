@@ -105,6 +105,16 @@ The new device SHALL generate a 4-digit check code and show it on its own screen
 - **WHEN** the code on the inviter's dialog is not the one shown on the device in the room
 - **THEN** the inviter taps "Not this device" and nothing is stored
 
+#### Scenario: Device without a name (failure guard)
+
+- **WHEN** the joining device sends an empty name
+- **THEN** the baby unit refuses it as unusable, stores nothing and tells the inviter that the device has no name
+
+#### Scenario: Device without a check code (failure guard)
+
+- **WHEN** the joining device sends no check code, as an older app does
+- **THEN** the baby unit refuses it as unsupported, stores nothing and never relays an empty code to the inviter
+
 ### Requirement: A second device burns the invite
 
 If a second device proves the pairing while one is pending, the baby unit SHALL burn the invite, discard both and tell the inviter "Two devices tried to join. Start again."

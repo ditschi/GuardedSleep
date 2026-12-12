@@ -161,6 +161,7 @@ impl BabyHub {
                 self.send_to(by, &msg, out);
             }
             JoinNote::Second => self.end_invite(Some(InviteRefusal::Burned), now, out),
+            JoinNote::Unusable(reason) => self.end_invite(Some(reason), now, out),
         }
     }
 
@@ -283,7 +284,7 @@ impl BabyHub {
 #[cfg(test)]
 impl BabyHub {
     /// A device proved the pending invite and sent its pin.
-    pub(crate) fn join_pending_for_test(&mut self, name: &str, check: &str, byte: u8) {
+    pub(crate) fn join_pending_for_test(&mut self, name: &str, check: Option<&str>, byte: u8) {
         if let Some(open) = self.invite.open.as_mut() {
             open.link.join_for_test(name, check, byte);
         }

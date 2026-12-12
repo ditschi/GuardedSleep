@@ -19,6 +19,8 @@ enum class InviteRefusalUi {
     UNAVAILABLE,
     BURNED,
     EXPIRED,
+    UNNAMED,
+    UNSUPPORTED,
 }
 
 /**

@@ -182,6 +182,8 @@ private fun refusalText(reason: InviteRefusalUi): String =
             InviteRefusalUi.UNAVAILABLE -> R.string.native_ui_invite_refused_unavailable
             InviteRefusalUi.BURNED -> R.string.native_ui_invite_refused_burned
             InviteRefusalUi.EXPIRED -> R.string.native_ui_invite_refused_expired
+            InviteRefusalUi.UNNAMED -> R.string.native_ui_invite_refused_unnamed
+            InviteRefusalUi.UNSUPPORTED -> R.string.native_ui_invite_refused_unsupported
         }
     )
 

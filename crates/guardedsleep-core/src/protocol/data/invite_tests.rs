@@ -38,6 +38,8 @@ fn every_refusal_word_round_trips() {
         InviteRefusal::Unavailable,
         InviteRefusal::Burned,
         InviteRefusal::Expired,
+        InviteRefusal::Unnamed,
+        InviteRefusal::Unsupported,
     ] {
         let m = DataMessage::InviteRefused { reason };
         assert_eq!(round_trip(&m), Some(m));

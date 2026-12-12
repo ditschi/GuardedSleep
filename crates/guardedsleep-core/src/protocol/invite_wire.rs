@@ -23,6 +23,10 @@ pub enum InviteRefusal {
     Burned,
     /// The invite window or the confirmation window ended.
     Expired,
+    /// The joining device sent no usable name.
+    Unnamed,
+    /// The joining device sent no check code (an older app), so the inviter could not compare.
+    Unsupported,
 }
 
 /// The invite text as an event carries it. It holds the PSK of the new pairing, so its `Debug`
@@ -47,6 +51,8 @@ impl WireWord for InviteRefusal {
             "unavailable" => Some(InviteRefusal::Unavailable),
             "burned" => Some(InviteRefusal::Burned),
             "expired" => Some(InviteRefusal::Expired),
+            "unnamed" => Some(InviteRefusal::Unnamed),
+            "unsupported" => Some(InviteRefusal::Unsupported),
             _ => None,
         }
     }
@@ -61,6 +67,8 @@ impl InviteRefusal {
             InviteRefusal::Unavailable => "unavailable",
             InviteRefusal::Burned => "burned",
             InviteRefusal::Expired => "expired",
+            InviteRefusal::Unnamed => "unnamed",
+            InviteRefusal::Unsupported => "unsupported",
         }
     }
 }

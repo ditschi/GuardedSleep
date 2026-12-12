@@ -12,13 +12,13 @@ use super::proofs::ParentName;
 use super::secret::SecretBytes;
 use super::state::Link;
 use crate::pairing::ParentSecret;
-use crate::protocol::{DataMessage, DeviceName, InviteText};
+use crate::protocol::{DataMessage, DeviceName, InviteRefusal, InviteText};
 
 /// The pin of the device that proved the invite, kept in memory only (wiped on drop).
 pub(super) struct HeldPin {
     secret: SecretBytes,
     name: String,
-    check: Option<String>,
+    check: String,
 }
 
 /// What the joining device did on a pending invite link, taken by the hub.
@@ -28,11 +28,9 @@ pub(crate) enum JoinNote {
     Joined { name: String, check: String },
     /// Another device proved the invite while one waited: the invite is burned.
     Second,
+    /// The joiner cannot be added as it is: no name or no check code. Nothing is held.
+    Unusable(InviteRefusal),
 }
-
-/// The check code of a joiner that sent none (an older parent): the baby unit shows no code, and
-/// the inviter sees an empty one.
-const NO_CHECK: &str = "";
 
 impl Link {
     /// Hub: this link is the pending link of an invite; the first pin is held until confirmed.
@@ -55,12 +53,23 @@ impl Link {
             }
             return;
         }
+        // The inviter compares the code and names the device, so a joiner without either cannot
+        // be added: the hub tells both sides instead of relaying an empty value.
+        let clean = crate::protocol::clean_device_name(&name.0);
+        if clean.is_empty() {
+            self.audio.joined = Some(JoinNote::Unusable(InviteRefusal::Unnamed));
+            return;
+        }
+        let Some(check) = check else {
+            self.audio.joined = Some(JoinNote::Unusable(InviteRefusal::Unsupported));
+            return;
+        };
         let Some(secret) = SecretBytes::from_slice(&secret.bytes) else {
             return;
         };
         let note = JoinNote::Joined {
-            name: crate::protocol::clean_device_name(&name.0),
-            check: check.clone().unwrap_or_else(|| NO_CHECK.to_owned()),
+            name: clean,
+            check: check.clone(),
         };
         self.trust.held = Some(HeldPin {
             secret,
@@ -86,7 +95,7 @@ impl Link {
         self.pin_first_parent(
             &secret,
             ParentName(held.name.clone()),
-            held.check.clone(),
+            Some(held.check.clone()),
             &mut out,
         );
         out
@@ -135,16 +144,14 @@ impl Link {
 impl Drop for HeldPin {
     fn drop(&mut self) {
         self.name.zeroize();
-        if let Some(c) = self.check.as_mut() {
-            c.zeroize();
-        }
+        self.check.zeroize();
     }
 }
 
 #[cfg(test)]
 impl Link {
     /// A device proved the invite and sent its pin (the hub tests of the invite).
-    pub(crate) fn join_for_test(&mut self, name: &str, check: &str, byte: u8) {
+    pub(crate) fn join_for_test(&mut self, name: &str, check: Option<&str>, byte: u8) {
         self.trust_for_test();
         let secret = ParentSecret {
             bytes: vec![byte; crate::pairing::PARENT_SECRET_LEN],
@@ -152,7 +159,7 @@ impl Link {
         self.hold_pin(
             &secret,
             &ParentName(name.to_owned()),
-            Some(check.to_owned()),
+            check.map(str::to_owned),
         );
     }
 }

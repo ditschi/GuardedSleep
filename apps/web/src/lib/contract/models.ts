@@ -77,7 +77,14 @@ export interface ManagePlace {
  */
 export type InviteEntry = "hidden" | "available" | "needs_screen_lock" | "needs_update";
 export type InviteRefusal =
-  "no_more_changes" | "busy" | "full" | "unavailable" | "burned" | "expired";
+  | "no_more_changes"
+  | "busy"
+  | "full"
+  | "unavailable"
+  | "burned"
+  | "expired"
+  | "unnamed"
+  | "unsupported";
 export type InviteUi =
   | { type: "requesting" }
   | { type: "showing"; shownAtElapsedMs: number }

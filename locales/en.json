@@ -400,7 +400,9 @@
         "refusedFull": "10 parent devices are saved. Forget one on the baby device first.",
         "refusedUnavailable": "The baby device can't make an invite now.",
         "refusedBurned": "Two devices tried to join. Start again.",
-        "refusedExpired": "The invite ran out. Start again."
+        "refusedExpired": "The invite ran out. Start again.",
+        "refusedUnnamed": "That device has no name. Name it on that device and start again.",
+        "refusedUnsupported": "That device's app is too old to join this way. Update it and start again."
       },
       "parent": {
         "allQuietSince": "All quiet since {time}",

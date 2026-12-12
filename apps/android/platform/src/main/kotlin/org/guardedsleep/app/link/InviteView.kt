@@ -67,5 +67,7 @@ internal class InviteView {
             InviteRefusal.UNAVAILABLE -> InviteRefusalUi.UNAVAILABLE
             InviteRefusal.BURNED -> InviteRefusalUi.BURNED
             InviteRefusal.EXPIRED -> InviteRefusalUi.EXPIRED
+            InviteRefusal.UNNAMED -> InviteRefusalUi.UNNAMED
+            InviteRefusal.UNSUPPORTED -> InviteRefusalUi.UNSUPPORTED
         }
 }
