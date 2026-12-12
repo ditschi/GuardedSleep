@@ -92,12 +92,19 @@ export class RememberKeeper {
       const closed = await this.closedReason(store);
       const state = closed ?? (await this.openAndRead(store));
       this.settle(state);
-      // A pairing made while the restore was still pending was skipped by `persist` (the switch was
-      // not on yet, or the lock not held); write it now that the switch is on and the lock is ours.
-      if (state === "on" && !this.gaveUp && !this.restored) this.persist();
+      if (this.needsCatchUp(state)) this.persist();
     } catch {
       this.settle("unavailable");
     }
+  }
+
+  /**
+   * A pairing made while the restore was still pending was skipped by `persist` (the switch was not
+   * on yet, or the lock not held); it needs one write once the switch is on and the lock is ours.
+   */
+  private needsCatchUp(state: RememberBrowser): boolean {
+    if (state !== "on" || this.gaveUp) return false;
+    return !this.restored;
   }
 
   /** Why the store cannot be read at all (no support, none stored, another tab), or null. */
