@@ -109,6 +109,25 @@ describe("WebController: Remember this browser", () => {
     expect((second.core.configs[0]?.mailboxes ?? []).length).toBeGreaterThan(0);
   });
 
+  // spec: web-client/turned-on-while-paired
+  it("a pairing made before the restore settled is written once the lock is held", async () => {
+    const store = new FakeRememberStore();
+    store.created = true;
+    let release: () => void = () => undefined;
+    store.acquireGate = new Promise<void>((resolve) => (release = resolve));
+    const t = setup({ rememberStore: store });
+    await flush();
+    await pairedParent(t);
+    expect(store.saved).toHaveLength(0);
+
+    release();
+    await flush();
+
+    expect(get(t.controller.settings).rememberBrowser).toBe("on");
+    expect(store.saved).toHaveLength(1);
+    expect(store.record).toMatchObject({ role: "parent" });
+  });
+
   // spec: web-client/baby-reload-with-the-switch-on
   it("a remembered baby pairing comes back as the parent row and connects with the stored key", async () => {
     const store = new FakeRememberStore();

@@ -1,5 +1,10 @@
+// aihealth: disable=primitive_obsession -- the JDK SocketFactory overloads (host, port, local port)
+// are fixed by the abstract class the counting factory must implement.
 package org.guardedsleep.app.net
 
+import java.io.FilterInputStream
+import java.io.InputStream
+import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Proxy
 import java.net.ServerSocket
@@ -54,9 +59,15 @@ internal constructor(
             .build()
 
     /** The client [openWebSocket] builds on; tests only. */
-    internal fun webSocketClient(connectTimeout: Duration, readTimeout: Duration): OkHttpClient =
+    internal fun webSocketClient(
+        connectTimeout: Duration,
+        readTimeout: Duration,
+        budget: ReceiveBudget = ReceiveBudget(),
+    ): OkHttpClient =
         base
             .newBuilder()
+            // Every socket from this factory counts its received bytes (C19, `ReceiveBudget`).
+            .socketFactory(CountingSocketFactory(budget))
             .connectTimeout(connectTimeout.inWholeMilliseconds, TimeUnit.MILLISECONDS)
             .readTimeout(readTimeout.inWholeMilliseconds, TimeUnit.MILLISECONDS)
             .build()
@@ -186,7 +197,19 @@ internal constructor(
     ): WebSocket? {
         if (!allows(url)) return null
         val request = runCatching { Request.Builder().url(url).build() }.getOrNull() ?: return null
-        return webSocketClient(connectTimeout, readTimeout).newWebSocket(request, listener)
+        return connect(request, listener, connectTimeout, readTimeout)
+    }
+
+    /** The checked part of [openWebSocket] left out, so tests can reach a loopback server. */
+    internal fun connect(
+        request: Request,
+        listener: WebSocketListener,
+        connectTimeout: Duration,
+        readTimeout: Duration,
+    ): WebSocket {
+        val budget = ReceiveBudget()
+        return webSocketClient(connectTimeout, readTimeout, budget)
+            .newWebSocket(request, BudgetResettingListener(budget, listener))
     }
 
     private companion object {
@@ -225,3 +248,37 @@ class SocketTarget(
 
 /** What [GuardedConnections.postJson] sends and how long the whole call may take. */
 class JsonPost(val url: HttpUrl, val json: String, val timeout: Duration)
+
+/**
+ * A socket factory whose sockets count what they read against [budget]. OkHttp only calls the
+ * no-argument [createSocket]; under TLS it layers SSL on top of that socket, so the count is of the
+ * encrypted bytes, which differ from the plaintext by a small overhead only.
+ */
+internal class CountingSocketFactory(private val budget: ReceiveBudget) : SocketFactory() {
+    override fun createSocket(): Socket =
+        object : Socket() {
+            override fun getInputStream(): InputStream =
+                object : FilterInputStream(super.getInputStream()) {
+                    override fun read(): Int = `in`.read().also { if (it >= 0) budget.add(1) }
+
+                    override fun read(b: ByteArray, off: Int, len: Int): Int =
+                        `in`.read(b, off, len).also { budget.add(it) }
+                }
+        }
+
+    override fun createSocket(host: String, port: Int): Socket = unsupported()
+
+    override fun createSocket(host: String, port: Int, local: InetAddress, localPort: Int) =
+        unsupported()
+
+    override fun createSocket(host: InetAddress, port: Int): Socket = unsupported()
+
+    override fun createSocket(
+        address: InetAddress,
+        port: Int,
+        local: InetAddress,
+        localPort: Int,
+    ): Socket = unsupported()
+
+    private fun unsupported(): Nothing = throw UnsupportedOperationException("connect it yourself")
+}

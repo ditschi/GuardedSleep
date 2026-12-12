@@ -10,6 +10,10 @@ export class FakeRememberStore {
   /** What the store holds; a test may seed it. */
   record: RememberedRecord | null = null;
   persistenceGranted = true;
+  /** The store exists (switch on) though no pairing is written yet. */
+  created = false;
+  /** While set, `acquire` answers only after it resolves (a slow Web Lock). */
+  acquireGate: Promise<void> | null = null;
 
   constructor(
     private readonly availability: "available" | "unavailable" = "available",
@@ -23,17 +27,19 @@ export class FakeRememberStore {
   }
   exists(): Promise<boolean> {
     this.calls.push("exists");
-    return Promise.resolve(this.record !== null);
+    return Promise.resolve(this.record !== null || this.created);
   }
   acquire(): Promise<"held" | "other_tab"> {
     this.calls.push("acquire");
-    return Promise.resolve(this.lock);
+    const answer = (): "held" | "other_tab" => this.lock;
+    return this.acquireGate ? this.acquireGate.then(answer) : Promise.resolve(answer());
   }
   release(): void {
     this.calls.push("release");
   }
   create(): Promise<void> {
     this.calls.push("create");
+    this.created = true;
     return Promise.resolve();
   }
   load(): Promise<RememberedRecord | null> {
@@ -52,6 +58,7 @@ export class FakeRememberStore {
   }
   remove(): Promise<void> {
     this.calls.push("remove");
+    this.created = false;
     this.record = null;
     return Promise.resolve();
   }

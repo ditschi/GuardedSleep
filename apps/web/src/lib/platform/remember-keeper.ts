@@ -55,6 +55,8 @@ export class RememberKeeper {
   /** This page holds the Web Lock, so it alone may restore and write the remembered pairing. */
   private lock = false;
   private restoring = false;
+  /** The restore brought the remembered pairing back, so there is nothing new to catch up. */
+  private restored = false;
   /** The bound passed: a late result of the restore changes nothing any more. */
   private gaveUp = false;
 
@@ -88,10 +90,21 @@ export class RememberKeeper {
     if (!store) return;
     try {
       const closed = await this.closedReason(store);
-      this.settle(closed ?? (await this.openAndRead(store)));
+      const state = closed ?? (await this.openAndRead(store));
+      this.settle(state);
+      if (this.needsCatchUp(state)) this.persist();
     } catch {
       this.settle("unavailable");
     }
+  }
+
+  /**
+   * A pairing made while the restore was still pending was skipped by `persist` (the switch was not
+   * on yet, or the lock not held); it needs one write once the switch is on and the lock is ours.
+   */
+  private needsCatchUp(state: RememberBrowser): boolean {
+    if (state !== "on" || this.gaveUp) return false;
+    return !this.restored;
   }
 
   /** Why the store cannot be read at all (no support, none stored, another tab), or null. */
@@ -106,7 +119,8 @@ export class RememberKeeper {
     this.lock = true;
     const record = await store.load();
     if (this.gaveUp) return "unavailable";
-    if (record) this.show(record);
+    // A pairing made meanwhile wins: the remembered one is stale and the catch-up write replaces it.
+    if (record && !this.host.currentRecord()) this.show(record);
     // On exactly while the store exists (D13); a record that could not be opened deleted it.
     return (await store.exists()) ? "on" : "off";
   }
@@ -170,6 +184,7 @@ export class RememberKeeper {
 
   private show(record: RememberedRecord): void {
     this.restoring = true;
+    this.restored = true;
     this.host.showRestored(record);
     this.restoring = false;
   }
