@@ -88,6 +88,7 @@ fn the_removed_tag_is_the_places_full_tag_with_one_outcome_byte() {
 }
 
 // spec: link-supervision/tombstone-answers-once
+// spec: pairing/a-tag-of-one-outcome-never-verifies-as-the-other
 #[test]
 fn the_removed_tag_binds_key_attempt_and_outcome() {
     let removed = outcome(
