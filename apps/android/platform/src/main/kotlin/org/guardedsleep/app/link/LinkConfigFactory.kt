@@ -61,6 +61,7 @@ internal fun buildLinkConfig(
         projectHost = PROJECT_HOST,
         allowDevLoopback = BuildConfig.DEBUG,
         manager = pending.manager,
+        parentName = if (role == CoreRole.BABY) pending.parentName else "",
         pairedBefore = spec.pairedBefore,
         connectedSinceStart = spec.connectedSinceStart,
         heartbeatIntervalMs = heartbeat.toULong(),

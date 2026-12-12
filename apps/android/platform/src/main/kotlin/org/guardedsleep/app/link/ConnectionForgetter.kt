@@ -66,6 +66,17 @@ internal class ConnectionForgetter(
             RunForget.NO_RUN -> onNoRun(role, id)
         }
 
+    /**
+     * The hub removed the parent device of [id] on a manager's request: the record and key go like
+     * after a forget the hub allowed (the marker first); the session goes on with the others.
+     */
+    fun removedByManager(id: ConnectionId) {
+        val role = Role.BABY
+        pairings.forgetMarked(role, id, pairings.pairingIdOf(role, id))
+        lanSession.forgotten(id)
+        refreshApp()
+    }
+
     private fun onForgotten(role: Role, id: ConnectionId, pairingId: PairingId?) {
         val last = leavesNone(role)
         pairings.forgetMarked(role, id, pairingId)

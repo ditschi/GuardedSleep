@@ -18,11 +18,13 @@ Scenarios: `parent-manager/grant-on-the-baby-device`, `parent-manager/first-pare
 - [x] 2.2 Green: core, baby parent-list switch, copy.
 - [x] 2.3 Commit with the test green
 
-## 3. Slice: a manager removes an offline non-manager (parent-manager: remove-a-parent-device-that-is-offline, dad-is-listening, remove-a-manager, not-a-manager, request-without-the-parent-secret, pause-set-by-the-removed-parent, slot-is-free, removal-loop; pairing: names-on-the-manage-places-screen; link-supervision: removal-does-not-touch-running-links)
+## 3. Slice: a manager removes an offline non-manager (parent-manager: remove-a-parent-device-that-is-offline, dad-is-listening-failure, remove-a-manager-failure, not-a-manager-failure, request-without-the-parent-secret-attack, pause-set-by-the-removed-parent, slot-is-free, removal-loop-attack; pairing: names-on-the-manage-places-screen; link-supervision: removal-does-not-touch-running-links-failure-guard)
 
-- [ ] 3.1 Red: simulation scenario and core test: authorisation, not-connected rule, shared budget of 3, claim and grace refusal, pause end, running links untouched.
-- [ ] 3.2 Green: `remove_parent`, list messages, hub input, platform deletes the pairing the core names.
-- [ ] 3.3 Commit with the test green
+Scenarios: `parent-manager/remove-a-parent-device-that-is-offline`, `parent-manager/dad-is-listening-failure`, `parent-manager/remove-a-manager-failure`, `parent-manager/not-a-manager-failure`, `parent-manager/request-without-the-parent-secret-attack`, `parent-manager/pause-set-by-the-removed-parent`, `parent-manager/slot-is-free`, `parent-manager/removal-loop-attack`, `pairing/names-on-the-manage-places-screen`, `link-supervision/removal-does-not-touch-running-links-failure-guard`
+
+- [x] 3.1 Red: simulation scenario and core test: authorisation, not-connected rule, shared budget of 3, claim and grace refusal, pause end, running links untouched.
+- [x] 3.2 Green: `remove_parent`, list messages, hub input, platform deletes the pairing the core names.
+- [x] 3.3 Commit with the test green
 
 ## 4. Slice: tombstone and the removed device (parent-manager: delivered, expires, not-a-saved-parent-not-a-place, forged-removed-notice, offline-when-removed, app-was-off, baby-unit-never-reached; pairing: tombstone-is-purged; link-supervision: tombstone-answers-once, no-place-no-audio; connection-status: card-after-removal, calm-hint)
 

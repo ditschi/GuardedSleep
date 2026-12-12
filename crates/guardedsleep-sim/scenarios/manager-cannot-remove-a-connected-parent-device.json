@@ -2,7 +2,7 @@
   "schema": "gs-scenario/1",
   "id": "manager-cannot-remove-a-connected-parent-device",
   "description": "Mum (a manager) asks to remove dad's phone while it is connected: the baby unit answers only_baby_device, removes nothing and both parents stay connected.",
-  "spec": "parent-manager/dad-is-listening",
+  "spec": "parent-manager/dad-is-listening-failure",
   "seed": 1,
   "peers": [
     {

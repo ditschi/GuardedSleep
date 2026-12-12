@@ -63,6 +63,8 @@ internal class BabyHubHost(
     private val onResume: (List<LinkResume>) -> Unit = {},
     /** The hub's count of connected parent devices changed. */
     private val onStatus: (HubStatus) -> Unit = {},
+    /** A manager removed the parent device of this seat; the hub already forgot its link. */
+    private val onParentRemoved: (HubSeat) -> Unit = {},
 ) {
     private val hub = CoreBabyHub(HubConfig(configs))
     private val deliver = arrayOfNulls<(LinkAction) -> Unit>(configs.size)
@@ -125,6 +127,7 @@ internal class BabyHubHost(
                 when (val e = a.event) {
                     is HubEvent.Resume -> onResume(e.links)
                     is HubEvent.Status -> onStatus(e.status)
+                    is HubEvent.ParentRemoved -> onParentRemoved(seats[e.link.toInt()])
                     else -> seen(e)
                 }
                 continue
@@ -164,10 +167,11 @@ internal fun babyHubOrNull(
     configs: List<LinkConfig>,
     onResume: (List<LinkResume>) -> Unit = {},
     onStatus: (HubStatus) -> Unit = {},
+    onParentRemoved: (HubSeat) -> Unit = {},
 ): BabyHubHost? {
     val host =
         try {
-            BabyHubHost(configs, onResume, onStatus)
+            BabyHubHost(configs, onResume, onStatus, onParentRemoved)
         } catch (e: Exception) {
             null
         }

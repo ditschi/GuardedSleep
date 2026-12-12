@@ -117,7 +117,7 @@ fn a_manager_removes_an_offline_non_manager() {
     assert!(hub.place_id(id(1)).is_none());
 }
 
-// spec: parent-manager/dad-is-listening
+// spec: parent-manager/dad-is-listening-failure
 #[test]
 fn a_connected_parent_is_not_removed() {
     let mut hub = hub_of(&[false]);
@@ -125,7 +125,7 @@ fn a_connected_parent_is_not_removed() {
     assert_refused(&mut hub, id(1), 2_000);
 }
 
-// spec: parent-manager/remove-a-manager
+// spec: parent-manager/remove-a-manager-failure
 #[test]
 fn a_manager_is_not_removed_by_a_manager() {
     let mut hub = hub_of(&[true]);
@@ -133,7 +133,7 @@ fn a_manager_is_not_removed_by_a_manager() {
     assert_refused(&mut hub, id(1), later);
 }
 
-// spec: parent-manager/not-a-manager
+// spec: parent-manager/not-a-manager-failure
 #[test]
 fn a_parent_without_the_permission_is_ignored() {
     let mut hub = hub_of(&[false, false]);
@@ -145,7 +145,7 @@ fn a_parent_without_the_permission_is_ignored() {
     assert_ignored(&mut hub, (id(1), id(2)), later);
 }
 
-// spec: parent-manager/request-without-the-parent-secret
+// spec: parent-manager/request-without-the-parent-secret-attack
 #[test]
 fn a_connection_that_did_not_prove_the_parent_secret_is_ignored() {
     let mut hub = hub_of(&[false]);
@@ -155,7 +155,7 @@ fn a_connection_that_did_not_prove_the_parent_secret_is_ignored() {
     assert_ignored(&mut hub, (id(0), id(1)), later);
 }
 
-// spec: parent-manager/removal-loop
+// spec: parent-manager/removal-loop-attack
 #[test]
 fn the_fourth_removal_of_a_session_is_refused() {
     let mut hub = hub_of(&[false, false, false, false]);
@@ -221,7 +221,7 @@ fn the_list_names_the_devices_by_the_name_they_sent() {
     assert_eq!(other.name, "Parent 1");
 }
 
-// spec: link-supervision/removal-does-not-touch-running-links
+// spec: link-supervision/removal-does-not-touch-running-links-failure-guard
 #[test]
 fn a_removal_leaves_the_running_links_alone() {
     let mut hub = hub_of(&[false, false]);

@@ -92,6 +92,8 @@ class LinkRunner(
     private val connectedFlag: ConnectedFlagWriter? = null,
     /** Sees every input the platform hands to the core (tests assert what the core was told). */
     private val inputTap: (LinkInput) -> Unit = {},
+    /** Sees every event the core emits (tests only). */
+    private val eventTap: (LinkEvent) -> Unit = {},
     /** Parent: the room measurer for the start volume; null where none exists. */
     private val ambient: AmbientMeasurer? = null,
     private val flight: AlertFlight = AlertFlight(),
@@ -547,6 +549,7 @@ class LinkRunner(
             listener.onStatus(event.status, now)
             return
         }
+        eventTap(event)
         flight.onEvent(event)
         LinkLog.event(event)
         if (event is LinkEvent.LinkRestored) outputs?.linkRestored()
