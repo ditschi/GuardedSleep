@@ -8,4 +8,5 @@ mod rejoin;
 mod release;
 mod remove;
 mod status;
+mod tombstone;
 mod waves;

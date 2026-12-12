@@ -50,6 +50,25 @@ impl Link {
         }
     }
 
+    /// Hub: whether this pairing is a tombstone (`LinkConfig::removed_at_s`): it only answers its
+    /// parent with the removed notice.
+    pub(crate) fn is_tombstone(&self) -> bool {
+        self.cfg.removed_at_s.is_some()
+    }
+
+    /// Hub: the wall-clock second a tombstone was made.
+    pub(crate) fn removed_at_s(&self) -> Option<u64> {
+        self.cfg.removed_at_s
+    }
+
+    /// Hub: a manager removed this pairing at `unix_s`; from now on it is a tombstone. The
+    /// permission and the device name go at once: a tombstone keeps only the key material.
+    pub(crate) fn mark_removed(&mut self, unix_s: u64) {
+        self.cfg.removed_at_s = Some(unix_s);
+        self.cfg.manager = false;
+        self.cfg.parent_name.clear();
+    }
+
     /// Hub: the name the parent sent, or empty.
     pub(crate) fn parent_name(&self) -> &str {
         &self.cfg.parent_name

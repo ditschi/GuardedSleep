@@ -8,7 +8,7 @@ use guardedsleep_core::alarm_tone::{
 };
 use guardedsleep_core::hub::{
     HubAction, HubConfig, HubEvent, HubInput, HubLinkState, HubLinkStatus, HubStatus, LinkId,
-    LinkResume, ReleaseReason,
+    LinkResume, ReleaseReason, TombstoneEnd,
 };
 use guardedsleep_core::ice::IceServer;
 use guardedsleep_core::invite::InviteMailbox;
@@ -1232,6 +1232,14 @@ pub enum HubEvent {
     ParentRemoved {
         link: LinkId,
     },
+    TombstoneKept {
+        link: LinkId,
+        removed_at_s: u64,
+    },
+    TombstoneEnded {
+        link: LinkId,
+        reason: TombstoneEnd,
+    },
     ForgetRefused {
         link: LinkId,
     },
@@ -1249,6 +1257,13 @@ pub struct LinkResume {
 #[uniffi::remote(Enum)]
 pub enum ReleaseReason {
     PlacesFull,
+}
+
+#[uniffi::remote(Enum)]
+pub enum TombstoneEnd {
+    Delivered,
+    Expired,
+    Dropped,
 }
 
 #[uniffi::remote(Enum)]

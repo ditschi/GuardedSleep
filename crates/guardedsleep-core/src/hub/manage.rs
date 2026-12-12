@@ -3,6 +3,7 @@
 //! only relays the messages and deletes the pairing that `HubEvent::ParentRemoved` names.
 
 use super::grace::PARENT_GRACE_MS;
+use super::tombstone::Removal;
 use super::{BabyHub, HubAction, HubEvent, LinkId};
 use crate::link::ManageAsk;
 use crate::protocol::{DataMessage, MAX_MANAGED_PLACES, ManageOutcome, ManagedPlace};
@@ -70,7 +71,7 @@ impl BabyHub {
     }
 
     fn place_of(&self, who: Asker, l: LinkId) -> Option<ManagedPlace> {
-        let link = self.link(l)?;
+        let link = self.live(l)?;
         Some(ManagedPlace {
             id: self.place_id(l)?,
             name: link.parent_name().to_owned(),
@@ -84,7 +85,7 @@ impl BabyHub {
     /// Whether `from` may remove `target` right now (the budget aside): an offline non-manager
     /// that no claim and no grace window still depends on.
     fn removable(&self, who: Asker, target: LinkId) -> bool {
-        let Some(link) = self.link(target) else {
+        let Some(link) = self.live(target) else {
             return false;
         };
         let in_grace = self
@@ -106,7 +107,14 @@ impl BabyHub {
             return ManageOutcome::NoMoreChanges;
         }
         self.manage_changes += 1;
-        self.drop_link(target, who.now, out);
+        // The tombstone needs a wall clock to expire; without one the pairing is simply dropped.
+        match self.wall_now_s(who.now) {
+            Some(at_s) => {
+                let when = Removal { at_s, now: who.now };
+                self.keep_tombstone(target, when, out);
+            }
+            None => self.drop_link(target, who.now, out),
+        }
         out.push(HubAction::Emit {
             event: HubEvent::ParentRemoved { link: target },
         });
