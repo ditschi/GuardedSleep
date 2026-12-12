@@ -11,6 +11,25 @@ const VERSION = 1;
 const IV_BYTES = 12;
 const AAD_PREFIX = "guardedsleep remembered pairing v1|";
 
+/** The stored bytes are not a record of ours (format, version, IV, fields): never worth keeping. */
+export class SealedRecordError extends Error {
+  constructor() {
+    super("sealed record");
+    this.name = "SealedRecordError";
+  }
+}
+
+/**
+ * True only for failures that prove the store is unreadable for good (D16, D29): a format error
+ * or a failed tag check (`OperationError`). Anything else (disk, quota, abort) may pass, so the
+ * data stays.
+ */
+export function isDefiniteFailure(error: unknown): boolean {
+  if (error instanceof SealedRecordError) return true;
+  // By name, not instanceof: the exception may come from another realm (iframe, node:crypto).
+  return error instanceof Error && error.name === "OperationError";
+}
+
 export interface SealedRecord {
   id: string;
   v: typeof VERSION;
@@ -53,7 +72,7 @@ const orNull = (value: unknown, type: "string" | "number"): boolean =>
 
 /** Field-by-field: anything else than the exact shape is as bad as a wrong tag. */
 function parseRecord(value: unknown): RememberedRecord {
-  if (typeof value !== "object" || value === null) throw new Error("remembered record");
+  if (typeof value !== "object" || value === null) throw new SealedRecordError();
   const r = value as Record<string, unknown>;
   const valid =
     isRole(r["role"]) &&
@@ -65,7 +84,7 @@ function parseRecord(value: unknown): RememberedRecord {
     orNull(r["pinUntilS"], "number") &&
     orNull(r["name"], "string") &&
     orNull(r["lastUsedDay"], "number");
-  if (!valid) throw new Error("remembered record");
+  if (!valid) throw new SealedRecordError();
   return {
     role: r["role"] as RememberedRecord["role"],
     pskB64Url: r["pskB64Url"] as string,
@@ -84,12 +103,16 @@ export async function openRecord(
   key: CryptoKey,
   value: unknown,
 ): Promise<RememberedRecord> {
-  if (typeof value !== "object" || value === null) throw new Error("sealed record");
+  if (typeof value !== "object" || value === null) throw new SealedRecordError();
   const { id, v, iv, ct } = value as Record<string, unknown>;
   if (typeof id !== "string" || v !== VERSION || !isBytes(iv) || !isBytes(ct)) {
-    throw new Error("sealed record");
+    throw new SealedRecordError();
   }
-  if (iv.byteLength !== IV_BYTES) throw new Error("sealed record");
+  if (iv.byteLength !== IV_BYTES) throw new SealedRecordError();
   const plain = await subtle.decrypt({ name: "AES-GCM", iv, additionalData: aad(id) }, key, ct);
-  return parseRecord(JSON.parse(new TextDecoder().decode(plain)));
+  try {
+    return parseRecord(JSON.parse(new TextDecoder().decode(plain)));
+  } catch {
+    throw new SealedRecordError();
+  }
 }

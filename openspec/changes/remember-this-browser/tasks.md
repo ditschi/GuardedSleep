@@ -99,9 +99,9 @@ Scenarios:
 
 Tasks:
 
-- [ ] 5.1 Red: controller test: a record that fails with `OperationError`, an unknown `v` or a malformed field deletes the database, state `off`, no row, no dialog; a read that fails with `UnknownError`, `QuotaExceededError` or an aborted transaction gives state `unavailable`, no row and no delete (D29); no console output contains the PSK or the name on either path. Playwright: a tampered record (rewritten through the page) gives no row and no database after the reload.
-- [ ] 5.2 Green: the D16/D29 error classification.
-- [ ] 5.3 Commit.
+- [x] 5.1 Red: controller test: a record that fails with `OperationError`, an unknown `v` or a malformed field deletes the database, state `off`, no row, no dialog; a read that fails with `UnknownError`, `QuotaExceededError` or an aborted transaction gives state `unavailable`, no row and no delete (D29); no console output contains the PSK or the name on either path. Playwright: a tampered record (rewritten through the page) gives no row and no database after the reload.
+- [x] 5.2 Green: the D16/D29 error classification.
+- [x] 5.3 Commit.
 - [ ] 5.4 Manual check row in `docs/contributing/alpha-hardware-test.md`: Firefox and Safari (macOS and iOS): switch on, reload, browser restart, private window closed and reopened (D15), second tab, off.
 
 ## 6. Docs and guardrails

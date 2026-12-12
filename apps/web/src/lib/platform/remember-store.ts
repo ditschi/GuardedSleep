@@ -5,7 +5,7 @@
  * with the switch off no IndexedDB database may exist at all.
  */
 
-import { generateRememberKey, openRecord, sealRecord } from "./sealed-record";
+import { generateRememberKey, isDefiniteFailure, openRecord, sealRecord } from "./sealed-record";
 
 export const REMEMBER_DB_NAME = "guardedsleep-remembered";
 
@@ -267,8 +267,10 @@ export function createRememberStore(env: BrowserEnv): RememberStore {
         if (!row || row.sealed === undefined) return null;
         try {
           return await openRecord(row.s, row.key, row.sealed);
-        } catch {
-          // A definite failure (bad tag, format): the whole store goes (D16, D29, D30).
+        } catch (error) {
+          // Only a definite failure (bad tag, format) deletes the store (D16, D29, D30);
+          // a transient one rethrows and keeps the data.
+          if (!isDefiniteFailure(error)) throw error;
           await deleteDatabase(requireAll().factory);
           return null;
         }
