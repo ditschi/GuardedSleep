@@ -380,6 +380,11 @@ export type TalkEndReason = "released" | "limit" | "no_answer" | "link_lost" | "
 export type TalkEndWire = "released" | "limit" | "switched_off" | "link";
 
 /**
+ * Why a tombstone ended.
+ */
+export type TombstoneEnd = "delivered" | "expired" | "dropped";
+
+/**
  * Why the baby unit denied a `talk_request`. The retry hints are milliseconds from the denial.
  */
 export type TalkDenyReason = { kind: "off" } | { kind: "unsupported" } | { kind: "muted" } | { kind: "busy" } | { kind: "cooldown"; retry_in_ms: number } | { kind: "budget"; retry_in_ms: number } | { kind: "rate" };
@@ -588,7 +593,7 @@ export type Action = { type: "send_signaling"; text: string } | { type: "create_
 
 export type Dnd = "off" | "alarms_only" | "priority" | "total" | "unknown";
 
-export type HubEvent = { type: "status"; status: HubStatus } | { type: "link_released"; link: LinkId; reason?: ReleaseReason } | { type: "link_forgotten"; link: LinkId } | { type: "parent_removed"; link: LinkId } | { type: "forget_refused"; link: LinkId } | { type: "resume"; links: LinkResume[] };
+export type HubEvent = { type: "status"; status: HubStatus } | { type: "link_released"; link: LinkId; reason?: ReleaseReason } | { type: "link_forgotten"; link: LinkId } | { type: "parent_removed"; link: LinkId } | { type: "tombstone_kept"; link: LinkId; removed_at_s: number } | { type: "tombstone_ended"; link: LinkId; reason: TombstoneEnd } | { type: "forget_refused"; link: LinkId } | { type: "resume"; links: LinkResume[] };
 
 export type Input = { type: "signaling_open" } | { type: "signaling_message"; text: string } | { type: "signaling_closed" } | { type: "local_description"; sdp_type: string; sdp: string } | { type: "local_ice_candidate"; candidate: IceCandidate } | { type: "data_channel_open" } | { type: "data_channel_message"; text: string } | { type: "data_channel_closed" } | { type: "peer_connection_state"; state: string } | { type: "audio_level"; rms: number } | { type: "set_listen"; enabled: boolean } | { type: "request_probe" } | { type: "tick" } | { type: "close" };
 

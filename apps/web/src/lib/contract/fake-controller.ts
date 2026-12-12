@@ -281,6 +281,7 @@ function parentActions({ parent, pageGuard }: Stores, log: Log) {
     },
     acknowledgePeerStopped: stub(log, "acknowledgePeerStopped"),
     acknowledgePlacesFull: stub(log, "acknowledgePlacesFull"),
+    acknowledgeRemoved: stub(log, "acknowledgeRemoved"),
     letAnotherParentJoin: stub(log, "letAnotherParentJoin"),
     retryKeepAwake: stub(log, "retryKeepAwake"),
     dismissAwayReport() {

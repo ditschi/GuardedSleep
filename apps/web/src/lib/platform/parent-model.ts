@@ -95,6 +95,7 @@ export class ParentModel {
   private readonly quiet = new QuietSince();
   private restoredAfterMs: DurationMs | null = null;
   private placesFull = false;
+  private removed = false;
   /** The 5-minute question is open (`chain_prompt` until connect, Keep trying or reset). */
   private connectionPrompt = false;
 
@@ -186,6 +187,13 @@ export class ParentModel {
     },
     // Baby-side only.
     refused_places_full: () => {},
+    // The baby device proved it removed this device (`parent-manager-role`): a card, one soft tone.
+    removed: () => {
+      if (this.removed) return;
+      this.removed = true;
+      this.sink.notice({ type: "removed" });
+    },
+    refused_removed: () => {},
     // The manage screen (a later slice of `parent-manager-role`) will show these.
     manage_places: () => {},
     manage_result: () => {},
@@ -288,6 +296,12 @@ export class ParentModel {
     this.publish(this.clock.elapsedMs());
   }
 
+  /** OK on the removed card; the controller ends the run. */
+  acknowledgeRemoved(): void {
+    this.removed = false;
+    this.publish(this.clock.elapsedMs());
+  }
+
   /** The parent switched the gentle alerts off: the core closes its window, so does the banner. */
   closeSoftWindow(): void {
     this.softUntilWall = null;
@@ -305,6 +319,7 @@ export class ParentModel {
     this.peerAbsentSince = null;
     this.restoredAfterMs = null;
     this.placesFull = false;
+    this.removed = false;
     this.connectionPrompt = false;
     this.eventActive = false;
     this.claimSent = false;
@@ -836,6 +851,7 @@ export class ParentModel {
       missed: this.missed,
       restoredAfterMs: this.restoredAfterMs,
       placesFull: this.placesFull,
+      removed: this.removed,
       securityWarning: this.security,
       noiseSinceWallMs: this.eventActive ? this.noiseSinceWall : null,
       lastSound: this.lastSound(),

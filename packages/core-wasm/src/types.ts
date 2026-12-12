@@ -140,6 +140,8 @@ export const LINK_EVENT_TYPES = {
   start_volume_tested: true,
   places_full: true,
   refused_places_full: true,
+  removed: true,
+  refused_removed: true,
   quality_changed: true,
   quiet_send_leak: true,
   manage_places: true,

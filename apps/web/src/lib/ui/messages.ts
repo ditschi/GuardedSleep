@@ -39,6 +39,7 @@ const CORE_KEYS: Readonly<Record<string, MessageKey>> = {
   recovery_path_unavailable: "core.recoveryPathUnavailable",
   pair_again: "core.pairAgain",
   baby_unrecognised: "core.babyUnrecognised",
+  baby_unreachable: "core.babyUnreachable",
 };
 
 export function coreMessageKey(key: string | null): MessageKey | null {

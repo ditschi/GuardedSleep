@@ -184,6 +184,8 @@ export interface AppController {
   acknowledgePeerStopped(): void;
   /** Stub (4.6, unwired): OK on the "places full" notice; returns to Home. */
   acknowledgePlacesFull(): void;
+  /** OK on the "removed" card: the run ends and the device is back on Home. */
+  acknowledgeRemoved(): void;
   /** Stub (4.6, unwired): a connected parent asks the baby device to open a rejoin window. */
   letAnotherParentJoin(): void;
 
