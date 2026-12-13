@@ -58,13 +58,11 @@ impl Link {
     fn on_message_for_baby(&mut self, msg: DataMessage, out: &mut Vec<LinkAction>) {
         match msg {
             DataMessage::Listen { enabled } => self.on_listen_message(enabled, out),
-            DataMessage::ProbeTest { .. } => self.on_probe_test(out),
-            DataMessage::QuietRequest => self.on_quiet_request(out),
-            // An untrusted link changes nothing and gets no status (D2).
+            DataMessage::ProbeTest { .. } | DataMessage::QuietRequest => {
+                self.on_baby_request(msg, out)
+            }
             DataMessage::SetNoiseGate { threshold, hold_ms } => {
-                if self.peer_trusted() {
-                    self.on_set_noise_gate(GateSource::Parent, threshold, hold_ms, out)
-                }
+                self.on_parent_gate_request(threshold, hold_ms, out)
             }
             DataMessage::TalkRequest { id } => self.on_talk_request(id, out),
             DataMessage::TalkEnd { id, .. } => self.on_baby_talk_end(id, out),
@@ -76,6 +74,28 @@ impl Link {
                 check,
             } => self.on_parent_pin(&secret, ParentName(name), check, out),
             _ => self.on_manage_message(msg, out),
+        }
+    }
+
+    /// A parent's test tone or quiet request.
+    fn on_baby_request(&mut self, msg: DataMessage, out: &mut Vec<LinkAction>) {
+        match msg {
+            DataMessage::ProbeTest { .. } => self.on_probe_test(out),
+            DataMessage::QuietRequest => self.on_quiet_request(out),
+            _ => {}
+        }
+    }
+
+    /// A parent's request for its own gate. An untrusted link changes nothing and gets no status
+    /// (D2).
+    fn on_parent_gate_request(
+        &mut self,
+        threshold: Option<f64>,
+        hold_ms: Option<u64>,
+        out: &mut Vec<LinkAction>,
+    ) {
+        if self.peer_trusted() {
+            self.on_set_noise_gate(GateSource::Parent, threshold, hold_ms, out)
         }
     }
 

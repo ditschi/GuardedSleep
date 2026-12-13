@@ -106,6 +106,7 @@ fn a_request_with_only_the_hold_time_keeps_the_threshold() {
 }
 
 // spec: audio-monitoring/the-other-parent-is-unchanged
+// spec: link-supervision/two-links-two-gates
 #[test]
 fn a_request_changes_the_gate_and_the_status_of_that_link_only() {
     let mut hub = trusted_hub();

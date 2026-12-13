@@ -964,12 +964,7 @@ impl BabyHub {
         if let Some(ack) = after.ack {
             self.on_claim(id, ack, now, out);
         }
-        if let Some(params) = after.own_gate
-            && let Some(gate) = self.gates.get_mut(usize::from(id.0))
-        {
-            // Only this link's gate: a parent's request never touches another parent's.
-            gate.set_params(params);
-        }
+        self.apply_own_gate(id, after.own_gate);
         if after.rejoin {
             self.parent_reopen_join(now, out);
         }
@@ -984,6 +979,15 @@ impl BabyHub {
             self.end_tombstone(id, TombstoneEnd::Delivered, now, out);
         } else if after.refused && self.running {
             self.release_refused(id, now, out);
+        }
+    }
+
+    /// Only this link's gate: a parent's request never touches another parent's.
+    fn apply_own_gate(&mut self, id: LinkId, params: Option<GateParams>) {
+        if let Some(params) = params
+            && let Some(gate) = self.gates.get_mut(usize::from(id.0))
+        {
+            gate.set_params(params);
         }
     }
 

@@ -253,6 +253,18 @@ impl Link {
         }
     }
 
+    /// The parent asks the baby for its own gate; a request out of range or empty is dropped.
+    fn request_noise_gate(
+        &mut self,
+        threshold: Option<f64>,
+        hold_ms: Option<u64>,
+        out: &mut Vec<LinkAction>,
+    ) {
+        if let Some((threshold, hold_ms)) = validate_gate_params(threshold, hold_ms) {
+            self.send_app(&DataMessage::SetNoiseGate { threshold, hold_ms }, out);
+        }
+    }
+
     /// The parent's controls over listening, snoozing, noise alerts and the quiet request.
     fn parent_input(&mut self, input: LinkInput, out: &mut Vec<LinkAction>) {
         probe::reached(Group::Parent);
@@ -267,6 +279,16 @@ impl Link {
             }
             LinkInput::AcknowledgeNoise => self.on_acknowledge_noise(),
             LinkInput::ClaimNoise => self.on_claim_noise(out),
+            LinkInput::RequestRejoin
+            | LinkInput::RequestQuiet
+            | LinkInput::RequestNoiseGate { .. } => self.parent_request(input, out),
+            _ => self.parent_ambient_input(input, out),
+        }
+    }
+
+    /// The parent's requests to the baby that are not a setting of its own.
+    fn parent_request(&mut self, input: LinkInput, out: &mut Vec<LinkAction>) {
+        match input {
             LinkInput::RequestRejoin => {
                 self.send_app(&DataMessage::ReopenJoin, out);
             }
@@ -274,11 +296,9 @@ impl Link {
                 self.send_app(&DataMessage::QuietRequest, out);
             }
             LinkInput::RequestNoiseGate { threshold, hold_ms } => {
-                if let Some((threshold, hold_ms)) = validate_gate_params(threshold, hold_ms) {
-                    self.send_app(&DataMessage::SetNoiseGate { threshold, hold_ms }, out);
-                }
+                self.request_noise_gate(threshold, hold_ms, out)
             }
-            _ => self.parent_ambient_input(input, out),
+            _ => {}
         }
     }
 

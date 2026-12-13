@@ -64,9 +64,8 @@ fn an_untrusted_link_is_ignored_although_another_link_is_trusted() {
     assert!(!status.contains("0.0316"), "{status}");
 }
 
-// spec: link-supervision/message-from-a-superseded-attempt-attack
-#[test]
-fn a_message_of_a_superseded_attempt_is_dropped() {
+/// A hub whose link 0 trusted an attempt, lost it and trusted a new one: the old attempt's id.
+fn hub_with_a_superseded_attempt() -> (BabyHub, u32) {
     let mut hub = hub_of_two();
     pin(&mut hub, id(0));
     trust(&mut hub, id(0));
@@ -75,6 +74,13 @@ fn a_message_of_a_superseded_attempt_is_dropped() {
         .expect("an attempt");
     lose(&mut hub, id(0));
     trust(&mut hub, id(0));
+    (hub, old)
+}
+
+// spec: link-supervision/message-from-a-superseded-attempt-attack
+#[test]
+fn a_message_of_a_superseded_attempt_is_dropped() {
+    let (mut hub, old) = hub_with_a_superseded_attempt();
     hub.handle(
         2_000,
         HubInput::Link {
@@ -122,14 +128,7 @@ fn a_pinned_trusted_link_is_the_one_that_is_heard() {
 // spec: link-supervision/new-attempt-after-a-drop
 #[test]
 fn a_new_pin_proven_attempt_is_heard_again_and_the_old_one_is_not_replayed() {
-    let mut hub = hub_of_two();
-    pin(&mut hub, id(0));
-    trust(&mut hub, id(0));
-    let old = member_mut(&mut hub, id(0))
-        .live_attempt()
-        .expect("an attempt");
-    lose(&mut hub, id(0));
-    trust(&mut hub, id(0));
+    let (mut hub, old) = hub_with_a_superseded_attempt();
     let replay = LinkInput::AttemptDataMessage {
         attempt: old,
         text: REQUEST.into(),

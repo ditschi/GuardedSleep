@@ -7,6 +7,7 @@ mod invite;
 mod invite_edges;
 mod invite_places;
 mod manager;
+mod per_link_gates;
 mod probe;
 mod rejoin;
 mod release;

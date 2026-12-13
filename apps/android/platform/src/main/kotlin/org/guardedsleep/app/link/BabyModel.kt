@@ -71,11 +71,7 @@ class BabyModel(private val clock: Clock) {
     fun onEvent(event: LinkEvent, now: ElapsedMs) {
         // Only the parent's heartbeat proves the parent is there; nothing else on the baby does.
         when (event) {
-            // A parent's own-link request (`source` parent) leaves the baby's own settings alone.
-            is LinkEvent.NoiseGateChanged ->
-                if (event.source == GateSource.LOCAL) {
-                    setSettings(event.threshold.toFloat(), (event.holdMs / 1000u).toInt())
-                }
+            is LinkEvent.NoiseGateChanged -> onNoiseGateChanged(event)
             // The parent's listen intent (and its reset when the link is lost) reaches the baby as
             // this event; the screen shows it only when someone wakes the display.
             is LinkEvent.ListenChanged ->
@@ -94,6 +90,13 @@ class BabyModel(private val clock: Clock) {
                 publish()
             }
             else -> Unit
+        }
+    }
+
+    /** A parent's own-link request (`source` parent) leaves the baby's own settings alone. */
+    private fun onNoiseGateChanged(event: LinkEvent.NoiseGateChanged) {
+        if (event.source == GateSource.LOCAL) {
+            setSettings(event.threshold.toFloat(), (event.holdMs / 1000u).toInt())
         }
     }
 
