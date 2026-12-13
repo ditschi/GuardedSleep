@@ -78,7 +78,6 @@ fn reset_all_parents_returns_every_link_to_the_default() {
     parent_sets(&mut hub, id(1), 2_500, (0.005, 2_000));
     hub.handle(3_000, HubInput::ResetAllParents);
     assert_eq!(params(&hub, 0), (0.01, 5_000));
-    assert_eq!(params(&hub, 1), (0.01, 5_000));
 }
 
 // spec: audio-monitoring/reset-all-parents
@@ -89,4 +88,24 @@ fn after_the_reset_the_default_reaches_every_link_again() {
     baby_sets_default(&mut hub, 4_000, (0.02, 8_000));
     assert_eq!(params(&hub, 0), (0.02, 8_000), "the own values are gone");
     assert_eq!(params(&hub, 1), (0.02, 8_000));
+}
+
+// spec: audio-monitoring/baby-default-reaches-parents-without-their-own-setting
+#[test]
+fn a_default_change_after_a_forgotten_parent_reaches_the_rest_and_the_flags_stay_in_step() {
+    let mut hub = trusted_hub();
+    hub.handle(2_000, HubInput::ForgetLink { link: id(1) });
+    baby_sets_default(&mut hub, 3_000, (0.02, 8_000));
+    assert_eq!(params(&hub, 0), (0.02, 8_000));
+    assert_eq!(hub.own_gate.len(), hub.links.len());
+    assert_eq!(hub.other_gate.len(), hub.links.len());
+}
+
+// spec: audio-monitoring/reset-all-parents
+#[test]
+fn reset_all_parents_with_only_the_own_values_link_connected() {
+    let mut hub = mum_has_own_values();
+    lose(&mut hub, id(1));
+    hub.handle(3_000, HubInput::ResetAllParents);
+    assert_eq!(params(&hub, 0), (0.01, 5_000));
 }

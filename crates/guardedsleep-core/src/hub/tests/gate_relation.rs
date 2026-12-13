@@ -115,3 +115,14 @@ fn a_higher_threshold_with_a_shorter_hold_is_still_less_sensitive() {
         told("less_sensitive", "more_sensitive")
     );
 }
+
+// spec: audio-monitoring/reset-all-parents
+#[test]
+fn after_reset_all_parents_both_parents_see_the_same() {
+    let mut hub = trusted_hub();
+    parent_sets(&mut hub, id(0), 2_000, (0.0316, 10_000));
+    parent_sets(&mut hub, id(1), 2_500, (0.005, 2_000));
+    let out = hub.handle(3_000, HubInput::ResetAllParents);
+    assert_eq!(relation(&out, 0).as_deref(), Some("same"));
+    assert_eq!(relation(&out, 1).as_deref(), Some("same"));
+}
