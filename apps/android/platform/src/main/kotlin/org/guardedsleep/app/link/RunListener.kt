@@ -121,7 +121,7 @@ internal class RunListener(
 
     override fun onEvent(event: LinkEvent, at: ElapsedMs) {
         // A hub's further links are not "current" runs; their own gate changes still count.
-        if (!isParent && !quiet && host.isLinkOfCurrent(r) && ownGateEvent(event)) return
+        if (ownGateEvent(event)) return
         if (!host.isCurrent(r) || quiet) return
         persist(event)
         if (isParent) joinerEvent(event)
@@ -138,12 +138,24 @@ internal class RunListener(
      * names the parent, the board shows it and the keeper stores it. Other gate events go on.
      */
     private fun ownGateEvent(event: LinkEvent): Boolean {
+        if (!isBabyHubSeat()) return false
         if (event !is LinkEvent.NoiseGateChanged || event.source != GateSource.PARENT) return false
         val gate = StoredOwnGate(event.threshold, event.holdMs.toLong())
+        if (isRestoreEcho(gate)) {
+            // The echo of our own restore after a start: the chip returns, no "changed" line.
+            r.ownGateRestoring = false
+            host.babyModel.onParentGateRestored(r.slot, gate)
+            return true
+        }
+        r.ownGateRestoring = false
         host.babyModel.onParentGate(r.slot, gate)
         host.ownGates.changed(r, gate)
         return true
     }
+
+    private fun isBabyHubSeat() = !isParent && !quiet && host.isLinkOfCurrent(r)
+
+    private fun isRestoreEcho(gate: StoredOwnGate) = r.ownGateRestoring && gate == r.ownGateWanted
 
     /** The joining device's own screen: its check code and the "not accepted" answer. */
     private fun joinerEvent(event: LinkEvent) {

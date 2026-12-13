@@ -43,3 +43,24 @@ fun noiseSettingsView(role: Role, s: SettingsState): NoiseSettingsView =
         tailChoices = if (role == Role.BABY) NoiseChoices.TAIL_SECONDS else null,
         tailSelected = if (role == Role.BABY) s.audioTailSeconds else null,
     )
+
+/** A value pair of a parent's link: a linear RMS threshold and a hold in whole seconds. */
+data class GateValuesUi(val threshold: Float, val holdSeconds: Int)
+
+/**
+ * One parent that deviates from the baby's default, by its connection name. [changedFrom] is the
+ * one line "Changed from the parent device: {old} -> {new}" until the baby's controls are touched;
+ * [ownSetting] is the persistent chip, [risky] the risky chip (`SafetyColors`).
+ */
+data class ParentGateUi(
+    val id: ConnectionId,
+    val name: String,
+    val values: GateValuesUi,
+    val changedFrom: Pair<GateValuesUi, GateValuesUi>? = null,
+    val ownSetting: Boolean = false,
+    val risky: Boolean = false,
+)
+
+/** A linear threshold in whole dBFS, as the gate board shows it. */
+fun wholeDbfsOf(threshold: Float): Int =
+    Math.round(20.0 * Math.log10(threshold.toDouble().coerceAtLeast(1e-9))).toInt()

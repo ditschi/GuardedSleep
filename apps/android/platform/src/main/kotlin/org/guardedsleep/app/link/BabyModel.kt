@@ -131,6 +131,15 @@ class BabyModel(
         publishGates()
     }
 
+    /** A stored gate came back after a start: the chip shows, no line. */
+    @Synchronized
+    fun onParentGateRestored(id: ConnectionId, gate: StoredOwnGate) {
+        val now = GateValuesUi(gate.threshold.toFloat(), (gate.holdMs / 1000L).toInt())
+        gates[id] =
+            ParentGateEntry(now, null, risky = isRiskyGate(gate.threshold, gate.holdMs.toULong()))
+        publishGates()
+    }
+
     /** A control of the baby was touched: every line ends, the chips stay. */
     @Synchronized
     fun endGateLines() {

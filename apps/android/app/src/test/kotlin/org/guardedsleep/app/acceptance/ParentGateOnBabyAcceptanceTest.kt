@@ -3,6 +3,7 @@ package org.guardedsleep.app.acceptance
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import org.guardedsleep.app.fixtures.Acceptance
+import org.guardedsleep.app.fixtures.GateReading
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -58,8 +59,8 @@ class ParentGateOnBabyAcceptanceTest {
         mum.changesItsOwnGate(-50.0, 3)
         world.passes(1.seconds)
 
-        world.baby.seesGateLine("Dad's phone", -40.0, 5, -30.0, 10)
-        world.baby.seesGateLine("Mum's phone", -40.0, 5, -50.0, 3)
+        world.baby.seesGateLine("Dad's phone", GateReading(-40.0, 5), GateReading(-30.0, 10))
+        world.baby.seesGateLine("Mum's phone", GateReading(-40.0, 5), GateReading(-50.0, 3))
         world.baby.seesOwnSettingChip("Dad's phone")
         world.baby.seesOwnSettingChip("Mum's phone")
         world.baby.seesTheSliderAt(-40.0)
@@ -90,7 +91,7 @@ class ParentGateOnBabyAcceptanceTest {
         world.passes(5.seconds)
 
         world.baby.seesGateValues("Dad's phone", -30.0, 10)
-        world.baby.seesGateLine("Dad's phone", -40.0, 5, -30.0, 10)
+        world.baby.seesNoGateLines()
         world.baby.seesOwnSettingChip("Dad's phone")
         world.baby.seesNoOwnSettingChip("Mum's phone")
     }
@@ -103,7 +104,7 @@ class ParentGateOnBabyAcceptanceTest {
         val (dad, _) = world.parents
         dad.changesItsOwnGate(-20.0, null)
         world.passes(1.seconds)
-        world.baby.seesGateLine("Dad's phone", -40.0, 5, -20.0, 5)
+        world.baby.seesGateLine("Dad's phone", GateReading(-40.0, 5), GateReading(-20.0, 5))
 
         world.baby.movesTheThresholdSlider(-45.0)
 

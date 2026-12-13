@@ -15,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import kotlin.math.log10
 import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.ui.common.Body
 import org.guardedsleep.app.ui.common.ControlLabel
@@ -35,6 +34,7 @@ import org.guardedsleep.app.ui.model.SettingsState
 import org.guardedsleep.app.ui.model.TalkVolumeSteps
 import org.guardedsleep.app.ui.model.Theme
 import org.guardedsleep.app.ui.model.noiseSettingsView
+import org.guardedsleep.app.ui.model.wholeDbfsOf
 import org.guardedsleep.app.ui.theme.LocalSafetyColors
 
 @Composable
@@ -125,7 +125,7 @@ private fun ParentGatesBoard(controller: AppController, gates: List<ParentGateUi
 private fun gateValuesText(v: GateValuesUi): String =
     stringResource(
         R.string.native_ui_gate_board_values,
-        Math.round(20.0 * log10(v.threshold.toDouble())).toString(),
+        wholeDbfsOf(v.threshold).toString(),
         v.holdSeconds.toString(),
     )
 

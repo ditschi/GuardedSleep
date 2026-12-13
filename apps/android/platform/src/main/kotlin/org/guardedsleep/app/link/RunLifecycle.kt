@@ -111,6 +111,7 @@ internal class RunLifecycle(private val parts: RunParts, private val surfaces: R
     private fun restoreOwnGates(r: Run) {
         r.allLinks.forEach { link ->
             link.ownGateWanted?.let {
+                link.ownGateRestoring = true
                 link.runner.input(LinkInput.RestoreOwnGate(it.threshold, it.holdMs.toULong()))
             }
         }

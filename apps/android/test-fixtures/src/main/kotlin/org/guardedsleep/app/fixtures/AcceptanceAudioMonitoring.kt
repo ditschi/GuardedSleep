@@ -80,15 +80,14 @@ interface AudioMonitoringVerbs : DeviceContext {
         me.baby.value.parentGates.find { it.name == name }
 
     /** Baby: the one line "Changed from the parent device: old -> new" is shown for [name]. */
-    fun seesGateLine(name: String, fromDbfs: Double, fromHold: Int, toDbfs: Double, toHold: Int) {
+    fun seesGateLine(name: String, from: GateReading, to: GateReading) {
         val line = gateOf(name)?.changedFrom
         check(
             line != null &&
-                line.first.matches(fromDbfs, fromHold) &&
-                line.second.matches(toDbfs, toHold)
+                line.first.matches(from.dbfs, from.holdSeconds) &&
+                line.second.matches(to.dbfs, to.holdSeconds)
         ) {
-            "$role shows line $line for $name, " +
-                "not $fromDbfs dBFS/${fromHold}s -> $toDbfs dBFS/${toHold}s"
+            "$role shows line $line for $name, not $from -> $to"
         }
     }
 
@@ -131,3 +130,6 @@ interface AudioMonitoringVerbs : DeviceContext {
     private fun GateValuesUi.matches(dbfs: Double, holdSeconds: Int) =
         Math.abs(threshold - linearOf(dbfs)) < 1e-4 && this.holdSeconds == holdSeconds
 }
+
+/** A gate reading of a parent's line: a threshold in dBFS and a hold in seconds. */
+data class GateReading(val dbfs: Double, val holdSeconds: Int)

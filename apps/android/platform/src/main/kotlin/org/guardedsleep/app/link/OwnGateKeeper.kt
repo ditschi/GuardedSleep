@@ -49,11 +49,13 @@ internal class OwnGateKeeper(private val io: Executor) {
         try {
             io.execute {
                 runCatching {
-                        r.store.update { if (it.ownGate == gate) null else it.copy(ownGate = gate) }
-                    }
+                    r.store.update { if (it.ownGate == gate) null else it.copy(ownGate = gate) }
+                }
                     .onFailure { PocLog.event("own_gate_write_failed") }
             }
-        } catch (_: RejectedExecutionException) {}
+        } catch (_: RejectedExecutionException) {
+            PocLog.event("own_gate_write_failed")
+        }
     }
 
     private companion object {

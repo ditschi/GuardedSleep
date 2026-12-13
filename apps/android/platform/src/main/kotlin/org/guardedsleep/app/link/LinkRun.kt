@@ -181,6 +181,9 @@ internal class Run(
     var ownGateWanted: StoredOwnGate? = null
     var ownGateDirty = false
     var ownGateStamp = 0
+
+    /** True from the restore input until its echo arrives: that event is no change to show. */
+    @Volatile var ownGateRestoring = false
 }
 
 /** What [LinkController] starts a run from. */
