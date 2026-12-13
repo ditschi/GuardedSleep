@@ -245,6 +245,13 @@ pub fn min_noise_threshold() -> f64 {
     guardedsleep_core::noise::MIN_NOISE_THRESHOLD
 }
 
+/// Whether a noise gate is risky: a threshold above -30 dBFS or a hold above 10 s. The clients
+/// warn and never block.
+#[uniffi::export]
+pub fn is_risky_gate(threshold: f64, hold_ms: u64) -> bool {
+    guardedsleep_core::noise::is_risky_gate(threshold, hold_ms)
+}
+
 /// How long a parent waits for a quiet request to be answered before it shows a failure (ms).
 /// Signed because Kotlin's `Long` is the natural duration type; the value is 11 000.
 #[uniffi::export]
