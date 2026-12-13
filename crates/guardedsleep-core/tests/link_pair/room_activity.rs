@@ -10,13 +10,6 @@ use serde_json::json;
 const BURST_LOUD_MS: u64 = 1_500;
 const BURST_QUIET_MS: u64 = 8_500;
 
-fn level(w: &mut World, ms: u64, rms: f64) {
-    for _ in 0..(ms / 100) {
-        w.advance_by(100, 100);
-        w.input(BABY, LinkInput::AudioLevel { rms });
-    }
-}
-
 /// The hold time the product default has, so bursts below it raise no noise alert.
 fn long_hold(w: &mut World) {
     w.input(
@@ -131,7 +124,7 @@ fn a_threshold_change_counts_from_the_next_sample_and_switches_nothing() {
             hold_ms: 5_000,
         },
     );
-    level(&mut w, 8_000, 0.3);
+    baby_level(&mut w, 8_000, 0.3);
     quiet(&mut w, 12_000);
     assert!(
         !baby_beats(&w).iter().any(|(_, a)| *a),
@@ -152,7 +145,7 @@ fn a_threshold_change_counts_from_the_next_sample_and_switches_nothing() {
         "the change alone switches nothing"
     );
     assert_eq!(noise_alerts(&w), 0, "and raises nothing");
-    level(&mut w, 6_000, 0.3);
+    baby_level(&mut w, 6_000, 0.3);
     quiet(&mut w, 12_000);
     assert!(
         parent_active_beats(&w, m) >= 1,

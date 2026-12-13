@@ -22,7 +22,7 @@ pub use guardedsleep_core::testing::{
 };
 #[allow(unused_imports)]
 pub use scenario::{
-    loud, low_battery_events, noise_alerts, parent_joins_after_noise, pause_for, quiet,
+    baby_level, loud, low_battery_events, noise_alerts, parent_joins_after_noise, pause_for, quiet,
 };
 #[allow(unused_imports)]
 pub use world::{Dtls, Impostor, Node, ProofFault, SignalFault, World};

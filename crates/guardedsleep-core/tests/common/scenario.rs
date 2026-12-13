@@ -49,7 +49,7 @@ impl World {
 }
 
 /// The baby's microphone level `rms` for `ms`, in 100 ms steps.
-fn baby_level(w: &mut World, ms: u64, rms: f64) {
+pub fn baby_level(w: &mut World, ms: u64, rms: f64) {
     for _ in 0..(ms / 100) {
         w.advance_by(100, 100);
         w.input(BABY, LinkInput::AudioLevel { rms });
