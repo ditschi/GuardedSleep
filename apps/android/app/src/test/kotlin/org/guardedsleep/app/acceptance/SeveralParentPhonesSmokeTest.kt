@@ -1,6 +1,7 @@
 package org.guardedsleep.app.acceptance
 
 import org.guardedsleep.app.fixtures.TestPhones
+import org.guardedsleep.app.fixtures.TestPhonesDriver
 import org.guardedsleep.app.pairing.RolePairings
 import org.guardedsleep.app.ui.model.ConnectionCap
 import org.guardedsleep.app.ui.model.Role
@@ -43,19 +44,7 @@ class SeveralParentPhonesSmokeTest {
         val raised = RoleCaps(RolePairings.CAPS.parent, ConnectionCap(3))
         val phones = TestPhones.create(tmp.newFolder("phones"), parentCount = 3, caps = raised)
         this.phones = phones
-        phones.baby.completePermissionsIntro()
-        phones.baby.chooseRole(Role.BABY)
-        phones.parents.forEach {
-            it.completePermissionsIntro()
-            it.chooseRole(Role.PARENT)
-        }
-
-        phones.parents.forEach { parent ->
-            phones.baby.startPairing()
-            val code = checkNotNull(phones.baby.pairing.value?.codePayload) { "no invite" }
-            parent.submitPairingCode(code)
-            phones.advance(PAIRING_WINDOW_MS)
-        }
+        TestPhonesDriver(phones).pairAndConnectAll()
 
         check(phones.storedPairingsOf(Role.BABY) == 3) {
             "the baby stored ${phones.storedPairingsOf(Role.BABY)} pairings, not 3"
@@ -66,9 +55,5 @@ class SeveralParentPhonesSmokeTest {
         phones.parents.forEach {
             check(it.app.value.connections.size == 1) { "a parent phone lists no connection" }
         }
-    }
-
-    private companion object {
-        const val PAIRING_WINDOW_MS = 30_000L
     }
 }

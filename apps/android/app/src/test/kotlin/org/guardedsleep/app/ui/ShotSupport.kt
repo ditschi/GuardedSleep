@@ -21,6 +21,7 @@ import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.model.SettingsState
 import org.guardedsleep.app.ui.model.Theme
 import org.guardedsleep.app.ui.screens.LocalScannerView
+import org.guardedsleep.app.ui.screens.ParentMonitorScreen
 import org.guardedsleep.app.ui.theme.AppScheme
 import org.guardedsleep.app.ui.theme.GuardedSleepTheme
 import org.robolectric.RuntimeEnvironment
@@ -119,6 +120,32 @@ fun connectedMonitor(p: ParentMonitorState, settings: SettingsState) =
         parent = p.copy(link = Connected),
         settings = settings,
     )
+
+/** Shows [content] in the dark theme with the fixed test clocks. */
+@OptIn(ExperimentalTestApi::class)
+fun ComposeUiTest.showDark(content: @Composable () -> Unit) = setContent {
+    CompositionLocalProvider(LocalUiEnv provides TestEnv) {
+        GuardedSleepTheme(Theme.DARK, content = content)
+    }
+}
+
+/** A connected parent monitor with the talk coach already seen unless [settings] says otherwise. */
+fun connectedParent(
+    p: ParentMonitorState = ParentMonitorState(),
+    settings: SettingsState = SettingsState(talkCoachSeen = true),
+) = connectedMonitor(p, settings)
+
+/** The dark parent monitor over [connectedMonitor], with the talk coach already seen. */
+@OptIn(ExperimentalTestApi::class)
+fun ComposeUiTest.showConnectedMonitor(p: ParentMonitorState): FakeAppController {
+    val c = connectedMonitor(p, SettingsState(talkCoachSeen = true))
+    setContent {
+        CompositionLocalProvider(LocalUiEnv provides TestEnv) {
+            GuardedSleepTheme(Theme.DARK) { ParentMonitorScreen(c, {}) }
+        }
+    }
+    return c
+}
 
 fun str(id: Int, vararg args: Any): String =
     RuntimeEnvironment.getApplication().getString(id, *args)

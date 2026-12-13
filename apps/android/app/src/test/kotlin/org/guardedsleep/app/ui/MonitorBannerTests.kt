@@ -2,11 +2,8 @@
 
 package org.guardedsleep.app.ui
 
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -18,15 +15,11 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
 import org.guardedsleep.app.contract.R
-import org.guardedsleep.app.ui.common.LocalUiEnv
 import org.guardedsleep.app.ui.model.OtherParentUi
 import org.guardedsleep.app.ui.model.ParentMonitorState
 import org.guardedsleep.app.ui.model.PeerStatusUi
 import org.guardedsleep.app.ui.model.ReadinessIssue
-import org.guardedsleep.app.ui.model.SettingsState
-import org.guardedsleep.app.ui.model.Theme
 import org.guardedsleep.app.ui.screens.ParentMonitorScreen
-import org.guardedsleep.app.ui.theme.GuardedSleepTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -34,17 +27,6 @@ import org.junit.Test
 /** The monitor's banner stack, readiness hints and the pause with its Undo. */
 class MonitorBannerTests : ShotBase() {
     private val monitoring = monitoringNursery
-
-    private fun ComposeUiTest.show(content: @Composable () -> Unit) = setContent {
-        CompositionLocalProvider(LocalUiEnv provides TestEnv) {
-            GuardedSleepTheme(Theme.DARK, content = content)
-        }
-    }
-
-    private fun connected(
-        p: ParentMonitorState = ParentMonitorState(),
-        settings: SettingsState = SettingsState(talkCoachSeen = true),
-    ) = connectedMonitor(p, settings)
 
     // ---- banners (3.4, 3.5, 3.6) ----------------------------------------------------------
 
@@ -56,21 +38,21 @@ class MonitorBannerTests : ShotBase() {
 
     @Test
     fun theOtherParentLineSaysTheOtherDeviceIsNotConnected() = runComposeUiTest {
-        val c = connected(ParentMonitorState(otherParent = OtherParentUi.ABSENT))
-        show { ParentMonitorScreen(c, {}) }
+        val c = connectedParent(ParentMonitorState(otherParent = OtherParentUi.ABSENT))
+        showDark { ParentMonitorScreen(c, {}) }
         onNodeWithTag("other_parent_line").assertTextEquals("Other parent device: not connected")
     }
 
     @Test
     fun theOtherParentLineIsAbsentWithoutASecondParent() = runComposeUiTest {
-        show { ParentMonitorScreen(connected(ParentMonitorState()), {}) }
+        showDark { ParentMonitorScreen(connectedParent(ParentMonitorState()), {}) }
         onNodeWithTag("other_parent_line").assertDoesNotExist()
     }
 
     @Test
     fun threeNoticesShowTwoBannersAndAPlusOneMoreRow() = runComposeUiTest {
-        val c = connected(threeNotices)
-        show { ParentMonitorScreen(c, {}) }
+        val c = connectedParent(threeNotices)
+        showDark { ParentMonitorScreen(c, {}) }
         onNodeWithTag("parent_banner_mic_silent").assertIsDisplayed()
         onNodeWithTag("parent_banner_alarm_volume_zero").assertIsDisplayed()
         onNodeWithTag("parent_banner_baby_battery_low").assertDoesNotExist()
@@ -85,22 +67,22 @@ class MonitorBannerTests : ShotBase() {
     // spec: parent-alerts/gentle-alerts-banner
     @Test
     fun theOpenSoftWindowShowsTheGentleAlertsBanner() = runComposeUiTest {
-        val c = connected(ParentMonitorState(softWindowUntilWallMs = WALL + 10 * 60_000L))
-        show { ParentMonitorScreen(c, {}) }
+        val c = connectedParent(ParentMonitorState(softWindowUntilWallMs = WALL + 10 * 60_000L))
+        showDark { ParentMonitorScreen(c, {}) }
         onNodeWithTag("gentle_alerts_banner").assertIsDisplayed()
     }
 
     @Test
     fun noGentleAlertsBannerWithoutAnOpenSoftWindow() = runComposeUiTest {
-        val c = connected(ParentMonitorState())
-        show { ParentMonitorScreen(c, {}) }
+        val c = connectedParent(ParentMonitorState())
+        showDark { ParentMonitorScreen(c, {}) }
         onNodeWithTag("gentle_alerts_banner").assertDoesNotExist()
     }
 
     @Test
     fun warningBannersAreLiveRegions() = runComposeUiTest {
-        val c = connected(ParentMonitorState(peer = PeerStatusUi(micSilent = true)))
-        show { ParentMonitorScreen(c, {}) }
+        val c = connectedParent(ParentMonitorState(peer = PeerStatusUi(micSilent = true)))
+        showDark { ParentMonitorScreen(c, {}) }
         onNodeWithTag("parent_banner_mic_silent")
             .assert(
                 SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
@@ -110,13 +92,13 @@ class MonitorBannerTests : ShotBase() {
     @Test
     fun notificationsSwitchedOffShowTheWorstReadinessItemWithFix() = runComposeUiTest {
         val c =
-            connected(
+            connectedParent(
                 ParentMonitorState(
                     readiness =
                         listOf(ReadinessIssue.NOTIFICATIONS_BLOCKED, ReadinessIssue.NEVER_TESTED)
                 )
             )
-        show { ParentMonitorScreen(c, {}) }
+        showDark { ParentMonitorScreen(c, {}) }
         onNodeWithTag("parent_banner_notifications_blocked")
             .assert(
                 hasText(str(R.string.native_ui_banner_ready_notifications_title), substring = true)
@@ -128,8 +110,9 @@ class MonitorBannerTests : ShotBase() {
     // spec: parent-alerts/low-alarm-volume
     @Test
     fun theLowVolumeHintShowsWhenNothingElseFails() = runComposeUiTest {
-        val c = connected(ParentMonitorState(readiness = listOf(ReadinessIssue.ALARM_VOLUME_LOW)))
-        show { ParentMonitorScreen(c, {}) }
+        val c =
+            connectedParent(ParentMonitorState(readiness = listOf(ReadinessIssue.ALARM_VOLUME_LOW)))
+        showDark { ParentMonitorScreen(c, {}) }
         onNodeWithTag("parent_banner_alarm_volume_low")
             .assert(
                 hasText(
@@ -145,8 +128,8 @@ class MonitorBannerTests : ShotBase() {
 
     @Test
     fun pausedByMistakeUndoEndsThePause() = runComposeUiTest {
-        val c = connected()
-        show { ParentMonitorScreen(c, {}) }
+        val c = connectedParent()
+        showDark { ParentMonitorScreen(c, {}) }
         onNodeWithTag("alert_pause_button").performClick()
         onNodeWithTag("parent_pause_snackbar").assertIsDisplayed()
         onNodeWithTag("pause_banner").assertIsDisplayed()
@@ -163,14 +146,14 @@ class MonitorBannerTests : ShotBase() {
     @Test
     fun aPauseWhileANoiseEventRunsOffersNoUndo() = runComposeUiTest {
         val c =
-            connected(
+            connectedParent(
                 ParentMonitorState(
                     noiseAlertActive = true,
                     noiseSinceWallMs = WALL - 5_000L,
                     level = 0.6f,
                 )
             )
-        show { ParentMonitorScreen(c, {}) }
+        showDark { ParentMonitorScreen(c, {}) }
         onNodeWithTag("alert_pause_button").performClick()
         waitForIdle()
         onNodeWithTag("parent_pause_snackbar").assertDoesNotExist()
@@ -180,8 +163,8 @@ class MonitorBannerTests : ShotBase() {
     @Test
     fun aPauseFromARunningAlertOffersNoUndoAndClosesTheAlert() = runComposeUiTest {
         var closed = false
-        val c = connected(ParentMonitorState(noiseAlertActive = true, level = 0.8f))
-        show { NoiseAlertScreen(c) { closed = true } }
+        val c = connectedParent(ParentMonitorState(noiseAlertActive = true, level = 0.8f))
+        showDark { NoiseAlertScreen(c) { closed = true } }
         onNodeWithTag("alert_pause_button").performClick()
         assertTrue(closed)
         onNodeWithTag("parent_pause_snackbar").assertDoesNotExist()

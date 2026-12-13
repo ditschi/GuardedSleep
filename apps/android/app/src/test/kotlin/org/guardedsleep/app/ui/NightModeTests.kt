@@ -68,14 +68,7 @@ class NightModeTests : ShotBase() {
         }
     }
 
-    private fun dominantColor(node: SemanticsNodeInteraction): Color {
-        val image = node.captureToImage().toPixelMap()
-        val counts = HashMap<Int, Int>()
-        for (x in 0 until image.width) {
-            for (y in 0 until image.height) counts.merge(image[x, y].toArgb(), 1, Int::plus)
-        }
-        return Color(counts.maxByOrNull { it.value }!!.key)
-    }
+    private fun dominantColor(node: SemanticsNodeInteraction): Color = node.dominantColor()
 
     /** The screen's background: the colour most pixels have (text and icons are few). */
     private fun ComposeUiTest.rootColor(): Color = dominantColor(onRoot())

@@ -1,6 +1,5 @@
 package org.guardedsleep.app.acceptance
 
-import java.io.File
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
@@ -31,13 +30,7 @@ class LockScreenActionsAcceptanceTest {
 
     @Before
     fun setUp() {
-        org.robolectric.Shadows.shadowOf(
-                androidx.test.core.app.ApplicationProvider.getApplicationContext<
-                    android.app.Application
-                >()
-            )
-            .grantPermissions(android.Manifest.permission.RECORD_AUDIO)
-        world = Acceptance.pairedAndConnected(File(tmp.root, "phones").also { it.mkdirs() })
+        world = pairedAndConnectedWithMicrophone(tmp.root.resolve("phones"))
         // The talk button is unavailable (muted) while the parent does not listen.
         world.parent.listens()
         world.passes(0.milliseconds)

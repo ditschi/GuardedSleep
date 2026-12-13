@@ -5,10 +5,8 @@ package org.guardedsleep.app.ui
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.runComposeUiTest
 import org.guardedsleep.app.ui.common.LocalUiEnv
@@ -36,14 +34,8 @@ class RiskyChipColoursTest : ShotBase() {
         )
 
     /** The colour most pixels of the node have (text and icons are few). */
-    private fun androidx.compose.ui.test.ComposeUiTest.backgroundOf(tag: String): Color {
-        val image = onNodeWithTag(tag).captureToImage().toPixelMap()
-        val counts = HashMap<Int, Int>()
-        for (x in 0 until image.width) {
-            for (y in 0 until image.height) counts.merge(image[x, y].toArgb(), 1, Int::plus)
-        }
-        return Color(counts.maxByOrNull { it.value }?.key ?: 0)
-    }
+    private fun androidx.compose.ui.test.ComposeUiTest.backgroundOf(tag: String): Color =
+        onNodeWithTag(tag).dominantColor()
 
     // spec: parent-alerts/chip-in-warning-colours
     @Test

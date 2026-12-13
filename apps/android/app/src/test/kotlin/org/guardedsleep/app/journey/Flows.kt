@@ -28,8 +28,8 @@ fun JourneyHost.firstRunAndPair() {
     awaitConnected()
 }
 
-/** Baby shows its invite, parent pastes it (both already on their pairing screens). */
-fun JourneyHost.pairWithPastedCode() {
+/** Baby shows its invite, parent pastes and submits it (both already on their pairing screens). */
+fun JourneyHost.pasteInviteCode() {
     awaitShown(Device.BABY, "baby_pair")
     awaitShown(Device.PARENT, "parent_pair")
     tap(Device.BABY, "baby_pair_show_text")
@@ -37,6 +37,11 @@ fun JourneyHost.pairWithPastedCode() {
     val code = text(Device.BABY, "baby_pair_code_text")
     type(Device.PARENT, "parent_pair_paste_field", code)
     tap(Device.PARENT, "parent_pair_paste_submit")
+}
+
+/** As [pasteInviteCode], then both roles finish the name step and the baby monitors. */
+fun JourneyHost.pairWithPastedCode() {
+    pasteInviteCode()
     // The name step follows the pairing on both roles; Done keeps the stored name.
     for (device in listOf(Device.BABY, Device.PARENT)) {
         awaitShown(device, "pairing_name_step")
