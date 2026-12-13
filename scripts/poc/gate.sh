@@ -235,8 +235,10 @@ maestro_run() {
 	maestro_once "$serial" "$flow" "${envs[@]}" && return 0
 	# A flow that dies within seconds never got to test the app: the first Maestro start on a fresh runner
 	# installs its driver on the device and can lose that race. Run it once more (the flows are idempotent).
-	[[ $(($(date +%s) - t0)) -lt 15 ]] || return 1
-	log "maestro $flow on $serial died within seconds; running it once more"
+	# A lost driver (maestro_lost_driver) counts too, however long the flow ran: it says nothing about the app.
+	[[ $(($(date +%s) - t0)) -lt 15 ]] || maestro_lost_driver "$serial" "$flow" || return 1
+	log "maestro $flow on $serial died within seconds or lost its driver; running it once more"
+	timeout 60 adb -s "$serial" wait-for-device || true
 	sleep 10
 	maestro_once "$serial" "$flow" "${envs[@]}"
 }
@@ -287,12 +289,10 @@ save_full_logcats() {
 	done
 }
 
-# The flow's report says Maestro lost its driver or the adb transport, not that an assertion failed: "Unknown error"
-# (CI run 19b7d692 and 7e282d82: the driver was force-stopped 1 s in, the 10 s wait never ran) or "Device server died"
-# (run 47203854616: the driver's gRPC stream broke while the just-booted emulator applied DeviceConfig updates).
+# shellcheck source=lib/maestro-driver-lost.sh
+source "$ROOT/scripts/poc/lib/maestro-driver-lost.sh"
 maestro_lost_driver() {
-	local serial=$1 flow=$2
-	grep -qE "Unknown error|Device server died" "$OUT/maestro-$(basename "$flow" .yaml)-$serial.xml" 2>/dev/null
+	maestro_report_lost_driver "$OUT/maestro-$(basename "$2" .yaml)-$1.xml"
 }
 
 maestro_assert() {
