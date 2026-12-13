@@ -46,6 +46,14 @@ fn a_hub_member_numbers_its_noise_events_with_the_nonce_of_the_hub() {
     let mut l = Link::new(cfg(Role::Baby)).unwrap();
     l.join_hub(7);
     l.handle(0, LinkInput::Start { entropy: 42 });
+    // Explicit hold: the 3 s of loud samples below must pass it (the config default is 5 s).
+    l.handle(
+        0,
+        LinkInput::SetNoiseGate {
+            threshold: 0.12,
+            hold_ms: 1_000,
+        },
+    );
     assert_eq!(l.current_event(), None, "no event before any noise");
     for t in (1_000..4_000).step_by(100) {
         l.handle(t, LinkInput::AudioLevel { rms: 0.9 });

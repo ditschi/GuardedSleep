@@ -20,10 +20,10 @@ Terms (to add to `openspec/glossary/audio-monitoring.md` once confirmed):
 
 ### Examples
 
-- confirmed (owner 2026-12-13): Hold 1 s, a 1.2 s cry at level 0.3 over threshold 0.1 with samples every 100 ms: the gate turns loud at 1.0 s after the first sample (stretch 1.0 s, loud samples cover the whole last second) and the parent gets one noise event.
+- confirmed (owner 2026-12-13): Hold 1 s, a 1.2 s cry (one sample past the hold, 100 ms grid) at level 0.3 over threshold 0.1 with samples every 100 ms: the gate turns loud at 1.0 s after the first sample (stretch 1.0 s, loud samples cover the whole last second) and the parent gets one noise event.
 - confirmed (owner 2026-12-13): Hold 1 s, a single cough of 0.8 s above the threshold: the gate stays quiet, no alert, no audio.
 - confirmed (owner 2026-12-13): Hold 1 s, two knocks of 0.2 s one second apart (loud samples cover 0.4 s of the last second): no alert, because coverage is below half.
-- confirmed (owner 2026-12-13): Hold 2 s, crying for 1.5 s then silence: no alert; crying for 2.0 s: alert.
+- confirmed (owner 2026-12-13): Hold 2 s, crying for 1.5 s then silence: no alert; crying for 2.1 s: alert (one sample past the hold, 100 ms grid; a cry that ends exactly at the hold has no sample after it).
 - confirmed (owner 2026-12-13): A fresh install shows hold 5 s; the six choices are 1, 2, 3, 5, 10 and 15 s.
 - confirmed (owner 2026-12-13): Selecting hold 1 s shows the hint "more alerts" and is accepted; hold 2 s shows no hint.
 - confirmed (owner 2026-12-13) (failure guard): The user changes the hold from 5 s to 1 s while the room is quiet: no alert fires from the change alone.
