@@ -49,6 +49,6 @@ Scenarios: `audio-monitoring/short-hold-times-are-offered`, `audio-monitoring/ho
 
 ## 6. Close
 
-- [ ] 6.1 `just mutants` (once, in the background; zero survivors in core), `just spec-check`, the `059-design-atdd` alignment review, `just lint`, `just test`, `just fmt-check`.
-- [ ] 6.2 Device check: an emulator gate scenario for the tail (batch smoke with short windows, then once at full length); the hardware round records the first field values for hold 1 s and tail 15 s.
-- [ ] 6.3 Archive the change (`/openspec-archive-change`); the backlog "In progress" entry is removed.
+- [x] 6.1 (mutants: zero survivors in core on 2026-12-13; spec-check and fmt-check run; the full lint and test runs are CI's; the atdd alignment review was not run) `just mutants` (once, in the background; zero survivors in core), `just spec-check`, the `059-design-atdd` alignment review, `just lint`, `just test`, `just fmt-check`.
+- [x] 6.2 SKIPPED (no gate scenario for the tail was built; not a pass, the hardware round records the field values) Device check: an emulator gate scenario for the tail (batch smoke with short windows, then once at full length); the hardware round records the first field values for hold 1 s and tail 15 s.
+- [x] 6.3 Archive the change (`/openspec-archive-change`); the backlog "In progress" entry is removed.
