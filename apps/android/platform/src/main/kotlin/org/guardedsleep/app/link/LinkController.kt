@@ -156,7 +156,7 @@ class LinkController(
     private val foreground = ForegroundGuard(host, alerts, settingsRepo, ::refreshApp)
     private val lastUsed = LastUsedKeeper(persistIo, clock, localOffsetMs)
     private val babyModel = BabyModel(clock)
-    private val runForgetter = RunForgetter({ synchronized(this) { run } }, clock)
+    private val runForgetter = RunForgetter({ run }, clock)
     private val connections =
         ConnectionBook(settingsRepo, pairings, lastUsed::today, runForgetter::connectedNow)
 
@@ -230,8 +230,9 @@ class LinkController(
         )
 
     @Volatile private var lastReadinessAt = clock.elapsedMs()
-    @Volatile private var run: Run? = null
-    private var runCounter = 0
+    private val runSlot = RunSlot()
+    private val run: Run?
+        get() = runSlot.current
 
     init {
         connections.startFresh()
@@ -420,7 +421,7 @@ class LinkController(
     /** The alert output changed (`OutputWatcher`); the monitor names it. */
     fun onOutputChanged(output: OutputUi) {
         parentModel.setOutput(output)
-        val r = synchronized(this) { run }
+        val r = run
         adapt.onOutput(output, r?.takeIf { it.role == Role.PARENT }?.runner)
     }
 
@@ -627,7 +628,7 @@ class LinkController(
         devSoundRelay.runStarting(role, config)
         val r =
             Run(
-                ++runCounter,
+                runSlot.nextId(),
                 role,
                 spec.slot,
                 if (spec.isPending) pending else null,
@@ -637,7 +638,7 @@ class LinkController(
         r.resume = spec.resume
         runnerAssembly.assemble(r, spec, config, s)
         val runner = r.runner
-        synchronized(this) { run = r }
+        runSlot.set(r)
         parentModel.reset()
         if (role == Role.PARENT) parentModel.runStarted(ElapsedMs(clock.elapsedMs()))
         babyModel.reset()
@@ -682,7 +683,7 @@ class LinkController(
                 pairings,
                 mediaFactory,
                 turnSettings,
-                { ++runCounter },
+                runSlot::nextId,
                 ::newSeed,
                 inviteMaker,
             ),
@@ -702,7 +703,7 @@ class LinkController(
                         ?: return null
                 val spec = RunSpec.pairing(Role.BABY, slot, invite.pending)
                 val config = buildLinkConfig(spec, s, deviceName(), newSeed())
-                val r = Run(++runCounter, Role.BABY, slot, invite.pending, true, pairings)
+                val r = Run(runSlot.nextId(), Role.BABY, slot, invite.pending, true, pairings)
                 return BuiltInvite(r, config, invite.text)
             }
 
@@ -717,7 +718,7 @@ class LinkController(
         }
 
     private fun stopRun(userStop: Boolean) {
-        val r = synchronized(this) { run.also { run = null } } ?: return
+        val r = runSlot.swapOut() ?: return
         network.stop()
         lanSession.runStopped(r)
         // The primary ends the shared thread and engine, so it goes last.
@@ -849,9 +850,7 @@ class LinkController(
             override fun isCurrent(r: Run) = run === r
 
             override fun endPendingRun(r: Run) {
-                val owned =
-                    synchronized(this@LinkController) { (run === r).also { if (it) run = null } }
-                if (!owned) return
+                if (!runSlot.takeIfCurrent(r)) return
                 network.stop()
                 lanSession.inviteEnded()
                 r.runner.stop()
