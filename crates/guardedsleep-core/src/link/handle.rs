@@ -7,12 +7,12 @@ use super::LinkEvent;
 use super::LinkInput;
 use super::alert_sequence::AlertSetting;
 use super::event::GateSource;
-use super::gate_request::validate_gate_params;
 use super::group::{Group, group_of};
 use super::routing_probe as probe;
 use super::state::{Link, Mode};
 use super::talk_flow::TalkSettings;
 use crate::attempt::{Attempt, AttemptEvent, Description};
+use crate::noise::validate_gate_params;
 use crate::output::OutputEvent;
 use crate::protocol::{DataMessage, Role};
 use crate::time::MonoMs;
@@ -274,21 +274,6 @@ impl Link {
         match input {
             LinkInput::SetListen { enabled } => self.on_set_listen(enabled, out),
             LinkInput::RequestProbe => self.on_request_probe(out),
-            LinkInput::SetAlertSetting { vibration, sound } => {
-                self.on_set_alert_setting(vibration, sound)
-            }
-            LinkInput::AcknowledgeNoise => self.on_acknowledge_noise(),
-            LinkInput::ClaimNoise => self.on_claim_noise(out),
-            LinkInput::RequestRejoin
-            | LinkInput::RequestQuiet
-            | LinkInput::RequestNoiseGate { .. } => self.parent_request(input, out),
-            _ => self.parent_ambient_input(input, out),
-        }
-    }
-
-    /// The parent's requests to the baby that are not a setting of its own.
-    fn parent_request(&mut self, input: LinkInput, out: &mut Vec<LinkAction>) {
-        match input {
             LinkInput::RequestRejoin => {
                 self.send_app(&DataMessage::ReopenJoin, out);
             }
@@ -298,7 +283,20 @@ impl Link {
             LinkInput::RequestNoiseGate { threshold, hold_ms } => {
                 self.request_noise_gate(threshold, hold_ms, out)
             }
-            _ => {}
+            _ => self.parent_alert_input(input, out),
+        }
+    }
+
+    /// The parent's own alert setting and its answers to a noise alert; anything else goes on to
+    /// the ambient controls.
+    fn parent_alert_input(&mut self, input: LinkInput, out: &mut Vec<LinkAction>) {
+        match input {
+            LinkInput::SetAlertSetting { vibration, sound } => {
+                self.on_set_alert_setting(vibration, sound)
+            }
+            LinkInput::AcknowledgeNoise => self.on_acknowledge_noise(),
+            LinkInput::ClaimNoise => self.on_claim_noise(out),
+            _ => self.parent_ambient_input(input, out),
         }
     }
 

@@ -8,7 +8,7 @@ use super::other_parent::OtherParent;
 use super::scalars::{opt_bool, opt_number_in, opt_uint};
 use super::talk_wire::{MAX_TALK_RETRY_MS, TalkAudible, TalkStatus, Talker};
 use super::words::{WireWord, opt_word, strict_word};
-use crate::link::MAX_NOISE_HOLD_MS;
+use crate::noise::MAX_NOISE_HOLD_MS;
 use crate::noise::{MAX_NOISE_THRESHOLD, MIN_NOISE_THRESHOLD};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

@@ -5,9 +5,9 @@
 use super::LinkAction;
 use super::constants::{LEVEL_STALE_MS, MAX_AUDIO_TAIL_MS, MIC_SILENT_MS, MIN_AUDIO_TAIL_MS};
 use super::event::{GateSource, LinkEvent, emit};
-use super::gate_request::validate_gate_params;
 use super::levels::round4;
 use super::state::Link;
+use crate::noise::validate_gate_params;
 use crate::noise::{GateChange, GateParams};
 use crate::protocol::{DataMessage, DeviceStatus, NoiseEventRef, OtherParent, Role};
 use crate::time::DurationMs;

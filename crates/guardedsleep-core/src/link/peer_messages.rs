@@ -58,14 +58,20 @@ impl Link {
     fn on_message_for_baby(&mut self, msg: DataMessage, out: &mut Vec<LinkAction>) {
         match msg {
             DataMessage::Listen { enabled } => self.on_listen_message(enabled, out),
-            DataMessage::ProbeTest { .. } | DataMessage::QuietRequest => {
-                self.on_baby_request(msg, out)
-            }
+            DataMessage::ProbeTest { .. } => self.on_probe_test(out),
+            DataMessage::QuietRequest => self.on_quiet_request(out),
             DataMessage::SetNoiseGate { threshold, hold_ms } => {
                 self.on_parent_gate_request(threshold, hold_ms, out)
             }
             DataMessage::TalkRequest { id } => self.on_talk_request(id, out),
             DataMessage::TalkEnd { id, .. } => self.on_baby_talk_end(id, out),
+            _ => self.on_baby_peer_message(msg, out),
+        }
+    }
+
+    /// The acknowledgements and pins a parent sends; anything else is a manage message.
+    fn on_baby_peer_message(&mut self, msg: DataMessage, out: &mut Vec<LinkAction>) {
+        match msg {
             DataMessage::NoiseAck { event } => self.on_peer_noise_ack(event),
             DataMessage::ReopenJoin => self.on_peer_reopen_join(),
             DataMessage::ParentPin {
@@ -74,15 +80,6 @@ impl Link {
                 check,
             } => self.on_parent_pin(&secret, ParentName(name), check, out),
             _ => self.on_manage_message(msg, out),
-        }
-    }
-
-    /// A parent's test tone or quiet request.
-    fn on_baby_request(&mut self, msg: DataMessage, out: &mut Vec<LinkAction>) {
-        match msg {
-            DataMessage::ProbeTest { .. } => self.on_probe_test(out),
-            DataMessage::QuietRequest => self.on_quiet_request(out),
-            _ => {}
         }
     }
 

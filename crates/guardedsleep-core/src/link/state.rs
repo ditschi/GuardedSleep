@@ -378,6 +378,7 @@ pub(super) struct BabyAudio {
     pub(super) hub_gated: bool,
     pub(super) gate_sample: Option<f64>,
     /// The gate a parent set over its own link, for the hub to copy into that link's gate, once.
+    /// Only the hub drains it (`take_own_gate_change`); a lone link never does, so it stays set.
     pub(super) own_gate_change: Option<GateParams>,
     pub(super) gate_restart: bool,
     pub(super) alert_log: VecDeque<(u64, f64)>,

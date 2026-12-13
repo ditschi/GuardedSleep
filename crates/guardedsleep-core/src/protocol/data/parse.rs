@@ -7,7 +7,7 @@ use super::invite::parse_invite;
 use super::manage::parse_manage;
 use super::{DataMessage, NoiseEventRef};
 use crate::invite::InviteMailbox;
-use crate::link::validate_gate_params;
+use crate::noise::validate_gate_params;
 use crate::protocol::device_name::clean_device_name;
 use crate::protocol::device_status::DeviceStatus;
 use crate::protocol::fields::{as_uint, mac_field, object};

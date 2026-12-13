@@ -47,6 +47,24 @@ pub use observer::{GateObserver, ObservedChange};
 /// bindings), so a status with a quiet threshold is never rejected whole.
 pub const MIN_NOISE_THRESHOLD: f64 = 0.0015;
 pub const MAX_NOISE_THRESHOLD: f64 = 1.0;
+/// Range of the hold a message or setting may carry.
+pub const MIN_NOISE_HOLD_MS: u64 = 1_000;
+pub const MAX_NOISE_HOLD_MS: u64 = 15_000;
+
+/// The present fields of a gate change, all or nothing: `None` unless at least one field is
+/// present and every present field is finite and inside the range the baby's own Settings accept.
+pub(crate) fn validate_gate_params(
+    threshold: Option<f64>,
+    hold_ms: Option<u64>,
+) -> Option<(Option<f64>, Option<u64>)> {
+    if threshold.is_none() && hold_ms.is_none() {
+        return None;
+    }
+    let threshold_ok =
+        threshold.is_none_or(|t| (MIN_NOISE_THRESHOLD..=MAX_NOISE_THRESHOLD).contains(&t));
+    let hold_ok = hold_ms.is_none_or(|h| (MIN_NOISE_HOLD_MS..=MAX_NOISE_HOLD_MS).contains(&h));
+    (threshold_ok && hold_ok).then_some((threshold, hold_ms))
+}
 
 /// A sample covers at most this long, so a throttled sampler cannot make one sample count for
 /// minutes.

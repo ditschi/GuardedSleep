@@ -17,6 +17,15 @@ fn hub_of_two() -> BabyHub {
     hub
 }
 
+/// Parent 1 is trusted, then forgotten while its link stays open.
+fn hub_with_removed_parent() -> BabyHub {
+    let mut hub = hub_of_two();
+    pin(&mut hub, id(1));
+    trust(&mut hub, id(1));
+    member_mut(&mut hub, id(1)).mark_removed(1_700_000_000);
+    hub
+}
+
 fn unchanged(hub: &BabyHub, link: u8) {
     assert_eq!(
         params(hub, link),
@@ -97,13 +106,28 @@ fn a_message_of_a_superseded_attempt_is_dropped() {
 // spec: link-supervision/forgotten-parent-with-an-open-link-attack
 #[test]
 fn a_removed_parent_with_an_open_link_is_ignored() {
-    let mut hub = hub_of_two();
-    pin(&mut hub, id(1));
-    trust(&mut hub, id(1));
-    member_mut(&mut hub, id(1)).mark_removed(1_700_000_000);
+    let mut hub = hub_with_removed_parent();
     let out = deliver(&mut hub, id(1), 2_000, REQUEST);
     unchanged(&hub, 1);
     assert!(status_text(&out, id(1)).is_none());
+}
+
+/// `peer_trusted` is shared with talk-back: a removed parent's open link gets no talk answer.
+#[test]
+fn a_removed_parent_with_an_open_link_gets_no_talk_answer() {
+    let mut hub = hub_with_removed_parent();
+    let out = deliver(
+        &mut hub,
+        id(1),
+        2_000,
+        r#"{"type":"talk_request","v":3,"id":7}"#,
+    );
+    assert!(
+        !of_link(&out, id(1))
+            .iter()
+            .any(|a| matches!(a, LinkAction::SendData { text, .. } if text.contains("talk_"))),
+        "talk_request ignored: no grant, no deny"
+    );
 }
 
 // spec: link-supervision/mailbox-never-carries-it-attack
