@@ -36,14 +36,7 @@ class AcceptanceTest {
 
     @Before
     fun setUp() {
-        // The setup checklist reads the real permission state, as in the journeys.
-        org.robolectric.Shadows.shadowOf(
-                androidx.test.core.app.ApplicationProvider.getApplicationContext<
-                    android.app.Application
-                >()
-            )
-            .grantPermissions(android.Manifest.permission.RECORD_AUDIO)
-        world = Acceptance.pairedAndConnected(tmp.newFolder("phones"))
+        world = pairedAndConnectedWithMicrophone(tmp.newFolder("phones"))
     }
 
     @After fun tearDown() = world.close()

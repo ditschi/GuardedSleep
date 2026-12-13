@@ -44,15 +44,7 @@ class SeveralParentsResumeAcceptanceTest {
 
         // Grandma's phone dies and the baby starts the night afresh: only mum and dad connect.
         grandma.isKilled()
-        night.baby.stops()
-        night.baby.starts()
-        // The pairing sessions ended on purpose; mum and dad tap Start again.
-        listOf(mum, dad).forEach {
-            it.stops()
-            it.starts()
-        }
-        mum.eventuallySees(LinkPhase.CONNECTED, within = 2.minutes)
-        dad.eventuallySees(LinkPhase.CONNECTED, within = 2.minutes)
+        night.babyStartsTheNightAfresh(listOf(mum, dad))
         // Her join window is long over when the system kills the baby app.
         night.passes(8.minutes)
 

@@ -13,13 +13,7 @@ class NameStepJourneyTest : JourneyHost() {
     private fun pairBothToTheNameStep() {
         chooseRoleAndFinishSetup(Device.BABY, Role.BABY)
         chooseRoleAndFinishSetup(Device.PARENT, Role.PARENT)
-        awaitShown(Device.BABY, "baby_pair")
-        awaitShown(Device.PARENT, "parent_pair")
-        tap(Device.BABY, "baby_pair_show_text")
-        awaitShown(Device.BABY, "baby_pair_code_text")
-        val code = text(Device.BABY, "baby_pair_code_text")
-        type(Device.PARENT, "parent_pair_paste_field", code)
-        tap(Device.PARENT, "parent_pair_paste_submit")
+        pasteInviteCode()
         awaitShown(Device.BABY, "pairing_name_step")
         awaitShown(Device.PARENT, "pairing_name_step")
     }
