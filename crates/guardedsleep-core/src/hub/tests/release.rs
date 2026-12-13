@@ -52,7 +52,7 @@ fn a_link_that_restarts_after_its_release_takes_the_events_it_missed() {
     let mut hub = hub_with_b_released();
     let since = 1_000 + JOIN_WINDOW_MS;
     let event = NoiseEventRef { nonce: 7, seq: 1 };
-    hub.alerts.note(Some(event), Some((since + 5_000, 0.5)));
+    hub.alerts.note(1, Some(event), Some((since + 5_000, 0.5)));
     member_mut(&mut hub, id(0)).ask_rejoin_for_test();
     tick(&mut hub, since + 10_000);
     assert!(

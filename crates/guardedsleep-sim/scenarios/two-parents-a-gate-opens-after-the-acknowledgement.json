@@ -93,34 +93,27 @@
       "peer": "parent-a",
       "event": "noise_claim_result",
       "where": {
-        "delivered": false
+        "delivered": false,
+        "nobody_else": true
       },
       "count": 1,
-      "within_ms": [
-        27000,
-        32000
-      ]
+      "within_ms": [27000, 32000]
     },
     {
       "peer": "parent-b",
       "event": "noise_claimed_elsewhere",
       "count": 1,
-      "within_ms": [
-        30500,
-        34000
-      ]
+      "within_ms": [30500, 34000]
     },
     {
       "peer": "parent-b",
       "never": "noise_claimed_elsewhere",
-      "within_ms": [
-        0,
-        30500
-      ]
+      "within_ms": [0, 30500]
     },
     {
       "peer": "parent-b",
-      "never": "alert_tone_due"
+      "never": "alert_tone_due",
+      "within_ms": [31500, 52000]
     }
   ]
 }

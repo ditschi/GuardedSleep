@@ -74,9 +74,12 @@ pub enum DataMessage {
         since: u64,
     },
     /// Baby to the claiming parent: whether the claim reached another parent device.
+    /// `nobody_else` is true when it did not because no other link had the event open; an older
+    /// baby omits it, which reads as false.
     NoiseAckResult {
         event: NoiseEventRef,
         delivered: bool,
+        nobody_else: bool,
     },
     /// Baby to the other parent: the claim ended (its time ran out, the claimer's link dropped or
     /// the event is over), so the silenced alert may continue.

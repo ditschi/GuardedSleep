@@ -1,7 +1,8 @@
-//! The hub's alert log (`multi-parent-pairings`, "Shared noise gate and event ids"): one record
-//! of the noise events of the run, kept for every parent link, so that a link that was released
-//! while the room got loud can hand its parent the missed events once it is trusted again.
-//! Events are counted once per hub, whatever the number of links.
+//! The hub's alert log (`multi-parent-pairings`, `parent-adjusts-sensitivity`): one record of the
+//! noise events of the run, so that a link that was released while the room got loud can hand its
+//! parent the missed events once it is trusted again. Each entry is one (event, link) pair: links
+//! that share an event number (equal settings) share an entry and set their bit in its mask, and
+//! a link's missed list holds only the events its own gate opened.
 
 use std::collections::VecDeque;
 
@@ -10,15 +11,27 @@ use crate::protocol::NoiseEventRef;
 
 #[derive(Debug, Default)]
 pub(super) struct AlertLog {
-    /// Time and level of each event of this run, oldest first.
-    events: VecDeque<(u64, f64)>,
+    /// Each event of this run, oldest first.
+    events: VecDeque<Entry>,
     /// The newest time an event fell out of the capped log.
     dropped_at: Option<u64>,
-    /// The last event already logged (a start of the run clears it).
-    last_event: Option<NoiseEventRef>,
     last_sample_at: Option<u64>,
     /// When a gap between microphone samples ended, newest last (never more than a few).
     gaps: VecDeque<u64>,
+}
+
+/// One event of the run: its time and level, and the links whose gate opened it.
+#[derive(Debug)]
+struct Entry {
+    event: NoiseEventRef,
+    at: u64,
+    rms: f64,
+    links: u32,
+}
+
+/// The bit of a link in an entry's mask (links beyond the mask never occur: at most five).
+fn bit(link: u8) -> u32 {
+    1u32.checked_shl(u32::from(link)).unwrap_or(0)
 }
 
 /// What a link seeds into its own log: the events since its release and whether they are all.
@@ -45,26 +58,37 @@ impl AlertLog {
         self.last_sample_at = Some(now);
     }
 
-    /// The current event of the links and the level of its alert: logged once per event.
-    pub(super) fn note(&mut self, event: Option<NoiseEventRef>, alert: Option<(u64, f64)>) {
-        let (Some(event), Some(entry)) = (event, alert) else {
+    /// `link`'s gate opened `event` at `entry` (time and level): logged once per (event, link).
+    pub(super) fn note(
+        &mut self,
+        link: u8,
+        event: Option<NoiseEventRef>,
+        entry: Option<(u64, f64)>,
+    ) {
+        let (Some(event), Some((at, rms))) = (event, entry) else {
             return;
         };
-        if self.last_event == Some(event) {
+        let mask = bit(link);
+        if let Some(known) = self.events.iter_mut().rev().find(|e| e.event == event) {
+            known.links |= mask;
             return;
         }
-        self.last_event = Some(event);
         if self.events.len() >= ALERT_LOG_CAP
-            && let Some((t, _)) = self.events.pop_front()
+            && let Some(old) = self.events.pop_front()
         {
-            self.dropped_at = Some(self.dropped_at.map_or(t, |d| d.max(t)));
+            self.dropped_at = Some(self.dropped_at.map_or(old.at, |d| d.max(old.at)));
         }
-        self.events.push_back(entry);
+        self.events.push_back(Entry {
+            event,
+            at,
+            rms,
+            links: mask,
+        });
     }
 
-    /// The events from `since` on, complete when none fell out of the log and the microphone
+    /// The events of `link` from `since` on, complete when none fell out of the log and the microphone
     /// path delivered samples throughout.
-    pub(super) fn since(&self, since: u64, now: u64) -> Missed {
+    pub(super) fn since(&self, link: u8, since: u64, now: u64) -> Missed {
         let trailing = now.saturating_sub(self.last_sample_at.unwrap_or(0).max(since));
         let complete = self.dropped_at.is_none_or(|t| t < since)
             && self.gaps.iter().all(|t| *t < since)
@@ -74,8 +98,8 @@ impl AlertLog {
             events: self
                 .events
                 .iter()
-                .filter(|(t, _)| *t >= since)
-                .copied()
+                .filter(|e| e.at >= since && e.links & bit(link) != 0)
+                .map(|e| (e.at, e.rms))
                 .collect(),
             complete,
         }
@@ -92,14 +116,29 @@ mod tests {
 
     // spec: link-supervision/missed-events-after-rejoin
     #[test]
-    fn an_event_is_logged_once_however_many_links_report_it() {
+    fn an_event_is_logged_once_per_link_however_often_it_is_reported() {
         let mut log = AlertLog::default();
         log.sample(1_000);
-        log.note(id(1), Some((1_000, 0.6)));
-        log.note(id(1), Some((1_000, 0.6)));
-        log.note(id(2), Some((1_500, 0.7)));
-        let missed = log.since(0, 1_600);
-        assert_eq!(missed.events, vec![(1_000, 0.6), (1_500, 0.7)]);
+        log.note(0, id(1), Some((1_000, 0.6)));
+        log.note(0, id(1), Some((1_000, 0.6)));
+        log.note(1, id(1), Some((1_000, 0.6)));
+        log.note(0, id(2), Some((1_500, 0.7)));
+        assert_eq!(
+            log.since(0, 0, 1_600).events,
+            vec![(1_000, 0.6), (1_500, 0.7)]
+        );
+        assert_eq!(log.since(1, 0, 1_600).events, vec![(1_000, 0.6)]);
+    }
+
+    // spec: audio-monitoring/missed-events-log-per-link
+    #[test]
+    fn events_with_different_numbers_per_link_are_not_double_counted() {
+        let mut log = AlertLog::default();
+        log.sample(1_000);
+        log.note(0, id(1), Some((1_000, 0.6)));
+        log.note(1, id(5), Some((1_000, 0.6)));
+        assert_eq!(log.since(0, 0, 1_100).events.len(), 1);
+        assert_eq!(log.since(1, 0, 1_100).events.len(), 1);
     }
 
     // spec: link-supervision/missed-events-after-rejoin
@@ -107,10 +146,10 @@ mod tests {
     fn a_released_link_gets_only_the_events_since_its_release_and_nothing_that_rings() {
         let mut log = AlertLog::default();
         log.sample(1_000);
-        log.note(id(1), Some((1_000, 0.6)));
+        log.note(0, id(1), Some((1_000, 0.6)));
         log.sample(2_000);
-        log.note(id(2), Some((2_000, 0.8)));
-        let missed = log.since(1_500, 2_500);
+        log.note(0, id(2), Some((2_000, 0.8)));
+        let missed = log.since(0, 1_500, 2_500);
         // Plain data for the missed-events report: no noise alert is built from it.
         assert_eq!(missed.since, 1_500);
         assert_eq!(missed.events, vec![(2_000, 0.8)]);
@@ -123,15 +162,15 @@ mod tests {
         let mut log = AlertLog::default();
         log.sample(1_000);
         log.sample(10_000);
-        assert!(!log.since(5_000, 10_500).complete);
-        assert!(log.since(10_100, 10_500).complete);
+        assert!(!log.since(0, 5_000, 10_500).complete);
+        assert!(log.since(0, 10_100, 10_500).complete);
     }
 
     #[test]
     fn a_start_clears_the_log() {
         let mut log = AlertLog::default();
-        log.note(id(1), Some((1_000, 0.6)));
+        log.note(0, id(1), Some((1_000, 0.6)));
         log.clear();
-        assert!(log.since(0, 2_000).events.is_empty());
+        assert!(log.since(0, 0, 2_000).events.is_empty());
     }
 }

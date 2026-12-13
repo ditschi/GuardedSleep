@@ -202,11 +202,16 @@ fn hub_fields(m: &DataMessage) -> Option<Map<String, Value>> {
                 ("since", Some((*since).into())),
             ],
         )),
-        DataMessage::NoiseAckResult { event, delivered } => Some(message_with(
+        DataMessage::NoiseAckResult {
+            event,
+            delivered,
+            nobody_else,
+        } => Some(message_with(
             "noise_ack_result",
             [
                 ("event", Some(event_json(event))),
                 ("delivered", Some((*delivered).into())),
+                ("nobody_else", Some((*nobody_else).into())),
             ],
         )),
         DataMessage::NoiseClaimEnded { event } => Some(message_with(

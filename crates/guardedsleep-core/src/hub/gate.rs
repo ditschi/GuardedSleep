@@ -44,6 +44,11 @@ impl HubGate {
         self.gate.restart_hold(MonoMs::new(now));
     }
 
+    /// Whether the gate is open right now (the event is the one that opened it).
+    pub(super) fn is_loud(&self) -> bool {
+        self.gate.is_loud()
+    }
+
     pub(super) fn event(&self) -> Option<NoiseEventRef> {
         self.event
     }

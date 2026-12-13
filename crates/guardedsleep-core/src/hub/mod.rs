@@ -30,14 +30,14 @@
 use serde::{Deserialize, Serialize};
 
 use crate::link::{
-    CLAIM_TTL_MS, ClaimAck, GateOutcome, Link, LinkAction, LinkConfig, LinkInput, LinkState,
-    LinkStatus,
+    ClaimAck, GateOutcome, Link, LinkAction, LinkConfig, LinkInput, LinkState, LinkStatus,
 };
 use crate::noise::GateChange;
 use crate::protocol::{DataMessage, NoiseEventRef, OtherParent, Role};
 use crate::session::ConfigError;
 use crate::talk::TalkArbiter;
 
+mod claim;
 #[cfg(test)]
 mod forget_tests;
 mod gate;
@@ -53,6 +53,7 @@ mod test_support;
 mod tests;
 mod tombstone;
 mod waves;
+use claim::Claim;
 use gate::HubGate;
 use grace::{At, Grace, Step, View};
 pub use grace::{
@@ -374,14 +375,6 @@ struct AfterDrive {
     refused: bool,
 }
 
-/// A parent's claim for the current noise event, on the hub's clock.
-#[derive(Clone, Copy)]
-struct Claim {
-    event: NoiseEventRef,
-    claimer: LinkId,
-    since: u64,
-}
-
 impl BabyHub {
     /// One to five distinct baby pairings. The pairing store refuses a sixth parent pairing before
     /// monitoring, so a start never fails on the number of links.
@@ -528,6 +521,7 @@ impl BabyHub {
         self.sync_other_parent(now_ms, out);
         self.sync_manage_info(now_ms, out);
         self.lapse_claim(now_ms, out);
+        self.tell_claim(out);
         self.lapse_invite(now_ms, out);
         self.end_probe(now_ms, out);
     }
@@ -763,12 +757,13 @@ impl BabyHub {
         let outcomes: Vec<GateOutcome> =
             self.gates.iter_mut().map(|g| g.sample(now, rms)).collect();
         for (i, outcome) in outcomes.into_iter().enumerate() {
-            if let Some(GateChange::Loud { rms }) = outcome.change {
-                self.alerts.note(outcome.event, Some((now, rms)));
-            }
             let Ok(n) = u8::try_from(i) else { continue };
+            if let Some(GateChange::Loud { rms }) = outcome.change {
+                self.alerts.note(n, outcome.event, Some((now, rms)));
+            }
             self.apply_gate(LinkId(n), outcome, out);
         }
+        self.follow_span();
     }
 
     /// The sample the links handed over; a talk that ended restarts every gate's hold time.
@@ -832,7 +827,7 @@ impl BabyHub {
         else {
             return;
         };
-        let missed = self.alerts.since(since, now);
+        let missed = self.alerts.since(id.0, since, now);
         self.run_link(id, |link| {
             link.seed_missed(missed.since, &missed.events, missed.complete);
         });
@@ -1056,56 +1051,6 @@ impl BabyHub {
         let actions = (self.link(id)).map(|l| l.message_to_parent(msg));
         for action in actions.into_iter().flatten() {
             out.push(HubAction::Link { link: id, action });
-        }
-    }
-
-    /// A parent claims `ack.event`. It counts only for the current event of this run (an id from
-    /// before a restart carries another nonce) and only while another parent is connected; the
-    /// claimer hears the outcome as `noise_ack_result` (`delivered`: another parent was told).
-    fn on_claim(&mut self, id: LinkId, ack: ClaimAck, now: u64, out: &mut Vec<HubAction>) {
-        let others = self.open_others(id);
-        let event = ack.event;
-        let delivered = if !ack.current || others.is_empty() {
-            false
-        } else {
-            // A second claim for the event that is already claimed changes nothing.
-            if !self.claim.is_some_and(|c| c.event == event) {
-                let msg = DataMessage::NoiseAckedElsewhere { event, since: now };
-                for other in others {
-                    self.send_to(other, &msg, out);
-                }
-                self.claim = Some(Claim {
-                    event,
-                    claimer: id,
-                    since: now,
-                });
-            }
-            true
-        };
-        self.send_to(id, &DataMessage::NoiseAckResult { event, delivered }, out);
-    }
-
-    fn claim_is_over(&self, claim: &Claim, now: u64) -> bool {
-        let expired = now.saturating_sub(claim.since) >= CLAIM_TTL_MS;
-        let newer = self
-            .link(claim.claimer)
-            .is_none_or(|l| l.current_event() != Some(claim.event));
-        expired || newer || !self.is_open(claim.claimer)
-    }
-
-    /// Ends the claim when its time ran out (`CLAIM_TTL_MS`), its claimer's link is gone or the
-    /// baby's event is a new one; the other parents' alerts resume.
-    fn lapse_claim(&mut self, now: u64, out: &mut Vec<HubAction>) {
-        let Some(claim) = self.claim else {
-            return;
-        };
-        if !self.claim_is_over(&claim, now) {
-            return;
-        }
-        self.claim = None;
-        let msg = DataMessage::NoiseClaimEnded { event: claim.event };
-        for other in self.open_others(claim.claimer) {
-            self.send_to(other, &msg, out);
         }
     }
 

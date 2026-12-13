@@ -1,5 +1,6 @@
 use super::super::test_support::*;
 use super::super::*;
+use crate::link::CLAIM_TTL_MS;
 use crate::protocol::NoiseEventRef;
 
 const EVENT: NoiseEventRef = NoiseEventRef { nonce: 3, seq: 1 };
@@ -9,6 +10,8 @@ fn claim(claimer: u8, since: u64) -> Claim {
         event: EVENT,
         claimer: id(claimer),
         since,
+        span: true,
+        told: Vec::new(),
     }
 }
 
@@ -52,9 +55,59 @@ fn a_message_goes_to_the_parent_of_an_open_link_only() {
     assert!(none.is_empty());
 }
 
+/// Both links hear `ms` of a loud level, so both gates are open.
+fn open_both_gates(hub: &mut BabyHub) -> u64 {
+    let mut now = 0;
+    for _ in 0..30 {
+        now += 100;
+        hub.handle(now, HubInput::AudioLevel { rms: 0.001 });
+    }
+    for _ in 0..80 {
+        now += 100;
+        hub.handle(now, HubInput::AudioLevel { rms: 0.9 });
+        tick(hub, now);
+    }
+    now
+}
+
+fn ack_of(hub: &BabyHub, link: u8) -> ClaimAck {
+    ClaimAck {
+        event: hub.gates[usize::from(link)].event().expect("gate opened"),
+        current: true,
+    }
+}
+
+// spec: audio-monitoring/acknowledging-ends-the-other-s-open-alert
 #[test]
-fn a_claim_tells_the_other_parent_and_answers_the_claimer() {
+fn a_claim_tells_the_other_parent_with_its_own_event_and_answers_the_claimer() {
     let mut hub = two_trusted_hub();
+    let now = open_both_gates(&mut hub);
+    let ack = ack_of(&hub, 0);
+    let mut out = Vec::new();
+    hub.on_claim(id(0), ack, now, &mut out);
+    assert!(!of_link(&out, id(1)).is_empty(), "the other parent is told");
+    assert!(
+        !of_link(&out, id(0)).is_empty(),
+        "the claimer hears the result"
+    );
+    let told = hub
+        .claim
+        .as_ref()
+        .map(|c| c.told.clone())
+        .unwrap_or_default();
+    assert_eq!(told, vec![(id(1), hub.gates[1].event().expect("opened"))]);
+}
+
+// spec: audio-monitoring/only-one-parent-s-gate-opened
+#[test]
+fn a_claim_while_only_the_claimers_gate_is_open_is_kept_for_later_and_tells_nobody() {
+    let mut hub = two_trusted_hub();
+    let mut now = 0;
+    for _ in 0..30 {
+        now += 100;
+        hub.handle(now, HubInput::AudioLevel { rms: 0.001 });
+    }
+    hub.gates[0].restart(3);
     let mut out = Vec::new();
     hub.on_claim(
         id(0),
@@ -62,15 +115,16 @@ fn a_claim_tells_the_other_parent_and_answers_the_claimer() {
             event: EVENT,
             current: true,
         },
-        5_000,
+        now,
         &mut out,
     );
-    assert!(!of_link(&out, id(1)).is_empty(), "the other parent is told");
+    assert!(of_link(&out, id(1)).is_empty());
     assert!(
         !of_link(&out, id(0)).is_empty(),
         "the claimer hears the result"
     );
-    assert!(hub.claim.is_some());
+    let claim = hub.claim.as_ref().expect("the claim is stored");
+    assert!(claim.told.is_empty() && claim.span);
 }
 
 #[test]

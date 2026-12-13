@@ -137,10 +137,12 @@ pub enum LinkEvent {
         word: StartVolumeWord,
     },
     /// Parent (claimer): the answer to `claim_noise`. `delivered` is false when the baby unit
-    /// did not answer in time.
+    /// did not answer in time, or when no other link had the event open; `nobody_else` is true in
+    /// the second case (the claim is stored and reaches a parent whose gate opens later).
     NoiseClaimResult {
         event_id: u64,
         delivered: bool,
+        nobody_else: bool,
     },
     /// Parent (other phone): the other parent claimed the event at `since_ms` on the hub clock;
     /// tone and vibration stop until the next step or the claim's end.

@@ -67,6 +67,7 @@ impl Link {
                 LinkEvent::NoiseClaimResult {
                     event_id,
                     delivered: false,
+                    nobody_else: false,
                 },
             );
         }
@@ -89,7 +90,11 @@ impl Link {
     /// Parent: the hub's word on a claim.
     pub(super) fn on_hub_claim_message(&mut self, msg: DataMessage, out: &mut Vec<LinkAction>) {
         match msg {
-            DataMessage::NoiseAckResult { event, delivered } => {
+            DataMessage::NoiseAckResult {
+                event,
+                delivered,
+                nobody_else,
+            } => {
                 let pending = self.watch.claim.pending.take_if(|p| p.event == event);
                 if let Some(p) = pending {
                     let event_id = p.event_id;
@@ -98,6 +103,7 @@ impl Link {
                         LinkEvent::NoiseClaimResult {
                             event_id,
                             delivered,
+                            nobody_else,
                         },
                     );
                 }
@@ -167,6 +173,7 @@ impl Link {
                 LinkEvent::NoiseClaimResult {
                     event_id,
                     delivered: false,
+                    nobody_else: false,
                 },
             );
         }
