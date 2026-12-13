@@ -10,6 +10,7 @@ mod manager;
 mod probe;
 mod rejoin;
 mod release;
+mod remote_gate;
 mod remove;
 mod status;
 mod tombstone;

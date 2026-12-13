@@ -1,0 +1,124 @@
+//! A parent's `set_noise_gate` request on a hub of two parents: it sets its own link's gate and
+//! status, nobody else's (`parent-adjusts-sensitivity`, slice 3).
+
+use super::super::test_support::*;
+use super::super::*;
+use crate::link::LinkInput;
+use crate::noise::GateParams;
+use crate::protocol::DataMessage;
+use crate::time::DurationMs;
+
+/// A hub of two trusted parents whose gates start at 0.0100 and 5 s, with a status already sent.
+fn trusted_hub() -> BabyHub {
+    let mut hub = started_hub(2);
+    trust(&mut hub, id(0));
+    trust(&mut hub, id(1));
+    tick(&mut hub, 1_000);
+    for gate in [0, 1] {
+        hub.gates[gate].set_params(GateParams {
+            threshold: 0.01,
+            hold: DurationMs::new(5_000),
+        });
+    }
+    hub
+}
+
+/// Parent `link` sends `text` over its DataChannel at `now`.
+fn deliver(hub: &mut BabyHub, link: LinkId, now: u64, text: &str) -> Vec<HubAction> {
+    let attempt = member_mut(hub, link)
+        .live_attempt()
+        .expect("a trusted link has an attempt");
+    hub.handle(
+        now,
+        HubInput::Link {
+            link,
+            input: LinkInput::AttemptDataMessage {
+                attempt,
+                text: text.into(),
+            },
+        },
+    )
+}
+
+fn params(hub: &BabyHub, link: u8) -> (f64, u64) {
+    let p = hub.gates[usize::from(link)].params_for_test();
+    (p.threshold, p.hold.as_millis())
+}
+
+/// The last status the hub sent to link `to` in `actions`, as text on the wire.
+fn status_text(actions: &[HubAction], to: LinkId) -> Option<String> {
+    of_link(actions, to)
+        .into_iter()
+        .rev()
+        .find_map(|a| match a {
+            LinkAction::SendData { text, .. } if text.contains("\"device_status\"") => {
+                Some(text.clone())
+            }
+            _ => None,
+        })
+}
+
+// spec: audio-monitoring/parent-makes-its-own-gate-less-sensitive
+#[test]
+fn a_request_with_both_fields_sets_the_threshold_and_the_hold_time_of_its_own_link() {
+    let mut hub = trusted_hub();
+    let out = deliver(
+        &mut hub,
+        id(0),
+        2_000,
+        r#"{"type":"set_noise_gate","threshold":0.0316,"hold_ms":10000}"#,
+    );
+    assert_eq!(params(&hub, 0), (0.0316, 10_000));
+    let status = status_text(&out, id(0)).expect("the link answers with its status");
+    assert!(status.contains("\"noise_threshold\":0.0316"), "{status}");
+    assert!(status.contains("\"noise_hold_ms\":10000"), "{status}");
+}
+
+// spec: audio-monitoring/only-the-threshold-is-sent
+#[test]
+fn a_request_with_only_the_threshold_keeps_the_hold_time() {
+    let mut hub = trusted_hub();
+    deliver(
+        &mut hub,
+        id(0),
+        2_000,
+        r#"{"type":"set_noise_gate","threshold":0.0316}"#,
+    );
+    assert_eq!(params(&hub, 0), (0.0316, 5_000));
+}
+
+// spec: audio-monitoring/parent-makes-its-own-gate-more-sensitive
+#[test]
+fn a_request_with_only_the_hold_time_keeps_the_threshold() {
+    let mut hub = trusted_hub();
+    deliver(
+        &mut hub,
+        id(0),
+        2_000,
+        r#"{"type":"set_noise_gate","hold_ms":3000}"#,
+    );
+    assert_eq!(params(&hub, 0), (0.01, 3_000));
+}
+
+// spec: audio-monitoring/the-other-parent-is-unchanged
+#[test]
+fn a_request_changes_the_gate_and_the_status_of_that_link_only() {
+    let mut hub = trusted_hub();
+    let out = deliver(
+        &mut hub,
+        id(0),
+        2_000,
+        r#"{"type":"set_noise_gate","threshold":0.0316,"hold_ms":10000}"#,
+    );
+    assert_eq!(params(&hub, 0), (0.0316, 10_000));
+    assert_eq!(params(&hub, 1), (0.01, 5_000), "B's gate is its own");
+    assert!(
+        status_text(&out, id(1)).is_none(),
+        "B's status does not change, so B gets none"
+    );
+    let later = tick(&mut hub, 3_000);
+    assert!(sent(&later, id(1)).iter().all(|m| !matches!(
+        m,
+        DataMessage::DeviceStatus(s) if s.noise_threshold == Some(0.0316)
+    )));
+}

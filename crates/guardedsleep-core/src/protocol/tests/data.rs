@@ -315,3 +315,15 @@ fn the_invite_text_shows_only_its_length_in_debug_output() {
     let text = crate::protocol::InviteText("gsinvite-secret".into());
     assert_eq!(format!("{text:?}"), "InviteText(<15 bytes>)");
 }
+
+// spec: link-supervision/message-shape-and-golden-vectors
+#[test]
+fn a_set_noise_gate_message_with_one_or_both_fields_parses() {
+    for text in [
+        r#"{"type":"set_noise_gate","threshold":0.0316,"hold_ms":10000}"#,
+        r#"{"type":"set_noise_gate","threshold":0.0316}"#,
+        r#"{"type":"set_noise_gate","hold_ms":3000}"#,
+    ] {
+        assert!(parse_data_message(text).is_some(), "{text}");
+    }
+}
