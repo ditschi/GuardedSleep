@@ -36,6 +36,7 @@
     minuteToTimeValue,
     timeValueToMinute,
   } from "../lib/ui/night-choices";
+  import NoiseSettings from "../lib/ui/NoiseSettings.svelte";
   import { isSignalingUrl, sensitivityOf, thresholdOf } from "../lib/ui/sensitivity";
   import ScreenHeader from "../lib/ui/ScreenHeader.svelte";
   import OnlyLocalSetting from "../lib/ui/OnlyLocalSetting.svelte";
@@ -393,6 +394,7 @@
           <span>{$t("native.ui.settings.lessSensitive")}</span>
           <span>{$t("native.ui.settings.moreSensitive")}</span>
         </div>
+        <NoiseSettings />
       </div>
     {:else if page === "talk"}
       <div class="gs-group" data-testid="settings_talk_back">

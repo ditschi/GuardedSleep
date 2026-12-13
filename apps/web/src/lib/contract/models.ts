@@ -608,6 +608,8 @@ export interface SettingsState {
   language: Locale | null;
   threshold: number;
   holdSeconds: number;
+  /** How long the baby's audio keeps running after the last loud sample (`audio-monitoring`). */
+  audioTailSeconds: number;
   alertOutput: AlertOutput;
   /** The default alert setting every start of monitoring uses; stays on this device. */
   defaultAlertSetting: AlertSettingUi;
@@ -904,6 +906,39 @@ export function defaultBabyMonitor(): BabyMonitorState {
   };
 }
 
+/** The hold and tail choices of the noise settings; the same lists as the Android client. */
+export const NoiseChoices = {
+  holdSeconds: [1, 2, 3, 5, 10, 15],
+  tailSeconds: [2, 5, 10, 15, 30, 60],
+  defaultTailSeconds: 15,
+  /** The core accepts no tail below this (the gate's release). */
+  minTailSeconds: 2,
+  /** The tail choice shown as "Short". */
+  shortTailSeconds: 2,
+  /** The hold at or below which the "more alerts" hint shows. */
+  hintHoldSeconds: 1,
+} as const;
+
+export interface NoiseSettingsView {
+  holdChoices: readonly number[];
+  holdSelected: number;
+  moreAlertsHint: boolean;
+  /** Null on the parent: the tail belongs to the baby's microphone path. */
+  tailChoices: readonly number[] | null;
+  tailSelected: number | null;
+}
+
+export function noiseSettingsView(role: Role | null, s: SettingsState): NoiseSettingsView {
+  const baby = role === "baby";
+  return {
+    holdChoices: NoiseChoices.holdSeconds,
+    holdSelected: s.holdSeconds,
+    moreAlertsHint: s.holdSeconds <= NoiseChoices.hintHoldSeconds,
+    tailChoices: baby ? NoiseChoices.tailSeconds : null,
+    tailSelected: baby ? s.audioTailSeconds : null,
+  };
+}
+
 export function defaultSettings(): SettingsState {
   return {
     rememberBrowser: "off",
@@ -912,6 +947,7 @@ export function defaultSettings(): SettingsState {
     language: null,
     threshold: DEFAULT_THRESHOLD,
     holdSeconds: 5,
+    audioTailSeconds: NoiseChoices.defaultTailSeconds,
     alertOutput: "default",
     defaultAlertSetting: SOUND_AND_VIBRATION,
     acknowledgedRiskyWarnings: [],
