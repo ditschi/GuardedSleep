@@ -2,19 +2,14 @@
 //! requests are limited"): once per event, once per 60 s, never for a message that did not come
 //! over the verified link, never for a soft start.
 
-use super::ambient_scene::{Scene, live};
+use super::ambient_scene::Scene;
 use super::common::*;
 use crate::link::*;
 
 #[test]
 // spec: parent-alerts/one-request-per-event
 fn noise_messages_that_keep_arriving_ask_once() {
-    let mut s = Scene::adapting();
-    s.noise(0);
-    s.run_to(1_000);
-    s.input(LinkInput::AmbientFrames {
-        values: live(0.002),
-    });
+    let mut s = Scene::answered_at(1_000);
     // Loud reports every 5 s for two minutes, before and after the answer.
     s.run_to(120_000);
     assert_eq!(s.requests(), vec![0]);

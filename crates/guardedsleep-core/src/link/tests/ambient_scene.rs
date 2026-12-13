@@ -29,6 +29,17 @@ impl Scene {
         Scene::with_link(parent())
     }
 
+    /// An adapting parent whose noise at 0 ms is answered with a quiet room (0.002) at `at_ms`.
+    pub(super) fn answered_at(at_ms: u64) -> Scene {
+        let mut s = Scene::adapting();
+        s.noise(0);
+        s.run_to(at_ms);
+        s.input(LinkInput::AmbientFrames {
+            values: live(0.002),
+        });
+        s
+    }
+
     /// A parent with the adaptation off (the default) and the microphone allowed.
     pub(super) fn plain() -> Scene {
         let mut l = parent();

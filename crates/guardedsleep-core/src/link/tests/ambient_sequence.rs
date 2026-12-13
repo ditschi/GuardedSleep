@@ -103,12 +103,7 @@ fn off_the_speaker_nothing_is_measured_and_the_audio_starts_at_the_minimum() {
 #[test]
 // spec: parent-alerts/event-continues
 fn noise_within_two_minutes_continues_the_event_without_a_new_request() {
-    let mut s = Scene::adapting();
-    s.noise(0);
-    s.run_to(500);
-    s.input(LinkInput::AmbientFrames {
-        values: live(0.002),
-    });
+    let mut s = Scene::answered_at(500);
     s.run_to(20_000);
     s.quiet();
     // A new noise message 60 s after the last report: still the same event.

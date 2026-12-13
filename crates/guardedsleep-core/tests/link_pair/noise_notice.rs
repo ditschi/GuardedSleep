@@ -33,14 +33,8 @@ fn loud_with_a_trusted_link_gives_a_notice() {
 #[test]
 fn no_trusted_link_gives_no_notice() {
     // spec: audio-monitoring/no-trusted-link-gives-no-notice
-    let mut w = World::pair(&PSK_A, &PSK_A);
-    w.start(BABY, 1);
-    loud(&mut w, 3_000);
-    quiet(&mut w, 3_000);
-    // Only now a parent shows up; the noise is over.
-    w.start(PARENT, 2);
-    w.advance(5_000);
-    assert_eq!(w.state(PARENT), LinkState::Connected);
+    // Only after the noise is over does a parent show up.
+    let w = parent_joins_after_noise(3_000);
     assert_eq!(noise_alerts(&w), 0, "no noise event was sent");
     assert_eq!(notices(&w), Vec::<f64>::new());
 }

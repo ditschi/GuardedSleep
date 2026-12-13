@@ -259,18 +259,6 @@ fn keep_listening_in_the_after_talk_window_is_a_deliberate_listen_that_acknowled
     );
 }
 
-/// The `LowBattery` events the parent got from the baby's battery reports.
-fn low_battery_events(w: &World) -> Vec<(u8, bool)> {
-    w.nodes[PARENT]
-        .events
-        .iter()
-        .filter_map(|e| match e {
-            LinkEvent::LowBattery { pct, critical } => Some((*pct, *critical)),
-            _ => None,
-        })
-        .collect()
-}
-
 fn battery_status(pct: u8) -> guardedsleep_core::protocol::DeviceStatus {
     guardedsleep_core::protocol::DeviceStatus {
         battery_pct: Some(pct),

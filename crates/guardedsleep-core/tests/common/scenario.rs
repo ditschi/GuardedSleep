@@ -83,3 +83,28 @@ pub fn noise_alerts(w: &World) -> usize {
         .filter(|e| matches!(e, LinkEvent::NoiseAlert { probe: false, .. }))
         .count()
 }
+
+/// The baby is loud for 3 s and then quiet for `quiet_ms`; only now a parent shows up and the
+/// pair connects.
+pub fn parent_joins_after_noise(quiet_ms: u64) -> World {
+    let mut w = World::pair(&PSK_A, &PSK_A);
+    w.start(BABY, 1);
+    loud(&mut w, 3_000);
+    quiet(&mut w, quiet_ms);
+    w.start(PARENT, 2);
+    w.advance(5_000);
+    assert_eq!(w.state(PARENT), LinkState::Connected);
+    w
+}
+
+/// The `LowBattery` events (`pct`, `critical`) the parent got from the baby's battery reports.
+pub fn low_battery_events(w: &World) -> Vec<(u8, bool)> {
+    w.nodes[PARENT]
+        .events
+        .iter()
+        .filter_map(|e| match e {
+            LinkEvent::LowBattery { pct, critical } => Some((*pct, *critical)),
+            _ => None,
+        })
+        .collect()
+}
