@@ -22,7 +22,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.AudioDeviceInfoBuilder
 import org.robolectric.shadows.ShadowLog
 
 /**
@@ -74,7 +73,7 @@ class OutputRouteTest {
             ApplicationProvider.getApplicationContext<Application>()
                 .getSystemService(AudioManager::class.java)
         val shown = mutableListOf<OutputUi>()
-        val plugged = device(type, name)
+        val plugged = fakeAudioDevice(type, name)
         OutputWatcher(audio) { shown += it }.start()
         shadowOf(audio).addOutputDevice(plugged, true)
         shadowOf(Looper.getMainLooper()).idle()
@@ -105,18 +104,6 @@ class OutputRouteTest {
         assertNull(OutputRoutes.fallback(OutputRoute.Phone, OutputRoute.Phone))
     }
 
-    // Robolectric's builder sets a type only; the product name lives in the device's port.
-    private fun device(type: Int, name: String): AudioDeviceInfo {
-        val info = AudioDeviceInfoBuilder.newBuilder().setType(type).build()
-        val port =
-            AudioDeviceInfo::class.java.getDeclaredField("mPort").apply { isAccessible = true }
-        val portObject = port.get(info)
-        var cls: Class<*>? = portObject.javaClass
-        while (cls != null && cls.declaredFields.none { it.name == "mName" }) cls = cls.superclass
-        cls!!.getDeclaredField("mName").apply { isAccessible = true }.set(portObject, name)
-        return info
-    }
-
     @Test
     fun theDeviceNameStaysOutOfLogsAndMessages() {
         // spec: parent-alerts/device-name-stays-out-of-logs-and-messages
@@ -128,7 +115,10 @@ class OutputRouteTest {
         val watcher = OutputWatcher(audio) { shown += it }
         watcher.start()
         // The real code path: the system adds the speaker, the watcher reads it and reports it.
-        shadow.addOutputDevice(device(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, "Kitchen Box"), true)
+        shadow.addOutputDevice(
+            fakeAudioDevice(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, "Kitchen Box"),
+            true,
+        )
         shadowOf(Looper.getMainLooper()).idle()
         assertTrue("the route change reached the screen", shown.size >= 2)
         // The screen gets the name; anything that formats the model gets none.

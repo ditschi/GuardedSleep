@@ -21,7 +21,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.AudioDeviceInfoBuilder
 
 /**
  * Every Bluetooth output type counts as Bluetooth and is named by its system name
@@ -42,17 +41,6 @@ class BluetoothOutputsTest {
             "TYPE_BLE_BROADCAST" to AudioDeviceInfo.TYPE_BLE_BROADCAST,
             "TYPE_BLUETOOTH_A2DP" to AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
         )
-
-    private fun device(type: Int, name: String): AudioDeviceInfo {
-        val info = AudioDeviceInfoBuilder.newBuilder().setType(type).build()
-        val port =
-            AudioDeviceInfo::class.java.getDeclaredField("mPort").apply { isAccessible = true }
-        val portObject = port.get(info)
-        var cls: Class<*>? = portObject.javaClass
-        while (cls != null && cls.declaredFields.none { it.name == "mName" }) cls = cls.superclass
-        cls!!.getDeclaredField("mName").apply { isAccessible = true }.set(portObject, name)
-        return info
-    }
 
     private fun shownAfterConnecting(vararg devices: AudioDeviceInfo): MutableList<OutputUi> {
         val shown = mutableListOf<OutputUi>()
@@ -79,8 +67,8 @@ class BluetoothOutputsTest {
         // spec: parent-alerts/hearing-aids-shown-by-their-name
         val shown =
             shownAfterConnecting(
-                device(AudioDeviceInfo.TYPE_HEARING_AID, "Phonak Audéo"),
-                device(AudioDeviceInfo.TYPE_HEARING_AID, "Phonak Audéo"),
+                fakeAudioDevice(AudioDeviceInfo.TYPE_HEARING_AID, "Phonak Audéo"),
+                fakeAudioDevice(AudioDeviceInfo.TYPE_HEARING_AID, "Phonak Audéo"),
             )
         assertEquals(OutputRouteUi.Bluetooth("Phonak Audéo"), shown.last().route)
     }
@@ -88,14 +76,14 @@ class BluetoothOutputsTest {
     @Test
     fun aBluetoothOutputWithABlankNameHasNoName() {
         // spec: parent-alerts/bluetooth-device-without-a-name
-        val shown = shownAfterConnecting(device(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, " "))
+        val shown = shownAfterConnecting(fakeAudioDevice(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, " "))
         assertEquals(OutputRouteUi.Bluetooth(null), shown.last().route)
     }
 
     @Test
     fun aWiredHeadsetStaysHeadphones() {
         // Guard: the new types must not take the wired headset over.
-        val shown = shownAfterConnecting(device(AudioDeviceInfo.TYPE_WIRED_HEADSET, "x"))
+        val shown = shownAfterConnecting(fakeAudioDevice(AudioDeviceInfo.TYPE_WIRED_HEADSET, "x"))
         assertEquals(OutputRouteUi.Headphones, shown.last().route)
     }
 
@@ -118,7 +106,7 @@ class BluetoothOutputsTest {
         // spec: parent-alerts/hearing-aids-disconnect-during-an-alert-failure
         // The route and hint are the platform part; "continues at step 2" is the core's
         // SetSpeakerRoute rule, pinned in the core tests of the route classification.
-        val aid = device(AudioDeviceInfo.TYPE_HEARING_AID, "Phonak Audéo")
+        val aid = fakeAudioDevice(AudioDeviceInfo.TYPE_HEARING_AID, "Phonak Audéo")
         val shown = shownAfterConnecting(aid)
         shadowOf(audio).removeOutputDevice(aid, true)
         shadowOf(Looper.getMainLooper()).idle()
@@ -130,7 +118,7 @@ class BluetoothOutputsTest {
     fun readinessSeesHearingAidsAndLeAudioAsABluetoothOutput() {
         // spec: parent-alerts/readiness-names-the-bluetooth-output
         for ((label, type) in bluetoothTypes) {
-            val d = device(type, "Phonak Audéo")
+            val d = fakeAudioDevice(type, "Phonak Audéo")
             shadowOf(audio).addOutputDevice(d, true)
             assertTrue(
                 "$label is a Bluetooth output",
