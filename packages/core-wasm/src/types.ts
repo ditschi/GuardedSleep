@@ -118,6 +118,8 @@ export const LINK_EVENT_TYPES = {
   soft_window_closed: true,
   peer_heartbeat: true,
   peer_status: true,
+  noise_gate_request: true,
+  noise_gate_request_too_soon: true,
   low_battery: true,
   charger_unplugged: true,
   missed_events: true,
