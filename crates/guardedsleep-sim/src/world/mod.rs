@@ -233,6 +233,12 @@ impl World {
         if let Some(a) = spec.alarm_after_ms {
             cfg.alarm_after_ms = a;
         }
+        if let Some(t) = spec.noise_threshold {
+            cfg.noise_threshold = t;
+        }
+        if let Some(h) = spec.noise_hold_ms {
+            cfg.noise_hold_ms = h;
+        }
         cfg
     }
 
