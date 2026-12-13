@@ -115,6 +115,10 @@ impl BabyHub {
         if self.invite.asked.take().map(|(who, _)| who) != Some(by) {
             return;
         }
+        debug_assert!(
+            self.running,
+            "asked is only set by on_invite_request while running"
+        );
         // A new invite ends the lingering of a declined one.
         self.drop_lingering(now, out);
         let id = self.next_invite_id();

@@ -33,10 +33,10 @@ reason = "the drop wipes name and check code in memory that is freed right after
 file = "crates/guardedsleep-core/src/hub/invite.rs"
 function = "BabyHub::open_invite"
 mutation = "replace ^ with |"
-reason = "only the seed of the pending link's attempt ids changes; those ids travel sealed in signaling and no action or event shows them, so any other valid seed behaves the same"
+reason = "seed of a non-secret, reproducible id generator (SplitMix64, link/rng.rs); the attempt ids are not observable in the hub's actions or events"
 
 [[equivalent]]
 file = "crates/guardedsleep-core/src/hub/invite.rs"
 function = "BabyHub::open_invite"
 mutation = "replace ^ with &"
-reason = "only the seed of the pending link's attempt ids changes; those ids travel sealed in signaling and no action or event shows them, so any other valid seed behaves the same"
+reason = "seed of a non-secret, reproducible id generator (SplitMix64, link/rng.rs); the attempt ids are not observable in the hub's actions or events"
