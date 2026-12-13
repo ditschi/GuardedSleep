@@ -21,6 +21,7 @@ mod fault_alerts;
 mod gate_request_pending;
 mod hub_proofs;
 mod ice;
+mod intermittent_probe;
 mod invite_hold;
 mod invite_messages;
 mod lan_admission;

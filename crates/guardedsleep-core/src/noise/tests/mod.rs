@@ -3,6 +3,7 @@
 mod coverage;
 mod gate_params;
 mod hold;
+mod intermittent_probe;
 mod observer;
 mod parameters;
 mod properties;
