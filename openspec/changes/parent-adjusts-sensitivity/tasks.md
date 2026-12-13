@@ -15,31 +15,31 @@ These are briefs for the `implementer` sub-agent. **Blocked** until the checks i
 
 - [x] 0.1 Owner confirmed the examples and decided the questions in `example-map.md` (2026-12-13); specs and tasks match.
 - [ ] 0.3 Check the −30 dBFS warning line against the reference phone's default threshold and a cry at 3 m; adjust the core constant only with the owner.
-- [ ] 0.2 `noise-hold-and-audio-tail` branches exist and this change is rebased on them; the round 2 Critical Review is answered (design.md, "Review responses").
+- [x] 0.2 `noise-hold-and-audio-tail` branches exist and this change is rebased on them; the round 2 Critical Review is answered (design.md, "Review responses").
 
 ## 1. Slice: per-link gates in the hub (core, red first)
 
 Scenarios: `audio-monitoring/sensitive-parent-does-not-wake-the-calm-one`, `link-supervision/two-links-two-gates`, `link-supervision/one-level-two-decisions`, `link-supervision/microphone-path-per-link`, `link-supervision/two-parents-with-different-values-from-the-start`, `link-supervision/a-talk-pauses-every-gate`, `link-supervision/local-change-before-any-own-setting`
 
-- [ ] 1.1 Red: a simulation scenario with a baby hub built from two link configurations with different thresholds (the sim world must be able to build a hub with two configs; extend it if not) and two pinned parents; a sound between the thresholds alerts and streams audio to one parent only. The alert times for hold 3 s and 10 s differ (the hold is the time to open).
-- [ ] 1.2 Green: one `NoiseGate` per link on the shared samples (`hub/gate.rs`, `hub/mod.rs`, initial params per link from `hub/mod.rs` build), `apply_gate` per link, `SetMic{link}` from the link's own gate, `follow_gate_settings` stops copying params; `HubGate::restart` resets every gate; a talk restarts every gate explicitly. The local `SetNoiseGate` keeps fanning to all links (no behaviour change before slice 8). A single link behaves as before: existing sim traces unchanged.
-- [ ] 1.3 Commit with the tests green.
+- [x] 1.1 Red: a simulation scenario with a baby hub built from two link configurations with different thresholds (the sim world must be able to build a hub with two configs; extend it if not) and two pinned parents; a sound between the thresholds alerts and streams audio to one parent only. The alert times for hold 3 s and 10 s differ (the hold is the time to open).
+- [x] 1.2 Green: one `NoiseGate` per link on the shared samples (`hub/gate.rs`, `hub/mod.rs`, initial params per link from `hub/mod.rs` build), `apply_gate` per link, `SetMic{link}` from the link's own gate, `follow_gate_settings` stops copying params; `HubGate::restart` resets every gate; a talk restarts every gate explicitly. The local `SetNoiseGate` keeps fanning to all links (no behaviour change before slice 8). A single link behaves as before: existing sim traces unchanged.
+- [x] 1.3 Commit with the tests green.
 
 ## 2a. Slice: audio of a link and event numbers per link (core)
 
 Scenarios: `audio-monitoring/audio-end-does-not-depend-on-the-hold-time`, `audio-monitoring/fading-sound-ends-the-higher-gate-first`, `audio-monitoring/tails-are-per-link`, `audio-monitoring/the-cap-is-per-link`, `audio-monitoring/both-gates-open`, `audio-monitoring/different-hold-times`, `audio-monitoring/event-numbers-are-per-link`, `audio-monitoring/a-reopens-after-its-own-quiet`, `link-supervision/link-leaves-the-hub`
 
-- [ ] 2a.1 Red: sim scenarios with a fading sound (B's higher threshold goes quiet first), different tails and "A quiet 3 s while B stays loud, A reopens: new alert, not silenced by A's earlier claim".
-- [ ] 2a.2 Green: the tail from the sibling per link on the link's own gate loudness (the one-sample lag of the mirrored `is_loud` is accepted and noted), the cap and "loud gate never cut" per link, a new event number per link per loud episode, no hub-wide event number. Restate the sibling's property per link: for any sample sequence the gate changes and `noise_alert` messages of a link are identical for every tail of that link.
-- [ ] 2a.3 Commit with the tests green.
+- [x] 2a.1 Red: sim scenarios with a fading sound (B's higher threshold goes quiet first), different tails and "A quiet 3 s while B stays loud, A reopens: new alert, not silenced by A's earlier claim".
+- [x] 2a.2 Green: the tail from the sibling per link on the link's own gate loudness (the one-sample lag of the mirrored `is_loud` is accepted and noted), the cap and "loud gate never cut" per link, a new event number per link per loud episode, no hub-wide event number. Restate the sibling's property per link: for any sample sequence the gate changes and `noise_alert` messages of a link are identical for every tail of that link.
+- [x] 2a.3 Commit with the tests green.
 
 ## 2b. Slice: claim replay, `delivered` and the per-link log (core)
 
 Scenarios: `audio-monitoring/acknowledging-ends-the-other-s-open-alert`, `audio-monitoring/a-gate-opens-after-the-acknowledgement`, `audio-monitoring/claim-ended-before-the-gate-opens`, `audio-monitoring/a-new-sound-after-silence-rings`, `audio-monitoring/only-one-parent-s-gate-opened`, `audio-monitoring/missed-events-log-per-link`
 
-- [ ] 2b.1 Red: sim scenarios and unit tests: a gate opening at 179 999 ms and 180 000 ms after the claim; the order `noise_alert` then the claim in one step over the ordered DataChannel; a new sound after every gate was quiet rings; the acknowledgement result for a single alerted parent.
+- [x] 2b.1 Red: sim scenarios and unit tests: a gate opening at 179 999 ms and 180 000 ms after the claim; the order `noise_alert` then the claim in one step over the ordered DataChannel; a new sound after every gate was quiet rings; the acknowledgement result for a single alerted parent.
 - [x] 2b.2 Green: the hub stores the claim and the hub sound span (a marker, never an event number), suppresses the alert of a gate that opens while the claim lives and the span goes on (no `noise_alert`, no log entry; links alerted before the claim keep `NoiseAckedElsewhere`), ends it at the TTL (`lapse_claim`) without telling later joiners, answers `delivered` only if another link has the event open (else a distinct "nobody else alerted" result), and keeps the claim off the claimer's own later episodes. `hub/log.rs`: entries per (event, link) with a link mask, `since(link, …)` filters, gates of released or offline links keep running (hub-owned).
-- [ ] 2b.3 Commit with the tests green.
+- [x] 2b.3 Commit with the tests green.
 
 ## 3. Slice: a valid change applies to the own link (core)
 
