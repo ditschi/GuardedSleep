@@ -18,6 +18,7 @@ mod common;
 mod config;
 mod escalation;
 mod fault_alerts;
+mod gate_request_pending;
 mod hub_proofs;
 mod ice;
 mod invite_hold;

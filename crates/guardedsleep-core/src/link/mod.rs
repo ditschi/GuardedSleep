@@ -101,7 +101,7 @@ pub use constants::{
     SILENCE_REQUEST_WINDOW_MS,
 };
 pub(crate) use constants::{ALERT_LOG_CAP, MAX_AUDIO_GAP_MS};
-pub use event::{GateSource, LinkEvent};
+pub use event::{GateRequestState, GateSource, LinkEvent};
 pub(crate) use hub_gate::GateOutcome;
 #[cfg(test)]
 pub(crate) use invite::CheckCode;
