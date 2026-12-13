@@ -14,9 +14,9 @@ These are briefs for the `implementer` sub-agent. Blocked until the owner has co
 
 Scenarios: `audio-monitoring/hold-of-1-second-catches-a-short-cry`, `audio-monitoring/cough-shorter-than-the-hold-time`, `audio-monitoring/changing-the-hold-time-fires-no-alert-failure-guard`
 
-- [ ] 1.1 Red/guard: `gs-scenario` runs at hold 1 s and 2 s (1.2 s cry, 0.8 s cough, two knocks, hold change while quiet) at the simulation seam, one scenario at a time with `gs-sim run <id> --seed N`. These guard built behaviour (the core accepts 1 to 15 s); only a failing one goes through red.
-- [ ] 1.2 Green: fix the `LinkConfig` default `noise_hold_ms` 800 to 5 000 (design D6) and bless the traces, reviewing the diff by hand.
-- [ ] 1.3 Commit with the tests green.
+- [x] 1.1 Red/guard: `gs-scenario` runs at hold 1 s and 2 s (1.2 s cry, 0.8 s cough, two knocks, hold change while quiet) at the simulation seam, one scenario at a time with `gs-sim run <id> --seed N`. These guard built behaviour (the core accepts 1 to 15 s); only a failing one goes through red.
+- [x] 1.2 Green: fix the `LinkConfig` default `noise_hold_ms` 800 to 5 000 (design D6) and bless the traces, reviewing the diff by hand.
+- [x] 1.3 Commit with the tests green.
 
 ## 2. Slice: audio tail in the core
 
