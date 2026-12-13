@@ -239,3 +239,29 @@ fn a_forgotten_link_loses_its_muted_event() {
     hub.handle(1_000, HubInput::ForgetLink { link: id(1) });
     assert_eq!(hub.muted[1], None);
 }
+
+#[test]
+fn a_second_claim_for_the_event_already_claimed_changes_nothing() {
+    let mut hub = two_trusted_hub();
+    let now = open_both_gates(&mut hub);
+    let ack = ack_of(&hub, 0);
+    hub.on_claim(id(0), ack, now, &mut Vec::new());
+    hub.on_claim(id(0), ack, now + 1_000, &mut Vec::new());
+    let claim = hub.claim.as_ref().expect("still claimed");
+    assert_eq!(claim.since, now);
+    assert_eq!(claim.told.len(), 1, "the told links are kept");
+}
+
+#[test]
+fn the_other_parent_claiming_the_same_event_takes_the_claim_over() {
+    let mut hub = two_trusted_hub();
+    let now = open_both_gates(&mut hub);
+    hub.on_claim(id(0), ack_of(&hub, 0), now, &mut Vec::new());
+    let same_event = ClaimAck {
+        event: hub.claim.as_ref().expect("claimed").event,
+        current: true,
+    };
+    hub.on_claim(id(1), same_event, now + 1_000, &mut Vec::new());
+    let claim = hub.claim.as_ref().expect("claimed");
+    assert_eq!((claim.claimer, claim.since), (id(1), now + 1_000));
+}
