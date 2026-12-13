@@ -2,6 +2,7 @@ use super::super::test_support::*;
 use super::super::*;
 use crate::link::CLAIM_TTL_MS;
 use crate::protocol::NoiseEventRef;
+use std::collections::BTreeMap;
 
 const EVENT: NoiseEventRef = NoiseEventRef { nonce: 3, seq: 1 };
 
@@ -11,7 +12,7 @@ fn claim(claimer: u8, since: u64) -> Claim {
         claimer: id(claimer),
         since,
         span: true,
-        told: Vec::new(),
+        told: BTreeMap::new(),
     }
 }
 
@@ -95,7 +96,10 @@ fn a_claim_tells_the_other_parent_with_its_own_event_and_answers_the_claimer() {
         .as_ref()
         .map(|c| c.told.clone())
         .unwrap_or_default();
-    assert_eq!(told, vec![(id(1), hub.gates[1].event().expect("opened"))]);
+    assert_eq!(
+        told,
+        BTreeMap::from([(id(1), hub.gates[1].event().expect("opened"))])
+    );
 }
 
 // spec: audio-monitoring/only-one-parent-s-gate-opened
@@ -177,4 +181,61 @@ fn a_gate_opening_under_a_live_claim_raises_no_alert_until_the_last_millisecond(
         assert_eq!(outcome.change.is_none(), muted, "at {now}");
         assert!(outcome.loud, "the audio path still follows the gate");
     }
+}
+
+/// Link 1 is told of a claim by link 0 and then loses its connection; the claim runs out.
+fn claim_lapses_while_told_link_is_down() -> (BabyHub, u64) {
+    let mut hub = two_trusted_hub();
+    let now = open_both_gates(&mut hub);
+    let ack = ack_of(&hub, 0);
+    hub.on_claim(id(0), ack, now, &mut Vec::new());
+    lose(&mut hub, id(1));
+    let end = now + CLAIM_TTL_MS;
+    let actions = tick(&mut hub, end);
+    assert!(hub.claim.is_none(), "the claim ran out");
+    assert!(sent(&actions, id(1)).is_empty(), "link 1 is not open");
+    (hub, end)
+}
+
+#[test]
+fn a_told_link_that_rejoins_after_the_claim_ran_out_hears_that_it_ended() {
+    let (mut hub, end) = claim_lapses_while_told_link_is_down();
+    let event = hub.gates[1].event().expect("opened");
+    trust(&mut hub, id(1));
+    let actions = tick(&mut hub, end + 1_000);
+    assert!(
+        sent(&actions, id(1)).contains(&DataMessage::NoiseClaimEnded { event }),
+        "{:?}",
+        sent(&actions, id(1))
+    );
+    let again = tick(&mut hub, end + 2_000);
+    assert!(
+        !sent(&again, id(1)).contains(&DataMessage::NoiseClaimEnded { event }),
+        "told once"
+    );
+}
+
+#[test]
+fn a_link_released_loses_its_muted_event() {
+    let mut hub = two_trusted_hub();
+    hub.muted[1] = Some(EVENT);
+    hub.release_link(id(1), None, 2_000, &mut Vec::new());
+    assert_eq!(hub.muted[1], None);
+}
+
+#[test]
+fn a_link_that_starts_again_loses_its_muted_event() {
+    let mut hub = two_trusted_hub();
+    hub.muted[1] = Some(EVENT);
+    hub.run_step(Step::Reopen(id(1)), 2_000, &mut Vec::new());
+    assert_eq!(hub.muted[1], None);
+}
+
+#[test]
+fn a_forgotten_link_loses_its_muted_event() {
+    let mut hub = started_hub(2);
+    trust(&mut hub, id(0));
+    hub.muted[1] = Some(EVENT);
+    hub.handle(1_000, HubInput::ForgetLink { link: id(1) });
+    assert_eq!(hub.muted[1], None);
 }

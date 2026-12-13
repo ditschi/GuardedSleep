@@ -1,21 +1,23 @@
-//! One noise gate of a link on the hub's shared microphone samples (`parent-adjusts-sensitivity`,
-//! design D7): it numbers its own events with the nonce of this start plus a counter, and its
-//! outcome goes only to its own link, so parents with different settings alert separately. Links
-//! with equal settings see equal ids because each counter starts at zero with the same nonce.
+//! The noise gate of one link (`parent-adjusts-sensitivity`, design D7). Every link has its own, and
+//! all of them listen to the hub's shared microphone samples. A gate numbers its events with the
+//! nonce of this start plus its own counter, and its outcome goes only to its own link, so parents
+//! with different settings alert separately. Gates with equal settings number their events
+//! alike, because each counter starts at zero under the same nonce.
 
+use super::grace::At;
 use crate::link::GateOutcome;
 use crate::noise::{GateChange, GateParams, NoiseGate};
 use crate::protocol::NoiseEventRef;
 use crate::time::MonoMs;
 
-pub(super) struct HubGate {
+pub(super) struct LinkGate {
     gate: NoiseGate,
     nonce: u32,
     seq: u32,
     event: Option<NoiseEventRef>,
 }
 
-impl HubGate {
+impl LinkGate {
     pub(super) fn new(params: GateParams) -> Self {
         Self {
             gate: NoiseGate::new(params),
@@ -40,11 +42,12 @@ impl HubGate {
         self.gate.params()
     }
 
-    pub(super) fn restart_hold(&mut self, now: u64) {
-        self.gate.restart_hold(MonoMs::new(now));
+    pub(super) fn restart_hold(&mut self, now: At) {
+        self.gate.restart_hold(MonoMs::new(now.0));
     }
 
-    /// Whether the gate is open right now (the event is the one that opened it).
+    /// Whether this link's gate is open now: it saw a loud sound and has not yet seen the quiet
+    /// that closes it. `event` then names the event that opened it.
     pub(super) fn is_loud(&self) -> bool {
         self.gate.is_loud()
     }
@@ -54,8 +57,8 @@ impl HubGate {
     }
 
     /// One sample through the gate; a change to loud opens the next event.
-    pub(super) fn sample(&mut self, now: u64, rms: f64) -> GateOutcome {
-        let change = self.gate.sample(MonoMs::new(now), rms);
+    pub(super) fn sample(&mut self, now: At, rms: f64) -> GateOutcome {
+        let change = self.gate.sample(MonoMs::new(now.0), rms);
         if matches!(change, Some(GateChange::Loud { .. })) {
             self.seq = self.seq.wrapping_add(1);
             self.event = Some(NoiseEventRef {

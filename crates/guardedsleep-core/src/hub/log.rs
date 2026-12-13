@@ -31,6 +31,7 @@ struct Entry {
 
 /// The bit of a link in an entry's mask (links beyond the mask never occur: at most five).
 fn bit(link: u8) -> u32 {
+    debug_assert!(link < 32, "a link index beyond the mask");
     1u32.checked_shl(u32::from(link)).unwrap_or(0)
 }
 
@@ -59,6 +60,8 @@ impl AlertLog {
     }
 
     /// `link`'s gate opened `event` at `entry` (time and level): logged once per (event, link).
+    /// Links share an entry only when event number and time are equal; gates with other
+    /// thresholds number their first event alike but open it at another time.
     pub(super) fn note(
         &mut self,
         link: u8,
@@ -69,7 +72,12 @@ impl AlertLog {
             return;
         };
         let mask = bit(link);
-        if let Some(known) = self.events.iter_mut().rev().find(|e| e.event == event) {
+        if let Some(known) = self
+            .events
+            .iter_mut()
+            .rev()
+            .find(|e| e.event == event && e.at == at)
+        {
             known.links |= mask;
             return;
         }
@@ -128,6 +136,20 @@ mod tests {
             vec![(1_000, 0.6), (1_500, 0.7)]
         );
         assert_eq!(log.since(1, 0, 1_600).events, vec![(1_000, 0.6)]);
+    }
+
+    // spec: audio-monitoring/missed-events-log-per-link
+    #[test]
+    fn two_links_with_the_same_number_at_different_times_keep_their_own_time_and_level() {
+        let opened = [(0, 1_000, 0.6), (1, 2_000, 0.9)];
+        let mut log = AlertLog::default();
+        for (link, at, rms) in opened {
+            log.sample(at);
+            log.note(link, id(1), Some((at, rms)));
+        }
+        for (link, at, rms) in opened {
+            assert_eq!(log.since(link, 0, 2_100).events, vec![(at, rms)]);
+        }
     }
 
     // spec: audio-monitoring/missed-events-log-per-link

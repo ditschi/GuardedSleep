@@ -2,14 +2,15 @@
 //! the sound goes on, so a parent whose own gate opens later is told too, and ends it at its
 //! time limit, when the claimer's event is a new one or when the claimer is gone.
 
+use std::collections::BTreeMap;
+
 use super::grace::At;
-use super::{BabyHub, HubAction, HubGate, LinkId};
+use super::{BabyHub, HubAction, LinkGate, LinkId};
 use crate::link::{CLAIM_TTL_MS, ClaimAck, GateOutcome};
 use crate::noise::GateChange;
 use crate::protocol::{DataMessage, NoiseEventRef};
 
 /// A parent's claim for the current noise event, on the hub's clock.
-#[derive(Clone)]
 pub(super) struct Claim {
     pub(super) event: NoiseEventRef,
     pub(super) claimer: LinkId,
@@ -18,7 +19,7 @@ pub(super) struct Claim {
     /// open since the claim. A sound after every gate was quiet is a new one and rings.
     pub(super) span: bool,
     /// The links told of the claim, each with its own event number.
-    pub(super) told: Vec<(LinkId, NoiseEventRef)>,
+    pub(super) told: BTreeMap<LinkId, NoiseEventRef>,
 }
 
 impl BabyHub {
@@ -47,7 +48,7 @@ impl BabyHub {
                     claimer: id,
                     since: now,
                     span: true,
-                    told: Vec::new(),
+                    told: BTreeMap::new(),
                 });
             }
             self.tell_claim(out);
@@ -74,7 +75,7 @@ impl BabyHub {
             let Some(event) = self.open_event(link) else {
                 continue;
             };
-            if claim.told.contains(&(link, event)) {
+            if claim.told.get(&link) == Some(&event) {
                 continue;
             }
             self.send_to(
@@ -85,9 +86,6 @@ impl BabyHub {
             told.push((link, event));
         }
         if let Some(claim) = self.claim.as_mut() {
-            claim
-                .told
-                .retain(|(l, _)| !told.iter().any(|(t, _)| t == l));
             claim.told.extend(told);
         }
     }
@@ -127,6 +125,8 @@ impl BabyHub {
         }
     }
 
+    /// Whether `claim` ended at `now`: its time ran out, its claimer's event is a new one or its
+    /// claimer's link is not open any more.
     pub(super) fn claim_is_over(&self, claim: &Claim, now: At) -> bool {
         let expired = now.0.saturating_sub(claim.since) >= CLAIM_TTL_MS;
         let newer = self
@@ -139,6 +139,7 @@ impl BabyHub {
     /// claimer's event is a new one; the alerts of the parents told resume. A parent whose gate
     /// opens after that is not told.
     pub(super) fn lapse_claim(&mut self, now: u64, out: &mut Vec<HubAction>) {
+        self.send_owed_claim_ends(out);
         let Some(claim) = self.claim.as_ref() else {
             return;
         };
@@ -151,13 +152,32 @@ impl BabyHub {
         for (link, event) in claim.told {
             if self.is_open(link) {
                 self.send_to(link, &DataMessage::NoiseClaimEnded { event }, out);
+            } else {
+                // Its parent was told of the claim and heard nothing since: it hears the end
+                // when the link is open again.
+                self.claim_end_owed.insert(link, event);
+            }
+        }
+    }
+
+    /// Tells the links that were away when their claim ended, once they are open again.
+    fn send_owed_claim_ends(&mut self, out: &mut Vec<HubAction>) {
+        let open: Vec<LinkId> = self
+            .claim_end_owed
+            .keys()
+            .copied()
+            .filter(|l| self.is_open(*l))
+            .collect();
+        for link in open {
+            if let Some(event) = self.claim_end_owed.remove(&link) {
+                self.send_to(link, &DataMessage::NoiseClaimEnded { event }, out);
             }
         }
     }
 
     /// The claim's sound span ends when no gate is open any more.
     pub(super) fn follow_span(&mut self) {
-        if self.gates.iter().any(HubGate::is_loud) {
+        if self.gates.iter().any(LinkGate::is_loud) {
             return;
         }
         if let Some(claim) = self.claim.as_mut() {
