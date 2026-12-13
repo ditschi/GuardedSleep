@@ -21,20 +21,20 @@
 
 ## Decisions
 
-### D1: One new message `set_noise_gate`, answered by `DeviceStatus`
+### D1: One new message `set_noise_gate` with optional fields, answered by `DeviceStatus`
 
-Parent → baby DataChannel message with `threshold` and `hold_ms`, both always present. Parsing ignores unknown future fields only where the protocol already does; the tail will be an optional field added by its own change. The baby handler calls the same function as the local input (`on_set_noise_gate`), so ranges, the `NoiseGateChanged` event, the status flush and the hub follow are shared code. `DeviceStatus` gains `noise_hold_ms` (later `audio_tail_ms`); "applied" is the status equal to the request.
+Parent → baby DataChannel message with optional `threshold` and `hold_ms`, at least one present, absent = unchanged (the audio tail joins as another optional field). Present fields are finite JSON numbers (no strings, no null), unknown fields are ignored, frames above a size bound are dropped before parsing. The baby validates present fields all-or-nothing with the same function as the local input (`on_set_noise_gate`), so ranges and the `NoiseGateChanged` event are shared code. `DeviceStatus` (`protocol/device_status.rs`, read by `opt_number_in`) gains `noise_hold_ms`, a wrapping change counter and `gate_changed_by` (`local`|`parent`, no names). "Applied" means every present field equals the status as the JSON number travelled (exact round trip); an absent status hold means unknown, so a request carrying a hold is never applied by it.
 
-- Pros: smallest surface; one validation path; no request id to keep; the status the parent already receives is the confirmation.
-- Cons: two parents setting identical values cannot be told apart (harmless); an old baby unit without the status field never confirms (the parent shows failed; the version gap is stated in Risks).
+- Pros: no lost update between two parents; extensible; the status is the confirmation.
+- Cons: an old baby never confirms (shown as failed, no retry loop).
 - Recommendation: this one.
 
-### D2: Trust is the talk-back rule
+### D2: Trust is a neutral predicate, evaluated per message
 
-Accepted only after the `proof_due` gate in `on_peer_message` and a check that the parent secret is pinned and its proof passed on this attempt, the same predicate that grants a talk. Sealed signaling envelopes never reach the handler. An ignored message changes nothing and sends no status.
+A new core predicate (not `talk_trusted`, which is talk-named) checks, per message and per link, against live state: the attempt is the current one, verified and alive, the parent secret is in the current pin set (so a parent forgotten by `manage-saved-connections` is refused at once), and its proof passed on this attempt. It runs behind `proof_due` in `on_peer_message`, the message is not a proof message, and the signaling envelope decoder rejects the type structurally in core, `ffi` and `wasm`, so a PSK holder without a pin gets nothing through a mailbox. An ignored message changes nothing and sends no status. DTLS anti-replay covers the channel; a replay within a session carries the same values and is idempotent. Web parents hold a pin like Android parents (`ParentPin`, memory only or the remember-this-browser store); a test and an example prove it, and a legacy unpinned parent gets a core "remote gate allowed" flag so the button is disabled with a reason instead of failing.
 
-- Pros: reuses a reviewed predicate; no new trust state.
-- Cons: a parent that was never pinned (older pairing) cannot tune until it reconnects once with a pin.
+- Pros: one reviewed rule; revocation works; no new trust state.
+- Cons: a parent never pinned must reconnect once.
 - Recommendation: this one.
 
 ### D3: Same ranges, warning instead of prohibition
@@ -47,55 +47,63 @@ The remote range is the local range (owner decision 2). The core exposes a class
 
 ### D4: The new rule next to the talk-back rule
 
-The sentence in `talk-back` stays as it is. The new rule, stated in `link-supervision`: **a parent message may set the noise threshold and the hold time (and later the audio tail), and nothing else.** The message cannot carry talk-back, alert, quiet-mode, pairing, permission or any other setting, and a test asserts that every other baby setting is unchanged after the message.
+The sentence in `talk-back` stays as it is. The new rule, stated in `link-supervision`: **the parent message may set only the listed gate fields (threshold, hold, later the tail) and nothing else.** A future field needs its own change. The message cannot carry talk-back, alert, quiet-mode, pairing, permission or any other setting, and a test asserts that every other baby setting (talk budget, lease and chime included) is unchanged and a talk in progress is not extended or shortened.
 
 - Pros: a closed list; an auditor can check it in one place.
 - Cons: every future remote setting needs its own change.
 - Recommendation: this one.
 
-### D5: Rate limit 1 s per link, on both ends
+### D5: Rate limit 1 000 ms on the parent, 750 ms per link on the baby
 
-Baby: at most one applied message per parent link per second; a dropped message does not start the timer (like `QUIET_RATE_MS`). Parent core: the same limit as an input guard. The client sends on release, not while dragging.
+The parent core refuses a request less than 1 000 ms after its last one (nothing is sent). The baby applies at most one message per parent link every 750 ms, and a dropped message starts no timer (like `QUIET_RATE_MS`); the margin absorbs jitter. The client sends on release. This supersedes D5 of `noise-hold-and-audio-tail` for the hold when this change lands. The Android store write is debounced (about 2 s after the last change, flushed on stop), so a rogue parent cannot cause steady flash writes; a hub with two links is bounded by two links times the limit.
 
-- Pros: bounds a rogue or looping parent; tuning stays usable.
-- Cons: a fast second tap is refused with "too soon".
-- Recommendation: this one (proposed number).
-
-### D6: Pending and failed like `QuietRequest`
-
-A new parent input `RequestNoiseGate{threshold,hold_ms}` sets a pending state and the core's 11 s window; a matching status clears it; no match shows failed. The request is never resent or queued, so a stale change cannot apply later. A newer request replaces a pending one.
-
-- Pros: same pattern and tests as `QuietRequest`; no stale writes.
-- Cons: a lost status shows failed although the baby applied it; the next status corrects the screen.
+- Pros: bounds a rogue parent; legal requests survive jitter.
+- Cons: a fast second tap shows "too soon".
 - Recommendation: this one.
 
-### D7: The hub gate is shared; last write wins
+### D6: Pending, failed and the no-op flush
 
-A remote change enters the hub through the same `follow_gate_settings` path as a local one, ordered by core tick order. No merge, no per-parent value. Every trusted parent receives the new values by `DeviceStatus`.
+A parent input `RequestNoiseGate` sets a pending state and the core's 11 s window; a status carrying every present value clears it; otherwise it shows failed. It is never resent or queued. A newer request replaces a pending one. An accepted request whose values already hold is answered with a status flush at most once per clock value (the early return in `on_set_noise_gate` no longer means silence), as `QuietRequest` does.
 
-- Pros: one gate, one truth; no new hub state.
-- Cons: two parents can overwrite each other; the status and the screen line make it visible.
+- Pros: same pattern as `QuietRequest`; a no-op never shows failed.
+- Cons: a lost status shows failed; the next status corrects it.
+- Recommendation: this one.
+
+### D7: Link, then hub, then all links; the writing link wins
+
+A message handled inside one Link never reaches `follow_gate_settings`, which acts only on `HubInput::Shared`. So the accepting link emits a hub action; the hub sets its shared gate (`hub/gate.rs`) with the writing link's parameters, gives them to every link and flushes each trusted parent's status in the same tick. Last write in tick order wins; no merge, no per-parent value. The first core slice is a red two-parent test that fails if the hub keeps the first link's gate.
+
+- Pros: one gate, one truth; the broken path is tested first.
+- Cons: two parents can overwrite each other; D11 makes it visible.
 - Recommendation: this one (owner decision 3).
 
-### D8: Undo lives on the parent, as an ordinary request
+### D8: Undo is a core input with a precondition
 
-The parent platform model keeps the values before its last change (one step, memory only). Undo sends them as a normal request and exists only while the status equals what this parent set, so it never overwrites another parent's later change.
+The parent core keeps the values before this parent's last change (one step, memory only) and offers Undo only while the status equals what this parent set, for at most 10 minutes. Undo is an ordinary `RequestNoiseGate` carrying the old values, so it never overwrites another parent's later change and both clients show the same state from a core model field.
 
-- Pros: no baby state, no protocol addition; safe against races.
-- Cons: Undo disappears when the other parent changes; it does not survive a link drop.
+- Pros: logic once; no baby state.
+- Cons: Undo ends with the link, the screen or any differing status.
 - Recommendation: this one.
 
-### D9: The baby line is an event, persistence is the local path
+### D9: The baby line and its persistence
 
-The core emits the existing `NoiseGateChanged` with a new field `source` (`local` or `parent`) and the old values; the baby platform shows "Changed from the parent device: old → new" from it and stores the values through the settings store it already uses for local changes. No new storage. The web baby keeps its memory-only behaviour.
+The core emits `NoiseGateChanged` with `source` (a two-value enum `local`|`parent`, no parent index or name) and the old values. The Android baby persists the values with the source and previous values in the same non-secret store write, debounced and idempotent from the next event, and shows "Changed from the parent device: old → new" (and the risky chip for a risky value) after a restart until the user touches the controls on the baby. A crash between apply and write drifts at most until the next change; the status always shows the values in use. The web baby keeps memory only, not in the remembered-browser record. Values are not logged with a link or parent identifier.
 
-- Pros: persistence and the live gate cannot drift; the line comes from the core's truth.
-- Cons: the event gains a field (bindings and snapshots change).
+- Pros: a persisted desensitisation cannot stay silent.
+- Cons: the event and store gain fields.
 - Recommendation: this one.
 
 ### D10: A change is not an alert
 
 The change never emits `noise_alert`, never acknowledges one and never clears the counted history; the existing requirement "Hold time restart and setting changes" holds for the remote path too, and a property test compares gate changes and noise events for the same sample sequence with a local and with a remote change.
+
+### D11: Visibility is the control
+
+Because there is no lock and no confirmation, the other parent must notice. A parent that sees the change counter move without its own pending request being confirmed by that status shows one persistent banner without sound ("Sensitivity was changed from another parent device"), until dismissed; this is the single trigger rule (a parent that caused the change sees "Sensitivity set", a parent whose pending request was overwritten sees the banner). A risky result raises one ordinary non-alert notification on the other parent, and every connected parent shows the risky chip from status (`is_risky_gate`, lines −25 dBFS and 10 s, constants in the core). An older parent app ignores the new fields.
+
+- Pros: a silent desensitisation cannot persist unseen.
+- Cons: a second notification path to build and test.
+- Recommendation: this one.
 
 ## Safety argument
 
@@ -149,11 +157,35 @@ The change never emits `noise_alert`, never acknowledges one and never clears th
 
 ## Role perspectives
 
-Applied: Product Owner (scope from the owner chat), Technical Architect (D1 to D10), UX (button beside the meter, one line on the baby, plain copy). **Still required before apply:** Security Architect and Critical Reviewer (this change alters the security model); the originator answers every `CRITICAL` and `IMPORTANT` finding. No Android, web or core code was read beyond the analysis; the implementer confirms symbols named here.
+Applied: Product Owner (scope from the owner chat), Technical Architect (D1 to D11), UX (button beside the meter, one line on the baby, plain copy). Security Architect and Critical Reviewer reviews are done (round 1); the answers are below. A second round only if a `CRITICAL` stays open. No Android, web or core code was read beyond the analysis; the implementer confirms symbols named here.
 
 ## Risks / Trade-offs
 
-- A baby unit on an older version ignores the message and never reports the hold; the parent shows failed. Parent and baby ship together in alpha; the version gap is shown as failed, not as an error.
+- A baby unit on an older version ignores the message and never reports the hold; the parent shows failed with no retry loop, and an older parent never sees the new status fields. Parent and baby ship together in alpha; the version gap is shown as failed, not as an error.
 - Ordering: this change needs the hold choices of `noise-hold-and-audio-tail`; built first it would only offer 3/5/10/15 s.
 - `api.txt` snapshots, golden and negative vectors and sim traces change; they are blessed and reviewed by hand.
 - Copy is new in `locales/*.json`; the failed state and the warning are tagged `critical`.
+- Threat model: `docs/concept/threat-model.md` is updated in the same PR (task 12.1): a paired or stolen parent phone can now desensitise, not only listen.
+
+## Review responses
+
+Critical review (C1, I1 to I7, M1 to M5, prefixed C-) and Security review (I1 to I5, M1 to M6, prefixed S-); every line says fixed or rejected.
+
+- C1 hub path wrong: fixed, D7 (link emits a hub action, writer's parameters win) and a red two-parent test as slice 1.
+- C-I1 no-op never confirms: fixed, D6 flush at most once per clock value.
+- C-I2 rate-limit race: fixed, D5 parent 1 000 ms, baby 750 ms, jitter example.
+- C-I3 status path and absent hold: fixed, `protocol/device_status.rs`; an absent hold is unknown and never applied (D1).
+- C-I4 trust predicate: fixed, neutral predicate (D2); web parents hold a pin (verified: `ParentPin`), with an example and a disabled button for legacy parents.
+- C-I5 spec contradiction: fixed, MODIFIED "Sensitivity settings" and "Settings in Basic and Advanced"; D5 of the sibling superseded for the hold; AGENTS.md §7/§9 in task 12.2.
+- C-I6 persistence and apply order: fixed, D9 idempotent debounced write, restart reads the store.
+- C-I7 other-parent trigger: fixed, one rule in D11.
+- S-I1 silent desensitising: fixed, D11 banner, one notification on a risky result, chip from status.
+- S-I2 no trace after restart: fixed, D9 persists source and previous values until a local touch.
+- S-I3 lost update: fixed, optional fields (D1).
+- S-I4 trust per message and revocation: fixed, D2 (live pin set, attempt id, structural envelope reject, replay idempotent).
+- S-I5 threat model: fixed, task 12.1.
+- C-M1 symbols, S-M1 flash writes, S-M2 parsing, S-M3 logs and canary, S-M4 web storage, S-M5 talk-back, S-M6 version gap: applied (D1, D5, D9, specs, tasks).
+- C-M2 `just spec-check --all`: fixed, plain `just spec-check`.
+- C-M3 slider range: fixed, the parent control uses the baby slider's range.
+- C-M4 invisible baby line at night: rejected, the other parent sees it by status and the persisted line stays until touched.
+- C-M5 slices too wide, duplicated UI logic: fixed, slices split and undo state in the core (D8).

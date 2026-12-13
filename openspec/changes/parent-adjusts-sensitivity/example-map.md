@@ -1,195 +1,191 @@
 # Example map
 
-Owner decisions on 2026-12-13 (chat): see `proposal.md`, "Why", points 1 to 6. Everything else below, including every number, is the planner's proposal.
+Owner decisions on 2026-12-13 (chat): see `proposal.md`, "Why", points 1 to 6. Everything else below, including every number, is the planner's proposal. Revised after the Critical and Security reviews (answers in `design.md`, "Review responses").
 
 **Every example below is `proposed`: pending owner confirmation.** Nothing is confirmed yet, and the delta specs are drafts written from these proposals. The open questions are open on purpose; `just spec-check` fails until the owner has answered them.
 
 Terms (to add to `openspec/glossary/audio-monitoring.md` once confirmed):
 
-- **remote gate change:** a parent's request to set the baby unit's threshold and hold time.
-- **applied:** the baby's `DeviceStatus` shows the requested threshold and hold.
-- **risky value:** a value that can make the baby unit miss quiet crying or alert late; it gets a warning, never a block.
+- **remote gate change:** a parent's request to set the baby unit's threshold, hold time or both.
+- **applied:** the baby's `DeviceStatus` shows every requested value, compared as the numbers travelled.
+- **risky value:** a threshold above −25 dBFS or a hold above 10 s; it gets a warning, never a block.
 
-Values: threshold is linear level 0.0015 to 1.0 (about −56.5 to 0 dBFS; the baby slider offers −55 to −15 dBFS); hold is 1 000 to 15 000 ms. These are the existing core ranges of `on_set_noise_gate`.
+Values: threshold is linear level 0.0015 to 1.0 (about −56.5 to 0 dBFS; the baby slider offers −55 to −15 dBFS and the parent control uses the same range); hold is 1 000 to 15 000 ms. These are the existing core ranges of `on_set_noise_gate`.
 
-## Rule: A parent on a verified, pinned link can set the baby unit's threshold and hold time, and the baby unit applies it through the same gate input as a local change.
+## Rule: A parent on a verified, pinned link can set the baby unit's threshold, hold time or both, and the baby unit applies it through the same gate input as a local change.
 
 ### Examples
 
-- proposed: Baby threshold −40 dBFS (0.010), hold 5 s. The parent sets −30 dBFS (0.0316) and hold 10 s. The baby applies both from the next sample, sends `DeviceStatus` with threshold 0.0316 and hold 10 000 ms in the same tick, and the parent shows "Sensitivity set" with the new values.
+- proposed: Baby −40 dBFS and 5 s. The parent sets −30 dBFS and 10 s. The baby applies both and its status shows 0.0316 and 10 000 ms in the same tick.
 - proposed: The parent makes the baby more sensitive, −40 to −50 dBFS: applied the same way.
-- proposed: The parent makes the baby much less sensitive, −40 to −15 dBFS (the least sensitive slider end): applied (owner: no extra limit), the parent shows a warning (rule "Risky values") and the baby shows its notice.
-- proposed: A change on the web parent reaches an Android baby and the other way round with the same values.
-- proposed (failure guard): The parent changes only the threshold: the hold the parent sends is the hold the baby already has, and the baby's hold stays 5 s.
+- proposed: The parent sets −15 dBFS, the least sensitive slider end: applied (owner: no extra limit) with a warning.
+- proposed: The parent sends only the threshold while the other parent just set the hold to 10 s: the hold stays 10 s (optional fields).
+- proposed: A message with neither field is dropped.
+- proposed: A web parent changes an Android baby and a web baby; the web baby applies it to its running gate.
+- proposed: A web parent paired in its pin window gets the same control (a web parent holds a pin in memory, see `design.md` D2); one that is not pinned sees a disabled button with a reason.
 
 ### Questions
 
-- [ ] Does the message always carry both values (the other one copied from the last status), or may a field be absent? Proposed: both are always present, so the baby never mixes an old request with a new status; optional fields (the tail) come later.
+- [ ] Do you accept that the message carries optional fields (absent means unchanged, at least one present)? Proposed: yes, it avoids a lost update between two parents and lets the audio tail join later.
 
 ### Seam
 
-Rust unit tests and the host simulation (`gs-scenario`) for the core and the status; Kotlin acceptance DSL over `TestPhones` for Android; Vitest for the web.
+Rust unit tests and the host simulation (`gs-scenario`); Kotlin acceptance DSL over `TestPhones`; Vitest for the web.
 
-## Rule: The baby unit accepts the change only on a verified, pinned parent link, over the DataChannel, never through a mailbox.
+## Rule: The baby unit accepts the change only on a live, verified, pinned parent link, over the DataChannel, never through a mailbox.
 
 ### Examples
 
-- proposed (attack): A parent link whose attempt is verified but whose parent secret is not yet pinned sends the message: the baby ignores it, the gate stays as it was and no status is sent for it.
-- proposed (attack): A link whose proof was not passed on this attempt sends the message: ignored.
-- proposed (attack): The message arrives sealed in a signaling envelope through a mailbox: dropped; mailboxes never carry it.
-- proposed (attack): A talk-back setting (volume, on/off) cannot be reached by any parent message: the new message carries only the gate fields, and the baby's talk-back settings stay as the baby set them.
-- proposed: After the link drops and a new attempt is verified and pin-proven, the next message is accepted again.
+- proposed (attack): A link whose attempt is verified but whose parent secret is not pinned sends the message: ignored, no status.
+- proposed (attack): A link whose proof was not passed on this attempt: ignored.
+- proposed (attack): The message arrives sealed in a signaling envelope, also from a PSK holder without a pin: the decoder rejects its type structurally in core, `ffi` and `wasm`.
+- proposed (attack): The baby forgot the parent while its channel is open: ignored.
+- proposed (attack): A message from a superseded attempt: dropped.
+- proposed (attack): In a hub, one trusted and one untrusted link; the untrusted one is ignored.
+- proposed (attack): Extra fields for quiet mode, talk-back volume or a permission: only threshold and hold are used, everything else is unchanged, talk budget, lease and chime included.
+- proposed: After a drop and a new pin-proven attempt the next message is accepted.
 
 ### Questions
 
-- [ ] May every trusted parent change it, also one without the manager permission (`parent-manager`)? Owner decision 3 says both connected parents; proposed: yes, no manager permission needed, as the owner words it.
+- [ ] May every trusted parent change it, also one without the manager permission (`parent-manager`)? Proposed: yes, as owner decision 3 says.
 
 ### Seam
 
-Rust unit tests and the simulation (sim scenario with an unpinned and a pinned parent); a test that a mailbox envelope carrying the message is dropped.
+Rust unit tests and the simulation (pinned and unpinned parents, an envelope carrying the message); binding tests through `ffi` and `wasm`.
 
-## Rule: A value outside the local range is rejected by the baby unit and changes nothing.
+## Rule: A value outside the local range, or one that is not a finite number, changes nothing.
 
 ### Examples
 
-- proposed: Threshold 0.0014 (below 0.0015): rejected, the gate stays, the parent shows the change as failed after the 11 s window.
-- proposed: Threshold 1.0 and 0.0015 are accepted (boundaries); 1.0001 is rejected.
-- proposed: Hold 999 ms rejected, 1 000 ms and 15 000 ms accepted, 15 001 ms rejected.
-- proposed: Threshold NaN or an infinite value, or a hold that is not a number: the message does not parse; dropped; the link stays up.
-- proposed: Threshold valid, hold 20 000 ms: the whole message is rejected; the threshold is not applied alone.
-- proposed: The parent UI offers only values in range, so a rejection happens only with a modified client.
-
-### Questions
-
-- [ ] Does the baby answer a rejected request with an explicit refusal? Proposed: no, it only drops it (like other invalid messages), and the parent's failed state comes from the missing status.
+- proposed: Threshold 0.0015 and 1.0 accepted; 0.0014 and 1.0001 rejected.
+- proposed: Hold 1 000 and 15 000 ms accepted; 999 and 15 001 rejected.
+- proposed: A valid threshold with hold 20 000 ms: the whole message is rejected.
+- proposed: NaN, infinity, a string, null: the message does not parse, silently dropped, the link stays up.
+- proposed: A subnormal number, −0.0 or 1e400: rejected through the parse path.
+- proposed: An oversized frame is dropped before parsing.
+- proposed: A parent slider at −55 dBFS converts to a threshold not below 0.0015 (failure guard for the existing "every threshold the slider can set" rule).
 
 ### Seam
 
-Rust unit tests with golden and negative vectors through the core, `ffi` and `wasm` bindings; proptest: for any message the baby gate equals the local `SetNoiseGate` result for the same values.
+Rust unit tests with golden and negative vectors through core, `ffi` and `wasm`.
 
-## Rule: The baby unit takes at most one remote change per second per parent link, and the parent core applies the same limit.
+## Rule: Rate limit: 1 000 ms on the parent, 750 ms per link on the baby.
 
 ### Examples
 
-- proposed: The parent sends at t0, t0 + 999 ms and t0 + 1 000 ms: the baby applies the first and the third and drops the second without moving its timer.
-- proposed: The parent core refuses a second input 500 ms after the first and shows "too soon" without sending; the pending state of the first stays.
-- proposed: Parent A sends at t0 and parent B at t0 + 100 ms: the limit is per link, so both apply and the last in tick order wins.
-- proposed (failure guard): A rejected or dropped request does not start the baby's timer.
+- proposed: The baby applies messages at t0 and t0 + 750 ms, not at t0 + 749 ms; a dropped message starts no timer.
+- proposed: Two sends 1 000 ms apart arrive 800 ms apart (jitter): the baby applies the second.
+- proposed: The parent core refuses a request 500 ms after the last: nothing is sent, it shows "too soon", the first stays pending.
+- proposed: Each parent link has its own limit; both apply, the later in tick order wins.
 
 ### Questions
 
-- [ ] Is 1 s the right limit? `QuietRequest` uses 10 s because it only ever makes the baby quieter; tuning a slider needs faster steps. Proposed: 1 s, and the parent sends once on release, not while dragging.
+- [ ] Are 1 000 ms (parent) and 750 ms (baby) right? Proposed: yes, the margin absorbs jitter.
 
 ### Seam
 
-Rust unit tests (boundaries 999 and 1 000 ms) and the simulation.
+Rust unit tests with a fake clock.
 
-## Rule: The parent shows a change as pending until the baby's status confirms it, and as failed after the core's 11 second window.
+## Rule: The parent shows pending, applied or failed; the baby answers every accepted request with its status, also a no-op.
 
 ### Examples
 
-- proposed: The parent sends at t0; the baby's status with the new values arrives at t0 + 300 ms: the parent shows "Sensitivity set" and no pending state is left.
-- proposed: No matching status by t0 + 11 000 ms: the parent shows "Could not change the sensitivity. Try again." and the values the baby last reported; the request is not resent.
-- proposed (link drop): The link drops 2 s after the request. The parent shows the connection alert chain as today and, after 11 s, the failed state; after recovery the status shows the baby's real values. A request is never queued or resent, so a stale change cannot apply minutes later.
-- proposed: The baby applied the request but the status was lost on the way: the next status (at most one heartbeat later) matches and the parent shows it as applied, even though the failed state showed in between.
-- proposed: Two pending requests do not exist: a new request replaces the pending one on the parent.
-
-### Questions
-
-- [ ] Is "applied = the status equals the request" enough, or must the baby echo a request id? Proposed: equality, no id (two parents may set identical values, which is harmless).
+- proposed: The matching status arrives after 300 ms: "Sensitivity set".
+- proposed: The parent sends the values the baby already has: the baby answers with its status and the parent shows "Sensitivity set" (no-op flush).
+- proposed: No matching status within 11 000 ms: "Could not change the sensitivity. Try again." with the baby's last values, no resend.
+- proposed: The link drops 2 s after the request: connection alerts as usual, failed after 11 s, no resend after recovery.
+- proposed: The status was lost but the next one matches: applied.
+- proposed: A newer request replaces a pending one.
+- proposed: An older baby whose status has no hold: the request with a hold shows failed, no retry loop.
+- proposed: A slider value round trips exactly (same JSON number both ways).
 
 ### Seam
 
-Rust unit tests and the simulation with a link drop (parent core pending window, like `QuietRequest`); Kotlin DSL and Vitest for what the models show.
+Rust unit tests and sim scenarios (link drop, lost status).
 
-## Rule: Both connected parents may change it; the last write wins and every parent sees the baby's values through `DeviceStatus`.
+## Rule: With two parents, the writing link's values win and every parent sees the result.
 
 ### Examples
 
-- proposed: Mom sets −35 dBFS and Dad sets −25 dBFS in the same baby tick (Mom first in tick order): the baby ends at −25 dBFS and sends one status to both; Mom's screen shows −25 dBFS and "Changed on another parent device", Dad's shows "Sensitivity set".
-- proposed: The hub's shared gate takes the value once; a hub with two parents does not run two gates and the noise gate of both links agrees at the next sample.
-- proposed: Mom changes while Dad's screen is open: Dad's sound strip shows the new threshold line within one status (about one heartbeat, 5 s at most) without Dad doing anything.
-- proposed: A local change on the baby at the same time as a remote one: the later in tick order wins, both parents see it in the status.
-- proposed (web baby): A web baby has one parent; the same message works; nothing about two parents applies.
+- proposed: A sets −35 dBFS, B −25 dBFS in the same tick, A first: the gate ends at −25 and both get one status.
+- proposed: The second link of a hub writes while the first is active: the shared gate takes the second link's values (the red test of the first core slice).
+- proposed: A local change and a parent change in one tick: the later in tick order wins.
+- proposed: The other parent sees a counter move it did not cause: banner without sound, plus a notification only for a risky result.
+- proposed: The parent that caused the change sees "Sensitivity set" and no banner.
+- proposed: B overwrites A before A's confirmation: A shows the banner and B's values.
+- proposed: A parent joining while the values are risky shows the risky chip, no banner.
+- proposed: An older parent app ignores the new status fields.
 
 ### Questions
 
-- [ ] Does the other parent get a notice (a short line) or only the changed meter line? Proposed: only the new values in the status plus one line "Changed on another parent device" on the screen where a pending request was replaced; no notification, no sound.
+- [ ] Banner text and one ordinary notification only on a risky result: right amount of noise? Proposed: yes.
 
 ### Seam
 
-Rust hub unit tests and the simulation with two parents (tick order is deterministic); Kotlin DSL for the lines.
+Hub sim scenario with a fixed tick order; Kotlin DSL and Vitest for the banner.
 
-## Rule: The parent offers a one-step undo, only while the baby still shows the values this parent set.
+## Rule: Undo is a plain re-request whose precondition the core checks.
 
 ### Examples
 
-- proposed: Mom changes −40 dBFS / 5 s to −30 dBFS / 10 s. "Undo" is shown for the change; tapping it sends −40 dBFS / 5 s; the baby applies; Undo disappears.
-- proposed: Mom changes, then Dad changes to −25 dBFS. Mom's status no longer equals what Mom set, so Mom's Undo disappears; Mom never overwrites Dad's later change by an undo.
-- proposed: Mom changes twice in a row (A to B to C): Undo returns to B only, not to A (one step).
-- proposed: The Undo does not survive leaving the monitoring screen or a link drop; it is not stored.
-- proposed: Undo is a normal request: it is rate limited, pending, and can fail.
+- proposed: Change −40/5 s to −30/10 s, "Undo" sends −40/5 s and then disappears.
+- proposed: Parent B changed afterwards: A's "Undo" disappears.
+- proposed: Changing A to B to C: Undo returns to B.
+- proposed: Ten minutes after the change: Undo is gone.
+- proposed: Leaving the screen or a link drop ends it; nothing is stored.
 
 ### Questions
 
-- [ ] How long does Undo stay? Proposed: until the next status that differs from the set values, the end of the screen or 10 minutes, whichever comes first.
+- [ ] Is 10 minutes the right Undo window? Proposed: yes.
 
 ### Seam
 
-Kotlin acceptance DSL (Android) and Vitest (web); the previous values live in the platform's parent model, the decision to send is a normal core input.
+Rust unit tests for the precondition; thin Kotlin and Vitest tests for display.
 
-## Rule: The baby screen shows one line for a remote change, and a remote change persists like a local one.
+## Rule: The baby shows and keeps the remote change until someone touches its controls.
 
 ### Examples
 
-- proposed: After the parent sets −30 dBFS / 10 s over −40 dBFS / 5 s, the baby kiosk shows "Changed from the parent device: −40 dBFS, 5 s → −30 dBFS, 10 s"; its slider and hold choice show the new values.
-- proposed: The line stays until the next change or the end of monitoring; no sound, no blocking dialog.
-- proposed: After the baby app restarts, the Android baby starts with −30 dBFS / 10 s (stored like a local change) and the line is gone.
-- proposed: A change made on the baby itself shows no "from the parent" line.
-- proposed (web baby): The web baby shows the same line, applies the values to its running gate and, as with local settings, keeps nothing after the page closes (memory-only).
-- proposed: A hold value not on the baby's choice list (for example 4 s) shows as the nearest choice and keeps the exact value.
-
-### Questions
-
-- [ ] A hold the baby's UI has no choice for: offer the same choices (1/2/3/5/10/15 s after `noise-hold-and-audio-tail`) on the parent so no such value exists? Proposed: yes; the parent offers exactly the baby's choices, and the core still accepts any value in range.
-- [ ] Does the line name the parent (as the quiet-mode line does)? Proposed: no, "the parent device".
+- proposed: After −40/5 s to −30/10 s the baby shows "Changed from the parent device: −40 dBFS, 5 s → −30 dBFS, 10 s".
+- proposed: An Android restart keeps the values and the line.
+- proposed: Touching the slider ends the line and the source becomes local.
+- proposed: A local change shows no such line.
+- proposed: The app dies between apply and store write: the next start reads the stored values, the next change writes again.
+- proposed: A web baby stores nothing, also not in the remembered browser record.
+- proposed: A hold value without a choice shows the nearest choice and keeps the exact value.
 
 ### Seam
 
-Kotlin DSL over `TestPhones` for line and persistence (restart); Vitest for the web baby.
+Kotlin DSL over `TestPhones`; Vitest and the web storage tests.
 
-## Rule: Risky values get a warning in safety colours and are never prohibited.
+## Rule: Risky values warn, never block.
 
 ### Examples
 
-- proposed: Threshold less sensitive than −25 dBFS (the proposed risk line): the parent shows "The baby device may not hear quiet crying" in a safety chip with `SafetyColors` (Android) and `--safety-*` (web); Apply stays enabled.
-- proposed: Hold longer than 10 s: "Alerts will come late"; the same chip.
-- proposed: Values at −55 dBFS (the most sensitive end) show no warning.
-- proposed: The warning does not stop the change: the owner's decision that no extra limit applies.
-- proposed: The warning colours do not change with night mode or the colour scheme.
+- proposed: A hold above 10 s shows "Alerts will come late"; apply stays enabled.
+- proposed: A threshold above −25 dBFS shows "The baby device may not hear quiet crying".
+- proposed: −55 dBFS shows no warning.
+- proposed: Night mode does not change the chip's safety colours.
+- proposed: While the baby's values are risky, every connected parent and the baby show the chip.
 
 ### Questions
 
-- [ ] Where are the risk lines? Proposed: threshold above −25 dBFS and hold above 10 s, constants in the core (`RISKY_*`), exposed through the bindings so both clients show the same warning (safety logic once in the core).
+- [ ] Are −25 dBFS and 10 s the right warning lines? Proposed: yes, constants in the core.
 
 ### Seam
 
-Rust unit test for the classification; Kotlin DSL and Vitest for the chip and its colours.
+Rust unit tests at the boundaries; Compose and Svelte screenshots with safety colours.
 
-## Rule: A remote change fires no alert and does not end or start one by itself.
+## Rule: A remote change is not an alert, and talk-back is untouched.
 
 ### Examples
 
-- proposed: The room is quiet; the parent lowers the threshold from −40 to −55 dBFS: no alert fires from the change alone.
-- proposed (active alert): A noisy stretch is running with an alert on the parent; the parent raises the threshold above the current level: the change applies from the next sample, the gate turns quiet by its normal release (2 s) and the alert follows its normal lifecycle (the parent acknowledges, or the event ends by the 2-minute quiet rule); the change itself acknowledges nothing and no extra alert fires.
-- proposed (active alert): The hold changes from 5 s to 15 s during a loud gate: the gate stays loud until its normal release; the counted history is not cleared by the change.
-- proposed: A change during a Listen: audio keeps flowing; Listen is not affected.
-- proposed: A change during talk-back: the noise gate pause of talk-back is unchanged; the new values apply when it resumes.
-
-### Questions
-
-- [ ] During an active alert, is the control available? Proposed: yes; the owner decided no extra limit, and a parent in the middle of an alert may want to calm a noisy room.
+- proposed (failure guard): Lowering the threshold in a quiet room fires no alert.
+- proposed: Raising it during an active alert acknowledges nothing and adds no alert.
+- proposed: A longer hold while the gate is loud leaves it loud until its normal release and does not clear the counted history.
+- proposed: A change during Listen keeps the audio flowing; during a talk the pause is unchanged.
+- proposed: A property test compares gate changes and noise messages for a local and a remote change with the same values.
 
 ### Seam
 
-Rust unit tests and the simulation (gate changes and `noise_alert` messages with a remote change equal those with the same local change); property: the same for any sample sequence.
+Rust property test and sim scenarios.

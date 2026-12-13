@@ -1,15 +1,36 @@
 # Spec Delta
 
+## MODIFIED Requirements
+
+### Requirement: Settings in Basic and Advanced
+
+The everyday settings SHALL sit in the flat Settings list ("Settings structure"): on the baby device the noise threshold and hold time (a parent device sets them remotely from its monitoring screen, not from its Settings list), alert output and gain, theme (dark by default), language, on the baby device Quiet mode while monitoring, and on top the Connection block with the one-sentence disclosure of the project server and an expandable operator line with its privacy policy and imprint.
+
+#### Scenario: Invalid server address
+
+- **WHEN** the user enters an own relay URL that is not a `wss://` URL with a host
+- **THEN** the URL is rejected with an error and not saved
+
+#### Scenario: Checking why a connection is slow
+
+- **WHEN** a parent opens the connection details after monitoring
+- **THEN** they see whether the last connection was direct on the LAN, direct over the internet or relayed, and nothing leaves the device
+
+#### Scenario: Parent Settings list has no sensitivity row
+
+- **WHEN** the user opens Settings on a parent device
+- **THEN** no threshold or hold row is shown
+
 ## ADDED Requirements
 
 ### Requirement: Sensitivity on the parent monitoring screen
 
-The parent device SHALL change the baby unit's sensitivity from its monitoring screen, not from its Settings list: the Settings lists per role stay as they are, the threshold and hold time remain in the baby unit's list, and the parent's Settings list shows no sensitivity row. The control SHALL exist on the Android and the web parent and SHALL be available while monitoring only.
+The parent device SHALL change the baby unit's sensitivity from its monitoring screen. The control SHALL exist on the Android and the web parent and SHALL be available while connected and monitoring only.
 
 #### Scenario: Control on the monitoring screen
 
 - **WHEN** a parent device is connected and monitoring
-- **THEN** its monitoring screen shows a "Sensitivity" button next to the level meter and its Settings list shows no threshold or hold row
+- **THEN** its monitoring screen shows a "Sensitivity" button next to the level meter
 
 #### Scenario: Not while disconnected
 
