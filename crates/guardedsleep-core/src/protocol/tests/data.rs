@@ -375,6 +375,7 @@ fn a_frame_of_exactly_the_message_bound_parses_and_one_byte_more_is_dropped() {
         let padding = "a".repeat(len - head.len() - tail.len());
         format!("{head}{padding}{tail}")
     };
+    assert_eq!(MAX_DATA_MESSAGE_BYTES, 16_384, "the bound is 16 KiB");
     let at_bound = frame(MAX_DATA_MESSAGE_BYTES);
     assert_eq!(at_bound.len(), MAX_DATA_MESSAGE_BYTES);
     assert!(parse_data_message(&at_bound).is_some());
