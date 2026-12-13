@@ -62,6 +62,11 @@ impl Link {
             threshold: cfg.noise_threshold,
             hold: DurationMs::new(cfg.noise_hold_ms),
         }));
+        let mut audio = audio;
+        audio.tail_ms = cfg.audio_tail_ms.clamp(
+            super::constants::MIN_AUDIO_TAIL_MS,
+            super::constants::MAX_AUDIO_TAIL_MS,
+        );
         let outage = Outage {
             ever_verified: cfg.paired_before,
             ..Outage::default()

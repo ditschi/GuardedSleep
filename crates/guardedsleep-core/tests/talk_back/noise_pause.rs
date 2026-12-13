@@ -226,3 +226,25 @@ fn the_pause_leaves_mic_silent_alone() {
     room(&mut w, 8_000, 0.0);
     assert_eq!(mic_status(&w), 1);
 }
+
+#[test]
+fn a_talks_noise_pause_does_not_restart_the_audio_tail() {
+    // spec: audio-monitoring/talk-s-noise-pause-does-not-restart-the-tail
+    let mut w = talk_world();
+    room(&mut w, 3_000, 0.5);
+    assert_eq!(w.nodes[BABY].mic_calls.last(), Some(&true));
+    room(&mut w, 3_000, 0.01);
+    assert_eq!(
+        w.nodes[BABY].mic_calls.last(),
+        Some(&true),
+        "the gate is quiet, the tail runs"
+    );
+    start_talk(&mut w, 0.01);
+    // Loud levels of the baby's own speaker for 20 s: they do not reach the tail.
+    level(&mut w, 20_000, 0.6, Some(0.5));
+    assert_eq!(
+        w.nodes[BABY].mic_calls.last(),
+        Some(&false),
+        "the tail ended during the talk"
+    );
+}

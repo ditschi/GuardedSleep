@@ -347,6 +347,11 @@ pub(super) struct BabyAudio {
     pub(super) activity: ActivityWindow,
     pub(super) parent_listen: bool,
     pub(super) noise_streaming: bool,
+    /// The audio tail setting and the clocks it runs on (`noise-hold-and-audio-tail`): the last
+    /// loud sample of a noise event that passed the hold, and when its gate turned quiet.
+    pub(super) tail_ms: u64,
+    pub(super) tail_loud_at: Option<u64>,
+    pub(super) tail_quiet_at: Option<u64>,
     pub(super) mic_enabled: bool,
     /// Baby: end of the probe tone this link's test alert runs (core clock).
     pub(super) probe_until: Option<u64>,
@@ -404,6 +409,9 @@ impl BabyAudio {
             activity: ActivityWindow::default(),
             parent_listen: false,
             noise_streaming: false,
+            tail_ms: super::constants::DEFAULT_AUDIO_TAIL_MS,
+            tail_loud_at: None,
+            tail_quiet_at: None,
             mic_enabled: false,
             probe_until: None,
             event_nonce: None,

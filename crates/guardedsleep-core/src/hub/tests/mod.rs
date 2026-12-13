@@ -1,6 +1,7 @@
 //! Hub flows the core unit tests prove with parents that are trusted, lost or half proven
 //! (`test_support`); the simulation and the integration tests cover the same flows end to end.
 
+mod audio_tail;
 mod claims;
 mod invite;
 mod invite_edges;

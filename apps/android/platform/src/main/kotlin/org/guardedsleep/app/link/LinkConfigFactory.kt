@@ -74,6 +74,8 @@ internal fun buildLinkConfig(
         alarmAfterMs = alarmAfterMs(heartbeat).toULong(),
         noiseThreshold = NoiseLimits.clamp(s.threshold),
         noiseHoldMs = (DebugOptions.noiseHoldMs ?: (s.holdSeconds * 1000L)).toULong(),
+        // The audio tail setting reaches the app in the next slice; until then the core default.
+        audioTailMs = 15_000UL,
     )
 }
 

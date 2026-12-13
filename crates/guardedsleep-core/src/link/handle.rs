@@ -223,6 +223,7 @@ impl Link {
             LinkInput::SetNoiseGate { threshold, hold_ms } => {
                 self.on_set_noise_gate(threshold, hold_ms, out)
             }
+            LinkInput::SetAudioTail { tail_ms } => self.on_set_audio_tail(tail_ms, out),
             LinkInput::QuietSendLeak { kbps } => self.on_quiet_send_leak(kbps, out),
             LinkInput::AudioResumeFailed => self.on_audio_resume_failed(out),
             hub_word @ (LinkInput::SetOtherParent { .. } | LinkInput::SetManageInfo { .. }) => {

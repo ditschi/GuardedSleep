@@ -94,10 +94,10 @@ pub use ambient::StartVolumeWord;
 pub(crate) use claim::ClaimAck;
 pub use config::SEED_LEN;
 pub use constants::{
-    ALERT_DELAYS_MS, ALERT_TONE_MS, CLAIM_RESULT_TIMEOUT_MS, CLAIM_TTL_MS, MAX_HEARTBEAT_MS,
-    MAX_NOISE_HOLD_MS, MIN_HEARTBEAT_MS, MIN_NOISE_HOLD_MS, PAUSE_DEFAULT_MS, PAUSE_UNDO_A11Y_MS,
-    PAUSE_UNDO_MS, PROBE_TAIL_MS, PROBE_TONE_HZ, PROBE_TONE_MS, PROBE_TONE_RMS,
-    SILENCE_REQUEST_WINDOW_MS,
+    ALERT_DELAYS_MS, ALERT_TONE_MS, CLAIM_RESULT_TIMEOUT_MS, CLAIM_TTL_MS, DEFAULT_AUDIO_TAIL_MS,
+    MAX_AUDIO_TAIL_MS, MAX_HEARTBEAT_MS, MAX_NOISE_HOLD_MS, MIN_AUDIO_TAIL_MS, MIN_HEARTBEAT_MS,
+    MIN_NOISE_HOLD_MS, PAUSE_DEFAULT_MS, PAUSE_UNDO_A11Y_MS, PAUSE_UNDO_MS, PROBE_TAIL_MS,
+    PROBE_TONE_HZ, PROBE_TONE_MS, PROBE_TONE_RMS, SILENCE_REQUEST_WINDOW_MS,
 };
 pub(crate) use constants::{ALERT_LOG_CAP, MAX_AUDIO_GAP_MS};
 pub use event::LinkEvent;
@@ -264,6 +264,12 @@ pub enum LinkInput {
     SetNoiseGate {
         threshold: f64,
         hold_ms: u64,
+    },
+    /// Baby: change the audio tail while running (`tail_ms` 2000..=60000; out-of-range values are
+    /// ignored). A shorter tail closes the microphone path at once when the tail was running,
+    /// never before the gate's 2 s release.
+    SetAudioTail {
+        tail_ms: u64,
     },
     /// The platform's ICE statistics of the live attempt, every 5 s (`quiet-link-no-rtp`).
     IceStats {
@@ -592,6 +598,10 @@ pub struct LinkConfig {
     pub alarm_after_ms: u64,
     pub noise_threshold: f64,
     pub noise_hold_ms: u64,
+    /// How long the microphone path stays open after the last loud sample, 2000..=60000. Not
+    /// synced to the parent (`noise-hold-and-audio-tail`, D5).
+    #[serde(default = "default_audio_tail_ms")]
+    pub audio_tail_ms: u64,
     /// A link only becomes verified once the platform also reported the remote DTLS certificate
     /// fingerprint (`attempt_dtls_fingerprint`) and it matches the remote SDP. Defaults to `true`;
     /// switch off only for a platform that cannot read WebRTC certificate stats.
@@ -654,6 +664,10 @@ pub struct LinkConfig {
     #[serde(default)]
     #[cfg_attr(feature = "tsify", tsify(optional))]
     pub removed_at_s: Option<u64>,
+}
+
+fn default_audio_tail_ms() -> u64 {
+    DEFAULT_AUDIO_TAIL_MS
 }
 
 fn default_true() -> bool {

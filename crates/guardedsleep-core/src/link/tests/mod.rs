@@ -11,6 +11,7 @@ mod ambient_sequence;
 mod ambient_start;
 mod ambient_steps;
 mod ambient_test_alert;
+mod audio_tail;
 mod chain;
 mod claim;
 mod common;

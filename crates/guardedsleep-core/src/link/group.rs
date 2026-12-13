@@ -51,7 +51,8 @@ pub(super) fn group_of(input: &I) -> Group {
         | I::AudioResumeFailed
         | I::SetOtherParent { .. }
         | I::SetManageInfo { .. }
-        | I::SetNoiseGate { .. } => G::Baby,
+        | I::SetNoiseGate { .. }
+        | I::SetAudioTail { .. } => G::Baby,
         I::SetListen { .. }
         | I::RequestProbe
         | I::SetAlertSetting { .. }

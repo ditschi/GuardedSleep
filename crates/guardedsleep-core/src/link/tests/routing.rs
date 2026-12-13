@@ -123,6 +123,7 @@ fn device_cases() -> Vec<InputCase> {
                 hold_ms: 3_000,
             },
         ),
+        case("set_audio_tail", LinkInput::SetAudioTail { tail_ms: 5_000 }),
         case("set_listen", LinkInput::SetListen { enabled: true }),
         case("request_probe", LinkInput::RequestProbe),
         case(

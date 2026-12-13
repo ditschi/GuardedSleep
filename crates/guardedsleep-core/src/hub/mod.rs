@@ -172,6 +172,7 @@ fn is_hub_wide(input: &LinkInput) -> bool {
             | LinkInput::NetworkAvailable
             | LinkInput::DeviceStatus { .. }
             | LinkInput::SetNoiseGate { .. }
+            | LinkInput::SetAudioTail { .. }
             | LinkInput::SetMicrophoneAllowed { .. }
             | LinkInput::AmbientFrames { .. }
     )

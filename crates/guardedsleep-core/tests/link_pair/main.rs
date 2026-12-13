@@ -3,6 +3,7 @@
 #[path = "../common/mod.rs"]
 mod common;
 
+mod audio_tail;
 mod chain;
 mod dtls;
 mod handshake;
