@@ -67,7 +67,8 @@ Scenarios: `parent-invite/request-from-a-device-without-the-parent-secret-attack
 
 ## 6. Close
 
-- [ ] 6.1 `just mutants` on the changed Rust (zero survivors in core), `just lint`, `just test-affected`, `just spec-check`, `just code-health --changed`, once after the last slice.
+- [x] 6.1 `just mutants` on the changed Rust (zero survivors in core), `just lint`, `just test-affected`, `just spec-check`, `just code-health --changed`, once after the last slice.
+      Result: `just mutants 415c7ca59` found 246 mutants in the change (182 caught, 23 unviable, 41 missed). 38 core survivors killed by new tests (`hub/tests/invite_edges.rs`, `link/tests/invite_messages.rs`, a grace and a `InviteText` Debug test); the redundant `!self.running` check of `open_invite` was removed; 3 listed as equivalent with reasons (`HeldPin::drop`, the two seed `^` mutants). Re-run of the missed functions: 78 caught, 4 unviable. Two `guardedsleep-sim` survivors (`World::add_link_actor` guard, `is_linked`) are not gate-relevant and stay open. PIT for `:platform`: SKIPPED (no working PIT run, see `target/mutants/pit.log`).
 - [x] 6.2 Emulator gate once at full length for the real keyguard and `FLAG_SECURE` (`GS_STRICT`, not SKIPPED).
   - CI android-native run 49018179700 on a8f1b307d (push to main, `DOZE_MINUTES=30`, `GS_STRICT`): emulator gate success; AC-3b short 64 ms, long 117 ms (limit 250).
   - AC-12 UI journey (not run on a CI push): green locally with `GS_STRICT=1` on 4900afc5b (`DOZE_MINUTES=2`); the local full-length run on 993a2c8ac passed AC-1..AC-14 except AC-12-infra.

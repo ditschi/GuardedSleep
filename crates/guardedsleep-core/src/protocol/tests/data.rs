@@ -306,3 +306,10 @@ fn the_status_carries_the_manager_flag_and_the_count_of_changes() {
     let wire = encode_data_message(&m);
     assert!(wire.contains(r#""manager":true"#) && wire.contains(r#""manage_changes":2"#));
 }
+
+// spec: parent-invite/mum-invites-from-her-own-phone
+#[test]
+fn the_invite_text_shows_only_its_length_in_debug_output() {
+    let text = crate::protocol::InviteText("gsinvite-secret".into());
+    assert_eq!(format!("{text:?}"), "InviteText(<15 bytes>)");
+}
