@@ -25,3 +25,10 @@ fn the_lines_themselves_and_quiet_values_are_not_risky() {
     assert!(!is_risky_gate(0.0015, 1_000));
     assert!(!is_risky_gate(0.0018, 5_000), "-55 dBFS shows no warning");
 }
+
+// spec: audio-monitoring/least-sensitive-value-is-allowed-with-a-warning
+#[test]
+fn a_threshold_exactly_on_the_line_is_not_risky() {
+    // 10^(-30/20), the line itself: only "above" warns.
+    assert!(!is_risky_gate(0.031_622_776_601_683_8, 5_000));
+}

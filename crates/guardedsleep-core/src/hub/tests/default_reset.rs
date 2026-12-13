@@ -56,6 +56,9 @@ fn a_newly_paired_parent_starts_with_the_current_default() {
     ask(&mut hub, DataMessage::InviteConfirm { accept: true }, 4_000);
     assert!(hub.holds_link(id(1)));
     assert_eq!(params(&hub, 1), (0.02, 8_000));
+    // The link's own gate (what its status reports) took the default too, not the factory values.
+    let own = hub.link(id(1)).expect("the new link").gate_params();
+    assert_eq!((own.threshold, own.hold.as_millis()), (0.02, 8_000));
 }
 
 // spec: audio-monitoring/newly-paired-parent-gets-the-default
