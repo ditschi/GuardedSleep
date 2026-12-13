@@ -25,10 +25,13 @@ import org.guardedsleep.app.ui.common.rememberLanguageChoices
 import org.guardedsleep.app.ui.model.AlertOutput
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.BabyMonitorState
+import org.guardedsleep.app.ui.model.NoiseChoices
+import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.model.Sensitivity
 import org.guardedsleep.app.ui.model.SettingsState
 import org.guardedsleep.app.ui.model.TalkVolumeSteps
 import org.guardedsleep.app.ui.model.Theme
+import org.guardedsleep.app.ui.model.noiseSettingsView
 
 @Composable
 internal fun DetectionPage(controller: AppController, s: SettingsState, b: BabyMonitorState) {
@@ -69,21 +72,59 @@ internal fun DetectionPage(controller: AppController, s: SettingsState, b: BabyM
             stringResource(R.string.native_ui_settings_hold_label),
             color = MaterialTheme.colorScheme.onSurface,
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            HoldOptions.forEach { sec ->
-                ChoiceChip(
-                    ControlLabel(
-                        stringResource(
-                            R.string.native_ui_common_seconds_short,
-                            sec.toString(),
-                        ),
-                        "settings_hold_$sec",
-                    ),
-                    s.holdSeconds == sec,
-                ) {
-                    controller.updateSettings { st -> st.copy(holdSeconds = sec) }
-                }
+        val noise = noiseSettingsView(Role.BABY, s)
+        ChoiceRow(
+            noise.holdChoices,
+            noise.holdSelected,
+            "settings_hold_",
+            {
+                stringResource(R.string.native_ui_common_seconds_short, it.toString())
+            },
+        ) { sec ->
+            controller.updateSettings { st -> st.copy(holdSeconds = sec) }
+        }
+        if (noise.moreAlertsHint) {
+            Body(
+                stringResource(R.string.native_ui_settings_hold_hint_more_alerts),
+                tag = "settings_hold_hint",
+            )
+        }
+        val tails = noise.tailChoices.orEmpty()
+        if (tails.isNotEmpty()) {
+            Body(
+                stringResource(R.string.native_ui_settings_tail_label),
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            ChoiceRow(
+                tails,
+                noise.tailSelected,
+                "settings_tail_",
+                {
+                    if (it == NoiseChoices.SHORT_TAIL_SECONDS) {
+                        stringResource(R.string.native_ui_settings_tail_short, it.toString())
+                    } else {
+                        stringResource(R.string.native_ui_common_seconds_short, it.toString())
+                    }
+                },
+            ) { sec ->
+                controller.updateSettings { st -> st.copy(audioTailSeconds = sec) }
             }
+        }
+    }
+}
+
+/** One row of seconds choices with tags `[tagPrefix]<seconds>`. */
+@Composable
+private fun ChoiceRow(
+    choices: List<Int>,
+    selected: Int?,
+    tagPrefix: String,
+    label: @Composable (Int) -> String,
+    onPick: (Int) -> Unit,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        choices.forEach { sec ->
+            ChoiceChip(ControlLabel(label(sec), "$tagPrefix$sec"), selected == sec) { onPick(sec) }
         }
     }
 }

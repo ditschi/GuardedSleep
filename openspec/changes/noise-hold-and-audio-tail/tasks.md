@@ -31,9 +31,9 @@ Scenarios: `audio-monitoring/audio-continues-after-the-last-loud-sample`, `audio
 
 Scenarios: `audio-monitoring/short-hold-times-are-offered`, `audio-monitoring/hold-of-1-second-shows-a-hint`, `audio-monitoring/audio-tail-choices-and-default`, `device-setup/audio-tail-in-the-settings-list`
 
-- [ ] 3.1 Red: Kotlin acceptance DSL over `TestPhones`: a fresh baby shows hold choices 1/2/3/5/10/15 with 5 selected and tail choices 2 ("short")/5/10/15/30/60 with 15 selected; hold 1 s shows the hint "more alerts"; the parent shows no tail; a chosen tail survives a restart and reaches `LinkConfigFactory`.
-- [ ] 3.2 Green: `ui-contract` model, `platform` settings store (stored values below 2 s raised to 2 s), `LinkConfigFactory`, the Settings list in `app` with testTags, and the controller path that sends the live change to the core.
-- [ ] 3.3 Commit with the test green.
+- [x] 3.1 Red: Kotlin acceptance DSL over `TestPhones`: a fresh baby shows hold choices 1/2/3/5/10/15 with 5 selected and tail choices 2 ("short")/5/10/15/30/60 with 15 selected; hold 1 s shows the hint "more alerts"; the parent shows no tail; a chosen tail survives a restart and reaches `LinkConfigFactory`.
+- [x] 3.2 Green: `ui-contract` model, `platform` settings store (stored values below 2 s raised to 2 s), `LinkConfigFactory`, the Settings list in `app` with testTags, and the controller path that sends the live change to the core.
+- [x] 3.3 Commit with the test green.
 
 ## 4. Slice: web settings
 

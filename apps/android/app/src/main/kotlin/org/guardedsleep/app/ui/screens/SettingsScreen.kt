@@ -31,8 +31,6 @@ import org.guardedsleep.app.ui.common.ScrollColumn
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.SettingsState
 
-internal val HoldOptions = listOf(3, 5, 10, 15)
-
 /**
  * Build identity shown in Settings. Passed in from the wiring (Entry.kt) so screenshots and tests
  * use a fixed value instead of the commit of the build under test.

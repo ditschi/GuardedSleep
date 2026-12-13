@@ -627,6 +627,9 @@
         "moreSensitive": "More sensitive",
         "lessSensitive": "Less sensitive",
         "holdLabel": "Noise must last at least",
+        "holdHintMoreAlerts": "More alerts: even short sounds can raise an alert.",
+        "tailLabel": "Audio keeps running after the last sound",
+        "tailShort": "Short, {seconds} s",
         "silenceAccessOk": "Quiet mode access is on.",
         "outputLabel": "Alert sound plays on",
         "output": {

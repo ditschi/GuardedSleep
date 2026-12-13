@@ -37,6 +37,9 @@ internal fun SettingsState.withSmartHome(port: SmartHomePort?): SettingsState =
 internal fun SettingsState.noiseGateChangedFrom(before: SettingsState): Boolean =
     threshold != before.threshold || holdSeconds != before.holdSeconds
 
+internal fun SettingsState.audioTailChangedFrom(before: SettingsState): Boolean =
+    audioTailSeconds != before.audioTailSeconds
+
 internal fun SettingsState.softAlertChangedFrom(before: SettingsState): Boolean =
     softAlertEnabled != before.softAlertEnabled || softAlertWindowMin != before.softAlertWindowMin
 
