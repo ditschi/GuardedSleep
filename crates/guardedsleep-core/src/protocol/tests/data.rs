@@ -149,6 +149,7 @@ fn device_status_messages_round_trip() {
             talk_retry_in_ms: Some(10_000),
             talk_audible: Some(TalkAudible::Ok),
             other_parent: Some(OtherParent::Absent),
+            other_parent_gate: Some(crate::protocol::GateRelation::Same),
             send_leak_kbps: Some(40),
             local_candidate: Some(CandidateType::Srflx),
             network: Some(NetworkType::Wifi),
@@ -390,4 +391,18 @@ fn a_frame_far_over_the_message_bound_does_not_parse() {
         "a".repeat(64 * 1024)
     );
     assert!(parse_data_message(&text).is_none());
+}
+
+#[test]
+fn the_status_carries_the_relation_of_the_other_parents_gate() {
+    for word in ["more_sensitive", "same", "less_sensitive"] {
+        let raw = format!(r#"{{"type":"device_status","v":3,"other_parent_gate":"{word}"}}"#);
+        let m = parse(&raw).expect("status parses");
+        assert!(
+            encode_data_message(&m).contains(&format!(r#""other_parent_gate":"{word}""#)),
+            "{word} lost"
+        );
+    }
+    let bad = parse(r#"{"type":"device_status","v":3,"other_parent_gate":"x"}"#).expect("parses");
+    assert!(!encode_data_message(&bad).contains("other_parent_gate"));
 }

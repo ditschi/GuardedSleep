@@ -1,5 +1,5 @@
 //! Each parent's status names the other connected parent's gate as a relation to its own, never
-//! as values (`parent-adjusts-sensitivity` D8, slice 8): the wire field `other_gate` is
+//! as values (`parent-adjusts-sensitivity` D8, slice 8): the wire field `other_parent_gate` is
 //! `more_sensitive`, `same` or `less_sensitive`, left out for a single parent.
 
 use super::super::test_support::*;
@@ -21,7 +21,7 @@ fn parent_sets(
 
 fn relation(actions: &[HubAction], to: u8) -> Option<String> {
     let status = status_text(actions, id(to))?;
-    let rest = status.split("\"other_gate\":\"").nth(1)?;
+    let rest = status.split("\"other_parent_gate\":\"").nth(1)?;
     rest.split('"').next().map(str::to_owned)
 }
 
@@ -113,4 +113,14 @@ fn a_parent_who_is_away_shows_no_relation() {
     lose(&mut hub, id(1));
     let out = parent_sets(&mut hub, 0, 2_000, 0.0316, 10_000);
     assert_eq!(relation(&out, 0), None);
+}
+
+// spec: audio-monitoring/other-parent-is-less-sensitive
+#[test]
+fn a_higher_threshold_with_a_shorter_hold_is_still_less_sensitive() {
+    let mut hub = trusted_hub();
+    // The threshold decides whether a sound counts at all; the hold only breaks a tie.
+    let out = parent_sets(&mut hub, 1, 2_000, 0.0316, 2_000);
+    assert_eq!(relation(&out, 0).as_deref(), Some("less_sensitive"));
+    assert_eq!(relation(&out, 1).as_deref(), Some("more_sensitive"));
 }

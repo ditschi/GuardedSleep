@@ -118,10 +118,11 @@ fn a_request_changes_the_gate_and_the_status_of_that_link_only() {
     );
     assert_eq!(params(&hub, 0), (0.0316, 10_000));
     assert_eq!(params(&hub, 1), (0.01, 5_000), "B's gate is its own");
-    assert!(
-        status_text(&out, id(1)).is_none(),
-        "B's status does not change, so B gets none"
-    );
+    // B learns only the relation (A is less sensitive now), never A's values.
+    if let Some(text) = status_text(&out, id(1)) {
+        assert!(text.contains("less_sensitive"), "{text}");
+        assert!(!text.contains("0.0316"), "{text}");
+    }
     let later = tick(&mut hub, 3_000);
     assert!(sent(&later, id(1)).iter().all(|m| !matches!(
         m,

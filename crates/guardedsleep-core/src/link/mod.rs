@@ -58,6 +58,7 @@ mod invite;
 mod lan_candidates;
 mod lan_listener;
 mod levels;
+pub(crate) use levels::round4;
 mod lifecycle;
 mod loud_accumulator;
 mod mailbox_update;
@@ -387,6 +388,8 @@ pub enum LinkInput {
     /// in its status (`multi-parent-pairings`). The hub sends it; platforms never do.
     SetOtherParent {
         state: crate::protocol::OtherParent,
+        /// The other connected parent's gate against this link's own; `None` leaves it out.
+        gate: Option<crate::protocol::GateRelation>,
     },
     /// Baby hub member: the permission of this pairing and the manage changes of the run (a count
     /// for the notice, no limit), told to this link's parent in its status

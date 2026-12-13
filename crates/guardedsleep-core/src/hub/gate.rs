@@ -37,6 +37,10 @@ impl LinkGate {
         self.gate.set_params(params);
     }
 
+    pub(super) fn params(&self) -> GateParams {
+        self.gate.params()
+    }
+
     #[cfg(test)]
     pub(super) fn params_for_test(&self) -> GateParams {
         self.gate.params()

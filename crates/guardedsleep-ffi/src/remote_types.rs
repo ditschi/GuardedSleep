@@ -14,9 +14,9 @@ use guardedsleep_core::mailbox::MailboxKind;
 use guardedsleep_core::output::OutputEvent;
 use guardedsleep_core::pairing::ParentSecret;
 use guardedsleep_core::protocol::{
-    CandidateType, DeviceName, DeviceStatus, Dnd, IceCandidate, InviteRefusal, InviteText,
-    ManageOutcome, ManagedPlace, NetworkType, OtherParent, PeerSilence, PlaybackResult, Ringer,
-    Role, SilenceStatus, TalkAudible, TalkDenyReason, TalkStatus, Talker, UnitWarning,
+    CandidateType, DeviceName, DeviceStatus, Dnd, GateRelation, IceCandidate, InviteRefusal,
+    InviteText, ManageOutcome, ManagedPlace, NetworkType, OtherParent, PeerSilence, PlaybackResult,
+    Ringer, Role, SilenceStatus, TalkAudible, TalkDenyReason, TalkStatus, Talker, UnitWarning,
 };
 mod hub;
 mod session;
@@ -161,6 +161,14 @@ pub enum OtherParent {
     Absent,
 }
 
+/// How the other parent's gate compares to the recipient's own.
+#[uniffi::remote(Enum)]
+pub enum GateRelation {
+    MoreSensitive,
+    Same,
+    LessSensitive,
+}
+
 /// One saved parent device in a manager's list.
 #[uniffi::remote(Record)]
 pub struct ManagedPlace {
@@ -299,6 +307,8 @@ pub struct DeviceStatus {
     pub talk_audible: Option<TalkAudible>,
     /// The other parent device as this recipient sees it (set by the hub core).
     pub other_parent: Option<OtherParent>,
+    /// How the other connected parent's gate compares to this recipient's (set by the hub core).
+    pub other_parent_gate: Option<GateRelation>,
     /// Baby: the send rate in kbit/s measured while the baby was meant to send nothing.
     pub send_leak_kbps: Option<u32>,
     /// Baby: the kind of its local candidate (never an address).
@@ -640,6 +650,7 @@ pub enum LinkInput {
     /// Baby hub: what the hub knows of the other parent device. The hub sends it.
     SetOtherParent {
         state: OtherParent,
+        gate: Option<GateRelation>,
     },
     /// Parent: the answer to `measure_ambient`: the RMS of each 100 ms frame.
     AmbientFrames {

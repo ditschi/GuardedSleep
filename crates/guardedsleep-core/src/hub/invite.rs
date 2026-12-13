@@ -7,6 +7,7 @@
 //! `links`, has a stable id the hub never reuses, receives no audio, no microphone path and no
 //! status, takes no part in grace or the gate, and keeps the joiner's pin in memory only.
 
+use super::gate::LinkGate;
 use super::{BabyHub, HubAction, HubEvent, LinkId, hub_nonce};
 use crate::invite::MAX_INVITE_BYTES;
 use crate::link::{JoinNote, Link, LinkAction, LinkConfig, LinkInput};
@@ -334,11 +335,21 @@ impl BabyHub {
     }
 
     /// Puts `link` at index `id` of the members (ids burned before it stay empty slots).
-    fn grow_to(&mut self, id: LinkId, link: Link) {
+    fn grow_to(&mut self, id: LinkId, mut link: Link) {
         let n = usize::from(id.0);
         self.links.resize_with(n, || None);
+        // A new parent starts with the baby's default, not the invite's factory values.
+        link.adopt_gate(self.default_gate);
+        let nonce = hub_nonce(self.entropy);
+        self.gates
+            .resize_with(n, || LinkGate::new(self.default_gate));
+        let mut gate = LinkGate::new(self.default_gate);
+        gate.restart(nonce);
+        self.gates.push(gate);
         self.links.push(Some(link));
         let len = self.links.len();
+        self.own_gate.resize(len, false);
+        self.other_gate.resize(len, None);
         self.other_parent.resize(len, None);
         self.manage_info.resize(len, None);
         self.held.resize(len, false);

@@ -246,7 +246,7 @@ impl Link {
     /// What the baby hub tells this member's parent in the status.
     fn on_hub_word(&mut self, input: LinkInput, out: &mut Vec<LinkAction>) {
         match input {
-            LinkInput::SetOtherParent { state } => self.on_set_other_parent(state, out),
+            LinkInput::SetOtherParent { state, gate } => self.on_set_other_parent(state, gate, out),
             LinkInput::SetManageInfo { manager, changes } => {
                 self.on_set_manage_info(manager, changes, out)
             }
