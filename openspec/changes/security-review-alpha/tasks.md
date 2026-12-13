@@ -27,5 +27,5 @@ Documents and light-track fixes only. No CI job, gate, skill or process rule is 
 ## 5. Final report and backlog cleanup
 
 - [x] 5.1 `docs/reviews/security-review-alpha.md` (method, findings, answers, residual risks); add it to `docs/reviews/README.md`.
-- [ ] 5.2 Backlog: drop the line "In progress" for this change; keep the human audit `IDEA`.
+- [x] 5.2 Backlog: drop the line "In progress" for this change; keep the human audit `IDEA`.
 - [ ] 5.3 Mark beta entry condition 1 in `add-android-release` design once hardware rounds are also done; `openspec validate --all --strict`, then archive.
