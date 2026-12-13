@@ -184,3 +184,61 @@ fn a_link_drop_ends_undo() {
     let out = l.lose_for_test();
     assert_eq!(undo_flags(&out), vec![false]);
 }
+
+// spec: audio-monitoring/undo-is-one-step
+#[test]
+fn a_newer_change_ends_the_undo_at_once_and_a_failed_one_leaves_none() {
+    let mut l = parent_at_default();
+    change(&mut l, at(2_000), 0.0316, 10_000); // A to B, undo offered
+    request(&mut l, at(4_000), 0.1, 2_000); // B to C, pending
+    assert_eq!(
+        requests(&undo(&mut l, at(4_500))),
+        Vec::<(f64, u64)>::new(),
+        "gone while C is pending"
+    );
+    // C never arrives: its window runs out and it fails.
+    idle_until(&mut l, (4_000, 16_000), (0.0316, 10_000));
+    assert_eq!(
+        requests(&undo(&mut l, at(16_500))),
+        Vec::<(f64, u64)>::new(),
+        "still gone after C failed"
+    );
+}
+
+// spec: audio-monitoring/undo-after-a-change
+#[test]
+fn asking_for_the_values_it_has_offers_no_undo() {
+    let mut l = parent_at_default();
+    request(&mut l, at(2_000), 0.01, 5_000);
+    assert_eq!(
+        undo_flags(&status(&mut l, at(2_300), 0.01, 5_000)),
+        Vec::<bool>::new()
+    );
+}
+
+// spec: audio-monitoring/undo-does-not-survive-leaving
+#[test]
+fn undo_stays_gone_in_the_attempt_after_a_reconnect() {
+    let mut l = parent_at_default();
+    change(&mut l, at(2_000), 0.0316, 10_000);
+    l.lose_for_test();
+    let out = l.handle(9_000, LinkInput::NetworkAvailable);
+    assert_eq!(undo_flags(&out), Vec::<bool>::new());
+    assert_eq!(
+        requests(&undo(&mut l, at(10_000))),
+        Vec::<(f64, u64)>::new()
+    );
+}
+
+// spec: audio-monitoring/undo-after-a-change
+#[test]
+fn an_undo_too_soon_after_the_change_is_refused_and_stays_offered() {
+    let mut l = parent_at_default();
+    change(&mut l, at(2_000), 0.0316, 10_000); // applied at 2 300
+    let out = undo(&mut l, at(2_500)); // 500 ms after the request
+    assert!(
+        events(out).contains(&LinkEvent::NoiseGateRequestTooSoon),
+        "refused"
+    );
+    assert_eq!(requests(&undo(&mut l, at(4_000))), vec![(0.01, 5_000)]);
+}

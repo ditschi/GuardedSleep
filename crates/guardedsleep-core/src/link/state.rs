@@ -24,8 +24,7 @@ use crate::time::DurationMs;
 
 /// A parent's request for its own gate, with the values as the baby reports them.
 pub(super) struct GateRequest {
-    pub(super) threshold: Option<f64>,
-    pub(super) hold_ms: Option<u64>,
+    pub(super) set: super::gate_undo::GateValues,
     pub(super) sent_at: u64,
     /// The values before this request, for the undo it earns once applied; none for an undo
     /// itself or when the baby's earlier values are unknown.
