@@ -4,7 +4,7 @@
 
 ### Requirement: Sensitivity settings
 
-The baby unit SHALL let the user set the threshold with a slider and live level preview, and the hold time (how long a sound must last before the alert) to 1, 2, 3, 5, 10 or 15 seconds (default 5), the default for parents without their own. The slider SHALL move in even steps of loudness (decibels) from about −55 to −15 dBFS; its default SHALL detect normal talking at about 2 metres on a reference phone without firing in a quiet room. Every slider threshold SHALL be accepted by both devices.
+The baby unit SHALL let the user set the threshold with a slider and a live level preview, and the hold time to 1, 2, 3, 5, 10 or 15 seconds (default 5). The slider SHALL move in even steps of loudness (decibels) from about −55 dBFS at its sensitive end to about −15 dBFS; its default SHALL detect normal talking at about 2 metres on a reference phone without firing in a quiet room. Every threshold the slider can set SHALL be accepted by both devices in every message that carries it.
 
 #### Scenario: Setting up a noisy room
 
@@ -20,6 +20,26 @@ The baby unit SHALL let the user set the threshold with a slider and live level 
 
 - **WHEN** the user sets the most sensitive threshold
 - **THEN** the parent still receives and shows the baby unit's status, including battery and microphone state
+
+#### Scenario: Short hold times are offered
+
+- **WHEN** a fresh baby unit shows the hold choices
+- **THEN** they are 1, 2, 3, 5, 10 and 15 seconds, and 5 seconds is selected
+
+#### Scenario: Hold of 1 second catches a short cry
+
+- **WHEN** the hold time is 1 second and a cry of 1.2 seconds stays above the threshold
+- **THEN** the gate turns loud 1.0 second after the first loud sample and the parent receives one noise event
+
+#### Scenario: Cough shorter than the hold time
+
+- **WHEN** the hold time is 1 second and a single cough of 0.8 seconds is above the threshold
+- **THEN** the gate stays quiet, the parent receives no noise event and no audio leaves the baby unit
+
+#### Scenario: Changing the hold time fires no alert (failure guard)
+
+- **WHEN** the user changes the hold time from 5 seconds to 1 second while the room is quiet
+- **THEN** no noise event starts from the change alone
 
 #### Scenario: Slider end converted for the wire
 
