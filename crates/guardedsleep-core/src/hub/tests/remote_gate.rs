@@ -26,7 +26,7 @@ fn trusted_hub() -> BabyHub {
 }
 
 /// Parent `link` sends `text` over its DataChannel at `now`.
-fn deliver(hub: &mut BabyHub, link: LinkId, now: u64, text: &str) -> Vec<HubAction> {
+pub(super) fn deliver(hub: &mut BabyHub, link: LinkId, now: u64, text: &str) -> Vec<HubAction> {
     let attempt = member_mut(hub, link)
         .live_attempt()
         .expect("a trusted link has an attempt");
@@ -42,13 +42,13 @@ fn deliver(hub: &mut BabyHub, link: LinkId, now: u64, text: &str) -> Vec<HubActi
     )
 }
 
-fn params(hub: &BabyHub, link: u8) -> (f64, u64) {
+pub(super) fn params(hub: &BabyHub, link: u8) -> (f64, u64) {
     let p = hub.gates[usize::from(link)].params_for_test();
     (p.threshold, p.hold.as_millis())
 }
 
 /// The last status the hub sent to link `to` in `actions`, as text on the wire.
-fn status_text(actions: &[HubAction], to: LinkId) -> Option<String> {
+pub(super) fn status_text(actions: &[HubAction], to: LinkId) -> Option<String> {
     of_link(actions, to)
         .into_iter()
         .rev()

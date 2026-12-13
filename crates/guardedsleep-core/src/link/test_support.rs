@@ -22,6 +22,13 @@ impl Link {
         out
     }
 
+    /// The parent's secret is in the pin set (a first pin arrived and was kept).
+    pub(crate) fn pin_for_test(&mut self) {
+        self.trust.pin = Some(super::secret::SecretBytes(
+            [7; crate::pairing::PARENT_SECRET_LEN],
+        ));
+    }
+
     /// A fresh attempt of the link that the DTLS level verified.
     fn open_verified_attempt(&mut self, out: &mut Vec<LinkAction>) {
         let ids = AttemptIds {

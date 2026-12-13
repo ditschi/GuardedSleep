@@ -11,6 +11,7 @@ mod probe;
 mod rejoin;
 mod release;
 mod remote_gate;
+mod remote_gate_trust;
 mod remove;
 mod status;
 mod tombstone;
