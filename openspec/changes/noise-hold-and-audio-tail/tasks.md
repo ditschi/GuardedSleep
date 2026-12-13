@@ -43,9 +43,9 @@ Scenarios: `audio-monitoring/short-hold-times-are-offered`, `audio-monitoring/ho
 
 ## 5. Slice: locales
 
-- [ ] 5.1 Red: `just gen` or the literal lint fails on the missing keys for the tail label, its help sentence, the "short" label, the hint "more alerts", the choice labels (`1 s`, `2 s`, `30 s`, `60 s` as needed) in `locales/en.json`.
-- [ ] 5.2 Green: add the keys (none `critical`), generate the other 19 locales with the `machineTranslated` marker, run `just gen` and the i18n checks.
-- [ ] 5.3 Commit with the checks green.
+- [x] 5.1 Red: `just gen` or the literal lint fails on the missing keys for the tail label, its help sentence, the "short" label, the hint "more alerts", the choice labels (`1 s`, `2 s`, `30 s`, `60 s` as needed) in `locales/en.json`.
+- [x] 5.2 Green: add the keys (none `critical`), generate the other 19 locales with the `machineTranslated` marker, run `just gen` and the i18n checks.
+- [x] 5.3 Commit with the checks green.
 
 ## 6. Close
 

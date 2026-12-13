@@ -552,6 +552,9 @@
         "moreSensitive": "Mais sensível",
         "lessSensitive": "Menos sensível",
         "holdLabel": "O ruído deve durar pelo menos",
+        "holdHintMoreAlerts": "Mais alertas: até sons curtos podem acionar um alerta.",
+        "tailLabel": "O áudio continua após o último som",
+        "tailShort": "Curto, {seconds} s",
         "silenceAccessOk": "O acesso ao modo silencioso está ativado.",
         "outputLabel": "O som do alerta toca em",
         "output": {

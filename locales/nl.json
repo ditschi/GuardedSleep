@@ -552,6 +552,9 @@
         "moreSensitive": "Gevoeliger",
         "lessSensitive": "Minder gevoelig",
         "holdLabel": "Lawaai moet minstens duren",
+        "holdHintMoreAlerts": "Meer meldingen: zelfs korte geluiden kunnen een melding geven.",
+        "tailLabel": "Het geluid loopt door na het laatste geluid",
+        "tailShort": "Kort, {seconds} s",
         "silenceAccessOk": "Toegang tot de stille modus staat aan.",
         "outputLabel": "Meldingsgeluid klinkt via",
         "output": {

@@ -552,6 +552,9 @@
         "moreSensitive": "أكثر حساسية",
         "lessSensitive": "أقل حساسية",
         "holdLabel": "يجب أن يستمر الضجيج لمدة لا تقل عن",
+        "holdHintMoreAlerts": "تنبيهات أكثر: حتى الأصوات القصيرة قد تُطلق تنبيهًا.",
+        "tailLabel": "يستمر الصوت بعد آخر صوت",
+        "tailShort": "قصير، {seconds} ث",
         "silenceAccessOk": "إذن الوضع الهادئ مفعّل.",
         "outputLabel": "يُشغَّل صوت التنبيه على",
         "output": {

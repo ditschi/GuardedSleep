@@ -552,6 +552,9 @@
         "moreSensitive": "Mere følsom",
         "lessSensitive": "Mindre følsom",
         "holdLabel": "Støj skal vare mindst",
+        "holdHintMoreAlerts": "Flere alarmer: selv korte lyde kan udløse en alarm.",
+        "tailLabel": "Lyden fortsætter efter den sidste lyd",
+        "tailShort": "Kort, {seconds} s",
         "silenceAccessOk": "Adgang til stille tilstand er slået til.",
         "outputLabel": "Alarmlyden afspilles på",
         "output": {
