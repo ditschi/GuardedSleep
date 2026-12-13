@@ -1,0 +1,110 @@
+# Example map
+
+Owner decisions on 2026-12-13 (chat):
+
+- The hold gets 1 s and 2 s next to 3/5/10/15 s.
+- The tail is a baby-device setting next to threshold and hold, minimum 5 s, restarted by each new loud sample.
+- Default, choice list and cap are proposals.
+
+**Every example below is `proposed`: pending owner confirmation.** Nothing is confirmed yet, and the delta specs are drafts written from these proposals. The open questions are open on purpose; `just spec-check` fails until the owner has answered them.
+
+Terms (to add to `openspec/glossary/audio-monitoring.md` once confirmed):
+
+- **loud sample:** a level sample at or above the threshold.
+- **audio tail:** time after the last loud sample during which the microphone path stays open.
+- **tail cap:** the longest the tail may keep the path open after the gate was last loud.
+
+## Rule: The noise hold can be set to 1, 2, 3, 5, 10 or 15 seconds.
+
+### Examples
+
+- proposed: Hold 1 s, a 1.2 s cry at level 0.3 over threshold 0.1 with samples every 100 ms: the gate turns loud at 1.0 s after the first sample (stretch 1.0 s, loud samples cover the whole last second) and the parent gets one noise event.
+- proposed: Hold 1 s, a single cough of 0.8 s above the threshold: the gate stays quiet, no alert, no audio.
+- proposed: Hold 1 s, two knocks of 0.2 s one second apart (loud samples cover 0.4 s of the last second): no alert, because coverage is below half.
+- proposed: Hold 2 s, crying for 1.5 s then silence: no alert; crying for 2.0 s: alert.
+- proposed: A fresh install shows hold 5 s; the six choices are 1, 2, 3, 5, 10 and 15 s.
+- proposed (failure guard): The user changes the hold from 5 s to 1 s while the room is quiet: no alert fires from the change alone.
+
+### Questions
+
+- [ ] Is a hold of 1 s too prone to false alarms to be offered? Proposed: offer it, keep the default at 5 s, change nothing else.
+
+### Seam
+
+Rust simulation (`gs-scenario`) for the gate at hold 1 s and 2 s; Kotlin acceptance DSL for the choice list on Android; Vitest for the web choice list. Not caught: the real-room false alarm rate, which is a field question.
+
+## Rule: After the last loud sample of a loud gate, audio keeps streaming for the audio tail, and every new loud sample restarts the tail.
+
+### Examples
+
+- proposed: Tail 15 s, hold 5 s. The child cries from 0 s to 20 s, the gate turns loud at 5 s, the last loud sample is at 20.0 s. Audio streams until 35.0 s, then the sender detaches. The gate turns quiet at 22 s, as today, and ends the noisy stretch there.
+- proposed: Same setting; a whimper of 0.3 s at 30 s (shorter than the hold, no alert) restarts the tail: audio streams until 45.3 s.
+- proposed: Tail 15 s, the room was quiet, a single cough of 0.8 s at 10 s: no gate change, no audio, no tail (the tail only runs behind a gate that went loud).
+- proposed: Tail 5 s (the minimum): the last loud sample at 20.0 s, audio ends at 25.0 s; the next gate change still starts audio within 250 ms.
+- proposed: A sound returns inside the tail and lasts the hold: the gate turns loud again (a gate change and a new `noise_alert` as today; the parent's event lifecycle decides whether it continues the event); the tail restarts behind that sound's last loud sample.
+- proposed (failure guard): The parent taps Listen during the tail; the tail ends at its time; audio keeps flowing because the parent is listening.
+
+### Questions
+
+- [ ] Does the tail also run behind sounds that never passed the hold (a whimper in a quiet room, no loud gate before)? Proposed: no, so a quiet night still sends no RTP and a cough under 1 s causes no audio.
+- [ ] Does the parent play tail audio exactly as it plays audio today (alert sequence, volume steps, Listen, acknowledge)? Proposed: yes, no parent change.
+
+### Seam
+
+Rust simulation (`gs-scenario`) plus a core unit test and a proptest property: the microphone path is open iff the gate is loud, the tail runs, the parent listens or a probe runs, and the link is verified. Not caught: the platform's RTP attach and detach latency (emulator gate).
+
+## Rule: The audio tail is a baby setting with the choices 5, 10, 15, 30 and 60 seconds, default 15 seconds.
+
+### Examples
+
+- proposed: A fresh install shows the tail as 15 s.
+- proposed: The user picks 30 s on the baby device; after an app restart the baby unit still uses 30 s.
+- proposed: There is no choice below 5 s; a stored value of 3 s is raised to 5 s on load, and a core input of 3 s is rejected like an out-of-range hold today.
+- proposed: The parent device shows no tail setting and cannot change it; the tail value never travels in a message.
+
+### Questions
+
+- [ ] Confirm the choice list 5, 10, 15, 30, 60 s and the default 15 s. (The analysis said 15 to 30 s; the owner asked for a proposal.)
+- [ ] Is the tail synced to the parents, for display? Proposed: no. The parent needs no value, the hold is not synced either, and a new field would change the protocol and the vectors.
+- [ ] Copy: label "Keep listening after a sound" with one plain sentence of help. Proposed; the wording is decided in the locales slice.
+
+### Seam
+
+Kotlin acceptance DSL (baby settings model, store and `LinkConfigFactory`); Vitest for the web store; Rust unit test for the range check. Not caught: the look of the control (Roborazzi baseline recorded in the pinned image).
+
+## Rule: Tail audio ends at most 3 minutes after the gate was last loud, however often sounds restart it.
+
+### Examples
+
+- proposed: Tail 60 s, the gate turned quiet at 100 s, and a short sound every 30 s restarts the tail. Audio streams until 100 s + 3 min = 280 s and stops, although a sound came at 270 s. The gate and the parent's alerts are unaffected.
+- proposed: At 280 s the cap closes the path; a short sound at 290 s does not reopen it; a sound that lasts the hold turns the gate loud and starts a new audio run with a new alert.
+- proposed: The gate stays loud for 10 min (a long cry): audio streams the whole time, because the cap counts only tail time behind a quiet gate.
+- proposed (failure guard): At the cap the parent is listening (Listen, up to 60 min): audio keeps flowing for the listen; only the tail stops holding the path open.
+
+### Questions
+
+- [ ] Confirm the cap of 3 min, counted from the moment the gate turned quiet to the end of the tail. (Alternative, not proposed: a cap per restart, which would never end.)
+
+### Seam
+
+Rust simulation with the clock advanced in steps; a unit test at the 3 min boundary (179 999 ms and 180 000 ms). Not caught: nothing platform specific.
+
+## Rule: Pause, talk and the web baby keep their rules, and a setting change applies live.
+
+### Examples
+
+- proposed: Noise alerts are paused on the parent (Pause) while the tail runs: the baby streams the tail as it streams a loud gate today; the pause decides alerts on the parent only (`parent-alerts` is not changed).
+- proposed: A talk's noise pause starts during the tail: the level goes to the playback check only, so no loud sample restarts the tail; the tail keeps counting and may end during the talk; after the talk's 2 s tail the gate and the tail start fresh.
+- proposed: A web baby (single) with tail 15 s behaves like the Android baby: same core, same rules; the setting is in the web settings list.
+- proposed: The user changes the tail from 15 s to 5 s 8 s after the last loud sample: the path closes at once (8 s is past 5 s). Changing from 5 s to 30 s at 8 s lets it run to 30 s after the last loud sample.
+- proposed: A hub baby with two parents: one shared tail for both links, started by the shared gate.
+- proposed (failure guard): Changing the tail while quiet fires no alert and opens no audio.
+
+### Questions
+
+- [ ] Is closing the path at once when a shorter tail is set during the tail right? Proposed: yes; the tail always ends at the last loud sample plus the current setting.
+- [ ] Is one shared tail for the hub enough? Proposed: yes; the shared gate already decides for all links.
+
+### Seam
+
+Rust simulation for pause, talk and the hub; Vitest for the web settings; Kotlin acceptance DSL for the setting change at the controller. Not caught: Doze and foreground-service behaviour of the longer-open path (emulator gate).
