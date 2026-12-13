@@ -27,8 +27,7 @@ internal fun isProjectHost(url: String): Boolean = hostOf(url)?.lowercase() == P
 internal const val CORE_SEED_BYTES = 32
 
 /** A fresh seed for every run: the core derives every nonce from it. */
-internal fun SecureRandom.newCoreSeed() =
-    ByteArray(CORE_SEED_BYTES).also(::nextBytes)
+internal fun SecureRandom.newCoreSeed() = ByteArray(CORE_SEED_BYTES).also(::nextBytes)
 
 /** The URLs of a new invite: the core's `only_local` rule applied to the settings list. */
 internal fun inviteUrls(s: SettingsState): List<String> {

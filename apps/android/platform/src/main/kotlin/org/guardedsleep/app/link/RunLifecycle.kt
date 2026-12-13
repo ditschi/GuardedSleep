@@ -62,7 +62,8 @@ internal class RunLifecycle(private val parts: RunParts, private val surfaces: R
         startRunners(r)
         parts.lanSession.runStarted(r, spec.monitoring)
         surfaces.foreground.publishAlert()
-        if (role == Role.PARENT) afterParentStart(r.runner, s) else afterBabyStart(r.runner, s, spec.monitoring)
+        if (role == Role.PARENT) afterParentStart(r.runner, s)
+        else afterBabyStart(r.runner, s, spec.monitoring)
     }
 
     private fun newRun(spec: RunSpec): Run {

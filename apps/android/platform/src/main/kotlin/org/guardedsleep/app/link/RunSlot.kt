@@ -6,7 +6,8 @@ package org.guardedsleep.app.link
  * never synchronize on the controller for the run.
  */
 internal class RunSlot {
-    @Volatile var current: Run? = null
+    @Volatile
+    var current: Run? = null
         private set
 
     private var counter = 0
@@ -21,8 +22,7 @@ internal class RunSlot {
     }
 
     /** Empties the slot and returns the run it held, or null. */
-    @Synchronized
-    fun swapOut(): Run? = current.also { current = null }
+    @Synchronized fun swapOut(): Run? = current.also { current = null }
 
     /** Empties the slot only if [r] is still the current run; true when it was. */
     @Synchronized

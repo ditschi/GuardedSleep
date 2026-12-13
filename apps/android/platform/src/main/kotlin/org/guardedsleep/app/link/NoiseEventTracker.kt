@@ -19,8 +19,8 @@ internal class NoiseNeighbours(
 /**
  * The noise event of the running alert and the one derived mute state of the received audio: what
  * the core's alert events say, what the screen and the notification show for it, and when the
- * engine is told to play. The core decides every start, step and end; nothing here has a timer.
- * Not thread-safe: the [ParentModel] calls it under its lock.
+ * engine is told to play. The core decides every start, step and end; nothing here has a timer. Not
+ * thread-safe: the [ParentModel] calls it under its lock.
  */
 internal class NoiseEventTracker(
     private val clock: Clock,
@@ -79,8 +79,9 @@ internal class NoiseEventTracker(
         get() = if (active) sinceWall else null
 
     /** The last sound of the monitor: when it began and how long it lasted. */
-    fun lastSound(): SoundEventUi? =
-        sinceWall?.let { SoundEventUi(it, ((lastWall ?: it) - it).coerceAtLeast(0)) }
+    fun lastSound(): SoundEventUi? = sinceWall?.let {
+        SoundEventUi(it, ((lastWall ?: it) - it).coerceAtLeast(0))
+    }
 
     /** A loud report during the event moves its last-loud time. */
     fun loudReport() {
