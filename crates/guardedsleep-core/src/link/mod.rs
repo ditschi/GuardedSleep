@@ -96,12 +96,12 @@ pub(crate) use claim::ClaimAck;
 pub use config::SEED_LEN;
 pub use constants::{
     ALERT_DELAYS_MS, ALERT_TONE_MS, CLAIM_RESULT_TIMEOUT_MS, CLAIM_TTL_MS, DEFAULT_AUDIO_TAIL_MS,
-    MAX_AUDIO_TAIL_MS, MAX_HEARTBEAT_MS, MAX_NOISE_HOLD_MS, MIN_AUDIO_TAIL_MS, MIN_HEARTBEAT_MS,
-    MIN_NOISE_HOLD_MS, PAUSE_DEFAULT_MS, PAUSE_UNDO_A11Y_MS, PAUSE_UNDO_MS, PROBE_TAIL_MS,
-    PROBE_TONE_HZ, PROBE_TONE_MS, PROBE_TONE_RMS, SILENCE_REQUEST_WINDOW_MS,
+    MAX_AUDIO_TAIL_MS, MAX_HEARTBEAT_MS, MIN_AUDIO_TAIL_MS, MIN_HEARTBEAT_MS, PAUSE_DEFAULT_MS,
+    PAUSE_UNDO_A11Y_MS, PAUSE_UNDO_MS, PROBE_TAIL_MS, PROBE_TONE_HZ, PROBE_TONE_MS, PROBE_TONE_RMS,
+    SILENCE_REQUEST_WINDOW_MS,
 };
 pub(crate) use constants::{ALERT_LOG_CAP, MAX_AUDIO_GAP_MS};
-pub use event::LinkEvent;
+pub use event::{GateSource, LinkEvent};
 pub(crate) use hub_gate::GateOutcome;
 #[cfg(test)]
 pub(crate) use invite::CheckCode;
@@ -396,6 +396,12 @@ pub enum LinkInput {
     },
     /// Parent: ask the baby phone to go silent. There is no remote "off".
     RequestQuiet,
+    /// Parent: set the threshold, the hold time or both of this parent's own link on the baby.
+    /// Out-of-range or empty requests are dropped (`parent-adjusts-sensitivity` D1).
+    RequestNoiseGate {
+        threshold: Option<f64>,
+        hold_ms: Option<u64>,
+    },
     /// Baby: result of `apply_quiet` (fresh phone state).
     QuietApplied {
         state: DeviceStatus,

@@ -140,6 +140,7 @@ fn device_status_messages_round_trip() {
             next_alarm_min: Some(1440),
             mic_silent: Some(false),
             noise_threshold: Some(0.12),
+            noise_hold_ms: None,
             unit_warnings: vec![UnitWarning::PageHidden, UnitWarning::MicPermissionLost],
             talk: Some(TalkStatus::On),
             talker: Some(Talker::You),
@@ -314,4 +315,42 @@ fn the_status_carries_the_manager_flag_and_the_count_of_changes() {
 fn the_invite_text_shows_only_its_length_in_debug_output() {
     let text = crate::protocol::InviteText("gsinvite-secret".into());
     assert_eq!(format!("{text:?}"), "InviteText(<15 bytes>)");
+}
+
+// spec: link-supervision/message-shape-and-golden-vectors
+#[test]
+fn a_set_noise_gate_message_with_one_or_both_fields_parses() {
+    for text in [
+        r#"{"type":"set_noise_gate","v":3,"threshold":0.0316,"hold_ms":10000}"#,
+        r#"{"type":"set_noise_gate","v":3,"threshold":0.0316}"#,
+        r#"{"type":"set_noise_gate","v":3,"hold_ms":3000}"#,
+    ] {
+        assert!(parse_data_message(text).is_some(), "{text}");
+    }
+}
+
+#[test]
+fn a_set_noise_gate_message_encodes_its_present_fields() {
+    let msg = DataMessage::SetNoiseGate {
+        threshold: Some(0.0316),
+        hold_ms: None,
+    };
+    let v: serde_json::Value = serde_json::from_str(&encode_data_message(&msg)).unwrap();
+    assert_eq!(v["type"], "set_noise_gate");
+    assert_eq!(v["threshold"], 0.0316);
+    assert!(v.get("hold_ms").is_none());
+}
+
+// spec: link-supervision/message-shape-and-golden-vectors
+#[test]
+fn a_set_noise_gate_message_that_is_empty_or_out_of_range_is_no_request() {
+    for text in [
+        r#"{"type":"set_noise_gate","v":3}"#,
+        r#"{"type":"set_noise_gate","v":3,"threshold":1e999}"#,
+        r#"{"type":"set_noise_gate","v":3,"threshold":0.0014}"#,
+        r#"{"type":"set_noise_gate","v":3,"hold_ms":15001}"#,
+        r#"{"type":"set_noise_gate","v":3,"hold_ms":"3000"}"#,
+    ] {
+        assert!(parse_data_message(text).is_none(), "{text}");
+    }
 }

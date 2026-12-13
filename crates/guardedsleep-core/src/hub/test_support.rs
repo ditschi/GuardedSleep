@@ -51,6 +51,11 @@ pub(super) fn lose(hub: &mut BabyHub, link: LinkId) {
     member(hub, link).lose_for_test();
 }
 
+/// Link `link`'s parent secret is in the pin set.
+pub(super) fn pin(hub: &mut BabyHub, link: LinkId) {
+    member(hub, link).pin_for_test();
+}
+
 /// Link `link`'s attempt verified, its parent did not prove itself.
 pub(super) fn verify_only(hub: &mut BabyHub, link: LinkId) {
     member(hub, link).verify_without_proof_for_test();

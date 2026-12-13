@@ -66,8 +66,14 @@ export class BabyModel {
 
   onEvent(event: LinkEvent): void {
     switch (event.type) {
+      // A parent's own-link request (`source` "parent") leaves the baby's own settings alone.
       case "noise_gate_changed":
-        this.setGate({ threshold: event.threshold, holdSeconds: Math.floor(event.hold_ms / 1000) });
+        if (event.source === "local") {
+          this.setGate({
+            threshold: event.threshold,
+            holdSeconds: Math.floor(event.hold_ms / 1000),
+          });
+        }
         break;
       // The parent's listen request reaches the baby as this echo.
       case "listen_changed":

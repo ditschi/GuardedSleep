@@ -2208,7 +2208,7 @@
       {
         "type": "send_data",
         "attempt": 1,
-        "text": "{\"type\":\"device_status\",\"v\":3,\"noise_threshold\":0.12,\"talk\":\"on\",\"talker\":\"none\"}"
+        "text": "{\"type\":\"device_status\",\"v\":3,\"noise_threshold\":0.12,\"noise_hold_ms\":5000,\"talk\":\"on\",\"talker\":\"none\"}"
       },
       {
         "type": "send_data",
@@ -2383,7 +2383,7 @@
       {
         "type": "send_data",
         "attempt": 1,
-        "text": "{\"type\":\"device_status\",\"v\":3,\"mic_silent\":false,\"noise_threshold\":0.12,\"talk\":\"on\",\"talker\":\"you\",\"noise_paused\":true}"
+        "text": "{\"type\":\"device_status\",\"v\":3,\"mic_silent\":false,\"noise_threshold\":0.12,\"noise_hold_ms\":5000,\"talk\":\"on\",\"talker\":\"you\",\"noise_paused\":true}"
       }
     ],
     [],

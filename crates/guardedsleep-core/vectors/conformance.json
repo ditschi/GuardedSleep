@@ -2234,7 +2234,8 @@
           "event": {
             "type": "noise_gate_changed",
             "threshold": 0.3,
-            "hold_ms": 2000
+            "hold_ms": 2000,
+            "source": "local"
           }
         }
       ],
@@ -2272,6 +2273,22 @@
     "expect": {
       "type": "quiet_request"
     }
+  },
+  {
+    "name": "data v3: set_noise_gate both",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"set_noise_gate\",\"v\":3,\"threshold\":0.0316,\"hold_ms\":10000}",
+    "expect": {
+      "type": "set_noise_gate",
+      "threshold": 0.0316,
+      "hold_ms": 10000
+    }
+  },
+  {
+    "name": "data v3: set_noise_gate threshold range",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"set_noise_gate\",\"v\":3,\"threshold\":0.0014,\"hold_ms\":5000}",
+    "expect": null
   },
   {
     "name": "data v3: stop_notice",

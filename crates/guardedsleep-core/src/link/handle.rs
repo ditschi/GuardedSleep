@@ -6,11 +6,13 @@ use super::LinkAction;
 use super::LinkEvent;
 use super::LinkInput;
 use super::alert_sequence::AlertSetting;
+use super::event::GateSource;
 use super::group::{Group, group_of};
 use super::routing_probe as probe;
 use super::state::{Link, Mode};
 use super::talk_flow::TalkSettings;
 use crate::attempt::{Attempt, AttemptEvent, Description};
+use crate::noise::validate_gate_params;
 use crate::output::OutputEvent;
 use crate::protocol::{DataMessage, Role};
 use crate::time::MonoMs;
@@ -233,7 +235,7 @@ impl Link {
     fn baby_setting(&mut self, input: LinkInput, out: &mut Vec<LinkAction>) {
         match input {
             LinkInput::SetNoiseGate { threshold, hold_ms } => {
-                self.on_set_noise_gate(threshold, hold_ms, out)
+                self.on_set_noise_gate(GateSource::Local, Some(threshold), Some(hold_ms), out)
             }
             LinkInput::SetAudioTail { tail_ms } => self.on_set_audio_tail(tail_ms, out),
             _ => probe::ignored(Group::Baby),
@@ -251,6 +253,18 @@ impl Link {
         }
     }
 
+    /// The parent asks the baby for its own gate; a request out of range or empty is dropped.
+    fn request_noise_gate(
+        &mut self,
+        threshold: Option<f64>,
+        hold_ms: Option<u64>,
+        out: &mut Vec<LinkAction>,
+    ) {
+        if let Some((threshold, hold_ms)) = validate_gate_params(threshold, hold_ms) {
+            self.send_app(&DataMessage::SetNoiseGate { threshold, hold_ms }, out);
+        }
+    }
+
     /// The parent's controls over listening, snoozing, noise alerts and the quiet request.
     fn parent_input(&mut self, input: LinkInput, out: &mut Vec<LinkAction>) {
         probe::reached(Group::Parent);
@@ -260,17 +274,28 @@ impl Link {
         match input {
             LinkInput::SetListen { enabled } => self.on_set_listen(enabled, out),
             LinkInput::RequestProbe => self.on_request_probe(out),
-            LinkInput::SetAlertSetting { vibration, sound } => {
-                self.on_set_alert_setting(vibration, sound)
-            }
-            LinkInput::AcknowledgeNoise => self.on_acknowledge_noise(),
-            LinkInput::ClaimNoise => self.on_claim_noise(out),
             LinkInput::RequestRejoin => {
                 self.send_app(&DataMessage::ReopenJoin, out);
             }
             LinkInput::RequestQuiet => {
                 self.send_app(&DataMessage::QuietRequest, out);
             }
+            LinkInput::RequestNoiseGate { threshold, hold_ms } => {
+                self.request_noise_gate(threshold, hold_ms, out)
+            }
+            _ => self.parent_alert_input(input, out),
+        }
+    }
+
+    /// The parent's own alert setting and its answers to a noise alert; anything else goes on to
+    /// the ambient controls.
+    fn parent_alert_input(&mut self, input: LinkInput, out: &mut Vec<LinkAction>) {
+        match input {
+            LinkInput::SetAlertSetting { vibration, sound } => {
+                self.on_set_alert_setting(vibration, sound)
+            }
+            LinkInput::AcknowledgeNoise => self.on_acknowledge_noise(),
+            LinkInput::ClaimNoise => self.on_claim_noise(out),
             _ => self.parent_ambient_input(input, out),
         }
     }

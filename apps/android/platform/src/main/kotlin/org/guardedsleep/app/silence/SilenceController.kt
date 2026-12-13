@@ -124,6 +124,8 @@ class SilenceController(
             nextAlarmMin = nextAlarmMinutes(),
             micSilent = null,
             noiseThreshold = null,
+            // The core fills the hold time like the threshold.
+            noiseHoldMs = null,
             unitWarnings = warnings(status, battery),
             // The core fills the talk-back fields itself.
             talk = null,

@@ -77,6 +77,7 @@ fn a_link_that_was_not_released_takes_no_missed_events_when_it_starts() {
 
 #[test]
 fn a_noise_gate_the_baby_sets_through_a_link_is_the_one_of_the_hub() {
+    // spec: link-supervision/local-change-before-any-own-setting
     let mut hub = started_hub(2);
     let before = hub.gates[0].params_for_test();
     let input = LinkInput::SetNoiseGate {
@@ -99,6 +100,7 @@ fn an_input_that_is_not_a_gate_setting_leaves_the_hub_gate_alone() {
 
 #[test]
 fn a_gate_of_a_link_that_is_closed_keeps_its_settings_when_the_others_change() {
+    // spec: link-supervision/link-leaves-the-hub
     let mut hub = started_hub(2);
     hub.close_link(id(1), 400, &mut Vec::new());
     // The gate holds a setting its link does not, so a copy from the link would show.

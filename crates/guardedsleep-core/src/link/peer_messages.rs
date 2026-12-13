@@ -6,6 +6,7 @@ use super::constants::{
     CRITICAL_BATTERY_PCT, LOW_BATTERY_PCT, PROBE_TONE_HZ, PROBE_TONE_MS, PROBE_TONE_RMS,
     QUIET_RATE_MS,
 };
+use super::event::GateSource;
 use super::event::{LinkEvent, emit};
 use super::proofs::ParentName;
 use super::state::{Link, Phase};
@@ -59,8 +60,18 @@ impl Link {
             DataMessage::Listen { enabled } => self.on_listen_message(enabled, out),
             DataMessage::ProbeTest { .. } => self.on_probe_test(out),
             DataMessage::QuietRequest => self.on_quiet_request(out),
+            DataMessage::SetNoiseGate { threshold, hold_ms } => {
+                self.on_parent_gate_request(threshold, hold_ms, out)
+            }
             DataMessage::TalkRequest { id } => self.on_talk_request(id, out),
             DataMessage::TalkEnd { id, .. } => self.on_baby_talk_end(id, out),
+            _ => self.on_baby_peer_message(msg, out),
+        }
+    }
+
+    /// The acknowledgements and pins a parent sends; anything else is a manage message.
+    fn on_baby_peer_message(&mut self, msg: DataMessage, out: &mut Vec<LinkAction>) {
+        match msg {
             DataMessage::NoiseAck { event } => self.on_peer_noise_ack(event),
             DataMessage::ReopenJoin => self.on_peer_reopen_join(),
             DataMessage::ParentPin {
@@ -69,6 +80,19 @@ impl Link {
                 check,
             } => self.on_parent_pin(&secret, ParentName(name), check, out),
             _ => self.on_manage_message(msg, out),
+        }
+    }
+
+    /// A parent's request for its own gate. An untrusted link changes nothing and gets no status
+    /// (D2).
+    fn on_parent_gate_request(
+        &mut self,
+        threshold: Option<f64>,
+        hold_ms: Option<u64>,
+        out: &mut Vec<LinkAction>,
+    ) {
+        if self.peer_trusted() {
+            self.on_set_noise_gate(GateSource::Parent, threshold, hold_ms, out)
         }
     }
 
