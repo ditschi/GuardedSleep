@@ -3,32 +3,12 @@ import { readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import jsQR from "jsqr";
+import { decodeQr } from "./utils/qr";
 import { APK_URL, REPO_FINGERPRINT, REPO_LINK, REPO_URL, SITE_BASE } from "./utils/site";
 
 async function openFdroid(page: Page): Promise<void> {
   await page.goto(SITE_BASE);
   await page.getByTestId("fdroid-section").locator("summary").click();
-}
-
-/** Decodes the QR code by screenshotting the rendered element, so the SVG as shown is what is tested. */
-async function decodeQr(page: Page): Promise<string | null> {
-  const png = await page.getByTestId("fdroid-qr").screenshot();
-  const decoded = await page.evaluate(async (b64) => {
-    const img = new Image();
-    img.src = `data:image/png;base64,${b64}`;
-    await img.decode();
-    const canvas = document.createElement("canvas");
-    canvas.width = img.width;
-    canvas.height = img.height;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return null;
-    ctx.drawImage(img, 0, 0);
-    const data = ctx.getImageData(0, 0, img.width, img.height);
-    return { width: img.width, height: img.height, pixels: Array.from(data.data) };
-  }, png.toString("base64"));
-  if (!decoded) return null;
-  return jsQR(new Uint8ClampedArray(decoded.pixels), decoded.width, decoded.height)?.data ?? null;
 }
 
 function htmlFiles(dir: string): string[] {
@@ -72,7 +52,7 @@ test.describe("try it today", () => {
   test("qr code matches the repository link", async ({ page }) => {
     // spec: project-website/qr-code-matches-the-repository-link
     await openFdroid(page);
-    expect(await decodeQr(page)).toBe(REPO_LINK);
+    expect(await decodeQr(page.getByTestId("fdroid-qr"))).toBe(REPO_LINK);
   });
 
   test("visitor reads the install steps", async ({ page }) => {

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/svelte";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import { afterEach, expect } from "vitest";
 import App from "../App.svelte";
 import { defaultLinkUi, type LinkUi, type Role } from "../lib/contract";
@@ -98,6 +98,23 @@ export function parentLinkDown(c: FakeController, level: number, downForMs: numb
       downSinceElapsedMs: elapsedAt(Date.now() - downForMs),
     }),
   }));
+}
+
+/**
+ * A parent notice that replaces the monitoring screen: its text, no headline, and OK acknowledges
+ * (`call`) and goes to Home. `id` is the shared test-id prefix, e.g. `parent_removed`.
+ */
+export async function expectNoticeThenOkGoesHome(
+  c: FakeController,
+  notice: { id: string; text: string; call: string },
+): Promise<void> {
+  open("/parent", c);
+  expect(await screen.findByTestId(`${notice.id}_screen`)).toBeTruthy();
+  expect(screen.getByTestId(`${notice.id}_text`).textContent).toContain(notice.text);
+  expect(screen.queryByTestId("parent_headline")).toBeNull();
+  await fireEvent.click(screen.getByTestId(`${notice.id}_ok`));
+  expect(c.calls).toContainEqual([notice.call]);
+  await waitFor(() => expect(window.location.pathname).toBe("/"));
 }
 
 /** Clicks a control and checks that the controller was asked to do the matching call. */
