@@ -32,18 +32,12 @@ impl BabyHub {
             return;
         }
         self.default_gate = params;
-        for i in 0..self.links.len() {
-            if self.own_gate.get(i).copied().unwrap_or(false) {
-                continue;
-            }
-            if let Ok(n) = u8::try_from(i) {
-                self.drive(
-                    LinkId(n),
-                    now,
-                    LinkInput::SetNoiseGate { threshold, hold_ms },
-                    out,
-                );
-            }
+        let followers: Vec<LinkId> = (0..self.links.len())
+            .filter(|i| !self.own_gate.get(*i).copied().unwrap_or(false))
+            .filter_map(|i| u8::try_from(i).ok().map(LinkId))
+            .collect();
+        for id in followers {
+            self.drive(id, now, LinkInput::SetNoiseGate { threshold, hold_ms }, out);
         }
     }
 
