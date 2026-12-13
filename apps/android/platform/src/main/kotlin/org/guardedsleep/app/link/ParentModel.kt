@@ -157,6 +157,10 @@ class ParentModel(
             // (`ParentPinned`, `ParentConnected`, `MailboxesUpdated`) or carried by the status.
             onIgnored<LinkEvent.TalkActive>()
             onIgnored<LinkEvent.NoiseGateChanged>()
+            // The sensitivity screen shows the request states in a later slice
+            // (`parent-adjusts-sensitivity`).
+            onIgnored<LinkEvent.NoiseGateRequest>()
+            onIgnored<LinkEvent.NoiseGateRequestTooSoon>()
             onIgnored<LinkEvent.NoiseAlertSent>()
             onIgnored<LinkEvent.Status>()
             onIgnored<LinkEvent.ParentPinned>()

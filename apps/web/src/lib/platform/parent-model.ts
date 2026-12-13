@@ -270,6 +270,9 @@ export class ParentModel {
       this.softUntilWall = null;
     },
     noise_gate_changed: () => {},
+    // The sensitivity screen shows the request states in a later slice (parent-adjusts-sensitivity).
+    noise_gate_request: () => {},
+    noise_gate_request_too_soon: () => {},
     // Baby-side notice that the core sent a noise event; the parent has its own noise_alert.
     noise_alert_sent: () => {},
     status: () => {},

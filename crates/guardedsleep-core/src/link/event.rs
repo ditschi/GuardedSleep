@@ -11,6 +11,19 @@ use crate::pairing::ParentSecret;
 use crate::protocol::{DeviceName, DeviceStatus, PlaybackResult};
 use crate::talk::TalkState;
 
+/// Where a parent's request for its own gate stands (`parent-adjusts-sensitivity` D6).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
+pub enum GateRequestState {
+    /// Sent; waiting for a status with every requested value (11 s window).
+    Pending,
+    /// A status carries every requested value.
+    Applied,
+    /// The window ran out without a matching status.
+    Failed,
+}
+
 /// Who changed a baby's noise gate: the baby's own settings or a parent's request over its own
 /// link (`parent-adjusts-sensitivity` D1). The baby's screen follows only the first.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -202,6 +215,13 @@ pub enum LinkEvent {
     PeerStatus {
         status: DeviceStatus,
     },
+    /// Parent: the state of its request for its own gate (`parent-adjusts-sensitivity` D6).
+    NoiseGateRequest {
+        state: GateRequestState,
+    },
+    /// Parent: a request came less than 1 000 ms after the last and was not sent. Not a request
+    /// state: the first request stays pending (`parent-adjusts-sensitivity` D5).
+    NoiseGateRequestTooSoon,
     /// Parent: `<15 %` and not charging, or `<5 %`; once per crossing.
     LowBattery {
         pct: u8,

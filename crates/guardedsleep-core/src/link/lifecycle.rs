@@ -68,7 +68,7 @@ impl Link {
             self.announce_stop(out);
             self.wind_down(out);
         }
-        self.become_idle();
+        self.become_idle(out);
     }
 
     /// Closes the attempt and the mailboxes and switches the microphone off.
@@ -81,7 +81,8 @@ impl Link {
         }
     }
 
-    fn become_idle(&mut self) {
+    fn become_idle(&mut self, out: &mut Vec<LinkAction>) {
+        self.end_gate_request(out);
         self.mode = Mode::Idle;
         self.outage.peer_stopped = false;
         self.outage.stop_pending_absence = false;
@@ -99,7 +100,7 @@ impl Link {
         if self.mode == Mode::Running {
             self.wind_down(&mut out);
         }
-        self.become_idle();
+        self.become_idle(&mut out);
         out
     }
 
@@ -133,6 +134,7 @@ impl Link {
         }
         self.close_live(out);
         self.close_all_relays(out);
+        self.end_gate_request(out);
         self.mode = Mode::Failed(key.to_owned());
     }
 

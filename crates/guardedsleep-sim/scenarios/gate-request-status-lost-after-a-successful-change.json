@@ -1,0 +1,51 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "gate-request-status-lost-after-a-successful-change",
+  "description": "The baby applies the parent's request at 20 s but its status is lost (drop_data on device_status for 3 s). The baby's own change of the hold time at 26 s makes it send a new status that carries the values, so the parent shows the change as applied inside its 11 s window and never as failed. Red until the pending state exists (slice 7).",
+  "spec": "audio-monitoring/status-lost-after-a-successful-change",
+  "seed": 1,
+  "peers": [
+    { "id": "baby", "role": "baby", "noise_threshold": 0.01, "noise_hold_ms": 5000 },
+    { "id": "parent", "role": "parent" }
+  ],
+  "timeline": [
+    { "at": 0, "do": "start" },
+    {
+      "at": 19900,
+      "do": "drop_data",
+      "from": "baby",
+      "message": "device_status",
+      "for_ms": 3000
+    },
+    {
+      "at": 20000,
+      "do": "input",
+      "peer": "parent",
+      "input": { "type": "request_noise_gate", "threshold": 0.0316 }
+    },
+    {
+      "at": 26000,
+      "do": "input",
+      "peer": "baby",
+      "input": { "type": "set_noise_gate", "threshold": 0.0316, "hold_ms": 8000 }
+    },
+    { "at": 45000, "do": "end" }
+  ],
+  "assert": [
+    {
+      "peer": "parent",
+      "event": "noise_gate_request",
+      "where": { "state": "pending" },
+      "within_ms": [20000, 20100],
+      "count": 1
+    },
+    {
+      "peer": "parent",
+      "event": "noise_gate_request",
+      "where": { "state": "applied" },
+      "within_ms": [26000, 27000],
+      "count": 1
+    },
+    { "peer": "parent", "never": "noise_gate_request", "where": { "state": "failed" } }
+  ]
+}

@@ -22,6 +22,22 @@ use crate::noise::{ActivityWindow, GateParams, NoiseGate};
 use crate::protocol::{DeviceStatus, IceCandidate, NoiseEventRef, OtherParent, Role};
 use crate::time::DurationMs;
 
+/// A parent's request for its own gate, with the values as the baby reports them.
+pub(super) struct GateRequest {
+    pub(super) threshold: Option<f64>,
+    pub(super) hold_ms: Option<u64>,
+    pub(super) sent_at: u64,
+    /// The window ran out; a later matching status still turns it into applied.
+    pub(super) failed: bool,
+}
+
+impl GateRequest {
+    /// The window ran out and nobody has said so yet.
+    pub(super) fn ran_out(&self, now: u64) -> bool {
+        !self.failed && now.saturating_sub(self.sent_at) >= super::constants::GATE_REQUEST_WINDOW_MS
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub(super) enum Mode {
     Idle,
@@ -402,6 +418,8 @@ pub(super) struct BabyAudio {
     /// Baby: when the last gate request was applied; parent: when the last one was sent. A
     /// dropped or refused request leaves it alone; it outlives attempts.
     pub(super) last_gate_request_at: Option<u64>,
+    /// Parent: the latest request for its own gate and where it stands.
+    pub(super) gate_request: Option<GateRequest>,
     /// The platform has reported a status at least once.
     pub(super) platform_status_seen: bool,
     /// Clock value of the last status answer to a dropped quiet request.
@@ -445,6 +463,7 @@ impl BabyAudio {
             last_sent_status: None,
             last_quiet_at: None,
             last_gate_request_at: None,
+            gate_request: None,
             platform_status_seen: false,
             last_answer_at: None,
         }

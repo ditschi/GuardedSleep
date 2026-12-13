@@ -79,8 +79,8 @@ Scenarios: `link-supervision/baby-rate-limit-boundaries`, `link-supervision/lega
 
 Scenarios: `audio-monitoring/confirmed-by-the-status`, `audio-monitoring/same-values-are-confirmed`, `audio-monitoring/not-confirmed-failure`, `audio-monitoring/link-drops-during-a-change-failure`, `audio-monitoring/status-lost-after-a-successful-change`, `audio-monitoring/a-newer-request-replaces-a-pending-one`, `audio-monitoring/older-baby-unit-without-a-hold-time`, `audio-monitoring/slider-value-round-trip`
 
-- [ ] 7.1 Red: sim scenarios with a link drop and a lost status; unit tests of the 11 s window (10 999 and 11 000 ms) and of the no-op request (an equal status is still sent).
-- [ ] 7.2 Green: parent input `RequestNoiseGate` in `link/input.rs`, the pending state; the baby answers an accepted request by clearing `last_sent_status` and flushing (the `answers_request` mechanism), no resend or queue; expose through `ffi` and `wasm`; update the snapshots.
+- [x] 7.1 Red: sim scenarios with a link drop and a lost status; unit tests of the 11 s window (10 999 and 11 000 ms) and of the no-op request (an equal status is still sent).
+- [x] 7.2 Green: parent input `RequestNoiseGate` in `link/input.rs`, the pending state; the baby answers an accepted request by clearing `last_sent_status` and flushing (the `answers_request` mechanism), no resend or queue; expose through `ffi` and `wasm`; update the snapshots.
 - [ ] 7.3 Commit with the tests green.
 
 ## 8. Slice: default, reset, other parent's relation, risk (core)

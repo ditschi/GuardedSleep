@@ -16,6 +16,7 @@ impl Link {
         // A timer may have ended the run (a terminal state): the scheduler only runs while it goes on.
         if self.mode == Mode::Running {
             self.expire_request();
+            self.expire_gate_request(out);
             self.schedule(out);
             self.mic_housekeeping(out);
         }

@@ -14,6 +14,7 @@ mod release;
 mod remote_gate;
 mod remote_gate_range;
 mod remote_gate_rate;
+mod remote_gate_same_values;
 mod remote_gate_trust;
 mod remove;
 mod status;
