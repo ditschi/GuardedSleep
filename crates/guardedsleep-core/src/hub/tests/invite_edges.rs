@@ -6,7 +6,7 @@ use super::super::invite::{
 };
 use super::super::test_support::{id, link_config, lose, of_link, sent, tick};
 use super::super::*;
-use super::invite::{DADS_PHONE, ask, ended, hub_of, join, open, refusal};
+use super::invite::{DADS_PHONE, ask, declined_invite, ended, hub_of, join, open, refusal};
 use crate::invite::MAX_INVITE_BYTES;
 use crate::protocol::{InviteRefusal, InviteText};
 
@@ -182,15 +182,7 @@ fn a_declined_joiner_is_told_and_its_link_lingers_for_a_redial() {
 // spec: parent-invite/not-this-device
 #[test]
 fn a_new_invite_ends_the_linger_of_a_declined_one() {
-    let mut hub = hub_of(1);
-    open(&mut hub, 2_000);
-    join(&mut hub, DADS_PHONE);
-    tick(&mut hub, 3_000);
-    ask(
-        &mut hub,
-        DataMessage::InviteConfirm { accept: false },
-        4_000,
-    );
+    let mut hub = declined_invite();
     let again = open(&mut hub, 5_000);
     assert!(
         !of_link(&again, id(1)).is_empty(),

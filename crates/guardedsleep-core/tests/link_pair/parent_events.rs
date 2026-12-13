@@ -12,50 +12,42 @@ fn battery(pct: u8, charging: bool) -> DeviceStatus {
     }
 }
 
-fn low_events(w: &World) -> Vec<(u8, bool)> {
-    w.nodes[PARENT]
-        .events
-        .iter()
-        .filter_map(|e| match e {
-            LinkEvent::LowBattery { pct, critical } => Some((*pct, *critical)),
-            _ => None,
-        })
-        .collect()
-}
-
 #[test]
 fn low_battery_fires_once_per_crossing() {
     let mut w = World::connected();
     w.status_input(BABY, battery(40, false));
     w.status_input(BABY, battery(20, false));
-    assert!(low_events(&w).is_empty());
+    assert!(low_battery_events(&w).is_empty());
     w.status_input(BABY, battery(10, false));
     w.status_input(BABY, battery(10, false));
     w.status_input(BABY, battery(15, false));
-    assert_eq!(low_events(&w), vec![(10, false)]);
+    assert_eq!(low_battery_events(&w), vec![(10, false)]);
     w.status_input(BABY, battery(0, false));
-    assert_eq!(low_events(&w), vec![(10, false), (0, true)]);
+    assert_eq!(low_battery_events(&w), vec![(10, false), (0, true)]);
     w.status_input(BABY, battery(0, false));
     w.status_input(BABY, battery(5, false));
     assert_eq!(
-        low_events(&w).len(),
+        low_battery_events(&w).len(),
         2,
         "no repeat inside the same crossing"
     );
     // Re-arm above 15 %, then cross again.
     w.status_input(BABY, battery(60, false));
     w.status_input(BABY, battery(10, false));
-    assert_eq!(low_events(&w).len(), 3);
-    assert_eq!(low_events(&w)[2], (10, false));
+    assert_eq!(low_battery_events(&w).len(), 3);
+    assert_eq!(low_battery_events(&w)[2], (10, false));
 }
 
 #[test]
 fn critical_battery_fires_even_while_charging_low_does_not() {
     let mut w = World::connected();
     w.status_input(BABY, battery(10, true));
-    assert!(low_events(&w).is_empty(), "10 % while charging is fine");
+    assert!(
+        low_battery_events(&w).is_empty(),
+        "10 % while charging is fine"
+    );
     w.status_input(BABY, battery(0, true));
-    assert_eq!(low_events(&w), vec![(0, true)]);
+    assert_eq!(low_battery_events(&w), vec![(0, true)]);
 }
 
 #[test]

@@ -21,6 +21,20 @@ pub(super) fn hub_of(n: u8) -> BabyHub {
     hub
 }
 
+/// An invite that Dad's phone joined and the manager declined at 4 s.
+pub(super) fn declined_invite() -> BabyHub {
+    let mut hub = hub_of(1);
+    open(&mut hub, 2_000);
+    join(&mut hub, DADS_PHONE);
+    tick(&mut hub, 3_000);
+    ask(
+        &mut hub,
+        DataMessage::InviteConfirm { accept: false },
+        4_000,
+    );
+    hub
+}
+
 pub(super) fn ask(hub: &mut BabyHub, msg: DataMessage, now: u64) -> Vec<HubAction> {
     hub.links[0]
         .as_mut()
@@ -351,15 +365,7 @@ fn only_an_added_device_counts_as_a_change_for_the_other_parents() {
 // spec: parent-invite/dad-sees-it
 #[test]
 fn a_refused_or_cancelled_invite_is_no_change() {
-    let mut hub = hub_of(1);
-    open(&mut hub, 2_000);
-    join(&mut hub, DADS_PHONE);
-    tick(&mut hub, 3_000);
-    ask(
-        &mut hub,
-        DataMessage::InviteConfirm { accept: false },
-        4_000,
-    );
+    let hub = declined_invite();
     assert_eq!(hub.manage_changes, 0);
 }
 

@@ -45,13 +45,7 @@ fn noise_that_started_before_trust_is_announced_when_the_link_comes_up() {
 #[test]
 fn noise_that_stopped_before_the_link_comes_up_is_not_announced() {
     // spec: audio-monitoring/noise-stopped-before-the-link-comes-up
-    let mut w = World::pair(&PSK_A, &PSK_A);
-    w.start(BABY, 1);
-    loud(&mut w, 3_000);
-    quiet(&mut w, 5_000);
-    w.start(PARENT, 2);
-    w.advance(5_000);
-    assert_eq!(w.state(PARENT), LinkState::Connected);
+    let w = parent_joins_after_noise(5_000);
     assert_eq!(noise_alerts(&w), 0);
 }
 
