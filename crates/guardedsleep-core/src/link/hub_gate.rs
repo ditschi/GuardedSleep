@@ -46,6 +46,12 @@ impl Link {
         }
         if self.audio.noise_streaming != o.loud {
             self.audio.noise_streaming = o.loud;
+            // The audio tail follows the shared gate like the path itself.
+            if o.loud {
+                self.audio.tail.gate_loud(self.clock());
+            } else {
+                self.audio.tail.gate_quiet(self.clock());
+            }
             self.apply_mic(&mut out);
         }
         if let Some(GateChange::Loud { rms }) = o.change {

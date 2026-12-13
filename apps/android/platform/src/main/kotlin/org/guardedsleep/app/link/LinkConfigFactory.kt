@@ -74,6 +74,7 @@ internal fun buildLinkConfig(
         alarmAfterMs = alarmAfterMs(heartbeat).toULong(),
         noiseThreshold = NoiseLimits.clamp(s.threshold),
         noiseHoldMs = (DebugOptions.noiseHoldMs ?: (s.holdSeconds * 1000L)).toULong(),
+        audioTailMs = audioTailMsOf(s),
     )
 }
 

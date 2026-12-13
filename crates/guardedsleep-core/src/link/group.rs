@@ -1,4 +1,5 @@
 //! The grouped handler of `handle.rs` that owns each input.
+// aihealth: disable=large_method -- one flat routing table with no wildcard, so that a new input variant fails to compile; splitting it would need a wildcard arm
 
 use super::LinkInput as I;
 use Group as G;
@@ -51,7 +52,8 @@ pub(super) fn group_of(input: &I) -> Group {
         | I::AudioResumeFailed
         | I::SetOtherParent { .. }
         | I::SetManageInfo { .. }
-        | I::SetNoiseGate { .. } => G::Baby,
+        | I::SetNoiseGate { .. }
+        | I::SetAudioTail { .. } => G::Baby,
         I::SetListen { .. }
         | I::RequestProbe
         | I::SetAlertSetting { .. }

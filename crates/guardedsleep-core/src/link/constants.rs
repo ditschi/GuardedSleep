@@ -102,6 +102,14 @@ pub(super) const PSK_LEN: usize = 32;
 pub(crate) const MAX_AUDIO_GAP_MS: u64 = 2_000;
 pub const MIN_NOISE_HOLD_MS: u64 = 1_000;
 pub const MAX_NOISE_HOLD_MS: u64 = 15_000;
+/// The audio tail: the microphone path stays open this long after the last loud sample of a
+/// noise event that passed the hold (`noise-hold-and-audio-tail`). The gate's own release time
+/// is the floor, so a short tail never closes the path before the gate itself turns quiet.
+pub const MIN_AUDIO_TAIL_MS: u64 = 2_000;
+pub const MAX_AUDIO_TAIL_MS: u64 = 60_000;
+pub const DEFAULT_AUDIO_TAIL_MS: u64 = 15_000;
+/// A tail never keeps the path open longer than this after the gate turned quiet.
+pub(super) const AUDIO_TAIL_CAP_MS: u64 = 180_000;
 pub(super) const LOW_BATTERY_PCT: u8 = 15;
 pub(super) const CRITICAL_BATTERY_PCT: u8 = 5;
 pub const MIN_HEARTBEAT_MS: u64 = 5_000;

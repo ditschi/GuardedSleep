@@ -1,6 +1,7 @@
 package org.guardedsleep.app.link
 
 import org.guardedsleep.app.ui.model.AlertOutput
+import org.guardedsleep.app.ui.model.NoiseChoices
 import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.model.SettingsState
 import uniffi.guardedsleep_core.LinkInput
@@ -29,6 +30,9 @@ internal class RunSettingsSync(private val applySilence: (Boolean) -> Unit) {
                 )
             )
         }
+        if (after.audioTailChangedFrom(before)) {
+            r.runner.input(LinkInput.SetAudioTail(audioTailMsOf(after)))
+        }
         if (after.talkBackChoice != before.talkBackChoice) sendTalkBack(r.runner, after)
     }
 
@@ -48,3 +52,9 @@ internal class RunSettingsSync(private val applySilence: (Boolean) -> Unit) {
         )
     }
 }
+
+/** The audio tail the core is told for [s], kept inside 2..=60 s (the core ignores others). */
+internal fun audioTailMsOf(s: SettingsState): ULong =
+    (s.audioTailSeconds.coerceIn(NoiseChoices.MIN_TAIL_SECONDS, NoiseChoices.MAX_TAIL_SECONDS) *
+            1000L)
+        .toULong()

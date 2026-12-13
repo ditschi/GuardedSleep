@@ -552,6 +552,9 @@
         "moreSensitive": "Más sensible",
         "lessSensitive": "Menos sensible",
         "holdLabel": "El ruido debe durar al menos",
+        "holdHintMoreAlerts": "Más alertas: incluso los sonidos cortos pueden activar una alerta.",
+        "tailLabel": "El audio sigue después del último sonido",
+        "tailShort": "Corto, {seconds} s",
         "silenceAccessOk": "El acceso al modo silencio está activado.",
         "outputLabel": "El sonido de alerta suena en",
         "output": {

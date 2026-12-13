@@ -3,7 +3,10 @@
 //! the noise it buffers while the link is down (`audio-monitoring`).
 
 use super::LinkAction;
-use super::constants::{LEVEL_STALE_MS, MAX_NOISE_HOLD_MS, MIC_SILENT_MS, MIN_NOISE_HOLD_MS};
+use super::constants::{
+    LEVEL_STALE_MS, MAX_AUDIO_TAIL_MS, MAX_NOISE_HOLD_MS, MIC_SILENT_MS, MIN_AUDIO_TAIL_MS,
+    MIN_NOISE_HOLD_MS,
+};
 use super::event::{LinkEvent, emit};
 use super::levels::round4;
 use super::state::Link;
@@ -24,6 +27,9 @@ impl Link {
         self.track_mic_silence(!rms.is_finite() || rms == 0.0, out);
         let threshold = self.audio.gate.params().threshold;
         self.audio.activity.sample(self.clock(), rms, threshold);
+        if rms >= threshold && self.keeps_tail_alive() {
+            self.audio.tail.restart(self.clock());
+        }
         if self.audio.hub_gated {
             self.audio.gate_sample = Some(rms);
         } else if let Some(change) = self.audio.gate.sample(self.clock(), rms) {
@@ -61,6 +67,7 @@ impl Link {
         match change {
             GateChange::Loud { rms } => {
                 self.audio.noise_streaming = true;
+                self.audio.tail.gate_loud(self.clock());
                 self.apply_mic(out);
                 self.log_alert(rms);
                 self.next_event_id();
@@ -68,6 +75,7 @@ impl Link {
             }
             GateChange::Quiet => {
                 self.audio.noise_streaming = false;
+                self.audio.tail.gate_quiet(self.clock());
                 self.apply_mic(out);
             }
         }
@@ -110,13 +118,33 @@ impl Link {
         self.flush_status(out);
     }
 
+    /// Change the audio tail while running. Out-of-range values are ignored. A shorter tail ends
+    /// a running one at once (`apply_mic` looks at the new end), never before the gate's release.
+    pub(super) fn on_set_audio_tail(&mut self, tail_ms: u64, out: &mut Vec<LinkAction>) {
+        if !(MIN_AUDIO_TAIL_MS..=MAX_AUDIO_TAIL_MS).contains(&tail_ms) {
+            return;
+        }
+        let now = self.clock();
+        self.audio.tail.set_length(now, DurationMs::new(tail_ms));
+        self.apply_mic(out);
+    }
+
+    /// A loud sample restarts the audio tail behind a loud gate or inside a running tail; a sound
+    /// that never passed the hold, with no tail running, leaves none.
+    fn keeps_tail_alive(&self) -> bool {
+        self.audio.noise_streaming || self.audio.tail.is_open(self.clock())
+    }
+
     pub(super) fn apply_mic(&mut self, out: &mut Vec<LinkAction>) {
         // The microphone path opens only for a trusted attempt: verified at the DTLS level and,
         // where a parent is pinned, after the parent proved the secret. A noisy room with no such
         // attempt (an outage, an attempt that has not proven itself) leaves it closed.
         self.note_trust(self.live_verified());
         let probing = self.audio.probe_until.is_some_and(|until| self.now < until);
-        let enabled = (self.audio.parent_listen || self.audio.noise_streaming || probing)
+        let enabled = (self.audio.parent_listen
+            || self.audio.noise_streaming
+            || self.audio.tail.is_open(self.clock())
+            || probing)
             && self.live_verified();
         if enabled != self.audio.mic_enabled {
             self.audio.mic_enabled = enabled;

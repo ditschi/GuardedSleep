@@ -2,7 +2,7 @@ import type { CoreApi } from "@guardedsleep/core-wasm";
 import { snapTalkVolume, type SettingsState } from "../contract";
 import { settingChanged } from "./controller-helpers";
 import type { LinkDriver } from "./link-driver";
-import type { NoiseGate } from "./link-config";
+import { audioTailMs, type NoiseGate } from "./link-config";
 import type { Run } from "./run-state";
 
 export interface RunSettingsHost {
@@ -44,13 +44,21 @@ export class RunSettings {
     });
   }
 
+  /** The baby's gate and audio tail; the core ignores out-of-range values. */
+  private applyBabyNoise(driver: LinkDriver, before: SettingsState, after: SettingsState): void {
+    if (settingChanged(before, after, "threshold", "holdSeconds")) {
+      driver.input({ type: "set_noise_gate", ...this.noiseGateOf(after) });
+    }
+    if (settingChanged(before, after, "audioTailSeconds")) {
+      driver.input({ type: "set_audio_tail", tail_ms: audioTailMs(after) });
+    }
+  }
+
   /** What a running link is told when a setting it depends on changed. */
   apply(r: Run, before: SettingsState, after: SettingsState): void {
     const driver = r.driver;
     if (!driver) return;
-    if (r.role === "baby" && settingChanged(before, after, "threshold", "holdSeconds")) {
-      driver.input({ type: "set_noise_gate", ...this.noiseGateOf(after) });
-    }
+    if (r.role === "baby") this.applyBabyNoise(driver, before, after);
     if (settingChanged(before, after, "alertGainPct")) {
       driver.media((m) => m.setPlaybackGainPct(after.alertGainPct));
     }

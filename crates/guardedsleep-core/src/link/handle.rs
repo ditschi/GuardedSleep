@@ -220,14 +220,22 @@ impl Link {
             LinkInput::AudioLevel { rms } => self.on_audio_level(rms, out),
             LinkInput::DeviceStatus { status } => self.on_platform_status(status, false, out),
             LinkInput::QuietApplied { state } => self.on_platform_status(state, true, out),
-            LinkInput::SetNoiseGate { threshold, hold_ms } => {
-                self.on_set_noise_gate(threshold, hold_ms, out)
-            }
             LinkInput::QuietSendLeak { kbps } => self.on_quiet_send_leak(kbps, out),
             LinkInput::AudioResumeFailed => self.on_audio_resume_failed(out),
             hub_word @ (LinkInput::SetOtherParent { .. } | LinkInput::SetManageInfo { .. }) => {
                 self.on_hub_word(hub_word, out)
             }
+            other => self.baby_setting(other, out),
+        }
+    }
+
+    /// The settings of the noise gate and the audio tail; any other input is ignored.
+    fn baby_setting(&mut self, input: LinkInput, out: &mut Vec<LinkAction>) {
+        match input {
+            LinkInput::SetNoiseGate { threshold, hold_ms } => {
+                self.on_set_noise_gate(threshold, hold_ms, out)
+            }
+            LinkInput::SetAudioTail { tail_ms } => self.on_set_audio_tail(tail_ms, out),
             _ => probe::ignored(Group::Baby),
         }
     }

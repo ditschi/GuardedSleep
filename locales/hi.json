@@ -552,6 +552,9 @@
         "moreSensitive": "ज़्यादा संवेदनशील",
         "lessSensitive": "कम संवेदनशील",
         "holdLabel": "शोर कम से कम इतना चले",
+        "holdHintMoreAlerts": "ज़्यादा अलर्ट: छोटी आवाज़ें भी अलर्ट दे सकती हैं।",
+        "tailLabel": "आख़िरी आवाज़ के बाद भी ऑडियो चलता रहता है",
+        "tailShort": "छोटा, {seconds} से.",
         "silenceAccessOk": "शांत मोड की पहुँच चालू है।",
         "outputLabel": "सूचना की आवाज़ यहाँ बजे",
         "output": {

@@ -353,6 +353,8 @@ pub struct LinkConfig {
     pub alarm_after_ms: u64,
     pub noise_threshold: f64,
     pub noise_hold_ms: u64,
+    /// 2000..=60000: the microphone path stays open this long after the last loud sample.
+    pub audio_tail_ms: u64,
     /// A link only becomes verified once the platform also reported the remote DTLS certificate
     /// fingerprint (`attempt_dtls_fingerprint`) and it matches the remote SDP. Defaults to `true`;
     /// switch off only for a platform that cannot read WebRTC certificate stats.
@@ -561,6 +563,11 @@ pub enum LinkInput {
     SetNoiseGate {
         threshold: f64,
         hold_ms: u64,
+    },
+    /// Baby: change the audio tail while running (`tail_ms` 2000..=60000; out-of-range values are
+    /// ignored).
+    SetAudioTail {
+        tail_ms: u64,
     },
     /// Parent: stream audio continuously.
     SetListen {

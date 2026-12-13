@@ -34,6 +34,7 @@ fn is_for_trusted_links_only(input: &LinkInput) -> bool {
             | LinkInput::AmbientFrames { .. }
             | LinkInput::DeviceStatus { .. }
             | LinkInput::SetNoiseGate { .. }
+            | LinkInput::SetAudioTail { .. }
             | LinkInput::SetMicrophoneAllowed { .. }
             | LinkInput::SetOtherParent { .. }
             | LinkInput::SetManageInfo { .. }

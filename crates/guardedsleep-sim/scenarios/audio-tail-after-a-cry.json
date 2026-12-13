@@ -1,0 +1,96 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "audio-tail-after-a-cry",
+  "description": "The default tail of 15 s keeps the microphone path open until the last loud sample plus 15 s, while the gate turns quiet 2 s after it as before.",
+  "spec": "audio-monitoring/audio-continues-after-the-last-loud-sample",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby",
+      "role": "baby"
+    },
+    {
+      "id": "parent",
+      "role": "parent"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 1000,
+      "do": "input",
+      "peer": "baby",
+      "input": {
+        "type": "set_noise_gate",
+        "threshold": 0.12,
+        "hold_ms": 5000
+      }
+    },
+    {
+      "at": 14000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.01,
+      "for_ms": 8000
+    },
+    {
+      "at": 22000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.5,
+      "for_ms": 20000
+    },
+    {
+      "at": 42000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.01,
+      "for_ms": 30000
+    },
+    {
+      "at": 72000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "baby",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "baby",
+      "event": "set_mic",
+      "where": {
+        "enabled": true
+      },
+      "within_ms": [26500, 28500],
+      "count": 1
+    },
+    {
+      "peer": "baby",
+      "never": "set_mic",
+      "where": {
+        "enabled": false
+      },
+      "within_ms": [0, 56500]
+    },
+    {
+      "peer": "baby",
+      "event": "set_mic",
+      "where": {
+        "enabled": false
+      },
+      "within_ms": [56500, 57500],
+      "count": 1
+    }
+  ]
+}

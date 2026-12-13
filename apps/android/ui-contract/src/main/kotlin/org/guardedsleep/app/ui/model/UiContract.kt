@@ -686,6 +686,8 @@ data class SettingsState(
     val language: String? = null,
     val threshold: Float = Sensitivity.DEFAULT_THRESHOLD,
     val holdSeconds: Int = 5,
+    /** Baby: seconds the audio keeps running after the last loud sample (`audio-monitoring`). */
+    val audioTailSeconds: Int = NoiseChoices.DEFAULT_TAIL_SECONDS,
     val alertOutput: AlertOutput = AlertOutput.DEFAULT,
     /**
      * Parent: the default alert setting every start of monitoring uses (`parent-alerts` "Default

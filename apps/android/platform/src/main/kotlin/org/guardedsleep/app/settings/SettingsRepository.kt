@@ -26,6 +26,7 @@ import org.guardedsleep.app.ui.model.ChannelPlanUi
 import org.guardedsleep.app.ui.model.NightMode
 import org.guardedsleep.app.ui.model.NightOverride
 import org.guardedsleep.app.ui.model.NightSchedule
+import org.guardedsleep.app.ui.model.NoiseChoices
 import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.model.SettingsState
 import org.guardedsleep.app.ui.model.TalkVolumeSteps
@@ -232,6 +233,10 @@ class SettingsRepository(
             else -> enumOrNull<Role>(d)
         }
 
+    /** A stored tail below the core's minimum is raised to it. */
+    private fun readAudioTail(p: Preferences, default: Int): Int =
+        maxOf(p[AUDIO_TAIL] ?: default, NoiseChoices.MIN_TAIL_SECONDS)
+
     private val projectHost: String = PublicLists.projectServer.host
 
     private fun read(p: Preferences): PersistedState {
@@ -243,6 +248,7 @@ class SettingsRepository(
                 language = p[LANGUAGE],
                 threshold = p[THRESHOLD] ?: defaults.threshold,
                 holdSeconds = p[HOLD] ?: defaults.holdSeconds,
+                audioTailSeconds = readAudioTail(p, defaults.audioTailSeconds),
                 alertOutput = enumOrNull<AlertOutput>(p[OUTPUT]) ?: defaults.alertOutput,
                 defaultAlertSetting =
                     AlertSettingCodec.decode(p[ALERT_SETTING]) ?: defaults.defaultAlertSetting,
@@ -332,6 +338,7 @@ class SettingsRepository(
         set(LANGUAGE, c.language)
         set(THRESHOLD, c.threshold)
         set(HOLD, c.holdSeconds)
+        set(AUDIO_TAIL, c.audioTailSeconds)
         set(OUTPUT, c.alertOutput.name)
         set(ALERT_SETTING, AlertSettingCodec.encode(c.defaultAlertSetting))
         set(ACKNOWLEDGED_WARNINGS, AlertSettingCodec.encodeAll(c.acknowledgedRiskyWarnings))
@@ -391,6 +398,7 @@ class SettingsRepository(
         val LANGUAGE = stringPreferencesKey("language")
         val THRESHOLD = floatPreferencesKey("threshold")
         val HOLD = intPreferencesKey("hold_seconds")
+        val AUDIO_TAIL = intPreferencesKey("audio_tail_seconds")
         val OUTPUT = stringPreferencesKey("alert_output")
         val ALERT_SETTING = stringPreferencesKey("default_alert_setting")
         val ACKNOWLEDGED_WARNINGS = stringSetPreferencesKey("acknowledged_risky_warnings")
