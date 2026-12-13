@@ -115,6 +115,15 @@ fn construction_needs_a_32_byte_seed() {
 }
 
 #[test]
+fn a_config_without_an_audio_tail_gets_the_default_of_15_seconds() {
+    // spec: audio-monitoring/audio-tail-choices-and-default
+    let mut v = serde_json::to_value(cfg(Role::Baby)).unwrap();
+    v.as_object_mut().unwrap().remove("audio_tail_ms");
+    let c: LinkConfig = serde_json::from_value(v).unwrap();
+    assert_eq!(c.audio_tail_ms, 15_000);
+}
+
+#[test]
 fn the_seed_is_hex_in_json_and_never_in_debug() {
     let c = cfg(Role::Parent);
     let v = serde_json::to_value(&c).unwrap();

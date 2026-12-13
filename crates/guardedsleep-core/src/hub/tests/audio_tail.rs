@@ -47,3 +47,43 @@ fn one_tail_started_by_the_shared_gate_keeps_the_audio_open_for_both_links() {
         assert_eq!(mic_calls(&out, link), vec![false], "link {link} closes");
     }
 }
+
+#[test]
+fn the_noise_gate_and_the_audio_tail_are_hub_wide_and_other_inputs_stay_with_their_link() {
+    // spec: audio-monitoring/several-parents-share-one-tail
+    use crate::link::LinkInput;
+    for input in [
+        LinkInput::SetAudioTail { tail_ms: 5_000 },
+        LinkInput::SetNoiseGate {
+            threshold: 0.5,
+            hold_ms: 5_000,
+        },
+    ] {
+        assert!(
+            matches!(HubInput::from_link(id(1), input), HubInput::Shared { .. }),
+            "shared by every link"
+        );
+    }
+    assert!(matches!(
+        HubInput::from_link(id(1), LinkInput::AcknowledgeAlarm),
+        HubInput::Link { .. }
+    ));
+}
+
+#[test]
+fn the_microphone_path_of_a_test_tone_closes_exactly_when_the_tone_ends() {
+    // spec: audio-monitoring/the-tail-never-changes-gates-or-alerts
+    use crate::protocol::DataMessage;
+    let mut hub = started_hub(1);
+    trust(&mut hub, id(0));
+    tick(&mut hub, 1_000);
+    member_mut(&mut hub, id(0)).baby_message_for_test(DataMessage::ProbeTest { t: 1_000.0 });
+    // The open call went out with the message; from here only the close is visible.
+    let before = tick(&mut hub, 1_000 + crate::link::PROBE_TONE_MS - 1);
+    assert!(
+        mic_calls(&before, 0).is_empty(),
+        "open while the tone plays"
+    );
+    let at_end = tick(&mut hub, 1_000 + crate::link::PROBE_TONE_MS);
+    assert_eq!(mic_calls(&at_end, 0), vec![false], "closed at the end");
+}

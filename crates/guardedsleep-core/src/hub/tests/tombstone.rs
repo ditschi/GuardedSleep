@@ -256,3 +256,19 @@ fn a_manager_going_offline_never_gives_a_tombstone_a_place_through_the_grace_rul
     assert_eq!(status.connected, 0);
     assert_eq!(status.total, 2);
 }
+
+#[test]
+fn a_tombstone_takes_no_audio_tail_setting() {
+    // spec: audio-monitoring/several-parents-share-one-tail
+    let hub = hub_of(1, true, 1);
+    let tail = LinkInput::SetAudioTail { tail_ms: 5_000 };
+    assert!(
+        hub.tombstone_ignores(id(2), &tail),
+        "a tombstone ignores it"
+    );
+    assert!(
+        !hub.tombstone_ignores(id(1), &tail),
+        "a saved pairing takes it"
+    );
+    assert!(!hub.tombstone_ignores(id(2), &LinkInput::AcknowledgeAlarm));
+}
