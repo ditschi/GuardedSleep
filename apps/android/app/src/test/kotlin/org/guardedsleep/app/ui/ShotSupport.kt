@@ -121,6 +121,20 @@ fun connectedMonitor(p: ParentMonitorState, settings: SettingsState) =
         settings = settings,
     )
 
+/** Shows [content] in the dark theme with the fixed test clocks. */
+@OptIn(ExperimentalTestApi::class)
+fun ComposeUiTest.showDark(content: @Composable () -> Unit) = setContent {
+    CompositionLocalProvider(LocalUiEnv provides TestEnv) {
+        GuardedSleepTheme(Theme.DARK, content = content)
+    }
+}
+
+/** A connected parent monitor with the talk coach already seen unless [settings] says otherwise. */
+fun connectedParent(
+    p: ParentMonitorState = ParentMonitorState(),
+    settings: SettingsState = SettingsState(talkCoachSeen = true),
+) = connectedMonitor(p, settings)
+
 /** The dark parent monitor over [connectedMonitor], with the talk coach already seen. */
 @OptIn(ExperimentalTestApi::class)
 fun ComposeUiTest.showConnectedMonitor(p: ParentMonitorState): FakeAppController {
