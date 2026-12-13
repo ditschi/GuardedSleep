@@ -239,6 +239,9 @@ impl World {
         if let Some(h) = spec.noise_hold_ms {
             cfg.noise_hold_ms = h;
         }
+        if let Some(t) = spec.audio_tail_ms {
+            cfg.audio_tail_ms = t;
+        }
         cfg
     }
 

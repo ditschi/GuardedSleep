@@ -1,0 +1,139 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "two-parents-fading-sound-ends-the-higher-gate-first",
+  "description": "A (-45 dBFS) and B (-30 dBFS), both tails 2 s. A loud sound fades to between the thresholds: B's audio ends at its last loud sample plus its tail (about 31 s), A's goes on while its gate stays loud (until about 41 s).",
+  "spec": "audio-monitoring/fading-sound-ends-the-higher-gate-first",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H",
+      "noise_threshold": 0.0056,
+      "noise_hold_ms": 1000,
+      "audio_tail_ms": 2000
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H",
+      "noise_threshold": 0.0316,
+      "noise_hold_ms": 1000,
+      "audio_tail_ms": 2000
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 20000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.001,
+      "for_ms": 3000
+    },
+    {
+      "at": 23000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.1,
+      "for_ms": 6000
+    },
+    {
+      "at": 29000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.015,
+      "for_ms": 10000
+    },
+    {
+      "at": 39000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.001,
+      "for_ms": 15000
+    },
+    {
+      "at": 54000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "baby-a",
+      "event": "hub_set_mic",
+      "where": {
+        "link": 1,
+        "enabled": true
+      },
+      "within_ms": [
+        23000,
+        26000
+      ],
+      "count": 1
+    },
+    {
+      "peer": "baby-a",
+      "event": "hub_set_mic",
+      "where": {
+        "link": 1,
+        "enabled": false
+      },
+      "within_ms": [
+        30500,
+        32000
+      ],
+      "count": 1
+    },
+    {
+      "peer": "baby-a",
+      "event": "hub_set_mic",
+      "where": {
+        "link": 0,
+        "enabled": true
+      },
+      "within_ms": [
+        23000,
+        26000
+      ],
+      "count": 1
+    },
+    {
+      "peer": "baby-a",
+      "event": "hub_set_mic",
+      "where": {
+        "link": 0,
+        "enabled": false
+      },
+      "within_ms": [
+        40500,
+        42500
+      ],
+      "count": 1
+    }
+  ]
+}
