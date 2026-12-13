@@ -12,7 +12,7 @@ Owner decisions, 2026-12-13 (chat). The analysis is slices 1 and 1b of the "earl
 ## What Changes
 
 - The hold choices on the baby device become 1, 2, 3, 5, 10 and 15 s (default stays 5 s). No core change: the core accepts 1 to 15 s.
-- A new **audio tail** setting on the baby device, next to threshold and hold: how long audio keeps streaming after the last loud sample. Each new loud sample restarts it. Proposed (to confirm): choices 5, 10, 15, 30 and 60 s, default 15 s, never below 5 s.
+- A new **audio tail** setting on the baby device, next to threshold and hold: how long audio keeps streaming after the last loud sample. Each new loud sample restarts it. Proposed (to confirm): choices 2 ("short"), 5, 10, 15, 30 and 60 s, default 15 s. Audio ends at the last loud sample plus the longer of the tail and the gate's 2 s release, so 2 s equals today's behaviour. No value is forbidden inside the core's ranges; risky ones show a hint (hold 1 s: "more alerts").
 - A hard **cap** on audio that no alert is behind: tail audio ends at most 3 min (to confirm) after the gate was last loud, however often sounds restart the tail.
 - The gate's release (2 s) and the noisy-stretch end stay as they are. The tail is a separate, additive timer in the core that only keeps the microphone path open.
 - Out of scope, recorded in `docs/backlog.md` as `IDEA`: the soft "stirring" pre-stage, an early/late preset with test mode, pre-roll, morning log, time profiles, shift handover.

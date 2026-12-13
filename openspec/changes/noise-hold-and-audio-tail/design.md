@@ -24,6 +24,8 @@
 
 ### D1: The tail is a separate timer, not a longer release
 
+Definition: the path stays open until the last loud sample plus max(tail, 2 s release). Below 2 s the gate's release already holds the path, so the tail adds time only above 2 s.
+
 `RELEASE_MS` stays 2 s. A new field `tail_until` on the baby audio state is set to `now + tail` by every loud sample while the gate is loud or the tail runs. `apply_mic` opens the path while `now < tail_until`. The `Link`'s timer queue gets one more deadline.
 
 - Pros: the gate, the noisy stretch, room activity (60 s window), noise events and the 120 s event lifecycle are untouched; the alert chain is byte-identical.
@@ -46,9 +48,9 @@ The tail may hold the path open at most 3 minutes after the gate turned quiet. A
 - Cons: a child that whimpers sparsely for 10 min is heard for 3 min after the last gate loud; but any sound that lasts the hold time raises a fresh alert.
 - Recommendation: 3 min (to confirm).
 
-### D4: Choices 5/10/15/30/60 s, default 15 s
+### D4: Choices 2/5/10/15/30/60 s, default 15 s
 
-15 s covers a typical pause between whimpers and costs about 0.1 MB per event on TURN; 60 s is the long option for light sleepers. The floor of 5 s is the owner's. The core accepts 5 to 60 s and rejects other values like out-of-range holds; the clients clamp stored values (minimum raised to 5 s).
+15 s covers a typical pause between whimpers and costs about 0.1 MB per event on TURN; 60 s is the long option for light sleepers. The floor of 2 s is the owner's (2026-12-13, changed from 5 s) and is the gate's release: the effective end is the last loud sample plus max(setting, 2 s), because the gate keeps `noise_streaming` for 2 s anyway (`gate.rs:155-158`, `stretch.rs:222-224`, `audio.rs:69-72`). So "short" (2 s) is today's behaviour and a 1 s choice would silently behave like 2 s; it is not offered. The core accepts 2 to 60 s and rejects other values like out-of-range holds; the clients raise stored values to 2 s. Inside those ranges nothing is prohibited: risky values show a hint (hold 1 s: "more alerts"; each loud phase after a quiet gate is a full alarm, and the first second of a short sound is never streamed).
 
 - Pros: a short list that matches the hold's style; the default is on the low side of the analysis (15 to 30 s).
 - Cons: the default is a guess until field tests.
@@ -56,7 +58,7 @@ The tail may hold the path open at most 3 minutes after the gate turned quiet. A
 
 ### D5: Not synced to the parent
 
-The tail is a baby-side setting; nothing in `DeviceStatus` or the data messages changes, so no vectors or protocol snapshots change. The hold is not synced either.
+Remote setting from the parent is a separate follow-up change (`parent-adjusts-sensitivity`, being drafted), so this decision holds for this change only. The tail is a baby-side setting; nothing in `DeviceStatus` or the data messages changes, so no vectors or protocol snapshots change. The hold is not synced either.
 
 ### D6: The 800 ms default of `LinkConfig`
 
@@ -65,7 +67,7 @@ The tail is a baby-side setting; nothing in `DeviceStatus` or the data messages 
 ## Safety argument
 
 - **No missed alert.** The alert comes from `GateChange::Loud`, which the tail never touches. The tail only adds open-path time after a loud gate; every input that opens the path today still opens it. The new hold choices 1 and 2 s only make the gate turn loud earlier or on shorter sounds, never later. The default hold stays 5 s.
-- **Property to test:** for any sample sequence, the set of gate changes and `noise_alert` messages with tail > 0 equals the set with tail = 0; the path is open iff gate loud or tail running or listen or probe, with the link verified.
+- **Property to test:** for any sample sequence, the gate changes and `noise_alert` messages are identical for every tail setting, and the path is open exactly until the last loud sample plus max(tail, 2 s); the path is open iff gate loud or tail running or listen or probe, with the link verified.
 - **Failure behaviour:** a stuck tail cannot outlive the cap; a mic failure still shows `mic_silent` as today because the gate path is unchanged.
 - **Alarm fatigue.** Hold 1 s raises more alerts (each alert is the full chain). The default stays 5 s; the setting list is the user's choice. No new alert type.
 

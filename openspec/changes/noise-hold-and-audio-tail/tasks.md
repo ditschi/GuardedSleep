@@ -20,19 +20,19 @@ Scenarios: `audio-monitoring/hold-of-1-second-catches-a-short-cry`, `audio-monit
 
 ## 2. Slice: audio tail in the core
 
-Scenarios: `audio-monitoring/audio-continues-after-the-last-loud-sample`, `audio-monitoring/a-sound-inside-the-tail-restarts-it`, `audio-monitoring/sound-that-never-passed-the-hold-time-leaves-no-tail`, `audio-monitoring/minimum-tail`, `audio-monitoring/a-sound-inside-the-tail-lasts-the-hold-time`, `audio-monitoring/cap-on-the-tail`, `audio-monitoring/cap-boundary`, `audio-monitoring/a-long-cry-is-not-cut-by-the-cap`, `audio-monitoring/listening-goes-on-past-the-tail-failure-guard`, `audio-monitoring/paused-alerts-do-not-stop-the-tail`, `audio-monitoring/talk-s-noise-pause-does-not-restart-the-tail`, `audio-monitoring/shorter-tail-applies-at-once`, `audio-monitoring/changing-the-tail-while-quiet-failure-guard`, `audio-monitoring/several-parents-share-one-tail`, `audio-monitoring/audio-tail-below-the-minimum-is-raised`
+Scenarios: `audio-monitoring/audio-continues-after-the-last-loud-sample`, `audio-monitoring/a-sound-inside-the-tail-restarts-it`, `audio-monitoring/sound-that-never-passed-the-hold-time-leaves-no-tail`, `audio-monitoring/minimum-tail-is-today-s-behaviour`, `audio-monitoring/tail-of-5-seconds`, `audio-monitoring/the-tail-never-changes-gates-or-alerts`, `audio-monitoring/a-sound-inside-the-tail-lasts-the-hold-time`, `audio-monitoring/cap-on-the-tail`, `audio-monitoring/cap-boundary`, `audio-monitoring/a-long-cry-is-not-cut-by-the-cap`, `audio-monitoring/listening-goes-on-past-the-tail-failure-guard`, `audio-monitoring/paused-alerts-do-not-stop-the-tail`, `audio-monitoring/talk-s-noise-pause-does-not-restart-the-tail`, `audio-monitoring/shorter-tail-applies-at-once`, `audio-monitoring/changing-the-tail-while-quiet-failure-guard`, `audio-monitoring/several-parents-share-one-tail`, `audio-monitoring/audio-tail-below-the-minimum-is-raised`
 
 - [ ] 2.1 Red: the sim scenario "tail after a cry" (tail 15 s, last loud sample 20.0 s, path open until 35.0 s) and a core unit test for the cap boundary (179 999 ms and 180 000 ms).
-- [ ] 2.2 Green: `tail_until` and the cap in `link/audio.rs`, constants `MIN_AUDIO_TAIL_MS` 5 000, `MAX_AUDIO_TAIL_MS` 60 000 and `AUDIO_TAIL_CAP_MS` 180 000 in `link/constants.rs`, the new `LinkConfig` field with default 15 000 and the `SetAudioTail` input (range check like `on_set_noise_gate`), the timer deadline, the `apply_mic` predicate, hub sharing in `hub/gate.rs`, talk pause handling. Expose through `ffi` and `wasm`; update the `api.txt` snapshots and the generated TS types.
-- [ ] 2.3 Red/guard, one test each, committed when green: the remaining scenarios of this slice, including the proptest property "gate changes and `noise_alert` messages are identical for tail 0 and tail 15 s" and the "path open iff" property.
+- [ ] 2.2 Green: `tail_until` and the cap in `link/audio.rs`, constants `MIN_AUDIO_TAIL_MS` 2 000, `MAX_AUDIO_TAIL_MS` 60 000 and `AUDIO_TAIL_CAP_MS` 180 000 in `link/constants.rs`, the new `LinkConfig` field with default 15 000 and the `SetAudioTail` input (range check like `on_set_noise_gate`), the timer deadline, the `apply_mic` predicate, hub sharing in `hub/gate.rs`, talk pause handling. Expose through `ffi` and `wasm`; update the `api.txt` snapshots and the generated TS types.
+- [ ] 2.3 Red/guard, one test each, committed when green: the remaining scenarios of this slice, including two proptest properties: (a) gate changes and `noise_alert` messages are identical for every tail setting (2 s to 60 s); (b) the path closes exactly at the last loud sample plus max(tail, 2 s release), and with tail 2 s the open times equal today's (golden trace unchanged); plus the "path open iff" property.
 - [ ] 2.4 Commit with the tests green.
 
 ## 3. Slice: Android settings (hold choices, tail)
 
-Scenarios: `audio-monitoring/short-hold-times-are-offered`, `audio-monitoring/audio-tail-choices-and-default`, `device-setup/audio-tail-in-the-settings-list`
+Scenarios: `audio-monitoring/short-hold-times-are-offered`, `audio-monitoring/hold-of-1-second-shows-a-hint`, `audio-monitoring/audio-tail-choices-and-default`, `device-setup/audio-tail-in-the-settings-list`
 
-- [ ] 3.1 Red: Kotlin acceptance DSL over `TestPhones`: a fresh baby shows hold choices 1/2/3/5/10/15 with 5 selected and tail choices 5/10/15/30/60 with 15 selected; the parent shows no tail; a chosen tail survives a restart and reaches `LinkConfigFactory`.
-- [ ] 3.2 Green: `ui-contract` model, `platform` settings store (stored values below 5 s raised to 5 s), `LinkConfigFactory`, the Settings list in `app` with testTags, and the controller path that sends the live change to the core.
+- [ ] 3.1 Red: Kotlin acceptance DSL over `TestPhones`: a fresh baby shows hold choices 1/2/3/5/10/15 with 5 selected and tail choices 2 ("short")/5/10/15/30/60 with 15 selected; hold 1 s shows the hint "more alerts"; the parent shows no tail; a chosen tail survives a restart and reaches `LinkConfigFactory`.
+- [ ] 3.2 Green: `ui-contract` model, `platform` settings store (stored values below 2 s raised to 2 s), `LinkConfigFactory`, the Settings list in `app` with testTags, and the controller path that sends the live change to the core.
 - [ ] 3.3 Commit with the test green.
 
 ## 4. Slice: web settings
@@ -43,7 +43,7 @@ Scenarios: `audio-monitoring/short-hold-times-are-offered`, `audio-monitoring/au
 
 ## 5. Slice: locales
 
-- [ ] 5.1 Red: `just gen` or the literal lint fails on the missing keys for the tail label, its help sentence, the choice labels (`1 s`, `2 s`, `30 s`, `60 s` as needed) in `locales/en.json`.
+- [ ] 5.1 Red: `just gen` or the literal lint fails on the missing keys for the tail label, its help sentence, the "short" label, the hint "more alerts", the choice labels (`1 s`, `2 s`, `30 s`, `60 s` as needed) in `locales/en.json`.
 - [ ] 5.2 Green: add the keys (none `critical`), generate the other 19 locales with the `machineTranslated` marker, run `just gen` and the i18n checks.
 - [ ] 5.3 Commit with the checks green.
 

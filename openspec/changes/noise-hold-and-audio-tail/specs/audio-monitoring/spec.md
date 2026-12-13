@@ -69,21 +69,26 @@ The baby unit SHALL send audio only while the noise gate is loud, the audio tail
 
 ### Requirement: Audio tail setting
 
-The baby unit SHALL let the user set the audio tail to 5, 10, 15, 30 or 60 seconds (default 15) next to the threshold and the hold time. The parent unit SHALL NOT show or change the tail, and no message SHALL carry it.
+The baby unit SHALL let the user set the audio tail to 2 (shown as "short"), 5, 10, 15, 30 or 60 seconds (default 15) next to the threshold and the hold time. The settings SHALL NOT forbid any value inside the ranges the core accepts; a risky value SHALL show a warning hint instead. Choosing a hold time of 1 second SHALL show the hint "more alerts". The parent unit SHALL NOT show or change the tail, and no message SHALL carry it.
 
 #### Scenario: Audio tail choices and default
 
 - **WHEN** a fresh baby unit shows the audio tail setting
-- **THEN** the choices are 5, 10, 15, 30 and 60 seconds, 15 seconds is selected, and nothing below 5 seconds is offered
+- **THEN** the choices are 2 ("short"), 5, 10, 15, 30 and 60 seconds, 15 seconds is selected, and nothing below 2 seconds is offered
 
 #### Scenario: Audio tail below the minimum is raised
 
-- **WHEN** a stored audio tail of 3 seconds is loaded
-- **THEN** the baby unit uses 5 seconds, and a core input of 3 seconds is ignored like an out-of-range hold time
+- **WHEN** a stored audio tail of 1 second is loaded
+- **THEN** the baby unit uses 2 seconds, and a core input of 1 second is ignored like an out-of-range hold time
+
+#### Scenario: Hold of 1 second shows a hint
+
+- **WHEN** the user selects a hold time of 1 second
+- **THEN** the setting shows the hint "more alerts", the choice is accepted, and no other hold time shows it
 
 ### Requirement: Audio tail
 
-After a loud gate the baby core SHALL keep the audio running until the audio tail has passed since the last sample at or above the threshold; every such sample SHALL restart the tail. The tail SHALL start only behind a gate that turned loud, so sounds that never pass the hold time cause no audio. The tail SHALL NOT change the gate's release (2 seconds), the noisy stretch, the room activity or any noise event; it SHALL only keep the microphone path open.
+After a loud gate the baby core SHALL keep the audio running until the last sample at or above the threshold plus the longer of the audio tail and 2 seconds (the gate's release), so a tail of 2 seconds is today's behaviour; every such sample SHALL restart the tail. The tail SHALL start only behind a gate that turned loud, and SHALL NOT change the gate, the noisy stretch, the room activity or any noise event; it only keeps the microphone path open.
 
 #### Scenario: Audio continues after the last loud sample
 
@@ -100,10 +105,20 @@ After a loud gate the baby core SHALL keep the audio running until the audio tai
 - **WHEN** the room was quiet and a single cough of 0.8 seconds is above the threshold at 10 s with a hold time of 1 second
 - **THEN** no audio leaves the baby unit
 
-#### Scenario: Minimum tail
+#### Scenario: Minimum tail is today's behaviour
+
+- **WHEN** the audio tail is 2 seconds and the last loud sample is at 20.0 s
+- **THEN** audio ends together with the gate's turning quiet, about 22.0 s, exactly as without a tail, and the next gate change still starts audio within 250 ms
+
+#### Scenario: Tail of 5 seconds
 
 - **WHEN** the audio tail is 5 seconds and the last loud sample is at 20.0 s
-- **THEN** audio ends at 25.0 s, and the next gate change still starts audio within 250 ms
+- **THEN** audio ends at 25.0 s
+
+#### Scenario: The tail never changes gates or alerts
+
+- **WHEN** the same level samples run with the tail at 2 seconds and at 60 seconds
+- **THEN** the gate changes and the noise events are identical, and only the time the microphone path is open differs
 
 #### Scenario: A sound inside the tail lasts the hold time
 
@@ -136,7 +151,7 @@ The audio tail SHALL end at the latest 3 minutes after the gate turned quiet, ho
 
 ### Requirement: Audio tail follows pause, talk and setting changes
 
-A level during a talk's noise pause SHALL NOT restart the tail. A changed tail setting SHALL apply live: the tail ends at the last loud sample plus the current setting, and a change alone SHALL NOT open the audio or raise an alert. A baby unit that serves several parent links SHALL use one tail, started by the shared gate, and a web baby SHALL follow the same rules.
+A level during a talk's noise pause SHALL NOT restart the tail. A changed tail setting SHALL apply live: the tail ends at the last loud sample plus the longer of the current setting and 2 seconds, and a change alone SHALL NOT open the audio or raise an alert. A baby unit that serves several parent links SHALL use one tail, started by the shared gate, and a web baby SHALL follow the same rules.
 
 #### Scenario: Paused alerts do not stop the tail
 
