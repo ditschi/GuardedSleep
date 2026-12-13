@@ -36,6 +36,7 @@ mod alert_sequence;
 mod ambient;
 mod attempt;
 mod audio;
+mod audio_tail;
 mod build;
 mod chain;
 mod claim;

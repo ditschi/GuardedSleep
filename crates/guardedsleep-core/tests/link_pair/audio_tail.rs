@@ -33,6 +33,27 @@ fn quiet_until_closed(w: &mut World, max_ms: u64) -> Option<u64> {
     None
 }
 
+/// A link whose 2 s tail has run out after a cry.
+fn after_a_closed_tail() -> World {
+    let mut w = connected();
+    set_tail(&mut w, 2_000);
+    cry(&mut w, 2_000);
+    assert!(quiet_until_closed(&mut w, 10_000).is_some());
+    w
+}
+
+/// After a cry of 2 s with a tail of `tail_ms`, the path closes `tail_ms` after the last loud
+/// sample.
+fn assert_closes_after_the_tail(tail_ms: u64) {
+    let mut w = connected();
+    set_tail(&mut w, tail_ms);
+    let last_loud = cry(&mut w, 2_000);
+    assert_eq!(
+        quiet_until_closed(&mut w, 20_000),
+        Some(last_loud + tail_ms)
+    );
+}
+
 /// A cry of `cry_ms`; the time of its last loud sample.
 fn cry(w: &mut World, cry_ms: u64) -> u64 {
     loud(w, cry_ms);
@@ -42,11 +63,7 @@ fn cry(w: &mut World, cry_ms: u64) -> u64 {
 #[test]
 fn the_path_closes_at_the_last_loud_sample_plus_the_tail() {
     // spec: audio-monitoring/audio-continues-after-the-last-loud-sample
-    let mut w = connected();
-    set_tail(&mut w, 8_000);
-    let last_loud = cry(&mut w, 2_000);
-    assert!(mic_open(&w));
-    assert_eq!(quiet_until_closed(&mut w, 20_000), Some(last_loud + 8_000));
+    assert_closes_after_the_tail(8_000);
 }
 
 #[test]
@@ -67,10 +84,7 @@ fn a_whimper_inside_the_tail_restarts_it_without_a_new_event() {
 #[test]
 fn a_whimper_after_the_tail_opens_nothing() {
     // spec: audio-monitoring/cap-on-the-tail
-    let mut w = connected();
-    set_tail(&mut w, 2_000);
-    cry(&mut w, 2_000);
-    assert!(quiet_until_closed(&mut w, 10_000).is_some());
+    let mut w = after_a_closed_tail();
     let calls = w.nodes[BABY].mic_calls.len();
     loud(&mut w, 200);
     quiet(&mut w, 1_000);
@@ -101,10 +115,7 @@ fn listening_goes_on_past_the_tail() {
 #[test]
 fn changing_the_tail_while_quiet_opens_nothing() {
     // spec: audio-monitoring/changing-the-tail-while-quiet-failure-guard
-    let mut w = connected();
-    set_tail(&mut w, 2_000);
-    cry(&mut w, 2_000);
-    assert!(quiet_until_closed(&mut w, 10_000).is_some());
+    let mut w = after_a_closed_tail();
     let calls = w.nodes[BABY].mic_calls.len();
     let alerts = noise_alerts(&w);
     set_tail(&mut w, 60_000);
@@ -116,10 +127,7 @@ fn changing_the_tail_while_quiet_opens_nothing() {
 #[test]
 fn a_tail_of_5_seconds_closes_5_seconds_after_the_last_loud_sample() {
     // spec: audio-monitoring/tail-of-5-seconds
-    let mut w = connected();
-    set_tail(&mut w, 5_000);
-    let last_loud = cry(&mut w, 2_000);
-    assert_eq!(quiet_until_closed(&mut w, 20_000), Some(last_loud + 5_000));
+    assert_closes_after_the_tail(5_000);
 }
 
 #[test]
@@ -150,10 +158,7 @@ fn paused_alerts_do_not_stop_the_tail() {
 #[test]
 fn the_shortest_tail_closes_with_the_gate_release() {
     // spec: audio-monitoring/minimum-tail-is-today-s-behaviour
-    let mut w = connected();
-    set_tail(&mut w, 2_000);
-    let last_loud = cry(&mut w, 2_000);
-    assert_eq!(quiet_until_closed(&mut w, 10_000), Some(last_loud + 2_000));
+    assert_closes_after_the_tail(2_000);
 }
 
 #[test]

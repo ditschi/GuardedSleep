@@ -7,6 +7,7 @@ use chacha20::ChaCha20Rng;
 use zeroize::Zeroize;
 
 use super::LinkConfig;
+use super::audio_tail::AudioTail;
 use super::constants::{BREAKTHROUGH_LOUD_MS, BREAKTHROUGH_SPAN_MS};
 use super::loud_accumulator::LoudAccumulator;
 use super::rng::SplitMix64;
@@ -19,6 +20,7 @@ use crate::invite::InviteMailbox;
 use crate::mailbox::{MailboxId, MailboxSet};
 use crate::noise::{ActivityWindow, NoiseGate};
 use crate::protocol::{DeviceStatus, IceCandidate, NoiseEventRef, OtherParent, Role};
+use crate::time::DurationMs;
 
 #[derive(Debug, Clone, PartialEq)]
 pub(super) enum Mode {
@@ -349,9 +351,7 @@ pub(super) struct BabyAudio {
     pub(super) noise_streaming: bool,
     /// The audio tail setting and the clocks it runs on (`noise-hold-and-audio-tail`): the last
     /// loud sample of a noise event that passed the hold, and when its gate turned quiet.
-    pub(super) tail_ms: u64,
-    pub(super) tail_loud_at: Option<u64>,
-    pub(super) tail_quiet_at: Option<u64>,
+    pub(super) tail: AudioTail,
     pub(super) mic_enabled: bool,
     /// Baby: end of the probe tone this link's test alert runs (core clock).
     pub(super) probe_until: Option<u64>,
@@ -409,9 +409,7 @@ impl BabyAudio {
             activity: ActivityWindow::default(),
             parent_listen: false,
             noise_streaming: false,
-            tail_ms: super::constants::DEFAULT_AUDIO_TAIL_MS,
-            tail_loud_at: None,
-            tail_quiet_at: None,
+            tail: AudioTail::new(DurationMs::new(super::constants::DEFAULT_AUDIO_TAIL_MS)),
             mic_enabled: false,
             probe_until: None,
             event_nonce: None,

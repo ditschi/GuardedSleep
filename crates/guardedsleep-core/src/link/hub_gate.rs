@@ -48,10 +48,9 @@ impl Link {
             self.audio.noise_streaming = o.loud;
             // The audio tail follows the shared gate like the path itself.
             if o.loud {
-                self.audio.tail_loud_at = Some(self.now);
-                self.audio.tail_quiet_at = None;
+                self.audio.tail.gate_loud(self.clock());
             } else {
-                self.audio.tail_quiet_at = Some(self.now);
+                self.audio.tail.gate_quiet(self.clock());
             }
             self.apply_mic(&mut out);
         }

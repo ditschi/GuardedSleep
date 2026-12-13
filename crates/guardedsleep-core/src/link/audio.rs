@@ -4,13 +4,13 @@
 
 use super::LinkAction;
 use super::constants::{
-    AUDIO_TAIL_CAP_MS, LEVEL_STALE_MS, MAX_AUDIO_TAIL_MS, MAX_NOISE_HOLD_MS, MIC_SILENT_MS,
-    MIN_AUDIO_TAIL_MS, MIN_NOISE_HOLD_MS,
+    LEVEL_STALE_MS, MAX_AUDIO_TAIL_MS, MAX_NOISE_HOLD_MS, MIC_SILENT_MS, MIN_AUDIO_TAIL_MS,
+    MIN_NOISE_HOLD_MS,
 };
 use super::event::{LinkEvent, emit};
 use super::levels::round4;
 use super::state::Link;
-use crate::noise::{GateChange, GateParams, MAX_NOISE_THRESHOLD, MIN_NOISE_THRESHOLD, RELEASE_MS};
+use crate::noise::{GateChange, GateParams, MAX_NOISE_THRESHOLD, MIN_NOISE_THRESHOLD};
 use crate::protocol::{DataMessage, DeviceStatus, NoiseEventRef, OtherParent, Role};
 use crate::time::DurationMs;
 
@@ -29,8 +29,8 @@ impl Link {
         self.audio.activity.sample(self.clock(), rms, threshold);
         // Each loud sample behind a loud gate or inside a running tail restarts the audio tail; a
         // sound that never passed the hold, with no tail running, leaves none.
-        if rms >= threshold && (self.audio.noise_streaming || self.tail_running()) {
-            self.audio.tail_loud_at = Some(self.now);
+        if rms >= threshold && self.keeps_tail_alive() {
+            self.audio.tail.restart(self.clock());
         }
         if self.audio.hub_gated {
             self.audio.gate_sample = Some(rms);
@@ -69,8 +69,7 @@ impl Link {
         match change {
             GateChange::Loud { rms } => {
                 self.audio.noise_streaming = true;
-                self.audio.tail_loud_at = Some(self.now);
-                self.audio.tail_quiet_at = None;
+                self.audio.tail.gate_loud(self.clock());
                 self.apply_mic(out);
                 self.log_alert(rms);
                 self.next_event_id();
@@ -78,7 +77,7 @@ impl Link {
             }
             GateChange::Quiet => {
                 self.audio.noise_streaming = false;
-                self.audio.tail_quiet_at = Some(self.now);
+                self.audio.tail.gate_quiet(self.clock());
                 self.apply_mic(out);
             }
         }
@@ -127,23 +126,19 @@ impl Link {
         if !(MIN_AUDIO_TAIL_MS..=MAX_AUDIO_TAIL_MS).contains(&tail_ms) {
             return;
         }
-        // A change alone never opens the audio: an ended tail stays ended under a longer setting.
-        if !self.tail_running() {
-            self.audio.tail_loud_at = None;
-        }
-        self.audio.tail_ms = tail_ms;
+        let now = self.clock();
+        self.audio.tail.set_length(now, DurationMs::new(tail_ms));
         self.apply_mic(out);
     }
 
-    /// The audio tail is running: the last loud sample plus the tail (never less than the gate's
-    /// release) has not passed, and the gate has not been quiet for the cap.
     fn tail_running(&self) -> bool {
-        tail_open(
-            self.now,
-            self.audio.tail_loud_at,
-            self.audio.tail_quiet_at,
-            self.audio.tail_ms,
-        )
+        self.audio.tail.is_open(self.clock())
+    }
+
+    /// A loud sample restarts the audio tail behind a loud gate or inside a running tail; a sound
+    /// that never passed the hold, with no tail running, leaves none.
+    fn keeps_tail_alive(&self) -> bool {
+        self.audio.noise_streaming || self.tail_running()
     }
 
     pub(super) fn apply_mic(&mut self, out: &mut Vec<LinkAction>) {
@@ -269,22 +264,4 @@ impl Link {
             .last_audio_at
             .is_some_and(|at| self.now.saturating_sub(at) < LEVEL_STALE_MS)
     }
-}
-
-/// Whether the audio tail of a noise event keeps the microphone path open at `now`: the last loud
-/// sample plus the longer of the tail and the gate's release has not passed, and the gate has
-/// been quiet for less than [`AUDIO_TAIL_CAP_MS`]. A sound that never passed the hold has no
-/// loud sample here, so it has no tail.
-pub(super) fn tail_open(
-    now: u64,
-    loud_at: Option<u64>,
-    quiet_at: Option<u64>,
-    tail_ms: u64,
-) -> bool {
-    let Some(loud_at) = loud_at else {
-        return false;
-    };
-    let end = loud_at.saturating_add(tail_ms.max(RELEASE_MS));
-    let capped = quiet_at.is_some_and(|q| now >= q.saturating_add(AUDIO_TAIL_CAP_MS));
-    now < end && !capped
 }

@@ -6,6 +6,7 @@ use chacha20::rand_core::SeedableRng;
 use zeroize::Zeroize;
 
 use super::LinkConfig;
+use super::audio_tail::AudioTail;
 use super::config::SEED_LEN;
 use super::mailbox_update::relay_entries;
 use super::rng::SplitMix64;
@@ -63,10 +64,10 @@ impl Link {
             hold: DurationMs::new(cfg.noise_hold_ms),
         }));
         let mut audio = audio;
-        audio.tail_ms = cfg.audio_tail_ms.clamp(
+        audio.tail = AudioTail::new(DurationMs::new(cfg.audio_tail_ms.clamp(
             super::constants::MIN_AUDIO_TAIL_MS,
             super::constants::MAX_AUDIO_TAIL_MS,
-        );
+        )));
         let outage = Outage {
             ever_verified: cfg.paired_before,
             ..Outage::default()
