@@ -1,5 +1,3 @@
-// aihealth: disable=large_file -- stacked manager and invite slices took it past 600 lines;
-// the split by responsibility is a refactor of its own.
 package org.guardedsleep.app.link
 
 import java.security.SecureRandom
@@ -25,7 +23,6 @@ import org.guardedsleep.app.pairing.StoredPairing
 import org.guardedsleep.app.pairing.TurnStore
 import org.guardedsleep.app.readiness.DeviceCheckRequest
 import org.guardedsleep.app.readiness.DeviceChecker
-import org.guardedsleep.app.readiness.ReadinessChecker
 import org.guardedsleep.app.settings.NightClock
 import org.guardedsleep.app.settings.SettingsRepository
 import org.guardedsleep.app.signaling.SignalingFactory
@@ -156,7 +153,7 @@ class LinkController(
     private val foreground = ForegroundGuard(host, alerts, settingsRepo, ::refreshApp)
     private val lastUsed = LastUsedKeeper(persistIo, clock, localOffsetMs)
     private val babyModel = BabyModel(clock)
-    private val runForgetter = RunForgetter({ synchronized(this) { run } }, clock)
+    private val runForgetter = RunForgetter({ run }, clock)
     private val connections =
         ConnectionBook(settingsRepo, pairings, lastUsed::today, runForgetter::connectedNow)
 
@@ -181,9 +178,9 @@ class LinkController(
             object : PairingHost {
                 override fun stopMonitoring() = this@LinkController.stopMonitoring()
 
-                override fun stopRun(userStop: Boolean) = this@LinkController.stopRun(userStop)
+                override fun stopRun(userStop: Boolean) = lifecycle.stop(userStop)
 
-                override fun startRun(spec: RunSpec) = this@LinkController.startRun(spec)
+                override fun startRun(spec: RunSpec) = lifecycle.start(spec)
 
                 override fun pendingRun() = run?.pending != null
 
@@ -229,9 +226,9 @@ class LinkController(
             runForgetter::forget,
         )
 
-    @Volatile private var lastReadinessAt = clock.elapsedMs()
-    @Volatile private var run: Run? = null
-    private var runCounter = 0
+    private val runSlot = RunSlot()
+    private val run: Run?
+        get() = runSlot.current
 
     init {
         connections.startFresh()
@@ -420,7 +417,7 @@ class LinkController(
     /** The alert output changed (`OutputWatcher`); the monitor names it. */
     fun onOutputChanged(output: OutputUi) {
         parentModel.setOutput(output)
-        val r = synchronized(this) { run }
+        val r = run
         adapt.onOutput(output, r?.takeIf { it.role == Role.PARENT }?.runner)
     }
 
@@ -544,7 +541,7 @@ class LinkController(
         val ended = settingsRepo.current.role?.let { it to connections.activeId(it) }
         settingsRepo.update { it.copy(monitoringActive = false, pairingId = null) }
         lanSession.monitoringStopped(run)
-        stopRun(userStop = true)
+        lifecycle.stop(userStop = true)
         connectedFlag.userStops(ended)
         // PAIRED outlives the pairing it reports: left in place, the next screen after "Stop" would
         // be the pairing screen again instead of the home (found by the UI journeys).
@@ -594,7 +591,7 @@ class LinkController(
         resuming: Boolean = false,
     ) =
         RunSpec.stored(role, slot, stored, clock.elapsedMs()).resumingFrom(stored, resuming).let {
-            startRun(if (monitoring) it else it.withoutMonitoring())
+            lifecycle.start(if (monitoring) it else it.withoutMonitoring())
         }
 
     override fun alertPreset(preset: AlertPresetUi): AlertSettingUi =
@@ -612,54 +609,6 @@ class LinkController(
         parentIntents.sendAlertSetting(setting)
 
     override fun dismissRiskyChip() = parentModel.dismissRiskyChip()
-
-    private fun startRun(spec: RunSpec) {
-        val role = spec.role
-        val pending = spec.pending
-        val monitoring = spec.monitoring
-        // The baby unit ran or showed an invite in this app start: no automatic parent start.
-        if (role == Role.BABY) autoStart.pending = false
-        stopRun(userStop = false)
-        // The run takes the microphone: a running device check stops sampling and is dropped.
-        deviceCheck.invalidate()
-        val s = _settings.value
-        val config = buildLinkConfig(spec, s, deviceName(), newSeed())
-        devSoundRelay.runStarting(role, config)
-        val r =
-            Run(
-                ++runCounter,
-                role,
-                spec.slot,
-                if (spec.isPending) pending else null,
-                monitoring,
-                pairings,
-            )
-        r.resume = spec.resume
-        runnerAssembly.assemble(r, spec, config, s)
-        val runner = r.runner
-        synchronized(this) { run = r }
-        parentModel.reset()
-        if (role == Role.PARENT) parentModel.runStarted(ElapsedMs(clock.elapsedMs()))
-        babyModel.reset()
-        babySilence.publishInactive()
-        network.start {
-            runner.input(LinkInput.NetworkAvailable)
-            lanSession.networkChanged(r)
-        }
-        // The other seats first: the hub's actions for them arrive once the primary starts it.
-        r.extras.forEach { it.runner.start() }
-        runner.start()
-        lanSession.runStarted(r, monitoring)
-        foreground.publishAlert()
-        if (role == Role.PARENT) {
-            parentIntents.onRunStarted(runner, s)
-            adapt.send(runner, s.adaptStartVolume)
-            refreshReadiness()
-        } else {
-            settingsSync.sendTalkBack(runner, s)
-            if (monitoring) babySilence.apply(s.silenceWhileMonitoring)
-        }
-    }
 
     private val runnerAssembly by lazy {
         RunnerAssembly(
@@ -682,55 +631,26 @@ class LinkController(
                 pairings,
                 mediaFactory,
                 turnSettings,
-                { ++runCounter },
-                ::newSeed,
+                runSlot::nextId,
+                { random.newCoreSeed() },
                 inviteMaker,
             ),
         )
     }
 
-    /**
-     * The pending link of a hub invite: the same invite a baby shows, built on the hub's request.
-     */
     private val inviteMaker =
-        object : InviteMaker {
-            override fun make(): BuiltInvite? {
-                val s = _settings.value
-                val slot = connections.newPairingId(Role.BABY) ?: return null
-                val invite =
-                    BabyInvite.create(inviteUrls(s), random, clock, lanSession.inviteUrl())
-                        ?: return null
-                val spec = RunSpec.pairing(Role.BABY, slot, invite.pending)
-                val config = buildLinkConfig(spec, s, deviceName(), newSeed())
-                val r = Run(++runCounter, Role.BABY, slot, invite.pending, true, pairings)
-                return BuiltInvite(r, config, invite.text)
-            }
-
-            override fun admit(run: Run) {
-                run.pending?.let { lanSession.admitPending(run, it.psk) }
-            }
-
-            override fun release(run: Run) {
-                // A pending key frees its admission slot; a saved pairing keeps its own.
-                if (run.slot !in pairings.savedIds(Role.BABY)) lanSession.forgotten(run.slot)
-            }
-        }
-
-    private fun stopRun(userStop: Boolean) {
-        val r = synchronized(this) { run.also { run = null } } ?: return
-        network.stop()
-        lanSession.runStopped(r)
-        // The primary ends the shared thread and engine, so it goes last.
-        for (x in r.extras + r) if (userStop) x.runner.stop() else x.runner.abort()
-        parentModel.reset()
-        babyModel.reset()
-        if (r.role == Role.BABY) babySilence.deactivate()
-        alerts.clear()
-        outputs?.stop()
-    }
-
-    /** A fresh seed for every run: the core derives every nonce from it. */
-    private fun newSeed() = ByteArray(CORE_SEED_BYTES).also(random::nextBytes)
+        HubInviteMaker(
+            InviteMakerParts(
+                _settings,
+                connections,
+                pairings,
+                lanSession,
+                random,
+                clock,
+                deviceName,
+                runSlot,
+            )
+        )
 
     // ---- parent intents ----------------------------------------------------------------------
 
@@ -745,6 +665,36 @@ class LinkController(
             talkGate,
             inviteGate,
             currentRun = { run },
+        )
+
+    private val lifecycle: RunLifecycle =
+        RunLifecycle(
+            RunParts(
+                runSlot,
+                { runnerAssembly },
+                network,
+                lanSession,
+                pairings,
+                clock,
+                _settings,
+                deviceName,
+                random,
+            ),
+            RunSurfaces(
+                parentModel,
+                babyModel,
+                babySilence,
+                alerts,
+                outputs,
+                foreground,
+                deviceCheck,
+                autoStart,
+                devSoundRelay,
+                parentIntents,
+                adapt,
+                settingsSync,
+                ::refreshReadiness,
+            ),
         )
 
     override fun setListen(mode: ListenMode) = parentIntents.setListen(mode)
@@ -835,62 +785,30 @@ class LinkController(
     private val recorder = PairingRecorder(pairings, defaultNames, onNamed = ::refreshApp)
 
     private val runHost =
-        object : RunHost {
-            override val parentModel: ParentModel
-                get() = this@LinkController.parentModel
+        ControllerRunHost(
+            RunHostParts(
+                runSlot,
+                network,
+                lanSession,
+                parentModel,
+                babyModel,
+                devSoundRelay,
+                lastUsed,
+                forgetter,
+                settingsRepo,
+                foreground,
+                readiness,
+                _pairing,
+                clock,
+            ),
+            object : HostCallbacks {
+                override fun stopMonitoring() = this@LinkController.stopMonitoring()
 
-            override val babyModel: BabyModel
-                get() = this@LinkController.babyModel
+                override fun clearResume() = this@LinkController.clearResume()
 
-            override val devSound = devSoundRelay
+                override fun refreshApp() = this@LinkController.refreshApp()
 
-            override val lastUsed = this@LinkController.lastUsed
-
-            override fun isCurrent(r: Run) = run === r
-
-            override fun endPendingRun(r: Run) {
-                val owned =
-                    synchronized(this@LinkController) { (run === r).also { if (it) run = null } }
-                if (!owned) return
-                network.stop()
-                lanSession.inviteEnded()
-                r.runner.stop()
-                parentModel.reset()
-                babyModel.reset()
-            }
-
-            override fun stopMonitoring() = this@LinkController.stopMonitoring()
-
-            override fun clearResume() = this@LinkController.clearResume()
-
-            override fun publishPairing(state: PairingState) = _pairing.update { state }
-
-            override fun pairingCompleted(slot: ConnectionId) {
-                settingsRepo.update { it.copy(monitoringActive = true, pairingId = slot.value) }
-                refreshApp()
-                foreground.start()
-            }
-
-            override fun refreshReadiness() = this@LinkController.refreshReadiness()
-
-            override fun connectionsChanged() = refreshApp()
-
-            override fun parentRemoved(r: Run) {
-                forgetter.removedByManager(r.slot)
-                babyModel.onManageChange()
-                // A kept tombstone stays a seat until the core ends it.
-                if (r !== run && r.tombstoneSlot == null) {
-                    run?.let { it.extras = it.extras - r }
-                    r.runner.abort()
-                }
-            }
-
-            override fun recheckReadinessIfDue(at: ElapsedMs) {
-                if (at.value - lastReadinessAt < ReadinessChecker.RECHECK_MS) return
-                lastReadinessAt = at.value
-                refreshReadiness()
-            }
-
-            override fun ownBattery() = readiness.ownBattery()
-        }
+                override fun refreshReadiness() = this@LinkController.refreshReadiness()
+            },
+        )
 }
