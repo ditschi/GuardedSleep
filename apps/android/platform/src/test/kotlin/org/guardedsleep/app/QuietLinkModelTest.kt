@@ -54,6 +54,7 @@ class QuietLinkModelTest {
                 null,
                 null,
                 null,
+                null,
                 leak,
                 null,
                 null,
