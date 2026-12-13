@@ -30,6 +30,7 @@ pub enum HubInput {
     Stop,
     Tick,
     ReopenJoin,
+    ResetAllParents,
     ForgetLink {
         link: LinkId,
     },
