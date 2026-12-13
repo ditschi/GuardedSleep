@@ -34,5 +34,6 @@ Branch `feat/code-health`. Tasks follow design §0 (ai-health); the original pla
 - [ ] 6.3 Android platform (`LinkController.kt` and the rest of `platform`): JVM tests green.
   - Done so far: `LinkController.kt` (578 code lines, score 10.00) and `ParentModel.kt` (484, score 10.00) lost their `large_file` suppressions; split into `RunSlot`, `ControllerRunHost`, `HubInviteMaker`, `RunLifecycle`, `ListenState` and `NoiseEventTracker`. Open: the other `platform` files below the bar (for example `LibWebRtcMediaEngine.kt`).
 - [ ] 6.4 Android UI screens (`ParentMonitorScreen.kt`, `AlertScreens.kt`, `BabyScreens.kt`, `StatusBar.kt`, `TalkWidgets.kt`): Roborazzi baselines unchanged, `testTag`s unchanged.
-- [ ] 6.5 Web client and E2E helpers (`web-controller.ts`, `apps/e2e/tests/utils/layout.ts`): Vitest and Playwright green.
+- [x] 6.5 Web client and E2E helpers (`web-controller.ts`, `apps/e2e/tests/utils/layout.ts`): Vitest and Playwright green.
+  - Measured 2026-12-13: both files already score 10.00 with no finding (`web-controller.ts` 972 code lines, under the 1000 bar; `layout.ts` 141); nothing to split, no suppression in either. The `apps` web component scores 9.94; its remaining findings are test-code duplication (`39-web-qr-scan.spec.ts`, `removed.test.ts`, `site-try-it.spec.ts`), not in 6.5.
 - [ ] 6.6 When the repo reaches ≥ 9.5: empty the baseline, report before/after scores and remaining smells; archive with `/openspec-archive-change`.
