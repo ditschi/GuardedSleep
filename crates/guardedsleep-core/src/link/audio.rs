@@ -9,7 +9,7 @@ use super::levels::round4;
 use super::state::Link;
 use crate::noise::validate_gate_params;
 use crate::noise::{GateChange, GateParams};
-use crate::protocol::{DataMessage, DeviceStatus, NoiseEventRef, OtherParent, Role};
+use crate::protocol::{DataMessage, DeviceStatus, GateRelation, NoiseEventRef, OtherParent, Role};
 use crate::time::DurationMs;
 
 impl Link {
@@ -176,6 +176,7 @@ impl Link {
         s.noise_threshold = Some(round4(self.audio.gate.params().threshold));
         s.noise_hold_ms = Some(self.audio.gate.params().hold.as_millis());
         s.other_parent = self.audio.other_parent;
+        s.other_parent_gate = self.audio.other_parent_gate;
         s.manager = self.audio.manage_info.map(|(manager, _)| manager);
         s.manage_changes = self.audio.manage_info.map(|(_, changes)| changes);
         s.send_leak_kbps = self.baby_facts.leak_kbps;
@@ -203,8 +204,14 @@ impl Link {
     }
 
     /// Baby hub member: the hub's word on the other parent device goes out with the next status.
-    pub(super) fn on_set_other_parent(&mut self, state: OtherParent, out: &mut Vec<LinkAction>) {
+    pub(super) fn on_set_other_parent(
+        &mut self,
+        state: OtherParent,
+        gate: Option<GateRelation>,
+        out: &mut Vec<LinkAction>,
+    ) {
         self.audio.other_parent = Some(state);
+        self.audio.other_parent_gate = gate;
         self.flush_status(out);
     }
 

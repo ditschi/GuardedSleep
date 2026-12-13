@@ -24,6 +24,12 @@ impl Link {
         self.audio.gate.params()
     }
 
+    /// Hub: a link that joins takes the baby's current default as its gate (a link built from an
+    /// invite carries the factory values).
+    pub(crate) fn adopt_gate(&mut self, params: GateParams) {
+        self.audio.gate.set_params(params);
+    }
+
     /// Hub: the gate settings a parent set over this link, once.
     pub(crate) fn take_own_gate_change(&mut self) -> Option<GateParams> {
         self.audio.own_gate_change.take()

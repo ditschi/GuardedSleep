@@ -51,6 +51,17 @@ pub const MAX_NOISE_THRESHOLD: f64 = 1.0;
 pub const MIN_NOISE_HOLD_MS: u64 = 1_000;
 pub const MAX_NOISE_HOLD_MS: u64 = 15_000;
 
+/// Whether a gate is risky for a baby monitor: a threshold above -30 dBFS or a hold above 10 s
+/// (`parent-adjusts-sensitivity` D3). It warns and never blocks; a tail is not risky for alarms.
+#[must_use]
+pub fn is_risky_gate(threshold: f64, hold_ms: u64) -> bool {
+    threshold > RISKY_THRESHOLD_DBFS_30 || hold_ms > RISKY_HOLD_MS
+}
+
+/// The warning lines: -30 dBFS as a linear level (10^(-30/20)) and 10 s.
+const RISKY_THRESHOLD_DBFS_30: f64 = 0.031_622_776_601_683_8;
+const RISKY_HOLD_MS: u64 = 10_000;
+
 /// The present fields of a gate change, all or nothing: `None` unless at least one field is
 /// present and every present field is finite and inside the range the baby's own Settings accept.
 pub(crate) fn validate_gate_params(

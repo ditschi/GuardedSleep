@@ -107,6 +107,7 @@ pub(crate) use hub_gate::GateOutcome;
 #[cfg(test)]
 pub(crate) use invite::CheckCode;
 pub(crate) use invite::JoinNote;
+pub(crate) use levels::round4;
 pub(crate) use manage::ManageAsk;
 #[cfg(test)]
 pub(crate) use proofs::ParentName;
@@ -387,6 +388,8 @@ pub enum LinkInput {
     /// in its status (`multi-parent-pairings`). The hub sends it; platforms never do.
     SetOtherParent {
         state: crate::protocol::OtherParent,
+        /// The other connected parent's gate against this link's own; `None` leaves it out.
+        gate: Option<crate::protocol::GateRelation>,
     },
     /// Baby hub member: the permission of this pairing and the manage changes of the run (a count
     /// for the notice, no limit), told to this link's parent in its status

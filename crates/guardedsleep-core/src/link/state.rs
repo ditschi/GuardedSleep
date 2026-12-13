@@ -19,7 +19,7 @@ use crate::envelope::{Reply, Sealed, SecretKey, SessionState};
 use crate::invite::InviteMailbox;
 use crate::mailbox::{MailboxId, MailboxSet};
 use crate::noise::{ActivityWindow, GateParams, NoiseGate};
-use crate::protocol::{DeviceStatus, IceCandidate, NoiseEventRef, OtherParent, Role};
+use crate::protocol::{DeviceStatus, GateRelation, IceCandidate, NoiseEventRef, OtherParent, Role};
 use crate::time::DurationMs;
 
 /// A parent's request for its own gate, with the values as the baby reports them.
@@ -379,6 +379,8 @@ pub(super) struct BabyAudio {
     pub(super) event: Option<NoiseEventRef>,
     /// Hub member only: what the hub told about the other parent device, sent in the status.
     pub(super) other_parent: Option<OtherParent>,
+    /// The relation of the other parent's gate to this link's (`SetOtherParent`).
+    pub(super) other_parent_gate: Option<GateRelation>,
     /// The hub's word on the permission and the run's manage changes (`SetManageInfo`).
     pub(super) manage_info: Option<(bool, u8)>,
     /// Hub member only: a `noise_ack` of the parent that the hub has not taken yet.
@@ -440,6 +442,7 @@ impl BabyAudio {
             event_seq: 0,
             event: None,
             other_parent: None,
+            other_parent_gate: None,
             manage_info: None,
             claim_ack: None,
             rejoin_asked: false,

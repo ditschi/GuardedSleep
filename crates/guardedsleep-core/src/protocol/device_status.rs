@@ -4,7 +4,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use super::other_parent::OtherParent;
+use super::other_parent::{GateRelation, OtherParent};
 use super::scalars::{opt_bool, opt_number_in, opt_uint};
 use super::talk_wire::{MAX_TALK_RETRY_MS, TalkAudible, TalkStatus, Talker};
 use super::words::{WireWord, opt_word, strict_word};
@@ -138,6 +138,9 @@ pub struct DeviceStatus {
     /// The other parent device as this recipient sees it (set by the hub core).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub other_parent: Option<OtherParent>,
+    /// How the other connected parent's gate compares to this recipient's (set by the hub core).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub other_parent_gate: Option<GateRelation>,
     /// Baby: the send rate in kbit/s measured while the baby was meant to send nothing
     /// (`quiet-link-no-rtp`, set by the core).
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -220,6 +223,7 @@ impl DeviceStatus {
         self.talk_retry_in_ms = opt_uint(o, "talk_retry_in_ms", MAX_TALK_RETRY_MS)?;
         self.talk_audible = opt_word(o, "talk_audible")?;
         self.other_parent = opt_word(o, "other_parent")?;
+        self.other_parent_gate = opt_word(o, "other_parent_gate")?;
         // The `quiet-link-no-rtp` fields, all additive: an old peer simply omits them.
         self.send_leak_kbps = opt_uint(o, "send_leak_kbps", MAX_SEND_LEAK_KBPS)?.map(|n| n as u32);
         self.local_candidate = opt_word(o, "local_candidate")?;

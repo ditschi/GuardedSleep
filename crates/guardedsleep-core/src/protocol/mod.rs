@@ -76,7 +76,7 @@ pub use device_status::{
 };
 pub use invite_wire::{InviteRefusal, InviteText};
 pub use manage_wire::{MAX_MANAGED_PLACES, ManageOutcome, ManagedPlace};
-pub use other_parent::OtherParent;
+pub use other_parent::{GateRelation, OtherParent};
 pub use server_message::{IceServersFrame, Member, ServerMessage, parse_server_message};
 pub use signal::{
     IceCandidate, MAX_BUNDLED_CANDIDATES, SignalPayload, parse_signal_payload, signal_payload_json,

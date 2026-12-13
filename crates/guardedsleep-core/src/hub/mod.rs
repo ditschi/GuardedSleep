@@ -35,11 +35,13 @@ use crate::link::{
     ClaimAck, GateOutcome, Link, LinkAction, LinkConfig, LinkInput, LinkState, LinkStatus,
 };
 use crate::noise::{GateChange, GateParams};
-use crate::protocol::{DataMessage, NoiseEventRef, OtherParent, Role};
+use crate::protocol::{DataMessage, GateRelation, NoiseEventRef, OtherParent, Role};
 use crate::session::ConfigError;
 use crate::talk::TalkArbiter;
+use crate::time::DurationMs;
 
 mod claim;
+mod default_gate;
 #[cfg(test)]
 mod forget_tests;
 mod gate;
@@ -115,6 +117,9 @@ pub enum HubInput {
     /// for a `reopen_join` message of a trusted parent (`multi-parent-pairings`, "Rejoin
     /// limits"): nothing happens while a rejoin window is open or no link is released.
     ReopenJoin,
+    /// The baby unit's "Reset all parents": every link's own gate values go and all follow the
+    /// baby's default again (`parent-adjusts-sensitivity` D9, slice 8).
+    ResetAllParents,
     /// The shared microphone's level; every link's gate sees the same samples.
     AudioLevel {
         rms: f64,
@@ -335,6 +340,13 @@ pub struct BabyHub {
     last_resume: Option<Vec<LinkResume>>,
     /// What each link's parent was last told about the other parent device.
     other_parent: Vec<Option<OtherParent>>,
+    /// What each link's parent was last told about the other parent's gate.
+    other_gate: Vec<Option<GateRelation>>,
+    /// The baby's own gate settings: the values of every link without values of its own, and of
+    /// every parent paired later (`default_gate`).
+    default_gate: GateParams,
+    /// Whether a link's parent asked for values of its own, so the default does not reach it.
+    own_gate: Vec<bool>,
     /// What each link's parent was last told of its permission.
     manage_info: Vec<Option<(bool, u8)>>,
     /// The going-to-the-baby claim of the running event (never survives a restart).
@@ -393,6 +405,7 @@ impl BabyHub {
         }
         let mut links: Vec<Link> = Vec::with_capacity(cfg.links.len());
         let mut gates = Vec::with_capacity(cfg.links.len());
+        let mut default_gate = None;
         for lc in cfg.links {
             let mut link = Link::new(lc)?;
             // Two links with one room would be one pairing twice.
@@ -401,12 +414,18 @@ impl BabyHub {
             }
             link.join_hub(0);
             link.defer_gate_to_hub();
+            // The first pairing's configuration is the baby's default.
+            default_gate.get_or_insert(link.gate_params());
             gates.push(LinkGate::new(link.gate_params()));
             links.push(link);
         }
+        let default_gate = default_gate.ok_or(ConfigError::InvalidHub)?;
         Ok(Self {
             gates,
             other_parent: vec![None; links.len()],
+            other_gate: vec![None; links.len()],
+            default_gate,
+            own_gate: vec![false; links.len()],
             manage_info: vec![None; links.len()],
             claim: None,
             probe: ProbeWindow::default(),
@@ -506,6 +525,7 @@ impl BabyHub {
             HubInput::Tick => self.drive_all(now_ms, &LinkInput::Tick, &mut out),
             HubInput::ReopenJoin => self.reopen_join(now_ms, &mut out),
             input @ (HubInput::AudioLevel { .. }
+            | HubInput::ResetAllParents
             | HubInput::Shared { .. }
             | HubInput::SetManager { .. }) => {
                 self.on_hub_wide(now_ms, input, &mut out);
@@ -558,10 +578,22 @@ impl BabyHub {
                 self.run_gate(now_ms, out);
             }
             HubInput::Shared { input } => {
-                self.drive_all(now_ms, &input, out);
+                if let LinkInput::SetNoiseGate { threshold, hold_ms } = input {
+                    self.set_default(
+                        now_ms,
+                        GateParams {
+                            threshold,
+                            hold: DurationMs::new(hold_ms),
+                        },
+                        out,
+                    );
+                } else {
+                    self.drive_all(now_ms, &input, out);
+                }
                 self.follow_gate_settings(&input);
             }
             HubInput::SetManager { link, manager } => self.set_manager(link, manager),
+            HubInput::ResetAllParents => self.reset_all_parents(now_ms, out),
             _ => {}
         }
     }
@@ -576,6 +608,7 @@ impl BabyHub {
         self.claim_end_owed.clear();
         self.reset_probe();
         self.other_parent.fill(None);
+        self.other_gate.fill(None);
         self.manage_info.fill(None);
         self.grace.clear(At(now_ms));
         self.alerts.clear();
@@ -696,6 +729,9 @@ impl BabyHub {
             *held = false;
         }
         if let Some(other) = self.other_parent.get_mut(i) {
+            *other = None;
+        }
+        if let Some(other) = self.other_gate.get_mut(i) {
             *other = None;
         }
         if let Some(info) = self.manage_info.get_mut(i) {
@@ -988,6 +1024,7 @@ impl BabyHub {
             && let Some(gate) = self.gates.get_mut(usize::from(id.0))
         {
             gate.set_params(params);
+            self.mark_own_gate(id);
         }
     }
 
@@ -1100,20 +1137,43 @@ impl BabyHub {
             if self.is_tombstone(id) {
                 continue;
             }
-            let state = if self.link_count() < 2 {
-                OtherParent::None
-            } else if self.open_others(id).is_empty() {
-                OtherParent::Absent
-            } else {
-                OtherParent::Connected
-            };
-            if self.other_parent.get(i).copied().flatten() != Some(state) {
-                if let Some(slot) = self.other_parent.get_mut(i) {
-                    *slot = Some(state);
-                }
-                self.drive(id, now, LinkInput::SetOtherParent { state }, out);
+            let state = self.other_parent_state(id);
+            // The relation is only for a connected other parent, and follows both gates.
+            let gate = (state == OtherParent::Connected)
+                .then(|| self.gate_relation_for(id))
+                .flatten();
+            if self.note_other_parent(i, state, gate) {
+                self.drive(id, now, LinkInput::SetOtherParent { state, gate }, out);
             }
         }
+    }
+
+    fn other_parent_state(&self, id: LinkId) -> OtherParent {
+        if self.link_count() < 2 {
+            OtherParent::None
+        } else if self.open_others(id).is_empty() {
+            OtherParent::Absent
+        } else {
+            OtherParent::Connected
+        }
+    }
+
+    /// Remembers what link `i` is told; whether that differs from what it was told before.
+    fn note_other_parent(
+        &mut self,
+        i: usize,
+        state: OtherParent,
+        gate: Option<GateRelation>,
+    ) -> bool {
+        let same = self.other_parent.get(i).copied().flatten() == Some(state)
+            && self.other_gate.get(i).copied().flatten() == gate;
+        if let Some(slot) = self.other_parent.get_mut(i) {
+            *slot = Some(state);
+        }
+        if let Some(slot) = self.other_gate.get_mut(i) {
+            *slot = gate;
+        }
+        !same
     }
 
     /// Tells each link's parent whether its pairing manages and how many manage changes the run
