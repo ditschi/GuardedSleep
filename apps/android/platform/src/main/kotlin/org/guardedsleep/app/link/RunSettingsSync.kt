@@ -29,6 +29,9 @@ internal class RunSettingsSync(private val applySilence: (Boolean) -> Unit) {
                 )
             )
         }
+        if (after.audioTailChangedFrom(before)) {
+            r.runner.input(LinkInput.SetAudioTail(audioTailMsOf(after)))
+        }
         if (after.talkBackChoice != before.talkBackChoice) sendTalkBack(r.runner, after)
     }
 
