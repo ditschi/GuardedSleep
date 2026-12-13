@@ -152,7 +152,9 @@ class LinkController(
 
     private val foreground = ForegroundGuard(host, alerts, settingsRepo, ::refreshApp)
     private val lastUsed = LastUsedKeeper(persistIo, clock, localOffsetMs)
-    private val babyModel = BabyModel(clock)
+    private val ownGates = OwnGateKeeper(persistIo)
+    private val babyModel =
+        BabyModel(clock) { pairings.list(Role.BABY).associate { it.id to (it.name ?: "") } }
     private val runForgetter = RunForgetter({ run }, clock)
     private val connections =
         ConnectionBook(settingsRepo, pairings, lastUsed::today, runForgetter::connectedNow)
@@ -303,6 +305,8 @@ class LinkController(
         _settings.value = after
         refreshApp()
         babyModel.setSettings(after.threshold, after.holdSeconds)
+        // Any touch of the baby's gate controls ends the lines (`parent-adjusts-sensitivity` D9).
+        if (after.noiseGateChangedFrom(before)) babyModel.endGateLines()
         if (after.connectionAlarmTone != before.connectionAlarmTone) alerts.alarmToneChanged()
         // The headphones item depends on the output setting: re-check now, not in five minutes.
         if (after.alertOutput != before.alertOutput) refreshReadiness()
@@ -388,6 +392,18 @@ class LinkController(
         refreshApp()
     }
 
+    override fun resetAllParents() {
+        val r = run?.takeIf { it.role == Role.BABY } ?: return
+        r.hub?.resetAllParents(ElapsedMs(clock.elapsedMs()))
+        // The stored values go with the flags the core cleared; the lines and chips end.
+        r.allLinks.forEach(ownGates::cleared)
+        babyModel.clearParentGates()
+    }
+
+    override fun requestNoiseGate(threshold: Double?, holdMs: Long?) {
+        parentIntents.manageInput(LinkInput.RequestNoiseGate(threshold, holdMs?.toULong()))
+    }
+
     override fun forgetConnection(role: Role, id: ConnectionId) = forgetter.connection(role, id)
 
     override fun forgetAll() = forgetter.all()
@@ -456,6 +472,7 @@ class LinkController(
     // live state inside the lock, so an older snapshot never overwrites a newer one.
     private fun refreshApp() {
         connections.syncDefaultRole()
+        babyModel.refreshParentGates()
         synchronized(appLock) { _app.value = appStates.build(autoStart.started, foreground.lost) }
         homeSettings.refreshAvailability()
     }
@@ -794,6 +811,7 @@ class LinkController(
                 babyModel,
                 devSoundRelay,
                 lastUsed,
+                ownGates,
                 forgetter,
                 settingsRepo,
                 foreground,

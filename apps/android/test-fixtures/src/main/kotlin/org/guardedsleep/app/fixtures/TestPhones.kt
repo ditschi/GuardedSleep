@@ -693,7 +693,11 @@ private constructor(
         val store = phone(role).pairings.store(role, id)
         val old = checkNotNull(store.load()) { "slot ${id.value} holds no pairing" }
         store.save(
-            old.copy(pairingId = PairingId("replacement-${role.name.lowercase()}-${id.value}"))
+            // A new pairing is a new record: it carries none of the old one's own gate values.
+            old.copy(
+                pairingId = PairingId("replacement-${role.name.lowercase()}-${id.value}"),
+                ownGate = null,
+            )
         )
     }
 

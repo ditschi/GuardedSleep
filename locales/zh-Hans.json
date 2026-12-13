@@ -536,6 +536,11 @@
         "testBadge": "测试",
         "openApp": "打开 GuardedSleep"
       },
+      "gate": {
+        "ownSetting": "自定义设置",
+        "risky": "有风险的设置",
+        "defaultLabel": "新家长和未更改家长的默认值"
+      },
       "settings": {
         "group": {
           "soundDetection": "声音检测",

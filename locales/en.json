@@ -611,6 +611,16 @@
         "testBadge": "TEST",
         "openApp": "Open GuardedSleep"
       },
+      "gate": {
+        "ownSetting": "Own setting",
+        "risky": "Risky setting",
+        "defaultLabel": "Default for new and unchanged parents"
+      },
+      "gateBoard": {
+        "line": "Changed from the parent device: {from} → {to}",
+        "values": "{dbfs} dBFS, {seconds} s",
+        "resetAll": "Reset all parents"
+      },
       "settings": {
         "group": {
           "soundDetection": "Sound detection",

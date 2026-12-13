@@ -103,9 +103,9 @@ Scenarios: `audio-monitoring/change-in-a-quiet-room-fires-no-alert-failure-guard
 
 Scenarios: `audio-monitoring/line-after-a-parent-s-change`, `audio-monitoring/values-survive-a-restart`, `audio-monitoring/touching-the-controls-ends-the-lines`, `audio-monitoring/own-setting-chip-stays-after-a-touch`, `audio-monitoring/chip-ends-with-the-reset`, `audio-monitoring/store-write-lost`, `audio-monitoring/a-hold-value-without-a-choice`, `audio-monitoring/forgetting-a-parent-deletes-its-values`
 
-- [ ] 10.1 Red: Kotlin DSL over `TestPhones`: a line and an "Own setting" chip per parent after a remote change; a restart keeps values per pairing; touching the slider ends the lines but not the chips; "Reset all parents"; the debounced and lost store write; forgetting a parent deletes its stored values.
-- [ ] 10.2 Green: `BabyMonitorState` per-parent lines and chips, `platform` handling of `NoiseGateChanged{link,source}` and the debounced per-pairing store write (also deleted on forget), the reset action, the slider label "Default for new and unchanged parents", testTags.
-- [ ] 10.3 Commit with the test green.
+- [x] 10.1 Red: Kotlin DSL over `TestPhones`: a line and an "Own setting" chip per parent after a remote change; a restart keeps values per pairing; touching the slider ends the lines but not the chips; "Reset all parents"; the debounced and lost store write; forgetting a parent deletes its stored values.
+- [x] 10.2 Green: `BabyMonitorState` per-parent lines and chips, `platform` handling of `NoiseGateChanged{link,source}` and the debounced per-pairing store write (also deleted on forget), the reset action, the slider label "Default for new and unchanged parents", testTags. (Attribution goes through the run slot and a restart restores through the core input `RestoreOwnGate`, not a link id on the event. The parent control of slice 11 calls `AppController.requestNoiseGate(threshold, holdMs)`, already wired.)
+- [x] 10.3 Commit with the test green.
 
 ## 11. Slice: Android parent control
 

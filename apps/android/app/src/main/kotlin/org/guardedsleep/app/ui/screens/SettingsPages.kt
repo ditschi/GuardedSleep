@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import kotlin.math.log10
 import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.ui.common.Body
 import org.guardedsleep.app.ui.common.ControlLabel
@@ -25,13 +26,16 @@ import org.guardedsleep.app.ui.common.rememberLanguageChoices
 import org.guardedsleep.app.ui.model.AlertOutput
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.BabyMonitorState
+import org.guardedsleep.app.ui.model.GateValuesUi
 import org.guardedsleep.app.ui.model.NoiseChoices
+import org.guardedsleep.app.ui.model.ParentGateUi
 import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.model.Sensitivity
 import org.guardedsleep.app.ui.model.SettingsState
 import org.guardedsleep.app.ui.model.TalkVolumeSteps
 import org.guardedsleep.app.ui.model.Theme
 import org.guardedsleep.app.ui.model.noiseSettingsView
+import org.guardedsleep.app.ui.theme.LocalSafetyColors
 
 @Composable
 internal fun DetectionPage(controller: AppController, s: SettingsState, b: BabyMonitorState) {
@@ -48,6 +52,12 @@ internal fun DetectionPage(controller: AppController, s: SettingsState, b: BabyM
             stringResource(R.string.native_ui_settings_sensitivity),
             color = MaterialTheme.colorScheme.onSurface,
         )
+        if (b.thresholdIsDefault) {
+            Body(
+                stringResource(R.string.native_ui_gate_default_label),
+                tag = "baby_gate_default_label",
+            )
+        }
         MicLevelBar(SoundReading(b.micLevel, th), tag = "settings_mic_bar")
         Slider(
             value = pos,
@@ -69,8 +79,55 @@ internal fun DetectionPage(controller: AppController, s: SettingsState, b: BabyM
             Body(stringResource(R.string.native_ui_settings_less_sensitive))
         }
         BabyNoiseChoicesSection(controller, s)
+        ParentGatesBoard(controller, b.parentGates)
     }
 }
+
+/** Per parent: the "Changed from the parent device" line, the chips and "Reset all parents". */
+@Composable
+private fun ParentGatesBoard(controller: AppController, gates: List<ParentGateUi>) {
+    if (gates.isEmpty()) return
+    gates.forEach { g ->
+        Body(g.name, color = MaterialTheme.colorScheme.onSurface)
+        g.changedFrom?.let { (from, to) ->
+            Body(
+                stringResource(
+                    R.string.native_ui_gate_board_line,
+                    gateValuesText(from),
+                    gateValuesText(to),
+                ),
+                tag = "baby_gate_line_${g.id}",
+            )
+        }
+        if (g.ownSetting) {
+            Body(
+                stringResource(R.string.native_ui_gate_own_setting),
+                color = MaterialTheme.colorScheme.onSurface,
+                tag = "baby_gate_chip_${g.id}",
+            )
+        }
+        if (g.risky) {
+            // Safety colour: a risky choice is a warning, never tinted by the colour scheme.
+            Body(
+                stringResource(R.string.native_ui_gate_risky),
+                color = LocalSafetyColors.current.warn,
+                tag = "baby_gate_chip_risky_${g.id}",
+            )
+        }
+    }
+    SecondaryButton(
+        ControlLabel(stringResource(R.string.native_ui_gate_board_reset_all), "baby_gate_reset"),
+        { controller.resetAllParents() },
+    )
+}
+
+@Composable
+private fun gateValuesText(v: GateValuesUi): String =
+    stringResource(
+        R.string.native_ui_gate_board_values,
+        Math.round(20.0 * log10(v.threshold.toDouble())).toString(),
+        v.holdSeconds.toString(),
+    )
 
 /** The hold and tail choices (`audio-monitoring`); the Detection page is the baby's alone. */
 @Composable

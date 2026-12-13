@@ -536,6 +536,11 @@
         "testBadge": "PROVA",
         "openApp": "Apri GuardedSleep"
       },
+      "gate": {
+        "ownSetting": "Impostazione propria",
+        "risky": "Impostazione rischiosa",
+        "defaultLabel": "Predefinito per genitori nuovi e invariati"
+      },
       "settings": {
         "group": {
           "soundDetection": "Rilevamento dei suoni",

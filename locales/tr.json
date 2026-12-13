@@ -536,6 +536,11 @@
         "testBadge": "TEST",
         "openApp": "GuardedSleep'i aç"
       },
+      "gate": {
+        "ownSetting": "Özel ayar",
+        "risky": "Riskli ayar",
+        "defaultLabel": "Yeni ve değiştirilmemiş ebeveynler için varsayılan"
+      },
       "settings": {
         "group": {
           "soundDetection": "Ses algılama",

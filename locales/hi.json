@@ -536,6 +536,11 @@
         "testBadge": "टेस्ट",
         "openApp": "GuardedSleep खोलें"
       },
+      "gate": {
+        "ownSetting": "अपनी सेटिंग",
+        "risky": "जोखिम भरी सेटिंग",
+        "defaultLabel": "नए और अपरिवर्तित अभिभावकों के लिए डिफ़ॉल्ट"
+      },
       "settings": {
         "group": {
           "soundDetection": "आवाज़ की पहचान",

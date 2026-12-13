@@ -22,6 +22,7 @@ Rows of the acceptance vocabulary for this capability (see [`openspec/glossary.m
 | no room activity | `seesNoRoomActivity`                           | The device shows no room activity (the baby never does).                          |
 | talk state       | `seesTalk`                                     | The parent's talk button is in the given state.                                   |
 | hold choices     | `seesHoldChoices`                              | Settings offers the given hold times with one selected.                           |
+| exact hold       | `seesTheExactHold`                             | The baby keeps the exact stored hold although no choice equals it.                |
 | tail choices     | `seesTailChoices`, `seesNoTailSetting`         | The baby offers the given tails with one selected; the parent shows none.         |
 | more alerts hint | `seesMoreAlertsHint`                           | The hold setting shows (or hides) the hint "more alerts".                         |
 | gate line        | `seesGateLine`, `seesNoGateLines`              | The baby shows (or hides) the line "Changed from the parent device" per parent.   |

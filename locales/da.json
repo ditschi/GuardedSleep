@@ -536,6 +536,11 @@
         "testBadge": "TEST",
         "openApp": "Åbn GuardedSleep"
       },
+      "gate": {
+        "ownSetting": "Egen indstilling",
+        "risky": "Risikabel indstilling",
+        "defaultLabel": "Standard for nye og uændrede forældre"
+      },
       "settings": {
         "group": {
           "soundDetection": "Lydregistrering",

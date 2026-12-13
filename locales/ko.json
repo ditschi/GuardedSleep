@@ -536,6 +536,11 @@
         "testBadge": "테스트",
         "openApp": "GuardedSleep 열기"
       },
+      "gate": {
+        "ownSetting": "개별 설정",
+        "risky": "위험한 설정",
+        "defaultLabel": "새 보호자 및 변경하지 않은 보호자의 기본값"
+      },
       "settings": {
         "group": {
           "soundDetection": "소리 감지",

@@ -29,10 +29,16 @@ data class NoiseSettingsView(
 )
 
 /** The noise settings of [role]'s Settings list for [s]; the tail is the baby's alone. */
+/**
+ * The choice nearest to [seconds] (a tie goes to the shorter hold); the exact value stays stored.
+ */
+internal fun nearestHoldChoice(seconds: Int): Int =
+    NoiseChoices.HOLD_SECONDS.minWith(compareBy<Int> { Math.abs(it - seconds) }.thenBy { it })
+
 fun noiseSettingsView(role: Role, s: SettingsState): NoiseSettingsView =
     NoiseSettingsView(
         holdChoices = NoiseChoices.HOLD_SECONDS,
-        holdSelected = s.holdSeconds,
+        holdSelected = nearestHoldChoice(s.holdSeconds),
         moreAlertsHint = s.holdSeconds <= NoiseChoices.HINT_HOLD_SECONDS,
         tailChoices = if (role == Role.BABY) NoiseChoices.TAIL_SECONDS else null,
         tailSelected = if (role == Role.BABY) s.audioTailSeconds else null,

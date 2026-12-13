@@ -536,6 +536,11 @@
         "testBadge": "UJI",
         "openApp": "Buka GuardedSleep"
       },
+      "gate": {
+        "ownSetting": "Pengaturan sendiri",
+        "risky": "Pengaturan berisiko",
+        "defaultLabel": "Default untuk orang tua baru dan yang tidak diubah"
+      },
       "settings": {
         "group": {
           "soundDetection": "Deteksi suara",

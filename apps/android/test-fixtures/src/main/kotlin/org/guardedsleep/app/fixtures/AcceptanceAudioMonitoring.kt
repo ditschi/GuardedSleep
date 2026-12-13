@@ -43,6 +43,12 @@ interface AudioMonitoringVerbs : DeviceContext {
                 "not ${seconds.toList()} with $selected"
         }
 
+    /** The stored hold stays exactly [seconds], whichever choice the list shows as selected. */
+    fun seesTheExactHold(seconds: Int) =
+        check(me.settings.value.holdSeconds == seconds) {
+            "$role keeps hold ${me.settings.value.holdSeconds}, not $seconds"
+        }
+
     fun seesTailChoices(vararg seconds: Int, selected: Int) =
         check(noiseView.tailChoices == seconds.toList() && noiseView.tailSelected == selected) {
             "$role shows tail ${noiseView.tailChoices} with ${noiseView.tailSelected}, " +
@@ -60,11 +66,12 @@ interface AudioMonitoringVerbs : DeviceContext {
 
     /** Parent: this device sets its own link's threshold (dBFS) and hold (seconds) on the baby. */
     fun changesItsOwnGate(thresholdDbfs: Double?, holdSeconds: Int?) =
-        me.requestNoiseGate(thresholdDbfs?.let(::linearOf), holdSeconds)
+        me.requestNoiseGate(thresholdDbfs?.let(::linearOf), holdSeconds?.let { it * 1000L })
 
     /** Baby: the user moves the threshold slider to [dbfs] (any touch of the baby's controls). */
-    fun movesTheThresholdSlider(dbfs: Double) =
-        me.updateSettings { it.copy(threshold = linearOf(dbfs)) }
+    fun movesTheThresholdSlider(dbfs: Double) = me.updateSettings {
+        it.copy(threshold = linearOf(dbfs).toFloat())
+    }
 
     /** Baby: the user taps "Reset all parents". */
     fun resetsAllParents() = me.resetAllParents()
@@ -115,12 +122,12 @@ interface AudioMonitoringVerbs : DeviceContext {
 
     /** Baby: the slider (its own setting) stands at [dbfs]. */
     fun seesTheSliderAt(dbfs: Double) =
-        check(Math.abs(me.settings.value.threshold - linearOf(dbfs)) < 1e-4f) {
+        check(Math.abs(me.settings.value.threshold - linearOf(dbfs)) < 1e-4) {
             "$role slider is ${me.settings.value.threshold}, not $dbfs dBFS"
         }
 
-    private fun linearOf(dbfs: Double): Float = Math.pow(10.0, dbfs / 20.0).toFloat()
+    private fun linearOf(dbfs: Double): Double = Math.pow(10.0, dbfs / 20.0)
 
     private fun GateValuesUi.matches(dbfs: Double, holdSeconds: Int) =
-        Math.abs(threshold - linearOf(dbfs)) < 1e-4f && this.holdSeconds == holdSeconds
+        Math.abs(threshold - linearOf(dbfs)) < 1e-4 && this.holdSeconds == holdSeconds
 }

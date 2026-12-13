@@ -545,6 +545,11 @@
         "testBadge": "TEST",
         "openApp": "GuardedSleep öffnen"
       },
+      "gate": {
+        "ownSetting": "Eigene Einstellung",
+        "risky": "Riskante Einstellung",
+        "defaultLabel": "Standard für neue und unveränderte Eltern"
+      },
       "settings": {
         "group": {
           "soundDetection": "Geräuscherkennung",

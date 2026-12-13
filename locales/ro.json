@@ -536,6 +536,11 @@
         "testBadge": "TEST",
         "openApp": "Deschide GuardedSleep"
       },
+      "gate": {
+        "ownSetting": "Setare proprie",
+        "risky": "Setare riscantă",
+        "defaultLabel": "Implicit pentru părinții noi și nemodificați"
+      },
       "settings": {
         "group": {
           "soundDetection": "Detectarea sunetului",

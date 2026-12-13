@@ -78,6 +78,8 @@ internal class RunLifecycle(private val parts: RunParts, private val surfaces: R
                 parts.pairings,
             )
         r.resume = spec.resume
+        // A saved pairing's own gate values come back once the hub runs (restoreOwnGates).
+        if (!spec.isPending) r.ownGateWanted = spec.pending.ownGate
         return r
     }
 
@@ -99,6 +101,19 @@ internal class RunLifecycle(private val parts: RunParts, private val surfaces: R
         // The other seats first: the hub's actions for them arrive once the primary starts it.
         r.extras.forEach { it.runner.start() }
         runner.start()
+        if (r.role == Role.BABY) restoreOwnGates(r)
+    }
+
+    /**
+     * Each parent link gets its stored own gate values back once the hub runs (`parent-adjusts-
+     * sensitivity` D7); the inputs queue behind the primary's start on the shared thread.
+     */
+    private fun restoreOwnGates(r: Run) {
+        r.allLinks.forEach { link ->
+            link.ownGateWanted?.let {
+                link.runner.input(LinkInput.RestoreOwnGate(it.threshold, it.holdMs.toULong()))
+            }
+        }
     }
 
     private fun afterParentStart(runner: LinkRunner, s: SettingsState) {

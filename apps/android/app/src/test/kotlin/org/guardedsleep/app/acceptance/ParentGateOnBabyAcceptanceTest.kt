@@ -65,6 +65,17 @@ class ParentGateOnBabyAcceptanceTest {
         world.baby.seesTheSliderAt(-40.0)
     }
 
+    // spec: audio-monitoring/a-hold-value-without-a-choice
+    @Test
+    fun aHoldWithoutAChoiceShowsTheNearestChoiceAndKeepsTheExactValue() {
+        val world = babyWithDadAndMum()
+
+        world.baby.choosesHold(7)
+
+        world.baby.seesHoldChoices(1, 2, 3, 5, 10, 15, selected = 5)
+        world.baby.seesTheExactHold(7)
+    }
+
     // spec: audio-monitoring/values-survive-a-restart
     @Test
     fun aRestartKeepsTheValuesAndTheLinePerPairing() {

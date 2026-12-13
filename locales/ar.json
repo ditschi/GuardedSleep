@@ -536,6 +536,11 @@
         "testBadge": "تجريبي",
         "openApp": "فتح GuardedSleep"
       },
+      "gate": {
+        "ownSetting": "إعداد خاص",
+        "risky": "إعداد محفوف بالمخاطر",
+        "defaultLabel": "الافتراضي للأهل الجدد وغير المعدَّلين"
+      },
       "settings": {
         "group": {
           "soundDetection": "رصد الصوت",

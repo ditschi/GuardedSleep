@@ -614,7 +614,7 @@ data class BabyMonitorState(
     val lastTalk: LastTalkUi? = null,
     /**
      * One entry per parent with its own gate values (`parent-adjusts-sensitivity` D9); empty while
-     * every link follows the baby's default. RED-step stub: the platform fills it in slice 10.2.
+     * every link follows the baby's default.
      */
     val parentGates: List<ParentGateUi> = emptyList(),
     /** The slider is the default for new and unchanged parents, not for every link. */
@@ -630,6 +630,7 @@ data class GateValuesUi(val threshold: Float, val holdSeconds: Int)
  * [ownSetting] is the persistent chip, [risky] the risky chip (`SafetyColors`).
  */
 data class ParentGateUi(
+    val id: ConnectionId,
     val name: String,
     val values: GateValuesUi,
     val changedFrom: Pair<GateValuesUi, GateValuesUi>? = null,
@@ -1129,12 +1130,12 @@ interface AppController {
     fun updateSettings(transform: (SettingsState) -> SettingsState)
 
     /**
-     * Parent: ask the baby for this link's own threshold (linear RMS), hold (seconds) or both.
-     * RED-step stub of `parent-adjusts-sensitivity` 10.1; the real control is slice 11.
+     * Parent: ask the baby for this link's own threshold (linear RMS), hold (ms) or both, in the
+     * core's units (the UI converts dBFS and seconds). The control itself is slice 11.
      */
-    fun requestNoiseGate(threshold: Float?, holdSeconds: Int?) = Unit
+    fun requestNoiseGate(threshold: Double?, holdMs: Long?) = Unit
 
-    /** Baby: "Reset all parents", every link follows the default again. Stub until slice 10.2. */
+    /** Baby: "Reset all parents", every link follows the default again. */
     fun resetAllParents() = Unit
 
     /** The core's setting for [preset] (the UI never rebuilds the presets). */

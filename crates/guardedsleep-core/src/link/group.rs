@@ -53,6 +53,7 @@ pub(super) fn group_of(input: &I) -> Group {
         | I::SetOtherParent { .. }
         | I::SetManageInfo { .. }
         | I::SetNoiseGate { .. }
+        | I::RestoreOwnGate { .. }
         | I::SetAudioTail { .. } => G::Baby,
         I::SetListen { .. }
         | I::RequestProbe
