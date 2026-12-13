@@ -1,5 +1,6 @@
 package org.guardedsleep.app.link
 
+import java.security.SecureRandom
 import org.guardedsleep.app.config.AppDefaults
 import org.guardedsleep.app.config.DebugOptions
 import org.guardedsleep.app.config.PublicLists
@@ -24,6 +25,10 @@ internal fun isProjectHost(url: String): Boolean = hostOf(url)?.lowercase() == P
 
 /** Length of the core CSPRNG seed (`LinkConfig.seed`). */
 internal const val CORE_SEED_BYTES = 32
+
+/** A fresh seed for every run: the core derives every nonce from it. */
+internal fun newCoreSeed(random: SecureRandom) =
+    ByteArray(CORE_SEED_BYTES).also(random::nextBytes)
 
 /** The URLs of a new invite: the core's `only_local` rule applied to the settings list. */
 internal fun inviteUrls(s: SettingsState): List<String> {

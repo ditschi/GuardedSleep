@@ -688,32 +688,19 @@ class LinkController(
         )
     }
 
-    /**
-     * The pending link of a hub invite: the same invite a baby shows, built on the hub's request.
-     */
     private val inviteMaker =
-        object : InviteMaker {
-            override fun make(): BuiltInvite? {
-                val s = _settings.value
-                val slot = connections.newPairingId(Role.BABY) ?: return null
-                val invite =
-                    BabyInvite.create(inviteUrls(s), random, clock, lanSession.inviteUrl())
-                        ?: return null
-                val spec = RunSpec.pairing(Role.BABY, slot, invite.pending)
-                val config = buildLinkConfig(spec, s, deviceName(), newSeed())
-                val r = Run(runSlot.nextId(), Role.BABY, slot, invite.pending, true, pairings)
-                return BuiltInvite(r, config, invite.text)
-            }
-
-            override fun admit(run: Run) {
-                run.pending?.let { lanSession.admitPending(run, it.psk) }
-            }
-
-            override fun release(run: Run) {
-                // A pending key frees its admission slot; a saved pairing keeps its own.
-                if (run.slot !in pairings.savedIds(Role.BABY)) lanSession.forgotten(run.slot)
-            }
-        }
+        HubInviteMaker(
+            InviteMakerParts(
+                _settings,
+                connections,
+                pairings,
+                lanSession,
+                random,
+                clock,
+                deviceName,
+                runSlot,
+            )
+        )
 
     private fun stopRun(userStop: Boolean) {
         val r = runSlot.swapOut() ?: return
@@ -729,7 +716,7 @@ class LinkController(
     }
 
     /** A fresh seed for every run: the core derives every nonce from it. */
-    private fun newSeed() = ByteArray(CORE_SEED_BYTES).also(random::nextBytes)
+    private fun newSeed() = newCoreSeed(random)
 
     // ---- parent intents ----------------------------------------------------------------------
 
