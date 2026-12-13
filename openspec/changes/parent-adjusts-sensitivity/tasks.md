@@ -1,6 +1,6 @@
 # Tasks
 
-These are briefs for the `implementer` sub-agent. **Blocked** until the owner has confirmed the examples in `example-map.md` and answered its open questions, and `noise-hold-and-audio-tail` is built or at least its branches exist to stack on.
+These are briefs for the `implementer` sub-agent. **Blocked** until the checks in section 0 are done and `noise-hold-and-audio-tail` is built or at least its branches exist to stack on.
 
 - **Stacking:** this change **stacks on the branches of `noise-hold-and-audio-tail`** (`docs/noise-hold-and-audio-tail`, PR #339, and `feat/noise-hold-and-audio-tail`), not on `main`, because both touch `link/config.rs` (its slice 1 sets the default hold to 5 000 ms and re-blesses the sim traces) and `hub/mod.rs` (`hub/mod.rs` builds the initial gate params from the first link). Name these two files in the overlap check of AGENTS.md §10.3; merge strictly in stack order. Its tail rules (range 2 to 60 s, cap 3 minutes after quiet, a loud gate never cut, path open until the last loud sample plus max(tail, 2 s)) apply here per link.
 - **Slice workflow:** every slice starts with a red acceptance test carrying `spec: <capability>/<scenario-slug>` at the seam named in the example map. The implementer stops after the red test; the planner confirms solid red (AGENTS.md §10). A "guard" item needs no red stop. A slice ends with a commit with the test green; run `just test-affected` and `just code-health --changed` after each. A red simulation step runs one scenario with `gs-sim run <id> --seed N`.
@@ -13,7 +13,8 @@ These are briefs for the `implementer` sub-agent. **Blocked** until the owner ha
 
 ## 0. Gate
 
-- [ ] 0.1 Owner has confirmed the examples and answered the questions in `example-map.md`; specs and tasks revised to match.
+- [x] 0.1 Owner confirmed the examples and decided the questions in `example-map.md` (2026-12-13); specs and tasks match.
+- [ ] 0.3 Check the −30 dBFS warning line against the reference phone's default threshold and a cry at 3 m; adjust the core constant only with the owner.
 - [ ] 0.2 `noise-hold-and-audio-tail` branches exist and this change is rebased on them; the round 2 Critical Review is answered (design.md, "Review responses").
 
 ## 1. Slice: per-link gates in the hub (core, red first)
@@ -34,7 +35,7 @@ Scenarios: `audio-monitoring/audio-end-does-not-depend-on-the-hold-time`, `audio
 
 ## 2b. Slice: claim replay, `delivered` and the per-link log (core)
 
-Scenarios: `audio-monitoring/acknowledging-ends-the-others-open-alert`, `audio-monitoring/a-gate-opens-after-the-acknowledgement`, `audio-monitoring/claim-ended-before-the-gate-opens`, `audio-monitoring/a-new-sound-after-silence-rings`, `audio-monitoring/only-one-parents-gate-opened`, `audio-monitoring/missed-events-log-per-link`
+Scenarios: `audio-monitoring/acknowledging-ends-the-other-s-open-alert`, `audio-monitoring/a-gate-opens-after-the-acknowledgement`, `audio-monitoring/claim-ended-before-the-gate-opens`, `audio-monitoring/a-new-sound-after-silence-rings`, `audio-monitoring/only-one-parent-s-gate-opened`, `audio-monitoring/missed-events-log-per-link`
 
 - [ ] 2b.1 Red: sim scenarios and unit tests: a gate opening at 179 999 ms and 180 000 ms after the claim; the order `noise_alert` then the claim in one step over the ordered DataChannel; a new sound after every gate was quiet rings; the acknowledgement result for a single alerted parent.
 - [ ] 2b.2 Green: the hub stores the claim and the hub sound span (a marker, never an event number), replays `NoiseAckedElsewhere{event, since}` to a joining link after its alert while the claim lives and the span goes on, ends it at the TTL (`lapse_claim`) without telling later joiners, answers `delivered` only if another link has the event open (else a distinct "nobody else alerted" result), and keeps the claim off the claimer's own later episodes. `hub/log.rs`: entries per (event, link) with a link mask, `since(link, …)` filters, gates of released or offline links keep running (hub-owned).
@@ -86,7 +87,7 @@ Scenarios: `audio-monitoring/confirmed-by-the-status`, `audio-monitoring/same-va
 
 Scenarios: `audio-monitoring/baby-default-reaches-parents-without-their-own-setting`, `audio-monitoring/newly-paired-parent-gets-the-default`, `audio-monitoring/reset-all-parents`, `audio-monitoring/other-parent-is-less-sensitive`, `audio-monitoring/single-parent-shows-no-relation`, `audio-monitoring/older-parent-app`, `audio-monitoring/least-sensitive-value-is-allowed-with-a-warning`
 
-- [ ] 8.1 Red: tests of the default, the reset, the relation and `is_risky_gate` at −25 dBFS and 10 s.
+- [ ] 8.1 Red: tests of the default, the reset, the relation and `is_risky_gate` at −30 dBFS and 10 s.
 - [ ] 8.2 Green: the hub fans a `Local` change only to links without own values; `ResetAllParents` baby input clears the own-values flags; the hub computes the relation from the two links' params and pushes it with `on_set_other_parent`, refreshed on every change of either gate; `is_risky_gate` through both bindings.
 - [ ] 8.3 Commit with the tests green.
 
@@ -100,7 +101,7 @@ Scenarios: `audio-monitoring/change-in-a-quiet-room-fires-no-alert-failure-guard
 
 ## 10. Slice: Android baby (default, reset, lines, chips, persistence)
 
-Scenarios: `audio-monitoring/line-after-a-parents-change`, `audio-monitoring/values-survive-a-restart`, `audio-monitoring/touching-the-controls-ends-the-lines`, `audio-monitoring/own-setting-chip-stays-after-a-touch`, `audio-monitoring/chip-ends-with-the-reset`, `audio-monitoring/store-write-lost`, `audio-monitoring/a-hold-value-without-a-choice`, `audio-monitoring/forgetting-a-parent-deletes-its-values`
+Scenarios: `audio-monitoring/line-after-a-parent-s-change`, `audio-monitoring/values-survive-a-restart`, `audio-monitoring/touching-the-controls-ends-the-lines`, `audio-monitoring/own-setting-chip-stays-after-a-touch`, `audio-monitoring/chip-ends-with-the-reset`, `audio-monitoring/store-write-lost`, `audio-monitoring/a-hold-value-without-a-choice`, `audio-monitoring/forgetting-a-parent-deletes-its-values`
 
 - [ ] 10.1 Red: Kotlin DSL over `TestPhones`: a line and an "Own setting" chip per parent after a remote change; a restart keeps values per pairing; touching the slider ends the lines but not the chips; "Reset all parents"; the debounced and lost store write; forgetting a parent deletes its stored values.
 - [ ] 10.2 Green: `BabyMonitorState` per-parent lines and chips, `platform` handling of `NoiseGateChanged{link,source}` and the debounced per-pairing store write (also deleted on forget), the reset action, the slider label "Default for new and unchanged parents", testTags.

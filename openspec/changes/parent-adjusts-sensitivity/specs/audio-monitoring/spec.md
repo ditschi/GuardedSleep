@@ -103,7 +103,7 @@ Each link's gate SHALL give that link a new event number for every loud episode.
 #### Scenario: A gate opens after the acknowledgement
 
 - **WHEN** A acknowledged and B's gate opens for the same continuing sound within 180 seconds
-- **THEN** B's alert is followed in the same step by the claim, so it arrives marked acknowledged elsewhere and does not ring
+- **THEN** B's alert is followed in the same step by the claim, so it arrives marked acknowledged elsewhere ("wird schon versorgt") and does not ring
 
 #### Scenario: Claim ended before the gate opens
 
@@ -356,7 +356,7 @@ A remote change SHALL NOT fire an alert, acknowledge one or clear the counted hi
 
 ### Requirement: Sensitivity control on the parent
 
-The parent monitoring screen SHALL offer a "Sensitivity" button next to the level meter, labelled as for this device, opening a control for the threshold and hold time that sends once on release. A threshold above −25 dBFS or a hold above 10 seconds SHALL show a warning chip, as long as this link's status is risky, in safety colours (`SafetyColors`, `--safety-*`). If the baby has not pinned this parent, the button SHALL say why it is unavailable.
+The parent monitoring screen SHALL offer a "Sensitivity" button next to the level meter, labelled as for this device, opening a control for the threshold and hold time that sends once on release. A threshold above −30 dBFS or a hold above 10 seconds SHALL show a warning chip, as long as this link's status is risky, in safety colours (`SafetyColors`, `--safety-*`). If the baby has not pinned this parent, the button SHALL say why it is unavailable.
 
 #### Scenario: Hold warning
 

@@ -41,7 +41,7 @@ A core predicate (not `talk_trusted`) checks per message and per link against li
 
 ### D3: Same ranges, warning instead of prohibition
 
-The remote range is the local range (owner decision 2). The core exposes `is_risky_gate(threshold, hold_ms)` with lines at −25 dBFS and 10 s; the parent shows a chip in safety colours (`SafetyColors`, `--safety-*`). Apply is never disabled by it. The chip is shown on the parent's own screen **whenever this link's status is risky**, also after a restart, because the risky value persists per pairing (D9) and would otherwise be invisible; it also sits on the baby's per-parent chip.
+The remote range is the local range (owner decision 2). The core exposes `is_risky_gate(threshold, hold_ms)` with lines at −30 dBFS and 10 s; the parent shows a chip in safety colours (`SafetyColors`, `--safety-*`). Apply is never disabled by it. The chip is shown on the parent's own screen **whenever this link's status is risky**, also after a restart, because the risky value persists per pairing (D9) and would otherwise be invisible; it also sits on the baby's per-parent chip.
 
 - Pros: the owner's trust model; one classification for both clients.
 - Cons: a parent can make its own alerts deaf to quiet crying (only its own, see D8).
