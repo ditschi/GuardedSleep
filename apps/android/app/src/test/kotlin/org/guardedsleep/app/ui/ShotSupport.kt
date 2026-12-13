@@ -122,6 +122,7 @@ fun connectedMonitor(p: ParentMonitorState, settings: SettingsState) =
     )
 
 /** The dark parent monitor over [connectedMonitor], with the talk coach already seen. */
+@OptIn(ExperimentalTestApi::class)
 fun ComposeUiTest.showConnectedMonitor(p: ParentMonitorState): FakeAppController {
     val c = connectedMonitor(p, SettingsState(talkCoachSeen = true))
     setContent {
