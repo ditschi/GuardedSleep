@@ -340,11 +340,11 @@ impl BabyHub {
         self.links.resize_with(n, || None);
         // A new parent starts with the baby's default, not the invite's factory values.
         link.adopt_gate(self.default_gate);
-        let nonce = hub_nonce(self.entropy);
+        // Burned slots keep a gate too, so the gates stay index-aligned with the links.
         self.gates
             .resize_with(n, || LinkGate::new(self.default_gate));
         let mut gate = LinkGate::new(self.default_gate);
-        gate.restart(nonce);
+        gate.restart(hub_nonce(self.entropy));
         self.gates.push(gate);
         self.links.push(Some(link));
         let len = self.links.len();
