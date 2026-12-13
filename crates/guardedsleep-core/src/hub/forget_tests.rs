@@ -2,22 +2,11 @@
 //! section 5). The trusted cases run end to end in `guardedsleep-sim` (`forget-*` scenarios);
 //! here the hub is driven without parents, so every link is waiting or released.
 
+use super::test_support::{events, of_link, role_link_config};
 use super::*;
-use crate::invite::InviteMailbox;
-use crate::mailbox::MailboxKind;
-use crate::pairing::encode_psk;
-
-fn link_config(role: Role, i: u8) -> LinkConfig {
-    let mut c = LinkConfig::with_defaults(role, encode_psk(&[0x40 + i; 32]), &[8 + i; 32]);
-    c.mailboxes = vec![InviteMailbox {
-        kind: MailboxKind::Relay,
-        url: "wss://relay.test".into(),
-    }];
-    c
-}
 
 fn hub(n: u8) -> BabyHub {
-    let links = (0..n).map(|i| link_config(Role::Baby, i)).collect();
+    let links = (0..n).map(|i| role_link_config(Role::Baby, i)).collect();
     BabyHub::new(HubConfig { links }).expect("a valid hub")
 }
 
@@ -25,36 +14,19 @@ fn hub(n: u8) -> BabyHub {
 fn a_hub_takes_one_to_five_baby_links_only() {
     let n = MAX_SAVED_PARENT_LINKS as u8;
     let _ = hub(n);
-    let six = (0..=n).map(|i| link_config(Role::Baby, i)).collect();
+    let six = (0..=n).map(|i| role_link_config(Role::Baby, i)).collect();
     assert!(matches!(
         BabyHub::new(HubConfig { links: six }),
         Err(ConfigError::InvalidHub)
     ));
-    let with_parent = vec![link_config(Role::Baby, 0), link_config(Role::Parent, 1)];
+    let with_parent = vec![
+        role_link_config(Role::Baby, 0),
+        role_link_config(Role::Parent, 1),
+    ];
     assert!(matches!(
         BabyHub::new(HubConfig { links: with_parent }),
         Err(ConfigError::InvalidHub)
     ));
-}
-
-fn events(actions: &[HubAction]) -> Vec<&HubEvent> {
-    actions
-        .iter()
-        .filter_map(|a| match a {
-            HubAction::Emit { event } => Some(event),
-            _ => None,
-        })
-        .collect()
-}
-
-fn of_link(actions: &[HubAction], id: LinkId) -> Vec<&LinkAction> {
-    actions
-        .iter()
-        .filter_map(|a| match a {
-            HubAction::Link { link, action } if *link == id => Some(action),
-            _ => None,
-        })
-        .collect()
 }
 
 fn assert_closed_for_good(actions: &[HubAction], id: LinkId) {

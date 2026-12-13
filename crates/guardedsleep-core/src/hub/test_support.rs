@@ -5,14 +5,21 @@ use super::*;
 use crate::invite::InviteMailbox;
 use crate::mailbox::MailboxKind;
 use crate::pairing::encode_psk;
+use crate::protocol::parse_data_message;
 
-pub(super) fn link_config(i: u8) -> LinkConfig {
-    let mut c = LinkConfig::with_defaults(Role::Baby, encode_psk(&[0x40 + i; 32]), &[8 + i; 32]);
+/// A link config of `role` for slot `i` (a hub takes baby links only; the tests that refuse a
+/// parent link need the other role).
+pub(super) fn role_link_config(role: Role, i: u8) -> LinkConfig {
+    let mut c = LinkConfig::with_defaults(role, encode_psk(&[0x40 + i; 32]), &[8 + i; 32]);
     c.mailboxes = vec![InviteMailbox {
         kind: MailboxKind::Relay,
         url: "wss://relay.test".into(),
     }];
     c
+}
+
+pub(super) fn link_config(i: u8) -> LinkConfig {
+    role_link_config(Role::Baby, i)
 }
 
 /// A hub of `n` baby links that is started at 0 (entropy 1).
@@ -72,6 +79,17 @@ pub(super) fn of_link(actions: &[HubAction], link: LinkId) -> Vec<&LinkAction> {
         .iter()
         .filter_map(|a| match a {
             HubAction::Link { link: l, action } if *l == link => Some(action),
+            _ => None,
+        })
+        .collect()
+}
+
+/// The messages the hub sent to link `link`'s parent in `actions`.
+pub(super) fn sent(actions: &[HubAction], link: LinkId) -> Vec<DataMessage> {
+    of_link(actions, link)
+        .into_iter()
+        .filter_map(|a| match a {
+            LinkAction::SendData { text, .. } => parse_data_message(text),
             _ => None,
         })
         .collect()
