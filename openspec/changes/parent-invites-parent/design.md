@@ -106,7 +106,7 @@ tests pass without an assertion change; the emulator gate AC-1/3/4/12 proves it 
 
 ### D7: Limits
 
-Open invite: 1; no per-night limit (owner 2026-12-12, see "Discarded alternatives"); saved parents: 10 including the pending one; invite window: 5 minutes; confirmation window: 2 minutes. One open invite replaces the separate caps of the first draft (KISS). A refusal is authenticated and bound to the request like "places full", so a man in the middle cannot fake "no invites" to confuse the inviter. Numbers are a recommendation; the owner may change them (question 6).
+Open invite: 1; no per-night limit (owner decision 2026-12-12, see "Discarded alternatives"; the counter stays only for the notices of D9, and a night limit could block adding people in an emergency); saved parents: 10 including the pending one; invite window: 5 minutes; confirmation window: 2 minutes. One open invite replaces the separate caps of the first draft (KISS). A refusal is authenticated and bound to the request like "places full", so a man in the middle cannot fake "no invites" to confuse the inviter. Numbers are a recommendation; the owner may change them (question 6).
 
 ### D8: Protocol
 
@@ -122,9 +122,28 @@ Redaction rule for the invite text (review M9): the core's `InviteText` redacts 
 
 After "Add" the core emits an info event to the baby unit and every other connected parent: a banner that stays until acknowledged, one quiet notification, "Tonight: N changes" on the baby kiosk; no alert chain, no names on the lock screen (review I1). This is not telemetry (nothing leaves the pairing). A permanent join history is the existing backlog `IDEA` "audit log of joins and leaves" and stays there.
 
+### D10: A device that is not accepted is told so (owner decision 2026-12-12, review I2)
+
+- **Options:**
+  - (a) The baby unit sends `invite_declined` over the already authenticated, pinned DataChannel; the joining device deletes its prepared pairing and says "not accepted".
+  - (b) Status quo: the joining device learns only from a disturbance or a timeout.
+- **Pros of (a):** keeps the promise of the spec ("not accepted"); the device does not keep a dead pairing; no new MAC, key or HKDF info string (D8).
+- **Cons of (a):** one more data message; **Pros of (b):** nothing new; **Cons of (b):** the spec promises the hint and the device would keep a dead pairing.
+- **Recommendation:** (a), decided by the owner 2026-12-12. Reversible. Specs: `parent-invite` "Decline, timeout and cleanup", `pairing`.
+
+### D11: The check code is random, not derived (agent decision, owner review pending)
+
+- **Options:**
+  - (a) A random 4-digit number from the core CSPRNG, not derived from any key.
+  - (b) Derived from the PSK by HKDF.
+- **Pros of (a):** no new info string, no key material near the display, matches "carries no key material" (D6, D8). **Cons of (a):** not bound to the pairing (it is a human comparison only).
+- **Pros of (b):** binds the code to the pairing. **Cons of (b):** a new HKDF info string and key-derived material shown on a screen.
+- **Recommendation:** (a). Reversible: the wire field `check` is optional (D8).
+
 ## Discarded alternatives
 
-- **Night budget of 3 manage actions (removals and invites together):** removed by owner 2026-12-12 because managers are trusted and it could block adding people in an emergency. The notice (D9) still counts the changes.
+- **Night budget of 3 manage actions (removals and invites together), or a separate own budget for invites:** removed by owner decision 2026-12-12 because managers are trusted and a limit could block adding people in an emergency. A separate budget (more room) would add state and attack surface. The notice (D9) still counts the changes. Reversible.
+- **Status quo for a refused device (no `invite_declined`) and a check code derived from the PSK:** see D10 and D11.
 - **Remote invite by messenger link or code (b of D1):** needs the baby unit to accept an unauthenticated joiner from the internet with a code that travels over a third party; contradicts §9 until a decision; the unlock rule would be meaningless. Stays `DEFERRED` ("Remote pairing by invite code").
 - **Relay-hosted short code lookup (c of D1):** a relay would learn and could replay invite material; AGENTS.md §7.1 allows only sealed envelopes. Discarded.
 - **Inviter generates the PSK (b of D2):** parent code would own key generation and the baby unit could not enforce limits first; discarded.

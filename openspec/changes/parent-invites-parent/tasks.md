@@ -1,6 +1,6 @@
 # Tasks
 
-In progress (agent run, core slices 1 to 3 built; owner review pending, see `scratchpad/pp-decisions.md`). These are briefs for the `implementer` sub-agent.
+In progress (agent run, core slices 1 to 3 built; owner review pending, decisions in design.md D7, D10, D11). These are briefs for the `implementer` sub-agent.
 
 - **Slice workflow:** every slice starts with a red test at the seam of the example map, carries the marker `// spec: <capability>/<scenario-slug>`, and the implementer stops after the red test (AGENTS.md §10). A slice ends with a commit with the test green.
 - **Layer rules:** safety logic only in the Rust core; the platform supplies the lock fact and the screen; the UI renders contract models only; no new core dependency; copy only in `locales/*.json` (critical keys: none; the refusal and "not accepted" lines are plain, non-critical).
