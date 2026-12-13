@@ -271,6 +271,9 @@ impl Link {
         if self.send_app(&DataMessage::SetNoiseGate { threshold, hold_ms }, out) {
             self.audio.last_gate_request_at = Some(self.now);
             self.begin_gate_request(threshold, hold_ms, out);
+        } else {
+            // Never sent: no timer, and an older request must not be confirmed later.
+            self.fail_gate_request(out);
         }
     }
 

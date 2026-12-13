@@ -105,14 +105,12 @@ impl Link {
         }
         if self.gate_request_due(GATE_REQUEST_RATE_MS) {
             self.audio.last_gate_request_at = Some(self.now);
-            let before = self.audio.gate.params();
             self.on_set_noise_gate(GateSource::Parent, threshold, hold_ms, out);
-            if self.audio.gate.params() == before {
-                // Values already hold: answer all the same so the parent can confirm
-                // (`answers_request` pattern; D6).
-                self.audio.last_sent_status = None;
-                self.flush_status(out);
-            }
+            // Always answer, so the parent can confirm (`answers_request` pattern; D6): the values
+            // may already hold, or differ only below the status's four places, and the dedup of
+            // `flush_status` makes this harmless when `on_set_noise_gate` sent one already.
+            self.audio.last_sent_status = None;
+            self.flush_status(out);
         }
     }
 

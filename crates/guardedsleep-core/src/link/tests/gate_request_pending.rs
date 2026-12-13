@@ -244,6 +244,56 @@ fn a_failed_request_becomes_applied_when_a_later_status_carries_its_values() {
     );
 }
 
+// spec: audio-monitoring/not-confirmed-failure
+#[test]
+fn a_request_that_could_not_be_sent_fails_at_once_and_starts_no_timer() {
+    let mut l = started(Role::Parent).0;
+    assert_eq!(
+        request(&mut l, at(2_000), Values::both(0.02, 5_000)),
+        vec![GateRequestState::Failed]
+    );
+    l.trust_for_test();
+    assert_eq!(
+        request(&mut l, at(2_100), Values::both(0.03, 6_000)),
+        vec![GateRequestState::Pending],
+        "no too-soon after a request that was never sent"
+    );
+}
+
+// spec: audio-monitoring/not-confirmed-failure
+#[test]
+fn a_request_that_could_not_be_sent_drops_the_older_pending_one() {
+    let mut l = connected_parent();
+    request(&mut l, at(2_000), Values::both(0.02, 5_000));
+    l.trust.proof_due = Some(1_000_000);
+    assert_eq!(
+        request(&mut l, at(4_000), Values::both(0.03, 6_000)),
+        vec![GateRequestState::Failed]
+    );
+    assert_eq!(
+        status(&mut l, at(4_500), Values::both(0.02, 5_000)),
+        vec![],
+        "the stale request must not flip to applied"
+    );
+}
+
+// spec: audio-monitoring/not-confirmed-failure
+#[test]
+fn stopping_fails_a_pending_request_and_a_new_run_starts_without_one() {
+    let mut l = connected_parent();
+    request(&mut l, at(2_000), Values::both(0.02, 5_000));
+    assert_eq!(
+        states(l.handle(3_000, LinkInput::Stop)),
+        vec![GateRequestState::Failed]
+    );
+    l.handle(4_000, LinkInput::Start { entropy: 9 });
+    assert_eq!(
+        status(&mut l, at(4_500), Values::both(0.02, 5_000)),
+        vec![],
+        "an old status does not confirm a request of the run before"
+    );
+}
+
 // spec: audio-monitoring/a-newer-request-replaces-a-pending-one
 #[test]
 fn a_newer_request_replaces_a_failed_one() {

@@ -25,6 +25,20 @@ impl Link {
         emit(out, state_event(GateRequestState::Pending));
     }
 
+    /// The request could not be sent, or the run ended: whatever was pending is over and fails.
+    pub(super) fn fail_gate_request(&mut self, out: &mut Vec<LinkAction>) {
+        self.audio.gate_request = None;
+        emit(out, state_event(GateRequestState::Failed));
+    }
+
+    /// The run ends: a request that is still pending fails once; a failed one only goes away.
+    pub(super) fn end_gate_request(&mut self, out: &mut Vec<LinkAction>) {
+        if self.audio.gate_request.as_ref().is_some_and(|r| !r.failed) {
+            self.fail_gate_request(out);
+        }
+        self.audio.gate_request = None;
+    }
+
     /// The window ran out without a matching status.
     pub(super) fn expire_gate_request(&mut self, out: &mut Vec<LinkAction>) {
         let now = self.now;
@@ -37,7 +51,8 @@ impl Link {
     }
 
     /// A status with every requested value ends the request, also a failed one: the values are in
-    /// effect. An absent value in the status is unknown and matches nothing.
+    /// effect. A status queued before the request was sent may confirm it too, which is harmless:
+    /// the values hold either way. An absent value in the status is unknown and matches nothing.
     pub(super) fn confirm_gate_request(
         &mut self,
         status: &DeviceStatus,
