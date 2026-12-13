@@ -178,7 +178,7 @@ A level during a talk's noise pause SHALL NOT restart the tail. A changed tail s
 - **WHEN** a baby unit serves two parent links
 - **THEN** one tail, started by the shared gate, keeps the audio open for both links
 
-#### Scenario: Web baby
+#### Scenario: Web baby follows the tail rules
 
 - **WHEN** a web baby has an audio tail of 15 seconds
 - **THEN** it follows the same rules as the Android baby unit, and the setting is in the web settings list
