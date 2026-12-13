@@ -2,8 +2,10 @@
 //! the sound goes on, so a parent whose own gate opens later is told too, and ends it at its
 //! time limit, when the claimer's event is a new one or when the claimer is gone.
 
+use super::grace::At;
 use super::{BabyHub, HubAction, HubGate, LinkId};
-use crate::link::{CLAIM_TTL_MS, ClaimAck};
+use crate::link::{CLAIM_TTL_MS, ClaimAck, GateOutcome};
+use crate::noise::GateChange;
 use crate::protocol::{DataMessage, NoiseEventRef};
 
 /// A parent's claim for the current noise event, on the hub's clock.
@@ -93,11 +95,40 @@ impl BabyHub {
     /// The event of `link` while its own gate is open.
     pub(super) fn open_event(&self, link: LinkId) -> Option<NoiseEventRef> {
         let gate = self.gates.get(usize::from(link.0))?;
-        gate.is_loud().then(|| gate.event()).flatten()
+        let event = gate.is_loud().then(|| gate.event()).flatten()?;
+        (self.muted.get(usize::from(link.0)) != Some(&Some(event))).then_some(event)
     }
 
-    pub(super) fn claim_is_over(&self, claim: &Claim, now: u64) -> bool {
-        let expired = now.saturating_sub(claim.since) >= CLAIM_TTL_MS;
+    /// A gate that opens while another parent's claim lives and its sound goes on raises no
+    /// alert for its link: the event counts as handled, nothing is sent and nothing is logged.
+    /// The link's audio path still follows its own gate.
+    pub(super) fn mute_under_claim(
+        &mut self,
+        link: LinkId,
+        outcome: GateOutcome,
+        now: At,
+    ) -> GateOutcome {
+        if !matches!(outcome.change, Some(GateChange::Loud { .. })) {
+            return outcome;
+        }
+        let handled = self
+            .claim
+            .as_ref()
+            .is_some_and(|c| c.span && c.claimer != link && !self.claim_is_over(c, now));
+        if !handled {
+            return outcome;
+        }
+        if let Some(slot) = self.muted.get_mut(usize::from(link.0)) {
+            *slot = outcome.event;
+        }
+        GateOutcome {
+            change: None,
+            ..outcome
+        }
+    }
+
+    pub(super) fn claim_is_over(&self, claim: &Claim, now: At) -> bool {
+        let expired = now.0.saturating_sub(claim.since) >= CLAIM_TTL_MS;
         let newer = self
             .link(claim.claimer)
             .is_none_or(|l| l.current_event() != Some(claim.event));
@@ -111,7 +142,7 @@ impl BabyHub {
         let Some(claim) = self.claim.as_ref() else {
             return;
         };
-        if !self.claim_is_over(claim, now) {
+        if !self.claim_is_over(claim, At(now)) {
             return;
         }
         let Some(claim) = self.claim.take() else {

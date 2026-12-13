@@ -130,26 +130,51 @@ fn a_claim_while_only_the_claimers_gate_is_open_is_kept_for_later_and_tells_nobo
 #[test]
 fn a_claim_is_not_over_while_nothing_ended_it() {
     let hub = two_trusted_hub();
-    assert!(!hub.claim_is_over(&claim(0, 1_000), 1_000));
-    assert!(!hub.claim_is_over(&claim(0, 1_000), 1_000 + CLAIM_TTL_MS - 1));
+    assert!(!hub.claim_is_over(&claim(0, 1_000), At(1_000)));
+    assert!(!hub.claim_is_over(&claim(0, 1_000), At(1_000 + CLAIM_TTL_MS - 1)));
 }
 
 #[test]
 fn a_claim_is_over_when_its_time_ran_out_to_the_millisecond() {
     let hub = two_trusted_hub();
-    assert!(hub.claim_is_over(&claim(0, 1_000), 1_000 + CLAIM_TTL_MS));
+    assert!(hub.claim_is_over(&claim(0, 1_000), At(1_000 + CLAIM_TTL_MS)));
 }
 
 #[test]
 fn a_claim_is_over_when_the_event_is_a_new_one() {
     let mut hub = two_trusted_hub();
     member_mut(&mut hub, id(0)).current_event_for_test(NoiseEventRef { nonce: 3, seq: 2 });
-    assert!(hub.claim_is_over(&claim(0, 1_000), 2_000));
+    assert!(hub.claim_is_over(&claim(0, 1_000), At(2_000)));
 }
 
 #[test]
 fn a_claim_is_over_when_its_claimer_is_gone() {
     let mut hub = two_trusted_hub();
     lose(&mut hub, id(0));
-    assert!(hub.claim_is_over(&claim(0, 1_000), 2_000));
+    assert!(hub.claim_is_over(&claim(0, 1_000), At(2_000)));
+}
+
+fn loud_outcome(event: NoiseEventRef) -> GateOutcome {
+    GateOutcome {
+        rms: 0.5,
+        loud: true,
+        change: Some(GateChange::Loud { rms: 0.5 }),
+        event: Some(event),
+    }
+}
+
+// spec: audio-monitoring/a-gate-opens-after-the-acknowledgement
+#[test]
+fn a_gate_opening_under_a_live_claim_raises_no_alert_until_the_last_millisecond() {
+    let other = NoiseEventRef { nonce: 3, seq: 9 };
+    for (now, muted) in [
+        (1_000 + CLAIM_TTL_MS - 1, true),
+        (1_000 + CLAIM_TTL_MS, false),
+    ] {
+        let mut hub = two_trusted_hub();
+        hub.claim = Some(claim(0, 1_000));
+        let outcome = hub.mute_under_claim(id(1), loud_outcome(other), At(now));
+        assert_eq!(outcome.change.is_none(), muted, "at {now}");
+        assert!(outcome.loud, "the audio path still follows the gate");
+    }
 }

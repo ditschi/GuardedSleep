@@ -1,0 +1,122 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "two-parents-a-new-sound-after-silence-rings",
+  "description": "Only A's gate is open (sound at -36 dBFS), A acknowledges at 27 s; everything goes quiet, then a new loud sound opens both gates: B is alerted and the old claim does not carry over.",
+  "spec": "audio-monitoring/a-new-sound-after-silence-rings",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H",
+      "noise_threshold": 0.0056,
+      "noise_hold_ms": 1000
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H",
+      "noise_threshold": 0.0316,
+      "noise_hold_ms": 1000
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 20000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.001,
+      "for_ms": 3000
+    },
+    {
+      "at": 23000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.015,
+      "for_ms": 7000
+    },
+    {
+      "at": 27000,
+      "do": "input",
+      "peer": "parent-a",
+      "input": {
+        "type": "claim_noise"
+      }
+    },
+    {
+      "at": 30000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.001,
+      "for_ms": 15000
+    },
+    {
+      "at": 45000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.1,
+      "for_ms": 6000
+    },
+    {
+      "at": 51000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.001,
+      "for_ms": 10000
+    },
+    {
+      "at": 70000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent-b",
+      "event": "noise_alert",
+      "where": {
+        "probe": false
+      },
+      "count": 1,
+      "within_ms": [45000, 49000]
+    },
+    {
+      "peer": "parent-a",
+      "event": "noise_alert",
+      "where": {
+        "probe": false
+      },
+      "count": 1,
+      "within_ms": [45000, 49000]
+    },
+    {
+      "peer": "parent-b",
+      "never": "noise_claimed_elsewhere"
+    }
+  ]
+}

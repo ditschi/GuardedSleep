@@ -341,6 +341,8 @@ pub struct BabyHub {
     probe: ProbeWindow,
     /// The links whose audio the probe window closed or kept closed, to open again after it.
     held: Vec<bool>,
+    /// Per link: the event whose alert a live claim suppressed (the parent never saw it).
+    muted: Vec<Option<NoiseEventRef>>,
     /// Which links are released, and the grace periods running.
     grace: Grace,
     /// The join-window waves: the pairings that wait for their turn to start.
@@ -402,6 +404,7 @@ impl BabyHub {
             claim: None,
             probe: ProbeWindow::default(),
             held: vec![false; links.len()],
+            muted: vec![None; links.len()],
             grace: Grace::new(links.len()),
             waves: waves::Waves::default(),
             alerts: AlertLog::default(),
@@ -560,6 +563,7 @@ impl BabyHub {
         }
         self.running = true;
         self.claim = None;
+        self.muted.fill(None);
         self.reset_probe();
         self.other_parent.fill(None);
         self.manage_info.fill(None);
@@ -758,6 +762,7 @@ impl BabyHub {
             self.gates.iter_mut().map(|g| g.sample(now, rms)).collect();
         for (i, outcome) in outcomes.into_iter().enumerate() {
             let Ok(n) = u8::try_from(i) else { continue };
+            let outcome = self.mute_under_claim(LinkId(n), outcome, At(now));
             if let Some(GateChange::Loud { rms }) = outcome.change {
                 self.alerts.note(n, outcome.event, Some((now, rms)));
             }
