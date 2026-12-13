@@ -58,7 +58,6 @@ mod invite;
 mod lan_candidates;
 mod lan_listener;
 mod levels;
-pub(crate) use levels::round4;
 mod lifecycle;
 mod loud_accumulator;
 mod mailbox_update;
@@ -108,6 +107,7 @@ pub(crate) use hub_gate::GateOutcome;
 #[cfg(test)]
 pub(crate) use invite::CheckCode;
 pub(crate) use invite::JoinNote;
+pub(crate) use levels::round4;
 pub(crate) use manage::ManageAsk;
 #[cfg(test)]
 pub(crate) use proofs::ParentName;
