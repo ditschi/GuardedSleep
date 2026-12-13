@@ -185,11 +185,14 @@ impl World {
             LinkAction::SetPlaybackDucked { .. }
             | LinkAction::SetTalkPlayback { .. }
             | LinkAction::AddIceCandidate { .. }
-            | LinkAction::SetMicEnabled { .. }
             | LinkAction::ProbeTone { .. }
             | LinkAction::MeasureAmbient { .. }
             | LinkAction::ApplyQuiet
             | LinkAction::Output { .. } => {}
+            // The baby's microphone path: scenarios assert when audio may leave the device.
+            LinkAction::SetMicEnabled { enabled } => {
+                self.record_json(a, json!({"type": "set_mic", "enabled": enabled}))
+            }
             LinkAction::PersistConnected => {
                 self.record_json(a, json!({"type": "persist_connected"}))
             }
