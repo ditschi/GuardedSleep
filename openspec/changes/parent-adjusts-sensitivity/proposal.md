@@ -2,42 +2,37 @@
 
 ## Why
 
-The noise threshold and the hold time can be set only on the baby device. A parent who hears too many alerts from a fan, or too few from a quiet child, has to walk into the nursery, wake the room and use the baby device. The parent already sees the last minute of sound against the threshold line, so the parent knows what to change but cannot change it (backlog `IDEA`, ADR-018 scope tier T2: "remote sensitivity change"; `docs/technical/alpha-ux-flows.md` option B).
+The noise threshold and the hold time can be set only on the baby device. A parent who hears too many alerts from a fan, or too few from a quiet child, has to walk into the nursery and use the baby device. Two parents also want different alerts: one at the first sounds, the other only on real crying (backlog `IDEA`, ADR-018 scope tier T2: "remote sensitivity change"; `docs/technical/alpha-ux-flows.md` option B).
 
 Owner decisions, 2026-12-13 (chat):
 
-1. While monitoring, a parent device may change the baby device's noise threshold and hold time remotely, on Android and web from the start. The audio tail joins later, so the message must be extensible.
-2. No extra limits for remote changes. The parent gets the same ranges as the local setting, including making the baby less sensitive. Risky values get a warning, never a prohibition: whoever reaches the settings is trusted to configure sensibly.
-3. Both connected parents may change. The last write wins and the other parent sees the new values through `DeviceStatus`, which gains the hold time (and later the tail).
-4. There is no lock switch on the baby. The baby screen shows a line "changed from the parent device: old → new".
-5. A remote change persists like a local one.
-6. The control sits on the parent monitoring screen: a "Sensitivity" button next to the level meter with its threshold line, plus a one-step undo.
+1. While monitoring, a parent device may change its noise threshold and hold time on the baby remotely, on Android and web. The audio tail joins later, so the message must be extensible.
+2. No extra limits. The parent gets the same ranges as the local setting, including making its own alerts less sensitive. Risky values get a warning, never a prohibition.
+3. **Way A, per-parent alert settings:** each parent link on the baby has its own gate and its own tail on the same levels. A parent gets alerts and audio only from its own gate. The baby's own setting is the default for new parents, with "Reset all parents". One acknowledgement still ends the other parent's open alert for the same sound. Each parent sees the other's setting read-only. Free values; presets stay an `IDEA`.
+4. There is no lock switch on the baby. The baby shows a per-parent line "changed from the parent device: old → new".
+5. A remote change persists like a local one, per pairing.
+6. The control is a "Sensitivity" button next to the level meter, with a one-step undo.
 
 ## Security review required before apply
 
-**This change alters the security model:** a parent device gains a new remote control surface over the baby device's detection, which today is baby-only (and, for talk-back, explicitly "no message from a parent SHALL change them"). The Critical Reviewer and the Security Architect reviews are mandatory before `/openspec-apply-change` (AGENTS.md §6, Critical Review Gate); the originator answers every `CRITICAL` and `IMPORTANT` finding. The perspectives applied so far (Product Owner, Technical Architect, UX) are in `design.md`.
+**This change alters the security model:** a parent device gains a remote control surface over its own detection on the baby (talk-back settings stay baby-only), and the hub gains per-link gates. Round 1 of the Critical Reviewer and Security Architect covered the earlier shared-gate draft and is answered in `design.md`. **A second Critical Review round on the way A rework is required before `/openspec-apply-change`** (AGENTS.md §6).
 
 ## Sequence
 
-Build this change **after `noise-hold-and-audio-tail`**: that change sets the hold choices (1 to 15 s) and adds the audio tail as a baby-only setting with explicitly no protocol change. This change then adds the remote message and carries the hold; the tail joins the message in a follow-up that only extends the message and the status (the message is built for it, `design.md` D1). Owner exception to the WIP limit, 2026-12-13 (`docs/backlog.md`).
+Build this change **after `noise-hold-and-audio-tail`**, which keeps one baby hold and tail; this change then splits hold and tail per link (superseding its D5) and carries them in the message; the tail joins the message in a follow-up that only extends the message and the status. Owner exception to the WIP limit, 2026-12-13 (`docs/backlog.md`).
 
 ## What Changes
 
-- **A new parent → baby DataChannel message** (`set_noise_gate` with optional `threshold` and `hold_ms`, at least one; absent means unchanged; the audio tail joins as another optional field). The baby core validates it with the same range checks as the local `SetNoiseGate` input and applies it as the same gate input. No new range, no clamp.
-- **Trust.** A neutral core predicate, evaluated per message and per link against live state (current attempt, verified, alive, parent in the current pin set, proof passed on this attempt), after the proof gate; the envelope decoder rejects the type structurally, so no mailbox carries it. Web parents hold a pin like Android parents; an unpinned legacy parent sees a disabled button with a reason.
-- **`DeviceStatus` gains the hold time, a wrapping change counter and `gate_changed_by` (`local`|`parent`)**. "Applied" means every present field equals the status; an absent hold means unknown. A no-op request is answered with a status flush.
-- **Pending and failed on the parent**, like `QuietRequest`: a request not confirmed within the core's 11 s window is shown as failed. The parent core and the baby both rate limit.
-- **Parent monitoring screen:** a "Sensitivity" button beside the level meter opens a control for threshold and hold with a live preview against the sound strip, a warning for risky values, and a one-step "Undo" that is offered only while the baby still shows the values this parent set.
-- **Baby screen:** one line "Changed from the parent device: {old} → {new}". No switch to lock it.
-- **Hub:** the receiving link hands the change to the hub as an action; the hub sets the shared gate with the writing link's parameters and gives them to every link; the last write in tick order wins. The first core slice is a red two-parent test.
-- **Visibility is the control:** the other parent sees a persistent banner when the counter moves without its own request, one ordinary notification for a risky result, and a risky chip from status on every parent; the baby persists the source and previous values until a local touch.
-- **Undo** is a core input: a plain re-request whose precondition (status equals what this parent set, at most 10 minutes) the core checks.
+- **Per-link gates in the hub:** one `NoiseGate` per link on the shared samples, with its own threshold, hold and tail; per-link `noise_alert`, microphone path and audio; one hub event number across gates so one acknowledgement ends the others' open alert.
+- **A new parent → baby DataChannel message** `set_noise_gate` with optional `threshold` and `hold_ms` (at least one; absent means unchanged), applied to the sender's link only, validated by the same range checks as the local input. No new range.
+- **Trust:** a neutral core predicate per message and per link against live state, after the proof gate; the envelope decoder rejects the type structurally; web parents hold a pin like Android parents.
+- **`DeviceStatus`** gains the link's hold time and the other parent's relation (more, same, less sensitive; no values). "Applied" means every present field equals the status; an absent hold is unknown; a no-op request is answered with a status flush.
+- **Parent monitoring screen:** a "Sensitivity" button for this device beside the level meter with a warning for risky values, the statement that this device alerts by its own setting, the other parent's relation, pending and failed states, and a core-owned one-step Undo.
+- **Baby:** its setting is the default for parents without their own; "Reset all parents"; one line per parent; values persisted per pairing.
 - **Rate limit:** 1 000 ms on the parent, 750 ms per link on the baby.
-- **Persistence:** like a local change (Android store; the web baby keeps its session memory behaviour).
-- **Talk-back unchanged:** the rule that no parent message changes the talk-back settings stays as it is. The new rule is stated next to it (`design.md` D4).
-- A change fires no alert and is not an alert.
+- A change fires no alert. Talk-back stays baby-only.
 
-Out of scope: the audio tail in the message (follow-up), alert profile or any other remote setting, a lock switch, confirmation on the baby, tighter remote clamps, a new range, changes through a mailbox, per-parent permissions.
+Out of scope: the audio tail itself (follow-up), presets, any other remote setting, a lock switch, confirmation on the baby, tighter clamps, a new range, changes through a mailbox, parent-side gates.
 
 ## Capabilities
 
@@ -47,13 +42,13 @@ None.
 
 ### Modified Capabilities
 
-- `audio-monitoring`: MODIFIED "Sensitivity settings" (a parent may set the same values remotely; D5 of `noise-hold-and-audio-tail` is superseded for the hold when this lands); new requirements for the remote change, confirmation, two parents, other-parent visibility, no alert, the baby notice, the parent control and undo.
-- `link-supervision`: new requirements for the wire message, trust and scope, the hub path and the rate limit.
-- `device-setup`: MODIFIED "Settings in Basic and Advanced" (parent has no sensitivity row) and new "Sensitivity on the parent monitoring screen".
+- `audio-monitoring`: MODIFIED "Sensitivity settings" (the baby's setting is the default); new requirements for per-parent alert settings, the shared event across gates, the remote change and its confirmation, seeing the other's setting, baby default and reset, no alert, the parent control and undo.
+- `link-supervision`: new requirements for the wire message, trust and scope, per-link gates in the hub and the rate limit.
+- `device-setup`: MODIFIED "Settings in Basic and Advanced" (baby default and reset, parent has no sensitivity row) and new "Sensitivity on the parent monitoring screen".
 
 ## Impact
 
-- Core: `crates/guardedsleep-core` (`protocol/data` parse and encode, `protocol/device_status.rs`, `link/input.rs`, `link/audio.rs`, `link/peer_messages.rs`, `hub/gate.rs`, a parent input like `RequestQuiet`), the `ffi` (`remote_types.rs`) and `wasm` façades and their `api.txt` snapshots, the generated TS types, golden and negative vectors, sim scenarios and trace vectors.
-- Android: `ui-contract` models (`ParentMonitorState`, `BabyMonitorState`), `platform` (`ParentModel`, `AppController`, settings store), `app` UI. Web: `contract/models.ts`, `parent-model.ts`, `baby-model.ts`, `ParentMonitorScreen.svelte`. `locales/*.json` (en master, then generated).
+- Core: `crates/guardedsleep-core` (`hub/mod.rs` and `hub/gate.rs` per-link gates and event correlation, `link/hub_gate.rs`, `link/input.rs` parent input, `link/audio.rs`, `link/peer_messages.rs`, `protocol/data` parse and encode, `protocol/device_status.rs`; grace, probe and places touch the gate), the `ffi` (`remote_types.rs`) and `wasm` façades and their `api.txt` snapshots (`NoiseGateChanged` carries a link id), generated TS types, golden and negative vectors, sim scenarios and traces.
+- Android: `ui-contract` models, `platform` (`ParentModel`, `AppController`, per-pairing settings store), `app` UI. Web: `contract/models.ts`, `parent-model.ts`, `baby-model.ts`, `ParentMonitorScreen.svelte`. `locales/*.json`.
+- Docs: `docs/concept/threat-model.md` (sections 1, 3.6, 3.8, 3.9, 4, 5, 6, the security-review-alpha row, and the calm-parent residual risk), AGENTS.md §7 and §9.
 - No signaling server change, no new dependency.
-- Docs: `docs/concept/threat-model.md` (sections 1, 3.6, 3.8, 3.9, 4, 5, 6 and the security-review-alpha row), AGENTS.md §7 and §9.

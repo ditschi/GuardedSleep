@@ -4,7 +4,7 @@
 
 ### Requirement: Remote noise gate message
 
-A parent SHALL set the noise gate with one DataChannel message `set_noise_gate` carrying an optional `threshold` and `hold_ms`, at least one present; an absent field stays unchanged. Present fields SHALL be finite JSON numbers, unknown fields are ignored, and an oversized frame is dropped before parsing. The baby core SHALL validate present fields all or nothing with the local `SetNoiseGate` ranges and drop an invalid message without an event or log line.
+A parent SHALL set its own link's noise gate with one DataChannel message `set_noise_gate` carrying an optional `threshold` and `hold_ms`, at least one present; an absent field stays unchanged. Present fields SHALL be finite JSON numbers, unknown fields are ignored, and an oversized frame is dropped before parsing. The baby core SHALL validate present fields all or nothing with the local `SetNoiseGate` ranges and drop an invalid message without an event or log line.
 
 #### Scenario: Message shape and golden vectors
 
@@ -23,7 +23,7 @@ A parent SHALL set the noise gate with one DataChannel message `set_noise_gate` 
 
 ### Requirement: Remote noise gate trust and scope
 
-The baby core SHALL check each message per link against live state: current, verified, alive attempt, parent in the current pin set, proof passed on this attempt. It SHALL handle it only after the proof gate, and the signaling envelope decoder SHALL reject its type structurally. It SHALL set the threshold and hold time and nothing else; a replay is idempotent.
+The baby core SHALL check each message per link against live state: current, verified, alive attempt, parent in the current pin set, proof passed on this attempt. It SHALL handle it only after the proof gate, and the signaling envelope decoder SHALL reject its type structurally. It SHALL set that link's threshold and hold time and nothing else; a replay is idempotent.
 
 #### Scenario: Untrusted link is ignored (attack)
 
@@ -60,14 +60,29 @@ The baby core SHALL check each message per link against live state: current, ver
 - **WHEN** the link drops and a new attempt is verified and pin-proven
 - **THEN** the next message is accepted again and none from the old attempt is replayed
 
-### Requirement: Remote noise gate through the hub
+### Requirement: Per-link gates in the hub
 
-A link that accepts the message SHALL hand it to the baby hub as an action. The hub SHALL set its shared gate with the parameters of the writing link, give them to every link, and flush every trusted parent's status, in the same tick. A baby without a hub SHALL apply it on its single link.
+A baby hub SHALL run one noise gate per parent link on the same microphone levels, with that link's own threshold and hold time and its own audio tail. A link that accepts `set_noise_gate` SHALL change only its own gate, and the hub SHALL NOT copy one link's parameters to another. The microphone path of a link SHALL open only while that link's gate is loud (or for Listen or a probe).
 
-#### Scenario: Hub gate follows a remote change
+#### Scenario: Two links, two gates
 
-- **WHEN** a baby hub with two trusted parents takes a valid remote change from the second link
-- **THEN** the shared gate takes the second link's values once and the next sample of both links uses them
+- **WHEN** a hub with two trusted parents takes a change from the second link
+- **THEN** only the second link's gate and status change and the first keeps its values
+
+#### Scenario: One level, two decisions
+
+- **WHEN** one microphone sample is above link A's threshold and below link B's
+- **THEN** A's gate counts it loud and B's does not
+
+#### Scenario: Microphone path per link
+
+- **WHEN** only A's gate is loud
+- **THEN** audio flows to A and not to B
+
+#### Scenario: Link leaves the hub
+
+- **WHEN** a link closes or the parent is forgotten
+- **THEN** its gate is dropped and the others continue unchanged
 
 ### Requirement: Remote noise gate rate limit
 
@@ -91,4 +106,4 @@ The baby unit SHALL apply at most one message per parent link every 750 ms, and 
 #### Scenario: Each parent link has its own limit
 
 - **WHEN** parent A sends at t0 and parent B at t0 + 100 ms
-- **THEN** the baby unit applies both and the later one in tick order wins
+- **THEN** the baby unit applies both, each to its own link

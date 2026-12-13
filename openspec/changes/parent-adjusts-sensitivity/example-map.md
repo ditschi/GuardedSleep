@@ -1,137 +1,216 @@
 # Example map
 
-Owner decisions on 2026-12-13 (chat): see `proposal.md`, "Why", points 1 to 6. Everything else below, including every number, is the planner's proposal. Revised after the Critical and Security reviews (answers in `design.md`, "Review responses").
+Owner decisions on 2026-12-13 (chat): see `proposal.md`, "Why", points 1 to 6 and the "way A" decision (per-parent alert settings, six accepted recommendations). Everything else below, including every number, is the planner's proposal. Revised for way A.
 
-**Every example below is `proposed`: pending owner confirmation.** Nothing is confirmed yet, and the delta specs are drafts written from these proposals. The open questions are open on purpose; `just spec-check` fails until the owner has answered them.
+**Every example below is `proposed`: pending owner confirmation.** The delta specs are drafts written from these proposals. The open questions are open on purpose; `just spec-check` fails until the owner has answered them.
 
 Terms (to add to `openspec/glossary/audio-monitoring.md` once confirmed):
 
-- **remote gate change:** a parent's request to set the baby unit's threshold, hold time or both.
-- **applied:** the baby's `DeviceStatus` shows every requested value, compared as the numbers travelled.
-- **risky value:** a threshold above −25 dBFS or a hold above 10 s; it gets a warning, never a block.
+- **own gate:** the threshold, hold (and later tail) of one parent link on the baby.
+- **remote gate change:** a parent's request to set its own gate's threshold, hold or both.
+- **applied:** that link's `DeviceStatus` shows every requested value, compared as sent.
+- **risky value:** a threshold above −25 dBFS or a hold above 10 s; it warns, never blocks.
+- **default:** the baby's own setting, used by parents without their own values and by newly paired parents.
 
-Values: threshold is linear level 0.0015 to 1.0 (about −56.5 to 0 dBFS; the baby slider offers −55 to −15 dBFS and the parent control uses the same range); hold is 1 000 to 15 000 ms. These are the existing core ranges of `on_set_noise_gate`.
+Values: threshold is linear level 0.0015 to 1.0 (the baby slider and the parent control offer −55 to −15 dBFS); hold is 1 000 to 15 000 ms (the existing core ranges).
 
-## Rule: A parent on a verified, pinned link can set the baby unit's threshold, hold time or both, and the baby unit applies it through the same gate input as a local change.
+## Rule: Each parent link has its own gate, and a parent gets alerts and audio only from its own gate.
 
 ### Examples
 
-- proposed: Baby −40 dBFS and 5 s. The parent sets −30 dBFS and 10 s. The baby applies both and its status shows 0.0316 and 10 000 ms in the same tick.
-- proposed: The parent makes the baby more sensitive, −40 to −50 dBFS: applied the same way.
-- proposed: The parent sets −15 dBFS, the least sensitive slider end: applied (owner: no extra limit) with a warning.
-- proposed: The parent sends only the threshold while the other parent just set the hold to 10 s: the hold stays 10 s (optional fields).
-- proposed: A message with neither field is dropped.
-- proposed: A web parent changes an Android baby and a web baby; the web baby applies it to its running gate.
-- proposed: A web parent paired in its pin window gets the same control (a web parent holds a pin in memory, see `design.md` D2); one that is not pinned sees a disabled button with a reason.
+- proposed: A sound above A's −45 dBFS and below B's −30 dBFS: A gets alert and audio, B neither.
+- proposed: A sound above both: each alert comes when its own gate opens, audio runs for its own hold and tail.
+- proposed: A has hold 3 s, B 10 s: the audio ends at different times.
+- proposed: A newly paired parent starts with the baby default.
+- proposed: A web baby has one parent link with its own values (same behaviour).
+- proposed: One microphone sample, two decisions; audio flows only to the link whose gate is loud.
 
 ### Questions
 
-- [ ] Do you accept that the message carries optional fields (absent means unchanged, at least one present)? Proposed: yes, it avoids a lost update between two parents and lets the audio tail join later.
+- [ ] A calm parent is not alerted by quiet crying that wakes the sensitive one. Accepted (decision 7 of the analysis)? Proposed: yes, with the on-screen statement.
 
 ### Seam
 
-Rust unit tests and the host simulation (`gs-scenario`); Kotlin acceptance DSL over `TestPhones`; Vitest for the web.
+Host simulation (`gs-scenario`) with two pinned parents, red first; Rust unit tests for the hub gates.
 
-## Rule: The baby unit accepts the change only on a live, verified, pinned parent link, over the DataChannel, never through a mailbox.
+## Rule: One sound is one event across gates, and one acknowledgement ends the others' open alert.
 
 ### Examples
 
-- proposed (attack): A link whose attempt is verified but whose parent secret is not pinned sends the message: ignored, no status.
-- proposed (attack): A link whose proof was not passed on this attempt: ignored.
-- proposed (attack): The message arrives sealed in a signaling envelope, also from a PSK holder without a pin: the decoder rejects its type structurally in core, `ffi` and `wasm`.
+- proposed: Both gates opened, A acknowledges: B's open alert ends.
+- proposed: A's gate opens, B's 4 s later in the same sound: both alerts carry the same event number.
+- proposed: A acknowledged, then B's gate opens for the continuing sound: B's alert arrives marked acknowledged elsewhere and does not ring.
+- proposed: Everything quiet, then a sound: a new event number.
+- proposed: Only A's gate opened and A acknowledges: B sees nothing.
+- proposed: The missed-events log records the event once.
+
+### Questions
+
+- [ ] Should a later-opening gate after an acknowledgement ring or stay silent? Proposed: stay silent (marked acknowledged elsewhere), as today's acknowledgement.
+
+### Seam
+
+Hub simulation and unit tests of event allocation.
+
+## Rule: A parent on a verified, pinned link sets its own gate's threshold, hold or both.
+
+### Examples
+
+- proposed: Own gate −40/5 s; the parent sets −30/10 s: applied to that link, status shows 0.0316 and 10 000 ms.
+- proposed: More sensitive, −40 to −50: applied.
+- proposed: −15 dBFS applies with a warning.
+- proposed: Only the threshold sent: the hold stays.
+- proposed: Parent A changes: parent B's gate, status and screen values stay.
+- proposed: A message with neither field is dropped.
+- proposed: A web parent changes an Android baby and a web baby; a pinned web parent has the control, an unpinned one sees a disabled button with a reason.
+
+### Questions
+
+- [ ] May a parent without the manager permission (`parent-manager`) change its own gate? Proposed: yes, it is only its own alerts.
+
+### Seam
+
+Rust unit tests and the simulation; Kotlin DSL over `TestPhones`; Vitest.
+
+## Rule: The baby accepts the message only on a live, verified, pinned link, never through a mailbox.
+
+### Examples
+
+- proposed (attack): Verified but unpinned parent: ignored, no status.
+- proposed (attack): Proof not passed on this attempt: ignored.
+- proposed (attack): Sealed envelope, also from a PSK holder without a pin: the decoder rejects the type structurally in core, `ffi` and `wasm`.
 - proposed (attack): The baby forgot the parent while its channel is open: ignored.
 - proposed (attack): A message from a superseded attempt: dropped.
-- proposed (attack): In a hub, one trusted and one untrusted link; the untrusted one is ignored.
-- proposed (attack): Extra fields for quiet mode, talk-back volume or a permission: only threshold and hold are used, everything else is unchanged, talk budget, lease and chime included.
+- proposed (attack): In a hub, an untrusted link is ignored although another is trusted.
+- proposed (attack): Extra fields for quiet mode, talk-back or a permission: only own threshold and hold used; talk budget, lease and chime unchanged.
 - proposed: After a drop and a new pin-proven attempt the next message is accepted.
-
-### Questions
-
-- [ ] May every trusted parent change it, also one without the manager permission (`parent-manager`)? Proposed: yes, as owner decision 3 says.
 
 ### Seam
 
-Rust unit tests and the simulation (pinned and unpinned parents, an envelope carrying the message); binding tests through `ffi` and `wasm`.
+Rust unit tests and simulation; binding tests through `ffi` and `wasm`.
 
-## Rule: A value outside the local range, or one that is not a finite number, changes nothing.
+## Rule: A value outside the local range, or not a finite number, changes nothing.
 
 ### Examples
 
 - proposed: Threshold 0.0015 and 1.0 accepted; 0.0014 and 1.0001 rejected.
 - proposed: Hold 1 000 and 15 000 ms accepted; 999 and 15 001 rejected.
-- proposed: A valid threshold with hold 20 000 ms: the whole message is rejected.
-- proposed: NaN, infinity, a string, null: the message does not parse, silently dropped, the link stays up.
-- proposed: A subnormal number, −0.0 or 1e400: rejected through the parse path.
-- proposed: An oversized frame is dropped before parsing.
-- proposed: A parent slider at −55 dBFS converts to a threshold not below 0.0015 (failure guard for the existing "every threshold the slider can set" rule).
+- proposed: Valid threshold with hold 20 000 ms: whole message rejected.
+- proposed: NaN, infinity, string, null: silently dropped, link stays up.
+- proposed: Subnormal, −0.0, 1e400 and an oversized frame: rejected.
+- proposed: Parent slider at −55 dBFS converts to a threshold not below 0.0015.
 
 ### Seam
 
-Rust unit tests with golden and negative vectors through core, `ffi` and `wasm`.
+Rust unit tests with golden and negative vectors through the three bindings.
 
-## Rule: Rate limit: 1 000 ms on the parent, 750 ms per link on the baby.
+## Rule: Rate limit 1 000 ms on the parent, 750 ms per link on the baby.
 
 ### Examples
 
-- proposed: The baby applies messages at t0 and t0 + 750 ms, not at t0 + 749 ms; a dropped message starts no timer.
-- proposed: Two sends 1 000 ms apart arrive 800 ms apart (jitter): the baby applies the second.
-- proposed: The parent core refuses a request 500 ms after the last: nothing is sent, it shows "too soon", the first stays pending.
-- proposed: Each parent link has its own limit; both apply, the later in tick order wins.
+- proposed: The baby applies t0 and t0 + 750 ms, not t0 + 749 ms; a dropped message starts no timer.
+- proposed: Sends 1 000 ms apart arriving 800 ms apart: the second applies.
+- proposed: The parent core refuses a request 500 ms after the last, shows "too soon", the first stays pending.
+- proposed: Each parent link has its own limit.
 
 ### Questions
 
-- [ ] Are 1 000 ms (parent) and 750 ms (baby) right? Proposed: yes, the margin absorbs jitter.
+- [ ] Are 1 000 ms and 750 ms right? Proposed: yes.
 
 ### Seam
 
 Rust unit tests with a fake clock.
 
-## Rule: The parent shows pending, applied or failed; the baby answers every accepted request with its status, also a no-op.
+## Rule: The parent shows pending, applied or failed; the baby answers every accepted request with the link's status, also a no-op.
 
 ### Examples
 
-- proposed: The matching status arrives after 300 ms: "Sensitivity set".
-- proposed: The parent sends the values the baby already has: the baby answers with its status and the parent shows "Sensitivity set" (no-op flush).
-- proposed: No matching status within 11 000 ms: "Could not change the sensitivity. Try again." with the baby's last values, no resend.
-- proposed: The link drops 2 s after the request: connection alerts as usual, failed after 11 s, no resend after recovery.
-- proposed: The status was lost but the next one matches: applied.
+- proposed: Matching status after 300 ms: "Sensitivity set".
+- proposed: The same values already held: status answers, "Sensitivity set".
+- proposed: No match within 11 000 ms: "Could not change the sensitivity. Try again.", no resend.
+- proposed: Link drops after 2 s: usual alerts, failed after 11 s, no resend after recovery.
+- proposed: Status lost, next one matches: applied.
 - proposed: A newer request replaces a pending one.
-- proposed: An older baby whose status has no hold: the request with a hold shows failed, no retry loop.
-- proposed: A slider value round trips exactly (same JSON number both ways).
+- proposed: Old baby without a hold: failed, no retry loop.
+- proposed: A slider value round trips exactly.
 
 ### Seam
 
 Rust unit tests and sim scenarios (link drop, lost status).
 
-## Rule: With two parents, the writing link's values win and every parent sees the result.
+## Rule: Parents see each other's setting read-only and are told they alert by their own setting.
 
 ### Examples
 
-- proposed: A sets −35 dBFS, B −25 dBFS in the same tick, A first: the gate ends at −25 and both get one status.
-- proposed: The second link of a hub writes while the first is active: the shared gate takes the second link's values (the red test of the first core slice).
-- proposed: A local change and a parent change in one tick: the later in tick order wins.
-- proposed: The other parent sees a counter move it did not cause: banner without sound, plus a notification only for a risky result.
-- proposed: The parent that caused the change sees "Sensitivity set" and no banner.
-- proposed: B overwrites A before A's confirmation: A shows the banner and B's values.
-- proposed: A parent joining while the values are risky shows the risky chip, no banner.
+- proposed: Dad is calmer than Mum: Mum sees "Dad: less sensitive", Dad sees "Mum: more sensitive".
+- proposed: The Sensitivity control says this device alerts at its own setting and the other parent may not hear the same sounds.
+- proposed: One parent connected: no relation line.
 - proposed: An older parent app ignores the new status fields.
 
 ### Questions
 
-- [ ] Banner text and one ordinary notification only on a risky result: right amount of noise? Proposed: yes.
+- [ ] Show only the relation (more/same/less), or the other parent's values? Proposed: the relation only.
 
 ### Seam
 
-Hub sim scenario with a fixed tick order; Kotlin DSL and Vitest for the banner.
+Core unit tests of the relation; Kotlin DSL and Vitest for the text.
+
+## Rule: The baby keeps each pairing's values, has a default and "Reset all parents", and shows each parent's change.
+
+### Examples
+
+- proposed: Parent 1 sets −30/10 s over −40/5 s: the baby shows the line for parent 1; its own slider is unchanged.
+- proposed: An Android restart keeps the values and the line.
+- proposed: Touching the baby slider ends the lines.
+- proposed: Moving the baby slider changes the gate of parents without their own values, not the others.
+- proposed: "Reset all parents" returns every link to the default.
+- proposed: The app dies between apply and write: next start reads the stored values.
+- proposed: A web baby stores nothing, also not in the remembered browser record.
+- proposed: A hold value without a choice shows the nearest choice and keeps the exact value.
+
+### Seam
+
+Kotlin DSL over `TestPhones`; Vitest and the web storage tests.
+
+## Rule: Risky values warn on the parent's own screen, never block.
+
+### Examples
+
+- proposed: A hold above 10 s shows "Alerts will come late"; apply stays enabled.
+- proposed: A threshold above −25 dBFS shows "The baby device may not hear quiet crying".
+- proposed: −55 dBFS shows no warning.
+- proposed: Night mode does not change the chip's safety colours.
+
+### Questions
+
+- [ ] Are −25 dBFS and 10 s the right warning lines? Proposed: yes, constants in the core.
+
+### Seam
+
+Rust unit tests at the boundaries; Compose and Svelte screenshots.
+
+## Rule: A remote change is not an alert, and talk-back is untouched.
+
+### Examples
+
+- proposed (failure guard): Lowering the threshold in a quiet room fires no alert.
+- proposed: Raising it during this parent's open alert acknowledges nothing.
+- proposed: A longer hold while the gate is loud leaves it loud until its normal release.
+- proposed: A change during Listen keeps the audio; during a talk the pause is unchanged.
+- proposed: A property test compares gate changes and noise messages for a local and a remote change.
+
+### Seam
+
+Rust property test and sim scenarios.
 
 ## Rule: Undo is a plain re-request whose precondition the core checks.
 
 ### Examples
 
-- proposed: Change −40/5 s to −30/10 s, "Undo" sends −40/5 s and then disappears.
-- proposed: Parent B changed afterwards: A's "Undo" disappears.
-- proposed: Changing A to B to C: Undo returns to B.
-- proposed: Ten minutes after the change: Undo is gone.
+- proposed: Change −40/5 s to −30/10 s, "Undo" sends −40/5 s and disappears.
+- proposed: After the baby's "Reset all parents" the Undo disappears.
+- proposed: A to B to C: Undo returns to B.
+- proposed: Ten minutes later: Undo is gone.
 - proposed: Leaving the screen or a link drop ends it; nothing is stored.
 
 ### Questions
@@ -140,52 +219,4 @@ Hub sim scenario with a fixed tick order; Kotlin DSL and Vitest for the banner.
 
 ### Seam
 
-Rust unit tests for the precondition; thin Kotlin and Vitest tests for display.
-
-## Rule: The baby shows and keeps the remote change until someone touches its controls.
-
-### Examples
-
-- proposed: After −40/5 s to −30/10 s the baby shows "Changed from the parent device: −40 dBFS, 5 s → −30 dBFS, 10 s".
-- proposed: An Android restart keeps the values and the line.
-- proposed: Touching the slider ends the line and the source becomes local.
-- proposed: A local change shows no such line.
-- proposed: The app dies between apply and store write: the next start reads the stored values, the next change writes again.
-- proposed: A web baby stores nothing, also not in the remembered browser record.
-- proposed: A hold value without a choice shows the nearest choice and keeps the exact value.
-
-### Seam
-
-Kotlin DSL over `TestPhones`; Vitest and the web storage tests.
-
-## Rule: Risky values warn, never block.
-
-### Examples
-
-- proposed: A hold above 10 s shows "Alerts will come late"; apply stays enabled.
-- proposed: A threshold above −25 dBFS shows "The baby device may not hear quiet crying".
-- proposed: −55 dBFS shows no warning.
-- proposed: Night mode does not change the chip's safety colours.
-- proposed: While the baby's values are risky, every connected parent and the baby show the chip.
-
-### Questions
-
-- [ ] Are −25 dBFS and 10 s the right warning lines? Proposed: yes, constants in the core.
-
-### Seam
-
-Rust unit tests at the boundaries; Compose and Svelte screenshots with safety colours.
-
-## Rule: A remote change is not an alert, and talk-back is untouched.
-
-### Examples
-
-- proposed (failure guard): Lowering the threshold in a quiet room fires no alert.
-- proposed: Raising it during an active alert acknowledges nothing and adds no alert.
-- proposed: A longer hold while the gate is loud leaves it loud until its normal release and does not clear the counted history.
-- proposed: A change during Listen keeps the audio flowing; during a talk the pause is unchanged.
-- proposed: A property test compares gate changes and noise messages for a local and a remote change with the same values.
-
-### Seam
-
-Rust property test and sim scenarios.
+Rust unit tests for the precondition; thin Kotlin and Vitest tests.

@@ -4,7 +4,7 @@
 
 ### Requirement: Settings in Basic and Advanced
 
-The everyday settings SHALL sit in the flat Settings list ("Settings structure"): on the baby device the noise threshold and hold time (a parent device sets them remotely from its monitoring screen, not from its Settings list), alert output and gain, theme (dark by default), language, on the baby device Quiet mode while monitoring, and on top the Connection block with the one-sentence disclosure of the project server and an expandable operator line with its privacy policy and imprint.
+The everyday settings SHALL sit in the flat Settings list ("Settings structure"): on the baby the default threshold and hold time with "Reset all parents" (parents set theirs on the monitoring screen), alert output and gain, theme (dark by default), language, on the baby device Quiet mode while monitoring, and on top the Connection block with the one-sentence disclosure of the project server and an expandable operator line with its privacy policy and imprint.
 
 #### Scenario: Invalid server address
 
@@ -30,7 +30,7 @@ The parent device SHALL change the baby unit's sensitivity from its monitoring s
 #### Scenario: Control on the monitoring screen
 
 - **WHEN** a parent device is connected and monitoring
-- **THEN** its monitoring screen shows a "Sensitivity" button next to the level meter
+- **THEN** its monitoring screen shows a "Sensitivity" button for this device next to the level meter
 
 #### Scenario: Not while disconnected
 
