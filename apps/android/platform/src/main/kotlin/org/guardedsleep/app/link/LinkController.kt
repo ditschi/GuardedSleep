@@ -25,7 +25,6 @@ import org.guardedsleep.app.pairing.StoredPairing
 import org.guardedsleep.app.pairing.TurnStore
 import org.guardedsleep.app.readiness.DeviceCheckRequest
 import org.guardedsleep.app.readiness.DeviceChecker
-import org.guardedsleep.app.readiness.ReadinessChecker
 import org.guardedsleep.app.settings.NightClock
 import org.guardedsleep.app.settings.SettingsRepository
 import org.guardedsleep.app.signaling.SignalingFactory
@@ -229,7 +228,6 @@ class LinkController(
             runForgetter::forget,
         )
 
-    @Volatile private var lastReadinessAt = clock.elapsedMs()
     private val runSlot = RunSlot()
     private val run: Run?
         get() = runSlot.current
@@ -836,60 +834,30 @@ class LinkController(
     private val recorder = PairingRecorder(pairings, defaultNames, onNamed = ::refreshApp)
 
     private val runHost =
-        object : RunHost {
-            override val parentModel: ParentModel
-                get() = this@LinkController.parentModel
+        ControllerRunHost(
+            RunHostParts(
+                runSlot,
+                network,
+                lanSession,
+                parentModel,
+                babyModel,
+                devSoundRelay,
+                lastUsed,
+                forgetter,
+                settingsRepo,
+                foreground,
+                readiness,
+                _pairing,
+                clock,
+            ),
+            object : HostCallbacks {
+                override fun stopMonitoring() = this@LinkController.stopMonitoring()
 
-            override val babyModel: BabyModel
-                get() = this@LinkController.babyModel
+                override fun clearResume() = this@LinkController.clearResume()
 
-            override val devSound = devSoundRelay
+                override fun refreshApp() = this@LinkController.refreshApp()
 
-            override val lastUsed = this@LinkController.lastUsed
-
-            override fun isCurrent(r: Run) = run === r
-
-            override fun endPendingRun(r: Run) {
-                if (!runSlot.takeIfCurrent(r)) return
-                network.stop()
-                lanSession.inviteEnded()
-                r.runner.stop()
-                parentModel.reset()
-                babyModel.reset()
-            }
-
-            override fun stopMonitoring() = this@LinkController.stopMonitoring()
-
-            override fun clearResume() = this@LinkController.clearResume()
-
-            override fun publishPairing(state: PairingState) = _pairing.update { state }
-
-            override fun pairingCompleted(slot: ConnectionId) {
-                settingsRepo.update { it.copy(monitoringActive = true, pairingId = slot.value) }
-                refreshApp()
-                foreground.start()
-            }
-
-            override fun refreshReadiness() = this@LinkController.refreshReadiness()
-
-            override fun connectionsChanged() = refreshApp()
-
-            override fun parentRemoved(r: Run) {
-                forgetter.removedByManager(r.slot)
-                babyModel.onManageChange()
-                // A kept tombstone stays a seat until the core ends it.
-                if (r !== run && r.tombstoneSlot == null) {
-                    run?.let { it.extras = it.extras - r }
-                    r.runner.abort()
-                }
-            }
-
-            override fun recheckReadinessIfDue(at: ElapsedMs) {
-                if (at.value - lastReadinessAt < ReadinessChecker.RECHECK_MS) return
-                lastReadinessAt = at.value
-                refreshReadiness()
-            }
-
-            override fun ownBattery() = readiness.ownBattery()
-        }
+                override fun refreshReadiness() = this@LinkController.refreshReadiness()
+            },
+        )
 }
