@@ -18,7 +18,7 @@ A pairing SHALL connect exactly one baby unit and one parent unit; a baby unit w
 #### Scenario: Several parents on one baby unit
 
 - **WHEN** an Android baby unit has stored several parent pairings
-- **THEN** it stores at most 5 and serves at most 2 connected parents at once, each through its own pairing, while a web baby unit stays single
+- **THEN** it stores at most 10 and serves at most 2 connected parents at once, each through its own pairing, while a web baby unit stays single
 
 #### Scenario: Second parent device
 
@@ -296,7 +296,7 @@ The core SHALL build and parse the invite (the current payload version of "Invit
 
 ### Requirement: Saved pairings and connection names
 
-A device SHALL keep at most 5 saved pairings per role, each stored and encrypted as an independent pairing. Every saved pairing SHALL have a local connection name of 1 to 30 characters that the user can change. The name SHALL be stored encrypted with its pairing and SHALL NOT be sent to any peer or relay, and it SHALL NOT appear on the lock screen, in a notification, in a log or in a text form of the pairing. Forgetting SHALL delete exactly one saved pairing.
+A parent device SHALL keep at most 5 saved baby devices and a baby unit at most 10 saved parent devices, each as an independent pairing. Every saved pairing SHALL have a local connection name of 1 to 30 characters that the user can change. The name SHALL be stored encrypted with its pairing and SHALL NOT be sent to any peer or relay, and it SHALL NOT appear on the lock screen, in a notification, in a log or in a text form of the pairing. Forgetting SHALL delete exactly one saved pairing.
 
 #### Scenario: Third baby device on a parent device
 
@@ -310,8 +310,8 @@ A device SHALL keep at most 5 saved pairings per role, each stored and encrypted
 
 #### Scenario: New pairing never replaces a saved one (failure)
 
-- **WHEN** a baby device with 5 saved parent devices is asked to pair another parent device
-- **THEN** it shows no code and keeps all 5 pairings until the user forgets one
+- **WHEN** a baby device with 10 saved parent devices is asked to pair another parent device
+- **THEN** it shows no code and keeps all 10 pairings until the user forgets one
 
 #### Scenario: Forget one parent device
 
@@ -474,3 +474,44 @@ After pinning, the baby unit SHALL show the parent device's name with a "Not my 
 
 - **WHEN** someone with the PSK but without the parent secret tries to connect to a pinned baby unit
 - **THEN** the baby unit shows a security warning and never opens its microphone path for them
+
+### Requirement: Manager flag stored with the pairing
+
+The manager permission of a parent pairing SHALL be stored encrypted with that pairing on the baby device, SHALL be removed with it, and SHALL NOT be restored from a backup, sent to a relay or logged. The baby unit SHALL send it only to the parent it belongs to, over that parent's verified DataChannel.
+
+#### Scenario: Forget removes the permission
+
+- **WHEN** a manager's pairing is forgotten on the baby device
+- **THEN** no trace of the permission remains and a new pairing of that device starts without it
+
+#### Scenario: Flag stays off the wire (failure guard)
+
+- **WHEN** a simulation runs with managers and non-managers
+- **THEN** no relay frame, log line or message to another parent contains a permission value
+
+### Requirement: Managers see the parent's own device name
+
+The name a manager sees for a parent device SHALL be the device name that parent itself sent in its parent pin. The baby device's own local connection name for a parent SHALL NOT be sent to any other device.
+
+#### Scenario: Names on the Manage places screen
+
+- **WHEN** the baby device calls a parent "Hall tablet" locally and that parent sent "Grandma's tablet"
+- **THEN** a manager sees "Grandma's tablet"
+
+### Requirement: A removed pairing may leave a tombstone
+
+A tombstone SHALL be stored sealed with the same Keystore key as a pairing, hold only the material needed to verify the removed device once and answer "removed", live at most 30 days, at most 10 at a time, and SHALL be excluded from backups and never logged.
+
+#### Scenario: Tombstone is purged
+
+- **WHEN** it was delivered, expired or "forget all" ran
+- **THEN** no tombstone and no related key material is left
+
+### Requirement: The removed notice reuses the places-full key
+
+The baby's "removed" notice SHALL reuse the places-full key and label: that one key covers both refusal outcomes, separated by a fixed trailing outcome byte in the MAC input (none for "places full", `0x01` for "removed"), so a tag of one outcome never verifies as the other and no new key label exists. A removed notice SHALL bind the fresh DTLS fingerprint pair of the attempt it answers, so an old notice cannot be replayed on another attempt.
+
+#### Scenario: A tag of one outcome never verifies as the other
+
+- **WHEN** a "places full" tag is presented as a "removed" notice, or the reverse
+- **THEN** it does not verify

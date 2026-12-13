@@ -611,3 +611,17 @@ When the troubleshooter is opened before the first connection of a run, or from 
 
 - **WHEN** the baby device was restarted by hand at 22:00, dad joined at once, mum's device was out of range until 22:05 and her connection alarm escalates
 - **THEN** the troubleshooter of her alarm lists "If the baby device is on and other parent devices are connected, ask one of them, or the baby device, to let you join."
+
+### Requirement: A removed parent device is told plainly
+
+A parent device that is removed by a manager SHALL show a Home card "{name} removed this device from the baby device. To listen again, add it on the baby device." until dismissed, with no alarm style, and one notification that sounds once if its app is running. A parent that has had no answer from a baby unit for 24 hours SHALL show a calm "Can't reach the baby device. Check that it is on and still paired." in the same place. Neither SHALL use safety colours or alarm sounds.
+
+#### Scenario: Card after removal
+
+- **WHEN** a verified "removed" arrives
+- **THEN** the baby disappears from the list and the card shows once
+
+#### Scenario: Calm hint (failure guard)
+
+- **WHEN** a baby unit has not answered for 24 hours
+- **THEN** the hint shows with no alarm and the pairing is kept
