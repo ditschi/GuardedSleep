@@ -399,6 +399,9 @@ pub(super) struct BabyAudio {
     pub(super) platform_status: DeviceStatus,
     pub(super) last_sent_status: Option<DeviceStatus>,
     pub(super) last_quiet_at: Option<u64>,
+    /// Baby: when the last gate request was applied; parent: when the last one was sent. A
+    /// dropped or refused request leaves it alone; it outlives attempts.
+    pub(super) last_gate_request_at: Option<u64>,
     /// The platform has reported a status at least once.
     pub(super) platform_status_seen: bool,
     /// Clock value of the last status answer to a dropped quiet request.
@@ -441,6 +444,7 @@ impl BabyAudio {
             platform_status: DeviceStatus::default(),
             last_sent_status: None,
             last_quiet_at: None,
+            last_gate_request_at: None,
             platform_status_seen: false,
             last_answer_at: None,
         }

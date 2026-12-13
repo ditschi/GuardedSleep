@@ -3,13 +3,14 @@
 
 use super::LinkAction;
 use super::constants::{
-    CRITICAL_BATTERY_PCT, LOW_BATTERY_PCT, PROBE_TONE_HZ, PROBE_TONE_MS, PROBE_TONE_RMS,
-    QUIET_RATE_MS,
+    CRITICAL_BATTERY_PCT, GATE_REQUEST_RATE_MS, LOW_BATTERY_PCT, PROBE_TONE_HZ, PROBE_TONE_MS,
+    PROBE_TONE_RMS, QUIET_RATE_MS,
 };
 use super::event::GateSource;
 use super::event::{LinkEvent, emit};
 use super::proofs::ParentName;
 use super::state::{Link, Phase};
+use crate::noise::validate_gate_params;
 use crate::protocol::DeviceName;
 use crate::protocol::{DataMessage, DeviceStatus, NoiseEventRef, Role, encode_data_message};
 
@@ -83,6 +84,13 @@ impl Link {
         }
     }
 
+    /// True when `min_ms` have passed since the last applied (baby) or sent (parent) gate request.
+    pub(super) fn gate_request_due(&self, min_ms: u64) -> bool {
+        self.audio
+            .last_gate_request_at
+            .is_none_or(|t| self.now.saturating_sub(t) >= min_ms)
+    }
+
     /// A parent's request for its own gate. An untrusted link changes nothing and gets no status
     /// (D2).
     fn on_parent_gate_request(
@@ -91,7 +99,12 @@ impl Link {
         hold_ms: Option<u64>,
         out: &mut Vec<LinkAction>,
     ) {
-        if self.peer_trusted() {
+        // Order matters: only a message that passed trust and range may start the timer.
+        if !self.peer_trusted() || validate_gate_params(threshold, hold_ms).is_none() {
+            return;
+        }
+        if self.gate_request_due(GATE_REQUEST_RATE_MS) {
+            self.audio.last_gate_request_at = Some(self.now);
             self.on_set_noise_gate(GateSource::Parent, threshold, hold_ms, out)
         }
     }

@@ -40,6 +40,7 @@ mod pause_closes_window;
 mod pause_end;
 mod quality;
 mod redaction;
+mod remote_gate_rate_parent;
 mod roles;
 mod routing;
 mod soft_window;
