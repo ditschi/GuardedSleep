@@ -1,5 +1,3 @@
-// aihealth: disable=large_file -- stacked manager and invite slices took it past 600 lines;
-// the split by responsibility is a refactor of its own.
 package org.guardedsleep.app.link
 
 import java.security.SecureRandom
@@ -180,9 +178,9 @@ class LinkController(
             object : PairingHost {
                 override fun stopMonitoring() = this@LinkController.stopMonitoring()
 
-                override fun stopRun(userStop: Boolean) = this@LinkController.stopRun(userStop)
+                override fun stopRun(userStop: Boolean) = lifecycle.stop(userStop)
 
-                override fun startRun(spec: RunSpec) = this@LinkController.startRun(spec)
+                override fun startRun(spec: RunSpec) = lifecycle.start(spec)
 
                 override fun pendingRun() = run?.pending != null
 
@@ -543,7 +541,7 @@ class LinkController(
         val ended = settingsRepo.current.role?.let { it to connections.activeId(it) }
         settingsRepo.update { it.copy(monitoringActive = false, pairingId = null) }
         lanSession.monitoringStopped(run)
-        stopRun(userStop = true)
+        lifecycle.stop(userStop = true)
         connectedFlag.userStops(ended)
         // PAIRED outlives the pairing it reports: left in place, the next screen after "Stop" would
         // be the pairing screen again instead of the home (found by the UI journeys).
@@ -593,7 +591,7 @@ class LinkController(
         resuming: Boolean = false,
     ) =
         RunSpec.stored(role, slot, stored, clock.elapsedMs()).resumingFrom(stored, resuming).let {
-            startRun(if (monitoring) it else it.withoutMonitoring())
+            lifecycle.start(if (monitoring) it else it.withoutMonitoring())
         }
 
     override fun alertPreset(preset: AlertPresetUi): AlertSettingUi =
@@ -611,54 +609,6 @@ class LinkController(
         parentIntents.sendAlertSetting(setting)
 
     override fun dismissRiskyChip() = parentModel.dismissRiskyChip()
-
-    private fun startRun(spec: RunSpec) {
-        val role = spec.role
-        val pending = spec.pending
-        val monitoring = spec.monitoring
-        // The baby unit ran or showed an invite in this app start: no automatic parent start.
-        if (role == Role.BABY) autoStart.pending = false
-        stopRun(userStop = false)
-        // The run takes the microphone: a running device check stops sampling and is dropped.
-        deviceCheck.invalidate()
-        val s = _settings.value
-        val config = buildLinkConfig(spec, s, deviceName(), newSeed())
-        devSoundRelay.runStarting(role, config)
-        val r =
-            Run(
-                runSlot.nextId(),
-                role,
-                spec.slot,
-                if (spec.isPending) pending else null,
-                monitoring,
-                pairings,
-            )
-        r.resume = spec.resume
-        runnerAssembly.assemble(r, spec, config, s)
-        val runner = r.runner
-        runSlot.set(r)
-        parentModel.reset()
-        if (role == Role.PARENT) parentModel.runStarted(ElapsedMs(clock.elapsedMs()))
-        babyModel.reset()
-        babySilence.publishInactive()
-        network.start {
-            runner.input(LinkInput.NetworkAvailable)
-            lanSession.networkChanged(r)
-        }
-        // The other seats first: the hub's actions for them arrive once the primary starts it.
-        r.extras.forEach { it.runner.start() }
-        runner.start()
-        lanSession.runStarted(r, monitoring)
-        foreground.publishAlert()
-        if (role == Role.PARENT) {
-            parentIntents.onRunStarted(runner, s)
-            adapt.send(runner, s.adaptStartVolume)
-            refreshReadiness()
-        } else {
-            settingsSync.sendTalkBack(runner, s)
-            if (monitoring) babySilence.apply(s.silenceWhileMonitoring)
-        }
-    }
 
     private val runnerAssembly by lazy {
         RunnerAssembly(
@@ -682,7 +632,7 @@ class LinkController(
                 mediaFactory,
                 turnSettings,
                 runSlot::nextId,
-                ::newSeed,
+                { newCoreSeed(random) },
                 inviteMaker,
             ),
         )
@@ -702,22 +652,6 @@ class LinkController(
             )
         )
 
-    private fun stopRun(userStop: Boolean) {
-        val r = runSlot.swapOut() ?: return
-        network.stop()
-        lanSession.runStopped(r)
-        // The primary ends the shared thread and engine, so it goes last.
-        for (x in r.extras + r) if (userStop) x.runner.stop() else x.runner.abort()
-        parentModel.reset()
-        babyModel.reset()
-        if (r.role == Role.BABY) babySilence.deactivate()
-        alerts.clear()
-        outputs?.stop()
-    }
-
-    /** A fresh seed for every run: the core derives every nonce from it. */
-    private fun newSeed() = newCoreSeed(random)
-
     // ---- parent intents ----------------------------------------------------------------------
 
     private val settingsSync = RunSettingsSync(babySilence::apply)
@@ -731,6 +665,36 @@ class LinkController(
             talkGate,
             inviteGate,
             currentRun = { run },
+        )
+
+    private val lifecycle: RunLifecycle =
+        RunLifecycle(
+            RunParts(
+                runSlot,
+                { runnerAssembly },
+                network,
+                lanSession,
+                pairings,
+                clock,
+                _settings,
+                deviceName,
+                random,
+            ),
+            RunSurfaces(
+                parentModel,
+                babyModel,
+                babySilence,
+                alerts,
+                outputs,
+                foreground,
+                deviceCheck,
+                autoStart,
+                devSoundRelay,
+                parentIntents,
+                adapt,
+                settingsSync,
+                ::refreshReadiness,
+            ),
         )
 
     override fun setListen(mode: ListenMode) = parentIntents.setListen(mode)
