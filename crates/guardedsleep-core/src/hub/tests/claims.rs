@@ -265,3 +265,53 @@ fn the_other_parent_claiming_the_same_event_takes_the_claim_over() {
     let claim = hub.claim.as_ref().expect("claimed");
     assert_eq!((claim.claimer, claim.since), (id(1), now + 1_000));
 }
+
+fn claim_result(out: &[HubAction], link: u8) -> Option<(bool, bool)> {
+    sent(out, id(link)).into_iter().find_map(|m| match m {
+        DataMessage::NoiseAckResult {
+            delivered,
+            nobody_else,
+            ..
+        } => Some((delivered, nobody_else)),
+        _ => None,
+    })
+}
+
+#[test]
+fn the_claimer_hears_whether_another_parent_was_told() {
+    let mut hub = two_trusted_hub();
+    let now = open_both_gates(&mut hub);
+    let mut out = Vec::new();
+    hub.on_claim(id(0), ack_of(&hub, 0), now, &mut out);
+    assert_eq!(claim_result(&out, 0), Some((true, false)));
+}
+
+#[test]
+fn a_claim_only_the_claimer_can_hear_is_kept_for_later_or_dropped_when_not_current() {
+    for (current, result, stored) in [(true, (false, true), true), (false, (false, false), false)] {
+        let mut hub = two_trusted_hub();
+        let mut out = Vec::new();
+        let ack = ClaimAck {
+            event: EVENT,
+            current,
+        };
+        hub.on_claim(id(0), ack, 1_000, &mut out);
+        assert_eq!(claim_result(&out, 0), Some(result), "current: {current}");
+        assert_eq!(hub.claim.is_some(), stored, "current: {current}");
+    }
+}
+
+#[test]
+fn a_claims_sound_span_ends_when_every_gate_is_closed() {
+    let mut hub = two_trusted_hub();
+    let now = open_both_gates(&mut hub);
+    hub.on_claim(id(0), ack_of(&hub, 0), now, &mut Vec::new());
+    assert!(hub.claim.as_ref().is_some_and(|c| c.span));
+    let mut t = now;
+    for _ in 0..60 {
+        t += 100;
+        hub.handle(t, HubInput::AudioLevel { rms: 0.001 });
+    }
+    assert!(!hub.gates.iter().any(LinkGate::is_loud));
+    assert!(hub.claim.as_ref().is_some_and(|c| !c.span));
+}

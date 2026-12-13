@@ -84,3 +84,41 @@ impl LinkGate {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::time::DurationMs;
+
+    fn params() -> GateParams {
+        GateParams {
+            threshold: 0.5,
+            hold: DurationMs::new(1_000),
+        }
+    }
+
+    /// A gate that heard 1.5 s of loud sound, the last sample at 1.5 s.
+    fn loud_gate() -> LinkGate {
+        let mut gate = LinkGate::new(params());
+        for i in 0..=15 {
+            gate.sample(At(i * 100), 0.9);
+        }
+        gate
+    }
+
+    #[test]
+    fn a_new_gate_is_quiet_and_a_held_loud_sound_opens_it() {
+        assert!(!LinkGate::new(params()).is_loud());
+        assert!(loud_gate().is_loud());
+    }
+
+    #[test]
+    fn a_restarted_hold_time_keeps_a_loud_gate_open_for_the_release_time() {
+        let mut gate = loud_gate();
+        gate.restart_hold(At(3_000));
+        assert!(gate.sample(At(3_600), 0.0).change.is_none());
+        assert!(gate.is_loud());
+        let released = gate.sample(At(5_100), 0.0);
+        assert!(matches!(released.change, Some(GateChange::Quiet)));
+    }
+}

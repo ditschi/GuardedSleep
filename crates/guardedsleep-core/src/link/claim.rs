@@ -155,6 +155,21 @@ impl Link {
         silenced.then_some(id)
     }
 
+    /// A claim that waits for the hub's answer, as if `ClaimNoise` had been sent on a live link.
+    #[cfg(test)]
+    pub(super) fn pending_claim_for_test(
+        &mut self,
+        event: NoiseEventRef,
+        event_id: u64,
+        deadline: u64,
+    ) {
+        self.watch.claim.pending = Some(Pending {
+            event,
+            event_id,
+            deadline,
+        });
+    }
+
     /// Parent: this phone's own link was lost. The hub can no longer tell it when the claim ends,
     /// so the alert resumes now rather than stay silent until a link that may never come back.
     pub(super) fn on_own_link_lost(&mut self, out: &mut Vec<LinkAction>) {
