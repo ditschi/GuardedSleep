@@ -34,7 +34,7 @@ internal class HubInviteMaker(private val parts: InviteMakerParts) : InviteMaker
                 parts.lanSession.inviteUrl(),
             ) ?: return null
         val spec = RunSpec.pairing(Role.BABY, slot, invite.pending)
-        val config = buildLinkConfig(spec, s, parts.deviceName(), newCoreSeed(parts.random))
+        val config = buildLinkConfig(spec, s, parts.deviceName(), parts.random.newCoreSeed())
         val r = Run(parts.runSlot.nextId(), Role.BABY, slot, invite.pending, true, parts.pairings)
         return BuiltInvite(r, config, invite.text)
     }

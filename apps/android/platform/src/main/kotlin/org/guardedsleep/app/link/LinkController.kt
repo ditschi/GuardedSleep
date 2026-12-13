@@ -632,7 +632,7 @@ class LinkController(
                 mediaFactory,
                 turnSettings,
                 runSlot::nextId,
-                { newCoreSeed(random) },
+                { random.newCoreSeed() },
                 inviteMaker,
             ),
         )

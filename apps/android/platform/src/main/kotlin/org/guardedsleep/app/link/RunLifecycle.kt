@@ -53,7 +53,7 @@ internal class RunLifecycle(private val parts: RunParts, private val surfaces: R
         // The run takes the microphone: a running device check stops sampling and is dropped.
         surfaces.deviceCheck.invalidate()
         val s = parts.settings.value
-        val config = buildLinkConfig(spec, s, parts.deviceName(), newCoreSeed(parts.random))
+        val config = buildLinkConfig(spec, s, parts.deviceName(), parts.random.newCoreSeed())
         surfaces.devSound.runStarting(role, config)
         val r = newRun(spec)
         parts.assembly().assemble(r, spec, config, s)
