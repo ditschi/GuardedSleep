@@ -3,6 +3,7 @@
 #![allow(dead_code)]
 
 mod events;
+pub mod places;
 mod scenario;
 mod world;
 

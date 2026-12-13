@@ -2,7 +2,9 @@
 //! device only. It is part of the link's config, a hub input changes a running link, and no parent
 //! message and no outgoing frame carries it.
 
-use super::super::test_support::{id, link_config, member_mut, started_hub, tick, trust};
+use super::super::test_support::{
+    id, link_config, member_mut, started_hub, state_of_link, tick, trust,
+};
 use super::super::*;
 
 fn managed(i: u8, manager: bool) -> LinkConfig {
@@ -48,7 +50,7 @@ fn a_revoke_takes_effect_at_once_and_the_parent_keeps_listening() {
     let mut hub = hub_of(&[true, false]);
     trust(&mut hub, id(0));
     tick(&mut hub, 1_000);
-    assert_eq!(state_of(&hub, id(0)), Some(HubLinkState::Connected));
+    assert_eq!(state_of_link(&hub, id(0)), Some(HubLinkState::Connected));
     hub.handle(
         1_500,
         HubInput::SetManager {
@@ -58,15 +60,7 @@ fn a_revoke_takes_effect_at_once_and_the_parent_keeps_listening() {
     );
     assert_eq!(manager_of(&hub, id(0)), Some(false));
     tick(&mut hub, 2_000);
-    assert_eq!(state_of(&hub, id(0)), Some(HubLinkState::Connected));
-}
-
-fn state_of(hub: &BabyHub, link: LinkId) -> Option<HubLinkState> {
-    hub.status()?
-        .links
-        .iter()
-        .find(|l| l.link == link)
-        .map(|l| l.state)
+    assert_eq!(state_of_link(&hub, id(0)), Some(HubLinkState::Connected));
 }
 
 // spec: parent-manager/first-parent-on-an-empty-list

@@ -2,11 +2,11 @@
 //! hub's; the platform only deletes the pairing that `ParentRemoved` names.
 
 use super::super::test_support::{
-    events, id, link_config, lose, of_link, state_of_link, tick, trust, verify_only,
+    events, id, link_config, lose, sent, state_of_link, tick, trust, verify_only,
 };
 use super::super::*;
 use crate::protocol::Talker;
-use crate::protocol::{ManageOutcome, ManagedPlace, parse_data_message};
+use crate::protocol::{ManageOutcome, ManagedPlace};
 
 /// Link 0 is the manager; the others are listed with their manager flag and a name.
 fn hub_of(others: &[bool]) -> BabyHub {
@@ -21,17 +21,6 @@ fn hub_of(others: &[bool]) -> BabyHub {
     let mut hub = BabyHub::new(HubConfig { links }).expect("a valid hub");
     hub.handle(0, HubInput::Start { entropy: 7 });
     hub
-}
-
-/// The messages the hub sent to link `link`'s parent in `actions`.
-fn sent(actions: &[HubAction], link: LinkId) -> Vec<DataMessage> {
-    of_link(actions, link)
-        .into_iter()
-        .filter_map(|a| match a {
-            LinkAction::SendData { text, .. } => parse_data_message(text),
-            _ => None,
-        })
-        .collect()
 }
 
 fn manage_messages(actions: &[HubAction], link: LinkId) -> Vec<DataMessage> {

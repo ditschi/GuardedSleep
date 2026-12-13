@@ -1,9 +1,9 @@
 //! `parent-invites-parent` at the hub: how an added device sits beside the others (places, own
 //! pairing and the inviter's comparison). The flow itself is in `invite.rs`.
 
-use super::super::test_support::{id, trust};
+use super::super::test_support::{id, sent, trust};
 use super::super::*;
-use super::invite::{DADS_PHONE, Pin, ask, ended, hub_of, join, open, refusal, sent};
+use super::invite::{DADS_PHONE, Pin, ask, ended, hub_of, join, open, refusal};
 use crate::protocol::InviteRefusal;
 
 /// A device that copied the name of grandma's tablet, but shows another code in the room.

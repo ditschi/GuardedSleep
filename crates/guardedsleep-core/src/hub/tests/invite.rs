@@ -2,7 +2,7 @@
 //! decides; the platform builds the pairing and persists the pin that `ParentPinned` names.
 
 use super::super::invite::{INVITE_BUILD_MS, INVITE_CONFIRM_MS, INVITE_WINDOW_MS};
-use super::super::test_support::{events, id, link_config, of_link, tick};
+use super::super::test_support::{events, id, link_config, of_link, sent, tick};
 use super::super::*;
 use crate::protocol::{InviteRefusal, InviteText, parse_data_message};
 
@@ -19,16 +19,6 @@ pub(super) fn hub_of(n: u8) -> BabyHub {
     super::super::test_support::trust(&mut hub, id(0));
     tick(&mut hub, 1_000);
     hub
-}
-
-pub(super) fn sent(actions: &[HubAction], link: LinkId) -> Vec<DataMessage> {
-    of_link(actions, link)
-        .into_iter()
-        .filter_map(|a| match a {
-            LinkAction::SendData { text, .. } => parse_data_message(text),
-            _ => None,
-        })
-        .collect()
 }
 
 pub(super) fn ask(hub: &mut BabyHub, msg: DataMessage, now: u64) -> Vec<HubAction> {

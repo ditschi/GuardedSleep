@@ -4,9 +4,9 @@
 use super::super::invite::{
     INVITE_BUILD_MS, INVITE_CONFIRM_MS, INVITE_DECLINE_LINGER_MS, INVITE_WINDOW_MS,
 };
-use super::super::test_support::{id, link_config, lose, of_link, tick};
+use super::super::test_support::{id, link_config, lose, of_link, sent, tick};
 use super::super::*;
-use super::invite::{DADS_PHONE, ask, ended, hub_of, join, open, refusal, sent};
+use super::invite::{DADS_PHONE, ask, ended, hub_of, join, open, refusal};
 use crate::invite::MAX_INVITE_BYTES;
 use crate::protocol::{InviteRefusal, InviteText};
 
