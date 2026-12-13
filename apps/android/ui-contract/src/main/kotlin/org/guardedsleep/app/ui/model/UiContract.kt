@@ -408,6 +408,8 @@ data class ParentMonitorState(
      * the room is not active, the link is down or it is unknown.
      */
     val roomActiveSinceWallMs: Long? = null,
+    /** The "Sensitivity" control of this link (`parent-adjusts-sensitivity`). */
+    val sensitivity: SensitivityUi = SensitivityUi(),
     val listen: ListenMode = ListenMode.OFF,
     /**
      * The one mute state of the baby's audio, exactly what the engine is told: audible only while
@@ -1077,6 +1079,12 @@ interface AppController {
      * core's units (the UI converts dBFS and seconds). The control itself is slice 11.
      */
     fun requestNoiseGate(threshold: Double?, holdMs: Long?) = Unit
+
+    /** Parent: "Undo" of the last applied request (core `LinkInput::UndoNoiseGate`). */
+    fun undoNoiseGate() = Unit
+
+    /** The warning the core gives a chosen value (linear threshold, hold in ms); chip only. */
+    fun gateWarning(threshold: Double, holdMs: Long): GateWarningUi = GateWarningUi.NONE
 
     /** Baby: "Reset all parents", every link follows the default again. */
     fun resetAllParents() = Unit

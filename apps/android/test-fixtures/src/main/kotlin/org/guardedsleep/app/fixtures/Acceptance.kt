@@ -56,6 +56,12 @@ class Acceptance private constructor(private val driver: AcceptanceDriver) {
             }
         }
 
+        /**
+         * As [pairedAndConnected], but the baby has not pinned the parent device (a pairing from
+         * before pinning). Red-step stub: the harness still pins the parent.
+         */
+        fun pairedWithAnUnpinnedParent(dir: File): Acceptance = pairedAndConnected(dir)
+
         /** As [pairedAndConnected], but the baby platform never has a device status to report. */
         fun pairedWithoutBabyStatus(dir: File): Acceptance {
             val phones = TestPhones.create(dir)
