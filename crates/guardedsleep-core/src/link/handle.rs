@@ -8,6 +8,7 @@ use super::LinkInput;
 use super::alert_sequence::AlertSetting;
 use super::constants::GATE_REQUEST_PARENT_RATE_MS;
 use super::event::{GateSource, emit};
+use super::gate_undo::GateValues;
 use super::group::{Group, group_of};
 use super::routing_probe as probe;
 use super::state::{Link, Mode};
@@ -261,6 +262,18 @@ impl Link {
         hold_ms: Option<u64>,
         out: &mut Vec<LinkAction>,
     ) {
+        let prior = self.gate_values_before(threshold, hold_ms);
+        self.send_gate_request(threshold, hold_ms, prior, out);
+    }
+
+    /// Sends a request for the parent's own gate; `prior` is what an undo would restore.
+    pub(super) fn send_gate_request(
+        &mut self,
+        threshold: Option<f64>,
+        hold_ms: Option<u64>,
+        prior: Option<GateValues>,
+        out: &mut Vec<LinkAction>,
+    ) {
         let Some((threshold, hold_ms)) = validate_gate_params(threshold, hold_ms) else {
             return;
         };
@@ -270,7 +283,7 @@ impl Link {
         }
         if self.send_app(&DataMessage::SetNoiseGate { threshold, hold_ms }, out) {
             self.audio.last_gate_request_at = Some(self.now);
-            self.begin_gate_request(threshold, hold_ms, out);
+            self.begin_gate_request(threshold, hold_ms, prior, out);
         } else {
             // Never sent: no timer, and an older request must not be confirmed later.
             self.fail_gate_request(out);
@@ -295,7 +308,7 @@ impl Link {
             LinkInput::RequestNoiseGate { threshold, hold_ms } => {
                 self.request_noise_gate(threshold, hold_ms, out)
             }
-            LinkInput::UndoNoiseGate => {}
+            LinkInput::UndoNoiseGate => self.on_undo_noise_gate(out),
             _ => self.parent_alert_input(input, out),
         }
     }

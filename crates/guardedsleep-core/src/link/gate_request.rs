@@ -4,6 +4,7 @@
 
 use super::LinkAction;
 use super::event::{GateRequestState, LinkEvent, emit};
+use super::gate_undo::GateValues;
 use super::levels::round4;
 use super::state::{GateRequest, Link};
 use crate::protocol::DeviceStatus;
@@ -13,6 +14,7 @@ impl Link {
         &mut self,
         threshold: Option<f64>,
         hold_ms: Option<u64>,
+        prior: Option<GateValues>,
         out: &mut Vec<LinkAction>,
     ) {
         self.audio.gate_request = Some(GateRequest {
@@ -20,6 +22,7 @@ impl Link {
             threshold: threshold.map(round4),
             hold_ms,
             sent_at: self.now,
+            prior,
             failed: false,
         });
         emit(out, state_event(GateRequestState::Pending));
@@ -61,12 +64,13 @@ impl Link {
         let Some(r) = self.audio.gate_request.as_ref() else {
             return;
         };
-        let holds = r
-            .threshold
-            .is_none_or(|t| status.noise_threshold == Some(t))
-            && r.hold_ms.is_none_or(|h| status.noise_hold_ms == Some(h));
-        if holds {
+        let set = GateValues::of(r.threshold, r.hold_ms);
+        if set.matches(status) {
+            let prior = r.prior.clone();
             self.audio.gate_request = None;
+            if let Some(prior) = prior {
+                self.offer_gate_undo(prior, set, out);
+            }
             emit(out, state_event(GateRequestState::Applied));
         }
     }

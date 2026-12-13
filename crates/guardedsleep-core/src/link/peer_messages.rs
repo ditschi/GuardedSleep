@@ -343,6 +343,7 @@ impl Link {
             },
         );
         self.confirm_gate_request(&status, out);
+        self.check_gate_undo(&status, out);
         let was_paused = previous
             .as_ref()
             .is_some_and(|p| p.noise_paused == Some(true));

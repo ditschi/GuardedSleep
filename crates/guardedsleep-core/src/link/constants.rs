@@ -30,6 +30,9 @@ pub(super) const GATE_REQUEST_RATE_MS: u64 = 750;
 pub(super) const GATE_REQUEST_PARENT_RATE_MS: u64 = 1_000;
 /// The parent shows a gate request as failed this long after sending it (`parent-adjusts-sensitivity` D6).
 pub(super) const GATE_REQUEST_WINDOW_MS: u64 = 11_000;
+/// "Undo" of a gate change is offered this long after the change was applied
+/// (`parent-adjusts-sensitivity` D10, owner 2026-12-13).
+pub(super) const GATE_UNDO_WINDOW_MS: u64 = 600_000;
 /// How long a parent waits for the baby to apply a quiet request before it shows a failure: the
 /// baby's rate limit plus 1 s, so a second tap after a failure lands after the baby's `>=` check.
 /// One copy for Kotlin and TypeScript (`audio-monitoring`, "Request while the link is down").

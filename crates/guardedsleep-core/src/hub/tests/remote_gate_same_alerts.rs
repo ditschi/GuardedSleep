@@ -58,7 +58,7 @@ fn run(levels: &[(u64, f64)], change_at: usize, change: &Change, remote: bool) -
 }
 
 proptest! {
-    // spec: audio-monitoring/a-remote-change-decides-like-a-local-one
+    // The property of D10; it has no scenario of its own in the spec.
     #[test]
     fn a_remote_change_gives_the_same_gate_and_alerts_as_a_local_one(
         levels in proptest::collection::vec(

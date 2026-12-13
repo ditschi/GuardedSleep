@@ -206,6 +206,7 @@ impl Link {
         let exchanged = live.attempt.sdp_exchanged() && !untrusted_verified;
         let last_alive = live.attempt.last_alive().as_millis();
         self.close_live(out);
+        self.end_gate_undo(out);
         emit(
             out,
             LinkEvent::Failed {

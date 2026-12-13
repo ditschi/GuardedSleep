@@ -17,6 +17,7 @@ impl Link {
         if self.mode == Mode::Running {
             self.expire_request();
             self.expire_gate_request(out);
+            self.expire_gate_undo(out);
             self.schedule(out);
             self.mic_housekeeping(out);
         }

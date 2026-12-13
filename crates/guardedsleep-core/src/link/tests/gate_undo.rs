@@ -3,6 +3,7 @@
 //! the previous values as an ordinary request (`parent-adjusts-sensitivity` D10, slice 9). Time is
 //! the fake clock the tests hand in.
 
+// aihealth: disable=primitive_obsession -- the helpers take gate values and a clock reading in ms, like the fake-clock tests they serve
 use super::common::*;
 use crate::link::*;
 use crate::protocol::{DataMessage, DeviceStatus, Role};
@@ -74,10 +75,10 @@ fn undo(l: &mut Link, now: MonoMs) -> Vec<LinkAction> {
     l.handle(now.as_millis(), LinkInput::UndoNoiseGate)
 }
 
-/// Keeps the link alive, with the same values in its status, up to `until`.
-fn idle_until(l: &mut Link, until: u64, values: (f64, u64)) -> Vec<LinkAction> {
+/// Keeps the link alive, with the same values in its status, from `from` up to `until`.
+fn idle_until(l: &mut Link, span: (u64, u64), values: (f64, u64)) -> Vec<LinkAction> {
+    let (mut now, until) = span;
     let mut out = Vec::new();
-    let mut now = 3_000;
     while now < until {
         now = (now + 30_000).min(until);
         l.keep_alive_for_test(now);
@@ -145,19 +146,24 @@ fn after_an_undo_there_is_nothing_to_undo_again() {
 
 // spec: audio-monitoring/undo-expires
 #[test]
-fn undo_is_gone_ten_minutes_after_the_change() {
+fn undo_is_gone_ten_minutes_after_the_change_was_applied() {
     let mut l = parent_at_default();
-    change(&mut l, at(2_000), 0.0316, 10_000);
+    change(&mut l, at(2_000), 0.0316, 10_000); // applied at 2 300
     let values = (0.0316, 10_000);
-    let before = idle_until(&mut l, 2_000 + TEN_MINUTES_MS - 1_000, values);
+    let applied = 2_300;
+    let before = idle_until(&mut l, (3_000, applied + TEN_MINUTES_MS - 1), values);
     assert_eq!(
         undo_flags(&before),
         Vec::<bool>::new(),
-        "still offered after 9 min 59 s"
+        "offered at 599 999 ms"
     );
-    let after = idle_until(&mut l, 2_300 + TEN_MINUTES_MS, values);
+    let after = idle_until(
+        &mut l,
+        (applied + TEN_MINUTES_MS - 1, applied + TEN_MINUTES_MS),
+        values,
+    );
     assert_eq!(undo_flags(&after), vec![false]);
-    let now = at(2_300 + TEN_MINUTES_MS + 1_000);
+    let now = at(applied + TEN_MINUTES_MS + 1_000);
     assert_eq!(requests(&undo(&mut l, now)), Vec::<(f64, u64)>::new());
 }
 

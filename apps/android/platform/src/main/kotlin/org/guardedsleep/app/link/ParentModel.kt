@@ -161,6 +161,7 @@ class ParentModel(
             // (`parent-adjusts-sensitivity`).
             onIgnored<LinkEvent.NoiseGateRequest>()
             onIgnored<LinkEvent.NoiseGateRequestTooSoon>()
+            onIgnored<LinkEvent.NoiseGateUndo>()
             onIgnored<LinkEvent.NoiseAlertSent>()
             onIgnored<LinkEvent.Status>()
             onIgnored<LinkEvent.ParentPinned>()

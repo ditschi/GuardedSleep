@@ -27,6 +27,9 @@ pub(super) struct GateRequest {
     pub(super) threshold: Option<f64>,
     pub(super) hold_ms: Option<u64>,
     pub(super) sent_at: u64,
+    /// The values before this request, for the undo it earns once applied; none for an undo
+    /// itself or when the baby's earlier values are unknown.
+    pub(super) prior: Option<super::gate_undo::GateValues>,
     /// The window ran out; a later matching status still turns it into applied.
     pub(super) failed: bool,
 }
@@ -422,6 +425,8 @@ pub(super) struct BabyAudio {
     pub(super) last_gate_request_at: Option<u64>,
     /// Parent: the latest request for its own gate and where it stands.
     pub(super) gate_request: Option<GateRequest>,
+    /// Parent: the one-step undo of the last applied change, while it is offered.
+    pub(super) gate_undo: Option<super::gate_undo::GateUndo>,
     /// The platform has reported a status at least once.
     pub(super) platform_status_seen: bool,
     /// Clock value of the last status answer to a dropped quiet request.
@@ -467,6 +472,7 @@ impl BabyAudio {
             last_quiet_at: None,
             last_gate_request_at: None,
             gate_request: None,
+            gate_undo: None,
             platform_status_seen: false,
             last_answer_at: None,
         }

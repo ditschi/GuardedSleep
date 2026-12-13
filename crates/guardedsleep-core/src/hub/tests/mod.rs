@@ -14,6 +14,7 @@ mod probe;
 mod rejoin;
 mod release;
 mod remote_gate;
+mod remote_gate_no_alert;
 mod remote_gate_range;
 mod remote_gate_rate;
 mod remote_gate_same_alerts;
