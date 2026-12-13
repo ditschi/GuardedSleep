@@ -1,8 +1,8 @@
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import { existsSync } from "node:fs";
-import { createServer } from "node:net";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { freePort } from "./prod-server";
 
 /*
  * Local PC mode as a user gets it: the production build of apps/web served by
@@ -21,18 +21,6 @@ export interface LocalServer {
   /** `http://localhost:<ui port>`: the origin the binary opens the browser on. */
   baseUrl: string;
   stop(): void;
-}
-
-async function freePort(): Promise<number> {
-  return new Promise((resolve, reject) => {
-    const probe = createServer();
-    probe.once("error", reject);
-    probe.listen(0, "127.0.0.1", () => {
-      const address = probe.address();
-      const port = typeof address === "object" && address ? address.port : 0;
-      probe.close(() => resolve(port));
-    });
-  });
 }
 
 /** Builds apps/web in production mode and starts the local binary on free ports. */
