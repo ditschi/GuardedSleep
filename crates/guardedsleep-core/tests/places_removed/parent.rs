@@ -1,5 +1,6 @@
 //! The parent side: only a removed notice with the right key, attempt and outcome counts.
 
+use crate::common::places::restart_with_new_attempt;
 use crate::common::*;
 use crate::support::*;
 use guardedsleep_core::link::LinkState;
@@ -57,15 +58,7 @@ fn the_outcome_is_bound_into_the_tag() {
 fn a_removed_notice_of_an_earlier_attempt_is_no_notice() {
     let mut w = waiting_parent(false);
     let old = notice(&w, "places_removed", &SECRET, Some(1));
-    w.restart(BABY, 11);
-    w.restart(PARENT, 12);
-    w.nodes[BABY].baby_proof = ProofFault::Withhold;
-    for _ in 0..180 {
-        if w.live_fp(PARENT).is_some() && w.live_fp(BABY).is_some() {
-            break;
-        }
-        w.advance_by(50, 50);
-    }
+    restart_with_new_attempt(&mut w);
     assert_ne!(notice(&w, "places_removed", &SECRET, Some(1)), old);
     w.inject_data(PARENT, &old);
     assert_eq!(removed_events(&w, PARENT), 0, "the tag binds the attempt");

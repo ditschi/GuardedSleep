@@ -1,5 +1,6 @@
 //! A parent that is waiting for the baby's proof receives `places_full`.
 
+use crate::common::places::restart_with_new_attempt;
 use crate::common::*;
 use crate::support::*;
 use guardedsleep_core::link::LinkState;
@@ -53,17 +54,7 @@ fn a_places_full_tagged_with_another_secret_is_no_notice() {
 fn a_places_full_of_an_earlier_attempt_is_no_notice() {
     let mut w = waiting_parent(false);
     let old = honest(&w, &SECRET);
-    // Both sides start over: the new attempt has new certificates.
-    w.restart(BABY, 11);
-    w.restart(PARENT, 12);
-    w.nodes[BABY].baby_proof = ProofFault::Withhold;
-    for _ in 0..180 {
-        if w.live_fp(PARENT).is_some() && w.live_fp(BABY).is_some() {
-            break;
-        }
-        w.advance_by(50, 50);
-    }
-    assert!(w.live_fp(PARENT).is_some() && w.live_fp(BABY).is_some());
+    restart_with_new_attempt(&mut w);
     assert_ne!(
         honest(&w, &SECRET),
         old,
