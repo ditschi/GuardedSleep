@@ -51,6 +51,13 @@ pub const MAX_NOISE_THRESHOLD: f64 = 1.0;
 pub const MIN_NOISE_HOLD_MS: u64 = 1_000;
 pub const MAX_NOISE_HOLD_MS: u64 = 15_000;
 
+/// Whether a gate is risky for a baby monitor: a threshold above -30 dBFS or a hold above 10 s
+/// (`parent-adjusts-sensitivity` D3). It warns and never blocks. Slice 8.2 builds it.
+#[must_use]
+pub fn is_risky_gate(_threshold: f64, _hold_ms: u64) -> bool {
+    false
+}
+
 /// The present fields of a gate change, all or nothing: `None` unless at least one field is
 /// present and every present field is finite and inside the range the baby's own Settings accept.
 pub(crate) fn validate_gate_params(

@@ -115,6 +115,9 @@ pub enum HubInput {
     /// for a `reopen_join` message of a trusted parent (`multi-parent-pairings`, "Rejoin
     /// limits"): nothing happens while a rejoin window is open or no link is released.
     ReopenJoin,
+    /// The baby unit's "Reset all parents": every link's own gate values go and all follow the
+    /// baby's default again (`parent-adjusts-sensitivity` D9, slice 8).
+    ResetAllParents,
     /// The shared microphone's level; every link's gate sees the same samples.
     AudioLevel {
         rms: f64,
@@ -505,6 +508,8 @@ impl BabyHub {
             HubInput::Stop => self.on_stop(now_ms, &mut out),
             HubInput::Tick => self.drive_all(now_ms, &LinkInput::Tick, &mut out),
             HubInput::ReopenJoin => self.reopen_join(now_ms, &mut out),
+            // Slice 8.2 builds this; the red tests of 8.1 need the variant to compile.
+            HubInput::ResetAllParents => {}
             input @ (HubInput::AudioLevel { .. }
             | HubInput::Shared { .. }
             | HubInput::SetManager { .. }) => {

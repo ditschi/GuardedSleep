@@ -214,3 +214,15 @@ fn a_status_without_the_new_fields_still_parses_and_a_wrong_type_rejects_it() {
     assert!(parse_status(r#","send_leak_kbps":-1"#).is_none());
     assert!(parse_status(r#","no_sound":"yes""#).is_none());
 }
+
+// spec: audio-monitoring/older-parent-app
+#[test]
+fn a_parent_ignores_status_fields_it_does_not_know() {
+    // The relation of the other parent's gate is new; an older parent app must parse the rest.
+    for extra in [
+        r#","battery_pct":40,"other_gate":"less_sensitive""#,
+        r#","battery_pct":40,"other_gate":"a_value_from_the_future""#,
+    ] {
+        assert!(parse_status(extra).is_some(), "{extra}");
+    }
+}

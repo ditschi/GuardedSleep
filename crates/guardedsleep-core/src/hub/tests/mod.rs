@@ -3,6 +3,8 @@
 
 mod audio_tail;
 mod claims;
+mod default_reset;
+mod gate_relation;
 mod invite;
 mod invite_edges;
 mod invite_places;
