@@ -8,12 +8,12 @@ use super::LinkInput;
 use super::alert_sequence::AlertSetting;
 use super::constants::GATE_REQUEST_PARENT_RATE_MS;
 use super::event::{GateSource, emit};
+use super::gate_undo::GateValues;
 use super::group::{Group, group_of};
 use super::routing_probe as probe;
 use super::state::{Link, Mode};
 use super::talk_flow::TalkSettings;
 use crate::attempt::{Attempt, AttemptEvent, Description};
-use crate::noise::validate_gate_params;
 use crate::output::OutputEvent;
 use crate::protocol::{DataMessage, Role};
 use crate::time::MonoMs;
@@ -261,19 +261,40 @@ impl Link {
         hold_ms: Option<u64>,
         out: &mut Vec<LinkAction>,
     ) {
-        let Some((threshold, hold_ms)) = validate_gate_params(threshold, hold_ms) else {
+        let Some(set) = GateValues::validated(threshold, hold_ms) else {
             return;
         };
+        let prior = self.gate_values_before(&set);
+        // A newer change of the user ends the undo of the older one, whatever happens to it.
+        if self.send_gate_request(set, prior, out) {
+            self.end_gate_undo(out);
+        }
+    }
+
+    /// Sends a request for the parent's own gate; `prior` is what an undo would restore. Whether
+    /// it went out.
+    pub(super) fn send_gate_request(
+        &mut self,
+        set: GateValues,
+        prior: Option<GateValues>,
+        out: &mut Vec<LinkAction>,
+    ) -> bool {
         if !self.gate_request_due(GATE_REQUEST_PARENT_RATE_MS) {
             emit(out, LinkEvent::NoiseGateRequestTooSoon);
-            return;
+            return false;
         }
-        if self.send_app(&DataMessage::SetNoiseGate { threshold, hold_ms }, out) {
+        let message = DataMessage::SetNoiseGate {
+            threshold: set.threshold,
+            hold_ms: set.hold_ms,
+        };
+        if self.send_app(&message, out) {
             self.audio.last_gate_request_at = Some(self.now);
-            self.begin_gate_request(threshold, hold_ms, out);
+            self.begin_gate_request(&set, prior, out);
+            true
         } else {
             // Never sent: no timer, and an older request must not be confirmed later.
             self.fail_gate_request(out);
+            false
         }
     }
 
@@ -295,6 +316,7 @@ impl Link {
             LinkInput::RequestNoiseGate { threshold, hold_ms } => {
                 self.request_noise_gate(threshold, hold_ms, out)
             }
+            LinkInput::UndoNoiseGate => self.on_undo_noise_gate(out),
             _ => self.parent_alert_input(input, out),
         }
     }

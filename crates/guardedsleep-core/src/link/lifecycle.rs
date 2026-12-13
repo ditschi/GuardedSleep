@@ -83,6 +83,7 @@ impl Link {
 
     fn become_idle(&mut self, out: &mut Vec<LinkAction>) {
         self.end_gate_request(out);
+        self.end_gate_undo(out);
         self.mode = Mode::Idle;
         self.outage.peer_stopped = false;
         self.outage.stop_pending_absence = false;
@@ -135,6 +136,7 @@ impl Link {
         self.close_live(out);
         self.close_all_relays(out);
         self.end_gate_request(out);
+        self.end_gate_undo(out);
         self.mode = Mode::Failed(key.to_owned());
     }
 

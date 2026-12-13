@@ -81,7 +81,7 @@ Scenarios: `audio-monitoring/confirmed-by-the-status`, `audio-monitoring/same-va
 
 - [x] 7.1 Red: sim scenarios with a link drop and a lost status; unit tests of the 11 s window (10 999 and 11 000 ms) and of the no-op request (an equal status is still sent).
 - [x] 7.2 Green: parent input `RequestNoiseGate` in `link/input.rs`, the pending state; the baby answers an accepted request by clearing `last_sent_status` and flushing (the `answers_request` mechanism), no resend or queue; expose through `ffi` and `wasm`; update the snapshots.
-- [ ] 7.3 Commit with the tests green.
+- [x] 7.3 Commit with the tests green.
 
 ## 8. Slice: default, reset, other parent's relation, risk (core)
 
@@ -95,9 +95,9 @@ Scenarios: `audio-monitoring/baby-default-reaches-parents-without-their-own-sett
 
 Scenarios: `audio-monitoring/change-in-a-quiet-room-fires-no-alert-failure-guard`, `audio-monitoring/change-during-an-active-alert`, `audio-monitoring/longer-hold-during-a-loud-gate`, `audio-monitoring/change-during-listen`, `audio-monitoring/change-during-a-talk`, `audio-monitoring/undo-after-a-change`, `audio-monitoring/undo-after-the-baby-was-reset`, `audio-monitoring/undo-is-one-step`, `audio-monitoring/undo-expires`, `audio-monitoring/undo-does-not-survive-leaving`
 
-- [ ] 9.1 Red/guard: the property "gate changes and `noise_alert` messages are identical for a local and a remote change"; undo precondition and expiry tests.
-- [ ] 9.2 Green: the undo input with its precondition in the parent core.
-- [ ] 9.3 Commit with the tests green.
+- [x] 9.1 Red/guard: the property "gate changes and `noise_alert` messages are identical for a local and a remote change"; undo precondition and expiry tests.
+- [x] 9.2 Green: the undo input with its precondition in the parent core.
+- [x] 9.3 Commit with the tests green.
 
 ## 10. Slice: Android baby (default, reset, lines, chips, persistence)
 

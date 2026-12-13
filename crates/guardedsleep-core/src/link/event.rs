@@ -222,6 +222,11 @@ pub enum LinkEvent {
     /// Parent: a request came less than 1 000 ms after the last and was not sent. Not a request
     /// state: the first request stays pending (`parent-adjusts-sensitivity` D5).
     NoiseGateRequestTooSoon,
+    /// Parent: "Undo" is offered or gone again (`parent-adjusts-sensitivity` D10). Stub of the
+    /// red step: never emitted yet.
+    NoiseGateUndo {
+        available: bool,
+    },
     /// Parent: `<15 %` and not charging, or `<5 %`; once per crossing.
     LowBattery {
         pct: u8,
