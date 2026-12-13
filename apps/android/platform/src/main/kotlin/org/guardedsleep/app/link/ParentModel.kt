@@ -235,8 +235,9 @@ class ParentModel(
         cards.reset()
         manage.clear()
         invite.clear()
-        events.reset()
+        // Claim first: its end runs applyMute on the old state; the events reset then forgets it.
         claim.clear()
+        events.reset()
         room.reset()
         listen.reset()
         monitoringSince = null
