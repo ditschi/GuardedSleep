@@ -18,7 +18,7 @@
     "heartbeat_interval_ms": 5000,
     "alarm_after_ms": 60000,
     "noise_threshold": 0.12,
-    "noise_hold_ms": 800,
+    "noise_hold_ms": 5000,
     "require_dtls_fingerprint": true,
     "pinned_parent": null,
     "pin_window_until_s": null,

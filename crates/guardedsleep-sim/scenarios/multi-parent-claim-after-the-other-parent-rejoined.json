@@ -18,7 +18,7 @@
       "at": 1000000,
       "do": "input",
       "peer": "baby-a",
-      "input": { "type": "set_noise_gate", "threshold": 0.12, "hold_ms": 500 }
+      "input": { "type": "set_noise_gate", "threshold": 0.12, "hold_ms": 1000 }
     },
     { "at": 1500000, "do": "levels", "peer": "baby-a", "rms": 0.01, "for_ms": 3000 },
     { "at": 1503000, "do": "levels", "peer": "baby-a", "rms": 0.6, "for_ms": 30000 },

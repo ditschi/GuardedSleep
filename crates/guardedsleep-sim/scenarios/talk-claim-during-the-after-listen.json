@@ -39,7 +39,7 @@
       "input": {
         "type": "set_noise_gate",
         "threshold": 0.12,
-        "hold_ms": 500
+        "hold_ms": 1000
       }
     },
     {

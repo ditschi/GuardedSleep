@@ -71,10 +71,7 @@
       "where": {
         "probe": false
       },
-      "within_ms": [
-        0,
-        23900
-      ]
+      "within_ms": [0, 23900]
     },
     {
       "peer": "parent",
@@ -82,10 +79,7 @@
       "where": {
         "probe": false
       },
-      "within_ms": [
-        23900,
-        24300
-      ],
+      "within_ms": [23900, 24300],
       "count": 1
     }
   ],

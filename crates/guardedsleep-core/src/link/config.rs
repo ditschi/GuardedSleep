@@ -92,7 +92,7 @@ impl LinkConfig {
             heartbeat_interval_ms: 5_000,
             alarm_after_ms: 60_000,
             noise_threshold: 0.12,
-            noise_hold_ms: 800,
+            noise_hold_ms: 5_000,
             require_dtls_fingerprint: true,
             pinned_parent: None,
             pin_window_until_s: None,
