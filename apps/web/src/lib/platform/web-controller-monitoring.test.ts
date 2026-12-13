@@ -380,6 +380,24 @@ describe("WebController: contract state from the core", () => {
     expect(get(t.controller.baby)).toMatchObject({ threshold: 0.4, holdSeconds: 9 });
   });
 
+  // spec: audio-monitoring/web-baby-follows-the-tail-rules
+  it("a baby's audio tail change reaches the core as set_audio_tail", async () => {
+    const t = setup();
+    await startBabyPairing(t);
+    t.controller.updateSettings((s) => ({ ...s, audioTailSeconds: 30 }));
+    expect(t.core.inputs).toContainEqual({ type: "set_audio_tail", tail_ms: 30_000 });
+  });
+
+  // spec: audio-monitoring/web-baby-follows-the-tail-rules
+  it("a hold of 1 s reaches the core's noise gate", async () => {
+    const t = setup();
+    await startBabyPairing(t);
+    t.controller.updateSettings((s) => ({ ...s, holdSeconds: 1 }));
+    expect(t.core.inputs).toContainEqual(
+      expect.objectContaining({ type: "set_noise_gate", hold_ms: 1_000 }),
+    );
+  });
+
   it("the most sensitive slider setting reaches the core above its lowest limit", async () => {
     const t = setup();
     await startBabyPairing(t);

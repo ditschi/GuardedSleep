@@ -1,5 +1,5 @@
 import type { InviteMailbox, LinkConfig } from "@guardedsleep/core-wasm";
-import type { Role, SettingsState } from "../contract";
+import { NoiseChoices, type Role, type SettingsState } from "../contract";
 import { mailboxesForUrls } from "./invite-mailboxes";
 import { ALARM_AFTER_MS, MAX_HEARTBEAT_MS, MIN_HEARTBEAT_MS } from "./policy";
 import type { PendingPairing } from "./run-state";
@@ -60,6 +60,12 @@ export interface RunConfigInput {
   settings: SettingsState;
 }
 
+/** The tail in ms; the core clamps to 2..=60 s, this keeps the value inside before it asks. */
+export function audioTailMs(s: SettingsState): number {
+  const longest = NoiseChoices.tailSeconds[NoiseChoices.tailSeconds.length - 1] ?? 60;
+  return Math.min(longest, Math.max(NoiseChoices.minTailSeconds, s.audioTailSeconds)) * 1000;
+}
+
 export function buildLinkConfig(source: LinkConfigSource, input: RunConfigInput): LinkConfig {
   const { role, pending, pairedBefore, connectedSinceStart, settings: s } = input;
   const { heartbeat, alarmAfter } = timing(s);
@@ -75,6 +81,7 @@ export function buildLinkConfig(source: LinkConfigSource, input: RunConfigInput)
     alarm_after_ms: alarmAfter,
     noise_threshold: gate.threshold,
     noise_hold_ms: gate.hold_ms,
+    audio_tail_ms: audioTailMs(s),
     ...pinFields(pending),
     // Both roles send the name the user set; empty means none (the other device names it).
     device_name: source.deviceName(),

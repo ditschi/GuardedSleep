@@ -37,9 +37,9 @@ Scenarios: `audio-monitoring/short-hold-times-are-offered`, `audio-monitoring/ho
 
 ## 4. Slice: web settings
 
-- [ ] 4.1 Red: Vitest for the baby store and `link-config.ts` (hold choices, tail default 15 s, clamp, live change) and the settings component test (`apps/web`).
-- [ ] 4.2 Green: contract models, baby model, settings UI, link config; the web baby keeps memory-only storage as today (no new persisted item beyond the existing settings handling).
-- [ ] 4.3 Commit with the tests green; add a Playwright step only if an existing settings spec already covers the hold control.
+- [x] 4.1 Red: Vitest for the baby store and `link-config.ts` (hold choices, tail default 15 s, clamp, live change) and the settings component test (`apps/web`).
+- [x] 4.2 Green: contract models, baby model, settings UI, link config; the web baby keeps memory-only storage as today (no new persisted item beyond the existing settings handling).
+- [x] 4.3 Commit with the tests green; add a Playwright step only if an existing settings spec already covers the hold control.
 
 ## 5. Slice: locales
 

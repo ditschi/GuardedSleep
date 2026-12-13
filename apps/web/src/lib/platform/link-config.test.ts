@@ -56,3 +56,40 @@ describe("the mailbox set that decides where STUN and TURN requests may go", () 
     expect(c.mailboxes).toEqual([]);
   });
 });
+
+// spec: audio-monitoring/web-baby-follows-the-tail-rules
+describe("the audio tail of the link config", () => {
+  function tailMs(audioTailSeconds?: number): number | undefined {
+    const pending = newPendingPairing({
+      pskB64Url: "p".repeat(43),
+      urls: [],
+      startedAt: 0,
+      expiresAtElapsedMs: null,
+      parentSecret: null,
+      pinUntilS: null,
+    });
+    const settings = {
+      ...defaultSettings(),
+      ...(audioTailSeconds === undefined ? {} : { audioTailSeconds }),
+    };
+    return buildLinkConfig(source(false), {
+      role: "baby",
+      pending,
+      pairedBefore: false,
+      connectedSinceStart: false,
+      settings,
+    }).audio_tail_ms;
+  }
+
+  it("is 15 s by default", () => {
+    expect(tailMs()).toBe(15_000);
+  });
+
+  it("follows the setting", () => {
+    expect(tailMs(5)).toBe(5_000);
+  });
+
+  it("raises a smaller value to the 2 s the core accepts at least", () => {
+    expect(tailMs(1)).toBe(2_000);
+  });
+});
