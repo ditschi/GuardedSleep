@@ -27,7 +27,6 @@ import org.webrtc.AudioSource
 import org.webrtc.AudioTrack
 import org.webrtc.AudioTrackSink
 import org.webrtc.MediaConstraints
-import org.webrtc.PeerConnection
 import org.webrtc.PeerConnectionFactory
 import org.webrtc.audio.JavaAudioDeviceModule
 import uniffi.guardedsleep_core.LinkAction
@@ -43,11 +42,12 @@ import uniffi.guardedsleep_core.LinkAction
 class LibWebRtcMediaEngine(
     context: Context,
     private val role: Role,
-    private val ice: IceConfig,
+    ice: IceConfig,
     /** Dev builds only: observes the baby's measured microphone PCM (never changes it). */
     sink: PcmSink? = null,
 ) : MediaEngine {
     private val appContext = context.applicationContext
+    private val rtc = RtcConfigFactory(ice)
     private val micWindow = RmsWindow()
     private val remoteWindow = RmsWindow()
     private val remoteTracks = CopyOnWriteArrayList<AudioTrack>()
@@ -215,7 +215,7 @@ class LibWebRtcMediaEngine(
     ): AttemptPort =
         LibWebRtcAttemptPeer(
             factory,
-            rtcConfig(iceServers),
+            rtc.config(iceServers),
             track,
             offerer,
             listener,
@@ -319,34 +319,6 @@ class LibWebRtcMediaEngine(
     private fun trackError(message: String?) {
         PocLog.event("audio_track_error", "message" to message?.replace(' ', '_'))
     }
-
-    private fun rtcConfig(attemptServers: List<IceServerEntry>): PeerConnection.RTCConfiguration =
-        PeerConnection.RTCConfiguration(iceServers(attemptServers)).apply {
-            sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN
-            continualGatheringPolicy = PeerConnection.ContinualGatheringPolicy.GATHER_CONTINUALLY
-            iceTransportsType =
-                if (ice.relayOnly) PeerConnection.IceTransportsType.RELAY
-                else PeerConnection.IceTransportsType.ALL
-        }
-
-    private fun iceServers(attemptServers: List<IceServerEntry>): List<PeerConnection.IceServer> =
-        buildList {
-            // The core's list, unchanged: URLs, user name and credential as it computed them.
-            attemptServers.forEach { e ->
-                val b = PeerConnection.IceServer.builder(e.urls)
-                e.username?.let(b::setUsername)
-                e.credential?.let(b::setPassword)
-                add(b.createIceServer())
-            }
-            ice.turnUrl?.let { url ->
-                add(
-                    PeerConnection.IceServer.builder(url)
-                        .setUsername(ice.turnUser ?: "")
-                        .setPassword(ice.turnCredential ?: "")
-                        .createIceServer()
-                )
-            }
-        }
 
     private companion object {
         @Volatile private var initialized = false
