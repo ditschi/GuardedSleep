@@ -53,11 +53,11 @@ Scenarios: `audio-monitoring/parent-makes-its-own-gate-less-sensitive`, `audio-m
 
 Scenarios: `link-supervision/untrusted-link-is-ignored-attack`, `link-supervision/mailbox-never-carries-it-attack`, `link-supervision/forgotten-parent-with-an-open-link-attack`, `link-supervision/message-from-a-superseded-attempt-attack`, `link-supervision/per-link-in-a-hub-attack`, `link-supervision/new-attempt-after-a-drop`
 
-- [ ] 4.1 Red: tests with unpinned, proof-less, forgotten and superseded links and a sealed envelope from a PSK holder without a pin.
-- [ ] 4.2 Green: the neutral trust predicate per message and link behind `proof_due`; the envelope decoder rejects the type structurally in core, `ffi` and `wasm`; on an old baby the unknown type is still dropped silently (the parent's 11 s failed state is the only signal).
-- [ ] 4.3 Guard (not red-first): `link-supervision/parent-message-cannot-change-another-setting-attack` and `audio-monitoring/talk-back-settings-stay-baby-only-attack`.
-- [ ] 4.4 Verify a web parent holds a pin and gets the control; the core "remote gate allowed" flag drives `audio-monitoring/legacy-unpinned-parent`.
-- [ ] 4.5 Commit with the tests green.
+- [x] 4.1 Red: tests with unpinned, proof-less, forgotten and superseded links and a sealed envelope from a PSK holder without a pin.
+- [x] 4.2 Green: the neutral trust predicate per message and link behind `proof_due`; the envelope decoder rejects the type structurally in core, `ffi` and `wasm`; on an old baby the unknown type is still dropped silently (the parent's 11 s failed state is the only signal).
+- [x] 4.3 Guard (not red-first): `link-supervision/parent-message-cannot-change-another-setting-attack` and `audio-monitoring/talk-back-settings-stay-baby-only-attack`.
+- [x] 4.4 Verify a web parent holds a pin and gets the control; the core "remote gate allowed" flag drives `audio-monitoring/legacy-unpinned-parent`.
+- [x] 4.5 Commit with the tests green.
 
 ## 5. Slice: range and parsing (core)
 

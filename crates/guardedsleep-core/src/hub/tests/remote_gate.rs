@@ -9,8 +9,10 @@ use crate::protocol::DataMessage;
 /// A hub of two trusted parents whose gates start at 0.0100 and 5 s, with a status already sent.
 fn trusted_hub() -> BabyHub {
     let mut hub = started_hub(2);
-    trust(&mut hub, id(0));
-    trust(&mut hub, id(1));
+    for i in [0, 1] {
+        pin(&mut hub, id(i));
+        trust(&mut hub, id(i));
+    }
     tick(&mut hub, 1_000);
     // The baby's own settings (hub-wide) put every link's gate and status on the same start.
     hub.handle(

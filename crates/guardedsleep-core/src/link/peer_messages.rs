@@ -60,8 +60,11 @@ impl Link {
             DataMessage::Listen { enabled } => self.on_listen_message(enabled, out),
             DataMessage::ProbeTest { .. } => self.on_probe_test(out),
             DataMessage::QuietRequest => self.on_quiet_request(out),
+            // An untrusted link changes nothing and gets no status (D2).
             DataMessage::SetNoiseGate { threshold, hold_ms } => {
-                self.on_set_noise_gate(GateSource::Parent, threshold, hold_ms, out)
+                if self.peer_trusted() {
+                    self.on_set_noise_gate(GateSource::Parent, threshold, hold_ms, out)
+                }
             }
             DataMessage::TalkRequest { id } => self.on_talk_request(id, out),
             DataMessage::TalkEnd { id, .. } => self.on_baby_talk_end(id, out),

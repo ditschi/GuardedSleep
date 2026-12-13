@@ -59,7 +59,9 @@ fn an_untrusted_link_is_ignored_although_another_link_is_trusted() {
     let out = deliver(&mut hub, id(1), 2_000, REQUEST);
     unchanged(&hub, 0);
     unchanged(&hub, 1);
-    assert!(status_text(&out, id(1)).is_none());
+    // A status for the newly trusted link may follow for its own reasons; it never shows the request.
+    let status = status_text(&out, id(1)).unwrap_or_default();
+    assert!(!status.contains("0.0316"), "{status}");
 }
 
 // spec: link-supervision/message-from-a-superseded-attempt-attack
@@ -114,4 +116,28 @@ fn a_pinned_trusted_link_is_the_one_that_is_heard() {
     let out = deliver(&mut hub, id(0), 2_000, REQUEST);
     assert_eq!(params(&hub, 0), (0.0316, 10_000));
     assert!(status_text(&out, id(0)).is_some());
+}
+
+/// The status and gate a trusted, pinned link 0 ends with after sending `text`.
+fn status_after(text: &str) -> (String, (f64, u64)) {
+    let mut hub = hub_of_two();
+    pin(&mut hub, id(0));
+    trust(&mut hub, id(0));
+    let out = deliver(&mut hub, id(0), 2_000, text);
+    (status_text(&out, id(0)).expect("a status"), params(&hub, 0))
+}
+
+// spec: link-supervision/parent-message-cannot-change-another-setting-attack
+#[test]
+fn extra_fields_for_other_settings_change_nothing_else() {
+    let extras = r#"{"type":"set_noise_gate","v":3,"threshold":0.0316,"hold_ms":10000,"quiet":true,"talk_volume":1.0,"talk_enabled":false,"permission":"manager","talk_budget_s":9999}"#;
+    assert_eq!(status_after(extras), status_after(REQUEST));
+}
+
+// spec: audio-monitoring/talk-back-settings-stay-baby-only-attack
+#[test]
+fn a_gate_request_does_not_touch_the_talk_back_settings() {
+    let plain = r#"{"type":"set_noise_gate","v":3,"threshold":0.0316}"#;
+    let talk = r#"{"type":"set_noise_gate","v":3,"threshold":0.0316,"talk_chime":false,"talk_lease_s":1,"talk_budget_s":1}"#;
+    assert_eq!(status_after(plain), status_after(talk));
 }

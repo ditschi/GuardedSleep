@@ -191,10 +191,12 @@ impl Link {
             .is_some_and(|h| self.talk.pinned_attempt == Some(h))
     }
 
-    /// The baby accepts talk requests only from a verified attempt of a pinned parent whose proof
-    /// passed (or whose pin arrived) on this attempt.
-    fn talk_trusted(&self) -> bool {
+    /// The baby acts on a parent's request only from a verified attempt of a pinned, not removed
+    /// parent whose proof passed (or whose pin arrived) on this attempt. Talk requests and gate
+    /// requests (`parent-adjusts-sensitivity` D2) share this one rule.
+    pub(super) fn peer_trusted(&self) -> bool {
         self.cfg.role == Role::Baby
+            && self.removed_at_s().is_none()
             && self.live_verified()
             && self.trust.pin.is_some()
             && self
@@ -627,7 +629,7 @@ impl Link {
     /// Baby: a `talk_request` from the (trusted) parent.
     pub(super) fn on_talk_request(&mut self, id: u64, out: &mut Vec<LinkAction>) {
         let now = self.now;
-        if !self.talk_trusted() {
+        if !self.peer_trusted() {
             return;
         }
         let Some(attempt) = self.live_handle() else {
