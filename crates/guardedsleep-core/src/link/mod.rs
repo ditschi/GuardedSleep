@@ -406,6 +406,9 @@ pub enum LinkInput {
         threshold: Option<f64>,
         hold_ms: Option<u64>,
     },
+    /// Parent: send this parent's previous values again, if its undo precondition holds
+    /// (`parent-adjusts-sensitivity` D10). Stub of the red step: does nothing yet.
+    UndoNoiseGate,
     /// Baby: result of `apply_quiet` (fresh phone state).
     QuietApplied {
         state: DeviceStatus,

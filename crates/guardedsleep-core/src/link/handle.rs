@@ -295,6 +295,7 @@ impl Link {
             LinkInput::RequestNoiseGate { threshold, hold_ms } => {
                 self.request_noise_gate(threshold, hold_ms, out)
             }
+            LinkInput::UndoNoiseGate => {}
             _ => self.parent_alert_input(input, out),
         }
     }

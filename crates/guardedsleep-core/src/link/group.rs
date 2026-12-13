@@ -79,7 +79,8 @@ pub(super) fn group_of(input: &I) -> Group {
         | I::CancelInvite
         | I::ConfirmInvite { .. }
         | I::RequestQuiet
-        | I::RequestNoiseGate { .. } => G::Parent,
+        | I::RequestNoiseGate { .. }
+        | I::UndoNoiseGate => G::Parent,
         I::SetTalk { .. } | I::TalkMicAttached | I::TalkMicFailed | I::AlertPreemptsTalk => {
             G::ParentTalk
         }
