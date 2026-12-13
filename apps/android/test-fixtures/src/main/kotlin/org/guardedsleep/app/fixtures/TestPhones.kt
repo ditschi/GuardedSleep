@@ -409,6 +409,14 @@ private constructor(
     }
 
     /**
+     * The parent phone is told by its core whether it may change the baby's gate. A link that stays
+     * unpinned cannot be made through the harness (the baby refuses it with "pair again"), so a
+     * legacy pairing is the core's word `false`.
+     */
+    fun tellParentGateControl(allowed: Boolean) =
+        parentPhone.controller.tellGateControlForTest(allowed)
+
+    /**
      * Breaks the storage of [device]'s phone the way [damage] says (a phone given away has seen
      * years of crashes, restores and busy Keystores).
      */

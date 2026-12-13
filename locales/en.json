@@ -614,7 +614,23 @@
       "gate": {
         "ownSetting": "Own setting",
         "risky": "Risky setting",
-        "defaultLabel": "Default for new and unchanged parents"
+        "defaultLabel": "Default for new and unchanged parents",
+        "warnAlertsLate": "Alerts may come late",
+        "warnQuiet": "The baby device may not hear quiet crying"
+      },
+      "sensitivity": {
+        "button": "Sensitivity",
+        "needsReconnect": "Reconnect once with this baby device to change its sensitivity.",
+        "apply": "Apply",
+        "undo": "Undo",
+        "pending": "Sending the change to the baby device...",
+        "applied": "The baby device now uses these values.",
+        "failed": "The change did not reach the baby device. Try again.",
+        "tooSoon": "Wait a second before the next change.",
+        "ownSetting": "This device alerts at its own setting.",
+        "relationMore": "The other parent device is more sensitive.",
+        "relationSame": "The other parent device is just as sensitive.",
+        "relationLess": "The other parent device is less sensitive."
       },
       "gateBoard": {
         "line": "Changed from the parent device: {from} → {to}",

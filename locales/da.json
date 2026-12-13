@@ -539,7 +539,9 @@
       "gate": {
         "ownSetting": "Egen indstilling",
         "risky": "Risikabel indstilling",
-        "defaultLabel": "Standard for nye og uændrede forældre"
+        "defaultLabel": "Standard for nye og uændrede forældre",
+        "warnAlertsLate": "Alarmer kan komme for sent",
+        "warnQuiet": "Babyenheden hører måske ikke svag gråd"
       },
       "settings": {
         "group": {

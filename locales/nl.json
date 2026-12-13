@@ -539,7 +539,9 @@
       "gate": {
         "ownSetting": "Eigen instelling",
         "risky": "Riskante instelling",
-        "defaultLabel": "Standaard voor nieuwe en ongewijzigde ouders"
+        "defaultLabel": "Standaard voor nieuwe en ongewijzigde ouders",
+        "warnAlertsLate": "Meldingen kunnen te laat komen",
+        "warnQuiet": "Het babyapparaat hoort zacht huilen mogelijk niet"
       },
       "settings": {
         "group": {

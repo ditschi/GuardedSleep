@@ -539,7 +539,9 @@
       "gate": {
         "ownSetting": "Ajuste propio",
         "risky": "Ajuste arriesgado",
-        "defaultLabel": "Predeterminado para padres nuevos y sin cambios"
+        "defaultLabel": "Predeterminado para padres nuevos y sin cambios",
+        "warnAlertsLate": "Las alertas pueden llegar tarde",
+        "warnQuiet": "Puede que el dispositivo del bebé no oiga llantos suaves"
       },
       "settings": {
         "group": {

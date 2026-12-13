@@ -58,9 +58,18 @@ class Acceptance private constructor(private val driver: AcceptanceDriver) {
 
         /**
          * As [pairedAndConnected], but the baby has not pinned the parent device (a pairing from
-         * before pinning). Red-step stub: the harness still pins the parent.
+         * before pinning): the parent's core says it may not change the gate.
          */
-        fun pairedWithAnUnpinnedParent(dir: File): Acceptance = pairedAndConnected(dir)
+        fun pairedWithAnUnpinnedParent(dir: File): Acceptance {
+            val phones = TestPhones.create(dir)
+            val driver = TestPhonesDriver(phones)
+            driver.pairAndConnect()
+            return Acceptance(driver).also {
+                it.baby.beginsHere()
+                it.parent.beginsHere()
+                phones.tellParentGateControl(false)
+            }
+        }
 
         /** As [pairedAndConnected], but the baby platform never has a device status to report. */
         fun pairedWithoutBabyStatus(dir: File): Acceptance {

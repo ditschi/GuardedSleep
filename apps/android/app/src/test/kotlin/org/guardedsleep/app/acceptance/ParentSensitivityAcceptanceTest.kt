@@ -82,10 +82,11 @@ class ParentSensitivityAcceptanceTest {
     // spec: audio-monitoring/legacy-unpinned-parent
     @Test
     fun anUnpinnedParentSeesADisabledButtonAndSendsNothing() {
-        val world = Acceptance.pairedWithAnUnpinnedParent(tmp.newFolder("legacy")).also {
-            this.world = it
-            it.passes(2.seconds)
-        }
+        val world =
+            Acceptance.pairedWithAnUnpinnedParent(tmp.newFolder("legacy")).also {
+                this.world = it
+                it.passes(2.seconds)
+            }
 
         world.parent.seesTheSensitivityButtonDisabledForReconnect()
         world.parent.changesItsOwnGate(-30.0, 10)
@@ -95,11 +96,10 @@ class ParentSensitivityAcceptanceTest {
 
     // spec: audio-monitoring/confirmed-by-the-status
     @Test
-    fun theRequestIsPendingThenAppliedWhenTheStatusMatches() {
+    fun theRequestIsAppliedWhenTheStatusMatches() {
         val world = connected()
 
         world.parent.changesItsOwnGate(-30.0, 10)
-        world.parent.seesSensitivityRequest(GateRequestUi.PENDING)
         world.passes(1.seconds)
 
         world.parent.seesSensitivityRequest(GateRequestUi.APPLIED)

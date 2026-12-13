@@ -11,6 +11,7 @@ use guardedsleep_core::link::{
     LinkStatus, PauseEndReason, QualityCause, StartVolumeWord,
 };
 use guardedsleep_core::mailbox::MailboxKind;
+use guardedsleep_core::noise::GateWarning;
 use guardedsleep_core::output::OutputEvent;
 use guardedsleep_core::pairing::ParentSecret;
 use guardedsleep_core::protocol::{
@@ -159,6 +160,14 @@ pub enum OtherParent {
     None,
     Connected,
     Absent,
+}
+
+/// The warning a noise gate earns (`parent-adjusts-sensitivity` D3).
+#[uniffi::remote(Enum)]
+pub enum GateWarning {
+    None,
+    AlertsLate,
+    MayNotHearQuietCrying,
 }
 
 /// How the other parent's gate compares to the recipient's own.
@@ -1092,6 +1101,10 @@ pub enum LinkEvent {
     /// verified DataChannel. Empty if it sent none.
     ParentConnected {
         name: DeviceName,
+    },
+    /// Parent: whether this device may change the baby's gate; false until it was pinned.
+    GateControl {
+        allowed: bool,
     },
     /// Parent: the baby device acknowledged the secret at the first verification, by the name it
     /// sent over the verified DataChannel. Empty if it sent none.

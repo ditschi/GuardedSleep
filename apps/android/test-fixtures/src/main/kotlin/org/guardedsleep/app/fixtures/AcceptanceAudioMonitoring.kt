@@ -150,7 +150,9 @@ interface AudioMonitoringVerbs : DeviceContext {
     /** Parent: choosing these values in the control gives this warning chip (apply stays on). */
     fun seesWarningForChoice(dbfs: Double, holdSeconds: Int, warning: GateWarningUi) {
         val shown = me.gateWarning(linearOf(dbfs), holdSeconds * 1000L)
-        check(shown == warning) { "$role shows $shown for $dbfs dBFS/${holdSeconds}s, not $warning" }
+        check(shown == warning) {
+            "$role shows $shown for $dbfs dBFS/${holdSeconds}s, not $warning"
+        }
     }
 
     /** Parent: the chip of this link's status, shown whenever the control is closed. */

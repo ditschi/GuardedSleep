@@ -44,7 +44,8 @@ class ParentSensitivityScreenTest : ShotBase() {
     // spec: audio-monitoring/warning-colours-do-not-follow-night-mode
     @Test
     fun theWarningChipKeepsTheSafetyColoursInNightMode() = runComposeUiTest {
-        val c = connectedMonitor(risky, SettingsState(talkCoachSeen = true, nightMode = NightMode.ON))
+        val c =
+            connectedMonitor(risky, SettingsState(talkCoachSeen = true, nightMode = NightMode.ON))
         setContent {
             CompositionLocalProvider(LocalUiEnv provides TestEnv) {
                 GuardedSleepTheme(Theme.DARK, scheme = AppScheme.EMBER) {
