@@ -60,6 +60,10 @@ The tail may hold the path open at most 3 minutes after the gate turned quiet. A
 
 Remote setting from the parent is a separate follow-up change (`parent-adjusts-sensitivity`, being drafted), so this decision holds for this change only. The tail is a baby-side setting; nothing in `DeviceStatus` or the data messages changes, so no vectors or protocol snapshots change. The hold is not synced either.
 
+### D5a: Per-link settings later (`parent-adjusts-sensitivity`)
+
+The owner decided per-parent alert settings (follow-up `parent-adjusts-sensitivity`, way A: one gate and tail per parent link on the baby). The baby's own hold and tail setting then becomes the default for newly paired parents. This change keeps one baby-side setting; the follow-up splits it per link. So the tail state (`tail_until`, the cap start, the configured tail) is kept as one small struct next to the gate state, not scattered over the link, so it can move into a per-link record later. Nothing per link is built now.
+
 ### D6: The 800 ms default of `LinkConfig`
 
 `noise_hold_ms: 800` in `link/config.rs` is below `MIN_NOISE_HOLD_MS` (1000 ms). Finding: it is **not effective in a product**. `LinkConfigFactory.kt` (Android) always sets `noiseHoldMs` from the user's `holdSeconds` (or a debug knob), and `apps/web/src/lib/platform/link-config.ts` sets `noise_hold_ms: gate.hold_ms`, so both clients overwrite it. `build.rs` passes the config hold to the initial gate without a range check (`validate()` checks only the threshold), so the value is live wherever a caller keeps the default: only tests, the simulation (the recorded traces carry 800) and harnesses. Only a later `SetNoiseGate` is range-checked. Recommendation: in slice 1 set the default to 5 000 ms (the product default) and bless the sim traces again, reviewing the diff by hand. A range check in `validate()` is not added: many tests and vectors set 300 ms on purpose and the clients already send valid values.
