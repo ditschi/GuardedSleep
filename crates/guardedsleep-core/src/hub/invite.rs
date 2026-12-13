@@ -110,7 +110,9 @@ impl BabyHub {
         now: u64,
         out: &mut Vec<HubAction>,
     ) {
-        if self.invite.asked.take().map(|(who, _)| who) != Some(by) || !self.running {
+        // No `running` check: stopping and starting clear `asked` (`reset_invite`), and a request
+        // is only taken while running, so an answer that matches `asked` implies a running hub.
+        if self.invite.asked.take().map(|(who, _)| who) != Some(by) {
             return;
         }
         // A new invite ends the lingering of a declined one.

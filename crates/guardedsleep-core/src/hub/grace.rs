@@ -438,6 +438,25 @@ mod tests {
         g
     }
 
+    // spec: parent-invite/mum-adds-grandma-s-tablet
+    #[test]
+    fn a_member_grown_by_invite_is_trusted_and_the_burned_ids_before_it_are_forgotten_gaps() {
+        let mut g = Grace::new(1);
+        g.grow(LinkId(3));
+        assert_eq!(g.slots.len(), 4, "the member sits at its own index");
+        assert!(
+            g.slots[1].forgotten && g.slots[2].forgotten,
+            "burned ids are gaps"
+        );
+        assert!(!g.slots[3].forgotten);
+        assert!(
+            g.slots[3].trusted,
+            "no join window releases an invited member"
+        );
+        let bits = g.resume_bits();
+        assert!(bits[3].in_grace && bits[3].trusted_in_session);
+    }
+
     #[test]
     fn the_hub_constants_are_the_decided_ones() {
         assert_eq!(JOIN_WINDOW_MS, 120_000);

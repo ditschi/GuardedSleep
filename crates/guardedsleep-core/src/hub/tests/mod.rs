@@ -3,6 +3,7 @@
 
 mod claims;
 mod invite;
+mod invite_edges;
 mod invite_places;
 mod manager;
 mod probe;

@@ -22,3 +22,21 @@ file = "crates/guardedsleep-core/src/link/state.rs"
 function = "<impl Drop for Link>::drop"
 mutation = "replace <impl Drop for Link>::drop with ()"
 reason = "the drop wipes key bytes in memory that is freed right after; safe Rust cannot read a dropped value, so no test can see the difference"
+
+[[equivalent]]
+file = "crates/guardedsleep-core/src/link/invite.rs"
+function = "<impl Drop for HeldPin>::drop"
+mutation = "replace <impl Drop for HeldPin>::drop with ()"
+reason = "the drop wipes name and check code in memory that is freed right after; safe Rust cannot read a dropped value, so no test can see the difference (the secret itself is wiped by SecretBytes)"
+
+[[equivalent]]
+file = "crates/guardedsleep-core/src/hub/invite.rs"
+function = "BabyHub::open_invite"
+mutation = "replace ^ with |"
+reason = "only the seed of the pending link's attempt ids changes; those ids travel sealed in signaling and no action or event shows them, so any other valid seed behaves the same"
+
+[[equivalent]]
+file = "crates/guardedsleep-core/src/hub/invite.rs"
+function = "BabyHub::open_invite"
+mutation = "replace ^ with &"
+reason = "only the seed of the pending link's attempt ids changes; those ids travel sealed in signaling and no action or event shows them, so any other valid seed behaves the same"
