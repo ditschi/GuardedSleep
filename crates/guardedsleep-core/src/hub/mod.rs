@@ -757,6 +757,22 @@ impl BabyHub {
     /// The hub's gate takes the samples the links handed over (a talk that ended restarts its
     /// hold time) and fans its outcome out to every running link; a new event is logged once.
     fn run_gate(&mut self, now: u64, out: &mut Vec<HubAction>) {
+        let Some(rms) = self.take_samples(At(now)) else {
+            return;
+        };
+        let outcomes: Vec<GateOutcome> =
+            self.gates.iter_mut().map(|g| g.sample(now, rms)).collect();
+        for (i, outcome) in outcomes.into_iter().enumerate() {
+            if let Some(GateChange::Loud { rms }) = outcome.change {
+                self.alerts.note(outcome.event, Some((now, rms)));
+            }
+            let Ok(n) = u8::try_from(i) else { continue };
+            self.apply_gate(LinkId(n), outcome, out);
+        }
+    }
+
+    /// The sample the links handed over; a talk that ended restarts every gate's hold time.
+    fn take_samples(&mut self, at: At) -> Option<f64> {
         let mut sample = None;
         let mut restart = false;
         for link in self.links.iter_mut().flatten() {
@@ -764,21 +780,9 @@ impl BabyHub {
             sample = sample.or(link.take_gate_sample());
         }
         if restart {
-            for gate in &mut self.gates {
-                gate.restart_hold(now);
-            }
+            self.gates.iter_mut().for_each(|g| g.restart_hold(at.0));
         }
-        let Some(rms) = sample else {
-            return;
-        };
-        for i in 0..self.gates.len() {
-            let Ok(n) = u8::try_from(i) else { continue };
-            let outcome = self.gates[i].sample(now, rms);
-            if let Some(GateChange::Loud { rms }) = outcome.change {
-                self.alerts.note(outcome.event, Some((now, rms)));
-            }
-            self.apply_gate(LinkId(n), outcome, out);
-        }
+        sample
     }
 
     /// A link that starts takes the state of the gate, so it joins an open event.

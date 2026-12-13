@@ -1,0 +1,125 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "two-parents-the-cap-is-per-link",
+  "description": "A (-30 dBFS, tail 2 s) goes quiet at about 31 s while B (-45 dBFS) stays loud for 4 minutes: A's gate has been quiet for more than the 3 minute cap, A's audio ended after its tail, and B's audio is never cut.",
+  "spec": "audio-monitoring/the-cap-is-per-link",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H",
+      "noise_threshold": 0.0316,
+      "noise_hold_ms": 1000,
+      "audio_tail_ms": 2000
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H",
+      "noise_threshold": 0.0056,
+      "noise_hold_ms": 1000,
+      "audio_tail_ms": 2000
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 20000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.001,
+      "for_ms": 3000
+    },
+    {
+      "at": 23000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.1,
+      "for_ms": 6000
+    },
+    {
+      "at": 29000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.015,
+      "for_ms": 231000
+    },
+    {
+      "at": 260000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.001,
+      "for_ms": 20000
+    },
+    {
+      "at": 285000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "baby-a",
+      "event": "hub_set_mic",
+      "where": {
+        "link": 0,
+        "enabled": false
+      },
+      "within_ms": [
+        30500,
+        33500
+      ],
+      "count": 1
+    },
+    {
+      "peer": "baby-a",
+      "never": "hub_set_mic",
+      "where": {
+        "link": 1,
+        "enabled": false
+      },
+      "within_ms": [
+        0,
+        259000
+      ]
+    },
+    {
+      "peer": "baby-a",
+      "event": "hub_set_mic",
+      "where": {
+        "link": 1,
+        "enabled": false
+      },
+      "within_ms": [
+        261000,
+        266000
+      ],
+      "count": 1
+    }
+  ]
+}
