@@ -383,6 +383,12 @@
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
   }
 
+  /* A group of choice buttons that wraps onto further lines when they do not fit (320 px, large text). */
+  .gs-choice-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--gs-space-2);
+  }
   /* List row */
   .gs-list {
     display: flex;

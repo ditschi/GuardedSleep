@@ -12,7 +12,7 @@
 
 <div class="gs-stack gs-stack--tight" data-testid="settings_hold">
   <span id="settings-hold-label">{$t("native.ui.settings.holdLabel")}</span>
-  <div class="gs-row" role="group" aria-labelledby="settings-hold-label">
+  <div class="gs-choice-row" role="group" aria-labelledby="settings-hold-label">
     {#each view.holdChoices as seconds (seconds)}
       <Button
         variant="outline"
@@ -34,7 +34,7 @@
 {#if view.tailChoices}
   <div class="gs-stack gs-stack--tight" data-testid="settings_tail">
     <span id="settings-tail-label">{$t("native.ui.settings.tailLabel")}</span>
-    <div class="gs-row" role="group" aria-labelledby="settings-tail-label">
+    <div class="gs-choice-row" role="group" aria-labelledby="settings-tail-label">
       {#each view.tailChoices as seconds (seconds)}
         <Button
           variant="outline"
