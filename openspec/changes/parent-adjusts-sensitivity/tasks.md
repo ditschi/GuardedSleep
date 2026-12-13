@@ -71,7 +71,7 @@ Scenarios: `audio-monitoring/threshold-boundaries`, `audio-monitoring/hold-bound
 
 Scenarios: `link-supervision/baby-rate-limit-boundaries`, `link-supervision/legal-request-survives-jitter`, `link-supervision/parent-core-refuses-a-request-that-comes-too-soon`, `link-supervision/each-parent-link-has-its-own-limit`, `link-supervision/reconnecting-does-not-reset-the-limit`, `link-supervision/an-unproven-link-does-not-consume-the-limit`
 
-- [ ] 6.1 Red: fake-clock tests at 749, 750 and 1 000 ms, the 800 ms jitter case, a new attempt within 750 ms and a proof-due link sending first.
+- [x] 6.1 Red: fake-clock tests at 749, 750 and 1 000 ms, the 800 ms jitter case, a new attempt within 750 ms and a proof-due link sending first.
 - [ ] 6.2 Green: 750 ms per link across attempts on the baby (a dropped message starts no timer; the check runs after the trust predicate), 1 000 ms on the parent.
 - [ ] 6.3 Commit with the tests green.
 
