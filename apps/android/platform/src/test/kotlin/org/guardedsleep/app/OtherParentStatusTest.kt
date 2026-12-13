@@ -1,14 +1,10 @@
 package org.guardedsleep.app
 
-import org.guardedsleep.app.pairing.PairingPayload
-import org.guardedsleep.app.pairing.StoredPairing
-import org.guardedsleep.app.pairing.storedMailboxesFor
 import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.LinkQuality
 import org.guardedsleep.app.ui.model.OtherParentUi
 import org.guardedsleep.app.ui.model.ParentDevicesUi
-import org.guardedsleep.app.ui.model.Role
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -20,30 +16,6 @@ import org.junit.Test
 class OtherParentStatusTest : LinkHarness() {
     private val one = ConnectionId("1")
     private val two = ConnectionId("2")
-
-    private fun psk(n: Int) = PairingPayload.b64(ByteArray(32) { n.toByte() })
-
-    private fun saved(n: Int) =
-        StoredPairing(
-            psk(n),
-            listOf("wss://fake.example"),
-            true,
-            parentSecretB64url = PairingPayload.b64(ByteArray(32) { (100 + n).toByte() }),
-            mailboxes = storedMailboxesFor(listOf("wss://fake.example")),
-        )
-
-    private fun parentUnit(name: String, n: Int): Unit2 =
-        unit(name, Role.PARENT).also {
-            it.pairings.store(Role.PARENT, one).save(saved(n))
-            it.controller.chooseRole(Role.PARENT)
-        }
-
-    private fun babyUnit(pairings: Int): Unit2 =
-        unit("baby-hub", Role.BABY).also { baby ->
-            baby.pairings.store(Role.BABY, one).save(saved(1))
-            if (pairings > 1) baby.pairings.store(Role.BABY, two).save(saved(2))
-            baby.controller.chooseRole(Role.BABY)
-        }
 
     private fun Unit2.otherParent() = controller.parent.value.otherParent
 

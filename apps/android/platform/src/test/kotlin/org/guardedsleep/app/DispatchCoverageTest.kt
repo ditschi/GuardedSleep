@@ -2,18 +2,14 @@ package org.guardedsleep.app
 
 import java.util.concurrent.Executors
 import org.guardedsleep.app.fixtures.RecordingSink
-import org.guardedsleep.app.link.ElapsedMs
-import org.guardedsleep.app.link.LinkListener
 import org.guardedsleep.app.link.LinkRunner
 import org.guardedsleep.app.link.ParentModel
-import org.guardedsleep.app.media.InboundAudioStats
 import org.guardedsleep.app.pairing.PairingPayload
 import org.guardedsleep.app.signaling.SignalingFactory
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import uniffi.guardedsleep_core.LinkAction
 import uniffi.guardedsleep_core.LinkEvent
-import uniffi.guardedsleep_core.LinkStatus
 import uniffi.guardedsleep_core.Role
 import uniffi.guardedsleep_core.defaultLinkConfig
 
@@ -55,23 +51,5 @@ class DispatchCoverageTest {
         } finally {
             executor.shutdownNow()
         }
-    }
-
-    private object SilentListener : LinkListener {
-        override fun onStatus(status: LinkStatus, at: ElapsedMs) = Unit
-
-        override fun onEvent(event: LinkEvent, at: ElapsedMs) = Unit
-
-        override fun onTick(at: ElapsedMs) = Unit
-
-        override fun onMicLevel(rms: Double, at: ElapsedMs) = Unit
-
-        override fun onRemoteLevel(rms: Double, at: ElapsedMs) = Unit
-
-        override fun onTalkMicLevel(rms: Double, at: ElapsedMs) = Unit
-
-        override fun onInboundStats(stats: InboundAudioStats, at: ElapsedMs) = Unit
-
-        override fun onTornDown() = Unit
     }
 }
