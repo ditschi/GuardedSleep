@@ -20,22 +20,29 @@ fn after(body: &str) -> ((f64, u64), bool) {
 /// The gate `trusted_hub` starts every link with.
 const START: (f64, u64) = (0.01, 5_000);
 
+/// One field's two inclusive ends are applied (and answered), the values just outside are not.
+fn assert_bounds(field: &str, ends: [(&str, (f64, u64)); 2], outside: [&str; 2]) {
+    let at = |v: &str| after(&format!(r#","{field}":{v}"#));
+    for (text, applied) in ends {
+        assert_eq!(at(text), (applied, true), "{field} {text}");
+    }
+    for text in outside {
+        assert_eq!(at(text), (START, false), "{field} {text}");
+    }
+}
+
 // spec: audio-monitoring/threshold-boundaries
 #[test]
 fn the_baby_applies_threshold_0_0015_and_1_and_rejects_0_0014_and_1_0001() {
-    assert_eq!(after(r#","threshold":0.0015"#), ((0.0015, 5_000), true));
-    assert_eq!(after(r#","threshold":1.0"#), ((1.0, 5_000), true));
-    assert_eq!(after(r#","threshold":0.0014"#), (START, false));
-    assert_eq!(after(r#","threshold":1.0001"#), (START, false));
+    let ends = [("0.0015", (0.0015, 5_000)), ("1.0", (1.0, 5_000))];
+    assert_bounds("threshold", ends, ["0.0014", "1.0001"]);
 }
 
 // spec: audio-monitoring/hold-boundaries
 #[test]
 fn the_baby_applies_hold_1000_and_15000_and_rejects_999_and_15001() {
-    assert_eq!(after(r#","hold_ms":1000"#), ((0.01, 1_000), true));
-    assert_eq!(after(r#","hold_ms":15000"#), ((0.01, 15_000), true));
-    assert_eq!(after(r#","hold_ms":999"#), (START, false));
-    assert_eq!(after(r#","hold_ms":15001"#), (START, false));
+    let ends = [("1000", (0.01, 1_000)), ("15000", (0.01, 15_000))];
+    assert_bounds("hold_ms", ends, ["999", "15001"]);
 }
 
 // spec: audio-monitoring/one-field-out-of-range-rejects-the-whole-request

@@ -22,10 +22,11 @@ import uniffi.guardedsleep_core.defaultSessionConfig
 class ConformanceTest {
     private fun load(property: String) = JSONArray(File(System.getProperty(property)!!).readText())
 
-    @Test
-    fun allVectorsMatchThroughUniffi() = assertVectorsMatch(load("conformance.vectors"))
+    @Test fun allVectorsMatchThroughUniffi() = assertVectorsMatch(load("conformance.vectors"))
 
-    /** `parent-adjusts-sensitivity`: golden and negative vectors of the `set_noise_gate` message. */
+    /**
+     * `parent-adjusts-sensitivity`: golden and negative vectors of the `set_noise_gate` message.
+     */
     // spec: link-supervision/message-shape-and-golden-vectors
     @Test
     fun gateParamVectorsMatchThroughUniffi() = assertVectorsMatch(load("conformance.gate.vectors"))

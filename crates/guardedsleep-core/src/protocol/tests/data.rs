@@ -3,6 +3,7 @@
 use super::common::parse;
 use crate::invite::InviteMailbox;
 use crate::pairing::ParentSecret;
+use crate::protocol::data::MAX_DATA_MESSAGE_BYTES;
 use crate::protocol::{
     CandidateType, DataMessage, DeviceStatus, Dnd, NetworkType, NoiseEventRef, OtherParent, Ringer,
     TalkAudible, TalkStatus, Talker, UnitWarning, encode_data_message, parse_data_message,
@@ -367,7 +368,22 @@ fn the_most_sensitive_slider_end_as_a_wire_threshold_is_accepted() {
 
 // spec: audio-monitoring/oversized-message
 #[test]
-fn a_set_noise_gate_frame_over_the_message_bound_does_not_parse() {
+fn a_frame_of_exactly_the_message_bound_parses_and_one_byte_more_is_dropped() {
+    let frame = |len: usize| {
+        let head = r#"{"type":"set_noise_gate","v":3,"threshold":0.0316,"future":""#;
+        let tail = r#""}"#;
+        let padding = "a".repeat(len - head.len() - tail.len());
+        format!("{head}{padding}{tail}")
+    };
+    let at_bound = frame(MAX_DATA_MESSAGE_BYTES);
+    assert_eq!(at_bound.len(), MAX_DATA_MESSAGE_BYTES);
+    assert!(parse_data_message(&at_bound).is_some());
+    assert!(parse_data_message(&frame(MAX_DATA_MESSAGE_BYTES + 1)).is_none());
+}
+
+// spec: audio-monitoring/oversized-message
+#[test]
+fn a_frame_far_over_the_message_bound_does_not_parse() {
     let text = format!(
         r#"{{"type":"set_noise_gate","v":3,"threshold":0.0316,"future":"{}"}}"#,
         "a".repeat(64 * 1024)

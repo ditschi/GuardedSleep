@@ -15,6 +15,12 @@ class SensitivityTest {
         assertEquals(-15.0, dbfs(Sensitivity.thresholdOf(0f)), 1e-3)
     }
 
+    // spec: audio-monitoring/slider-end-converted-for-the-wire
+    @Test
+    fun theMostSensitiveEndIsNotBelowTheCoresLowestThreshold() {
+        assertTrue(Sensitivity.thresholdOf(1f) >= 0.0015f)
+    }
+
     @Test
     fun theMiddleIsMinusThirtyFiveDbfsNotAHalfOfTheLinearRange() {
         assertEquals(-35.0, dbfs(Sensitivity.thresholdOf(0.5f)), 1e-3)
