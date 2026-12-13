@@ -163,6 +163,11 @@ fn parse_hub(o: &Map<String, Value>) -> Option<DataMessage> {
         "noise_ack_result" => Some(DataMessage::NoiseAckResult {
             event: parse_event_ref(o.get("event")?)?,
             delivered: o.get("delivered")?.as_bool()?,
+            // Absent in frames of an older baby; a present but non-boolean value is malformed.
+            nobody_else: match o.get("nobody_else") {
+                None => false,
+                Some(v) => v.as_bool()?,
+            },
         }),
         "noise_claim_ended" => Some(DataMessage::NoiseClaimEnded {
             event: parse_event_ref(o.get("event")?)?,

@@ -1,0 +1,105 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "two-parents-b-gate-opens-just-before-the-claim-runs-out",
+  "description": "Only A's gate is open (sound at -36 dBFS), A acknowledges at 27 s; A's sound goes on without a pause and B's gate opens before the claim's 180 s: B sees nothing.",
+  "spec": "audio-monitoring/a-gate-opens-after-the-acknowledgement",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H",
+      "noise_threshold": 0.0056,
+      "noise_hold_ms": 1000
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H",
+      "noise_threshold": 0.0316,
+      "noise_hold_ms": 1000
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 20000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.001,
+      "for_ms": 3000
+    },
+    {
+      "at": 23000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.015,
+      "for_ms": 181500
+    },
+    {
+      "at": 27000,
+      "do": "input",
+      "peer": "parent-a",
+      "input": {
+        "type": "claim_noise"
+      }
+    },
+    {
+      "at": 204500,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.1,
+      "for_ms": 5000
+    },
+    {
+      "at": 209500,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.001,
+      "for_ms": 10000
+    },
+    {
+      "at": 224500,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent-b",
+      "never": "noise_alert"
+    },
+    {
+      "peer": "parent-b",
+      "never": "alert_tone_due"
+    },
+    {
+      "peer": "parent-b",
+      "never": "noise_claimed_elsewhere"
+    }
+  ]
+}

@@ -75,7 +75,7 @@ describe("going-to-the-baby claim (multi-parent-pairings slice g)", () => {
     const t = setup("connected");
     t.noise();
 
-    t.event({ type: "noise_claim_result", event_id: 1, delivered: true });
+    t.event({ type: "noise_claim_result", event_id: 1, delivered: true, nobody_else: false });
 
     expect(t.state.claimResult).toBe("delivered");
     expect(t.state.claimOffered).toBe(false);
@@ -86,7 +86,7 @@ describe("going-to-the-baby claim (multi-parent-pairings slice g)", () => {
     const t = setup("connected");
     t.noise();
 
-    t.event({ type: "noise_claim_result", event_id: 1, delivered: false });
+    t.event({ type: "noise_claim_result", event_id: 1, delivered: false, nobody_else: false });
 
     expect(t.state.claimResult).toBe("not_delivered");
   });
@@ -121,7 +121,7 @@ describe("going-to-the-baby claim (multi-parent-pairings slice g)", () => {
   it("forgets the claim when the event ends", () => {
     const t = setup("connected");
     t.noise();
-    t.event({ type: "noise_claim_result", event_id: 1, delivered: true });
+    t.event({ type: "noise_claim_result", event_id: 1, delivered: true, nobody_else: false });
     t.event({ type: "noise_claimed_elsewhere", event_id: 1, since_ms: 5_000 });
     expect(t.state.claimResult).toBe("delivered");
 

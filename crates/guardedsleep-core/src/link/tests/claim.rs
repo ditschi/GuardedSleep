@@ -4,7 +4,7 @@ use super::alert_sequence::{NOW, Run};
 use super::common::*;
 use crate::link::constants::STILL_LOUD_MS;
 use crate::link::*;
-use crate::protocol::{DataMessage, NoiseEventRef, Role};
+use crate::protocol::{DataMessage, DeviceStatus, NoiseEventRef, OtherParent, Role};
 use crate::time::MonoMs;
 
 fn hub_member(nonce: u32) -> Link {
@@ -219,4 +219,92 @@ fn a_claim_that_ends_after_the_noise_stopped_replays_nothing() {
             "at {now}: a missed tone is not replayed once the noise stopped"
         );
     }
+}
+
+/// A parent whose baby reports a second parent device and whose alert for `EVENT` runs.
+fn parent_that_may_claim() -> Link {
+    let mut l = parent();
+    l.watch.peer_status = Some(DeviceStatus {
+        other_parent: Some(OtherParent::Connected),
+        ..DeviceStatus::default()
+    });
+    alert_for_event(&mut l, at(100), &mut Vec::new());
+    l
+}
+
+fn claim_results(out: Vec<LinkAction>) -> Vec<(u64, bool, bool)> {
+    events(out)
+        .into_iter()
+        .filter_map(|e| match e {
+            LinkEvent::NoiseClaimResult {
+                event_id,
+                delivered,
+                nobody_else,
+            } => Some((event_id, delivered, nobody_else)),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn a_claim_that_cannot_be_sent_is_reported_as_not_delivered() {
+    let mut l = parent_that_may_claim();
+    let mut out = Vec::new();
+    clocked(&mut l, at(200)).on_claim_noise(&mut out);
+    let results = claim_results(out);
+    assert_eq!(results.len(), 1, "{results:?}");
+    assert!(!results[0].1 && !results[0].2);
+    assert!(l.watch.event.as_ref().is_some_and(|e| e.acked));
+}
+
+#[test]
+fn the_hubs_answer_to_a_waiting_claim_reaches_the_screen_once() {
+    let mut l = parent_that_may_claim();
+    l.pending_claim_for_test(EVENT, 5, 10_000);
+    let answer = DataMessage::NoiseAckResult {
+        event: EVENT,
+        delivered: true,
+        nobody_else: false,
+    };
+    let mut out = Vec::new();
+    l.on_hub_claim_message(answer.clone(), &mut out);
+    assert_eq!(claim_results(out), vec![(5, true, false)]);
+    let mut again = Vec::new();
+    l.on_hub_claim_message(answer, &mut again);
+    assert!(claim_results(again).is_empty());
+}
+
+#[test]
+fn the_answer_for_another_event_leaves_the_claim_waiting() {
+    let mut l = parent_that_may_claim();
+    l.pending_claim_for_test(EVENT, 5, 10_000);
+    let other = NoiseEventRef { nonce: 7, seq: 2 };
+    let mut out = Vec::new();
+    l.on_hub_claim_message(
+        DataMessage::NoiseAckResult {
+            event: other,
+            delivered: true,
+            nobody_else: false,
+        },
+        &mut out,
+    );
+    assert!(claim_results(out).is_empty());
+    let mut late = Vec::new();
+    clocked(&mut l, at(10_000)).claim_housekeeping(&mut late);
+    assert_eq!(claim_results(late), vec![(5, false, false)]);
+}
+
+#[test]
+fn a_claim_the_hub_did_not_answer_in_time_is_reported_not_delivered_once() {
+    let mut l = parent_that_may_claim();
+    l.pending_claim_for_test(EVENT, 5, 10_000);
+    let mut early = Vec::new();
+    clocked(&mut l, at(9_999)).claim_housekeeping(&mut early);
+    assert!(claim_results(early).is_empty());
+    let mut due = Vec::new();
+    clocked(&mut l, at(10_000)).claim_housekeeping(&mut due);
+    assert_eq!(claim_results(due), vec![(5, false, false)]);
+    let mut again = Vec::new();
+    clocked(&mut l, at(10_001)).claim_housekeeping(&mut again);
+    assert!(claim_results(again).is_empty());
 }

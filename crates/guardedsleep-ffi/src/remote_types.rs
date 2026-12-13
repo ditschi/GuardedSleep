@@ -1071,6 +1071,7 @@ pub enum LinkEvent {
     NoiseClaimResult {
         event_id: u64,
         delivered: bool,
+        nobody_else: bool,
     },
     /// Parent (other phone): the other parent claimed the event on the hub clock.
     NoiseClaimedElsewhere {

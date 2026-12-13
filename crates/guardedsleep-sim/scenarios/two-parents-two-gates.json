@@ -1,0 +1,111 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "two-parents-two-gates",
+  "description": "Two parents on one baby hub with different thresholds (A -45 dBFS = 0.0056, B -30 dBFS = 0.0316). A sound at about -36 dBFS lies between them: A gets the alert and the audio path, B gets neither. Red until every link has its own gate.",
+  "spec": "audio-monitoring/sensitive-parent-does-not-wake-the-calm-one",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H",
+      "noise_threshold": 0.0056,
+      "noise_hold_ms": 1000
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H",
+      "noise_threshold": 0.0316,
+      "noise_hold_ms": 1000
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 20000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.001,
+      "for_ms": 3000
+    },
+    {
+      "at": 23000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.015,
+      "for_ms": 8000
+    },
+    {
+      "at": 31000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.001,
+      "for_ms": 5000
+    },
+    {
+      "at": 38000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent-a",
+      "event": "noise_alert",
+      "where": {
+        "probe": false
+      },
+      "count_min": 1
+    },
+    {
+      "peer": "parent-b",
+      "never": "noise_alert",
+      "where": {
+        "probe": false
+      }
+    },
+    {
+      "peer": "baby-a",
+      "event": "hub_set_mic",
+      "where": {
+        "link": 0,
+        "enabled": true
+      },
+      "within_ms": [23000, 32000],
+      "count_min": 1
+    },
+    {
+      "peer": "baby-a",
+      "never": "hub_set_mic",
+      "where": {
+        "link": 1,
+        "enabled": true
+      }
+    }
+  ]
+}

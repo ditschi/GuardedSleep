@@ -79,7 +79,7 @@ The hub keeps one `NoiseGate` per link on the shared sample source, each with it
 
 - on an acknowledgement the hub sends `NoiseAckedElsewhere` to the other links whose alert is open (as today) and stores the claim (claimer link, time, the hub sound span);
 - the hub sound span runs from the first gate opening until every gate has turned quiet; it is a marker for the claim only, never an event number;
-- while the claim lives (180 s, `CLAIM_TTL_MS`) and the span it covers has not ended, a link whose gate opens receives `NoiseAckedElsewhere{event, since}` **in the same step, after its `noise_alert`**; both frames are on the ordered DataChannel and a test pins the order. After the TTL, or after every gate was quiet, a new sound rings;
+- while the claim lives (180 s, `CLAIM_TTL_MS`) and the span it covers has not ended, a link whose gate opens raises **no `noise_alert`, no mic alert and no missed-event log entry**: the event is handled and that parent sees nothing (suppressed under a live claim; the link's audio path still follows its own gate). A link alerted before the claim keeps `NoiseAckedElsewhere`. After the TTL, or after every gate was quiet, a new sound rings;
 - the claim never applies to the claimer's own later episodes (`claim_is_over` finds the newer event of that link);
 - `delivered` in the acknowledgement result is true only if some other link has the event open; otherwise a distinct "nobody else was alerted" result is returned and the claim is still stored (fixes I1);
 - the missed-events log (`hub/log.rs`) records entries per (event, link) with that gate's own time and level and a link mask; `since(link)` returns only events that link's gate raised (fixes I2).

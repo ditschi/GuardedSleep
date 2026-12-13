@@ -1,21 +1,23 @@
-//! The hub's single noise gate (`multi-parent-pairings`, "Shared noise gate and event ids"): one
-//! gate runs on the shared microphone samples, numbers every event with the nonce of this start
-//! plus a counter, and its outcome goes to every running link, so all parents see one event with
-//! one id, and a link that starts mid-noise joins the open event.
+//! The noise gate of one link (`parent-adjusts-sensitivity`, design D7). Every link has its own, and
+//! all of them listen to the hub's shared microphone samples. A gate numbers its events with the
+//! nonce of this start plus its own counter, and its outcome goes only to its own link, so parents
+//! with different settings alert separately. Gates with equal settings number their events
+//! alike, because each counter starts at zero under the same nonce.
 
+use super::grace::At;
 use crate::link::GateOutcome;
 use crate::noise::{GateChange, GateParams, NoiseGate};
 use crate::protocol::NoiseEventRef;
 use crate::time::MonoMs;
 
-pub(super) struct HubGate {
+pub(super) struct LinkGate {
     gate: NoiseGate,
     nonce: u32,
     seq: u32,
     event: Option<NoiseEventRef>,
 }
 
-impl HubGate {
+impl LinkGate {
     pub(super) fn new(params: GateParams) -> Self {
         Self {
             gate: NoiseGate::new(params),
@@ -40,8 +42,14 @@ impl HubGate {
         self.gate.params()
     }
 
-    pub(super) fn restart_hold(&mut self, now: u64) {
-        self.gate.restart_hold(MonoMs::new(now));
+    pub(super) fn restart_hold(&mut self, now: At) {
+        self.gate.restart_hold(MonoMs::new(now.0));
+    }
+
+    /// Whether this link's gate is open now: it saw a loud sound and has not yet seen the quiet
+    /// that closes it. `event` then names the event that opened it.
+    pub(super) fn is_loud(&self) -> bool {
+        self.gate.is_loud()
     }
 
     pub(super) fn event(&self) -> Option<NoiseEventRef> {
@@ -49,8 +57,8 @@ impl HubGate {
     }
 
     /// One sample through the gate; a change to loud opens the next event.
-    pub(super) fn sample(&mut self, now: u64, rms: f64) -> GateOutcome {
-        let change = self.gate.sample(MonoMs::new(now), rms);
+    pub(super) fn sample(&mut self, now: At, rms: f64) -> GateOutcome {
+        let change = self.gate.sample(MonoMs::new(now.0), rms);
         if matches!(change, Some(GateChange::Loud { .. })) {
             self.seq = self.seq.wrapping_add(1);
             self.event = Some(NoiseEventRef {
@@ -74,5 +82,43 @@ impl HubGate {
             change: None,
             event: self.event,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::time::DurationMs;
+
+    fn params() -> GateParams {
+        GateParams {
+            threshold: 0.5,
+            hold: DurationMs::new(1_000),
+        }
+    }
+
+    /// A gate that heard 1.5 s of loud sound, the last sample at 1.5 s.
+    fn loud_gate() -> LinkGate {
+        let mut gate = LinkGate::new(params());
+        for i in 0..=15 {
+            gate.sample(At(i * 100), 0.9);
+        }
+        gate
+    }
+
+    #[test]
+    fn a_new_gate_is_quiet_and_a_held_loud_sound_opens_it() {
+        assert!(!LinkGate::new(params()).is_loud());
+        assert!(loud_gate().is_loud());
+    }
+
+    #[test]
+    fn a_restarted_hold_time_keeps_a_loud_gate_open_for_the_release_time() {
+        let mut gate = loud_gate();
+        gate.restart_hold(At(3_000));
+        assert!(gate.sample(At(3_600), 0.0).change.is_none());
+        assert!(gate.is_loud());
+        let released = gate.sample(At(5_100), 0.0);
+        assert!(matches!(released.change, Some(GateChange::Quiet)));
     }
 }

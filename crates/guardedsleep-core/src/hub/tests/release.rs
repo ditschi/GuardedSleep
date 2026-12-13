@@ -52,7 +52,7 @@ fn a_link_that_restarts_after_its_release_takes_the_events_it_missed() {
     let mut hub = hub_with_b_released();
     let since = 1_000 + JOIN_WINDOW_MS;
     let event = NoiseEventRef { nonce: 7, seq: 1 };
-    hub.alerts.note(Some(event), Some((since + 5_000, 0.5)));
+    hub.alerts.note(1, Some(event), Some((since + 5_000, 0.5)));
     member_mut(&mut hub, id(0)).ask_rejoin_for_test();
     tick(&mut hub, since + 10_000);
     assert!(
@@ -78,13 +78,13 @@ fn a_link_that_was_not_released_takes_no_missed_events_when_it_starts() {
 #[test]
 fn a_noise_gate_the_baby_sets_through_a_link_is_the_one_of_the_hub() {
     let mut hub = started_hub(2);
-    let before = hub.gate.params_for_test();
+    let before = hub.gates[0].params_for_test();
     let input = LinkInput::SetNoiseGate {
         threshold: 0.2,
         hold_ms: 2_000,
     };
     hub.handle(500, HubInput::Shared { input });
-    let after = hub.gate.params_for_test();
+    let after = hub.gates[0].params_for_test();
     assert_ne!(before, after);
     assert_eq!(after.threshold, 0.2);
 }
@@ -92,7 +92,25 @@ fn a_noise_gate_the_baby_sets_through_a_link_is_the_one_of_the_hub() {
 #[test]
 fn an_input_that_is_not_a_gate_setting_leaves_the_hub_gate_alone() {
     let mut hub = started_hub(2);
-    let before = hub.gate.params_for_test();
+    let before = hub.gates[0].params_for_test();
     hub.follow_gate_settings(&LinkInput::NetworkAvailable);
-    assert_eq!(before, hub.gate.params_for_test());
+    assert_eq!(before, hub.gates[0].params_for_test());
+}
+
+#[test]
+fn a_gate_of_a_link_that_is_closed_keeps_its_settings_when_the_others_change() {
+    let mut hub = started_hub(2);
+    hub.close_link(id(1), 400, &mut Vec::new());
+    // The gate holds a setting its link does not, so a copy from the link would show.
+    let mut own = hub.gates[1].params_for_test();
+    own.threshold = 0.77;
+    hub.gates[1].set_params(own);
+    let before = hub.gates[1].params_for_test();
+    let input = LinkInput::SetNoiseGate {
+        threshold: 0.2,
+        hold_ms: 2_000,
+    };
+    hub.handle(500, HubInput::Shared { input });
+    assert_eq!(hub.gates[1].params_for_test(), before);
+    assert_eq!(hub.gates[0].params_for_test().threshold, 0.2);
 }

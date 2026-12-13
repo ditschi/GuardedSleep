@@ -1,0 +1,100 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "two-parents-tails-are-per-link",
+  "description": "A has tail 20 s, B tail 5 s, same threshold. After the last loud sample at about 29 s B's audio ends after 5 s (about 34 s), A's after 20 s (about 49 s).",
+  "spec": "audio-monitoring/tails-are-per-link",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H",
+      "noise_threshold": 0.0056,
+      "noise_hold_ms": 1000,
+      "audio_tail_ms": 20000
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H",
+      "noise_threshold": 0.0056,
+      "noise_hold_ms": 1000,
+      "audio_tail_ms": 5000
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 20000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.001,
+      "for_ms": 3000
+    },
+    {
+      "at": 23000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.1,
+      "for_ms": 6000
+    },
+    {
+      "at": 29000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.001,
+      "for_ms": 40000
+    },
+    {
+      "at": 70000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "baby-a",
+      "event": "hub_set_mic",
+      "where": {
+        "link": 1,
+        "enabled": false
+      },
+      "within_ms": [33500, 35500],
+      "count": 1
+    },
+    {
+      "peer": "baby-a",
+      "event": "hub_set_mic",
+      "where": {
+        "link": 0,
+        "enabled": false
+      },
+      "within_ms": [48500, 50500],
+      "count": 1
+    }
+  ]
+}

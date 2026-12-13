@@ -69,6 +69,13 @@ pub struct PeerSpec {
     pub paired_before: bool,
     pub heartbeat_interval_ms: Option<u64>,
     pub alarm_after_ms: Option<u64>,
+    /// Baby: this pairing's own noise threshold and hold (`LinkConfig::noise_threshold`,
+    /// `noise_hold_ms`), so a hub can be built from links with different gates
+    /// (`parent-adjusts-sensitivity`).
+    pub noise_threshold: Option<f64>,
+    pub noise_hold_ms: Option<u64>,
+    /// Baby: this pairing's audio tail (`LinkConfig::audio_tail_ms`).
+    pub audio_tail_ms: Option<u64>,
     /// Direction of the monitoring line (first audio m-line) of this peer's local descriptions
     /// (default: baby `sendonly`, parent `recvonly`).
     pub sdp_direction: Option<String>,

@@ -93,7 +93,7 @@ impl BabyHub {
             .grace
             .down_since(target)
             .is_some_and(|since| who.now.saturating_sub(since) < PARENT_GRACE_MS);
-        let claims = self.claim.is_some_and(|c| c.claimer == target);
+        let claims = self.claim.as_ref().is_some_and(|c| c.claimer == target);
         target != who.link && !link.is_manager() && !self.is_open(target) && !in_grace && !claims
     }
 

@@ -229,6 +229,31 @@ fn a_parent_in_its_grace_window_is_not_removed() {
     assert!(hub.holds_link(id(1)));
 }
 
+/// The grace window is over once it has lasted `PARENT_GRACE_MS`, not one millisecond later.
+#[test]
+fn a_parent_is_removable_when_its_grace_window_has_just_run_out() {
+    let mut hub = hub_of(&[false]);
+    both_connected(&mut hub);
+    lose(&mut hub, id(1));
+    tick(&mut hub, 2_000);
+    let actions = remove(&mut hub, id(0), id(1), 2_000 + PARENT_GRACE_MS);
+    assert_eq!(result_of(&actions, id(0)), Some(ManageOutcome::Removed));
+}
+
+#[test]
+fn the_parent_whose_claim_lives_is_not_removed() {
+    let mut hub = hub_of(&[false]);
+    let later = target_offline_beyond_grace(&mut hub);
+    hub.claim = Some(Claim {
+        event: crate::protocol::NoiseEventRef { nonce: 3, seq: 1 },
+        claimer: id(1),
+        since: 1_500,
+        span: true,
+        told: std::collections::BTreeMap::new(),
+    });
+    assert_refused(&mut hub, id(1), later);
+}
+
 fn places_of(actions: &[HubAction], to: LinkId) -> Option<Vec<ManagedPlace>> {
     sent(actions, to).into_iter().rev().find_map(|m| match m {
         DataMessage::ManagePlaces { places, .. } => Some(places),
