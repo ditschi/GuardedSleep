@@ -107,7 +107,8 @@ fn the_signaling_payload_decoder_rejects_the_type() {
     assert!(parse_signal_payload(&payload).is_none());
 }
 
-// spec: link-supervision/remote-noise-gate-trust-and-scope
+// spec: audio-monitoring/web-baby-takes-the-same-change
+// (the web baby runs this same core hub)
 #[test]
 fn a_pinned_trusted_link_is_the_one_that_is_heard() {
     let mut hub = hub_of_two();
@@ -116,6 +117,33 @@ fn a_pinned_trusted_link_is_the_one_that_is_heard() {
     let out = deliver(&mut hub, id(0), 2_000, REQUEST);
     assert_eq!(params(&hub, 0), (0.0316, 10_000));
     assert!(status_text(&out, id(0)).is_some());
+}
+
+// spec: link-supervision/new-attempt-after-a-drop
+#[test]
+fn a_new_pin_proven_attempt_is_heard_again_and_the_old_one_is_not_replayed() {
+    let mut hub = hub_of_two();
+    pin(&mut hub, id(0));
+    trust(&mut hub, id(0));
+    let old = member_mut(&mut hub, id(0))
+        .live_attempt()
+        .expect("an attempt");
+    lose(&mut hub, id(0));
+    trust(&mut hub, id(0));
+    let replay = LinkInput::AttemptDataMessage {
+        attempt: old,
+        text: REQUEST.into(),
+    };
+    hub.handle(
+        2_000,
+        HubInput::Link {
+            link: id(0),
+            input: replay,
+        },
+    );
+    unchanged(&hub, 0);
+    deliver(&mut hub, id(0), 3_000, REQUEST);
+    assert_eq!(params(&hub, 0), (0.0316, 10_000));
 }
 
 /// The status and gate a trusted, pinned link 0 ends with after sending `text`.

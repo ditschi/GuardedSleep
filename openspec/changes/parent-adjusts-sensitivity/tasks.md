@@ -56,7 +56,7 @@ Scenarios: `link-supervision/untrusted-link-is-ignored-attack`, `link-supervisio
 - [x] 4.1 Red: tests with unpinned, proof-less, forgotten and superseded links and a sealed envelope from a PSK holder without a pin.
 - [x] 4.2 Green: the neutral trust predicate per message and link behind `proof_due`; the envelope decoder rejects the type structurally in core, `ffi` and `wasm`; on an old baby the unknown type is still dropped silently (the parent's 11 s failed state is the only signal).
 - [x] 4.3 Guard (not red-first): `link-supervision/parent-message-cannot-change-another-setting-attack` and `audio-monitoring/talk-back-settings-stay-baby-only-attack`.
-- [x] 4.4 Verify a web parent holds a pin and gets the control; the core "remote gate allowed" flag drives `audio-monitoring/legacy-unpinned-parent`.
+- [x] 4.4 Verify a web parent holds a pin and gets the control; the core "remote gate allowed" flag drives `audio-monitoring/legacy-unpinned-parent`. Verified: web parent keeps and hands back its pin (`web-controller-pin.test.ts`). The "remote gate allowed" flag and the disabled-button UI move to slice 9 (the parent core already receives `pinned_parent` in `LinkConfig`).
 - [x] 4.5 Commit with the tests green.
 
 ## 5. Slice: range and parsing (core)

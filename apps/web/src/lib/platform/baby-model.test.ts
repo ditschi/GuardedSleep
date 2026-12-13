@@ -92,13 +92,15 @@ describe("BabyModel", () => {
 
   it("ignores a gate a parent set over its own link", () => {
     const t = setup();
+    t.model.setGate({ threshold: 0.12, holdSeconds: 5 });
+    const before = t.state;
     t.model.onEvent({
       type: "noise_gate_changed",
       threshold: 0.3,
       hold_ms: 7_000,
       source: "parent",
     });
-    expect(t.state).not.toMatchObject({ threshold: 0.3 });
+    expect(t.state).toEqual(before);
   });
 
   it("shows when the parent listens, from the core's listen echo", () => {

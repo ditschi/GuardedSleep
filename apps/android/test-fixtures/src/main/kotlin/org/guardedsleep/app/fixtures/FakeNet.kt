@@ -417,6 +417,7 @@ class FakeSilence : SilenceGateway {
             device.nextAlarmMin?.toUInt(),
             null,
             null,
+            null,
             emptyList(),
             null,
             null,

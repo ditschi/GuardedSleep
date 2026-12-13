@@ -63,6 +63,7 @@ pub(super) fn status_text(actions: &[HubAction], to: LinkId) -> Option<String> {
 }
 
 // spec: audio-monitoring/parent-makes-its-own-gate-less-sensitive
+// spec: link-supervision/status-carries-the-hold-time
 #[test]
 fn a_request_with_both_fields_sets_the_threshold_and_the_hold_time_of_its_own_link() {
     let mut hub = trusted_hub();

@@ -46,6 +46,7 @@ class QuietLinkModelTest {
                 null,
                 null,
                 null,
+                null,
                 emptyList(),
                 null,
                 null,
