@@ -78,13 +78,13 @@ fn a_link_that_was_not_released_takes_no_missed_events_when_it_starts() {
 #[test]
 fn a_noise_gate_the_baby_sets_through_a_link_is_the_one_of_the_hub() {
     let mut hub = started_hub(2);
-    let before = hub.gate.params_for_test();
+    let before = hub.gates[0].params_for_test();
     let input = LinkInput::SetNoiseGate {
         threshold: 0.2,
         hold_ms: 2_000,
     };
     hub.handle(500, HubInput::Shared { input });
-    let after = hub.gate.params_for_test();
+    let after = hub.gates[0].params_for_test();
     assert_ne!(before, after);
     assert_eq!(after.threshold, 0.2);
 }
@@ -92,7 +92,7 @@ fn a_noise_gate_the_baby_sets_through_a_link_is_the_one_of_the_hub() {
 #[test]
 fn an_input_that_is_not_a_gate_setting_leaves_the_hub_gate_alone() {
     let mut hub = started_hub(2);
-    let before = hub.gate.params_for_test();
+    let before = hub.gates[0].params_for_test();
     hub.follow_gate_settings(&LinkInput::NetworkAvailable);
-    assert_eq!(before, hub.gate.params_for_test());
+    assert_eq!(before, hub.gates[0].params_for_test());
 }

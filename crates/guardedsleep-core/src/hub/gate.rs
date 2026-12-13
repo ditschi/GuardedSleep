@@ -1,7 +1,7 @@
-//! The hub's single noise gate (`multi-parent-pairings`, "Shared noise gate and event ids"): one
-//! gate runs on the shared microphone samples, numbers every event with the nonce of this start
-//! plus a counter, and its outcome goes to every running link, so all parents see one event with
-//! one id, and a link that starts mid-noise joins the open event.
+//! One noise gate of a link on the hub's shared microphone samples (`parent-adjusts-sensitivity`,
+//! design D7): it numbers its own events with the nonce of this start plus a counter, and its
+//! outcome goes only to its own link, so parents with different settings alert separately. Links
+//! with equal settings see equal ids because each counter starts at zero with the same nonce.
 
 use crate::link::GateOutcome;
 use crate::noise::{GateChange, GateParams, NoiseGate};
