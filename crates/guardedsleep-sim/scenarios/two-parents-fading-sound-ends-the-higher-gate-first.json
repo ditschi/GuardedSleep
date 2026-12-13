@@ -90,10 +90,7 @@
         "link": 1,
         "enabled": true
       },
-      "within_ms": [
-        23000,
-        26000
-      ],
+      "within_ms": [23000, 26000],
       "count": 1
     },
     {
@@ -103,10 +100,7 @@
         "link": 1,
         "enabled": false
       },
-      "within_ms": [
-        30500,
-        32000
-      ],
+      "within_ms": [30500, 32000],
       "count": 1
     },
     {
@@ -116,10 +110,7 @@
         "link": 0,
         "enabled": true
       },
-      "within_ms": [
-        23000,
-        26000
-      ],
+      "within_ms": [23000, 26000],
       "count": 1
     },
     {
@@ -129,10 +120,7 @@
         "link": 0,
         "enabled": false
       },
-      "within_ms": [
-        40500,
-        42500
-      ],
+      "within_ms": [40500, 42500],
       "count": 1
     }
   ]

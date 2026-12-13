@@ -110,10 +110,7 @@
       "where": {
         "probe": false
       },
-      "within_ms": [
-        33500,
-        36000
-      ],
+      "within_ms": [33500, 36000],
       "count": 1
     }
   ]

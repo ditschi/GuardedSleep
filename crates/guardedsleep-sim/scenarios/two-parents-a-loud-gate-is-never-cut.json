@@ -83,10 +83,7 @@
         "link": 0,
         "enabled": false
       },
-      "within_ms": [
-        0,
-        252000
-      ]
+      "within_ms": [0, 252000]
     },
     {
       "peer": "baby-a",
@@ -95,10 +92,7 @@
         "link": 1,
         "enabled": false
       },
-      "within_ms": [
-        0,
-        252000
-      ]
+      "within_ms": [0, 252000]
     },
     {
       "peer": "baby-a",
@@ -107,10 +101,7 @@
         "link": 0,
         "enabled": false
       },
-      "within_ms": [
-        254500,
-        257000
-      ],
+      "within_ms": [254500, 257000],
       "count": 1
     },
     {
@@ -120,10 +111,7 @@
         "link": 1,
         "enabled": false
       },
-      "within_ms": [
-        254500,
-        257000
-      ],
+      "within_ms": [254500, 257000],
       "count": 1
     }
   ]

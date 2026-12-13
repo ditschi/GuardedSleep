@@ -90,10 +90,7 @@
         "link": 0,
         "enabled": false
       },
-      "within_ms": [
-        30500,
-        33500
-      ],
+      "within_ms": [30500, 33500],
       "count": 1
     },
     {
@@ -103,10 +100,7 @@
         "link": 1,
         "enabled": false
       },
-      "within_ms": [
-        0,
-        259000
-      ]
+      "within_ms": [0, 259000]
     },
     {
       "peer": "baby-a",
@@ -115,10 +109,7 @@
         "link": 1,
         "enabled": false
       },
-      "within_ms": [
-        261000,
-        266000
-      ],
+      "within_ms": [261000, 266000],
       "count": 1
     }
   ]

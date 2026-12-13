@@ -83,10 +83,7 @@
         "link": 1,
         "enabled": false
       },
-      "within_ms": [
-        33500,
-        35500
-      ],
+      "within_ms": [33500, 35500],
       "count": 1
     },
     {
@@ -96,10 +93,7 @@
         "link": 0,
         "enabled": false
       },
-      "within_ms": [
-        48500,
-        50500
-      ],
+      "within_ms": [48500, 50500],
       "count": 1
     }
   ]
