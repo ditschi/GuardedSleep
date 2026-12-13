@@ -8,7 +8,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
@@ -142,17 +141,8 @@ class OverKeyguardKioskTest : ShotBase() {
     }
 
     /** Every text and content description of every root (the dialog is a root of its own). */
-    private fun ComposeUiTest.allTexts(): List<String> {
-        val out = mutableListOf<String>()
-        fun walk(n: SemanticsNode) {
-            n.config.getOrNull(SemanticsProperties.Text)?.forEach { out += it.text }
-            n.config.getOrNull(SemanticsProperties.EditableText)?.let { out += it.text }
-            n.config.getOrNull(SemanticsProperties.ContentDescription)?.let { out += it }
-            n.children.forEach(::walk)
-        }
-        onAllNodes(isRoot(), useUnmergedTree = true).fetchSemanticsNodes().forEach(::walk)
-        return out
-    }
+    private fun ComposeUiTest.allTexts(): List<String> =
+        allTextsBelow(onAllNodes(isRoot(), useUnmergedTree = true).fetchSemanticsNodes())
 
     private fun ComposeUiTest.assertNoNames(where: String) {
         val texts = allTexts()

@@ -4,7 +4,6 @@ package org.guardedsleep.app.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
@@ -54,17 +53,8 @@ class OverKeyguardNamesTest : ShotBase() {
         }
 
     /** Every text, editable text and content description in the unmerged tree. */
-    private fun ComposeUiTest.allTexts(): List<String> {
-        val out = mutableListOf<String>()
-        fun walk(n: SemanticsNode) {
-            n.config.getOrNull(SemanticsProperties.Text)?.forEach { out += it.text }
-            n.config.getOrNull(SemanticsProperties.EditableText)?.let { out += it.text }
-            n.config.getOrNull(SemanticsProperties.ContentDescription)?.let { out += it }
-            n.children.forEach(::walk)
-        }
-        walk(onRoot(useUnmergedTree = true).fetchSemanticsNode())
-        return out
-    }
+    private fun ComposeUiTest.allTexts(): List<String> =
+        allTextsBelow(listOf(onRoot(useUnmergedTree = true).fetchSemanticsNode()))
 
     private fun ComposeUiTest.assertNoNames(where: String) {
         val texts = allTexts()

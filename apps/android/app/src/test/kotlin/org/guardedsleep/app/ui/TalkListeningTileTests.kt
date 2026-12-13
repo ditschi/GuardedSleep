@@ -22,10 +22,8 @@ import org.guardedsleep.app.ui.common.TalkStatusView
 import org.guardedsleep.app.ui.common.TalkTile
 import org.guardedsleep.app.ui.model.ListenMode
 import org.guardedsleep.app.ui.model.ParentMonitorState
-import org.guardedsleep.app.ui.model.SettingsState
 import org.guardedsleep.app.ui.model.TalkUi
 import org.guardedsleep.app.ui.model.Theme
-import org.guardedsleep.app.ui.screens.ParentMonitorScreen
 import org.guardedsleep.app.ui.theme.GuardedSleepTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -134,20 +132,13 @@ class TalkListeningTileTests : ShotBase() {
         assertEquals(1, kept)
     }
 
-    private fun ComposeUiTest.screen(p: ParentMonitorState): FakeAppController {
-        val c = connectedMonitor(p, SettingsState(talkCoachSeen = true))
-        setContent {
-            CompositionLocalProvider(LocalUiEnv provides TestEnv) {
-                GuardedSleepTheme(Theme.DARK) { ParentMonitorScreen(c, {}) }
-            }
-        }
-        return c
-    }
-
     // spec: talk-back/stop-the-after-talk-listen
     @Test
     fun theListeningTileOffersStopAndStopTurnsListenOff() = runComposeUiTest {
-        val c = screen(ParentMonitorState(afterTalkListenUntilElapsedMs = ELAPSED + 60_000L))
+        val c =
+            showConnectedMonitor(
+                ParentMonitorState(afterTalkListenUntilElapsedMs = ELAPSED + 60_000L)
+            )
         onNodeWithTag("talk_after_listen_stop").assertIsDisplayed().performClick()
         assertTrue(c.calls.contains("setListen:OFF"))
     }
@@ -155,14 +146,17 @@ class TalkListeningTileTests : ShotBase() {
     // spec: talk-back/parent-was-already-listening
     @Test
     fun withoutACountdownThereIsNoStop() = runComposeUiTest {
-        screen(ParentMonitorState(listen = ListenMode.ON))
+        showConnectedMonitor(ParentMonitorState(listen = ListenMode.ON))
         onNodeWithTag("talk_after_listen_stop").assertDoesNotExist()
     }
 
     // spec: talk-back/keep-listening
     @Test
     fun theKeepListeningLineStillTurnsListenOnOnTheScreen() = runComposeUiTest {
-        val c = screen(ParentMonitorState(afterTalkListenUntilElapsedMs = ELAPSED + 60_000L))
+        val c =
+            showConnectedMonitor(
+                ParentMonitorState(afterTalkListenUntilElapsedMs = ELAPSED + 60_000L)
+            )
         onNodeWithTag("parent_talk_after_listen").performClick()
         assertTrue(c.calls.contains("setListen:ON"))
     }
