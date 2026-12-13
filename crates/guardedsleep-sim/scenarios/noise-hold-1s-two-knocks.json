@@ -1,0 +1,90 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "noise-hold-1s-two-knocks",
+  "description": "With a 1 s hold two knocks of 0.2 s one second apart cover less than half of the last second: no noise event.",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby",
+      "role": "baby"
+    },
+    {
+      "id": "parent",
+      "role": "parent"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 1000,
+      "do": "input",
+      "peer": "baby",
+      "input": {
+        "type": "set_noise_gate",
+        "threshold": 0.1,
+        "hold_ms": 1000
+      }
+    },
+    {
+      "at": 20000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.01,
+      "for_ms": 3000
+    },
+    {
+      "at": 23000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.3,
+      "for_ms": 200
+    },
+    {
+      "at": 23200,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.01,
+      "for_ms": 800
+    },
+    {
+      "at": 24000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.3,
+      "for_ms": 200
+    },
+    {
+      "at": 24200,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.01,
+      "for_ms": 10000
+    },
+    {
+      "at": 34200,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "baby",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent",
+      "never": "noise_alert",
+      "where": {
+        "probe": false
+      }
+    }
+  ]
+}

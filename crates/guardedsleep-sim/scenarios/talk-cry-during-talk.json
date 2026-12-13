@@ -24,6 +24,16 @@
       }
     },
     {
+      "at": 1000,
+      "do": "input",
+      "peer": "baby",
+      "input": {
+        "type": "set_noise_gate",
+        "threshold": 0.12,
+        "hold_ms": 1000
+      }
+    },
+    {
       "at": 0,
       "do": "start"
     },
