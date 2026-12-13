@@ -686,6 +686,8 @@ data class SettingsState(
     val language: String? = null,
     val threshold: Float = Sensitivity.DEFAULT_THRESHOLD,
     val holdSeconds: Int = 5,
+    /** Baby: seconds the audio keeps running after the last loud sample (`audio-monitoring`). */
+    val audioTailSeconds: Int = NoiseChoices.DEFAULT_TAIL_SECONDS,
     val alertOutput: AlertOutput = AlertOutput.DEFAULT,
     /**
      * Parent: the default alert setting every start of monitoring uses (`parent-alerts` "Default
@@ -1352,3 +1354,30 @@ interface DevSettings {
 
 /** The cap of saved connections of a device in [role]. */
 fun AppState.connectionCap(role: Role): Int = connectionCaps[role].count
+
+/** The hold and audio tail choices of the Settings list (`audio-monitoring` "Audio tail"). */
+object NoiseChoices {
+    /** Red-state stub: the choices of before `noise-hold-and-audio-tail`. */
+    val HOLD_SECONDS: List<Int> = listOf(3, 5, 10, 15)
+    val TAIL_SECONDS: List<Int> = emptyList()
+    const val DEFAULT_TAIL_SECONDS = 15
+}
+
+/** What the noise part of the Settings list shows; [tailChoices] is null where no tail is shown. */
+data class NoiseSettingsView(
+    val holdChoices: List<Int>,
+    val holdSelected: Int,
+    val moreAlertsHint: Boolean,
+    val tailChoices: List<Int>?,
+    val tailSelected: Int?,
+)
+
+/** The noise settings of [role]'s Settings list for [s]. */
+fun noiseSettingsView(role: Role, s: SettingsState): NoiseSettingsView =
+    NoiseSettingsView(
+        holdChoices = NoiseChoices.HOLD_SECONDS,
+        holdSelected = s.holdSeconds,
+        moreAlertsHint = false,
+        tailChoices = null,
+        tailSelected = null,
+    )

@@ -74,10 +74,12 @@ internal fun buildLinkConfig(
         alarmAfterMs = alarmAfterMs(heartbeat).toULong(),
         noiseThreshold = NoiseLimits.clamp(s.threshold),
         noiseHoldMs = (DebugOptions.noiseHoldMs ?: (s.holdSeconds * 1000L)).toULong(),
-        // The audio tail setting reaches the app in the next slice; until then the core default.
-        audioTailMs = 15_000UL,
+        audioTailMs = audioTailMsOf(s),
     )
 }
+
+/** The audio tail the core is told for [s]. */
+internal fun audioTailMsOf(@Suppress("UNUSED_PARAMETER") s: SettingsState): ULong = 15_000UL
 
 /** The core rejects a link whose loss detection is not at least 20 s ahead of the alarm. */
 private fun alarmAfterMs(heartbeatMs: Long): Long {

@@ -293,8 +293,9 @@ abstract class LinkHarness {
         parentName: String = "",
         parentGate: TalkGate = TalkGate.Open,
         parentTap: (uniffi.guardedsleep_core.LinkInput) -> Unit = {},
+        babyTap: (uniffi.guardedsleep_core.LinkInput) -> Unit = {},
     ): Pair<Unit2, Unit2> {
-        val baby = unit("baby", Role.BABY)
+        val baby = unit("baby", Role.BABY, UnitOptions(inputTap = babyTap))
         val parent =
             unit(
                 "parent",
