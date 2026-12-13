@@ -4,20 +4,7 @@
 
 use super::super::test_support::*;
 use super::super::*;
-use super::remote_gate::{deliver, status_text, trusted_hub};
-
-/// Parent `link` asks for these values at `now`; the actions the hub answers with.
-fn parent_sets(
-    hub: &mut BabyHub,
-    link: u8,
-    now: u64,
-    threshold: f64,
-    hold_ms: u64,
-) -> Vec<HubAction> {
-    let text =
-        format!(r#"{{"type":"set_noise_gate","v":3,"threshold":{threshold},"hold_ms":{hold_ms}}}"#);
-    deliver(hub, id(link), now, &text)
-}
+use super::remote_gate::{parent_sets, status_text, trusted_hub};
 
 fn relation(actions: &[HubAction], to: u8) -> Option<String> {
     let status = status_text(actions, id(to))?;
@@ -25,31 +12,35 @@ fn relation(actions: &[HubAction], to: u8) -> Option<String> {
     rest.split('"').next().map(str::to_owned)
 }
 
+/// Dad (link 1) asks for `values` while Mum (link 0) keeps the default 0.0100 and 5 s; what each of
+/// them is told of the other.
+fn dad_asks(values: (f64, u64)) -> (Option<String>, Option<String>) {
+    let mut hub = trusted_hub();
+    let out = parent_sets(&mut hub, id(1), 2_000, values);
+    (relation(&out, 0), relation(&out, 1))
+}
+
+fn told(mum: &str, dad: &str) -> (Option<String>, Option<String>) {
+    (Some(mum.to_owned()), Some(dad.to_owned()))
+}
+
 // spec: audio-monitoring/other-parent-is-less-sensitive
 #[test]
 fn a_calmer_other_parent_is_less_sensitive_and_the_other_way_round() {
-    let mut hub = trusted_hub();
-    // Dad (link 1) asks for a calmer threshold than Mum's (link 0, still 0.0100).
-    let out = parent_sets(&mut hub, 1, 2_000, 0.0316, 5_000);
+    // Mum sees Dad as less sensitive, Dad sees Mum as more sensitive.
     assert_eq!(
-        relation(&out, 0).as_deref(),
-        Some("less_sensitive"),
-        "Mum sees Dad"
-    );
-    assert_eq!(
-        relation(&out, 1).as_deref(),
-        Some("more_sensitive"),
-        "Dad sees Mum"
+        dad_asks((0.0316, 5_000)),
+        told("less_sensitive", "more_sensitive")
     );
 }
 
 // spec: audio-monitoring/other-parent-is-less-sensitive
 #[test]
 fn a_longer_hold_alone_makes_the_other_parent_less_sensitive() {
-    let mut hub = trusted_hub();
-    let out = parent_sets(&mut hub, 1, 2_000, 0.01, 10_000);
-    assert_eq!(relation(&out, 0).as_deref(), Some("less_sensitive"));
-    assert_eq!(relation(&out, 1).as_deref(), Some("more_sensitive"));
+    assert_eq!(
+        dad_asks((0.01, 10_000)),
+        told("less_sensitive", "more_sensitive")
+    );
 }
 
 // spec: audio-monitoring/other-parent-is-less-sensitive
@@ -65,9 +56,9 @@ fn equal_gates_are_the_same_and_it_is_refreshed_when_either_gate_changes() {
             .all(|r| r.as_deref().is_none_or(|r| r == "same")),
         "{started:?}"
     );
-    parent_sets(&mut hub, 1, 2_000, 0.0316, 5_000);
+    parent_sets(&mut hub, id(1), 2_000, (0.0316, 5_000));
     // Mum's own change catches up with Dad's: the relation is refreshed for both of them.
-    let out = parent_sets(&mut hub, 0, 3_000, 0.0316, 5_000);
+    let out = parent_sets(&mut hub, id(0), 3_000, (0.0316, 5_000));
     assert_eq!(relation(&out, 0).as_deref(), Some("same"));
     assert_eq!(relation(&out, 1).as_deref(), Some("same"));
 }
@@ -76,7 +67,7 @@ fn equal_gates_are_the_same_and_it_is_refreshed_when_either_gate_changes() {
 #[test]
 fn the_baby_default_refreshes_the_relation_too() {
     let mut hub = trusted_hub();
-    parent_sets(&mut hub, 1, 2_000, 0.0316, 5_000);
+    parent_sets(&mut hub, id(1), 2_000, (0.0316, 5_000));
     // Mum has no own values: the baby's Local change moves her gate and so the relation.
     let out = hub.handle(
         3_000,
@@ -98,7 +89,7 @@ fn a_hub_of_one_parent_shows_no_relation() {
     pin(&mut hub, id(0));
     trust(&mut hub, id(0));
     tick(&mut hub, 1_000);
-    let out = parent_sets(&mut hub, 0, 2_000, 0.0316, 10_000);
+    let out = parent_sets(&mut hub, id(0), 2_000, (0.0316, 10_000));
     assert!(
         status_text(&out, id(0)).is_some(),
         "the parent still gets its status"
@@ -111,16 +102,16 @@ fn a_hub_of_one_parent_shows_no_relation() {
 fn a_parent_who_is_away_shows_no_relation() {
     let mut hub = trusted_hub();
     lose(&mut hub, id(1));
-    let out = parent_sets(&mut hub, 0, 2_000, 0.0316, 10_000);
+    let out = parent_sets(&mut hub, id(0), 2_000, (0.0316, 10_000));
     assert_eq!(relation(&out, 0), None);
 }
 
 // spec: audio-monitoring/other-parent-is-less-sensitive
 #[test]
 fn a_higher_threshold_with_a_shorter_hold_is_still_less_sensitive() {
-    let mut hub = trusted_hub();
     // The threshold decides whether a sound counts at all; the hold only breaks a tie.
-    let out = parent_sets(&mut hub, 1, 2_000, 0.0316, 2_000);
-    assert_eq!(relation(&out, 0).as_deref(), Some("less_sensitive"));
-    assert_eq!(relation(&out, 1).as_deref(), Some("more_sensitive"));
+    assert_eq!(
+        dad_asks((0.0316, 2_000)),
+        told("less_sensitive", "more_sensitive")
+    );
 }

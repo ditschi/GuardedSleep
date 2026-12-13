@@ -38,6 +38,7 @@ use crate::noise::{GateChange, GateParams};
 use crate::protocol::{DataMessage, GateRelation, NoiseEventRef, OtherParent, Role};
 use crate::session::ConfigError;
 use crate::talk::TalkArbiter;
+use crate::time::DurationMs;
 
 mod claim;
 mod default_gate;
@@ -523,8 +524,8 @@ impl BabyHub {
             HubInput::Stop => self.on_stop(now_ms, &mut out),
             HubInput::Tick => self.drive_all(now_ms, &LinkInput::Tick, &mut out),
             HubInput::ReopenJoin => self.reopen_join(now_ms, &mut out),
-            HubInput::ResetAllParents => self.reset_all_parents(now_ms, &mut out),
             input @ (HubInput::AudioLevel { .. }
+            | HubInput::ResetAllParents
             | HubInput::Shared { .. }
             | HubInput::SetManager { .. }) => {
                 self.on_hub_wide(now_ms, input, &mut out);
@@ -578,13 +579,21 @@ impl BabyHub {
             }
             HubInput::Shared { input } => {
                 if let LinkInput::SetNoiseGate { threshold, hold_ms } = input {
-                    self.set_default(now_ms, threshold, hold_ms, out);
+                    self.set_default(
+                        now_ms,
+                        GateParams {
+                            threshold,
+                            hold: DurationMs::new(hold_ms),
+                        },
+                        out,
+                    );
                 } else {
                     self.drive_all(now_ms, &input, out);
                 }
                 self.follow_gate_settings(&input);
             }
             HubInput::SetManager { link, manager } => self.set_manager(link, manager),
+            HubInput::ResetAllParents => self.reset_all_parents(now_ms, out),
             _ => {}
         }
     }
@@ -1128,29 +1137,43 @@ impl BabyHub {
             if self.is_tombstone(id) {
                 continue;
             }
-            let state = if self.link_count() < 2 {
-                OtherParent::None
-            } else if self.open_others(id).is_empty() {
-                OtherParent::Absent
-            } else {
-                OtherParent::Connected
-            };
+            let state = self.other_parent_state(id);
             // The relation is only for a connected other parent, and follows both gates.
             let gate = (state == OtherParent::Connected)
                 .then(|| self.gate_relation_for(id))
                 .flatten();
-            if self.other_parent.get(i).copied().flatten() != Some(state)
-                || self.other_gate.get(i).copied().flatten() != gate
-            {
-                if let Some(slot) = self.other_parent.get_mut(i) {
-                    *slot = Some(state);
-                }
-                if let Some(slot) = self.other_gate.get_mut(i) {
-                    *slot = gate;
-                }
+            if self.note_other_parent(i, state, gate) {
                 self.drive(id, now, LinkInput::SetOtherParent { state, gate }, out);
             }
         }
+    }
+
+    fn other_parent_state(&self, id: LinkId) -> OtherParent {
+        if self.link_count() < 2 {
+            OtherParent::None
+        } else if self.open_others(id).is_empty() {
+            OtherParent::Absent
+        } else {
+            OtherParent::Connected
+        }
+    }
+
+    /// Remembers what link `i` is told; whether that differs from what it was told before.
+    fn note_other_parent(
+        &mut self,
+        i: usize,
+        state: OtherParent,
+        gate: Option<GateRelation>,
+    ) -> bool {
+        let same = self.other_parent.get(i).copied().flatten() == Some(state)
+            && self.other_gate.get(i).copied().flatten() == gate;
+        if let Some(slot) = self.other_parent.get_mut(i) {
+            *slot = Some(state);
+        }
+        if let Some(slot) = self.other_gate.get_mut(i) {
+            *slot = gate;
+        }
+        !same
     }
 
     /// Tells each link's parent whether its pairing manages and how many manage changes the run

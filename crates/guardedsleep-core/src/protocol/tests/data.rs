@@ -254,18 +254,26 @@ fn a_claim_without_a_well_formed_event_is_unknown() {
     }
 }
 
-#[test]
-fn the_status_carries_the_other_parent_for_its_recipient() {
-    for word in ["none", "connected", "absent"] {
-        let raw = format!(r#"{{"type":"device_status","v":3,"other_parent":"{word}"}}"#);
+/// A status word survives a round trip when known and is dropped, with the rest kept, when not.
+fn assert_status_word(field: &str, known: &[&str]) {
+    for word in known {
+        let raw = format!(r#"{{"type":"device_status","v":3,"{field}":"{word}"}}"#);
         let m = parse(&raw).expect("status parses");
         assert!(
-            encode_data_message(&m).contains(&format!(r#""other_parent":"{word}""#)),
-            "other_parent {word} lost"
+            encode_data_message(&m).contains(&format!(r#""{field}":"{word}""#)),
+            "{field} {word} lost"
         );
     }
-    let bad = parse(r#"{"type":"device_status","v":3,"other_parent":"x"}"#).expect("status parses");
-    assert!(!encode_data_message(&bad).contains("other_parent"));
+    let bad = parse(&format!(
+        r#"{{"type":"device_status","v":3,"{field}":"x"}}"#
+    ))
+    .expect("status parses");
+    assert!(!encode_data_message(&bad).contains(field));
+}
+
+#[test]
+fn the_status_carries_the_other_parent_for_its_recipient() {
+    assert_status_word("other_parent", &["none", "connected", "absent"]);
 }
 
 // spec: link-supervision/round-trip-time-without-synchronised-clocks
@@ -395,14 +403,8 @@ fn a_frame_far_over_the_message_bound_does_not_parse() {
 
 #[test]
 fn the_status_carries_the_relation_of_the_other_parents_gate() {
-    for word in ["more_sensitive", "same", "less_sensitive"] {
-        let raw = format!(r#"{{"type":"device_status","v":3,"other_parent_gate":"{word}"}}"#);
-        let m = parse(&raw).expect("status parses");
-        assert!(
-            encode_data_message(&m).contains(&format!(r#""other_parent_gate":"{word}""#)),
-            "{word} lost"
-        );
-    }
-    let bad = parse(r#"{"type":"device_status","v":3,"other_parent_gate":"x"}"#).expect("parses");
-    assert!(!encode_data_message(&bad).contains("other_parent_gate"));
+    assert_status_word(
+        "other_parent_gate",
+        &["more_sensitive", "same", "less_sensitive"],
+    );
 }

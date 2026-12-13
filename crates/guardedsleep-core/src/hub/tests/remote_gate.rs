@@ -1,5 +1,6 @@
 //! A parent's `set_noise_gate` request on a hub of two parents: it sets its own link's gate and
 //! status, nobody else's (`parent-adjusts-sensitivity`, slice 3).
+// aihealth: disable=primitive_obsession -- the helpers take a link number and a clock reading in ms, like the fake-clock tests they serve
 
 use super::super::test_support::*;
 use super::super::*;
@@ -128,4 +129,28 @@ fn a_request_changes_the_gate_and_the_status_of_that_link_only() {
         m,
         DataMessage::DeviceStatus(s) if s.noise_threshold == Some(0.0316)
     )));
+}
+
+/// Tests write a gate as `(threshold, hold_ms)`.
+impl From<(f64, u64)> for GateParams {
+    fn from((threshold, hold_ms): (f64, u64)) -> Self {
+        GateParams {
+            threshold,
+            hold: crate::time::DurationMs::new(hold_ms),
+        }
+    }
+}
+
+/// Parent `link` asks for these gate values at `now`; the actions the hub answers with.
+pub(super) fn parent_sets(
+    hub: &mut BabyHub,
+    link: LinkId,
+    now: u64,
+    values: impl Into<GateParams>,
+) -> Vec<HubAction> {
+    let GateParams { threshold, hold } = values.into();
+    let hold_ms = hold.as_millis();
+    let text =
+        format!(r#"{{"type":"set_noise_gate","v":3,"threshold":{threshold},"hold_ms":{hold_ms}}}"#);
+    deliver(hub, link, now, &text)
 }

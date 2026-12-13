@@ -59,7 +59,7 @@ pub fn is_risky_gate(threshold: f64, hold_ms: u64) -> bool {
 }
 
 /// The warning lines: -30 dBFS as a linear level (10^(-30/20)) and 10 s.
-const RISKY_THRESHOLD_DBFS_30: f64 = 0.031_622_776_601_683_795;
+const RISKY_THRESHOLD_DBFS_30: f64 = 0.031_622_776_601_683_8;
 const RISKY_HOLD_MS: u64 = 10_000;
 
 /// The present fields of a gate change, all or nothing: `None` unless at least one field is

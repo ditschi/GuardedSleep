@@ -6,7 +6,6 @@ use super::{BabyHub, HubAction, HubInput, LinkId};
 use crate::link::{LinkInput, round4};
 use crate::noise::{GateParams, validate_gate_params};
 use crate::protocol::GateRelation;
-use crate::time::DurationMs;
 
 /// Compares the other parent's gate with this one's, as the status reports them.
 /// The threshold decides, because it decides whether a sound counts at all; the hold only breaks
@@ -27,20 +26,12 @@ pub(super) fn relation(own: GateParams, other: GateParams) -> GateRelation {
 impl BabyHub {
     /// The baby's own settings changed: the default moves, and so does every link without values
     /// of its own.
-    pub(super) fn set_default(
-        &mut self,
-        now: u64,
-        threshold: f64,
-        hold_ms: u64,
-        out: &mut Vec<HubAction>,
-    ) {
+    pub(super) fn set_default(&mut self, now: u64, params: GateParams, out: &mut Vec<HubAction>) {
+        let (threshold, hold_ms) = (params.threshold, params.hold.as_millis());
         if validate_gate_params(Some(threshold), Some(hold_ms)).is_none() {
             return;
         }
-        self.default_gate = GateParams {
-            threshold,
-            hold: DurationMs::new(hold_ms),
-        };
+        self.default_gate = params;
         for i in 0..self.links.len() {
             if self.own_gate.get(i).copied().unwrap_or(false) {
                 continue;
@@ -88,8 +79,9 @@ impl BabyHub {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::time::DurationMs;
 
-    fn gate(threshold: f64, hold_ms: u64) -> GateParams {
+    fn gate((threshold, hold_ms): (f64, u64)) -> GateParams {
         GateParams {
             threshold,
             hold: DurationMs::new(hold_ms),
@@ -99,29 +91,29 @@ mod tests {
     // spec: audio-monitoring/other-parent-is-less-sensitive
     #[test]
     fn the_threshold_decides_and_the_hold_only_breaks_a_tie() {
-        let own = gate(0.01, 5_000);
+        let own = gate((0.01, 5_000));
         // Higher threshold but shorter hold: still less sensitive.
         assert_eq!(
-            relation(own, gate(0.02, 1_000)),
+            relation(own, gate((0.02, 1_000))),
             GateRelation::LessSensitive
         );
         // Lower threshold but longer hold: still more sensitive.
         assert_eq!(
-            relation(own, gate(0.005, 15_000)),
+            relation(own, gate((0.005, 15_000))),
             GateRelation::MoreSensitive
         );
         assert_eq!(
-            relation(own, gate(0.01, 9_000)),
+            relation(own, gate((0.01, 9_000))),
             GateRelation::LessSensitive
         );
-        assert_eq!(relation(own, gate(0.01, 5_000)), GateRelation::Same);
+        assert_eq!(relation(own, gate((0.01, 5_000))), GateRelation::Same);
     }
 
     #[test]
     fn thresholds_that_round_alike_are_equal() {
         // The status reports four places, so 0.01004 and 0.01 are the same to a parent.
         assert_eq!(
-            relation(gate(0.01, 5_000), gate(0.01004, 5_000)),
+            relation(gate((0.01, 5_000)), gate((0.01004, 5_000))),
             GateRelation::Same
         );
     }
