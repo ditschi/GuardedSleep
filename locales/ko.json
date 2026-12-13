@@ -552,6 +552,9 @@
         "moreSensitive": "더 민감하게",
         "lessSensitive": "덜 민감하게",
         "holdLabel": "소리가 최소한 지속되어야 하는 시간",
+        "holdHintMoreAlerts": "알림이 늘어납니다: 짧은 소리에도 알림이 울릴 수 있습니다.",
+        "tailLabel": "마지막 소리 뒤에도 오디오가 계속됩니다",
+        "tailShort": "짧게, {seconds}초",
         "silenceAccessOk": "조용 모드 접근이 켜져 있어요.",
         "outputLabel": "알림음 재생 위치",
         "output": {

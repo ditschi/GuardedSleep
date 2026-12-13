@@ -68,63 +68,67 @@ internal fun DetectionPage(controller: AppController, s: SettingsState, b: BabyM
             Body(stringResource(R.string.native_ui_settings_more_sensitive))
             Body(stringResource(R.string.native_ui_settings_less_sensitive))
         }
-        Body(
-            stringResource(R.string.native_ui_settings_hold_label),
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        val noise = noiseSettingsView(Role.BABY, s)
-        ChoiceRow(
-            noise.holdChoices,
-            noise.holdSelected,
-            "settings_hold_",
-            {
-                stringResource(R.string.native_ui_common_seconds_short, it.toString())
-            },
-        ) { sec ->
-            controller.updateSettings { st -> st.copy(holdSeconds = sec) }
-        }
-        if (noise.moreAlertsHint) {
-            Body(
-                stringResource(R.string.native_ui_settings_hold_hint_more_alerts),
-                tag = "settings_hold_hint",
-            )
-        }
-        val tails = noise.tailChoices.orEmpty()
-        if (tails.isNotEmpty()) {
-            Body(
-                stringResource(R.string.native_ui_settings_tail_label),
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            ChoiceRow(
-                tails,
-                noise.tailSelected,
-                "settings_tail_",
-                {
-                    if (it == NoiseChoices.SHORT_TAIL_SECONDS) {
-                        stringResource(R.string.native_ui_settings_tail_short, it.toString())
-                    } else {
-                        stringResource(R.string.native_ui_common_seconds_short, it.toString())
-                    }
-                },
-            ) { sec ->
-                controller.updateSettings { st -> st.copy(audioTailSeconds = sec) }
-            }
-        }
+        NoiseChoicesSection(controller, s)
     }
 }
+
+/** The hold and tail choices (`audio-monitoring`); the tail shows for the baby only. */
+@Composable
+private fun NoiseChoicesSection(controller: AppController, s: SettingsState) {
+    val noise = noiseSettingsView(Role.BABY, s)
+    Body(
+        stringResource(R.string.native_ui_settings_hold_label),
+        color = MaterialTheme.colorScheme.onSurface,
+    )
+    ChoiceRow(
+        SecondsChoices(noise.holdChoices, noise.holdSelected, "settings_hold_"),
+        {
+            stringResource(R.string.native_ui_common_seconds_short, it.toString())
+        },
+    ) { sec ->
+        controller.updateSettings { st -> st.copy(holdSeconds = sec) }
+    }
+    if (noise.moreAlertsHint) {
+        Body(
+            stringResource(R.string.native_ui_settings_hold_hint_more_alerts),
+            tag = "settings_hold_hint",
+        )
+    }
+    val tails = noise.tailChoices.orEmpty()
+    if (tails.isEmpty()) return
+    Body(
+        stringResource(R.string.native_ui_settings_tail_label),
+        color = MaterialTheme.colorScheme.onSurface,
+    )
+    ChoiceRow(
+        SecondsChoices(tails, noise.tailSelected, "settings_tail_"),
+        {
+            if (it == NoiseChoices.SHORT_TAIL_SECONDS) {
+                stringResource(R.string.native_ui_settings_tail_short, it.toString())
+            } else {
+                stringResource(R.string.native_ui_common_seconds_short, it.toString())
+            }
+        },
+    ) { sec ->
+        controller.updateSettings { st -> st.copy(audioTailSeconds = sec) }
+    }
+}
+
+/** The seconds a row offers, the selected one and the prefix of its test tags. */
+private class SecondsChoices(val choices: List<Int>, val selected: Int?, val tagPrefix: String)
 
 /** One row of seconds choices with tags `[tagPrefix]<seconds>`. */
 @Composable
 private fun ChoiceRow(
-    choices: List<Int>,
-    selected: Int?,
-    tagPrefix: String,
+    spec: SecondsChoices,
     label: @Composable (Int) -> String,
     onPick: (Int) -> Unit,
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        choices.forEach { sec ->
-            ChoiceChip(ControlLabel(label(sec), "$tagPrefix$sec"), selected == sec) { onPick(sec) }
+        spec.choices.forEach { sec ->
+            ChoiceChip(ControlLabel(label(sec), "${spec.tagPrefix}$sec"), spec.selected == sec) {
+                onPick(sec)
+            }
         }
     }
 }

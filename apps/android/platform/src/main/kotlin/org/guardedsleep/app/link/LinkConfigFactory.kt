@@ -9,7 +9,6 @@ import org.guardedsleep.app.net.hostOf
 import org.guardedsleep.app.pairing.PairingPayload
 import org.guardedsleep.app.pairing.TurnCredentials
 import org.guardedsleep.app.platform.BuildConfig
-import org.guardedsleep.app.ui.model.NoiseChoices
 import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.model.SettingsState
 import uniffi.guardedsleep_core.LinkConfig
@@ -78,10 +77,6 @@ internal fun buildLinkConfig(
         audioTailMs = audioTailMsOf(s),
     )
 }
-
-/** The audio tail the core is told for [s]. */
-internal fun audioTailMsOf(s: SettingsState): ULong =
-    (maxOf(s.audioTailSeconds, NoiseChoices.MIN_TAIL_SECONDS) * 1000L).toULong()
 
 /** The core rejects a link whose loss detection is not at least 20 s ahead of the alarm. */
 private fun alarmAfterMs(heartbeatMs: Long): Long {

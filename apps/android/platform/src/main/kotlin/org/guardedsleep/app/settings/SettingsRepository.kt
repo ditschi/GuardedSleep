@@ -233,6 +233,10 @@ class SettingsRepository(
             else -> enumOrNull<Role>(d)
         }
 
+    /** A stored tail below the core's minimum is raised to it. */
+    private fun readAudioTail(p: Preferences, default: Int): Int =
+        maxOf(p[AUDIO_TAIL] ?: default, NoiseChoices.MIN_TAIL_SECONDS)
+
     private val projectHost: String = PublicLists.projectServer.host
 
     private fun read(p: Preferences): PersistedState {
@@ -244,12 +248,7 @@ class SettingsRepository(
                 language = p[LANGUAGE],
                 threshold = p[THRESHOLD] ?: defaults.threshold,
                 holdSeconds = p[HOLD] ?: defaults.holdSeconds,
-                // A stored tail below the core's minimum is raised to it.
-                audioTailSeconds =
-                    maxOf(
-                        p[AUDIO_TAIL] ?: defaults.audioTailSeconds,
-                        NoiseChoices.MIN_TAIL_SECONDS,
-                    ),
+                audioTailSeconds = readAudioTail(p, defaults.audioTailSeconds),
                 alertOutput = enumOrNull<AlertOutput>(p[OUTPUT]) ?: defaults.alertOutput,
                 defaultAlertSetting =
                     AlertSettingCodec.decode(p[ALERT_SETTING]) ?: defaults.defaultAlertSetting,

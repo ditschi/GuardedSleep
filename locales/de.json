@@ -561,6 +561,9 @@
         "moreSensitive": "Empfindlicher",
         "lessSensitive": "Weniger empfindlich",
         "holdLabel": "Das Geräusch muss mindestens dauern:",
+        "holdHintMoreAlerts": "Mehr Alarme: Schon kurze Geräusche können einen Alarm auslösen.",
+        "tailLabel": "Ton läuft nach dem letzten Geräusch weiter",
+        "tailShort": "Kurz, {seconds} s",
         "silenceAccessOk": "Zugriff für den Ruhemodus ist aktiv.",
         "outputLabel": "Alarmton wird abgespielt über",
         "output": {
