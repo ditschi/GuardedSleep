@@ -6,9 +6,9 @@
 use guardedsleep_core::ice::IceServer;
 use guardedsleep_core::invite::InviteMailbox;
 use guardedsleep_core::link::{
-    AlertChannel, AlertPreset, AlertSetting, ChainToneKind, ChannelPlan, GateSource, IceStats,
-    LinkAction, LinkConfig, LinkEvent, LinkInput, LinkQuality, LinkState, LinkStatus,
-    PauseEndReason, QualityCause, StartVolumeWord,
+    AlertChannel, AlertPreset, AlertSetting, ChainToneKind, ChannelPlan, GateRequestState,
+    GateSource, IceStats, LinkAction, LinkConfig, LinkEvent, LinkInput, LinkQuality, LinkState,
+    LinkStatus, PauseEndReason, QualityCause, StartVolumeWord,
 };
 use guardedsleep_core::mailbox::MailboxKind;
 use guardedsleep_core::output::OutputEvent;
@@ -189,6 +189,14 @@ pub enum InviteRefusal {
     Expired,
     Unnamed,
     Unsupported,
+}
+
+/// Where a parent's request for its own gate stands (`parent-adjusts-sensitivity` D6).
+#[uniffi::remote(Enum)]
+pub enum GateRequestState {
+    Pending,
+    Applied,
+    Failed,
 }
 
 /// Who changed a baby's noise gate: the baby's own settings or a parent's request over its own
@@ -997,6 +1005,12 @@ pub enum LinkEvent {
     PeerStatus {
         status: DeviceStatus,
     },
+    /// Parent: the state of its request for its own gate (`parent-adjusts-sensitivity` D6).
+    NoiseGateRequest {
+        state: GateRequestState,
+    },
+    /// Parent: a request came less than 1 000 ms after the last and was not sent.
+    NoiseGateRequestTooSoon,
     /// Parent: `<15 %` and not charging, or `<5 %`; once per crossing.
     LowBattery {
         pct: u8,

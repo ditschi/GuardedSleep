@@ -1,7 +1,7 @@
 {
   "schema": "gs-scenario/1",
   "id": "gate-request-link-drops-during-a-change",
-  "description": "The parent asks for a new gate at 20 s and loses its network 2 s later. It shows the change as failed 11 s after the request, never as applied, and never resends it. Red until the parent core has the pending state (`noise_gate_request` event, slice 7).",
+  "description": "The parent asks for a new gate at 20 s and loses its network 2 s later; the baby's answer is lost on the way (a real answer arrives within about 60 ms and would confirm it). It shows the change as failed 11 s after the request, never as applied, and never resends it. Red until the parent core has the pending state (`noise_gate_request` event, slice 7).",
   "spec": "audio-monitoring/link-drops-during-a-change-failure",
   "seed": 1,
   "peers": [
@@ -10,6 +10,7 @@
   ],
   "timeline": [
     { "at": 0, "do": "start" },
+    { "at": 19900, "do": "drop_data", "from": "baby", "message": "device_status", "for_ms": 5000 },
     {
       "at": 20000,
       "do": "input",

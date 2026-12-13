@@ -7,7 +7,7 @@ use super::LinkEvent;
 use super::LinkInput;
 use super::alert_sequence::AlertSetting;
 use super::constants::GATE_REQUEST_PARENT_RATE_MS;
-use super::event::GateSource;
+use super::event::{GateSource, emit};
 use super::group::{Group, group_of};
 use super::routing_probe as probe;
 use super::state::{Link, Mode};
@@ -264,10 +264,13 @@ impl Link {
         let Some((threshold, hold_ms)) = validate_gate_params(threshold, hold_ms) else {
             return;
         };
-        if self.gate_request_due(GATE_REQUEST_PARENT_RATE_MS)
-            && self.send_app(&DataMessage::SetNoiseGate { threshold, hold_ms }, out)
-        {
+        if !self.gate_request_due(GATE_REQUEST_PARENT_RATE_MS) {
+            emit(out, LinkEvent::NoiseGateRequestTooSoon);
+            return;
+        }
+        if self.send_app(&DataMessage::SetNoiseGate { threshold, hold_ms }, out) {
             self.audio.last_gate_request_at = Some(self.now);
+            self.begin_gate_request(threshold, hold_ms, out);
         }
     }
 

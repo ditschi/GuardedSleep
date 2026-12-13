@@ -45,6 +45,7 @@ mod config;
 mod constants;
 mod escalation;
 mod event;
+mod gate_request;
 mod group;
 mod handle;
 mod hints;
