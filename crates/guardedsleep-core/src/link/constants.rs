@@ -22,6 +22,12 @@ pub(super) const LISTEN_RESUME_MS: u64 = 60_000;
 /// A parent noise event ends after this long without a loud signal (the 2-minute quiet rule).
 pub(super) const NOISE_EVENT_QUIET_MS: u64 = 120_000;
 pub(super) const QUIET_RATE_MS: u64 = 10_000;
+/// The baby applies at most one parent gate request per link in this time, from the last applied
+/// one and across attempts. 250 ms below the parent's own limit, so jitter cannot drop a legal
+/// request (`parent-adjusts-sensitivity` D5).
+pub(super) const GATE_REQUEST_RATE_MS: u64 = 750;
+/// The parent core sends at most one gate request in this time and refuses an earlier one.
+pub(super) const GATE_REQUEST_PARENT_RATE_MS: u64 = 1_000;
 /// How long a parent waits for the baby to apply a quiet request before it shows a failure: the
 /// baby's rate limit plus 1 s, so a second tap after a failure lands after the baby's `>=` check.
 /// One copy for Kotlin and TypeScript (`audio-monitoring`, "Request while the link is down").

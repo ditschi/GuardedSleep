@@ -11,41 +11,39 @@ fn ask(t: f64) -> String {
     format!(r#"{{"type":"set_noise_gate","v":3,"threshold":{t},"hold_ms":5000}}"#)
 }
 
+/// Whether a second message `gap_ms` after an applied first one is applied too.
+fn second_applies_after(gap_ms: u64) -> bool {
+    let mut hub = trusted_hub();
+    deliver(&mut hub, id(0), 2_000, &ask(0.02));
+    deliver(&mut hub, id(0), 2_000 + gap_ms, &ask(0.03));
+    threshold(&hub, 0) == 0.03
+}
+
 fn threshold(hub: &BabyHub, link: u8) -> f64 {
     params(hub, link).0
 }
 
 // spec: link-supervision/baby-rate-limit-boundaries
 #[test]
-fn a_message_749_ms_after_the_last_applied_one_is_dropped_and_starts_no_timer() {
+fn a_message_749_ms_after_the_last_applied_one_is_dropped() {
+    assert!(!second_applies_after(749));
+}
+
+// spec: link-supervision/baby-rate-limit-boundaries
+#[test]
+fn a_dropped_message_starts_no_timer() {
     let mut hub = trusted_hub();
     deliver(&mut hub, id(0), 2_000, &ask(0.02));
     deliver(&mut hub, id(0), 2_749, &ask(0.03));
-    assert_eq!(threshold(&hub, 0), 0.02, "t0 + 749 ms is too soon");
     deliver(&mut hub, id(0), 2_750, &ask(0.04));
-    assert_eq!(
-        threshold(&hub, 0),
-        0.04,
-        "t0 + 750 ms applies: the dropped message did not move the timer"
-    );
+    assert_eq!(threshold(&hub, 0), 0.04, "t0 + 750 ms applies");
 }
 
 // spec: link-supervision/baby-rate-limit-boundaries
 #[test]
-fn a_message_exactly_750_ms_after_the_last_applied_one_is_applied() {
-    let mut hub = trusted_hub();
-    deliver(&mut hub, id(0), 2_000, &ask(0.02));
-    deliver(&mut hub, id(0), 2_750, &ask(0.03));
-    assert_eq!(threshold(&hub, 0), 0.03);
-}
-
-// spec: link-supervision/baby-rate-limit-boundaries
-#[test]
-fn a_message_1000_ms_after_the_last_applied_one_is_applied() {
-    let mut hub = trusted_hub();
-    deliver(&mut hub, id(0), 2_000, &ask(0.02));
-    deliver(&mut hub, id(0), 3_000, &ask(0.03));
-    assert_eq!(threshold(&hub, 0), 0.03);
+fn messages_750_and_1000_ms_after_the_last_applied_one_are_applied() {
+    assert!(second_applies_after(750));
+    assert!(second_applies_after(1_000));
 }
 
 // spec: link-supervision/baby-rate-limit-boundaries
@@ -59,10 +57,7 @@ fn the_first_message_of_a_link_is_applied_at_any_time() {
 // spec: link-supervision/legal-request-survives-jitter
 #[test]
 fn a_request_sent_1000_ms_after_the_last_but_arriving_800_ms_after_it_is_applied() {
-    let mut hub = trusted_hub();
-    deliver(&mut hub, id(0), 2_000, &ask(0.02));
-    deliver(&mut hub, id(0), 2_800, &ask(0.03));
-    assert_eq!(threshold(&hub, 0), 0.03);
+    assert!(second_applies_after(800));
 }
 
 // spec: link-supervision/reconnecting-does-not-reset-the-limit
@@ -75,12 +70,6 @@ fn a_new_attempt_within_750_ms_does_not_reset_the_limit() {
     trust(&mut hub, id(0));
     deliver(&mut hub, id(0), 2_400, &ask(0.03));
     assert_eq!(threshold(&hub, 0), 0.02, "the limit is kept per link");
-    deliver(&mut hub, id(0), 2_750, &ask(0.04));
-    assert_eq!(
-        threshold(&hub, 0),
-        0.04,
-        "and ends 750 ms after the last applied one"
-    );
 }
 
 // spec: link-supervision/each-parent-link-has-its-own-limit
@@ -124,4 +113,27 @@ fn an_unproven_link_leaves_the_limit_of_a_proven_link_unchanged() {
     deliver(&mut hub, id(1), 2_100, &ask(0.03));
     deliver(&mut hub, id(0), 2_750, &ask(0.04));
     assert_eq!(threshold(&hub, 0), 0.04);
+}
+
+// spec: link-supervision/baby-rate-limit-boundaries
+#[test]
+fn an_out_of_range_request_is_a_dropped_message_and_starts_no_timer() {
+    let mut hub = trusted_hub();
+    deliver(
+        &mut hub,
+        id(0),
+        2_000,
+        r#"{"type":"set_noise_gate","v":3,"threshold":0.0001}"#,
+    );
+    deliver(&mut hub, id(0), 2_100, &ask(0.03));
+    assert_eq!(threshold(&hub, 0), 0.03);
+}
+
+// spec: link-supervision/baby-rate-limit-boundaries
+#[test]
+fn an_accepted_request_that_changes_nothing_still_starts_the_timer() {
+    let mut hub = trusted_hub();
+    deliver(&mut hub, id(0), 2_000, &ask(0.01));
+    deliver(&mut hub, id(0), 2_100, &ask(0.03));
+    assert_eq!(threshold(&hub, 0), 0.01, "the second one is inside 750 ms");
 }

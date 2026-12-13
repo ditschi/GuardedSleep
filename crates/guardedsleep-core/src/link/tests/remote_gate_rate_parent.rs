@@ -54,3 +54,11 @@ fn a_request_1000_ms_after_the_last_is_sent() {
     assert_eq!(request(&mut l, 2_000, 0.02), 1);
     assert_eq!(request(&mut l, 3_000, 0.03), 1);
 }
+
+// spec: link-supervision/parent-core-refuses-a-request-that-comes-too-soon
+#[test]
+fn an_out_of_range_request_sends_nothing_and_starts_no_timer() {
+    let mut l = connected_parent();
+    assert_eq!(request(&mut l, 2_000, 0.0001), 0);
+    assert_eq!(request(&mut l, 2_100, 0.02), 1);
+}
