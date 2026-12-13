@@ -20,13 +20,13 @@ The noise gate (`crates/guardedsleep-core/src/noise/`) opens on a loud sample wh
 
 ## Decisions
 
-### D1: The window replaces the half-coverage rule
+### D1: The window rule is added to the existing rule (union)
 
-The core sums the loud time of the samples in the last W seconds (`window.rs` keeps entries for W instead of the hold) and opens the gate on a loud sample when the sum is at least the hold. The stretch stays only for turning quiet. With W equal to twice the hold the rule asks for 50 % loud time, as the old rule did, so a user who wants the old behaviour sets W to twice the hold.
+Coordinator decision, 2026-12-14 (not owner-confirmed). The gate turns loud on a loud sample when the existing rule opens (`has_held`: the noisy stretch lasted the hold and the loud samples cover half of the last hold time) OR when the loud time in the last W seconds reaches the hold. `window.rs` keeps entries for W instead of the hold. The stretch stays for turning quiet and for the old rule. No pattern alerts later than today.
 
-- Pros: one rule, easy to state ("loud time within W reaches the hold"); a continuous cry opens at the same time as today; intermittent crying alerts.
-- Cons: sound that is dense but not continuous opens later (2 s on / 1.5 s off: 8.0 s instead of 5.0 s); background that is loud 17 % of the time now alerts at the defaults (fan, TV), more false alarms; the existing scenarios "Occasional knocks", "Crying after a long noisy background" and "Talking with natural pauses" change.
-- Recommendation: this one (owner decision B). Asked in the map: replace or add.
+- Pros: no case gets slower (2 s on / 1.5 s off stays at 5.0 s); a continuous cry opens at the same time as today; intermittent crying alerts (2 s on / 3 s off at 10.9 s).
+- Cons: two rules to state, test and mutate; background that is loud 17 % of the time (hold / W) now alerts at the defaults (fan, TV), more false alarms; the scenarios "Occasional knocks", "Talking with natural pauses" and "Crying after a long noisy background" get new values or stay as guards.
+- Recommendation: this one (owner decision B as amended by the coordinator). The false-alarm cost stays an owner question.
 
 ### D2: W is a third gate value, per link, like the hold
 
@@ -120,7 +120,6 @@ Advanced on the baby ("Window", choices 10, 20, 30, 45, 60 s, limited to the val
 ## Risks / Trade-offs
 
 - **False alarms** (D1): a source that is loud 17 % of the time alerts at the defaults. Levers: hold up, W down to twice the hold, threshold. Accepted by the owner's decision B; recorded in `docs/concept/threat-model.md` (task 8.1). The alert chain's other guards (pause breakthrough, room activity) are unchanged.
-- **Slower opening for dense sound** (D1): 3 s later in the 2 s on / 1.5 s off case. Asked in the map.
 - **Buzzing** (D6): the 10 s limit and the 120 s window bound it; a child who cries all night still gets a vibration about every 10 s of loud-quiet cycles. If this is too much, raise the limit in a later change.
 - **Existing traces and vectors change** (bless, review by hand), and `Talking with natural pauses`, `Occasional knocks`, `Crying after a long noisy background` need new values (this change's modified requirement).
 - **Mutation testing:** the new boundaries (W at twice the hold, 119.9 s and 120.0 s, 10.0 s, 1.0 s) are listed in the tasks so `just mutants` has tests that kill them.
@@ -130,6 +129,6 @@ Advanced on the baby ("Window", choices 10, 20, 30, 45, 60 s, limited to the val
 
 - **Release equal to hold** (a longer close delay): rejected before in `noise-hold-and-audio-tail` D1 and in the analysis; two knocks within 5 s would add up to an alarm, Quiet would come later and the heartbeat, the claim span and the audio length would change for every user.
 - **A leaky bucket instead of a window** (a counter that fills while loud and drains while quiet): needs no buffer, but there is no hard W to explain and the 17 % figure becomes a rate pair; rejected for explainability.
-- **Open when the old rule or the window rule is met:** no case gets slower, but two rules to test and explain; open as a map question.
+- **The window replaces the half-coverage rule** (one rule, simpler to explain and test): rejected by the coordinator because it delays 2 s on / 1.5 s off from 5.0 s to 8.0 s.
 - **A fixed W (no setting):** simplest, but one value cannot fit a fan and a quiet child; the owner asked for an adjustable value.
 - **W below twice the hold:** a window shorter than twice the hold asks for more than 50 % loud time, which is stricter than today's rule and would make alerts rarer, against the goal; the constraint costs nothing.

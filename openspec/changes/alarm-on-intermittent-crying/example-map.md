@@ -1,6 +1,6 @@
 # Example map
 
-Owner decisions on 2026-12-14 (chat): B + C (see `proposal.md`, "Why"), and C is **only a short vibration** (own message, 2026-12-14). Every other example and every number below is the planner's proposal and waits for the owner. The delta specs are drafted from these examples and are **not final** until the owner has confirmed them and answered the open questions; `just spec-check` fails while a question is open, which is intended for this draft.
+Owner decisions on 2026-12-14 (chat): B + C (see `proposal.md`, "Why"), and C is **only a short vibration** (own message, 2026-12-14). Every example and number below is the planner's proposal and waits for the owner, except the questions marked "coordinator decision" (decided by the coordinator, not owner-confirmed): union rule, count restart, raising W, relation line, event window start, held-back sound, claim calm. Still open for the owner: the false-alarm cost, the UI choices and the numeric examples. The delta specs are drafted from these examples and are **not final** until the owner has confirmed them and answered the open questions; `just spec-check` fails while a question is open, which is intended for this draft.
 
 Timing convention: the baby takes a level sample every 100 ms; the sample at `t` covers 100 ms; a sample is loud at or above the threshold. "Opens at t" is the time of the sample at which the loud time reaches the needed value (one sample, 100 ms, of tolerance). Numbers were checked by hand against `noise/gate.rs`, `window.rs` and `stretch.rs` on `main`.
 
@@ -11,21 +11,21 @@ Terms (to add to `openspec/glossary/audio-monitoring.md` once confirmed):
 - **event window:** 120 s after the last loud sample of a link's loud gate (the parent's event rule, `NOISE_EVENT_QUIET_MS`); samples that did not open the gate do not extend it.
 - **re-report:** a gate opening inside the event window; it is a continuation (same event number) that needs only 1 s of loud time and happens at most once per 10 s per link.
 
-## Rule: The gate turns loud when the loud time within the last W seconds reaches the hold time.
+## Rule: The gate turns loud when the old rule or the window rule opens: the loud time within the last W seconds reaches the hold time.
 
 ### Examples
 
 - proposed: Hold 5 s, W 30 s. A child cries 2 s on, 3 s off from t = 0 (cries at 0 to 2, 5 to 7, 10 to 12). The loud time reaches 5.0 s at t = 10.9 (2 + 2 + 1.0 s into the third cry): the gate turns loud then and the parent gets one noise event. (Today it never alerts. The owner estimated "about 12 s"; the sample arithmetic gives 10.9 s.)
-- proposed: Same pattern, hold 5 s, W 10 s (twice the hold): a 10 s window holds at most 4.0 s of loud time, so it never alerts. A window of twice the hold needs 50 % loud time, which is the old half-coverage rule.
+- proposed: Same pattern, hold 5 s, W 10 s (twice the hold): a 10 s window holds at most 4.0 s of loud time, so it never alerts. A window of twice the hold needs 50 % loud time; the old rule (a stretch without a 2 s pause) does not alert this pattern either.
 - proposed: Hold 5 s, W 30 s, a continuous cry from t = 0: the gate turns loud at t = 4.9 (the sample at which 5.0 s is covered), as today. A continuous sound of 4 s does not alert.
 - proposed (failure guard): Hold 5 s, W 30 s, a cry of 2 s every 20 s (0 to 2, 20 to 22, 40 to 42): a 30 s window holds at most 4 s of loud time, so it never alerts.
 - proposed (failure guard): Hold 5 s, W 30 s, 3 s of cry at 0 to 3 and again at 31 to 34: the first cry has left the window, so it never alerts; the same two cries at 0 to 3 and 25 to 28 alert at t = 26.9.
-- proposed (accepted cost): Hold 5 s, W 30 s, a fan above the threshold for 6 s in every 30 s (20 %): the gate turns loud after the loud time reaches 5 s. This is the price of B; raising the hold or lowering W to twice the hold brings the old behaviour back.
-- proposed (slower case): Hold 5 s, W 30 s, a cry of 2 s on and 1.5 s off from t = 0: it opens at t = 8.0 (the old rule opened at 5.0).
+- proposed (accepted cost): Hold 5 s, W 30 s, a fan above the threshold for 6 s in every 30 s (20 %): the gate turns loud after the loud time reaches 5 s. This is the price of B: the window rule alerts from a duty cycle of hold / W (5 / 30 = 17 %; the union adds no further alerts). Raising the hold or lowering W to twice the hold (50 %) reduces it.
+- proposed (union guard): Hold 5 s, W 30 s, a cry of 2 s on and 1.5 s off from t = 0: it opens at t = 5.0 as today (the old rule opens first; the window rule alone would open at 8.0). No pattern alerts later than today.
 
 ### Questions
 
-- [ ] Replace or add? The window replaces the half-coverage rule (owner instruction). The last example opens 3 s later than today for sound that is dense but not continuous. Alternative: open when either rule is met (no case gets slower; two rules, more code and mutants). Recommended: replace (one rule, simpler to explain and test); accept the later alert in dense patterns. Replace?
+- [x] Replace or add? Decided (coordinator, 2026-12-14; not owner-confirmed): **union**: the gate turns loud when the existing rule (stretch lasted the hold and loud samples cover half of the last hold) OR the window rule opens, so no pattern ever alerts later than today. "Replace" is under Discarded alternatives in `design.md` (it delays 2 s on / 1.5 s off from 5.0 s to 8.0 s).
 - [ ] Is the false-alarm cost accepted at the default? At W 30 s and hold 5 s a source that is loud 17 % of the time (about 5 s in 30 s) alerts, where today it needs 50 % in the last 5 s. Recommended: yes (owner decision B), keep the default W 30 s, the existing "more alerts" hint and the user's two levers (hold up, W down to twice the hold). Accepted?
 - [ ] Confirm the 2 s on / 3 s off example at 10.9 s instead of "about 12 s"?
 
@@ -44,7 +44,7 @@ Rust unit tests of `NoiseGate` with a 100 ms sample sequence, and a host simulat
 
 ### Questions
 
-- [ ] Should the count restart when the gate turns quiet (as proposed) or when it turns loud? Recommended: when it turns quiet, because loud time during the loud state is not needed and the next count must start fresh. No other choice changes a user-visible number; confirm?
+- [x] Count restart. Decided (coordinator, 2026-12-14; not owner-confirmed): the window count restarts when the gate turns quiet (loud time during the loud state is not needed).
 
 ### Seam
 
@@ -63,9 +63,9 @@ Rust unit tests (gate), sim for the tail and the claim span guard.
 
 ### Questions
 
-- [ ] A hold-only change that breaks W >= 2 x hold: raise W (recommended; a hold-only request never fails and the status tells the truth), or reject the request? An explicit pair that breaks the rule is rejected as a whole message in both cases. Raise?
+- [x] Hold-only change that breaks W >= 2 x hold. Decided (coordinator, 2026-12-14; not owner-confirmed): raise the stored W to twice the hold and show it in the status; an explicit pair that breaks the rule is rejected as a whole message.
 - [ ] Which window choices does the UI offer? Recommended: 10, 20, 30 (default), 45 and 60 s, showing only the values at least twice the hold, with the exact stored value kept (as for the hold). Confirm the list?
-- [ ] Does the parent's "more, same or less sensitive" relation include W? Recommended: no (it stays threshold and hold; W is shown in the details). Confirm?
+- [x] Relation line. Decided (coordinator, 2026-12-14; not owner-confirmed): it does not include W (it stays threshold and hold; W is shown in the details).
 
 ### Seam
 
@@ -101,7 +101,7 @@ Rust unit tests (message and status), sim scenario with a baby of the old status
 ### Questions
 
 - [x] Does C only vibrate briefly? Decided (owner 2026-12-14): yes, only a short vibration on the parent (no audio on the speaker, no tone, no new full-screen alert).
-- [ ] The event window starts at the last loud sample of that link's loud gate (not at the alert and not at the acknowledgement). Recommended: yes, the same moment the parent's 120 s rule counts from (its last loud report); a re-report extends it by its own loud samples. Confirm?
+- [x] Event window start. Decided (coordinator, 2026-12-14; not owner-confirmed): the last loud sample of that link's loud gate (the moment the parent's 120 s rule counts from); a re-report extends it by its own loud samples.
 
 ### Seam
 
@@ -118,7 +118,7 @@ Rust unit tests of the gate (continuation, boundaries 119.9 s and 120.0 s), the 
 
 ### Questions
 
-- [ ] Does a held-back sound keep counting (as proposed: it is reported at the first loud sample after the limit), or is it dropped? Recommended: keep counting, so a crying child is reported as soon as the limit allows. Confirm?
+- [x] Held-back sound. Decided (coordinator, 2026-12-14; not owner-confirmed): it keeps counting and is reported at the first loud sample after the limit.
 
 ### Seam
 
@@ -135,7 +135,7 @@ Rust unit tests (limit boundary 10 000 ms with a fake clock), simulation.
 
 ### Questions
 
-- [ ] A parent silenced by a claim stays calm for a re-report, because the hub sound span now lasts until the event windows of all links have run out (not only until all gates are quiet). A sound that comes 3 s after a quiet, inside 120 s, therefore no longer rings the silenced parent as "a new sound". Confirm that this is wanted (the owner said "claim stays calm")?
+- [x] Claim calm. Decided (coordinator, 2026-12-14; not owner-confirmed): the hub sound span lasts until the event windows of all links have run out, so a sound inside 120 s no longer rings the silenced parent as "a new sound".
 
 ### Seam
 

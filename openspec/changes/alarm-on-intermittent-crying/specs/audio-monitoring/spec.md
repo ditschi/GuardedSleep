@@ -46,14 +46,19 @@ While monitoring, the baby unit SHALL capture audio continuously and analyse it 
 
 ### Requirement: Noise gate turns loud
 
-The noise gate SHALL turn loud on a sample at or above the threshold when the loud time within the last window (the time that samples at or above the threshold cover during the last W seconds) is at least the hold time. Loud time from before the gate last turned quiet, or before a talk-back restart, SHALL NOT count.
+The noise gate SHALL turn loud on a sample at or above the threshold when the noisy stretch has lasted the hold time and the samples cover at least half of the last hold time, or when the loud time within the last W seconds is at least the hold time. Loud time from before the last quiet or talk-back restart SHALL NOT count.
 
 #### Scenario: Gate turns loud after hold time and coverage
 
-- **WHEN** samples at or above the threshold cover 5 seconds within the last 30 seconds, the hold time is 5 seconds and the window is 30 seconds
-- **THEN** the gate turns loud on that sample
+- **WHEN** the noisy stretch has lasted the hold time and samples at or above the threshold cover at least half of the last hold time
+- **THEN** the gate turns loud on the next sample at or above the threshold
 
 #### Scenario: Coverage counts only the last hold time
+
+- **WHEN** a long earlier stretch had sparse samples above the threshold and the last hold time is fully covered
+- **THEN** the gate turns loud, because only the last hold time counts
+
+#### Scenario: Old loud time leaves the window
 
 - **WHEN** the hold time is 5 seconds, the window is 30 seconds, and a cry of 3 seconds at 0 s is followed by another cry of 3 seconds at 31 s
 - **THEN** the gate stays quiet, because the first cry has left the window
@@ -74,7 +79,7 @@ The loud time SHALL add up over pauses: pauses of any length inside the window S
 #### Scenario: Window of twice the hold time keeps the old coverage
 
 - **WHEN** the hold time is 5 seconds, the window is 10 seconds and the child cries 2 seconds on and 3 seconds off for 60 seconds
-- **THEN** the gate stays quiet, because a window of 10 seconds never holds more than 4 seconds of loud time
+- **THEN** the gate stays quiet, because a window of 10 seconds never holds more than 4 seconds of loud time and the pauses of 3 seconds end every stretch
 
 #### Scenario: Sparse cries never add up (failure guard)
 
@@ -91,10 +96,10 @@ The loud time SHALL add up over pauses: pauses of any length inside the window S
 - **WHEN** the hold time is 5 seconds, the window is 30 seconds and a fan keeps the level above the threshold for 6 seconds in every 30 seconds
 - **THEN** the gate turns loud once the loud time reaches 5 seconds, and setting the window to 10 seconds stops these alerts
 
-#### Scenario: Slower opening for dense sound
+#### Scenario: Dense sound opens as today (union)
 
 - **WHEN** the hold time is 5 seconds, the window is 30 seconds and the child cries 2 seconds on and 1.5 seconds off from 0 s
-- **THEN** the gate turns loud at 8.0 s
+- **THEN** the gate turns loud at 5.0 s, because the existing rule opens first and the window rule alone would open at 8.0 s
 
 #### Scenario: Loud time is not counted again after the gate turns quiet
 
