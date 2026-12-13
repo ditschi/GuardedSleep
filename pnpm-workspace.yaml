@@ -38,6 +38,12 @@ overrides:
   "brace-expansion@>=5 <5.0.12": "^5.0.12"
   # browserslist: GHSA-73wf-gq98-2v4g, GHSA-c83g-rgw3-j3cx
   "browserslist@<4.28.7": "^4.28.7"
+  # css-what crosses a major: svgo 4.1.0 (latest, via astro in apps/site) pins css-what ^7 and
+  # css-select ^6, and no fix exists in 7.x. 8.0 only made the package ESM-only (same API); the
+  # CommonJS build of css-select loads it through require(esm), which needs Node >= 20.19.
+  # https://github.com/fb55/css-what/releases/tag/v8.0.0
+  # css-what: GHSA-9j36-46c5-8qff, GHSA-2xp8-p559-r942, GHSA-4x64-245j-54h4
+  "css-what@<8.1.0": "^8.1.0"
   # esbuild: GHSA-g7r4-m6w7-qqqr
   "esbuild@>=0.27.3 <0.28.1": "^0.28.1"
   # fast-uri: GHSA-4c8g-83qw-93j6, GHSA-7p8r-x3mc-p8w7, GHSA-f65p-4m7j-42xc, GHSA-jqff-g426-hqxp,
