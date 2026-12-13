@@ -77,3 +77,12 @@ describe("isSignalingUrl", () => {
     (url) => expect(isSignalingUrl(url)).toBe(false),
   );
 });
+
+// spec: audio-monitoring/slider-end-converted-for-the-wire
+describe("the most sensitive slider end on the wire", () => {
+  it("is not below the core's lowest threshold, which the baby accepts", () => {
+    const wire = thresholdOf(100);
+    expect(wire).toBeGreaterThanOrEqual(0.0015);
+    expect(wire).toBeLessThanOrEqual(1);
+  });
+});

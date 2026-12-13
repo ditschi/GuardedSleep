@@ -3,6 +3,7 @@
 use super::common::parse;
 use crate::invite::InviteMailbox;
 use crate::pairing::ParentSecret;
+use crate::protocol::data::MAX_DATA_MESSAGE_BYTES;
 use crate::protocol::{
     CandidateType, DataMessage, DeviceStatus, Dnd, NetworkType, NoiseEventRef, OtherParent, Ringer,
     TalkAudible, TalkStatus, Talker, UnitWarning, encode_data_message, parse_data_message,
@@ -353,4 +354,40 @@ fn a_set_noise_gate_message_that_is_empty_or_out_of_range_is_no_request() {
     ] {
         assert!(parse_data_message(text).is_none(), "{text}");
     }
+}
+
+// spec: audio-monitoring/slider-end-converted-for-the-wire
+#[test]
+fn the_most_sensitive_slider_end_as_a_wire_threshold_is_accepted() {
+    // -55 dBFS as the clients send it: the web rounds to 4 decimals, Android widens a Float.
+    for threshold in ["0.0018", "0.0017782793939113617"] {
+        let text = format!(r#"{{"type":"set_noise_gate","v":3,"threshold":{threshold}}}"#);
+        assert!(parse_data_message(&text).is_some(), "{text}");
+    }
+}
+
+// spec: audio-monitoring/oversized-message
+#[test]
+fn a_frame_of_exactly_the_message_bound_parses_and_one_byte_more_is_dropped() {
+    let frame = |len: usize| {
+        let head = r#"{"type":"set_noise_gate","v":3,"threshold":0.0316,"future":""#;
+        let tail = r#""}"#;
+        let padding = "a".repeat(len - head.len() - tail.len());
+        format!("{head}{padding}{tail}")
+    };
+    assert_eq!(MAX_DATA_MESSAGE_BYTES, 16_384, "the bound is 16 KiB");
+    let at_bound = frame(MAX_DATA_MESSAGE_BYTES);
+    assert_eq!(at_bound.len(), MAX_DATA_MESSAGE_BYTES);
+    assert!(parse_data_message(&at_bound).is_some());
+    assert!(parse_data_message(&frame(MAX_DATA_MESSAGE_BYTES + 1)).is_none());
+}
+
+// spec: audio-monitoring/oversized-message
+#[test]
+fn a_frame_far_over_the_message_bound_does_not_parse() {
+    let text = format!(
+        r#"{{"type":"set_noise_gate","v":3,"threshold":0.0316,"future":"{}"}}"#,
+        "a".repeat(64 * 1024)
+    );
+    assert!(parse_data_message(&text).is_none());
 }

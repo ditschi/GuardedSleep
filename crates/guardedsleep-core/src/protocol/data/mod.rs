@@ -15,6 +15,8 @@ mod manage;
 mod parse;
 
 pub use encode::encode_data_message;
+#[cfg(test)]
+pub(crate) use parse::MAX_DATA_MESSAGE_BYTES;
 pub use parse::{parse_data_message, parse_data_message_v2_legacy};
 
 /// The id of one noise event of a baby hub: a nonce drawn at every hub start plus a counter, so

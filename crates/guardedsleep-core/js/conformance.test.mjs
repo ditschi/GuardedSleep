@@ -7,8 +7,10 @@ import { test } from "node:test";
 
 const require = createRequire(import.meta.url);
 const wasm = require("../../../target/wasm-pkg/node/guardedsleep_wasm.js");
-const vectors = JSON.parse(
-  readFileSync(new URL("../vectors/conformance.json", import.meta.url), "utf8"),
+// The noise gate request vectors sit in their own file, because conformance.json is near the
+// size limit of the hygiene check.
+const vectors = ["conformance.json", "gate-params.json"].flatMap((f) =>
+  JSON.parse(readFileSync(new URL(`../vectors/${f}`, import.meta.url), "utf8")),
 );
 
 const traceDir = new URL("../vectors/traces/", import.meta.url);

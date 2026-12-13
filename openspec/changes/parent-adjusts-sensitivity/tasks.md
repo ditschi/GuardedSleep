@@ -63,9 +63,9 @@ Scenarios: `link-supervision/untrusted-link-is-ignored-attack`, `link-supervisio
 
 Scenarios: `audio-monitoring/threshold-boundaries`, `audio-monitoring/hold-boundaries`, `audio-monitoring/one-field-out-of-range-rejects-the-whole-request`, `audio-monitoring/empty-request-is-rejected`, `audio-monitoring/value-that-is-not-a-finite-number`, `audio-monitoring/oversized-message`, `link-supervision/subnormal-and-negative-zero`, `audio-monitoring/slider-end-converted-for-the-wire`
 
-- [ ] 5.1 Red: boundary tests, negative vectors through all three bindings, an oversized-frame test, a proptest that the link's gate equals the local `SetNoiseGate` result for any message. The later `tail_ms` field adds boundary rows (2 s and 60 s) in its follow-up; the tail is not a risky value.
-- [ ] 5.2 Green: strict typed parsing, size bound, all-or-nothing validation.
-- [ ] 5.3 Commit with the tests green.
+- [x] 5.1 Red: boundary tests, negative vectors through all three bindings, an oversized-frame test, a proptest that the link's gate equals the local `SetNoiseGate` result for any message. The later `tail_ms` field adds boundary rows (2 s and 60 s) in its follow-up; the tail is not a risky value.
+- [x] 5.2 Green: strict typed parsing, size bound, all-or-nothing validation.
+- [x] 5.3 Commit with the tests green.
 
 ## 6. Slice: rate limit (core)
 

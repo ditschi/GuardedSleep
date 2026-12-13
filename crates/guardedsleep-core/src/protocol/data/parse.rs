@@ -48,7 +48,16 @@ fn versioned(o: &Map<String, Value>, version: WireVersion) -> bool {
     o.get("v").and_then(Value::as_f64) == Some(f64::from(version.number()))
 }
 
+/// The longest DataChannel message the core reads; a longer frame is dropped before any parsing.
+/// The largest legal message is a list of ten places with 64-character names, about 4 KiB at the
+/// worst, so the bound leaves a wide margin and still stops a trusted peer from making the baby
+/// parse megabytes.
+pub(crate) const MAX_DATA_MESSAGE_BYTES: usize = 16 * 1024;
+
 fn parse_versioned(raw: &str, version: WireVersion) -> Option<DataMessage> {
+    if raw.len() > MAX_DATA_MESSAGE_BYTES {
+        return None;
+    }
     let o = object(raw)?;
     if !versioned(&o, version) {
         return None;
