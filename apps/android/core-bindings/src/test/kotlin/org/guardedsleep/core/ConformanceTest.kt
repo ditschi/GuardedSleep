@@ -20,10 +20,17 @@ import uniffi.guardedsleep_core.defaultSessionConfig
  * suites check, using the host build of the core loaded through JNA.
  */
 class ConformanceTest {
-    private val vectors = JSONArray(File(System.getProperty("conformance.vectors")!!).readText())
+    private fun load(property: String) = JSONArray(File(System.getProperty(property)!!).readText())
 
     @Test
-    fun allVectorsMatchThroughUniffi() {
+    fun allVectorsMatchThroughUniffi() = assertVectorsMatch(load("conformance.vectors"))
+
+    /** `parent-adjusts-sensitivity`: golden and negative vectors of the `set_noise_gate` message. */
+    // spec: link-supervision/message-shape-and-golden-vectors
+    @Test
+    fun gateParamVectorsMatchThroughUniffi() = assertVectorsMatch(load("conformance.gate.vectors"))
+
+    private fun assertVectorsMatch(vectors: JSONArray) {
         assertTrue(vectors.length() > 0)
         for (i in 0 until vectors.length()) {
             val case = vectors.getJSONObject(i)

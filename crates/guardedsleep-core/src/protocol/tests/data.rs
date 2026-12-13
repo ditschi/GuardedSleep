@@ -354,3 +354,23 @@ fn a_set_noise_gate_message_that_is_empty_or_out_of_range_is_no_request() {
         assert!(parse_data_message(text).is_none(), "{text}");
     }
 }
+
+// spec: audio-monitoring/slider-end-converted-for-the-wire
+#[test]
+fn the_most_sensitive_slider_end_as_a_wire_threshold_is_accepted() {
+    // -55 dBFS as the clients send it: the web rounds to 4 decimals, Android widens a Float.
+    for threshold in ["0.0018", "0.0017782793939113617"] {
+        let text = format!(r#"{{"type":"set_noise_gate","v":3,"threshold":{threshold}}}"#);
+        assert!(parse_data_message(&text).is_some(), "{text}");
+    }
+}
+
+// spec: audio-monitoring/oversized-message
+#[test]
+fn a_set_noise_gate_frame_over_the_message_bound_does_not_parse() {
+    let text = format!(
+        r#"{{"type":"set_noise_gate","v":3,"threshold":0.0316,"future":"{}"}}"#,
+        "a".repeat(64 * 1024)
+    );
+    assert!(parse_data_message(&text).is_none());
+}

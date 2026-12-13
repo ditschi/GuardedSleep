@@ -18,6 +18,14 @@ android {
                     .file("../../crates/guardedsleep-core/vectors/conformance.json")
                     .absolutePath,
             )
+            // The noise gate request vectors, a separate file because conformance.json is near the
+            // size limit of the hygiene check.
+            it.systemProperty(
+                "conformance.gate.vectors",
+                rootProject
+                    .file("../../crates/guardedsleep-core/vectors/gate-params.json")
+                    .absolutePath,
+            )
             // gs-trace/1 documents replayed through the binding (ADR-016, AC-9).
             it.systemProperty(
                 "conformance.traces",

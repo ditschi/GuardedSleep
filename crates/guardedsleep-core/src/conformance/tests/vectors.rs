@@ -4,9 +4,7 @@ use serde_json::Value;
 
 use crate::conformance::evaluate;
 
-#[test]
-fn all_vectors_match() {
-    let raw = include_str!("../../../vectors/conformance.json");
+fn assert_all_match(raw: &str) {
     let cases: Vec<Value> = serde_json::from_str(raw).unwrap();
     assert!(!cases.is_empty());
     for case in cases {
@@ -14,6 +12,21 @@ fn all_vectors_match() {
         let got: Value = serde_json::from_str(&evaluate(&case.to_string())).unwrap();
         assert_eq!(got, case["expect"], "vector `{name}`");
     }
+}
+
+#[test]
+fn all_vectors_match() {
+    assert_all_match(include_str!("../../../vectors/conformance.json"));
+}
+
+/// The noise gate request vectors live in their own file because `conformance.json` is near the
+/// size limit of the hygiene check; every binding loads both files the same way.
+// spec: link-supervision/message-shape-and-golden-vectors
+// spec: audio-monitoring/value-that-is-not-a-finite-number
+// spec: link-supervision/subnormal-and-negative-zero
+#[test]
+fn the_gate_param_vectors_match() {
+    assert_all_match(include_str!("../../../vectors/gate-params.json"));
 }
 
 #[test]

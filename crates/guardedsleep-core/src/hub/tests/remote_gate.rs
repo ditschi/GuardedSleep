@@ -7,7 +7,7 @@ use crate::link::LinkInput;
 use crate::protocol::DataMessage;
 
 /// A hub of two trusted parents whose gates start at 0.0100 and 5 s, with a status already sent.
-fn trusted_hub() -> BabyHub {
+pub(super) fn trusted_hub() -> BabyHub {
     let mut hub = started_hub(2);
     for i in [0, 1] {
         pin(&mut hub, id(i));
