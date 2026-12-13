@@ -1,9 +1,15 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/svelte";
+import { fireEvent, screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { type LinkUi } from "../lib/contract";
 import { type FakeController } from "../lib/contract/fake-controller";
 import { elapsedAt } from "../lib/time";
-import { link, open, parentController, resetScreenAfterEach } from "../test/screen-fixtures";
+import {
+  expectNoticeThenOkGoesHome,
+  link,
+  open,
+  parentController,
+  resetScreenAfterEach,
+} from "../test/screen-fixtures";
 
 resetScreenAfterEach();
 
@@ -34,15 +40,11 @@ describe("places full screens", () => {
   // spec: link-supervision/grandma-stays-on-home
   it("shows the notice instead of the monitoring screen; OK goes to Home", async () => {
     setParent({ placesFull: true });
-    open("/parent", c);
-    expect(await screen.findByTestId("parent_places_full_screen")).toBeTruthy();
-    expect(screen.getByTestId("parent_places_full_text").textContent).toContain(
-      "Two other parent devices are using the baby device.",
-    );
-    expect(screen.queryByTestId("parent_headline")).toBeNull();
-    await fireEvent.click(screen.getByTestId("parent_places_full_ok"));
-    expect(c.calls).toContainEqual(["acknowledgePlacesFull"]);
-    await waitFor(() => expect(window.location.pathname).toBe("/"));
+    await expectNoticeThenOkGoesHome(c, {
+      id: "parent_places_full",
+      text: "Two other parent devices are using the baby device.",
+      call: "acknowledgePlacesFull",
+    });
   });
 
   // spec: connection-status/mum-learns-why

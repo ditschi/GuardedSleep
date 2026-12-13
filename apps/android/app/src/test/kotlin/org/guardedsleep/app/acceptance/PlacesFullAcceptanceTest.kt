@@ -45,14 +45,7 @@ class PlacesFullAcceptanceTest {
         world = night
         val (mum, dad, grandma) = night.parents
         grandma.stops()
-        night.baby.stops()
-        night.baby.starts()
-        listOf(mum, dad).forEach {
-            it.stops()
-            it.starts()
-        }
-        mum.eventuallySees(LinkPhase.CONNECTED, within = 2.minutes)
-        dad.eventuallySees(LinkPhase.CONNECTED, within = 2.minutes)
+        night.babyStartsTheNightAfresh(listOf(mum, dad))
         night.passes(5.minutes)
         mum.letsAnotherParentJoin()
         return night

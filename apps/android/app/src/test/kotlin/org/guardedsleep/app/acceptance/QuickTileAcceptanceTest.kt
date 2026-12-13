@@ -1,6 +1,5 @@
 package org.guardedsleep.app.acceptance
 
-import java.io.File
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import org.guardedsleep.app.fixtures.Acceptance
@@ -22,13 +21,7 @@ class QuickTileAcceptanceTest {
 
     @Before
     fun setUp() {
-        org.robolectric.Shadows.shadowOf(
-                androidx.test.core.app.ApplicationProvider.getApplicationContext<
-                    android.app.Application
-                >()
-            )
-            .grantPermissions(android.Manifest.permission.RECORD_AUDIO)
-        world = Acceptance.pairedAndConnected(File(tmp.root, "phones").also { it.mkdirs() })
+        world = pairedAndConnectedWithMicrophone(tmp.root.resolve("phones"))
     }
 
     @After fun tearDown() = world.close()

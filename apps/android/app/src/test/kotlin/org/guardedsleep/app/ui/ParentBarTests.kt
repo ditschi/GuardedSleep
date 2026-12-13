@@ -54,14 +54,7 @@ class ParentBarTests : ShotBase() {
     private fun SemanticsNodeInteraction.pixels() = captureToImage().toPixelMap()
 
     /** The background: the colour most pixels of the bar have (words and symbol are few). */
-    private fun SemanticsNodeInteraction.background(): Color {
-        val image = pixels()
-        val counts = HashMap<Int, Int>()
-        for (x in 0 until image.width) {
-            for (y in 0 until image.height) counts.merge(image[x, y].toArgb(), 1, Int::plus)
-        }
-        return Color(counts.maxByOrNull { it.value }!!.key)
-    }
+    private fun SemanticsNodeInteraction.background(): Color = dominantColor()
 
     /** The frame: a pixel on the left edge at half height, inside the 2 dp stroke. */
     private fun SemanticsNodeInteraction.frame(): Color {

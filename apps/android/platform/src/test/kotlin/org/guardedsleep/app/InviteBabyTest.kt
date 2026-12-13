@@ -5,9 +5,6 @@ import org.guardedsleep.app.lan.LanAddress
 import org.guardedsleep.app.lan.LanHost
 import org.guardedsleep.app.link.InviteGate
 import org.guardedsleep.app.link.InviteLock
-import org.guardedsleep.app.pairing.PairingPayload
-import org.guardedsleep.app.pairing.StoredPairing
-import org.guardedsleep.app.pairing.storedMailboxesFor
 import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.InviteUi
 import org.guardedsleep.app.ui.model.LinkPhase
@@ -53,32 +50,19 @@ class InviteBabyTest : LinkHarness() {
         override fun stopBrowse() = Unit
     }
 
-    private fun psk(n: Int) = PairingPayload.b64(ByteArray(32) { n.toByte() })
-
-    private fun saved(n: Int, role: Role, manager: Boolean) =
-        StoredPairing(
-            psk(n),
-            listOf("wss://fake.example"),
-            true,
-            parentSecretB64url = PairingPayload.b64(ByteArray(32) { (100 + n).toByte() }),
-            mailboxes = storedMailboxesFor(listOf("wss://fake.example")),
-            connectionName = if (role == Role.BABY) "Mum's phone" else "Baby",
-            manager = manager,
-        )
-
     private class Scene(val baby: Unit2, val mum: Unit2, val lan: RecordingLan)
 
     private fun scene(second: Boolean = true): Scene {
         val lan = RecordingLan()
         val baby = unit("baby-hub", Role.BABY, UnitOptions(lan = lan))
-        baby.pairings.store(Role.BABY, ConnectionId("1")).save(saved(1, Role.BABY, true))
+        baby.pairings.store(Role.BABY, ConnectionId("1")).save(savedPairing(1, "Mum's phone", true))
         // A second saved parent makes the baby a hub, as in the manager tests.
         if (second) {
-            baby.pairings.store(Role.BABY, ConnectionId("2")).save(saved(2, Role.BABY, false))
+            baby.pairings.store(Role.BABY, ConnectionId("2")).save(savedPairing(2, "Mum's phone"))
         }
         baby.controller.chooseRole(Role.BABY)
         val mum = unit("mum", Role.PARENT, UnitOptions(inviteGate = unlocked))
-        mum.pairings.store(Role.PARENT, ConnectionId("1")).save(saved(1, Role.PARENT, false))
+        mum.pairings.store(Role.PARENT, ConnectionId("1")).save(savedPairing(1, "Baby"))
         mum.controller.chooseRole(Role.PARENT)
         baby.controller.startMonitoring()
         mum.controller.startMonitoring()

@@ -32,11 +32,13 @@ import org.guardedsleep.app.pairing.RolePairings
 import org.guardedsleep.app.pairing.StoredMailbox
 import org.guardedsleep.app.pairing.StoredPairing
 import org.guardedsleep.app.pairing.TurnStore
+import org.guardedsleep.app.pairing.storedMailboxesFor
 import org.guardedsleep.app.readiness.BatterySnapshot
 import org.guardedsleep.app.readiness.DeviceCheckEnv
 import org.guardedsleep.app.readiness.DeviceChecker
 import org.guardedsleep.app.settings.SettingsRepository
 import org.guardedsleep.app.signaling.SignalingFactory
+import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.PairingPhase
 import org.guardedsleep.app.ui.model.Role
@@ -92,6 +94,22 @@ internal class FakeDeviceEnv : DeviceCheckEnv {
 internal val projectUrl = "wss://${PublicLists.projectServer.host}/signaling"
 
 internal const val PIN_TYPE = "\"parent_pin\""
+
+internal fun psk(n: Int) = PairingPayload.b64(ByteArray(32) { n.toByte() })
+
+/**
+ * A paired record with parent secret and the fake mailbox; the name and manager flag are optional.
+ */
+internal fun savedPairing(n: Int, name: String? = null, manager: Boolean = false) =
+    StoredPairing(
+        psk(n),
+        listOf("wss://fake.example"),
+        true,
+        parentSecretB64url = PairingPayload.b64(ByteArray(32) { (100 + n).toByte() }),
+        mailboxes = storedMailboxesFor(listOf("wss://fake.example")),
+        connectionName = name,
+        manager = manager,
+    )
 
 /** The knobs of a unit: what an earlier unit left behind and the doubles the test swaps in. */
 internal class UnitOptions(
@@ -303,6 +321,42 @@ abstract class LinkHarness {
         }
         await("baby connected") { baby.controller.baby.value.link.phase == LinkPhase.CONNECTED }
         return baby to parent
+    }
+
+    /** A parent unit holding the single pairing [n] (connection 1). */
+    internal fun parentUnit(name: String, n: Int, options: UnitOptions = UnitOptions()): Unit2 =
+        unit(name, Role.PARENT, options).also {
+            it.pairings.store(Role.PARENT, ConnectionId("1")).save(savedPairing(n))
+            it.controller.chooseRole(Role.PARENT)
+        }
+
+    /** A baby hub holding pairing 1 and, when [pairings] > 1, pairing 2. */
+    internal fun babyUnit(pairings: Int): Unit2 =
+        unit("baby-hub", Role.BABY).also { baby ->
+            baby.pairings.store(Role.BABY, ConnectionId("1")).save(savedPairing(1))
+            if (pairings > 1)
+                baby.pairings.store(Role.BABY, ConnectionId("2")).save(savedPairing(2))
+            baby.controller.chooseRole(Role.BABY)
+        }
+
+    /**
+     * A baby with two saved parents (the first a manager "Dad's phone", the second "Mum's phone"),
+     * the manager's phone started and connected; [events] collects its core events.
+     */
+    internal fun managerOnline(
+        events: MutableList<uniffi.guardedsleep_core.LinkEvent>
+    ): Pair<Unit2, Unit2> {
+        val baby = unit("baby-hub", Role.BABY)
+        baby.pairings.store(Role.BABY, ConnectionId("1")).save(savedPairing(1, "Dad's phone", true))
+        baby.pairings.store(Role.BABY, ConnectionId("2")).save(savedPairing(2, "Mum's phone"))
+        baby.controller.chooseRole(Role.BABY)
+        val dad = unit("parent-a", Role.PARENT, UnitOptions(eventTap = { events += it }))
+        dad.pairings.store(Role.PARENT, ConnectionId("1")).save(savedPairing(1, "Baby"))
+        dad.controller.chooseRole(Role.PARENT)
+        baby.controller.startMonitoring()
+        dad.controller.startMonitoring()
+        await("manager connected") { dad.controller.parent.value.link.phase == LinkPhase.CONNECTED }
+        return baby to dad
     }
 
     internal fun talkGate(mic: Boolean, unlocked: Boolean) =

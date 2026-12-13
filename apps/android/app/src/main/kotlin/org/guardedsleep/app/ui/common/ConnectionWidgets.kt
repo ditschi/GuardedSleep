@@ -66,6 +66,29 @@ internal fun limitName(text: String): String =
     if (text.codePointCount(0, text.length) <= ConnectionUi.MAX_NAME_LENGTH) text
     else text.substring(0, text.offsetByCodePoints(0, ConnectionUi.MAX_NAME_LENGTH))
 
+/** The connection name input; the text is cut to the store's length in code points. */
+@Composable
+internal fun ConnectionNameField(
+    text: String,
+    onTextChange: (String) -> Unit,
+    invalid: Boolean,
+    tag: String,
+) {
+    OutlinedTextField(
+        value = text,
+        // Counted in code points like the store, so an emoji is not cut early.
+        onValueChange = { onTextChange(limitName(it)) },
+        label = { Text(stringResource(R.string.native_ui_connections_name_label)) },
+        isError = invalid,
+        supportingText =
+            if (invalid) {
+                { Text(stringResource(R.string.native_ui_connections_name_invalid)) }
+            } else null,
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth().testTag(tag),
+    )
+}
+
 /**
  * Asks for a new local connection name; the name never leaves this phone. Save is off for an empty
  * or unchanged name (trimmed); the controller can still refuse, which shows the hint.
@@ -81,21 +104,14 @@ internal fun RenameDialog(
     val trimmed = text.trim()
     val title = stringResource(R.string.native_ui_connections_rename_title)
     DialogFrame("rename_dialog", title, onDismiss) {
-        OutlinedTextField(
-            value = text,
-            onValueChange = {
-                // Counted in code points like the store, so an emoji is not cut early.
-                text = limitName(it)
+        ConnectionNameField(
+            text,
+            {
+                text = it
                 invalid = false
             },
-            label = { Text(stringResource(R.string.native_ui_connections_name_label)) },
-            isError = invalid,
-            supportingText =
-                if (invalid) {
-                    { Text(stringResource(R.string.native_ui_connections_name_invalid)) }
-                } else null,
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth().testTag("rename_dialog_field"),
+            invalid,
+            "rename_dialog_field",
         )
         // Equal size, side by side; nothing is pre-selected.
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {

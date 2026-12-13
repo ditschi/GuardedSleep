@@ -1,9 +1,6 @@
 package org.guardedsleep.app
 
 import java.util.concurrent.CopyOnWriteArrayList
-import org.guardedsleep.app.pairing.PairingPayload
-import org.guardedsleep.app.pairing.StoredPairing
-import org.guardedsleep.app.pairing.storedMailboxesFor
 import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.Role
@@ -23,35 +20,7 @@ class ManagerRemoveTest : LinkHarness() {
     private val one = ConnectionId("1")
     private val two = ConnectionId("2")
 
-    private fun psk(n: Int) = PairingPayload.b64(ByteArray(32) { n.toByte() })
-
-    private fun saved(n: Int, name: String, manager: Boolean) =
-        StoredPairing(
-            psk(n),
-            listOf("wss://fake.example"),
-            true,
-            parentSecretB64url = PairingPayload.b64(ByteArray(32) { (100 + n).toByte() }),
-            mailboxes = storedMailboxesFor(listOf("wss://fake.example")),
-            connectionName = name,
-            manager = manager,
-        )
-
     private val events = CopyOnWriteArrayList<LinkEvent>()
-
-    /** A baby with two saved parents (the first a manager), only the manager's phone online. */
-    private fun managerOnline(): Pair<Unit2, Unit2> {
-        val baby = unit("baby-hub", Role.BABY)
-        baby.pairings.store(Role.BABY, one).save(saved(1, "Dad's phone", true))
-        baby.pairings.store(Role.BABY, two).save(saved(2, "Mum's phone", false))
-        baby.controller.chooseRole(Role.BABY)
-        val dad = unit("parent-a", Role.PARENT, UnitOptions(eventTap = { events += it }))
-        dad.pairings.store(Role.PARENT, one).save(saved(1, "Baby", false))
-        dad.controller.chooseRole(Role.PARENT)
-        baby.controller.startMonitoring()
-        dad.controller.startMonitoring()
-        await("manager connected") { dad.controller.parent.value.link.phase == LinkPhase.CONNECTED }
-        return baby to dad
-    }
 
     private fun places() =
         events.filterIsInstance<LinkEvent.ManagePlaces>().lastOrNull()?.places.orEmpty()
@@ -61,7 +30,7 @@ class ManagerRemoveTest : LinkHarness() {
     // spec: link-supervision/removal-does-not-touch-running-links-failure-guard
     @Test
     fun aManagerRemovesAnOfflineParentDeviceAndTheRunningLinkStays() {
-        val (baby, dad) = managerOnline()
+        val (baby, dad) = managerOnline(events)
 
         dad.controller.manageInput(LinkInput.RequestManageList)
         await("list arrives") { places().size == 2 }
@@ -83,7 +52,7 @@ class ManagerRemoveTest : LinkHarness() {
     // spec: parent-manager/request-without-the-parent-secret-attack
     @Test
     fun aParentWithoutThePermissionCannotRemoveAnything() {
-        val (baby, dad) = managerOnline()
+        val (baby, dad) = managerOnline(events)
         baby.controller.setConnectionManager(Role.BABY, one, false)
 
         dad.controller.manageInput(LinkInput.RemoveParentDevice(1u))

@@ -1,12 +1,8 @@
 package org.guardedsleep.app
 
-import org.guardedsleep.app.pairing.PairingPayload
-import org.guardedsleep.app.pairing.StoredPairing
-import org.guardedsleep.app.pairing.storedMailboxesFor
 import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.ListenMode
-import org.guardedsleep.app.ui.model.Role
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -19,31 +15,13 @@ class LinkHubTest : LinkHarness() {
     private val two = ConnectionId("2")
     private val LOUD_RMS = 0.5
 
-    private fun psk(n: Int) = PairingPayload.b64(ByteArray(32) { n.toByte() })
-
-    private fun saved(n: Int) =
-        StoredPairing(
-            psk(n),
-            listOf("wss://fake.example"),
-            true,
-            parentSecretB64url = PairingPayload.b64(ByteArray(32) { (100 + n).toByte() }),
-            mailboxes = storedMailboxesFor(listOf("wss://fake.example")),
-        )
-
     /**
      * A baby with parent pairings 1 and 2, and a parent phone holding the matching pairing each.
      */
     private fun babyAndTwoParents(): Triple<Unit2, Unit2, Unit2> {
-        val baby = unit("baby-hub", Role.BABY)
-        baby.pairings.store(Role.BABY, one).save(saved(1))
-        baby.pairings.store(Role.BABY, two).save(saved(2))
-        baby.controller.chooseRole(Role.BABY)
-        val a = unit("parent-a", Role.PARENT)
-        a.pairings.store(Role.PARENT, one).save(saved(1))
-        a.controller.chooseRole(Role.PARENT)
-        val b = unit("parent-b", Role.PARENT)
-        b.pairings.store(Role.PARENT, one).save(saved(2))
-        b.controller.chooseRole(Role.PARENT)
+        val baby = babyUnit(2)
+        val a = parentUnit("parent-a", 1)
+        val b = parentUnit("parent-b", 2)
         return Triple(baby, a, b)
     }
 

@@ -1,11 +1,7 @@
 package org.guardedsleep.app
 
 import java.util.concurrent.CopyOnWriteArrayList
-import org.guardedsleep.app.pairing.PairingPayload
-import org.guardedsleep.app.pairing.StoredPairing
-import org.guardedsleep.app.pairing.storedMailboxesFor
 import org.guardedsleep.app.ui.model.ConnectionId
-import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.Role
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -26,33 +22,11 @@ class RemovedDeviceTest : LinkHarness() {
     private val two = ConnectionId("2")
     private val events = CopyOnWriteArrayList<LinkEvent>()
 
-    private fun psk(n: Int) = PairingPayload.b64(ByteArray(32) { n.toByte() })
-
-    private fun saved(n: Int, name: String, manager: Boolean) =
-        StoredPairing(
-            psk(n),
-            listOf("wss://fake.example"),
-            true,
-            parentSecretB64url = PairingPayload.b64(ByteArray(32) { (100 + n).toByte() }),
-            mailboxes = storedMailboxesFor(listOf("wss://fake.example")),
-            connectionName = name,
-            manager = manager,
-        )
-
     private fun removeMum(): Triple<Unit2, Unit2, Unit2> {
-        val baby = unit("baby-hub", Role.BABY)
-        baby.pairings.store(Role.BABY, one).save(saved(1, "Dad's phone", true))
-        baby.pairings.store(Role.BABY, two).save(saved(2, "Mum's phone", false))
-        baby.controller.chooseRole(Role.BABY)
-        val dad = unit("parent-a", Role.PARENT, UnitOptions(eventTap = { events += it }))
-        dad.pairings.store(Role.PARENT, one).save(saved(1, "Baby", false))
-        dad.controller.chooseRole(Role.PARENT)
+        val (baby, dad) = managerOnline(events)
         val mum = unit("parent-b", Role.PARENT)
-        mum.pairings.store(Role.PARENT, one).save(saved(2, "Baby", false))
+        mum.pairings.store(Role.PARENT, one).save(savedPairing(2, "Baby"))
         mum.controller.chooseRole(Role.PARENT)
-        baby.controller.startMonitoring()
-        dad.controller.startMonitoring()
-        await("manager connected") { dad.controller.parent.value.link.phase == LinkPhase.CONNECTED }
         dad.controller.manageInput(LinkInput.RequestManageList)
         await("list arrives") {
             events.filterIsInstance<LinkEvent.ManagePlaces>().lastOrNull()?.places?.size == 2
