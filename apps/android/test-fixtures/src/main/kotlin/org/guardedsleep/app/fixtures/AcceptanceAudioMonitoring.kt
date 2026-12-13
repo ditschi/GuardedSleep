@@ -1,6 +1,8 @@
 package org.guardedsleep.app.fixtures
 
+import org.guardedsleep.app.ui.model.GateValuesUi
 import org.guardedsleep.app.ui.model.ListenMode
+import org.guardedsleep.app.ui.model.ParentGateUi
 import org.guardedsleep.app.ui.model.TalkUi
 import org.guardedsleep.app.ui.model.noiseSettingsView
 
@@ -55,4 +57,70 @@ interface AudioMonitoringVerbs : DeviceContext {
         check(noiseView.moreAlertsHint == shown) {
             "$role hint is ${noiseView.moreAlertsHint}, not $shown"
         }
+
+    /** Parent: this device sets its own link's threshold (dBFS) and hold (seconds) on the baby. */
+    fun changesItsOwnGate(thresholdDbfs: Double?, holdSeconds: Int?) =
+        me.requestNoiseGate(thresholdDbfs?.let(::linearOf), holdSeconds)
+
+    /** Baby: the user moves the threshold slider to [dbfs] (any touch of the baby's controls). */
+    fun movesTheThresholdSlider(dbfs: Double) =
+        me.updateSettings { it.copy(threshold = linearOf(dbfs)) }
+
+    /** Baby: the user taps "Reset all parents". */
+    fun resetsAllParents() = me.resetAllParents()
+
+    private fun gateOf(name: String): ParentGateUi? =
+        me.baby.value.parentGates.find { it.name == name }
+
+    /** Baby: the one line "Changed from the parent device: old -> new" is shown for [name]. */
+    fun seesGateLine(name: String, fromDbfs: Double, fromHold: Int, toDbfs: Double, toHold: Int) {
+        val line = gateOf(name)?.changedFrom
+        check(
+            line != null &&
+                line.first.matches(fromDbfs, fromHold) &&
+                line.second.matches(toDbfs, toHold)
+        ) {
+            "$role shows line $line for $name, " +
+                "not $fromDbfs dBFS/${fromHold}s -> $toDbfs dBFS/${toHold}s"
+        }
+    }
+
+    /** Baby: no "Changed from the parent device" line is shown for any parent. */
+    fun seesNoGateLines() =
+        check(me.baby.value.parentGates.none { it.changedFrom != null }) {
+            "$role still shows lines ${me.baby.value.parentGates}"
+        }
+
+    /** Baby: [name]'s link runs on these values (the persistent per-pairing values). */
+    fun seesGateValues(name: String, dbfs: Double, holdSeconds: Int) =
+        check(gateOf(name)?.values?.matches(dbfs, holdSeconds) == true) {
+            "$role shows ${gateOf(name)?.values} for $name, not $dbfs dBFS/${holdSeconds}s"
+        }
+
+    /** Baby: [name] carries the "Own setting" chip, and the risky chip exactly when [risky]. */
+    fun seesOwnSettingChip(name: String, risky: Boolean = false) =
+        check(gateOf(name)?.let { it.ownSetting && it.risky == risky } == true) {
+            "$role shows ${gateOf(name)} for $name, not an own setting (risky $risky)"
+        }
+
+    /** Baby: [name] carries no "Own setting" chip. */
+    fun seesNoOwnSettingChip(name: String) =
+        check(gateOf(name)?.ownSetting != true) { "$role shows an own setting for $name" }
+
+    /** Baby: the slider is labelled "Default for new and unchanged parents". */
+    fun seesTheSliderAsTheDefault(shown: Boolean = true) =
+        check(me.baby.value.thresholdIsDefault == shown) {
+            "$role slider default label is ${me.baby.value.thresholdIsDefault}, not $shown"
+        }
+
+    /** Baby: the slider (its own setting) stands at [dbfs]. */
+    fun seesTheSliderAt(dbfs: Double) =
+        check(Math.abs(me.settings.value.threshold - linearOf(dbfs)) < 1e-4f) {
+            "$role slider is ${me.settings.value.threshold}, not $dbfs dBFS"
+        }
+
+    private fun linearOf(dbfs: Double): Float = Math.pow(10.0, dbfs / 20.0).toFloat()
+
+    private fun GateValuesUi.matches(dbfs: Double, holdSeconds: Int) =
+        Math.abs(threshold - linearOf(dbfs)) < 1e-4f && this.holdSeconds == holdSeconds
 }
