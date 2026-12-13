@@ -142,7 +142,8 @@ pub fn min_noise_threshold() -> f64 {
 /// warn and never block.
 #[wasm_bindgen(js_name = isRiskyGate)]
 pub fn is_risky_gate(threshold: f64, hold_ms: f64) -> bool {
-    // The hold is a whole number of milliseconds; a negative or NaN value saturates to 0.
+    // The hold is a whole number of milliseconds; a negative or NaN value saturates to 0, which is
+    // never risky, so a malformed hold cannot raise a false warning.
     guardedsleep_core::noise::is_risky_gate(threshold, hold_ms as u64)
 }
 
