@@ -4,7 +4,7 @@
 
 ### Requirement: Sensitivity settings
 
-The baby unit SHALL let the user set the threshold with a slider and live level preview, and the hold time to 3, 5, 10 or 15 seconds (default 5), the default for parents without their own. The slider SHALL move in even steps of loudness (decibels) from about −55 to −15 dBFS; its default SHALL detect normal talking at about 2 metres on a reference phone without firing in a quiet room. Every slider threshold SHALL be accepted by both devices.
+The baby unit SHALL let the user set the threshold with a slider and live level preview, and the hold time (how long a sound must last before the alert) to 1, 2, 3, 5, 10 or 15 seconds (default 5), the default for parents without their own. The slider SHALL move in even steps of loudness (decibels) from about −55 to −15 dBFS; its default SHALL detect normal talking at about 2 metres on a reference phone without firing in a quiet room. Every slider threshold SHALL be accepted by both devices.
 
 #### Scenario: Setting up a noisy room
 
@@ -45,12 +45,12 @@ Each parent link on the baby unit SHALL have its own noise gate (threshold and h
 #### Scenario: Both gates open
 
 - **WHEN** a sound is above both thresholds
-- **THEN** each parent gets its alert at the time its own gate opens and audio for its own hold and tail
+- **THEN** each parent gets its alert at the time its own gate opens and audio from its own gate
 
 #### Scenario: Different hold times
 
-- **WHEN** A has hold 3 s and B has 10 s and the sound stops
-- **THEN** A's audio ends after its hold and B's after its own
+- **WHEN** A has hold 3 s and B has 10 s and a steady sound starts
+- **THEN** A's alert comes 3 s into the sound and B's 10 s into it
 
 #### Scenario: Newly paired parent gets the default
 
@@ -62,34 +62,73 @@ Each parent link on the baby unit SHALL have its own noise gate (threshold and h
 - **WHEN** the baby is the web client
 - **THEN** its single parent link has its own values and the same behaviour applies
 
-### Requirement: Shared event across gates
+### Requirement: Audio of a link follows its own gate
 
-One sound SHALL be one event for all parents: the hub SHALL allocate one event number when the first gate opens and reuse it while any gate is loud, so every parent's `noise_alert` for it carries that number. When one parent acknowledges it, the other parents' open alerts for the same event SHALL end as today (`NoiseAckedElsewhere`). The missed-events log SHALL record the event once.
+The hold time SHALL set only when a link's alert comes (how long a sound must last). The audio to a link SHALL end at the last loud sample of its own gate plus the longer of the 2 second release and that link's own audio tail (cap and rules of `noise-hold-and-audio-tail`, per link: 3 minutes after the gate turned quiet, a loud gate never cut). The tail SHALL use the link's own gate loudness.
+
+#### Scenario: Audio end does not depend on the hold time
+
+- **WHEN** A has hold 3 s and B hold 10 s, both tails are 2 s and the sound stops
+- **THEN** each parent's audio ends 2 s after the last loud sample
+
+#### Scenario: Fading sound ends the higher gate first
+
+- **WHEN** a sound fades from above B's higher threshold to between the two thresholds
+- **THEN** B's audio ends at its last loud sample plus its tail, while A's goes on while A's gate stays loud
+
+#### Scenario: Tails are per link
+
+- **WHEN** A has tail 60 s and B has tail 5 s and the sound stops
+- **THEN** A's audio ends 60 s and B's 5 s after the last loud sample
+
+#### Scenario: The cap is per link
+
+- **WHEN** A's gate has been quiet for 3 minutes while B's gate is loud
+- **THEN** A's tail ends and B's audio is not cut
+
+### Requirement: Event numbers per link, correlated by the claim
+
+Each link's gate SHALL give that link a new event number for every loud episode. Parents SHALL be correlated only through the claim: an acknowledgement ends the other links' open alerts and is kept by the hub for 180 seconds while the claimed sound goes on, and replayed to a link whose gate opens meanwhile. It SHALL NOT apply to the claimer's own later episodes, and its result SHALL say whether another parent was alerted.
 
 #### Scenario: Acknowledging ends the other's open alert
 
 - **WHEN** both gates opened for the same sound and parent A acknowledges
-- **THEN** B's open alert for that event ends
+- **THEN** B's open alert ends and A is told the other parent was alerted
 
-#### Scenario: A later gate joins the event
+#### Scenario: Event numbers are per link
 
-- **WHEN** A's gate opens and B's opens 4 s later while the sound continues
-- **THEN** both alerts carry the same event number
+- **WHEN** A's gate opens and B's opens 4 s later in the same sound
+- **THEN** each alert carries its own link's event number
 
 #### Scenario: A gate opens after the acknowledgement
 
-- **WHEN** A acknowledged and B's gate opens for the same continuing sound
-- **THEN** B's alert arrives already marked acknowledged elsewhere and does not ring
+- **WHEN** A acknowledged and B's gate opens for the same continuing sound within 180 seconds
+- **THEN** B's alert is followed in the same step by the claim, so it arrives marked acknowledged elsewhere and does not ring
 
-#### Scenario: A new sound after silence is a new event
+#### Scenario: Claim ended before the gate opens
 
-- **WHEN** every gate has been quiet and a sound opens one gate again
-- **THEN** a new event number is allocated
+- **WHEN** B's gate opens more than 180 seconds after A's acknowledgement
+- **THEN** B is not told and its alert rings
+
+#### Scenario: A reopens after its own quiet
+
+- **WHEN** A claimed, A's gate was quiet for 3 s while B stayed loud, and A's gate opens again
+- **THEN** A gets a new alert that its earlier claim does not silence
+
+#### Scenario: A new sound after silence rings
+
+- **WHEN** every gate turned quiet after the claim and a gate opens again within 180 seconds
+- **THEN** that is a new sound, the claim does not apply and the alert rings
 
 #### Scenario: Only one parent's gate opened
 
 - **WHEN** A acknowledges an event that only A's gate opened
-- **THEN** B sees nothing and the event ends for A
+- **THEN** A is told that nobody else was alerted, B sees nothing, and a gate of B that opens later in the same sound is silenced by the stored claim
+
+#### Scenario: Missed-events log per link
+
+- **WHEN** a released parent B returns after A's gate raised events that B's own gate never opened
+- **THEN** B is told only of events its own gate raised, each with its own time and level, and its gate kept running while it was released or offline
 
 ### Requirement: Remote sensitivity change
 
@@ -230,7 +269,7 @@ Each parent's status SHALL show the other connected parent's gate read-only, as 
 
 ### Requirement: Baby default and reset
 
-The baby unit SHALL keep each pairing's last values across restarts and SHALL offer "Reset all parents", which clears every parent's own values so all links follow the baby's default. The baby SHALL show, per parent, one line "Changed from the parent device: {old} → {new}" without sound or dialog, and a risky value its chip, until the user touches the baby's controls.
+The baby unit SHALL keep each pairing's last values across restarts, delete them when the parent is forgotten, and offer "Reset all parents", which clears every parent's own values so all links follow the baby's default. The baby SHALL show, per parent, one line "Changed from the parent device: {old} → {new}" without sound or dialog, until the user touches the baby's controls.
 
 #### Scenario: Line after a parent's change
 
@@ -245,7 +284,7 @@ The baby unit SHALL keep each pairing's last values across restarts and SHALL of
 #### Scenario: Touching the controls ends the lines
 
 - **WHEN** the user moves the threshold slider on the baby unit
-- **THEN** the lines and their chips are gone
+- **THEN** the "Changed from" lines are gone, and the "Own setting" chips stay
 
 #### Scenario: Reset all parents
 
@@ -266,6 +305,25 @@ The baby unit SHALL keep each pairing's last values across restarts and SHALL of
 
 - **WHEN** a link holds a value that none of the baby's choices equals
 - **THEN** the baby shows the nearest choice and keeps the exact value
+
+#### Scenario: Forgetting a parent deletes its values
+
+- **WHEN** the user forgets a parent on the Android baby
+- **THEN** that pairing's stored values are deleted and a later pairing in the slot starts with the default
+
+### Requirement: Baby shows which parents deviate
+
+Until "Reset all parents" or the parent returning to the default, the baby unit SHALL show for each parent with its own values a persistent chip "Own setting" (and the risky chip when the values are risky), and SHALL label its slider "Default for new and unchanged parents". The chips SHALL NOT end when the user touches the baby's controls. Their copy SHALL be tagged `critical`.
+
+#### Scenario: Own setting chip stays after a touch
+
+- **WHEN** parent 1 set −20 dBFS and the user then moves the baby slider
+- **THEN** parent 1's "Own setting" and risky chips are still shown and the slider shows it is the default
+
+#### Scenario: Chip ends with the reset
+
+- **WHEN** the user taps "Reset all parents"
+- **THEN** no "Own setting" chip is shown
 
 ### Requirement: A remote change is not an alert
 
@@ -298,12 +356,17 @@ A remote change SHALL NOT fire an alert, acknowledge one or clear the counted hi
 
 ### Requirement: Sensitivity control on the parent
 
-The parent monitoring screen SHALL offer a "Sensitivity" button next to the level meter, labelled as for this device. It SHALL open a control for the threshold (the baby slider's range) and the hold time (the baby's choices) and send once on release. A threshold above −25 dBFS or a hold above 10 seconds SHALL show a warning chip in safety colours (`SafetyColors`, `--safety-*`). If the baby has not pinned this parent, the button SHALL say why it is unavailable.
+The parent monitoring screen SHALL offer a "Sensitivity" button next to the level meter, labelled as for this device, opening a control for the threshold and hold time that sends once on release. A threshold above −25 dBFS or a hold above 10 seconds SHALL show a warning chip, as long as this link's status is risky, in safety colours (`SafetyColors`, `--safety-*`). If the baby has not pinned this parent, the button SHALL say why it is unavailable.
 
 #### Scenario: Hold warning
 
 - **WHEN** the parent chooses a hold above 10 seconds
 - **THEN** the chip "Alerts will come late" shows in safety colours and apply stays enabled
+
+#### Scenario: The chip stays while the value is risky
+
+- **WHEN** this parent's status is risky, also after the parent app restarted
+- **THEN** the warning chip is shown on the monitoring screen whenever the Sensitivity control is closed
 
 #### Scenario: No warning at the sensitive end
 

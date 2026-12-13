@@ -79,6 +79,21 @@ A baby hub SHALL run one noise gate per parent link on the same microphone level
 - **WHEN** only A's gate is loud
 - **THEN** audio flows to A and not to B
 
+#### Scenario: Two parents with different values from the start
+
+- **WHEN** a hub is built with two links whose configurations carry different thresholds
+- **THEN** each link's gate starts with its own configuration, not the first link's
+
+#### Scenario: A talk pauses every gate
+
+- **WHEN** parent A talks and the talk pauses noise detection
+- **THEN** every link's gate restarts when the talk ends and B's gate does not open on A's voice
+
+#### Scenario: Local change before any own setting
+
+- **WHEN** the baby user changes the threshold and no parent has its own values
+- **THEN** every link's gate follows it, as before this change
+
 #### Scenario: Link leaves the hub
 
 - **WHEN** a link closes or the parent is forgotten
@@ -86,7 +101,7 @@ A baby hub SHALL run one noise gate per parent link on the same microphone level
 
 ### Requirement: Remote noise gate rate limit
 
-The baby unit SHALL apply at most one message per parent link every 750 ms, and a dropped message SHALL NOT start the timer. The parent core SHALL refuse a request less than 1 000 ms after its last one, without sending it.
+The baby unit SHALL apply at most one message per parent link (across attempts) every 750 ms, and a dropped message SHALL NOT start the timer. The parent core SHALL refuse a request less than 1 000 ms after its last one, without sending it.
 
 #### Scenario: Baby rate limit boundaries
 
@@ -102,6 +117,16 @@ The baby unit SHALL apply at most one message per parent link every 750 ms, and 
 
 - **WHEN** the parent asks again 500 ms after a request
 - **THEN** nothing is sent, the parent shows that it is too soon and the first request stays pending
+
+#### Scenario: Reconnecting does not reset the limit
+
+- **WHEN** a parent's link drops, a new attempt is verified and pin-proven, and it sends 400 ms after its last applied message
+- **THEN** the baby unit drops the message, because the limit is kept per link across attempts
+
+#### Scenario: An unproven link does not consume the limit
+
+- **WHEN** a link still owing its proof sends the message before a proven link sends
+- **THEN** the message is dropped before any timer starts and the proven link's limit is unchanged
 
 #### Scenario: Each parent link has its own limit
 

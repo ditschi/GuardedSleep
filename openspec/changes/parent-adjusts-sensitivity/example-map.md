@@ -20,33 +20,36 @@ Values: threshold is linear level 0.0015 to 1.0 (the baby slider and the parent 
 
 - proposed: A sound above A's −45 dBFS and below B's −30 dBFS: A gets alert and audio, B neither.
 - proposed: A sound above both: each alert comes when its own gate opens, audio runs for its own hold and tail.
-- proposed: A has hold 3 s, B 10 s: the audio ends at different times.
+- proposed: A has hold 3 s, B 10 s, a steady sound starts: A's alert comes 3 s in, B's 10 s in (the hold is the time to open, not the audio length).
+- proposed: Each parent's audio ends at its own last loud sample plus the longer of 2 s and its own tail; on a fading sound the higher gate ends first; tail and the 3 minute cap are per parent.
 - proposed: A newly paired parent starts with the baby default.
 - proposed: A web baby has one parent link with its own values (same behaviour).
 - proposed: One microphone sample, two decisions; audio flows only to the link whose gate is loud.
 
 ### Questions
 
-- [ ] A calm parent is not alerted by quiet crying that wakes the sensitive one. Accepted (decision 7 of the analysis)? Proposed: yes, with the on-screen statement.
+- [ ] A calm parent is not alerted by quiet crying that wakes the sensitive one. Accepted (decision 7 of the analysis)? Proposed: yes, with the on-screen statement. Reviewer recommendation: accept, but only with the persistent chips on the baby and the parent and the honest "nobody else was alerted" result (all in the design); otherwise a parent could believe the other is awake.
 
 ### Seam
 
 Host simulation (`gs-scenario`) with two pinned parents, red first; Rust unit tests for the hub gates.
 
-## Rule: One sound is one event across gates, and one acknowledgement ends the others' open alert.
+## Rule: Each parent has its own event numbers; one acknowledgement ends the others' open alert through the claim.
 
 ### Examples
 
-- proposed: Both gates opened, A acknowledges: B's open alert ends.
-- proposed: A's gate opens, B's 4 s later in the same sound: both alerts carry the same event number.
-- proposed: A acknowledged, then B's gate opens for the continuing sound: B's alert arrives marked acknowledged elsewhere and does not ring.
-- proposed: Everything quiet, then a sound: a new event number.
-- proposed: Only A's gate opened and A acknowledges: B sees nothing.
-- proposed: The missed-events log records the event once.
+- proposed: Both gates opened, A acknowledges: B's open alert ends and A is told the other parent was alerted.
+- proposed: Each parent gets its own event number for each loud episode of its own gate; they are correlated only by the claim.
+- proposed: A acknowledged, then B's gate opens within 180 s for the continuing sound: B's alert is followed by the claim in the same step, arrives marked acknowledged elsewhere and does not ring.
+- proposed: B's gate opens more than 180 s after the claim: B rings.
+- proposed: A claimed, A's gate quiet 3 s while B stays loud, A reopens: a new alert for A, not silenced.
+- proposed: Every gate quiet after the claim, then a sound within 180 s: a new sound, it rings.
+- proposed: Only A's gate opened and A acknowledges: A is told nobody else was alerted; B sees nothing.
+- proposed: The missed-events log is per parent: a released parent is told only of events its own gate raised.
 
 ### Questions
 
-- [ ] Should a later-opening gate after an acknowledgement ring or stay silent? Proposed: stay silent (marked acknowledged elsewhere), as today's acknowledgement.
+- [ ] Should a later-opening gate after an acknowledgement ring or stay silent? Proposed: stay silent (marked acknowledged elsewhere), as today's acknowledgement. Reviewer recommendation: stay silent, but only while the claim lives (180 s) and the claimed sound goes on, replayed by the hub; a new sound after the parent's own quiet must ring.
 
 ### Seam
 
@@ -66,7 +69,7 @@ Hub simulation and unit tests of event allocation.
 
 ### Questions
 
-- [ ] May a parent without the manager permission (`parent-manager`) change its own gate? Proposed: yes, it is only its own alerts.
+- [ ] May a parent without the manager permission (`parent-manager`) change its own gate? Proposed: yes, it is only its own alerts. Reviewer recommendation: yes; document it as a deliberate exception to `parent-manager` (task 12.2).
 
 ### Seam
 
@@ -112,10 +115,12 @@ Rust unit tests with golden and negative vectors through the three bindings.
 - proposed: Sends 1 000 ms apart arriving 800 ms apart: the second applies.
 - proposed: The parent core refuses a request 500 ms after the last, shows "too soon", the first stays pending.
 - proposed: Each parent link has its own limit.
+- proposed: A parent whose link dropped and reconnected sends 400 ms after its last applied message: dropped, the limit survives the new attempt.
+- proposed: A link still owing its proof cannot use up the limit of a proven link.
 
 ### Questions
 
-- [ ] Are 1 000 ms and 750 ms right? Proposed: yes.
+- [ ] Are 1 000 ms and 750 ms right? Proposed: yes. Reviewer recommendation: yes, kept per link and across attempts (a reconnecting link must not bypass it).
 
 ### Seam
 
@@ -149,7 +154,7 @@ Rust unit tests and sim scenarios (link drop, lost status).
 
 ### Questions
 
-- [ ] Show only the relation (more/same/less), or the other parent's values? Proposed: the relation only.
+- [ ] Show only the relation (more/same/less), or the other parent's values? Proposed: the relation only. Reviewer recommendation: relation only, no values.
 
 ### Seam
 
@@ -162,7 +167,9 @@ Core unit tests of the relation; Kotlin DSL and Vitest for the text.
 - proposed: Parent 1 sets −30/10 s over −40/5 s: the baby shows the line for parent 1; its own slider is unchanged.
 - proposed: An Android restart keeps the values and the line.
 - proposed: Touching the baby slider ends the lines.
-- proposed: Moving the baby slider changes the gate of parents without their own values, not the others.
+- proposed: Moving the baby slider changes the gate of parents without their own values, not the others; the slider is labelled "Default for new and unchanged parents".
+- proposed: After the user touches the baby slider the "Changed from" lines go, but each deviating parent keeps an "Own setting" chip (and the risky chip) until "Reset all parents" or the parent returns to the default.
+- proposed: Forgetting a parent deletes its stored values.
 - proposed: "Reset all parents" returns every link to the default.
 - proposed: The app dies between apply and write: next start reads the stored values.
 - proposed: A web baby stores nothing, also not in the remembered browser record.
@@ -179,11 +186,12 @@ Kotlin DSL over `TestPhones`; Vitest and the web storage tests.
 - proposed: A hold above 10 s shows "Alerts will come late"; apply stays enabled.
 - proposed: A threshold above −25 dBFS shows "The baby device may not hear quiet crying".
 - proposed: −55 dBFS shows no warning.
+- proposed: The chip stays on the parent's monitoring screen while its status is risky, also after the parent app restarts.
 - proposed: Night mode does not change the chip's safety colours.
 
 ### Questions
 
-- [ ] Are −25 dBFS and 10 s the right warning lines? Proposed: yes, constants in the core.
+- [ ] Are −25 dBFS and 10 s the right warning lines? Proposed: yes, constants in the core. Reviewer recommendation: keep them as core constants, but they are uncalibrated against the reference phone: check them against the default threshold and a cry at 3 m before apply, and lean to −30 dBFS if the default sits near −40; 10 s is fine.
 
 ### Seam
 
@@ -215,7 +223,7 @@ Rust property test and sim scenarios.
 
 ### Questions
 
-- [ ] Is 10 minutes the right Undo window? Proposed: yes.
+- [ ] Is 10 minutes the right Undo window? Proposed: yes. Reviewer recommendation: yes; it ends on a differing status, which also covers a baby reset.
 
 ### Seam
 
