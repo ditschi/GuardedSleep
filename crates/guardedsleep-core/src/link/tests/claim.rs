@@ -258,6 +258,13 @@ fn a_claim_that_cannot_be_sent_is_reported_as_not_delivered() {
 }
 
 #[test]
+fn the_claim_input_reaches_the_claim_handler() {
+    let mut l = parent_that_may_claim();
+    let results = claim_results(l.handle(200, LinkInput::ClaimNoise));
+    assert_eq!(results.len(), 1, "{results:?}");
+}
+
+#[test]
 fn the_hubs_answer_to_a_waiting_claim_reaches_the_screen_once() {
     let mut l = parent_that_may_claim();
     l.pending_claim_for_test(EVENT, 5, 10_000);

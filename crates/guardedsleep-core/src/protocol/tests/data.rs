@@ -329,6 +329,18 @@ fn a_set_noise_gate_message_with_one_or_both_fields_parses() {
     }
 }
 
+#[test]
+fn a_set_noise_gate_message_encodes_its_present_fields() {
+    let msg = DataMessage::SetNoiseGate {
+        threshold: Some(0.0316),
+        hold_ms: None,
+    };
+    let v: serde_json::Value = serde_json::from_str(&encode_data_message(&msg)).unwrap();
+    assert_eq!(v["type"], "set_noise_gate");
+    assert_eq!(v["threshold"], 0.0316);
+    assert!(v.get("hold_ms").is_none());
+}
+
 // spec: link-supervision/message-shape-and-golden-vectors
 #[test]
 fn a_set_noise_gate_message_that_is_empty_or_out_of_range_is_no_request() {
