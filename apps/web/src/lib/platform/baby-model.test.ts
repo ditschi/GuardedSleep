@@ -81,8 +81,24 @@ describe("BabyModel", () => {
 
   it("takes the live noise gate from the core's echo", () => {
     const t = setup();
-    t.model.onEvent({ type: "noise_gate_changed", threshold: 0.3, hold_ms: 7_000 });
+    t.model.onEvent({
+      type: "noise_gate_changed",
+      threshold: 0.3,
+      hold_ms: 7_000,
+      source: "local",
+    });
     expect(t.state).toMatchObject({ threshold: 0.3, holdSeconds: 7 });
+  });
+
+  it("ignores a gate a parent set over its own link", () => {
+    const t = setup();
+    t.model.onEvent({
+      type: "noise_gate_changed",
+      threshold: 0.3,
+      hold_ms: 7_000,
+      source: "parent",
+    });
+    expect(t.state).not.toMatchObject({ threshold: 0.3 });
   });
 
   it("shows when the parent listens, from the core's listen echo", () => {

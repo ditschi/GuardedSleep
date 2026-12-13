@@ -4,9 +4,7 @@
 use super::super::test_support::*;
 use super::super::*;
 use crate::link::LinkInput;
-use crate::noise::GateParams;
 use crate::protocol::DataMessage;
-use crate::time::DurationMs;
 
 /// A hub of two trusted parents whose gates start at 0.0100 and 5 s, with a status already sent.
 fn trusted_hub() -> BabyHub {
@@ -14,12 +12,16 @@ fn trusted_hub() -> BabyHub {
     trust(&mut hub, id(0));
     trust(&mut hub, id(1));
     tick(&mut hub, 1_000);
-    for gate in [0, 1] {
-        hub.gates[gate].set_params(GateParams {
-            threshold: 0.01,
-            hold: DurationMs::new(5_000),
-        });
-    }
+    // The baby's own settings (hub-wide) put every link's gate and status on the same start.
+    hub.handle(
+        1_000,
+        HubInput::Shared {
+            input: LinkInput::SetNoiseGate {
+                threshold: 0.01,
+                hold_ms: 5_000,
+            },
+        },
+    );
     hub
 }
 
@@ -66,7 +68,7 @@ fn a_request_with_both_fields_sets_the_threshold_and_the_hold_time_of_its_own_li
         &mut hub,
         id(0),
         2_000,
-        r#"{"type":"set_noise_gate","threshold":0.0316,"hold_ms":10000}"#,
+        r#"{"type":"set_noise_gate","v":3,"threshold":0.0316,"hold_ms":10000}"#,
     );
     assert_eq!(params(&hub, 0), (0.0316, 10_000));
     let status = status_text(&out, id(0)).expect("the link answers with its status");
@@ -82,7 +84,7 @@ fn a_request_with_only_the_threshold_keeps_the_hold_time() {
         &mut hub,
         id(0),
         2_000,
-        r#"{"type":"set_noise_gate","threshold":0.0316}"#,
+        r#"{"type":"set_noise_gate","v":3,"threshold":0.0316}"#,
     );
     assert_eq!(params(&hub, 0), (0.0316, 5_000));
 }
@@ -95,7 +97,7 @@ fn a_request_with_only_the_hold_time_keeps_the_threshold() {
         &mut hub,
         id(0),
         2_000,
-        r#"{"type":"set_noise_gate","hold_ms":3000}"#,
+        r#"{"type":"set_noise_gate","v":3,"hold_ms":3000}"#,
     );
     assert_eq!(params(&hub, 0), (0.01, 3_000));
 }
@@ -108,7 +110,7 @@ fn a_request_changes_the_gate_and_the_status_of_that_link_only() {
         &mut hub,
         id(0),
         2_000,
-        r#"{"type":"set_noise_gate","threshold":0.0316,"hold_ms":10000}"#,
+        r#"{"type":"set_noise_gate","v":3,"threshold":0.0316,"hold_ms":10000}"#,
     );
     assert_eq!(params(&hub, 0), (0.0316, 10_000));
     assert_eq!(params(&hub, 1), (0.01, 5_000), "B's gate is its own");

@@ -18,7 +18,7 @@ use crate::attempt::Attempt;
 use crate::envelope::{Reply, Sealed, SecretKey, SessionState};
 use crate::invite::InviteMailbox;
 use crate::mailbox::{MailboxId, MailboxSet};
-use crate::noise::{ActivityWindow, NoiseGate};
+use crate::noise::{ActivityWindow, GateParams, NoiseGate};
 use crate::protocol::{DeviceStatus, IceCandidate, NoiseEventRef, OtherParent, Role};
 use crate::time::DurationMs;
 
@@ -377,6 +377,8 @@ pub(super) struct BabyAudio {
     /// the level samples and gate restarts the hub has not taken yet.
     pub(super) hub_gated: bool,
     pub(super) gate_sample: Option<f64>,
+    /// The gate a parent set over its own link, for the hub to copy into that link's gate, once.
+    pub(super) own_gate_change: Option<GateParams>,
     pub(super) gate_restart: bool,
     pub(super) alert_log: VecDeque<(u64, f64)>,
     pub(super) alert_log_dropped_t: Option<u64>,
@@ -423,6 +425,7 @@ impl BabyAudio {
             joined: None,
             hub_gated: false,
             gate_sample: None,
+            own_gate_change: None,
             gate_restart: false,
             alert_log: VecDeque::new(),
             alert_log_dropped_t: None,

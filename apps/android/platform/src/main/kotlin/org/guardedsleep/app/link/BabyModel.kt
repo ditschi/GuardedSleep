@@ -9,6 +9,7 @@ import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.LinkQuality
 import org.guardedsleep.app.ui.model.ParentChipUi
 import org.guardedsleep.app.ui.model.ParentDevicesUi
+import uniffi.guardedsleep_core.GateSource
 import uniffi.guardedsleep_core.HubStatus
 import uniffi.guardedsleep_core.LinkEvent
 import uniffi.guardedsleep_core.LinkState
@@ -70,8 +71,11 @@ class BabyModel(private val clock: Clock) {
     fun onEvent(event: LinkEvent, now: ElapsedMs) {
         // Only the parent's heartbeat proves the parent is there; nothing else on the baby does.
         when (event) {
+            // A parent's own-link request (`source` parent) leaves the baby's own settings alone.
             is LinkEvent.NoiseGateChanged ->
-                setSettings(event.threshold.toFloat(), (event.holdMs / 1000u).toInt())
+                if (event.source == GateSource.LOCAL) {
+                    setSettings(event.threshold.toFloat(), (event.holdMs / 1000u).toInt())
+                }
             // The parent's listen intent (and its reset when the link is lost) reaches the baby as
             // this event; the screen shows it only when someone wakes the display.
             is LinkEvent.ListenChanged ->

@@ -34,7 +34,7 @@ use serde::{Deserialize, Serialize};
 use crate::link::{
     ClaimAck, GateOutcome, Link, LinkAction, LinkConfig, LinkInput, LinkState, LinkStatus,
 };
-use crate::noise::GateChange;
+use crate::noise::{GateChange, GateParams};
 use crate::protocol::{DataMessage, NoiseEventRef, OtherParent, Role};
 use crate::session::ConfigError;
 use crate::talk::TalkArbiter;
@@ -380,6 +380,8 @@ struct AfterDrive {
     ack: Option<ClaimAck>,
     rejoin: bool,
     refused: bool,
+    /// The gate this link's parent set over its own link.
+    own_gate: Option<GateParams>,
 }
 
 impl BabyHub {
@@ -945,6 +947,7 @@ impl BabyHub {
                     ack: link.take_noise_ack(),
                     rejoin: link.take_rejoin_request(),
                     refused: link.take_refusal_over(),
+                    own_gate: link.take_own_gate_change(),
                 },
             )
         }) else {
@@ -960,6 +963,12 @@ impl BabyHub {
     fn after_drive(&mut self, id: LinkId, now: u64, after: AfterDrive, out: &mut Vec<HubAction>) {
         if let Some(ack) = after.ack {
             self.on_claim(id, ack, now, out);
+        }
+        if let Some(params) = after.own_gate
+            && let Some(gate) = self.gates.get_mut(usize::from(id.0))
+        {
+            // Only this link's gate: a parent's request never touches another parent's.
+            gate.set_params(params);
         }
         if after.rejoin {
             self.parent_reopen_join(now, out);

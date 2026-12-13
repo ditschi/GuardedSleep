@@ -45,6 +45,7 @@ mod config;
 mod constants;
 mod escalation;
 mod event;
+mod gate_request;
 mod group;
 mod handle;
 mod hints;
@@ -101,7 +102,8 @@ pub use constants::{
     PROBE_TONE_HZ, PROBE_TONE_MS, PROBE_TONE_RMS, SILENCE_REQUEST_WINDOW_MS,
 };
 pub(crate) use constants::{ALERT_LOG_CAP, MAX_AUDIO_GAP_MS};
-pub use event::LinkEvent;
+pub use event::{GateSource, LinkEvent};
+pub(crate) use gate_request::validate_gate_params;
 pub(crate) use hub_gate::GateOutcome;
 #[cfg(test)]
 pub(crate) use invite::CheckCode;
@@ -396,6 +398,12 @@ pub enum LinkInput {
     },
     /// Parent: ask the baby phone to go silent. There is no remote "off".
     RequestQuiet,
+    /// Parent: set the threshold, the hold time or both of this parent's own link on the baby.
+    /// Out-of-range or empty requests are dropped (`parent-adjusts-sensitivity` D1).
+    RequestNoiseGate {
+        threshold: Option<f64>,
+        hold_ms: Option<u64>,
+    },
     /// Baby: result of `apply_quiet` (fresh phone state).
     QuietApplied {
         state: DeviceStatus,

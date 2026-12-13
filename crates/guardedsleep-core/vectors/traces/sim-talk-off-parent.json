@@ -179,7 +179,7 @@
       "input": {
         "type": "attempt_data_message",
         "attempt": 1,
-        "text": "{\"type\":\"device_status\",\"v\":3,\"noise_threshold\":0.12,\"talk\":\"off\",\"talker\":\"none\"}"
+        "text": "{\"type\":\"device_status\",\"v\":3,\"noise_threshold\":0.12,\"noise_hold_ms\":5000,\"talk\":\"off\",\"talker\":\"none\"}"
       }
     },
     {
@@ -288,7 +288,7 @@
       "input": {
         "type": "attempt_data_message",
         "attempt": 1,
-        "text": "{\"type\":\"device_status\",\"v\":3,\"mic_silent\":false,\"noise_threshold\":0.12,\"talk\":\"off\",\"talker\":\"none\"}"
+        "text": "{\"type\":\"device_status\",\"v\":3,\"mic_silent\":false,\"noise_threshold\":0.12,\"noise_hold_ms\":5000,\"talk\":\"off\",\"talker\":\"none\"}"
       }
     },
     { "n": 85, "now": 20250, "input": { "type": "tick" } },
@@ -544,7 +544,12 @@
         "type": "emit",
         "event": {
           "type": "peer_status",
-          "status": { "noise_threshold": 0.12, "talk": "off", "talker": "none" }
+          "status": {
+            "noise_threshold": 0.12,
+            "noise_hold_ms": 5000,
+            "talk": "off",
+            "talker": "none"
+          }
         }
       }
     ],
@@ -669,6 +674,7 @@
           "status": {
             "mic_silent": false,
             "noise_threshold": 0.12,
+            "noise_hold_ms": 5000,
             "talk": "off",
             "talker": "none"
           }

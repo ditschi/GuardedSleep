@@ -103,6 +103,15 @@ pub enum DataMessage {
     },
     /// Parent to baby: switch the baby phone to silent (v3). There is no remote "off".
     QuietRequest,
+    /// Parent to baby: set the threshold, the hold time or both of the parent's own link. Present
+    /// fields are in range (`link::validate_gate_params`), at least one is present, an absent one
+    /// stays as it was (`parent-adjusts-sensitivity` D1).
+    SetNoiseGate {
+        #[serde(skip_serializing_if = "Option::is_none")]
+        threshold: Option<f64>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        hold_ms: Option<u64>,
+    },
     /// The sender stops monitoring on purpose (v3).
     StopNotice,
     /// Parent to baby, once, at the first verification: the parent secret and the parent device's

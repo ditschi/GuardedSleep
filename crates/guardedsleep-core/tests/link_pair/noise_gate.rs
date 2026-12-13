@@ -220,7 +220,7 @@ fn baby_status_carries_the_live_noise_threshold_to_the_parent() {
     assert_eq!(peer_threshold(&w), Some(0.4));
     assert!(w.nodes[BABY].events.iter().any(|e| matches!(
         e,
-        LinkEvent::NoiseGateChanged { threshold, hold_ms: 2_000 } if *threshold == 0.4
+        LinkEvent::NoiseGateChanged { threshold, hold_ms: 2_000, .. } if *threshold == 0.4
     )));
 }
 

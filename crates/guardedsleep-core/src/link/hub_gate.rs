@@ -24,6 +24,11 @@ impl Link {
         self.audio.gate.params()
     }
 
+    /// Hub: the gate settings a parent set over this link, once.
+    pub(crate) fn take_own_gate_change(&mut self) -> Option<GateParams> {
+        self.audio.own_gate_change.take()
+    }
+
     /// Hub: the level sample the link did not gate itself, once.
     pub(crate) fn take_gate_sample(&mut self) -> Option<f64> {
         self.audio.gate_sample.take()

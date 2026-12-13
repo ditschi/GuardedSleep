@@ -11,6 +11,16 @@ use crate::pairing::ParentSecret;
 use crate::protocol::{DeviceName, DeviceStatus, PlaybackResult};
 use crate::talk::TalkState;
 
+/// Who changed a baby's noise gate: the baby's own settings or a parent's request over its own
+/// link (`parent-adjusts-sensitivity` D1). The baby's screen follows only the first.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
+pub enum GateSource {
+    Local,
+    Parent,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 #[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
@@ -214,6 +224,7 @@ pub enum LinkEvent {
     NoiseGateChanged {
         threshold: f64,
         hold_ms: u64,
+        source: GateSource,
     },
     /// The listen intent was reset (outage of 60 s or more).
     ListenChanged {

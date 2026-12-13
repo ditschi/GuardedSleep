@@ -6,6 +6,8 @@ use super::LinkAction;
 use super::LinkEvent;
 use super::LinkInput;
 use super::alert_sequence::AlertSetting;
+use super::event::GateSource;
+use super::gate_request::validate_gate_params;
 use super::group::{Group, group_of};
 use super::routing_probe as probe;
 use super::state::{Link, Mode};
@@ -233,7 +235,7 @@ impl Link {
     fn baby_setting(&mut self, input: LinkInput, out: &mut Vec<LinkAction>) {
         match input {
             LinkInput::SetNoiseGate { threshold, hold_ms } => {
-                self.on_set_noise_gate(threshold, hold_ms, out)
+                self.on_set_noise_gate(GateSource::Local, Some(threshold), Some(hold_ms), out)
             }
             LinkInput::SetAudioTail { tail_ms } => self.on_set_audio_tail(tail_ms, out),
             _ => probe::ignored(Group::Baby),
@@ -270,6 +272,11 @@ impl Link {
             }
             LinkInput::RequestQuiet => {
                 self.send_app(&DataMessage::QuietRequest, out);
+            }
+            LinkInput::RequestNoiseGate { threshold, hold_ms } => {
+                if let Some((threshold, hold_ms)) = validate_gate_params(threshold, hold_ms) {
+                    self.send_app(&DataMessage::SetNoiseGate { threshold, hold_ms }, out);
+                }
             }
             _ => self.parent_ambient_input(input, out),
         }

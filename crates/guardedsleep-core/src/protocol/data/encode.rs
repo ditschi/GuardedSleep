@@ -48,6 +48,7 @@ fn family_of(m: &DataMessage) -> Family {
         DataMessage::DeviceStatus(_)
         | DataMessage::MissedEvents { .. }
         | DataMessage::QuietRequest
+        | DataMessage::SetNoiseGate { .. }
         | DataMessage::StopNotice
         | DataMessage::Mailboxes { .. } => Family::State,
         DataMessage::NoiseAck { .. }
@@ -179,6 +180,13 @@ fn state_fields(m: &DataMessage) -> Option<Map<String, Value>> {
             ],
         )),
         DataMessage::QuietRequest => Some(message_with("quiet_request", [])),
+        DataMessage::SetNoiseGate { threshold, hold_ms } => Some(message_with(
+            "set_noise_gate",
+            [
+                ("threshold", threshold.map(json_number)),
+                ("hold_ms", hold_ms.map(Into::into)),
+            ],
+        )),
         DataMessage::StopNotice => Some(message_with("stop_notice", [])),
         DataMessage::Mailboxes { mailboxes } => Some(message_with(
             "mailboxes",

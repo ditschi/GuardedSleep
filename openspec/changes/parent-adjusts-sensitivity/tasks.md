@@ -45,9 +45,9 @@ Scenarios: `audio-monitoring/acknowledging-ends-the-other-s-open-alert`, `audio-
 
 Scenarios: `audio-monitoring/parent-makes-its-own-gate-less-sensitive`, `audio-monitoring/parent-makes-its-own-gate-more-sensitive`, `audio-monitoring/only-the-threshold-is-sent`, `audio-monitoring/the-other-parent-is-unchanged`, `audio-monitoring/web-baby-takes-the-same-change`, `link-supervision/message-shape-and-golden-vectors`, `link-supervision/status-carries-the-hold-time`
 
-- [ ] 3.1 Red: unit and sim tests for both-field, threshold-only and hold-only requests; the status of that link only.
-- [ ] 3.2 Green: optional fields, `noise_hold_ms` in `protocol/device_status.rs`; the single `validate_gate_params`; `on_set_noise_gate` gains `source: Local | OwnLink` (OwnLink marks the link as having its own values); `NoiseGateChanged` with a link id and `source`; golden vectors through core, `ffi` (`remote_types.rs`) and `wasm`.
-- [ ] 3.3 Commit with the tests green.
+- [x] 3.1 Red: unit and sim tests for both-field, threshold-only and hold-only requests; the status of that link only.
+- [x] 3.2 Green: optional fields, `noise_hold_ms` in `protocol/device_status.rs`; the single `validate_gate_params`; `on_set_noise_gate` gains `source: Local | OwnLink` (OwnLink marks the link as having its own values); `NoiseGateChanged` with a link id and `source`; golden vectors through core, `ffi` (`remote_types.rs`) and `wasm`.
+- [x] 3.3 Commit with the tests green.
 
 ## 4. Slice: trust (core)
 

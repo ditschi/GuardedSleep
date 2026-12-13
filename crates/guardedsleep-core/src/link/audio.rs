@@ -3,14 +3,12 @@
 //! the noise it buffers while the link is down (`audio-monitoring`).
 
 use super::LinkAction;
-use super::constants::{
-    LEVEL_STALE_MS, MAX_AUDIO_TAIL_MS, MAX_NOISE_HOLD_MS, MIC_SILENT_MS, MIN_AUDIO_TAIL_MS,
-    MIN_NOISE_HOLD_MS,
-};
-use super::event::{LinkEvent, emit};
+use super::constants::{LEVEL_STALE_MS, MAX_AUDIO_TAIL_MS, MIC_SILENT_MS, MIN_AUDIO_TAIL_MS};
+use super::event::{GateSource, LinkEvent, emit};
+use super::gate_request::validate_gate_params;
 use super::levels::round4;
 use super::state::Link;
-use crate::noise::{GateChange, GateParams, MAX_NOISE_THRESHOLD, MIN_NOISE_THRESHOLD};
+use crate::noise::{GateChange, GateParams};
 use crate::protocol::{DataMessage, DeviceStatus, NoiseEventRef, OtherParent, Role};
 use crate::time::DurationMs;
 
@@ -97,24 +95,34 @@ impl Link {
     /// is kept (see `NoiseGate`).
     pub(super) fn on_set_noise_gate(
         &mut self,
-        threshold: f64,
-        hold_ms: u64,
+        source: GateSource,
+        threshold: Option<f64>,
+        hold_ms: Option<u64>,
         out: &mut Vec<LinkAction>,
     ) {
-        let valid = (MIN_NOISE_THRESHOLD..=MAX_NOISE_THRESHOLD).contains(&threshold)
-            && (MIN_NOISE_HOLD_MS..=MAX_NOISE_HOLD_MS).contains(&hold_ms);
-        if !valid {
+        if validate_gate_params(threshold, hold_ms).is_none() {
             return;
         }
+        let current = self.audio.gate.params();
         let params = GateParams {
-            threshold,
-            hold: DurationMs::new(hold_ms),
+            threshold: threshold.unwrap_or(current.threshold),
+            hold: hold_ms.map_or(current.hold, DurationMs::new),
         };
-        if self.audio.gate.params() == params {
+        if current == params {
             return;
         }
         self.audio.gate.set_params(params);
-        emit(out, LinkEvent::NoiseGateChanged { threshold, hold_ms });
+        if source == GateSource::Parent {
+            self.audio.own_gate_change = Some(params);
+        }
+        emit(
+            out,
+            LinkEvent::NoiseGateChanged {
+                threshold: params.threshold,
+                hold_ms: params.hold.as_millis(),
+                source,
+            },
+        );
         self.flush_status(out);
     }
 
@@ -166,6 +174,7 @@ impl Link {
         s.mic_silent =
             (self.audio.audio_seen || self.audio.mic_silent).then_some(self.audio.mic_silent);
         s.noise_threshold = Some(round4(self.audio.gate.params().threshold));
+        s.noise_hold_ms = Some(self.audio.gate.params().hold.as_millis());
         s.other_parent = self.audio.other_parent;
         s.manager = self.audio.manage_info.map(|(manager, _)| manager);
         s.manage_changes = self.audio.manage_info.map(|(_, changes)| changes);

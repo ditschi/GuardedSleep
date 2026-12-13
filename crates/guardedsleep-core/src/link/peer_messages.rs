@@ -6,6 +6,7 @@ use super::constants::{
     CRITICAL_BATTERY_PCT, LOW_BATTERY_PCT, PROBE_TONE_HZ, PROBE_TONE_MS, PROBE_TONE_RMS,
     QUIET_RATE_MS,
 };
+use super::event::GateSource;
 use super::event::{LinkEvent, emit};
 use super::proofs::ParentName;
 use super::state::{Link, Phase};
@@ -59,6 +60,9 @@ impl Link {
             DataMessage::Listen { enabled } => self.on_listen_message(enabled, out),
             DataMessage::ProbeTest { .. } => self.on_probe_test(out),
             DataMessage::QuietRequest => self.on_quiet_request(out),
+            DataMessage::SetNoiseGate { threshold, hold_ms } => {
+                self.on_set_noise_gate(GateSource::Parent, threshold, hold_ms, out)
+            }
             DataMessage::TalkRequest { id } => self.on_talk_request(id, out),
             DataMessage::TalkEnd { id, .. } => self.on_baby_talk_end(id, out),
             DataMessage::NoiseAck { event } => self.on_peer_noise_ack(event),

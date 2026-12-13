@@ -140,6 +140,7 @@ fn device_status_messages_round_trip() {
             next_alarm_min: Some(1440),
             mic_silent: Some(false),
             noise_threshold: Some(0.12),
+            noise_hold_ms: None,
             unit_warnings: vec![UnitWarning::PageHidden, UnitWarning::MicPermissionLost],
             talk: Some(TalkStatus::On),
             talker: Some(Talker::You),
@@ -320,10 +321,24 @@ fn the_invite_text_shows_only_its_length_in_debug_output() {
 #[test]
 fn a_set_noise_gate_message_with_one_or_both_fields_parses() {
     for text in [
-        r#"{"type":"set_noise_gate","threshold":0.0316,"hold_ms":10000}"#,
-        r#"{"type":"set_noise_gate","threshold":0.0316}"#,
-        r#"{"type":"set_noise_gate","hold_ms":3000}"#,
+        r#"{"type":"set_noise_gate","v":3,"threshold":0.0316,"hold_ms":10000}"#,
+        r#"{"type":"set_noise_gate","v":3,"threshold":0.0316}"#,
+        r#"{"type":"set_noise_gate","v":3,"hold_ms":3000}"#,
     ] {
         assert!(parse_data_message(text).is_some(), "{text}");
+    }
+}
+
+// spec: link-supervision/message-shape-and-golden-vectors
+#[test]
+fn a_set_noise_gate_message_that_is_empty_or_out_of_range_is_no_request() {
+    for text in [
+        r#"{"type":"set_noise_gate","v":3}"#,
+        r#"{"type":"set_noise_gate","v":3,"threshold":1e999}"#,
+        r#"{"type":"set_noise_gate","v":3,"threshold":0.0014}"#,
+        r#"{"type":"set_noise_gate","v":3,"hold_ms":15001}"#,
+        r#"{"type":"set_noise_gate","v":3,"hold_ms":"3000"}"#,
+    ] {
+        assert!(parse_data_message(text).is_none(), "{text}");
     }
 }

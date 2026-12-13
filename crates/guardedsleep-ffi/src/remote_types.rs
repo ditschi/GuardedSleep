@@ -6,9 +6,9 @@
 use guardedsleep_core::ice::IceServer;
 use guardedsleep_core::invite::InviteMailbox;
 use guardedsleep_core::link::{
-    AlertChannel, AlertPreset, AlertSetting, ChainToneKind, ChannelPlan, IceStats, LinkAction,
-    LinkConfig, LinkEvent, LinkInput, LinkQuality, LinkState, LinkStatus, PauseEndReason,
-    QualityCause, StartVolumeWord,
+    AlertChannel, AlertPreset, AlertSetting, ChainToneKind, ChannelPlan, GateSource, IceStats,
+    LinkAction, LinkConfig, LinkEvent, LinkInput, LinkQuality, LinkState, LinkStatus,
+    PauseEndReason, QualityCause, StartVolumeWord,
 };
 use guardedsleep_core::mailbox::MailboxKind;
 use guardedsleep_core::output::OutputEvent;
@@ -191,6 +191,14 @@ pub enum InviteRefusal {
     Unsupported,
 }
 
+/// Who changed a baby's noise gate: the baby's own settings or a parent's request over its own
+/// link (`parent-adjusts-sensitivity` D1). The baby's screen follows only the first.
+#[uniffi::remote(Enum)]
+pub enum GateSource {
+    Local,
+    Parent,
+}
+
 /// `uncertain` after three talks in a row that the playback check could not confirm.
 #[uniffi::remote(Enum)]
 pub enum TalkAudible {
@@ -266,6 +274,8 @@ pub struct DeviceStatus {
     pub mic_silent: Option<bool>,
     /// The baby's live noise-gate threshold (`MIN_NOISE_THRESHOLD..=MAX_NOISE_THRESHOLD`), set by the core.
     pub noise_threshold: Option<f64>,
+    /// The baby's live noise-gate hold in milliseconds for this recipient (set by the core).
+    pub noise_hold_ms: Option<u64>,
     /// Reliability warnings reported by the baby platform; sorted and deduplicated by
     /// [`DeviceStatus::normalized`] and the parser, omitted on the wire when empty.
     pub unit_warnings: Vec<UnitWarning>,
@@ -665,6 +675,12 @@ pub enum LinkInput {
     AcknowledgeNoise,
     /// Parent: ask the baby phone to go silent. There is no remote "off".
     RequestQuiet,
+    /// Parent: set the threshold, the hold time or both of this parent's own link on the baby.
+    /// Out-of-range or empty requests are dropped (`parent-adjusts-sensitivity` D1).
+    RequestNoiseGate {
+        threshold: Option<f64>,
+        hold_ms: Option<u64>,
+    },
     /// Baby: result of `apply_quiet` (fresh phone state).
     QuietApplied {
         state: DeviceStatus,
@@ -1003,6 +1019,7 @@ pub enum LinkEvent {
     NoiseGateChanged {
         threshold: f64,
         hold_ms: u64,
+        source: GateSource,
     },
     /// The listen intent was reset (outage of 60 s or more).
     ListenChanged {

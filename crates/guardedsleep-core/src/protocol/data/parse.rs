@@ -7,6 +7,7 @@ use super::invite::parse_invite;
 use super::manage::parse_manage;
 use super::{DataMessage, NoiseEventRef};
 use crate::invite::InviteMailbox;
+use crate::link::validate_gate_params;
 use crate::protocol::device_name::clean_device_name;
 use crate::protocol::device_status::DeviceStatus;
 use crate::protocol::fields::{as_uint, mac_field, object};
@@ -123,10 +124,20 @@ fn parse_state(o: &Map<String, Value>) -> Option<DataMessage> {
         "device_status" => DeviceStatus::from_fields(o).map(DataMessage::DeviceStatus),
         "missed_events" => parse_missed_events(o),
         "quiet_request" => Some(DataMessage::QuietRequest),
+        "set_noise_gate" => parse_set_noise_gate(o),
         "stop_notice" => Some(DataMessage::StopNotice),
         "mailboxes" => parse_mailboxes(o),
         _ => None,
     }
+}
+
+/// Types are strict (a present field of the wrong type rejects the message); the ranges are the
+/// one check of `validate_gate_params`, and an empty request is no request.
+fn parse_set_noise_gate(o: &Map<String, Value>) -> Option<DataMessage> {
+    let threshold = opt_number_in(o, "threshold", f64::MIN..=f64::MAX)?;
+    let hold_ms = opt_uint(o, "hold_ms", u64::MAX)?;
+    let (threshold, hold_ms) = validate_gate_params(threshold, hold_ms)?;
+    Some(DataMessage::SetNoiseGate { threshold, hold_ms })
 }
 
 fn parse_missed_events(o: &Map<String, Value>) -> Option<DataMessage> {

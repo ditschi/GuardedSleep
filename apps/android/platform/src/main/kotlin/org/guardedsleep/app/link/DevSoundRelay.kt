@@ -4,6 +4,7 @@ import org.guardedsleep.app.devsound.DevSoundHook
 import org.guardedsleep.app.devsound.GateParams
 import org.guardedsleep.app.ui.model.DevSettings
 import org.guardedsleep.app.ui.model.Role
+import uniffi.guardedsleep_core.GateSource
 import uniffi.guardedsleep_core.LinkConfig
 import uniffi.guardedsleep_core.LinkEvent
 
@@ -30,7 +31,9 @@ internal class DevSoundRelay(private val hook: DevSoundHook?) {
     fun event(event: LinkEvent, at: ElapsedMs) {
         when (event) {
             is LinkEvent.NoiseGateChanged ->
-                call { it.onNoiseSettings(GateParams(event.threshold, event.holdMs.toLong())) }
+                if (event.source == GateSource.LOCAL) {
+                    call { it.onNoiseSettings(GateParams(event.threshold, event.holdMs.toLong())) }
+                }
             is LinkEvent.NoiseAlertSent -> call { it.onNoiseEventSent(at) }
             is LinkEvent.NoisePaused -> call { it.onNoisePaused(event.paused, at) }
             else -> Unit
