@@ -87,9 +87,9 @@ Scenarios: `audio-monitoring/confirmed-by-the-status`, `audio-monitoring/same-va
 
 Scenarios: `audio-monitoring/baby-default-reaches-parents-without-their-own-setting`, `audio-monitoring/newly-paired-parent-gets-the-default`, `audio-monitoring/reset-all-parents`, `audio-monitoring/other-parent-is-less-sensitive`, `audio-monitoring/single-parent-shows-no-relation`, `audio-monitoring/older-parent-app`, `audio-monitoring/least-sensitive-value-is-allowed-with-a-warning`
 
-- [ ] 8.1 Red: tests of the default, the reset, the relation and `is_risky_gate` at −30 dBFS and 10 s.
-- [ ] 8.2 Green: the hub fans a `Local` change only to links without own values; `ResetAllParents` baby input clears the own-values flags; the hub computes the relation from the two links' params and pushes it with `on_set_other_parent`, refreshed on every change of either gate; `is_risky_gate` through both bindings.
-- [ ] 8.3 Commit with the tests green.
+- [x] 8.1 Red: tests of the default, the reset, the relation and `is_risky_gate` at −30 dBFS and 10 s.
+- [x] 8.2 Green: the hub fans a `Local` change only to links without own values; `ResetAllParents` baby input clears the own-values flags; the hub computes the relation from the two links' params and pushes it with `on_set_other_parent`, refreshed on every change of either gate; `is_risky_gate` through both bindings.
+- [x] 8.3 Commit with the tests green.
 
 ## 9. Slice: no alert and undo (core)
 
