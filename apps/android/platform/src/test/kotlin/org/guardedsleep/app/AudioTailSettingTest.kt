@@ -29,6 +29,9 @@ class AudioTailSettingTest : LinkHarness() {
     fun theConfigCarriesTheChosenTailInMilliseconds() {
         assertEquals(15_000UL, audioTailMsOf(SettingsState()))
         assertEquals(30_000UL, audioTailMsOf(SettingsState(audioTailSeconds = 30)))
+        // The core ignores values outside 2..=60 s, so none is sent.
+        assertEquals(2_000UL, audioTailMsOf(SettingsState(audioTailSeconds = 1)))
+        assertEquals(60_000UL, audioTailMsOf(SettingsState(audioTailSeconds = 120)))
     }
 
     // spec: audio-monitoring/audio-tail-below-the-minimum-is-raised

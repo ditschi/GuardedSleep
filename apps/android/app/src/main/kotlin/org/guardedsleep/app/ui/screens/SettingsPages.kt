@@ -68,13 +68,13 @@ internal fun DetectionPage(controller: AppController, s: SettingsState, b: BabyM
             Body(stringResource(R.string.native_ui_settings_more_sensitive))
             Body(stringResource(R.string.native_ui_settings_less_sensitive))
         }
-        NoiseChoicesSection(controller, s)
+        BabyNoiseChoicesSection(controller, s)
     }
 }
 
-/** The hold and tail choices (`audio-monitoring`); the tail shows for the baby only. */
+/** The hold and tail choices (`audio-monitoring`); the Detection page is the baby's alone. */
 @Composable
-private fun NoiseChoicesSection(controller: AppController, s: SettingsState) {
+private fun BabyNoiseChoicesSection(controller: AppController, s: SettingsState) {
     val noise = noiseSettingsView(Role.BABY, s)
     Body(
         stringResource(R.string.native_ui_settings_hold_label),

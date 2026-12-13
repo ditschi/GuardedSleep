@@ -3,7 +3,7 @@
   import { t } from "../i18n/store";
   import Button from "./Button.svelte";
 
-  // The choices come from the contract (the same lists as Android); the core clamps any other value.
+  // The choices come from the contract (the same lists as Android); the core ignores out-of-range values.
   const controller = useController();
   const { app, settings } = controller;
 

@@ -27,8 +27,6 @@ impl Link {
         self.track_mic_silence(!rms.is_finite() || rms == 0.0, out);
         let threshold = self.audio.gate.params().threshold;
         self.audio.activity.sample(self.clock(), rms, threshold);
-        // Each loud sample behind a loud gate or inside a running tail restarts the audio tail; a
-        // sound that never passed the hold, with no tail running, leaves none.
         if rms >= threshold && self.keeps_tail_alive() {
             self.audio.tail.restart(self.clock());
         }
@@ -131,14 +129,10 @@ impl Link {
         self.apply_mic(out);
     }
 
-    fn tail_running(&self) -> bool {
-        self.audio.tail.is_open(self.clock())
-    }
-
     /// A loud sample restarts the audio tail behind a loud gate or inside a running tail; a sound
     /// that never passed the hold, with no tail running, leaves none.
     fn keeps_tail_alive(&self) -> bool {
-        self.audio.noise_streaming || self.tail_running()
+        self.audio.noise_streaming || self.audio.tail.is_open(self.clock())
     }
 
     pub(super) fn apply_mic(&mut self, out: &mut Vec<LinkAction>) {
@@ -149,7 +143,7 @@ impl Link {
         let probing = self.audio.probe_until.is_some_and(|until| self.now < until);
         let enabled = (self.audio.parent_listen
             || self.audio.noise_streaming
-            || self.tail_running()
+            || self.audio.tail.is_open(self.clock())
             || probing)
             && self.live_verified();
         if enabled != self.audio.mic_enabled {

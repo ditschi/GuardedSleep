@@ -9,10 +9,13 @@ object NoiseChoices {
     /** The tail the core accepts at least; a stored smaller value is raised to it. */
     const val MIN_TAIL_SECONDS = 2
 
+    /** The tail the core accepts at most. */
+    const val MAX_TAIL_SECONDS = 60
+
     /** The tail choice shown as "short". */
     const val SHORT_TAIL_SECONDS = 2
 
-    /** The hold that shows the hint "more alerts" (a hint only, never a block). */
+    /** The hold at or below which the "more alerts" hint shows (a hint only, never a block). */
     const val HINT_HOLD_SECONDS = 1
 }
 
@@ -30,7 +33,7 @@ fun noiseSettingsView(role: Role, s: SettingsState): NoiseSettingsView =
     NoiseSettingsView(
         holdChoices = NoiseChoices.HOLD_SECONDS,
         holdSelected = s.holdSeconds,
-        moreAlertsHint = s.holdSeconds == NoiseChoices.HINT_HOLD_SECONDS,
+        moreAlertsHint = s.holdSeconds <= NoiseChoices.HINT_HOLD_SECONDS,
         tailChoices = if (role == Role.BABY) NoiseChoices.TAIL_SECONDS else null,
         tailSelected = if (role == Role.BABY) s.audioTailSeconds else null,
     )

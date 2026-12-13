@@ -53,6 +53,8 @@ internal class RunSettingsSync(private val applySilence: (Boolean) -> Unit) {
     }
 }
 
-/** The audio tail the core is told for [s]. */
+/** The audio tail the core is told for [s], kept inside 2..=60 s (the core ignores others). */
 internal fun audioTailMsOf(s: SettingsState): ULong =
-    (maxOf(s.audioTailSeconds, NoiseChoices.MIN_TAIL_SECONDS) * 1000L).toULong()
+    (s.audioTailSeconds.coerceIn(NoiseChoices.MIN_TAIL_SECONDS, NoiseChoices.MAX_TAIL_SECONDS) *
+            1000L)
+        .toULong()

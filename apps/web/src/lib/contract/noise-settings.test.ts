@@ -25,6 +25,7 @@ describe("noise settings of the web client", () => {
   it("hints at more alerts for a hold of 1 s and for no other", () => {
     const hint = (holdSeconds: number) =>
       noiseSettingsView("baby", { ...defaultSettings(), holdSeconds }).moreAlertsHint;
+    expect(hint(0)).toBe(true);
     expect(hint(1)).toBe(true);
     expect([2, 3, 5, 10, 15].some(hint)).toBe(false);
   });

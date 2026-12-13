@@ -60,10 +60,10 @@ export interface RunConfigInput {
   settings: SettingsState;
 }
 
-/** The tail in ms; the core clamps to 2..=60 s, this keeps the value inside before it asks. */
+/** The tail in ms, kept inside 2..=60 s; the core ignores out-of-range values. */
 export function audioTailMs(s: SettingsState): number {
-  const longest = NoiseChoices.tailSeconds[NoiseChoices.tailSeconds.length - 1] ?? 60;
-  return Math.min(longest, Math.max(NoiseChoices.minTailSeconds, s.audioTailSeconds)) * 1000;
+  const seconds = Math.max(NoiseChoices.minTailSeconds, s.audioTailSeconds);
+  return Math.min(NoiseChoices.maxTailSeconds, seconds) * 1000;
 }
 
 export function buildLinkConfig(source: LinkConfigSource, input: RunConfigInput): LinkConfig {

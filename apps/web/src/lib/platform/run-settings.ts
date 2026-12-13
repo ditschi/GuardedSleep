@@ -44,7 +44,7 @@ export class RunSettings {
     });
   }
 
-  /** The baby's gate and audio tail; the core clamps both. */
+  /** The baby's gate and audio tail; the core ignores out-of-range values. */
   private applyBabyNoise(driver: LinkDriver, before: SettingsState, after: SettingsState): void {
     if (settingChanged(before, after, "threshold", "holdSeconds")) {
       driver.input({ type: "set_noise_gate", ...this.noiseGateOf(after) });
