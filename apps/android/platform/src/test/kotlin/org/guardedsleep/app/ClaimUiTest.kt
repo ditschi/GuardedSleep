@@ -2,15 +2,11 @@ package org.guardedsleep.app
 
 import java.util.concurrent.CopyOnWriteArrayList
 import org.guardedsleep.app.link.LinkController
-import org.guardedsleep.app.pairing.PairingPayload
-import org.guardedsleep.app.pairing.StoredPairing
-import org.guardedsleep.app.pairing.storedMailboxesFor
 import org.guardedsleep.app.ui.model.ClaimResultUi
 import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.ListenMode
 import org.guardedsleep.app.ui.model.OtherParentUi
-import org.guardedsleep.app.ui.model.Role
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -28,31 +24,7 @@ class ClaimUiTest : LinkHarness() {
     private val two = ConnectionId("2")
     private val loudRms = 0.5
 
-    private fun psk(n: Int) = PairingPayload.b64(ByteArray(32) { n.toByte() })
-
-    private fun saved(n: Int) =
-        StoredPairing(
-            psk(n),
-            listOf("wss://fake.example"),
-            true,
-            parentSecretB64url = PairingPayload.b64(ByteArray(32) { (100 + n).toByte() }),
-            mailboxes = storedMailboxesFor(listOf("wss://fake.example")),
-        )
-
     private val sentByA = CopyOnWriteArrayList<LinkInput>()
-
-    private fun parentUnit(name: String, n: Int, tap: (LinkInput) -> Unit = {}): Unit2 =
-        unit(name, Role.PARENT, UnitOptions(inputTap = tap)).also {
-            it.pairings.store(Role.PARENT, one).save(saved(n))
-            it.controller.chooseRole(Role.PARENT)
-        }
-
-    private fun babyUnit(pairings: Int): Unit2 =
-        unit("baby-hub", Role.BABY).also { baby ->
-            baby.pairings.store(Role.BABY, one).save(saved(1))
-            if (pairings > 1) baby.pairings.store(Role.BABY, two).save(saved(2))
-            baby.controller.chooseRole(Role.BABY)
-        }
 
     private fun Unit2.parentState() = controller.parent.value
 
@@ -63,7 +35,7 @@ class ClaimUiTest : LinkHarness() {
     /** A baby with two pairings and both parents connected, each aware of the other. */
     private fun bothConnected(): Triple<Unit2, Unit2, Unit2> {
         val baby = babyUnit(2)
-        val a = parentUnit("parent-a", 1, tap = { sentByA += it })
+        val a = parentUnit("parent-a", 1, UnitOptions(inputTap = { sentByA += it }))
         val b = parentUnit("parent-b", 2)
         listOf(baby, a, b).forEach { it.controller.startMonitoring() }
         await("both parents connected") { a.connected() && b.connected() }
