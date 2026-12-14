@@ -30,8 +30,8 @@ fn a_loud_talk_in_a_quiet_room_raises_no_alert_and_hides_the_level_from_the_pare
     );
     release(&mut w);
     // The pause ends 2 s after the playback. The window rule reaches the 0.3 s hold with three
-    // loud samples, one earlier than the old rule, so the tail is 200 ms shorter than before.
-    level(&mut w, 2_300, 0.6, Some(0.5));
+    // loud samples, one earlier than the old rule, so the tail is 100 ms shorter than before (2_500 fails, 2_400 passes).
+    level(&mut w, 2_400, 0.6, Some(0.5));
     let talk_to = w.now;
     // Afterwards the room is quiet again.
     room(&mut w, 65_000, 0.01);

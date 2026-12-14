@@ -202,3 +202,18 @@ fn a_throttled_tab_with_alternating_loud_samples_opens_after_five_seconds() {
         Some(5_000)
     );
 }
+
+// spec: audio-monitoring/lone-knock-after-a-gap-in-the-samples
+#[test]
+fn a_lone_loud_sample_after_a_gap_counts_at_most_100_ms() {
+    // Hold 0.5 s. One quiet sample, no samples for 1.8 s, then loud samples every 100 ms. The
+    // first loud sample covers 1.8 s of silence and counts 100 ms: the loud time reaches the hold
+    // with the fifth loud sample, not with the first.
+    let mut g = NoiseGate::new(params(T, 500));
+    g.set_window(DurationMs::new(WINDOW_MS));
+    let _ = g.sample(MonoMs::new(100), 0.01);
+    let opened = (1_900..=3_000)
+        .step_by(100)
+        .find(|&t| matches!(g.sample(MonoMs::new(t), 0.5), Some(GateChange::Loud { .. })));
+    assert_eq!(opened, Some(2_300));
+}

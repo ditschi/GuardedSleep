@@ -10,7 +10,18 @@ use crate::time::{DurationMs, MonoMs};
 struct Run {
     first: MonoMs,
     last: MonoMs,
+    /// Time the samples cover, for the old rule's coverage.
     covered: DurationMs,
+    /// Time the window rule counts: a loud sample after a quiet one counts at most one nominal
+    /// sample.
+    counted: DurationMs,
+}
+
+/// What one loud sample adds: the time it covers and the time the window rule counts.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct Cover {
+    pub(super) covered: DurationMs,
+    pub(super) counted: DurationMs,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -23,19 +34,21 @@ impl Window {
         self.runs.clear();
     }
 
-    /// Adds a loud sample that covers `covered`. Quiet samples add nothing.
-    pub(super) fn push_loud(&mut self, at: MonoMs, covered: DurationMs) {
+    /// Adds a loud sample. Quiet samples add nothing.
+    pub(super) fn push_loud(&mut self, at: MonoMs, cover: Cover) {
         if let Some(run) = self.runs.back_mut()
             && at.since(run.first) < RUN_SPAN
         {
             run.last = at;
-            run.covered = run.covered.saturating_add(covered);
+            run.covered = run.covered.saturating_add(cover.covered);
+            run.counted = run.counted.saturating_add(cover.counted);
             return;
         }
         self.runs.push_back(Run {
             first: at,
             last: at,
-            covered,
+            covered: cover.covered,
+            counted: cover.counted,
         });
     }
 
@@ -51,11 +64,11 @@ impl Window {
         }
     }
 
-    /// The loud time of the whole window.
+    /// The loud time the window rule counts, over the whole window.
     pub(super) fn loud_total(&self) -> DurationMs {
         self.runs
             .iter()
-            .fold(DurationMs::ZERO, |sum, r| sum.saturating_add(r.covered))
+            .fold(DurationMs::ZERO, |sum, r| sum.saturating_add(r.counted))
     }
 
     /// The loud time within the last `span` only (the old rule's view).

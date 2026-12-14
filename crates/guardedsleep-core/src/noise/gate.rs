@@ -1,7 +1,7 @@
 //! The gate: loud on a held stretch of loud samples, quiet after the release time.
 
 use super::stretch::Stretch;
-use super::window::Window;
+use super::window::{Cover, Window};
 use super::{DEFAULT_WINDOW, MAX_SAMPLE_COVER, NOMINAL_SAMPLE};
 use crate::time::{DurationMs, MonoMs};
 
@@ -104,7 +104,7 @@ impl NoiseGate {
         };
         self.last_rms = rms;
         let is_loud_sample = rms >= self.params.threshold;
-        let covered = self.cover_of(now, is_loud_sample);
+        let cover = self.cover_of(now, is_loud_sample);
         self.prev_at = Some(now);
         self.prev_loud = is_loud_sample;
 
@@ -117,7 +117,7 @@ impl NoiseGate {
         }
         if is_loud_sample {
             self.stretch.note_loud(now);
-            self.window.push_loud(now, covered);
+            self.window.push_loud(now, cover);
         }
         self.window
             .prune(now, self.window_len.max(self.params.hold));
@@ -129,18 +129,20 @@ impl NoiseGate {
         }
     }
 
-    /// How long this sample counts for: the time since the previous one, at most the cap. A loud
-    /// sample after a quiet one counts one nominal sample only: the quiet time before it was not
-    /// loud, so a lone knock after a gap in the samples never fills a short hold time alone.
-    fn cover_of(&self, now: MonoMs, loud: bool) -> DurationMs {
-        let since_prev = self
+    /// How long this sample covers: the time since the previous one, at most the cap (the old
+    /// rule's coverage). The window rule counts a loud sample after a quiet one for one nominal
+    /// sample only: the quiet time before it was not loud, so a lone knock after a gap in the
+    /// samples never fills a short hold time alone.
+    fn cover_of(&self, now: MonoMs, loud: bool) -> Cover {
+        let covered = self
             .prev_at
             .map_or(NOMINAL_SAMPLE, |p| now.since(p).min(MAX_SAMPLE_COVER));
-        if loud && !self.prev_loud {
-            since_prev.min(NOMINAL_SAMPLE)
+        let counted = if loud && !self.prev_loud {
+            covered.min(NOMINAL_SAMPLE)
         } else {
-            since_prev
-        }
+            covered
+        };
+        Cover { covered, counted }
     }
 
     fn on_loud_sample(&mut self, now: MonoMs, rms: f64) -> Option<GateChange> {

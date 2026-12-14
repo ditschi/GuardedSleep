@@ -4,12 +4,22 @@
 
 ### Requirement: Local noise detection
 
-While monitoring, the baby unit SHALL capture audio continuously and analyse it on the device. Each level sample SHALL count for the time since the previous sample, at most 1 second.
+While monitoring, the baby unit SHALL capture audio continuously and analyse it on the device. Each level sample SHALL count for the time since the previous sample, at most 1 second. For the loud-time rule only, a loud sample that follows a quiet one SHALL count at most 100 ms, so a lone loud sample after a gap in the samples never counts as a second of loud time.
 
 #### Scenario: Door slams
 
 - **WHEN** a single loud sound lasts shorter than the hold time
 - **THEN** no noise event is sent
+
+#### Scenario: Lone knock after a gap in the samples
+
+- **WHEN** samples stop for 1.8 seconds and then one loud sample arrives
+- **THEN** the loud time grows by at most 100 ms
+
+#### Scenario: Throttled tab, alternating loud samples
+
+- **WHEN** samples arrive twice per second and every second one is loud
+- **THEN** the gate turns loud no later than 5 seconds after the first loud sample
 
 #### Scenario: Baby cries
 
