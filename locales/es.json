@@ -709,7 +709,9 @@
         },
         "developer": {
           "title": "Desarrollador"
-        }
+        },
+        "gateWindowLabel": "Los llantos con pausas cuentan juntos en cuántos segundos",
+        "gateWindowHint": "Si el llanto se detiene y vuelve a empezar, igualmente salta una alerta cuando se suma dentro de este tiempo."
       },
       "fgsMissing": {
         "bar": "Sin vigilancia en segundo plano — abre la aplicación",
@@ -1072,6 +1074,9 @@
       },
       "troubleshoot": {
         "askToJoin": "Si el dispositivo del bebé está encendido y hay otros dispositivos de padres conectados, pide a uno de ellos, o al dispositivo del bebé, que te deje unirte."
+      },
+      "sensitivity": {
+        "windowLabel": "Llanto con pausas: en cuántos segundos"
       }
     }
   },
@@ -1210,6 +1215,9 @@
       "peerHint": "El otro dispositivo sigue usando el servidor de GuardedSleep. Desactiva el ajuste también allí o la vigilancia podría no reconectarse por internet.",
       "babyOnlyLocalHint": "Para emparejar hace falta la misma Wi-Fi o un servidor propio. Añade tu servidor en los ajustes avanzados o desactiva «Solo la misma Wi-Fi o mi propio servidor».",
       "operator": "{operator}, {country}"
+    },
+    "monitor": {
+      "rereportCue": "Vuelve a llorar"
     }
   }
 }

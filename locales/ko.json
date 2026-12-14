@@ -705,7 +705,9 @@
         },
         "developer": {
           "title": "개발자"
-        }
+        },
+        "gateWindowLabel": "끊기는 울음을 몇 초 안에 합산할지",
+        "gateWindowHint": "울음이 멈췄다가 다시 시작되어도 이 시간 안에 합쳐서 충분하면 알림이 울립니다."
       },
       "fgsMissing": {
         "bar": "백그라운드에서 지켜보지 않아요 — 앱을 여세요",
@@ -1068,6 +1070,9 @@
       },
       "troubleshoot": {
         "askToJoin": "아기 기기가 켜져 있고 다른 부모 기기가 연결되어 있으면, 그중 한 기기나 아기 기기에서 참여를 허용해 달라고 하세요."
+      },
+      "sensitivity": {
+        "windowLabel": "끊기는 울음: 몇 초 안에"
       }
     }
   },
@@ -1217,6 +1222,9 @@
       "peerHint": "상대 기기는 아직 GuardedSleep 서버를 사용합니다. 그 기기에서도 설정을 끄세요. 그렇지 않으면 인터넷으로 모니터링이 다시 연결되지 않을 수 있습니다.",
       "babyOnlyLocalHint": "페어링에는 같은 Wi-Fi 또는 내 서버가 필요합니다. 고급 설정에서 내 서버를 추가하거나 ‘같은 Wi-Fi 또는 내 서버만’을 끄세요.",
       "operator": "{operator}, {country}"
+    },
+    "monitor": {
+      "rereportCue": "다시 울고 있어요"
     }
   }
 }

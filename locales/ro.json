@@ -705,7 +705,9 @@
         },
         "developer": {
           "title": "Dezvoltator"
-        }
+        },
+        "gateWindowLabel": "Plânsul cu pauze se adună în câte secunde",
+        "gateWindowHint": "Dacă plânsul se oprește și începe din nou, alerta tot se declanșează când se adună în acest interval."
       },
       "fgsMissing": {
         "bar": "Nu se monitorizează în fundal: deschide aplicația",
@@ -1068,6 +1070,9 @@
       },
       "troubleshoot": {
         "askToJoin": "Dacă dispozitivul bebelușului este pornit și alte dispozitive de părinte sunt conectate, cere unuia dintre ele, sau dispozitivului bebelușului, să te lase să te alături."
+      },
+      "sensitivity": {
+        "windowLabel": "Plâns cu pauze: în câte secunde"
       }
     }
   },
@@ -1217,6 +1222,9 @@
       "peerHint": "Celălalt dispozitiv folosește încă serverul GuardedSleep. Oprește setarea și acolo, altfel monitorizarea poate să nu se reconecteze prin internet.",
       "babyOnlyLocalHint": "Asocierea necesită aceeași rețea Wi-Fi sau un server propriu. Adaugă serverul tău în setările avansate sau oprește „Doar aceeași rețea Wi-Fi sau serverul meu”.",
       "operator": "{operator}, {country}"
+    },
+    "monitor": {
+      "rereportCue": "Plânge din nou"
     }
   }
 }

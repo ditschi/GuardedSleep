@@ -70,8 +70,8 @@ Scenarios: `device-setup/web-baby-stores-nothing`, `device-setup/plain-copy`, `p
 
 ## 7. Slice: copy and documents
 
-- [ ] 7.1 `locales/*.json`: the Advanced row label and hint, the "More" row label (own key), `webScreens.monitor.rereportCue`; en master and the AI-translated locales, none `critical`; the copy asks "within how many seconds" and never says window or hold; `just gen`.
-- [ ] 7.2 `docs/concept/threat-model.md`: alarm availability and the false-alarm cost (about 25 % duty at the defaults); release notes mention that an old parent in a household with a new one gets every re-report as a full alarm; glossary and DSL verbs.
+- [x] 7.1 `locales/*.json`: the Advanced row label and hint, the "More" row label (own key), `webScreens.monitor.rereportCue`; en master and the AI-translated locales, none `critical`; the copy asks "within how many seconds" and never says window or hold; `just gen`.
+- [x] 7.2 `docs/concept/threat-model.md`: alarm availability and the false-alarm cost (about 25 % duty at the defaults); release notes mention that an old parent in a household with a new one gets every re-report as a full alarm; glossary and DSL verbs.
 
 ## 8. Close
 

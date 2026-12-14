@@ -705,7 +705,9 @@
         },
         "developer": {
           "title": "Udvikler"
-        }
+        },
+        "gateWindowLabel": "Gråd med pauser tæller sammen inden for hvor mange sekunder",
+        "gateWindowHint": "Hvis gråden stopper og begynder igen, lyder der stadig en alarm, når den lægger sig sammen inden for denne tid."
       },
       "fgsMissing": {
         "bar": "Overvåger ikke i baggrunden: åbn appen",
@@ -1068,6 +1070,9 @@
       },
       "troubleshoot": {
         "askToJoin": "Hvis babyenheden er tændt, og andre forældreenheder er forbundet, så bed en af dem, eller babyenheden, om at lade dig deltage."
+      },
+      "sensitivity": {
+        "windowLabel": "Gråd med pauser: inden for hvor mange sekunder"
       }
     }
   },
@@ -1217,6 +1222,9 @@
       "peerHint": "Den anden enhed bruger stadig GuardedSleep-serveren. Slå indstillingen fra dér også, ellers genopretter overvågningen måske ikke forbindelsen via internettet.",
       "babyOnlyLocalHint": "Parring kræver samme Wi-Fi eller en egen server. Tilføj din egen server i de avancerede indstillinger, eller slå ”Kun samme Wi-Fi eller min egen server” fra.",
       "operator": "{operator}, {country}"
+    },
+    "monitor": {
+      "rereportCue": "Græder igen"
     }
   }
 }

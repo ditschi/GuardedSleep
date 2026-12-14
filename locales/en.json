@@ -630,7 +630,8 @@
         "ownSetting": "This device alerts at its own setting.",
         "relationMore": "The other parent device is more sensitive.",
         "relationSame": "The other parent device is just as sensitive.",
-        "relationLess": "The other parent device is less sensitive."
+        "relationLess": "The other parent device is less sensitive.",
+        "windowLabel": "Crying with pauses: within how many seconds"
       },
       "gateBoard": {
         "line": "Changed from the parent device: {from} → {to}",
@@ -803,7 +804,9 @@
         },
         "developer": {
           "title": "Developer"
-        }
+        },
+        "gateWindowLabel": "Crying with pauses counts together within how many seconds",
+        "gateWindowHint": "If the crying stops and starts again, it still raises an alert when it adds up within this time."
       },
       "fgsMissing": {
         "bar": "Not monitoring in the background — open the app",
@@ -1320,6 +1323,9 @@
       "peerHint": "The other device still uses the GuardedSleep server. Turn the setting off there too, or monitoring may not reconnect over the internet.",
       "babyOnlyLocalHint": "Pairing needs the same Wi-Fi or an own server. Add your own server in Advanced settings, or turn off “Only same Wi-Fi or my own server”.",
       "operator": "{operator}, {country}"
+    },
+    "monitor": {
+      "rereportCue": "Crying again"
     }
   }
 }

@@ -705,7 +705,9 @@
         },
         "developer": {
           "title": "Sviluppatore"
-        }
+        },
+        "gateWindowLabel": "Il pianto con pause conta insieme entro quanti secondi",
+        "gateWindowHint": "Se il pianto si ferma e riprende, scatta comunque un avviso quando si somma entro questo tempo."
       },
       "fgsMissing": {
         "bar": "Nessun monitoraggio in background: apri l'app",
@@ -1068,6 +1070,9 @@
       },
       "troubleshoot": {
         "askToJoin": "Se il dispositivo del bambino è acceso e altri dispositivi dei genitori sono collegati, chiedi a uno di essi, o al dispositivo del bambino, di farti unire."
+      },
+      "sensitivity": {
+        "windowLabel": "Pianto con pause: entro quanti secondi"
       }
     }
   },
@@ -1217,6 +1222,9 @@
       "peerHint": "L’altro dispositivo usa ancora il server GuardedSleep. Disattiva l’impostazione anche lì, altrimenti il monitoraggio potrebbe non riconnettersi via internet.",
       "babyOnlyLocalHint": "L’associazione richiede la stessa rete Wi-Fi o un server proprio. Aggiungi il tuo server nelle impostazioni avanzate oppure disattiva «Solo la stessa rete Wi-Fi o il mio server».",
       "operator": "{operator}, {country}"
+    },
+    "monitor": {
+      "rereportCue": "Piange di nuovo"
     }
   }
 }

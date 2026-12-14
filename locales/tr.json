@@ -705,7 +705,9 @@
         },
         "developer": {
           "title": "Geliştirici"
-        }
+        },
+        "gateWindowLabel": "Aralıklı ağlama kaç saniye içinde birlikte sayılsın",
+        "gateWindowHint": "Ağlama durup yeniden başlasa bile bu süre içinde toplanırsa uyarı yine çalar."
       },
       "fgsMissing": {
         "bar": "Arka planda izlenmiyor — uygulamayı açın",
@@ -1068,6 +1070,9 @@
       },
       "troubleshoot": {
         "askToJoin": "Bebek cihazı açıksa ve başka ebeveyn cihazları bağlıysa, bunlardan birinden veya bebek cihazından katılmanıza izin vermesini isteyin."
+      },
+      "sensitivity": {
+        "windowLabel": "Aralıklı ağlama: kaç saniye içinde"
       }
     }
   },
@@ -1217,6 +1222,9 @@
       "peerHint": "Diğer cihaz hâlâ GuardedSleep sunucusunu kullanıyor. Ayarı orada da kapatın, yoksa izleme internet üzerinden yeniden bağlanmayabilir.",
       "babyOnlyLocalHint": "Eşleştirme için aynı Wi-Fi veya kendi sunucunuz gerekir. Gelişmiş ayarlarda kendi sunucunuzu ekleyin ya da “Yalnızca aynı Wi-Fi veya kendi sunucum” ayarını kapatın.",
       "operator": "{operator}, {country}"
+    },
+    "monitor": {
+      "rereportCue": "Yeniden ağlıyor"
     }
   }
 }

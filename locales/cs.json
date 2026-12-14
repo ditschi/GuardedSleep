@@ -705,7 +705,9 @@
         },
         "developer": {
           "title": "Vývojář"
-        }
+        },
+        "gateWindowLabel": "Pláč s pauzami se počítá dohromady během kolika sekund",
+        "gateWindowHint": "Pokud pláč ustane a znovu začne, upozornění se přesto spustí, když se v tomto čase sečte."
       },
       "fgsMissing": {
         "bar": "Sledování na pozadí neběží: otevřete aplikaci",
@@ -1068,6 +1070,9 @@
       },
       "troubleshoot": {
         "askToJoin": "Pokud je dětské zařízení zapnuté a jsou připojena další rodičovská zařízení, požádejte jedno z nich nebo dětské zařízení, aby vás nechalo připojit."
+      },
+      "sensitivity": {
+        "windowLabel": "Pláč s pauzami: během kolika sekund"
       }
     }
   },
@@ -1217,6 +1222,9 @@
       "peerHint": "Druhé zařízení stále používá server GuardedSleep. Vypněte toto nastavení i tam, jinak se hlídání nemusí přes internet znovu připojit.",
       "babyOnlyLocalHint": "Spárování vyžaduje stejnou síť Wi-Fi nebo vlastní server. Přidejte vlastní server v pokročilém nastavení nebo vypněte „Jen stejná síť Wi-Fi nebo můj server“.",
       "operator": "{operator}, {country}"
+    },
+    "monitor": {
+      "rereportCue": "Znovu pláče"
     }
   }
 }

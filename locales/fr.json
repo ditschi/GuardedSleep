@@ -709,7 +709,9 @@
         },
         "developer": {
           "title": "Développeur"
-        }
+        },
+        "gateWindowLabel": "Les pleurs avec pauses comptent ensemble en combien de secondes",
+        "gateWindowHint": "Si les pleurs s'arrêtent puis reprennent, une alerte se déclenche quand ils s'additionnent dans ce délai."
       },
       "fgsMissing": {
         "bar": "Pas de surveillance en arrière-plan — ouvrez l'application",
@@ -1072,6 +1074,9 @@
       },
       "troubleshoot": {
         "askToJoin": "Si l'appareil bébé est allumé et que d'autres appareils parents sont connectés, demandez à l'un d'eux, ou à l'appareil bébé, de vous laisser rejoindre."
+      },
+      "sensitivity": {
+        "windowLabel": "Pleurs avec pauses : en combien de secondes"
       }
     }
   },
@@ -1210,6 +1215,9 @@
       "peerHint": "L’autre appareil utilise encore le serveur GuardedSleep. Désactivez aussi ce réglage là-bas, sinon la surveillance risque de ne pas se reconnecter par Internet.",
       "babyOnlyLocalHint": "L’appairage exige le même Wi-Fi ou un serveur personnel. Ajoutez votre serveur dans les réglages avancés, ou désactivez « Uniquement le même Wi-Fi ou mon propre serveur ».",
       "operator": "{operator}, {country}"
+    },
+    "monitor": {
+      "rereportCue": "Pleure de nouveau"
     }
   }
 }

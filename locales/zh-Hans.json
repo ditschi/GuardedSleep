@@ -705,7 +705,9 @@
         },
         "developer": {
           "title": "开发者"
-        }
+        },
+        "gateWindowLabel": "断断续续的哭声在多少秒内合并计算",
+        "gateWindowHint": "如果哭声停了又响起，只要在这段时间内累计起来，仍会发出提醒。"
       },
       "fgsMissing": {
         "bar": "后台未在监护，请打开应用",
@@ -1068,6 +1070,9 @@
       },
       "troubleshoot": {
         "askToJoin": "如果宝宝设备已开机且其他家长设备已连接，请让其中一台或宝宝设备允许你加入。"
+      },
+      "sensitivity": {
+        "windowLabel": "断断续续的哭声：在多少秒内"
       }
     }
   },
@@ -1217,6 +1222,9 @@
       "peerHint": "另一台设备仍在使用 GuardedSleep 服务器。请在那台设备上也关闭此设置，否则监护可能无法通过互联网重新连接。",
       "babyOnlyLocalHint": "配对需要同一 Wi-Fi 或自己的服务器。请在高级设置中添加你自己的服务器，或关闭“仅限同一 Wi-Fi 或我自己的服务器”。",
       "operator": "{operator}, {country}"
+    },
+    "monitor": {
+      "rereportCue": "又在哭了"
     }
   }
 }

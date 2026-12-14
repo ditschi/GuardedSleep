@@ -705,7 +705,9 @@
         },
         "developer": {
           "title": "Ontwikkelaar"
-        }
+        },
+        "gateWindowLabel": "Huilen met pauzes telt samen binnen hoeveel seconden",
+        "gateWindowHint": "Als het huilen stopt en weer begint, gaat er toch een melding af wanneer het binnen deze tijd optelt."
       },
       "fgsMissing": {
         "bar": "Geen bewaking op de achtergrond: open de app",
@@ -1068,6 +1070,9 @@
       },
       "troubleshoot": {
         "askToJoin": "Als het babyapparaat aan staat en andere ouderapparaten verbonden zijn, vraag er dan een van, of het babyapparaat, om je te laten meedoen."
+      },
+      "sensitivity": {
+        "windowLabel": "Huilen met pauzes: binnen hoeveel seconden"
       }
     }
   },
@@ -1217,6 +1222,9 @@
       "peerHint": "Het andere apparaat gebruikt nog de GuardedSleep-server. Zet de instelling daar ook uit, anders maakt de bewaking mogelijk geen verbinding meer via internet.",
       "babyOnlyLocalHint": "Koppelen vraagt hetzelfde wifi of een eigen server. Voeg je eigen server toe in de geavanceerde instellingen of zet ‘Alleen hetzelfde wifi of mijn eigen server’ uit.",
       "operator": "{operator}, {country}"
+    },
+    "monitor": {
+      "rereportCue": "Huilt weer"
     }
   }
 }

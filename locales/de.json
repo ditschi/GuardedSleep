@@ -718,7 +718,9 @@
         },
         "developer": {
           "title": "Entwickler"
-        }
+        },
+        "gateWindowLabel": "Weinen mit Pausen zählt zusammen innerhalb wie vieler Sekunden",
+        "gateWindowHint": "Wenn das Weinen aufhört und wieder beginnt, löst es trotzdem einen Alarm aus, sobald es sich in dieser Zeit summiert."
       },
       "fgsMissing": {
         "bar": "Keine Überwachung im Hintergrund — App öffnen",
@@ -1081,6 +1083,9 @@
       },
       "troubleshoot": {
         "askToJoin": "Wenn das Babygerät an ist und andere Elterngeräte verbunden sind, bitten Sie eines davon oder das Babygerät, Sie beitreten zu lassen."
+      },
+      "sensitivity": {
+        "windowLabel": "Weinen mit Pausen: innerhalb wie vieler Sekunden"
       }
     }
   },
@@ -1219,6 +1224,9 @@
       "peerHint": "Das andere Gerät nutzt weiterhin den GuardedSleep-Server. Schalten Sie die Einstellung dort ebenfalls aus, sonst verbindet sich die Überwachung über das Internet eventuell nicht wieder.",
       "babyOnlyLocalHint": "Das Koppeln braucht dasselbe WLAN oder einen eigenen Server. Tragen Sie in den erweiterten Einstellungen Ihren eigenen Server ein oder schalten Sie „Nur im selben WLAN oder mit eigenem Server“ aus.",
       "operator": "{operator}, {country}"
+    },
+    "monitor": {
+      "rereportCue": "Weint wieder"
     }
   }
 }

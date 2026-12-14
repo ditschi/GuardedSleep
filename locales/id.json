@@ -705,7 +705,9 @@
         },
         "developer": {
           "title": "Pengembang"
-        }
+        },
+        "gateWindowLabel": "Tangisan yang terputus dihitung bersama dalam berapa detik",
+        "gateWindowHint": "Jika tangisan berhenti lalu mulai lagi, peringatan tetap berbunyi saat jumlahnya terkumpul dalam waktu ini."
       },
       "fgsMissing": {
         "bar": "Tidak memantau di latar belakang — buka aplikasi",
@@ -1068,6 +1070,9 @@
       },
       "troubleshoot": {
         "askToJoin": "Jika perangkat bayi menyala dan perangkat orang tua lain terhubung, minta salah satunya, atau perangkat bayi, untuk mengizinkan Anda bergabung."
+      },
+      "sensitivity": {
+        "windowLabel": "Tangisan terputus: dalam berapa detik"
       }
     }
   },
@@ -1217,6 +1222,9 @@
       "peerHint": "Perangkat lainnya masih memakai server GuardedSleep. Matikan pengaturan ini di sana juga, atau pemantauan mungkin tidak tersambung kembali lewat internet.",
       "babyOnlyLocalHint": "Penyandingan memerlukan Wi-Fi yang sama atau server sendiri. Tambahkan server Anda di pengaturan lanjutan, atau matikan “Hanya Wi-Fi yang sama atau server saya sendiri”.",
       "operator": "{operator}, {country}"
+    },
+    "monitor": {
+      "rereportCue": "Menangis lagi"
     }
   }
 }

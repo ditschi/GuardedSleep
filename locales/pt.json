@@ -705,7 +705,9 @@
         },
         "developer": {
           "title": "Programador"
-        }
+        },
+        "gateWindowLabel": "O choro com pausas conta junto em quantos segundos",
+        "gateWindowHint": "Se o choro parar e recomeçar, ainda assim dispara um alerta quando somar dentro deste tempo."
       },
       "fgsMissing": {
         "bar": "Sem monitoramento em segundo plano: abra o app",
@@ -1068,6 +1070,9 @@
       },
       "troubleshoot": {
         "askToJoin": "Se o dispositivo do bebé estiver ligado e houver outros dispositivos dos pais ligados, peça a um deles, ou ao dispositivo do bebé, que o deixe entrar."
+      },
+      "sensitivity": {
+        "windowLabel": "Choro com pausas: em quantos segundos"
       }
     }
   },
@@ -1217,6 +1222,9 @@
       "peerHint": "O outro dispositivo ainda usa o servidor GuardedSleep. Desligue a definição também lá, ou a monitorização pode não voltar a ligar-se pela internet.",
       "babyOnlyLocalHint": "O emparelhamento precisa da mesma rede Wi-Fi ou de um servidor próprio. Adicione o seu servidor nas definições avançadas ou desligue «Só a mesma rede Wi-Fi ou o meu servidor».",
       "operator": "{operator}, {country}"
+    },
+    "monitor": {
+      "rereportCue": "Chorando de novo"
     }
   }
 }

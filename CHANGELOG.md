@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Crying with pauses:** loud time now adds up inside a window (default 20 s), so short cries with pauses still raise the alarm. Mixed households: an old parent app that does not know the re-report marker shows every re-report from a new baby device as a full alarm.
 - **GitHub Actions — Android debug APK ([`.github/workflows/android.yml`](.github/workflows/android.yml)):** on path-filtered PRs and pushes to `main` / `master` / `develop`, on tags `mobile-v*`, and via `workflow_dispatch`. Installs JDK 21 + Android SDK 35, runs `pnpm --filter @guardedsleep/mobile build`, `cap sync`, `./gradlew assembleDebug`, uploads `app-debug.apk` as workflow artifact. Documented in [docs/contributing/android-apk-build.md](docs/contributing/android-apk-build.md#ci-github-actions); `AGENTS.md` command table updated.
 - **Browser E2E ([ADR-007](openspec/changes/archive/2026-05-13-adr-007-browser-e2e-test-strategy/design.md)):** `apps/e2e` Playwright workspace (Chromium, two contexts), CI job `e2e-browser`, root script `pnpm run e2e`; dev-only `window.__guardedsleep_test` hooks in mobile routes for `getStats` / pairing probes.
 - Repository tooling: Dev Container, pre-commit (hooks + CI), Husky + commitlint, Prettier, typos.

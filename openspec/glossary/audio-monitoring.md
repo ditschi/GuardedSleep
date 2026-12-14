@@ -40,8 +40,13 @@ Rows of the acceptance vocabulary for this capability (see [`openspec/glossary.m
 
 Words the scenarios of the audio tail use. They have no DSL verb of their own.
 
-| Term        | Meaning                                                                                                                                                |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| loud sample | A level sample at or above the noise threshold. Each one behind a loud gate or inside a running tail restarts the audio tail.                          |
-| audio tail  | The time the microphone path stays open after the last loud sample of a noise event that passed the hold. Never shorter than the gate's release (2 s). |
-| tail cap    | The backstop of 3 minutes: a tail ends at the latest that long after the gate turned quiet, whatever the setting. A loud gate is never cut.            |
+| Term         | Meaning                                                                                                                                                                                              |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| loud sample  | A level sample at or above the noise threshold. Each one behind a loud gate or inside a running tail restarts the audio tail.                                                                        |
+| audio tail   | The time the microphone path stays open after the last loud sample of a noise event that passed the hold. Never shorter than the gate's release (2 s).                                               |
+| tail cap     | The backstop of 3 minutes: a tail ends at the latest that long after the gate turned quiet, whatever the setting. A loud gate is never cut.                                                          |
+| window       | The time over which the gate adds up loud time (default 20 s, at least the hold, at most 60 s). The user sees it as "within how many seconds"; Advanced settings and the parent's "More" row set it. |
+| loud time    | The sum of the loud samples inside the window. The gate turns loud when it reaches the hold; pauses inside the window do not reset it.                                                               |
+| event window | The 120 s after a noise alert in which the parent treats a further alert as part of the same event (`NOISE_EVENT_QUIET_MS`).                                                                         |
+| re-report    | A noise alert inside a running event that carries the marker; the parent shows one short vibration, or a cue on the web, instead of a full alarm.                                                    |
+| full alarm   | The normal noise alarm: sound, vibration and the alert chain. An old parent device that does not know the marker shows every re-report as one.                                                       |
