@@ -40,10 +40,15 @@ class SilentModeAlertsTest {
         }
         // The tones and chimes track, the noise playout (the libwebrtc audio device module, which
         // has no JVM seam) and the vibration are built with the alarm usage in source.
+        assertTrue(
+            "the engine builds the audio device module with the alarm attributes",
+            "setAudioAttributes(alarmAudioAttributes())" in
+                source("media/libwebrtc/LibWebRtcMediaEngine.kt"),
+        )
         for (file in
             listOf(
                 "media/AlarmAudioTrack.kt",
-                "media/libwebrtc/LibWebRtcMediaEngine.kt",
+                "media/libwebrtc/AdmSetup.kt",
                 "alerts/Haptics.kt",
             )) {
             assertTrue("$file uses USAGE_ALARM", "USAGE_ALARM" in source(file))
