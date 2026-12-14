@@ -29,6 +29,7 @@ fn params(threshold: f64, hold_ms: u64) -> GateParams {
     GateParams {
         threshold,
         hold: DurationMs::new(hold_ms),
+        window: super::DEFAULT_WINDOW,
     }
 }
 

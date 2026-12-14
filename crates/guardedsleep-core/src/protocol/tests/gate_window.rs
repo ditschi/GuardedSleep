@@ -80,7 +80,14 @@ fn a_status_window_inside_the_range_is_read() {
 // spec: link-supervision/status-window-out-of-range-is-ignored
 #[test]
 fn a_status_window_out_of_range_or_of_the_wrong_type_is_an_old_baby_not_a_rejected_status() {
-    for odd in ["70000", "1999", r#""20000""#] {
+    for odd in ["70000", "1999", r#""20000""#, "-0.0", "10000.5"] {
         assert_eq!(status_window(odd), Some(None), "{odd}");
     }
+}
+
+/// serde_json refuses `1e400` ("number out of range") before any field is looked at, so the whole
+/// status is rejected, as for any other unparsable message; the field handling cannot ignore it.
+#[test]
+fn a_status_window_too_large_for_a_float_is_rejected_by_the_json_parser_as_a_whole() {
+    assert_eq!(status_window("1e400"), None);
 }

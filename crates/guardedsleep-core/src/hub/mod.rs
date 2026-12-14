@@ -34,7 +34,7 @@ use serde::{Deserialize, Serialize};
 use crate::link::{
     ClaimAck, GateOutcome, Link, LinkAction, LinkConfig, LinkInput, LinkState, LinkStatus,
 };
-use crate::noise::{GateChange, GateParams};
+use crate::noise::{DEFAULT_WINDOW, GateChange, GateParams};
 use crate::protocol::{DataMessage, GateRelation, NoiseEventRef, OtherParent, Role};
 use crate::session::ConfigError;
 use crate::talk::TalkArbiter;
@@ -584,6 +584,7 @@ impl BabyHub {
                         GateParams {
                             threshold,
                             hold: DurationMs::new(hold_ms),
+                            window: DEFAULT_WINDOW.max(DurationMs::new(hold_ms.saturating_mul(2))),
                         },
                         out,
                     );

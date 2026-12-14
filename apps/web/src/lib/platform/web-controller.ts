@@ -916,6 +916,8 @@ export class WebController implements AppController {
       type: "request_noise_gate",
       threshold: gate.threshold,
       hold_ms: gate.holdMs,
+      // The window is set from the UI in a later slice of `alarm-on-intermittent-crying`.
+      window_ms: null,
     });
   }
 

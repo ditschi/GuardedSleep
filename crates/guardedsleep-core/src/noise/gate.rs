@@ -2,7 +2,7 @@
 
 use super::stretch::Stretch;
 use super::window::{Cover, Window};
-use super::{DEFAULT_WINDOW, MAX_SAMPLE_COVER, NOMINAL_SAMPLE};
+use super::{MAX_SAMPLE_COVER, NOMINAL_SAMPLE};
 use crate::time::{DurationMs, MonoMs};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -17,6 +17,8 @@ pub(crate) enum GateChange {
 pub(crate) struct GateParams {
     pub(crate) threshold: f64,
     pub(crate) hold: DurationMs,
+    /// The window W of the loud-time rule.
+    pub(crate) window: DurationMs,
 }
 
 #[derive(Debug, Clone)]
@@ -28,8 +30,6 @@ pub(crate) struct NoiseGate {
     stretch: Stretch,
     loud: bool,
     last_rms: f64,
-    /// The window W of the loud-time rule; slice 2 turns it into a per-link setting.
-    window_len: DurationMs,
 }
 
 impl NoiseGate {
@@ -42,20 +42,19 @@ impl NoiseGate {
             stretch: Stretch::default(),
             loud: false,
             last_rms: 0.0,
-            window_len: DEFAULT_WINDOW,
         }
     }
 
-    /// Test knob for the window W until it is a gate parameter (slice 2).
+    /// Test knob for the window W.
     #[cfg(test)]
     pub(crate) fn set_window(&mut self, window: DurationMs) {
-        self.window_len = window;
+        self.params.window = window;
     }
 
     /// The window W in effect, for tests.
     #[cfg(test)]
     pub(crate) fn window_for_test(&self) -> DurationMs {
-        self.window_len
+        self.params.window
     }
 
     pub(crate) fn last_rms(&self) -> f64 {
@@ -126,7 +125,7 @@ impl NoiseGate {
             self.window.push_loud(now, cover);
         }
         self.window
-            .prune(now, self.window_len.max(self.params.hold));
+            .prune(now, self.params.window.max(self.params.hold));
 
         if is_loud_sample {
             self.on_loud_sample(now, rms)

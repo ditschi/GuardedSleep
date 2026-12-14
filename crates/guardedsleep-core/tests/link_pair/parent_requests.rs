@@ -26,6 +26,7 @@ fn a_gate_request_in_range_goes_to_the_baby_and_one_out_of_range_does_not() {
         LinkInput::RequestNoiseGate {
             threshold: Some(0.0001),
             hold_ms: None,
+            window_ms: None,
         },
     );
     assert!(!sent_types(&w).contains(&"set_noise_gate".to_owned()));
@@ -34,6 +35,7 @@ fn a_gate_request_in_range_goes_to_the_baby_and_one_out_of_range_does_not() {
         LinkInput::RequestNoiseGate {
             threshold: Some(0.0316),
             hold_ms: Some(3_000),
+            window_ms: None,
         },
     );
     let sent: Vec<_> = w.nodes[PARENT]

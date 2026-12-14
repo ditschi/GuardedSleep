@@ -103,6 +103,7 @@ mod tests {
         GateParams {
             threshold: 0.5,
             hold: DurationMs::new(1_000),
+            window: crate::noise::DEFAULT_WINDOW,
         }
     }
 

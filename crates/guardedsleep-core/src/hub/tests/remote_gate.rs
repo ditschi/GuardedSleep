@@ -137,6 +137,7 @@ impl From<(f64, u64)> for GateParams {
         GateParams {
             threshold,
             hold: crate::time::DurationMs::new(hold_ms),
+            window: crate::noise::DEFAULT_WINDOW,
         }
     }
 }
@@ -148,7 +149,9 @@ pub(super) fn parent_sets(
     now: u64,
     values: impl Into<GateParams>,
 ) -> Vec<HubAction> {
-    let GateParams { threshold, hold } = values.into();
+    let GateParams {
+        threshold, hold, ..
+    } = values.into();
     let hold_ms = hold.as_millis();
     let text =
         format!(r#"{{"type":"set_noise_gate","v":3,"threshold":{threshold},"hold_ms":{hold_ms}}}"#);

@@ -10,7 +10,7 @@ use super::event::GateSource;
 use super::event::{LinkEvent, emit};
 use super::proofs::ParentName;
 use super::state::{Link, Phase};
-use crate::noise::validate_gate_params;
+use crate::noise::GateFields;
 use crate::protocol::DeviceName;
 use crate::protocol::{DataMessage, DeviceStatus, NoiseEventRef, Role, encode_data_message};
 
@@ -62,8 +62,17 @@ impl Link {
             DataMessage::ProbeTest { .. } => self.on_probe_test(out),
             DataMessage::QuietRequest => self.on_quiet_request(out),
             DataMessage::SetNoiseGate {
-                threshold, hold_ms, ..
-            } => self.on_parent_gate_request(threshold, hold_ms, out),
+                threshold,
+                hold_ms,
+                window_ms,
+            } => self.on_parent_gate_request(
+                GateFields {
+                    threshold,
+                    hold_ms,
+                    window_ms,
+                },
+                out,
+            ),
             DataMessage::TalkRequest { id } => self.on_talk_request(id, out),
             DataMessage::TalkEnd { id, .. } => self.on_baby_talk_end(id, out),
             _ => self.on_baby_peer_message(msg, out),
@@ -93,19 +102,16 @@ impl Link {
 
     /// A parent's request for its own gate. An untrusted link changes nothing and gets no status
     /// (D2).
-    fn on_parent_gate_request(
-        &mut self,
-        threshold: Option<f64>,
-        hold_ms: Option<u64>,
-        out: &mut Vec<LinkAction>,
-    ) {
-        // Order matters: only a message that passed trust and range may start the timer.
-        if !self.peer_trusted() || validate_gate_params(threshold, hold_ms, None).is_none() {
+    fn on_parent_gate_request(&mut self, fields: GateFields, out: &mut Vec<LinkAction>) {
+        // Order matters: only a message that passed trust and range (the window against the
+        // stored hold time included) may start the timer. A rejected request gets no status; the
+        // parent marks it failed when its timer runs out.
+        if !self.peer_trusted() || self.gate_after(fields).is_none() {
             return;
         }
         if self.gate_request_due(GATE_REQUEST_RATE_MS) {
             self.audio.last_gate_request_at = Some(self.now);
-            self.on_set_noise_gate(GateSource::Parent, threshold, hold_ms, out);
+            self.on_set_noise_gate(GateSource::Parent, fields, out);
             // Always answer, so the parent can confirm (`answers_request` pattern; D6): the values
             // may already hold, or differ only below the status's four places, and the dedup of
             // `flush_status` makes this harmless when `on_set_noise_gate` sent one already.

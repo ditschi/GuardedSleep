@@ -30,11 +30,13 @@ describe("WebController: parent Sensitivity", () => {
       type: "request_noise_gate",
       threshold: 0.05,
       hold_ms: 3_000,
+      window_ms: null,
     });
     expect(t.core.inputs).toContainEqual({
       type: "request_noise_gate",
       threshold: null,
       hold_ms: 8_000,
+      window_ms: null,
     });
     expect(t.core.types()).toContain("undo_noise_gate");
   });

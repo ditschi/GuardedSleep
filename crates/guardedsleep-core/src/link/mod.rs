@@ -409,11 +409,12 @@ pub enum LinkInput {
     },
     /// Parent: ask the baby phone to go silent. There is no remote "off".
     RequestQuiet,
-    /// Parent: set the threshold, the hold time or both of this parent's own link on the baby.
+    /// Parent: set the threshold, the hold time, the window or any of them of this parent's own link on the baby.
     /// Out-of-range or empty requests are dropped (`parent-adjusts-sensitivity` D1).
     RequestNoiseGate {
         threshold: Option<f64>,
         hold_ms: Option<u64>,
+        window_ms: Option<u64>,
     },
     /// Parent: send this parent's previous values again, if its undo precondition holds
     /// (`parent-adjusts-sensitivity` D10). Stub of the red step: does nothing yet.

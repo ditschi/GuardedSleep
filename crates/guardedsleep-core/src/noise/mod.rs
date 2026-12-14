@@ -96,22 +96,45 @@ pub fn gate_warning(threshold: f64, hold_ms: u64) -> GateWarning {
 const RISKY_THRESHOLD_DBFS_30: f64 = 0.031_622_776_601_683_8;
 const RISKY_HOLD_MS: u64 = 10_000;
 
+/// Range of the window of the loud-time rule a message or setting may carry.
+pub const MIN_NOISE_WINDOW_MS: u64 = 2_000;
+pub const MAX_NOISE_WINDOW_MS: u64 = 60_000;
+
+/// The fields of a gate change that passed [`validate_gate_params`]; an absent one is `None`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct GateFields {
+    pub(crate) threshold: Option<f64>,
+    pub(crate) hold_ms: Option<u64>,
+    pub(crate) window_ms: Option<u64>,
+}
+
 /// The present fields of a gate change, all or nothing: `None` unless at least one field is
-/// present and every present field is finite and inside the range the baby's own Settings accept.
+/// present and every present field is finite and inside the range the baby's own Settings accept,
+/// and a window sent with a hold time is at least twice that hold time. A window alone is checked
+/// against the stored hold time by [`resolve_gate_change`].
 pub(crate) fn validate_gate_params(
     threshold: Option<f64>,
     hold_ms: Option<u64>,
     window_ms: Option<u64>,
-) -> Option<(Option<f64>, Option<u64>)> {
-    // Red stub (`alarm-on-intermittent-crying` slice 2): the window is not checked yet.
-    let _ = window_ms;
-    if threshold.is_none() && hold_ms.is_none() {
+) -> Option<GateFields> {
+    let present = [threshold.is_some(), hold_ms.is_some(), window_ms.is_some()];
+    if !present.contains(&true) {
         return None;
     }
     let threshold_ok =
         threshold.is_none_or(|t| (MIN_NOISE_THRESHOLD..=MAX_NOISE_THRESHOLD).contains(&t));
     let hold_ok = hold_ms.is_none_or(|h| (MIN_NOISE_HOLD_MS..=MAX_NOISE_HOLD_MS).contains(&h));
-    (threshold_ok && hold_ok).then_some((threshold, hold_ms))
+    let window_ok =
+        window_ms.is_none_or(|w| (MIN_NOISE_WINDOW_MS..=MAX_NOISE_WINDOW_MS).contains(&w));
+    let pair_ok = match (hold_ms, window_ms) {
+        (Some(h), Some(w)) => w >= h.saturating_mul(2),
+        _ => true,
+    };
+    (threshold_ok && hold_ok && window_ok && pair_ok).then_some(GateFields {
+        threshold,
+        hold_ms,
+        window_ms,
+    })
 }
 
 /// The hold time and the window a link has stored (ms).
@@ -128,12 +151,15 @@ pub(crate) struct GateChangeRequest {
     pub(crate) window_ms: Option<u64>,
 }
 
-/// The window to store after a gate change, or `None` when the change is rejected: the rule of the
-/// window against the hold time stored (`alarm-on-intermittent-crying` slice 2). Red stub: keeps
-/// the stored window.
+/// The window to store after a gate change, or `None` when the change is rejected: a window sent
+/// alone must be at least twice the hold time stored, and a hold time alone raises a window that is
+/// too small to twice the hold time and never lowers it (`alarm-on-intermittent-crying` slice 2).
 pub(crate) fn resolve_gate_change(stored: StoredGate, change: GateChangeRequest) -> Option<u64> {
-    let _ = change;
-    Some(stored.window_ms)
+    let hold_ms = change.hold_ms.unwrap_or(stored.hold_ms);
+    match change.window_ms {
+        Some(w) => (w >= hold_ms.saturating_mul(2)).then_some(w),
+        None => Some(stored.window_ms.max(hold_ms.saturating_mul(2))),
+    }
 }
 
 /// A sample covers at most this long, so a throttled sampler cannot make one sample count for
@@ -149,7 +175,7 @@ const RELEASE: DurationMs = DurationMs::new(RELEASE_MS);
 /// Loud samples this close together share one run of the window buffer.
 const RUN_SPAN: DurationMs = DurationMs::new(NOMINAL_SAMPLE_MS);
 /// The window W of the loud-time rule until it is a setting (slice 2).
-const DEFAULT_WINDOW: DurationMs = DurationMs::new(20_000);
+pub(crate) const DEFAULT_WINDOW: DurationMs = DurationMs::new(20_000);
 
 // The release must outlast a full sample cover, or one sparse sample would end a stretch.
 const _: () = assert!(RELEASE_MS >= MAX_SAMPLE_COVER_MS);

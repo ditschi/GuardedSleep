@@ -65,6 +65,7 @@ impl Session {
         let gate = NoiseGate::new(GateParams {
             threshold: cfg.noise_threshold,
             hold: DurationMs::new(cfg.noise_hold_ms),
+            window: crate::noise::DEFAULT_WINDOW,
         });
         Ok(Self {
             cfg,

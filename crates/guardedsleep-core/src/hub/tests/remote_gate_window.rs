@@ -109,8 +109,11 @@ fn a_hold_alone_of_15_seconds_raises_the_window_to_30_seconds() {
 fn a_request_without_a_window_keeps_the_stored_window() {
     let mut hub = trusted_hub();
     assert_eq!(ask(&mut hub, r#","window_ms":30000"#).0, 30_000);
-    let (w, h, status) = ask(&mut hub, r#","threshold":0.0316,"hold_ms":5000"#);
-    assert_eq!((w, h), (30_000, 5_000));
+    // Past the rate limit of 750 ms.
+    let text = r#"{"type":"set_noise_gate","v":3,"threshold":0.0316,"hold_ms":5000}"#;
+    let out = deliver(&mut hub, id(0), 4_000, text);
+    assert_eq!((window(&hub, 0), params(&hub, 0).1), (30_000, 5_000));
+    let status = status_text(&out, id(0));
     assert!(status.is_some_and(|s| s.contains("\"noise_window_ms\":30000")));
 }
 

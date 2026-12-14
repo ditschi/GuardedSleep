@@ -19,6 +19,7 @@
     "alarm_after_ms": 60000,
     "noise_threshold": 0.12,
     "noise_hold_ms": 5000,
+    "window_ms": 20000,
     "audio_tail_ms": 15000,
     "require_dtls_fingerprint": true,
     "pinned_parent": null,
@@ -2248,7 +2249,7 @@
       {
         "type": "send_data",
         "attempt": 9,
-        "text": "{\"type\":\"device_status\",\"v\":3,\"noise_threshold\":0.12,\"noise_hold_ms\":5000,\"talk\":\"on\",\"talker\":\"none\"}"
+        "text": "{\"type\":\"device_status\",\"v\":3,\"noise_threshold\":0.12,\"noise_hold_ms\":5000,\"noise_window_ms\":20000,\"talk\":\"on\",\"talker\":\"none\"}"
       },
       {
         "type": "send_data",
@@ -2394,7 +2395,7 @@
       {
         "type": "send_data",
         "attempt": 9,
-        "text": "{\"type\":\"device_status\",\"v\":3,\"mic_silent\":true,\"noise_threshold\":0.12,\"noise_hold_ms\":5000,\"talk\":\"on\",\"talker\":\"none\"}"
+        "text": "{\"type\":\"device_status\",\"v\":3,\"mic_silent\":true,\"noise_threshold\":0.12,\"noise_hold_ms\":5000,\"noise_window_ms\":20000,\"talk\":\"on\",\"talker\":\"none\"}"
       }
     ],
     [],

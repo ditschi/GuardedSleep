@@ -718,6 +718,7 @@ pub enum LinkInput {
     RequestNoiseGate {
         threshold: Option<f64>,
         hold_ms: Option<u64>,
+        window_ms: Option<u64>,
     },
     /// Parent: send this parent's previous values again, if its undo precondition holds
     /// (`parent-adjusts-sensitivity` D10).

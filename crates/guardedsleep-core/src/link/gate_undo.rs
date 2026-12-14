@@ -9,7 +9,7 @@ use super::constants::GATE_UNDO_WINDOW_MS;
 use super::event::{LinkEvent, emit};
 use super::levels::round4;
 use super::state::Link;
-use crate::noise::validate_gate_params;
+use crate::noise::{GateFields, validate_gate_params};
 use crate::protocol::DeviceStatus;
 
 /// The two values of a gate as the baby reports them; a field a request did not carry is absent.
@@ -17,13 +17,18 @@ use crate::protocol::DeviceStatus;
 pub(super) struct GateValues {
     pub(super) threshold: Option<f64>,
     pub(super) hold_ms: Option<u64>,
+    pub(super) window_ms: Option<u64>,
 }
 
 impl GateValues {
     /// The values of a request that is in range and not empty (`validate_gate_params`).
-    pub(super) fn validated(threshold: Option<f64>, hold_ms: Option<u64>) -> Option<Self> {
-        let (threshold, hold_ms) = validate_gate_params(threshold, hold_ms, None)?;
-        Some(GateValues { threshold, hold_ms })
+    pub(super) fn validated(fields: GateFields) -> Option<Self> {
+        let f = validate_gate_params(fields.threshold, fields.hold_ms, fields.window_ms)?;
+        Some(GateValues {
+            threshold: f.threshold,
+            hold_ms: f.hold_ms,
+            window_ms: f.window_ms,
+        })
     }
 
     /// The values as the baby reports them: it rounds the threshold to four places.
@@ -31,6 +36,7 @@ impl GateValues {
         GateValues {
             threshold: self.threshold.map(round4),
             hold_ms: self.hold_ms,
+            window_ms: self.window_ms,
         }
     }
 
@@ -39,6 +45,9 @@ impl GateValues {
         self.threshold
             .is_none_or(|t| status.noise_threshold == Some(t))
             && self.hold_ms.is_none_or(|h| status.noise_hold_ms == Some(h))
+            && self
+                .window_ms
+                .is_none_or(|w| status.noise_window_ms == Some(w))
     }
 }
 
@@ -62,9 +71,14 @@ impl Link {
             Some(_) => Some(status.noise_hold_ms?),
             None => None,
         };
+        let before_window = match set.window_ms {
+            Some(_) => Some(status.noise_window_ms?),
+            None => None,
+        };
         Some(GateValues {
             threshold: before_threshold,
             hold_ms: before_hold,
+            window_ms: before_window,
         })
     }
 
@@ -96,7 +110,11 @@ impl Link {
             return;
         };
         // The baby's own values, but a status is untrusted: they go out only inside the range.
-        let Some(prior) = GateValues::validated(undo.prior.threshold, undo.prior.hold_ms) else {
+        let Some(prior) = GateValues::validated(GateFields {
+            threshold: undo.prior.threshold,
+            hold_ms: undo.prior.hold_ms,
+            window_ms: undo.prior.window_ms,
+        }) else {
             return;
         };
         self.send_gate_request(prior, None, out);

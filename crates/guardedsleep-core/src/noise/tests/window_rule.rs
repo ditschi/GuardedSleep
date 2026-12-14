@@ -217,3 +217,18 @@ fn a_lone_loud_sample_after_a_gap_counts_at_most_100_ms() {
         .find(|&t| matches!(g.sample(MonoMs::new(t), 0.5), Some(GateChange::Loud { .. })));
     assert_eq!(opened, Some(2_300));
 }
+
+// spec: audio-monitoring/window-beyond-the-sample-buffer
+#[test]
+fn a_window_of_60_seconds_counts_its_whole_length_at_100_and_50_ms_samples() {
+    // 0.5 s on / 3.5 s off: five seconds of loud time take ten cries, so the gate opens in the
+    // tenth cry at about 36.4 s, which a 30 s window never reaches (it holds eight cries).
+    for step in [100, 50] {
+        let opened = first_loud_in(60_000, step, cycle(500, 4_000), 120_000).expect("opens");
+        assert!((36_000..=36_600).contains(&opened), "{step}: {opened}");
+        assert_eq!(
+            first_loud_in(30_000, step, cycle(500, 4_000), 120_000),
+            None
+        );
+    }
+}

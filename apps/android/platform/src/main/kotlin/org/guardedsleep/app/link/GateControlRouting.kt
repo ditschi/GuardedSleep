@@ -15,7 +15,8 @@ internal class GateControlRouting(
     private val clock: Clock,
 ) {
     fun request(threshold: Double?, holdMs: Long?) {
-        if (offered()) intents.manageInput(LinkInput.RequestNoiseGate(threshold, holdMs?.toULong()))
+        if (offered())
+            intents.manageInput(LinkInput.RequestNoiseGate(threshold, holdMs?.toULong(), null))
     }
 
     fun undo() {
