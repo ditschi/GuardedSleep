@@ -6,6 +6,12 @@ object NoiseChoices {
     val TAIL_SECONDS: List<Int> = listOf(2, 5, 10, 15, 30, 60)
     const val DEFAULT_TAIL_SECONDS = 15
 
+    /** The loud-time window choices (`alarm-on-intermittent-crying`); the same list as the web. */
+    val WINDOW_SECONDS: List<Int> = listOf(10, 20, 30, 45, 60)
+
+    /** The window of a stored setting that has none (and of a fresh baby unit). */
+    const val DEFAULT_WINDOW_SECONDS = 20
+
     /** The tail the core accepts at least; a stored smaller value is raised to it. */
     const val MIN_TAIL_SECONDS = 2
 
@@ -28,6 +34,9 @@ data class NoiseSettingsView(
     val holdChoices: List<Int>,
     val holdSelected: Int,
     val moreAlertsHint: Boolean,
+    /** Null on the parent: its window row is in the Sensitivity control. */
+    val windowChoices: List<Int>?,
+    val windowSelected: Int?,
     val tailChoices: List<Int>?,
     val tailSelected: Int?,
 )
@@ -38,22 +47,44 @@ data class NoiseSettingsView(
 internal fun nearestHoldChoice(seconds: Int): Int =
     NoiseChoices.HOLD_SECONDS.minWith(compareBy<Int> { Math.abs(it - seconds) }.thenBy { it })
 
+/**
+ * The window choices a hold allows: at least twice the hold (the core's rule, shown as a limit).
+ */
+fun windowChoicesFor(holdSeconds: Int): List<Int> =
+    NoiseChoices.WINDOW_SECONDS.filter { it >= holdSeconds * 2 }
+
+/** The window that holds for [s]: a hold alone raises a too-small window, never lowers it. */
+fun effectiveWindowSeconds(s: SettingsState): Int = maxOf(s.windowSeconds, s.holdSeconds * 2)
+
 /** The noise settings of [role]'s Settings list for [s]; the tail is the baby's alone. */
 fun noiseSettingsView(role: Role, s: SettingsState): NoiseSettingsView =
     NoiseSettingsView(
         holdChoices = NoiseChoices.HOLD_SECONDS,
         holdSelected = nearestHoldChoice(s.holdSeconds),
         moreAlertsHint = s.holdSeconds <= NoiseChoices.HINT_HOLD_SECONDS,
+        windowChoices = if (role == Role.BABY) windowChoicesFor(s.holdSeconds) else null,
+        windowSelected = if (role == Role.BABY) effectiveWindowSeconds(s) else null,
         tailChoices = if (role == Role.BABY) NoiseChoices.TAIL_SECONDS else null,
         tailSelected = if (role == Role.BABY) s.audioTailSeconds else null,
     )
 
-/** A value pair of a parent's link: a linear RMS threshold and a hold in whole seconds. */
-data class GateValuesUi(val threshold: Float, val holdSeconds: Int) {
+/**
+ * A value pair of a parent's link: a linear RMS threshold and a hold in whole seconds, plus the
+ * window of the loud-time rule; [windowSeconds] is null while the baby reports none (an old baby).
+ */
+data class GateValuesUi(
+    val threshold: Float,
+    val holdSeconds: Int,
+    val windowSeconds: Int? = null,
+) {
     companion object {
-        /** From the core's units: a linear RMS threshold and a hold in milliseconds. */
-        fun of(threshold: Double, holdMs: Long) =
-            GateValuesUi(threshold.toFloat(), (holdMs / 1000L).toInt())
+        /** From the core's units: a linear RMS threshold, a hold and a window in milliseconds. */
+        fun of(threshold: Double, holdMs: Long, windowMs: Long? = null) =
+            GateValuesUi(
+                threshold.toFloat(),
+                (holdMs / 1000L).toInt(),
+                windowMs?.let { (it / 1000L).toInt() },
+            )
     }
 }
 

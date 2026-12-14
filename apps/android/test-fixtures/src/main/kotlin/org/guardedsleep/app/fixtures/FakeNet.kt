@@ -418,6 +418,7 @@ class FakeSilence : SilenceGateway {
             null,
             null,
             null,
+            null,
             emptyList(),
             null,
             null,

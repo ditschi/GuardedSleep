@@ -401,7 +401,7 @@ class LinkController(
         babyModel.clearParentGates()
     }
 
-    override fun requestNoiseGate(threshold: Double?, holdMs: Long?) =
+    override fun requestNoiseGate(threshold: Double?, holdMs: Long?, windowMs: Long?) =
         gateControl.request(threshold, holdMs)
 
     override fun undoNoiseGate() = gateControl.undo()
