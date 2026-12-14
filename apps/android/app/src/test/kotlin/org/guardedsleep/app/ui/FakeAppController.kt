@@ -453,14 +453,6 @@ class FakeAppController(
         calls += "requestManagePlaces"
     }
 
-    override fun resetAllParents() {
-        calls += "resetAllParents"
-    }
-
-    override fun requestNoiseGate(threshold: Double?, holdMs: Long?) {
-        calls += "requestNoiseGate"
-    }
-
     override fun undoNoiseGate() {
         calls += "undoNoiseGate"
     }

@@ -1,9 +1,6 @@
 package org.guardedsleep.app.ui.model
 
-/**
- * The parent's "Sensitivity" control on the monitoring screen (`parent-adjusts-sensitivity`, slice
- * 11). Red-step stubs: nothing fills them yet.
- */
+/** The parent's "Sensitivity" control on the monitoring screen (`parent-adjusts-sensitivity`). */
 enum class SensitivityButtonUi {
     /** Not connected (or not monitoring): no button, nothing is sent or queued. */
     HIDDEN,
@@ -27,7 +24,7 @@ enum class GateRelationUi {
     LESS_SENSITIVE,
 }
 
-/** The warning chip of a risky value: above -30 dBFS, or a hold above 10 s. */
+/** The warning chip of a risky value; the core decides which one (`gate_warning`). */
 enum class GateWarningUi {
     NONE,
     ALERTS_LATE,

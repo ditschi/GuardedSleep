@@ -1,10 +1,7 @@
 package org.guardedsleep.app.ui.screens
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -16,7 +13,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.ui.common.AppCard
 import org.guardedsleep.app.ui.common.Body
@@ -29,7 +25,6 @@ import org.guardedsleep.app.ui.model.GateRequestUi
 import org.guardedsleep.app.ui.model.GateValuesUi
 import org.guardedsleep.app.ui.model.GateWarningUi
 import org.guardedsleep.app.ui.model.NoiseChoices
-import org.guardedsleep.app.ui.model.Sensitivity
 import org.guardedsleep.app.ui.model.SensitivityButtonUi
 import org.guardedsleep.app.ui.model.SensitivityUi
 import org.guardedsleep.app.ui.model.wholeDbfsOf
@@ -85,22 +80,25 @@ private fun WarningChip(w: GateWarningUi) {
         container = SafetyColors.warnContainer,
     ) {
         Text(
-            stringResource(
-                if (w == GateWarningUi.ALERTS_LATE) R.string.native_ui_gate_warn_alerts_late
-                else R.string.native_ui_gate_warn_quiet
-            ),
+            warningText(w),
             style = MaterialTheme.typography.titleMedium,
         )
     }
 }
 
 @Composable
+private fun warningText(w: GateWarningUi): String =
+    stringResource(
+        if (w == GateWarningUi.ALERTS_LATE) R.string.native_ui_gate_warn_alerts_late
+        else R.string.native_ui_gate_warn_quiet
+    )
+
+@Composable
 private fun SensitivityControl(s: SensitivityUi, controller: AppController) {
     val start =
-        s.values ?: GateValuesUi(Sensitivity.thresholdOf(0.5f), NoiseChoices.HOLD_SECONDS[3])
-    var pos by remember(start) { mutableFloatStateOf(1f - Sensitivity.positionOf(start.threshold)) }
+        s.values ?: GateValuesUi(NoiseChoices.START_THRESHOLD, NoiseChoices.START_HOLD_SECONDS)
+    var threshold by remember(start) { mutableFloatStateOf(start.threshold) }
     var hold by remember(start) { mutableIntStateOf(start.holdSeconds) }
-    val threshold = Sensitivity.thresholdOf(1f - pos)
     Body(
         stringResource(
             R.string.native_ui_gate_board_values,
@@ -109,41 +107,22 @@ private fun SensitivityControl(s: SensitivityUi, controller: AppController) {
         ),
         tag = "parent_sensitivity_values",
     )
-    Slider(
-        value = pos,
-        onValueChange = { pos = it },
-        valueRange = 0f..1f,
-        modifier = Modifier.testTag("parent_sensitivity_slider"),
-    )
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Body(stringResource(R.string.native_ui_settings_more_sensitive))
-        Body(stringResource(R.string.native_ui_settings_less_sensitive))
-    }
+    GateSliderBlock(start.threshold, "parent_sensitivity_slider") { threshold = it.threshold }
     Body(
         stringResource(R.string.native_ui_settings_hold_label),
         color = MaterialTheme.colorScheme.onSurface,
     )
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        NoiseChoices.HOLD_SECONDS.forEach { sec ->
-            ChoiceChip(
-                ControlLabel(
-                    stringResource(R.string.native_ui_common_seconds_short, sec.toString()),
-                    "parent_sensitivity_hold_$sec",
-                ),
-                hold == sec,
-            ) {
-                hold = sec
-            }
-        }
+    ChoiceRow(
+        SecondsChoices(NoiseChoices.HOLD_SECONDS, hold, "parent_sensitivity_hold_"),
+        { stringResource(R.string.native_ui_common_seconds_short, it.toString()) },
+    ) {
+        hold = it
     }
     // The chip of the values being chosen, before they are sent.
     val chosen = controller.gateWarning(threshold.toDouble(), hold * 1000L)
     if (chosen != GateWarningUi.NONE) {
         Body(
-            stringResource(
-                if (chosen == GateWarningUi.ALERTS_LATE) R.string.native_ui_gate_warn_alerts_late
-                else R.string.native_ui_gate_warn_quiet
-            ),
+            warningText(chosen),
             color = SafetyColors.warn,
             tag = "parent_sensitivity_choice_warning",
         )
@@ -160,14 +139,7 @@ private fun SensitivityControl(s: SensitivityUi, controller: AppController) {
 
 @Composable
 private fun SensitivityNotes(s: SensitivityUi) {
-    val state =
-        when (s.request) {
-            GateRequestUi.PENDING -> R.string.native_ui_sensitivity_pending
-            GateRequestUi.APPLIED -> R.string.native_ui_sensitivity_applied
-            GateRequestUi.FAILED -> R.string.native_ui_sensitivity_failed
-            null -> null
-        }
-    if (state != null) Body(stringResource(state), tag = "parent_sensitivity_request")
+    RequestNote(s.request)
     if (s.tooSoon) {
         Body(
             stringResource(R.string.native_ui_sensitivity_too_soon),
@@ -180,14 +152,31 @@ private fun SensitivityNotes(s: SensitivityUi) {
             tag = "parent_sensitivity_own",
         )
     }
-    val relation =
-        when (s.relation) {
+    RelationNote(s.relation)
+}
+
+@Composable
+private fun RequestNote(request: GateRequestUi?) {
+    val text =
+        when (request) {
+            GateRequestUi.PENDING -> R.string.native_ui_sensitivity_pending
+            GateRequestUi.APPLIED -> R.string.native_ui_sensitivity_applied
+            GateRequestUi.FAILED -> R.string.native_ui_sensitivity_failed
+            null -> return
+        }
+    Body(stringResource(text), tag = "parent_sensitivity_request")
+}
+
+@Composable
+private fun RelationNote(relation: GateRelationUi?) {
+    val text =
+        when (relation) {
             GateRelationUi.MORE_SENSITIVE -> R.string.native_ui_sensitivity_relation_more
             GateRelationUi.SAME -> R.string.native_ui_sensitivity_relation_same
             GateRelationUi.LESS_SENSITIVE -> R.string.native_ui_sensitivity_relation_less
-            null -> null
+            null -> return
         }
-    if (relation != null) Body(stringResource(relation), tag = "parent_sensitivity_relation")
+    Body(stringResource(text), tag = "parent_sensitivity_relation")
 }
 
 /** Undo sits beside the notes, only while the core offers it. */

@@ -2,7 +2,6 @@ package org.guardedsleep.app.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.runtime.Composable
@@ -29,7 +28,6 @@ import org.guardedsleep.app.ui.model.GateValuesUi
 import org.guardedsleep.app.ui.model.NoiseChoices
 import org.guardedsleep.app.ui.model.ParentGateUi
 import org.guardedsleep.app.ui.model.Role
-import org.guardedsleep.app.ui.model.Sensitivity
 import org.guardedsleep.app.ui.model.SettingsState
 import org.guardedsleep.app.ui.model.TalkVolumeSteps
 import org.guardedsleep.app.ui.model.Theme
@@ -43,11 +41,7 @@ internal fun DetectionPage(controller: AppController, s: SettingsState, b: BabyM
         null,
         "settings_group_detection",
     ) {
-        // The slider moves in even steps of loudness (decibels, `Sensitivity`); the left end is the
-        // most sensitive one, so the value runs against the sensitivity position.
         var th by remember(s.threshold) { mutableFloatStateOf(s.threshold) }
-        var pos by
-            remember(s.threshold) { mutableFloatStateOf(1f - Sensitivity.positionOf(s.threshold)) }
         Body(
             stringResource(R.string.native_ui_settings_sensitivity),
             color = MaterialTheme.colorScheme.onSurface,
@@ -59,24 +53,9 @@ internal fun DetectionPage(controller: AppController, s: SettingsState, b: BabyM
             )
         }
         MicLevelBar(SoundReading(b.micLevel, th), tag = "settings_mic_bar")
-        Slider(
-            value = pos,
-            onValueChange = {
-                pos = it
-                th = Sensitivity.thresholdOf(1f - it)
-            },
-            onValueChangeFinished = {
-                controller.updateSettings { st -> st.copy(threshold = th) }
-            },
-            valueRange = 0f..1f,
-            modifier = Modifier.testTag("settings_threshold"),
-        )
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Body(stringResource(R.string.native_ui_settings_more_sensitive))
-            Body(stringResource(R.string.native_ui_settings_less_sensitive))
+        GateSliderBlock(s.threshold, "settings_threshold") { c ->
+            th = c.threshold
+            if (c.done) controller.updateSettings { st -> st.copy(threshold = c.threshold) }
         }
         BabyNoiseChoicesSection(controller, s)
         ParentGatesBoard(controller, b.parentGates)
@@ -172,11 +151,11 @@ private fun BabyNoiseChoicesSection(controller: AppController, s: SettingsState)
 }
 
 /** The seconds a row offers, the selected one and the prefix of its test tags. */
-private class SecondsChoices(val choices: List<Int>, val selected: Int?, val tagPrefix: String)
+internal class SecondsChoices(val choices: List<Int>, val selected: Int?, val tagPrefix: String)
 
 /** One row of seconds choices with tags `[tagPrefix]<seconds>`. */
 @Composable
-private fun ChoiceRow(
+internal fun ChoiceRow(
     spec: SecondsChoices,
     label: @Composable (Int) -> String,
     onPick: (Int) -> Unit,

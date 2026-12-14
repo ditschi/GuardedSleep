@@ -60,14 +60,11 @@ internal class SensitivityView {
         val known = threshold != null && hold != null
         val other = status?.otherParent
         return SensitivityUi(
-            button =
-                when {
-                    !connected -> SensitivityButtonUi.HIDDEN
-                    allowed == false -> SensitivityButtonUi.DISABLED_NEEDS_RECONNECT
-                    else -> SensitivityButtonUi.ENABLED
-                },
+            button = button(connected),
+            // The request stays: the core ends a pending one in 11 s even on a lost link
+            // (`audio-monitoring/not-confirmed-failure`); a model reset forgets it.
             request = request,
-            tooSoon = tooSoon,
+            tooSoon = tooSoon && connected,
             values =
                 if (known) GateValuesUi(threshold.toFloat(), (hold.toLong() / 1000L).toInt())
                 else null,
@@ -75,9 +72,18 @@ internal class SensitivityView {
             relation = relation(status?.otherParentGate).takeIf { connected },
             ownSettingStatement =
                 connected && (other == OtherParent.CONNECTED || other == OtherParent.ABSENT),
-            undoAvailable = undo,
+            undoAvailable = undo && connected,
         )
     }
+
+    /** Not offered until the core has said so for this attempt. */
+    private fun button(connected: Boolean): SensitivityButtonUi =
+        when {
+            !connected -> SensitivityButtonUi.HIDDEN
+            allowed == true -> SensitivityButtonUi.ENABLED
+            allowed == false -> SensitivityButtonUi.DISABLED_NEEDS_RECONNECT
+            else -> SensitivityButtonUi.HIDDEN
+        }
 
     private fun relation(r: GateRelation?): GateRelationUi? =
         when (r) {

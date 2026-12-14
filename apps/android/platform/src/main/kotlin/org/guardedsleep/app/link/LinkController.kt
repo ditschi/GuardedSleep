@@ -1,5 +1,6 @@
 package org.guardedsleep.app.link
 
+import androidx.annotation.VisibleForTesting
 import java.security.SecureRandom
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -44,7 +45,6 @@ import org.guardedsleep.app.ui.model.PairingPhase
 import org.guardedsleep.app.ui.model.PairingState
 import org.guardedsleep.app.ui.model.ParentMonitorState
 import org.guardedsleep.app.ui.model.Role
-import org.guardedsleep.app.ui.model.SensitivityButtonUi
 import org.guardedsleep.app.ui.model.SettingsState
 import org.guardedsleep.app.ui.model.SmartHomeTarget
 import org.guardedsleep.app.ui.model.TurnSaveResult
@@ -401,32 +401,18 @@ class LinkController(
         babyModel.clearParentGates()
     }
 
-    override fun requestNoiseGate(threshold: Double?, holdMs: Long?) {
-        if (!gateControlOffered()) return
-        parentIntents.manageInput(LinkInput.RequestNoiseGate(threshold, holdMs?.toULong()))
-    }
+    override fun requestNoiseGate(threshold: Double?, holdMs: Long?) =
+        gateControl.request(threshold, holdMs)
 
-    override fun undoNoiseGate() {
-        if (!gateControlOffered()) return
-        parentIntents.manageInput(LinkInput.UndoNoiseGate)
-    }
-
-    /**
-     * Test seam: tells the parent screen's model that the core said this device may not change the
-     * gate. A parent that stays unpinned cannot be made through the harness (a link without a pin
-     * is refused with "pair again"), so the harness says what the core would.
-     */
-    fun tellGateControlForTest(allowed: Boolean) =
-        parentModel.onEvent(LinkEvent.GateControl(allowed), ElapsedMs(clock.elapsedMs()))
-
-    /**
-     * Not connected, or not yet pinned: the control is not offered, so nothing is sent or queued.
-     */
-    private fun gateControlOffered() =
-        parentModel.state.value.sensitivity.button == SensitivityButtonUi.ENABLED
+    override fun undoNoiseGate() = gateControl.undo()
 
     override fun gateWarning(threshold: Double, holdMs: Long) =
-        SensitivityView.warning(threshold, holdMs)
+        gateControl.warning(threshold, holdMs)
+
+    /** Test seam, see [GateControlRouting.tellForTest]. */
+    // The harness module cannot see `internal`; this is a seam for it only.
+    @VisibleForTesting
+    fun tellGateControlForTest(allowed: Boolean) = gateControl.tellForTest(allowed)
 
     override fun forgetConnection(role: Role, id: ConnectionId) = forgetter.connection(role, id)
 
@@ -707,6 +693,8 @@ class LinkController(
             inviteGate,
             currentRun = { run },
         )
+
+    private val gateControl = GateControlRouting(parentModel, parentIntents, clock)
 
     private val lifecycle: RunLifecycle =
         RunLifecycle(
