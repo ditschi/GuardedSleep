@@ -52,6 +52,7 @@ fn a_hub_member_numbers_its_noise_events_with_the_nonce_of_the_hub() {
         LinkInput::SetNoiseGate {
             threshold: 0.12,
             hold_ms: 1_000,
+            window_ms: None,
         },
     );
     assert_eq!(l.current_event(), None, "no event before any noise");

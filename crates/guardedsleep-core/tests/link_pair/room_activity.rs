@@ -17,6 +17,7 @@ fn long_hold(w: &mut World) {
         LinkInput::SetNoiseGate {
             threshold: 0.2,
             hold_ms: 5_000,
+            window_ms: None,
         },
     );
 }
@@ -122,6 +123,7 @@ fn a_threshold_change_counts_from_the_next_sample_and_switches_nothing() {
         LinkInput::SetNoiseGate {
             threshold: 0.5,
             hold_ms: 5_000,
+            window_ms: None,
         },
     );
     baby_level(&mut w, 8_000, 0.3);
@@ -136,6 +138,7 @@ fn a_threshold_change_counts_from_the_next_sample_and_switches_nothing() {
         LinkInput::SetNoiseGate {
             threshold: 0.25,
             hold_ms: 5_000,
+            window_ms: None,
         },
     );
     w.advance(12_000);

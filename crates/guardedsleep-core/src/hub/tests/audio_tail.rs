@@ -57,6 +57,7 @@ fn the_noise_gate_and_the_audio_tail_are_hub_wide_and_other_inputs_stay_with_the
         LinkInput::SetNoiseGate {
             threshold: 0.5,
             hold_ms: 5_000,
+            window_ms: None,
         },
     ] {
         assert!(

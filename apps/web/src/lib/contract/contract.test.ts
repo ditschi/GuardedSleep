@@ -219,7 +219,8 @@ describe("TalkUi mirrors the sealed interface of UiContract.kt", () => {
 const WEB_ONLY_FIELDS: Record<string, string[]> = {
   PairingState: ["lanInInvite"],
   // rememberBrowser: "Remember this browser" is web only (`remember-this-browser`).
-  SettingsState: ["projectServer", "rememberBrowser"],
+  // windowSeconds: the Android setting follows with `alarm-on-intermittent-crying` slice 5.
+  SettingsState: ["projectServer", "rememberBrowser", "windowSeconds"],
 };
 
 // Android keeps the project server disclosure on AppState; the web keeps it on SettingsState.

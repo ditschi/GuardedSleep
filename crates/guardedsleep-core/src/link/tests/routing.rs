@@ -121,6 +121,7 @@ fn device_cases() -> Vec<InputCase> {
             LinkInput::SetNoiseGate {
                 threshold: 0.2,
                 hold_ms: 3_000,
+                window_ms: None,
             },
         ),
         case("set_audio_tail", LinkInput::SetAudioTail { tail_ms: 5_000 }),

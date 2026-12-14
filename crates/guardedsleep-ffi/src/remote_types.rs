@@ -602,6 +602,7 @@ pub enum LinkInput {
     SetNoiseGate {
         threshold: f64,
         hold_ms: u64,
+        window_ms: Option<u64>,
     },
     /// Baby hub link: this link's own gate values come back after a restart (the platform keeps
     /// them per pairing). The link takes them as its own, as if its parent had asked, so a later

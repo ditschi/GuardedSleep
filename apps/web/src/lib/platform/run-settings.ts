@@ -1,5 +1,10 @@
 import type { CoreApi } from "@guardedsleep/core-wasm";
-import { snapTalkVolume, type SettingsState } from "../contract";
+import {
+  effectiveWindowSeconds,
+  NoiseChoices,
+  snapTalkVolume,
+  type SettingsState,
+} from "../contract";
 import { settingChanged } from "./controller-helpers";
 import type { LinkDriver } from "./link-driver";
 import { audioTailMs, type NoiseGate } from "./link-config";
@@ -23,7 +28,11 @@ export class RunSettings {
    */
   noiseGateOf(s: SettingsState): NoiseGate {
     const threshold = Math.min(1, Math.max(this.host.core.minNoiseThreshold(), s.threshold));
-    return { threshold, hold_ms: s.holdSeconds * 1000 };
+    return {
+      threshold,
+      hold_ms: s.holdSeconds * 1000,
+      window_ms: effectiveWindowSeconds(s) * 1000,
+    };
   }
 
   sendTalkSettings(): void {
@@ -32,6 +41,13 @@ export class RunSettings {
     if (!driver || run?.role !== "baby") return;
     const { talkBackEnabled: enabled, talkVolumePct, talkChime: chime } = this.host.settings();
     driver.input({ type: "set_talk_back", enabled, level: snapTalkVolume(talkVolumePct), chime });
+  }
+
+  /** A window chosen before the start: the run config carries no window, so the core gets it here. */
+  sendBabyWindow(driver: LinkDriver): void {
+    const s = this.host.settings();
+    if (s.windowSeconds === NoiseChoices.defaultWindowSeconds) return;
+    driver.input({ type: "set_noise_gate", ...this.noiseGateOf(s) });
   }
 
   /** The soft alert setting of this device; the core decides what the window does. */
@@ -46,7 +62,7 @@ export class RunSettings {
 
   /** The baby's gate and audio tail; the core ignores out-of-range values. */
   private applyBabyNoise(driver: LinkDriver, before: SettingsState, after: SettingsState): void {
-    if (settingChanged(before, after, "threshold", "holdSeconds")) {
+    if (settingChanged(before, after, "threshold", "holdSeconds", "windowSeconds")) {
       driver.input({ type: "set_noise_gate", ...this.noiseGateOf(after) });
     }
     if (settingChanged(before, after, "audioTailSeconds")) {

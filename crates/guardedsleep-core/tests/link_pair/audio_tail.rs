@@ -204,6 +204,7 @@ fn a_sound_that_never_passed_the_hold_has_no_tail() {
         LinkInput::SetNoiseGate {
             threshold: 0.2,
             hold_ms: 5_000,
+            window_ms: None,
         },
     );
     loud(&mut w, 3_000);

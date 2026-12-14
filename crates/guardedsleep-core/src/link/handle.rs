@@ -236,9 +236,18 @@ impl Link {
     /// The settings of the noise gate and the audio tail; any other input is ignored.
     fn baby_setting(&mut self, input: LinkInput, out: &mut Vec<LinkAction>) {
         match input {
-            LinkInput::SetNoiseGate { threshold, hold_ms } => {
-                self.on_set_noise_gate(GateSource::Local, both_fields(threshold, hold_ms), out)
-            }
+            LinkInput::SetNoiseGate {
+                threshold,
+                hold_ms,
+                window_ms,
+            } => self.on_set_noise_gate(
+                GateSource::Local,
+                GateFields {
+                    window_ms,
+                    ..both_fields(threshold, hold_ms)
+                },
+                out,
+            ),
             LinkInput::RestoreOwnGate { threshold, hold_ms } => {
                 self.on_set_noise_gate(GateSource::Parent, both_fields(threshold, hold_ms), out)
             }

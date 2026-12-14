@@ -189,6 +189,7 @@ fn a_shared_noise_gate_setting_moves_the_hubs_gate() {
             input: LinkInput::SetNoiseGate {
                 threshold: crate::noise::MIN_NOISE_THRESHOLD,
                 hold_ms: 1_000,
+                window_ms: None,
             },
         },
     );

@@ -22,6 +22,7 @@ pub(super) fn trusted_hub() -> BabyHub {
             input: LinkInput::SetNoiseGate {
                 threshold: 0.01,
                 hold_ms: 5_000,
+                window_ms: None,
             },
         },
     );

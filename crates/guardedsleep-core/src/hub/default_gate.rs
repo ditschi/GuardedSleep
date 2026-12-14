@@ -43,7 +43,16 @@ impl BabyHub {
             .filter_map(|i| u8::try_from(i).ok().map(LinkId))
             .collect();
         for id in followers {
-            self.drive(id, now, LinkInput::SetNoiseGate { threshold, hold_ms }, out);
+            self.drive(
+                id,
+                now,
+                LinkInput::SetNoiseGate {
+                    threshold,
+                    hold_ms,
+                    window_ms: Some(params.window.as_millis()),
+                },
+                out,
+            );
         }
     }
 
@@ -55,6 +64,7 @@ impl BabyHub {
             input: LinkInput::SetNoiseGate {
                 threshold: default.threshold,
                 hold_ms: default.hold.as_millis(),
+                window_ms: Some(default.window.as_millis()),
             },
         };
         self.on_hub_wide(now, input, out);

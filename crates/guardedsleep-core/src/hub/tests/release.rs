@@ -75,16 +75,22 @@ fn a_link_that_was_not_released_takes_no_missed_events_when_it_starts() {
     assert_eq!(member_mut(&mut hub, id(1)).released_seed_for_test(), None);
 }
 
+/// The baby sets 0.2 and a 2 s hold through its link; the hub holds it for every link.
+fn set_gate_of_the_hub(hub: &mut BabyHub) {
+    let input = LinkInput::SetNoiseGate {
+        threshold: 0.2,
+        hold_ms: 2_000,
+        window_ms: None,
+    };
+    hub.handle(500, HubInput::Shared { input });
+}
+
 #[test]
 fn a_noise_gate_the_baby_sets_through_a_link_is_the_one_of_the_hub() {
     // spec: link-supervision/local-change-before-any-own-setting
     let mut hub = started_hub(2);
     let before = hub.gates[0].params_for_test();
-    let input = LinkInput::SetNoiseGate {
-        threshold: 0.2,
-        hold_ms: 2_000,
-    };
-    hub.handle(500, HubInput::Shared { input });
+    set_gate_of_the_hub(&mut hub);
     let after = hub.gates[0].params_for_test();
     assert_ne!(before, after);
     assert_eq!(after.threshold, 0.2);
@@ -108,11 +114,7 @@ fn a_gate_of_a_link_that_is_closed_keeps_its_settings_when_the_others_change() {
     own.threshold = 0.77;
     hub.gates[1].set_params(own);
     let before = hub.gates[1].params_for_test();
-    let input = LinkInput::SetNoiseGate {
-        threshold: 0.2,
-        hold_ms: 2_000,
-    };
-    hub.handle(500, HubInput::Shared { input });
+    set_gate_of_the_hub(&mut hub);
     assert_eq!(hub.gates[1].params_for_test(), before);
     assert_eq!(hub.gates[0].params_for_test().threshold, 0.2);
 }

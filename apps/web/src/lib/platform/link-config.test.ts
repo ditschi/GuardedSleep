@@ -11,7 +11,7 @@ const PROJECT_URL = `wss://${PROJECT_HOST}/signaling`;
 function source(onlyLocal: boolean): LinkConfigSource {
   return {
     randomBytes: (n) => new Uint8Array(n),
-    noiseGate: () => ({ threshold: 0.1, hold_ms: 1000 }),
+    noiseGate: () => ({ threshold: 0.1, hold_ms: 1000, window_ms: 20_000 }),
     withOnlyLocal: (m) => (onlyLocal ? realCore.filterOnlyLocal(m, PROJECT_HOST) : m),
     mailboxAllowed: () => true,
     deviceName: () => "Phone",

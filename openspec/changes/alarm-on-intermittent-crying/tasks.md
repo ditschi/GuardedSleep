@@ -64,8 +64,8 @@ Scenarios: `device-setup/default-shown`, `device-setup/choices-limited-by-the-ho
 
 Scenarios: `device-setup/web-baby-stores-nothing`, `device-setup/plain-copy`, `parent-alerts/web-parent-sees-a-cue`
 
-- [ ] 6.1 Red: Vitest on the model and the cue, and a Playwright check by `gate_window_*` ids.
-- [ ] 6.2 Green: `contract/models.ts`, the models, `ParentMonitorScreen.svelte` and the Advanced settings; the web baby stores nothing; the web parent shows a visible cue for a re-report (copy key `webScreens.monitor.rereportCue`) and vibrates where the browser has the Vibration API.
+- [x] 6.1 Red: Vitest on the model and the cue, and a Playwright check by `gate_window_*` ids. (Window part done; the re-report cue test is still open and waits for slices 3/4.)
+- [ ] 6.2 Green (window part done: models, Advanced settings, parent control, local `window_ms` in the core; the re-report cue and the vibration are still open, they wait for slices 3/4): `contract/models.ts`, the models, `ParentMonitorScreen.svelte` and the Advanced settings; the web baby stores nothing; the web parent shows a visible cue for a re-report (copy key `webScreens.monitor.rereportCue`) and vibrates where the browser has the Vibration API.
 - [ ] 6.3 Commit with the tests green.
 
 ## 7. Slice: copy and documents

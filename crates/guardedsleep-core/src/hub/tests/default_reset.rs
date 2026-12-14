@@ -14,7 +14,11 @@ fn baby_sets_default(hub: &mut BabyHub, now: u64, (threshold, hold_ms): (f64, u6
     hub.handle(
         now,
         HubInput::Shared {
-            input: LinkInput::SetNoiseGate { threshold, hold_ms },
+            input: LinkInput::SetNoiseGate {
+                threshold,
+                hold_ms,
+                window_ms: None,
+            },
         },
     );
 }

@@ -916,8 +916,7 @@ export class WebController implements AppController {
       type: "request_noise_gate",
       threshold: gate.threshold,
       hold_ms: gate.holdMs,
-      // The window is set from the UI in a later slice of `alarm-on-intermittent-crying`.
-      window_ms: null,
+      window_ms: gate.windowMs ?? null,
     });
   }
 
@@ -1199,6 +1198,7 @@ export class WebController implements AppController {
     // settings are this page's; a suspended audio context cannot play a talk.
     driver.input({ type: "set_raw_capture", raw: true });
     this.runSettings.sendTalkSettings();
+    this.runSettings.sendBabyWindow(driver);
     this.webTalkStore.update((w) => ({ ...w, soundSuspended: !this.deps.gate.unlocked }));
     driver.input({ type: "set_talk_muted", muted: !this.deps.gate.unlocked });
   }

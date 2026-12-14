@@ -265,9 +265,12 @@ pub enum LinkInput {
     },
     /// Baby: change the noise gate while running. Out-of-range values (threshold `MIN_NOISE_THRESHOLD..=MAX_NOISE_THRESHOLD`,
     /// `hold_ms` 1000..=15000) are ignored. A running loud state is kept (see `NoiseGate`).
+    /// `window_ms` is optional (2000..=60000 and at least twice the hold time that will hold); a
+    /// change without it raises the window to twice the hold when it is smaller, as a parent's request does.
     SetNoiseGate {
         threshold: f64,
         hold_ms: u64,
+        window_ms: Option<u64>,
     },
     /// Baby hub link: this link's own gate values come back after a restart (the platform keeps
     /// them per pairing). The link takes them as its own, as if its parent had asked, so a later

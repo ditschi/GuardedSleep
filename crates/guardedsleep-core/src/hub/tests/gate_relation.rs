@@ -75,6 +75,7 @@ fn the_baby_default_refreshes_the_relation_too() {
             input: crate::link::LinkInput::SetNoiseGate {
                 threshold: 0.05,
                 hold_ms: 5_000,
+                window_ms: None,
             },
         },
     );

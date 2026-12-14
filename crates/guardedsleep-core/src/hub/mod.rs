@@ -578,13 +578,21 @@ impl BabyHub {
                 self.run_gate(now_ms, out);
             }
             HubInput::Shared { input } => {
-                if let LinkInput::SetNoiseGate { threshold, hold_ms } = input {
+                if let LinkInput::SetNoiseGate {
+                    threshold,
+                    hold_ms,
+                    window_ms,
+                } = input
+                {
                     self.set_default(
                         now_ms,
                         GateParams {
                             threshold,
                             hold: DurationMs::new(hold_ms),
-                            window: DEFAULT_WINDOW.max(DurationMs::new(hold_ms.saturating_mul(2))),
+                            window: window_ms.map_or_else(
+                                || DEFAULT_WINDOW.max(DurationMs::new(hold_ms.saturating_mul(2))),
+                                DurationMs::new,
+                            ),
                         },
                         out,
                     );

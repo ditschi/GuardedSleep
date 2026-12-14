@@ -174,8 +174,7 @@ proptest! {
             HubInput::Shared {
                 input: LinkInput::SetNoiseGate {
                     threshold: threshold.unwrap_or(START.0),
-                    hold_ms: hold_ms.unwrap_or(START.1),
-                },
+                    hold_ms: hold_ms.unwrap_or(START.1), window_ms: None },
             },
         );
         prop_assert_eq!(remote, params(&local, 0));

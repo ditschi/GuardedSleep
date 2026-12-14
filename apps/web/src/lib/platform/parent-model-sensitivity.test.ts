@@ -106,7 +106,11 @@ describe("web parent Sensitivity control state", () => {
 
     t.status({ noise_threshold: 0.05, noise_hold_ms: 3_000 });
 
-    expect(t.state.sensitivity.values).toEqual({ threshold: 0.05, holdSeconds: 3 });
+    expect(t.state.sensitivity.values).toEqual({
+      threshold: 0.05,
+      holdSeconds: 3,
+      windowSeconds: null,
+    });
   });
 
   // spec: audio-monitoring/hold-warning

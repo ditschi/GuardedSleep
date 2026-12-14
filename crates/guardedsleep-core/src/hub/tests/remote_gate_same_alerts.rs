@@ -40,6 +40,7 @@ fn run(levels: &[(u64, f64)], change_at: usize, change: &Change, remote: bool) -
                         input: LinkInput::SetNoiseGate {
                             threshold: change.threshold,
                             hold_ms: change.hold_ms,
+                            window_ms: None,
                         },
                     },
                 ));

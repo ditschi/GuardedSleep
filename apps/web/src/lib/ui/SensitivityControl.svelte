@@ -1,9 +1,16 @@
 <script lang="ts">
-  import { NoiseChoices, useController, type GateWarningUi } from "../contract";
+  import {
+    NoiseChoices,
+    effectiveWindowSeconds,
+    useController,
+    windowChoicesFor,
+    type GateWarningUi,
+  } from "../contract";
   import type { MessageKey } from "../i18n/keys";
   import { t } from "../i18n/store";
   import Button from "./Button.svelte";
   import HoldChoices from "./HoldChoices.svelte";
+  import WindowChoices from "./WindowChoices.svelte";
   import SensitivitySlider from "./SensitivitySlider.svelte";
   import { dbfsOf, sensitivityOf, thresholdOf } from "./sensitivity";
 
@@ -23,11 +30,22 @@
   // is choosing: a $derived of a primitive notifies only when the value changes.
   const knownThreshold = $derived(s.values?.threshold ?? null);
   const knownHold = $derived(s.values?.holdSeconds ?? null);
+  // Null for an older baby device: then there is no window row and no window is sent.
+  const knownWindow = $derived(s.values?.windowSeconds ?? null);
+  let windowChosen = $state<number>(NoiseChoices.defaultWindowSeconds);
   $effect(() => {
     if (knownThreshold === null || knownHold === null) return;
     position = sensitivityOf(knownThreshold);
     hold = knownHold;
   });
+  $effect(() => {
+    if (knownWindow !== null) windowChosen = knownWindow;
+  });
+  const windowShown = $derived(
+    knownWindow === null
+      ? null
+      : effectiveWindowSeconds({ windowSeconds: windowChosen, holdSeconds: hold }),
+  );
 
   const chosenThreshold = $derived(thresholdOf(position));
   const chosenWarning = $derived(
@@ -50,7 +68,11 @@
   } as const satisfies Record<string, MessageKey>;
 
   function apply(): void {
-    controller.requestNoiseGate({ threshold: chosenThreshold, holdMs: hold * 1000 });
+    controller.requestNoiseGate({
+      threshold: chosenThreshold,
+      holdMs: hold * 1000,
+      ...(windowShown === null ? {} : { windowMs: windowShown * 1000 }),
+    });
   }
 </script>
 
@@ -99,6 +121,15 @@
           selected={hold}
           onchoose={(seconds) => (hold = seconds)}
         />
+        {#if windowShown !== null}
+          <WindowChoices
+            id="parent-sensitivity-window"
+            label="native.ui.sensitivity.windowLabel"
+            choices={windowChoicesFor({ holdSeconds: hold })}
+            selected={windowShown}
+            onchoose={(seconds) => (windowChosen = seconds)}
+          />
+        {/if}
         {#if chosenWarning !== "none"}
           <p class="gs-sensitivity-choice-warning" data-testid="parent_sensitivity_choice_warning">
             {$t(WARNING_KEY[chosenWarning])}

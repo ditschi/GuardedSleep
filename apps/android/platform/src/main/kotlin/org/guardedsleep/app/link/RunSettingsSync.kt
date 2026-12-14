@@ -27,6 +27,8 @@ internal class RunSettingsSync(private val applySilence: (Boolean) -> Unit) {
                 LinkInput.SetNoiseGate(
                     NoiseLimits.clamp(after.threshold),
                     (after.holdSeconds * 1000L).toULong(),
+                    // The window setting of the baby comes with the Android slice 5.
+                    null,
                 )
             )
         }
