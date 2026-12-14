@@ -68,6 +68,8 @@ export interface ParentModelDeps {
   /** The core's silence mapping. */
   peerSilence: CoreApi["peerSilence"];
   silenceRequestWindowMs: CoreApi["silenceRequestWindowMs"];
+  /** The core's warning for a gate (`parent-adjusts-sensitivity`). */
+  gateWarning: CoreApi["gateWarning"];
   onChange: (state: ParentMonitorState) => void;
 }
 
@@ -274,6 +276,7 @@ export class ParentModel {
     noise_gate_request: () => {},
     noise_gate_request_too_soon: () => {},
     noise_gate_undo: () => {},
+    gate_control: () => {},
     // Baby-side notice that the core sent a noise event; the parent has its own noise_alert.
     noise_alert_sent: () => {},
     status: () => {},

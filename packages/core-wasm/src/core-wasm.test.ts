@@ -296,6 +296,7 @@ describe("core-wasm wrapper", () => {
       customAlertSetting: () => "{}",
       alertSettingRisks: () => false,
       alertDelaysMs: () => "[]",
+      gateWarning: () => "none",
       silenceRequestWindowMs: () => 11_000,
       peerSilence: () => "{}",
     });

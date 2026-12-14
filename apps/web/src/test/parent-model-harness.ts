@@ -16,6 +16,7 @@ export function parentModelHarness(sink: AlertSink, effects: ParentEffects, thre
     threshold: () => threshold,
     peerSilence: (status) => realCore.peerSilence(status),
     silenceRequestWindowMs: () => realCore.silenceRequestWindowMs(),
+    gateWarning: (t, h) => realCore.gateWarning(t, h),
     onChange: (s) => (state = s),
   });
   return {

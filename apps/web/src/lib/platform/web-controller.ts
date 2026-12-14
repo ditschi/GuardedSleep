@@ -406,6 +406,7 @@ export class WebController implements AppController {
       threshold: () => this.settingsState.threshold,
       peerSilence: (status) => deps.core.peerSilence(status),
       silenceRequestWindowMs: () => deps.core.silenceRequestWindowMs(),
+      gateWarning: (threshold, holdMs) => deps.core.gateWarning(threshold, holdMs),
       onChange: (state) => {
         this.parentState.setBase(state);
       },
