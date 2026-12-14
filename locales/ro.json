@@ -561,7 +561,6 @@
         "holdLabel": "Zgomotul trebuie să dureze cel puțin",
         "holdHintMoreAlerts": "Mai multe alerte: chiar și sunetele scurte pot declanșa o alertă.",
         "tailLabel": "Sunetul continuă după ultimul zgomot",
-        "tailShort": "Scurt, {seconds} s",
         "silenceAccessOk": "Accesul la modul silențios este activat.",
         "outputLabel": "Sunetul alertei se aude pe",
         "output": {

@@ -561,7 +561,6 @@
         "holdLabel": "Gürültü en az şu kadar sürmeli",
         "holdHintMoreAlerts": "Daha fazla uyarı: kısa sesler bile uyarı verebilir.",
         "tailLabel": "Ses, son sesten sonra da devam eder",
-        "tailShort": "Kısa, {seconds} sn",
         "silenceAccessOk": "Sessiz mod erişimi açık.",
         "outputLabel": "Uyarı sesi şurada çalar",
         "output": {

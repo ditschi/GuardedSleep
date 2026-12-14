@@ -561,7 +561,6 @@
         "holdLabel": "Kebisingan harus berlangsung minimal",
         "holdHintMoreAlerts": "Lebih banyak peringatan: bahkan suara pendek bisa memicu peringatan.",
         "tailLabel": "Audio terus berjalan setelah suara terakhir",
-        "tailShort": "Singkat, {seconds} dtk",
         "silenceAccessOk": "Akses mode tenang aktif.",
         "outputLabel": "Suara peringatan diputar di",
         "output": {

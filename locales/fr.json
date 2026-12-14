@@ -561,7 +561,6 @@
         "holdLabel": "Le bruit doit durer au moins",
         "holdHintMoreAlerts": "Plus d'alertes : même des sons brefs peuvent déclencher une alerte.",
         "tailLabel": "Le son continue après le dernier bruit",
-        "tailShort": "Court, {seconds} s",
         "silenceAccessOk": "L'accès au mode silencieux est activé.",
         "outputLabel": "Le son d'alerte est lu sur",
         "output": {

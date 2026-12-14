@@ -561,7 +561,6 @@
         "holdLabel": "Ljudet måste vara minst",
         "holdHintMoreAlerts": "Fler larm: även korta ljud kan utlösa ett larm.",
         "tailLabel": "Ljudet fortsätter efter det sista ljudet",
-        "tailShort": "Kort, {seconds} s",
         "silenceAccessOk": "Åtkomsten till tyst läge är på.",
         "outputLabel": "Larmljudet spelas i",
         "output": {

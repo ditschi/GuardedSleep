@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { NoiseChoices, noiseSettingsView, useController } from "../contract";
+  import { noiseSettingsView, useController } from "../contract";
   import { t } from "../i18n/store";
   import Button from "./Button.svelte";
   import HoldChoices from "./HoldChoices.svelte";
@@ -37,9 +37,7 @@
           pressed={view.tailSelected === seconds}
           onclick={() => controller.updateSettings((s) => ({ ...s, audioTailSeconds: seconds }))}
         >
-          {seconds === NoiseChoices.shortTailSeconds
-            ? $t("native.ui.settings.tailShort", { seconds })
-            : $t("native.ui.common.secondsShort", { seconds })}
+          {$t("native.ui.common.secondsShort", { seconds })}
         </Button>
       {/each}
     </div>

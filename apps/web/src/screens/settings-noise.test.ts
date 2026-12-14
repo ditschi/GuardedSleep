@@ -48,11 +48,11 @@ describe("hold and audio tail in the web settings", () => {
     expect(screen.queryByTestId("settings_hold_hint")).toBeNull();
   });
 
-  it("offers the tail choices with 15 s selected and the 2 s choice named short", async () => {
+  it("offers the tail choices with 15 s selected and the 2 s choice in seconds", async () => {
     await openDetection("baby");
     await expectChoices("tail", [2, 5, 10, 15, 30, 60]);
     expect(screen.getByTestId("settings_tail_15")).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByTestId("settings_tail_2")).toHaveTextContent("Short");
+    expect(screen.getByTestId("settings_tail_2")).toHaveTextContent("2 s");
     await fireEvent.click(screen.getByTestId("settings_tail_30"));
     expect(get(c.settings).audioTailSeconds).toBe(30);
   });

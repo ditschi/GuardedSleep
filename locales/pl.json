@@ -561,7 +561,6 @@
         "holdLabel": "Hałas musi trwać co najmniej",
         "holdHintMoreAlerts": "Więcej alertów: nawet krótkie dźwięki mogą wywołać alert.",
         "tailLabel": "Dźwięk działa jeszcze po ostatnim odgłosie",
-        "tailShort": "Krótko, {seconds} s",
         "silenceAccessOk": "Dostęp do trybu ciszy jest włączony.",
         "outputLabel": "Dźwięk alertu gra na",
         "output": {
