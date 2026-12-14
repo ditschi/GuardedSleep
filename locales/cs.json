@@ -561,7 +561,6 @@
         "holdLabel": "Hluk musí trvat alespoň",
         "holdHintMoreAlerts": "Více upozornění: i krátké zvuky mohou spustit upozornění.",
         "tailLabel": "Zvuk běží i po posledním zvuku",
-        "tailShort": "Krátce, {seconds} s",
         "silenceAccessOk": "Přístup k tichému režimu je zapnutý.",
         "outputLabel": "Zvuk výstrahy hraje na",
         "output": {

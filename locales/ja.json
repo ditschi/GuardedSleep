@@ -561,7 +561,6 @@
         "holdLabel": "音が続く最短時間",
         "holdHintMoreAlerts": "通知が増えます：短い音でも通知が出ることがあります。",
         "tailLabel": "最後の音のあともしばらく音声を流し続けます",
-        "tailShort": "短め、{seconds} 秒",
         "silenceAccessOk": "静音モードへのアクセスはオンです。",
         "outputLabel": "アラート音の再生先",
         "output": {

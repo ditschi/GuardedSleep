@@ -79,7 +79,13 @@ internal fun ChoiceChip(label: ControlLabel, selected: Boolean, onClick: () -> U
             .testTag(label.tag),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label.text, color = fg, style = MaterialTheme.typography.titleMedium)
+        Text(
+            label.text,
+            color = fg,
+            style = MaterialTheme.typography.titleMedium,
+            maxLines = 1,
+            softWrap = false,
+        )
     }
 }
 

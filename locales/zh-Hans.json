@@ -561,7 +561,6 @@
         "holdLabel": "噪声至少持续",
         "holdHintMoreAlerts": "警报更多：即使很短的声音也可能触发警报。",
         "tailLabel": "最后一次声响后音频继续传输",
-        "tailShort": "较短，{seconds} 秒",
         "silenceAccessOk": "安静模式权限已开启。",
         "outputLabel": "提醒声音播放位置",
         "output": {

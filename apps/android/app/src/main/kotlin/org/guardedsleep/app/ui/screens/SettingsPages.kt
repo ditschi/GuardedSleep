@@ -1,7 +1,8 @@
 package org.guardedsleep.app.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.runtime.Composable
@@ -25,7 +26,6 @@ import org.guardedsleep.app.ui.model.AlertOutput
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.BabyMonitorState
 import org.guardedsleep.app.ui.model.GateValuesUi
-import org.guardedsleep.app.ui.model.NoiseChoices
 import org.guardedsleep.app.ui.model.ParentGateUi
 import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.model.SettingsState
@@ -139,11 +139,7 @@ private fun BabyNoiseChoicesSection(controller: AppController, s: SettingsState)
     ChoiceRow(
         SecondsChoices(tails, noise.tailSelected, "settings_tail_"),
         {
-            if (it == NoiseChoices.SHORT_TAIL_SECONDS) {
-                stringResource(R.string.native_ui_settings_tail_short, it.toString())
-            } else {
-                stringResource(R.string.native_ui_common_seconds_short, it.toString())
-            }
+            stringResource(R.string.native_ui_common_seconds_short, it.toString())
         },
     ) { sec ->
         controller.updateSettings { st -> st.copy(audioTailSeconds = sec) }
@@ -153,14 +149,22 @@ private fun BabyNoiseChoicesSection(controller: AppController, s: SettingsState)
 /** The seconds a row offers, the selected one and the prefix of its test tags. */
 internal class SecondsChoices(val choices: List<Int>, val selected: Int?, val tagPrefix: String)
 
-/** One row of seconds choices with tags `[tagPrefix]<seconds>`. */
+/**
+ * One row of seconds choices with tags `[tagPrefix]<seconds>`. Chips keep their natural width and
+ * wrap onto the next line; they are never squeezed (German 390 dp phone, "15 s" one letter per
+ * line).
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ChoiceRow(
     spec: SecondsChoices,
     label: @Composable (Int) -> String,
     onPick: (Int) -> Unit,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         spec.choices.forEach { sec ->
             ChoiceChip(ControlLabel(label(sec), "${spec.tagPrefix}$sec"), spec.selected == sec) {
                 onPick(sec)
