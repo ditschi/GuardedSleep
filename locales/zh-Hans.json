@@ -1222,9 +1222,6 @@
       "peerHint": "另一台设备仍在使用 GuardedSleep 服务器。请在那台设备上也关闭此设置，否则监护可能无法通过互联网重新连接。",
       "babyOnlyLocalHint": "配对需要同一 Wi-Fi 或自己的服务器。请在高级设置中添加你自己的服务器，或关闭“仅限同一 Wi-Fi 或我自己的服务器”。",
       "operator": "{operator}, {country}"
-    },
-    "monitor": {
-      "rereportCue": "又在哭了"
     }
   }
 }

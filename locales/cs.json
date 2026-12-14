@@ -1222,9 +1222,6 @@
       "peerHint": "Druhé zařízení stále používá server GuardedSleep. Vypněte toto nastavení i tam, jinak se hlídání nemusí přes internet znovu připojit.",
       "babyOnlyLocalHint": "Spárování vyžaduje stejnou síť Wi-Fi nebo vlastní server. Přidejte vlastní server v pokročilém nastavení nebo vypněte „Jen stejná síť Wi-Fi nebo můj server“.",
       "operator": "{operator}, {country}"
-    },
-    "monitor": {
-      "rereportCue": "Znovu pláče"
     }
   }
 }

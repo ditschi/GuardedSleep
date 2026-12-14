@@ -1215,9 +1215,6 @@
       "peerHint": "L’autre appareil utilise encore le serveur GuardedSleep. Désactivez aussi ce réglage là-bas, sinon la surveillance risque de ne pas se reconnecter par Internet.",
       "babyOnlyLocalHint": "L’appairage exige le même Wi-Fi ou un serveur personnel. Ajoutez votre serveur dans les réglages avancés, ou désactivez « Uniquement le même Wi-Fi ou mon propre serveur ».",
       "operator": "{operator}, {country}"
-    },
-    "monitor": {
-      "rereportCue": "Pleure de nouveau"
     }
   }
 }

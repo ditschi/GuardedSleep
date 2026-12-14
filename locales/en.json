@@ -1323,9 +1323,6 @@
       "peerHint": "The other device still uses the GuardedSleep server. Turn the setting off there too, or monitoring may not reconnect over the internet.",
       "babyOnlyLocalHint": "Pairing needs the same Wi-Fi or an own server. Add your own server in Advanced settings, or turn off “Only same Wi-Fi or my own server”.",
       "operator": "{operator}, {country}"
-    },
-    "monitor": {
-      "rereportCue": "Crying again"
     }
   }
 }

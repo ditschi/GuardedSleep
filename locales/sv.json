@@ -1222,9 +1222,6 @@
       "peerHint": "Den andra enheten använder fortfarande GuardedSleep-servern. Stäng av inställningen där också, annars kanske övervakningen inte ansluter igen via internet.",
       "babyOnlyLocalHint": "Parkoppling kräver samma Wi-Fi eller en egen server. Lägg till din egen server i de avancerade inställningarna eller stäng av ”Bara samma Wi-Fi eller min egen server”.",
       "operator": "{operator}, {country}"
-    },
-    "monitor": {
-      "rereportCue": "Gråter igen"
     }
   }
 }

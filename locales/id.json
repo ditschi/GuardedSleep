@@ -1222,9 +1222,6 @@
       "peerHint": "Perangkat lainnya masih memakai server GuardedSleep. Matikan pengaturan ini di sana juga, atau pemantauan mungkin tidak tersambung kembali lewat internet.",
       "babyOnlyLocalHint": "Penyandingan memerlukan Wi-Fi yang sama atau server sendiri. Tambahkan server Anda di pengaturan lanjutan, atau matikan “Hanya Wi-Fi yang sama atau server saya sendiri”.",
       "operator": "{operator}, {country}"
-    },
-    "monitor": {
-      "rereportCue": "Menangis lagi"
     }
   }
 }

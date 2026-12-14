@@ -1215,9 +1215,6 @@
       "peerHint": "El otro dispositivo sigue usando el servidor de GuardedSleep. Desactiva el ajuste también allí o la vigilancia podría no reconectarse por internet.",
       "babyOnlyLocalHint": "Para emparejar hace falta la misma Wi-Fi o un servidor propio. Añade tu servidor en los ajustes avanzados o desactiva «Solo la misma Wi-Fi o mi propio servidor».",
       "operator": "{operator}, {country}"
-    },
-    "monitor": {
-      "rereportCue": "Vuelve a llorar"
     }
   }
 }

@@ -1222,9 +1222,6 @@
       "peerHint": "Het andere apparaat gebruikt nog de GuardedSleep-server. Zet de instelling daar ook uit, anders maakt de bewaking mogelijk geen verbinding meer via internet.",
       "babyOnlyLocalHint": "Koppelen vraagt hetzelfde wifi of een eigen server. Voeg je eigen server toe in de geavanceerde instellingen of zet ‘Alleen hetzelfde wifi of mijn eigen server’ uit.",
       "operator": "{operator}, {country}"
-    },
-    "monitor": {
-      "rereportCue": "Huilt weer"
     }
   }
 }

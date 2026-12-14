@@ -65,12 +65,12 @@ Scenarios: `device-setup/default-shown`, `device-setup/choices-limited-by-the-ho
 Scenarios: `device-setup/web-baby-stores-nothing`, `device-setup/plain-copy`, `parent-alerts/web-parent-sees-a-cue`
 
 - [x] 6.1 Red: Vitest on the model and the cue, and a Playwright check by `gate_window_*` ids. (Window part done; the re-report cue test is still open and waits for slices 3/4.)
-- [ ] 6.2 Green (window part done: models, Advanced settings, parent control, local `window_ms` in the core; the re-report cue and the vibration are still open, they wait for slices 3/4): `contract/models.ts`, the models, `ParentMonitorScreen.svelte` and the Advanced settings; the web baby stores nothing; the web parent shows a visible cue for a re-report (copy key `webScreens.monitor.rereportCue`) and vibrates where the browser has the Vibration API.
+- [ ] 6.2 Green (window part done: models, Advanced settings, parent control, local `window_ms` in the core; the re-report cue and the vibration are still open, they wait for slices 3/4): `contract/models.ts`, the models, `ParentMonitorScreen.svelte` and the Advanced settings; the web baby stores nothing; the web parent shows a visible cue for a re-report (copy key `webScreens.monitor.rereportCue`, added to `locales/*.json` in this task, because the i18n check fails on a key that nothing uses) and vibrates where the browser has the Vibration API.
 - [ ] 6.3 Commit with the tests green.
 
 ## 7. Slice: copy and documents
 
-- [x] 7.1 `locales/*.json`: the Advanced row label and hint, the "More" row label (own key), `webScreens.monitor.rereportCue`; en master and the AI-translated locales, none `critical`; the copy asks "within how many seconds" and never says window or hold; `just gen`.
+- [x] 7.1 `locales/*.json`: the Advanced row label and hint, the "More" row label (own key); en master and the AI-translated locales, none `critical`; the copy asks "within how many seconds" and never says window or hold; `just gen`.
 - [x] 7.2 `docs/concept/threat-model.md`: alarm availability and the false-alarm cost (about 25 % duty at the defaults); release notes mention that an old parent in a household with a new one gets every re-report as a full alarm; glossary and DSL verbs.
 
 ## 8. Close

@@ -1222,9 +1222,6 @@
       "peerHint": "O outro dispositivo ainda usa o servidor GuardedSleep. Desligue a definição também lá, ou a monitorização pode não voltar a ligar-se pela internet.",
       "babyOnlyLocalHint": "O emparelhamento precisa da mesma rede Wi-Fi ou de um servidor próprio. Adicione o seu servidor nas definições avançadas ou desligue «Só a mesma rede Wi-Fi ou o meu servidor».",
       "operator": "{operator}, {country}"
-    },
-    "monitor": {
-      "rereportCue": "Chorando de novo"
     }
   }
 }

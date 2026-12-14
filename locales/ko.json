@@ -1222,9 +1222,6 @@
       "peerHint": "상대 기기는 아직 GuardedSleep 서버를 사용합니다. 그 기기에서도 설정을 끄세요. 그렇지 않으면 인터넷으로 모니터링이 다시 연결되지 않을 수 있습니다.",
       "babyOnlyLocalHint": "페어링에는 같은 Wi-Fi 또는 내 서버가 필요합니다. 고급 설정에서 내 서버를 추가하거나 ‘같은 Wi-Fi 또는 내 서버만’을 끄세요.",
       "operator": "{operator}, {country}"
-    },
-    "monitor": {
-      "rereportCue": "다시 울고 있어요"
     }
   }
 }

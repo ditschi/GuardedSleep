@@ -1222,9 +1222,6 @@
       "peerHint": "Drugie urządzenie nadal używa serwera GuardedSleep. Wyłącz to ustawienie także tam, bo monitorowanie może się nie połączyć ponownie przez internet.",
       "babyOnlyLocalHint": "Parowanie wymaga tej samej sieci Wi-Fi lub własnego serwera. Dodaj własny serwer w ustawieniach zaawansowanych albo wyłącz „Tylko ta sama sieć Wi-Fi lub mój serwer”.",
       "operator": "{operator}, {country}"
-    },
-    "monitor": {
-      "rereportCue": "Znowu płacze"
     }
   }
 }

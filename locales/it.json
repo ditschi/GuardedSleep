@@ -1222,9 +1222,6 @@
       "peerHint": "L’altro dispositivo usa ancora il server GuardedSleep. Disattiva l’impostazione anche lì, altrimenti il monitoraggio potrebbe non riconnettersi via internet.",
       "babyOnlyLocalHint": "L’associazione richiede la stessa rete Wi-Fi o un server proprio. Aggiungi il tuo server nelle impostazioni avanzate oppure disattiva «Solo la stessa rete Wi-Fi o il mio server».",
       "operator": "{operator}, {country}"
-    },
-    "monitor": {
-      "rereportCue": "Piange di nuovo"
     }
   }
 }
