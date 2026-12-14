@@ -44,8 +44,8 @@ describe("parent monitoring screen: Sensitivity", () => {
     await fireEvent.click(screen.getByTestId("parent_sensitivity_apply"));
 
     const sent = c.calls.find(([name]) => name === "requestNoiseGate");
-    expect(sent?.[2]).toBe(10_000);
-    expect(typeof sent?.[1]).toBe("number");
+    expect(sent?.[1]).toMatchObject({ holdMs: 10_000 });
+    expect(typeof (sent?.[1] as { threshold: unknown }).threshold).toBe("number");
   });
 
   // spec: audio-monitoring/legacy-unpinned-parent

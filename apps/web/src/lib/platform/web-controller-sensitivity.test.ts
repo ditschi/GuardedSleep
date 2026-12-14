@@ -22,8 +22,8 @@ describe("WebController: parent Sensitivity", () => {
     const t = setup();
     await pairedParent(t);
 
-    t.controller.requestNoiseGate(0.05, 3_000);
-    t.controller.requestNoiseGate(null, 8_000);
+    t.controller.requestNoiseGate({ threshold: 0.05, holdMs: 3_000 });
+    t.controller.requestNoiseGate({ threshold: null, holdMs: 8_000 });
     t.controller.undoNoiseGate();
 
     expect(t.core.inputs).toContainEqual({
@@ -60,9 +60,11 @@ describe("WebController: parent Sensitivity", () => {
   // spec: audio-monitoring/hold-warning
   it("answers the warning for a chosen gate with the core's", () => {
     const t = setup();
-    expect(t.controller.gateWarning(0.02, 20_000)).toBe("alerts_late");
-    expect(t.controller.gateWarning(0.2, 3_000)).toBe("may_not_hear_quiet_crying");
-    expect(t.controller.gateWarning(0.02, 3_000)).toBe("none");
+    expect(t.controller.gateWarning({ threshold: 0.02, holdMs: 20_000 })).toBe("alerts_late");
+    expect(t.controller.gateWarning({ threshold: 0.2, holdMs: 3_000 })).toBe(
+      "may_not_hear_quiet_crying",
+    );
+    expect(t.controller.gateWarning({ threshold: 0.02, holdMs: 3_000 })).toBe("none");
   });
 });
 

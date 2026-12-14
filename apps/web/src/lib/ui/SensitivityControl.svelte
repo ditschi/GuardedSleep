@@ -25,7 +25,9 @@
   });
 
   const chosenThreshold = $derived(thresholdOf(position));
-  const chosenWarning = $derived(controller.gateWarning(chosenThreshold, hold * 1000));
+  const chosenWarning = $derived(
+    controller.gateWarning({ threshold: chosenThreshold, holdMs: hold * 1000 }),
+  );
 
   const WARNING_KEY: Record<Exclude<GateWarningUi, "none">, MessageKey> = {
     alerts_late: "native.ui.gate.warnAlertsLate",
@@ -43,7 +45,7 @@
   } as const satisfies Record<string, MessageKey>;
 
   function apply(): void {
-    controller.requestNoiseGate(chosenThreshold, hold * 1000);
+    controller.requestNoiseGate({ threshold: chosenThreshold, holdMs: hold * 1000 });
   }
 </script>
 

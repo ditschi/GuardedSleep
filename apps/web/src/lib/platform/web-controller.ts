@@ -1,4 +1,3 @@
-// aihealth: disable=primitive_obsession -- the contract methods take plain numbers, as the Android AppController does; a wrapper type would only be cosmetic
 import type { CoreApi, DeviceStatus } from "@guardedsleep/core-wasm";
 import { get, readable, writable, type Readable } from "svelte/store";
 import {
@@ -15,6 +14,7 @@ import {
   type AlertPresetUi,
   type AlertSettingUi,
   type GateWarningUi,
+  type NoiseGate,
   type AppController,
   type AppState,
   type BabyMonitorState,
@@ -911,16 +911,21 @@ export class WebController implements AppController {
   }
 
   /** The parent asks the baby device for new values; the core decides (rate limit, window). */
-  requestNoiseGate(threshold: number | null, holdMs: number | null): void {
-    this.run?.driver?.input({ type: "request_noise_gate", threshold, hold_ms: holdMs });
+  requestNoiseGate(gate: NoiseGate): void {
+    this.run?.driver?.input({
+      type: "request_noise_gate",
+      threshold: gate.threshold,
+      hold_ms: gate.holdMs,
+    });
   }
 
   undoNoiseGate(): void {
     this.run?.driver?.input({ type: "undo_noise_gate" });
   }
 
-  gateWarning(threshold: number, holdMs: number): GateWarningUi {
-    return this.deps.core.gateWarning(threshold, holdMs);
+  gateWarning(gate: NoiseGate): GateWarningUi {
+    if (gate.threshold === null || gate.holdMs === null) return "none";
+    return this.deps.core.gateWarning(gate.threshold, gate.holdMs);
   }
 
   resetAllParents(): void {

@@ -335,6 +335,11 @@ export interface GateValuesUi {
 export type SensitivityButtonUi = "hidden" | "enabled" | "disabled_needs_reconnect";
 export type GateRequestUi = "pending" | "applied" | "failed";
 export type GateRelationUi = "more_sensitive" | "same" | "less_sensitive";
+/** A gate in core units: the linear threshold and the hold in ms; null keeps or lacks a value. */
+export interface NoiseGate {
+  threshold: number | null;
+  holdMs: number | null;
+}
 export type GateWarningUi = "none" | "alerts_late" | "may_not_hear_quiet_crying";
 
 /** The parent's Sensitivity control (mirrors `SensitivityUi`). */
