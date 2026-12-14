@@ -11,6 +11,7 @@ import org.guardedsleep.app.pairing.TurnCredentials
 import org.guardedsleep.app.platform.BuildConfig
 import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.model.SettingsState
+import org.guardedsleep.app.ui.model.effectiveWindowSeconds
 import uniffi.guardedsleep_core.LinkConfig
 import uniffi.guardedsleep_core.ParentSecret
 import uniffi.guardedsleep_core.Role as CoreRole
@@ -75,6 +76,7 @@ internal fun buildLinkConfig(
         noiseThreshold = NoiseLimits.clamp(s.threshold),
         noiseHoldMs = (DebugOptions.noiseHoldMs ?: (s.holdSeconds * 1000L)).toULong(),
         audioTailMs = audioTailMsOf(s),
+        windowMs = (effectiveWindowSeconds(s) * 1000L).toULong(),
     )
 }
 

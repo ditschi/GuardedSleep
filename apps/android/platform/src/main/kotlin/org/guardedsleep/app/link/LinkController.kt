@@ -402,7 +402,7 @@ class LinkController(
     }
 
     override fun requestNoiseGate(threshold: Double?, holdMs: Long?, windowMs: Long?) =
-        gateControl.request(threshold, holdMs)
+        gateControl.request(threshold, holdMs, windowMs)
 
     override fun undoNoiseGate() = gateControl.undo()
 

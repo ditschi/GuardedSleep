@@ -213,7 +213,8 @@ class ParentGateOnBabyAcceptanceTest {
         world.baby.seesNoOwnSettingChip("Mum's phone")
     }
 
-    // spec: device-setup/window-parent-request
+    // spec: device-setup/own-setting-chip-for-a-window
+    // spec: device-setup/reset-all-parents-returns-the-window
     @Test
     fun aParentWindowRequestGivesTheChipAndTheResetTakesItBack() {
         val world = babyWithDadAndMum()

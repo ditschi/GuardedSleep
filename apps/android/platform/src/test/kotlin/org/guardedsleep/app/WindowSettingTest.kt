@@ -42,14 +42,14 @@ class WindowSettingTest : LinkHarness() {
         return SettingsRepository(store, scope)
     }
 
-    // spec: device-setup/window-setting-default
+    // spec: device-setup/default-shown
     @Test
     fun aStoredSettingWithoutAWindowLoadsTwentySeconds() {
         val repo = repository("none") { it[intPreferencesKey("hold_seconds")] = 5 }
         assertEquals(20, repo.current.settings.windowSeconds)
     }
 
-    // spec: device-setup/window-setting-default
+    // spec: device-setup/default-shown
     @Test
     fun aStoredWindowIsLoaded() {
         val repo = repository("stored") { it[intPreferencesKey("window_seconds")] = 45 }
@@ -63,7 +63,6 @@ class WindowSettingTest : LinkHarness() {
         assertEquals(listOf(30, 45, 60), windowChoicesFor(15))
     }
 
-    // spec: device-setup/window-setting-sent
     @Test
     fun aChangeReachesTheRunningCoreInMilliseconds() {
         val (baby, _) = pair(babyTap = { sent += it })
@@ -73,7 +72,7 @@ class WindowSettingTest : LinkHarness() {
         assertEquals(30_000UL, last?.windowMs)
     }
 
-    // spec: device-setup/window-setting-sent
+    // spec: device-setup/hold-raised-moves-the-window
     @Test
     fun aHoldOnlyChangeRaisesTheSentWindowToTwiceTheHold() {
         val (baby, _) = pair(babyTap = { sent += it })

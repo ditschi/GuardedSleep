@@ -46,7 +46,7 @@ class WindowSettingUiTest : ShotBase() {
             settings = SettingsState(holdSeconds = hold, windowSeconds = window),
         )
 
-    // spec: device-setup/window-row-on-the-baby
+    // spec: device-setup/default-shown
     @Test
     fun theBabyAdvancedPageOffersTheFiveWindowsAndMarksTwentySeconds() =
         runAndroidComposeUiTest<ComponentActivity> {
@@ -60,7 +60,7 @@ class WindowSettingUiTest : ShotBase() {
             onNodeWithTag("gate_window_20").performScrollTo().assertIsSelected()
         }
 
-    // spec: device-setup/window-row-on-the-baby
+    // spec: device-setup/choices-limited-by-the-hold-time
     @Test
     fun aLongHoldHidesTheWindowsThatAreTooShort() =
         runAndroidComposeUiTest<ComponentActivity> {
@@ -72,7 +72,6 @@ class WindowSettingUiTest : ShotBase() {
             onNodeWithTag("gate_window_60").performScrollTo().assertIsDisplayed()
         }
 
-    // spec: device-setup/window-row-on-the-baby
     @Test
     fun choosingAWindowStoresItInTheSettings() =
         runAndroidComposeUiTest<ComponentActivity> {
@@ -103,7 +102,7 @@ class WindowSettingUiTest : ShotBase() {
         onNodeWithTag("parent_sensitivity_button").performScrollTo().performClick()
     }
 
-    // spec: device-setup/window-row-on-the-parent
+    // spec: device-setup/parent-changes-the-window
     @Test
     fun theParentSeesTheWindowRowAndSendsItWithApply() =
         runAndroidComposeUiTest<ComponentActivity> {
@@ -120,7 +119,7 @@ class WindowSettingUiTest : ShotBase() {
             )
         }
 
-    // spec: device-setup/no-window-row-for-an-old-baby
+    // spec: device-setup/old-baby-shows-no-window-row
     @Test
     fun aBabyWithoutAWindowGetsNoRowAndASendWithoutIt() =
         runAndroidComposeUiTest<ComponentActivity> {
