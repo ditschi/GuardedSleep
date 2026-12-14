@@ -24,7 +24,7 @@ class AesGcmCipher(private val key: () -> SecretKey) : PairingCipher {
         return iv + cipher.doFinal(plain)
     }
 
-    override fun decrypt(sealed: ByteArray): ByteArray = gcmOpen(key(), sealed)
+    override fun decrypt(sealed: ByteArray): ByteArray = gcmOpen(key, sealed)
 
     override fun deleteKey() = true
 }

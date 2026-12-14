@@ -27,11 +27,15 @@ internal const val GCM_TRANSFORMATION = "AES/GCM/NoPadding"
 internal const val GCM_IV_BYTES = 12
 internal const val GCM_TAG_BITS = 128
 
-/** Opens `iv || ciphertext` as written by both pairing ciphers (AES-256-GCM, 96-bit IV first). */
-internal fun gcmOpen(key: SecretKey, sealed: ByteArray): ByteArray {
+/**
+ * Opens `iv || ciphertext` as written by both pairing ciphers (AES-256-GCM, 96-bit IV first). The
+ * length check runs before [key] is asked for, so a truncated or empty file never touches (or
+ * creates a key in) the Keystore.
+ */
+internal fun gcmOpen(key: () -> SecretKey, sealed: ByteArray): ByteArray {
     require(sealed.size > GCM_IV_BYTES) { "sealed data too short" }
     val cipher = Cipher.getInstance(GCM_TRANSFORMATION)
-    cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(GCM_TAG_BITS, sealed, 0, GCM_IV_BYTES))
+    cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(GCM_TAG_BITS, sealed, 0, GCM_IV_BYTES))
     return cipher.doFinal(sealed, GCM_IV_BYTES, sealed.size - GCM_IV_BYTES)
 }
 
@@ -43,7 +47,7 @@ class KeystorePairingCipher(private val alias: String = KEY_ALIAS) : PairingCiph
         return cipher.iv + cipher.doFinal(plain)
     }
 
-    override fun decrypt(sealed: ByteArray): ByteArray = gcmOpen(key(), sealed)
+    override fun decrypt(sealed: ByteArray): ByteArray = gcmOpen(::key, sealed)
 
     override fun deleteKey(): Boolean = runCatching {
         keyStore().apply { deleteEntry(alias) }.containsAlias(alias).not()
