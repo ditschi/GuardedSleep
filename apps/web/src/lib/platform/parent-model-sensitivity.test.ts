@@ -115,7 +115,7 @@ describe("web parent Sensitivity control state", () => {
     t.connect();
     t.event({ type: "gate_control", allowed: true });
 
-    t.status({ noise_threshold: 0.05, noise_hold_ms: 20_000 });
+    t.status({ noise_threshold: 0.02, noise_hold_ms: 20_000 });
     expect(t.state.sensitivity.warning).toBe("alerts_late");
 
     t.status({ noise_threshold: 0.2, noise_hold_ms: 3_000 });
@@ -129,7 +129,7 @@ describe("web parent Sensitivity control state", () => {
   it("keeps the warning without the control, on a risky status alone", () => {
     const t = setup();
     t.connect();
-    t.status({ noise_threshold: 0.05, noise_hold_ms: 20_000 });
+    t.status({ noise_threshold: 0.02, noise_hold_ms: 20_000 });
     expect(t.state.sensitivity.warning).toBe("alerts_late");
   });
 

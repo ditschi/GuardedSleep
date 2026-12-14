@@ -99,6 +99,7 @@ export interface ControllerDeps {
     | "alertPresetSetting"
     | "alertDelaysMs"
     | "alertSettingRisks"
+    | "gateWarning"
     | "customAlertSetting"
   >;
   clock: Clock;
@@ -908,16 +909,17 @@ export class WebController implements AppController {
     if (driver) this.sendAlertSetting(driver);
   }
 
-  requestNoiseGate(..._gate: [number | null, number | null]): void {
-    // Parent gates on the baby are Android only; the web client never offers them.
+  /** The parent asks the baby device for new values; the core decides (rate limit, window). */
+  requestNoiseGate(threshold: number | null, holdMs: number | null): void {
+    this.run?.driver?.input({ type: "request_noise_gate", threshold, hold_ms: holdMs });
   }
 
   undoNoiseGate(): void {
-    // Android only (see requestNoiseGate).
+    this.run?.driver?.input({ type: "undo_noise_gate" });
   }
 
-  gateWarning(..._gate: [number, number]): GateWarningUi {
-    return "none";
+  gateWarning(threshold: number, holdMs: number): GateWarningUi {
+    return this.deps.core.gateWarning(threshold, holdMs);
   }
 
   resetAllParents(): void {

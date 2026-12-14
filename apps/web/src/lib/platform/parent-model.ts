@@ -11,9 +11,11 @@ import {
   type ClaimResultUi,
   type ClaimedElsewhereUi,
   type ConnectionPath,
+  type GateRequestUi,
   type ParentMonitorState,
   type PauseUi,
   type ReadinessIssue,
+  type SensitivityUi,
 } from "../contract";
 import type { AlertSink, LinkSnapshot } from "./alert-sink";
 import type { Clock } from "./clock";
@@ -150,6 +152,11 @@ export class ParentModel {
   private appliedMuted: boolean | null = null;
 
   private peerStatus: DeviceStatus | null = null;
+  /** The last word of the core about this device's own gate request (`SensitivityUi`). */
+  private gateRequest: GateRequestUi | null = null;
+  private gateTooSoon = false;
+  private gateUndo = false;
+  private gateAllowed: boolean | null = null;
   /** How the last verified link runs (`diag_connection_path`); kept across reconnects of a run. */
   private connectionPath: ConnectionPath | null = null;
   private readonly silence: SilenceRequestTracker;
@@ -169,6 +176,7 @@ export class ParentModel {
   private readonly effects: ParentEffects;
   private readonly threshold: () => number;
   private readonly peerSilence: CoreApi["peerSilence"];
+  private readonly gateWarning: CoreApi["gateWarning"];
   private readonly onChange: (state: ParentMonitorState) => void;
 
   private readonly handlers: EventHandlers = {
@@ -272,11 +280,20 @@ export class ParentModel {
       this.softUntilWall = null;
     },
     noise_gate_changed: () => {},
-    // The sensitivity screen shows the request states in a later slice (parent-adjusts-sensitivity).
-    noise_gate_request: () => {},
-    noise_gate_request_too_soon: () => {},
-    noise_gate_undo: () => {},
-    gate_control: () => {},
+    // The Sensitivity control shows the core's words (`parent-adjusts-sensitivity`).
+    noise_gate_request: (e) => {
+      this.gateRequest = e.state;
+      this.gateTooSoon = false;
+    },
+    noise_gate_request_too_soon: () => {
+      this.gateTooSoon = true;
+    },
+    noise_gate_undo: (e) => {
+      this.gateUndo = e.available;
+    },
+    gate_control: (e) => {
+      this.gateAllowed = e.allowed;
+    },
     // Baby-side notice that the core sent a noise event; the parent has its own noise_alert.
     noise_alert_sent: () => {},
     status: () => {},
@@ -301,6 +318,7 @@ export class ParentModel {
     this.threshold = deps.threshold;
     this.peerSilence = deps.peerSilence;
     this.silence = new SilenceRequestTracker(deps.silenceRequestWindowMs());
+    this.gateWarning = deps.gateWarning;
     this.onChange = deps.onChange;
   }
 
@@ -361,6 +379,10 @@ export class ParentModel {
     this.listen.mode = "off";
     this.monitoringSince = null;
     this.peerStatus = null;
+    this.gateRequest = null;
+    this.gateTooSoon = false;
+    this.gateUndo = false;
+    this.gateAllowed = null;
     this.connectionPath = null;
     this.silence.reset();
     this.missed = null;
@@ -807,6 +829,32 @@ export class ParentModel {
     return this.talking || streaming || beat;
   }
 
+  /** The control's state: only the core's words, kept as it said them. */
+  private sensitivity(): SensitivityUi {
+    const connected = this.phase === "connected";
+    const status = this.peerStatus;
+    const threshold = status?.noise_threshold ?? null;
+    const holdMs = status?.noise_hold_ms ?? null;
+    const known = threshold !== null && holdMs !== null;
+    const other = otherParentOf(status);
+    return {
+      button: connected ? this.gateButton() : "hidden",
+      // The core ends a pending request in 11 s even on a lost link; a model reset forgets it.
+      request: this.gateRequest,
+      tooSoon: this.gateTooSoon && connected,
+      values: known ? { threshold, holdSeconds: Math.round(holdMs / 1000) } : null,
+      warning: known ? this.gateWarning(threshold, holdMs) : "none",
+      relation: connected ? (status?.other_parent_gate ?? null) : null,
+      ownSettingStatement: connected && (other === "connected" || other === "absent"),
+      undoAvailable: this.gateUndo && connected,
+    };
+  }
+
+  private gateButton(): SensitivityUi["button"] {
+    if (this.gateAllowed === null) return "hidden";
+    return this.gateAllowed ? "enabled" : "disabled_needs_reconnect";
+  }
+
   private publish(now: ElapsedMs): void {
     this.onChange(this.build(now));
   }
@@ -843,6 +891,7 @@ export class ParentModel {
       otherParent: this.phase === "connected" ? otherParentOf(this.peerStatus) : null,
       connectionPath: this.connectionPath,
       babyThreshold: this.peerStatus?.noise_threshold ?? null,
+      sensitivity: this.sensitivity(),
       level: this.phase === "connected" ? this.meter(now) : 0,
       levelKnown: this.levelKnown(now),
       quietSinceWallMs: this.quiet.wall,

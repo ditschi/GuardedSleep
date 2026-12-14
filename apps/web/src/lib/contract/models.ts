@@ -283,7 +283,7 @@ export interface ParentMonitorState {
   manageEntry: ManageEntry;
   /** "Invite a parent device" on the monitor; the web client never offers it. */
   inviteEntry: InviteEntry;
-  /** The "Sensitivity" control of this link (Android only; the web client never fills it). */
+  /** The "Sensitivity" control of this link (`parent-adjusts-sensitivity`). */
   sensitivity: SensitivityUi;
   /** The invite in progress; always null on the web. */
   invite: InviteUi | null;
@@ -337,7 +337,7 @@ export type GateRequestUi = "pending" | "applied" | "failed";
 export type GateRelationUi = "more_sensitive" | "same" | "less_sensitive";
 export type GateWarningUi = "none" | "alerts_late" | "may_not_hear_quiet_crying";
 
-/** The parent's Sensitivity control (mirrors `SensitivityUi`; the web client keeps it hidden). */
+/** The parent's Sensitivity control (mirrors `SensitivityUi`). */
 export interface SensitivityUi {
   button: SensitivityButtonUi;
   request: GateRequestUi | null;

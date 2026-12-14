@@ -60,7 +60,7 @@ describe("WebController: parent Sensitivity", () => {
   // spec: audio-monitoring/hold-warning
   it("answers the warning for a chosen gate with the core's", () => {
     const t = setup();
-    expect(t.controller.gateWarning(0.05, 20_000)).toBe("alerts_late");
+    expect(t.controller.gateWarning(0.02, 20_000)).toBe("alerts_late");
     expect(t.controller.gateWarning(0.2, 3_000)).toBe("may_not_hear_quiet_crying");
     expect(t.controller.gateWarning(0.02, 3_000)).toBe("none");
   });
