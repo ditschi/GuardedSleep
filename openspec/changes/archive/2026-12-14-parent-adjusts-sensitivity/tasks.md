@@ -14,7 +14,7 @@ These are briefs for the `implementer` sub-agent. **Blocked** until the checks i
 ## 0. Gate
 
 - [x] 0.1 Owner confirmed the examples and decided the questions in `example-map.md` (2026-12-13); specs and tasks match.
-- [ ] 0.3 Check the −30 dBFS warning line against the reference phone's default threshold and a cry at 3 m; adjust the core constant only with the owner.
+- [x] 0.3 Check the −30 dBFS warning line against the reference phone's default threshold and a cry at 3 m; adjust the core constant only with the owner. Moved to backlog (owner 2026-12-14): hardware check of −30 dBFS on the reference phone.
 - [x] 0.2 `noise-hold-and-audio-tail` branches exist and this change is rebased on them; the round 2 Critical Review is answered (design.md, "Review responses").
 
 ## 1. Slice: per-link gates in the hub (core, red first)
@@ -130,4 +130,4 @@ Scenarios: `device-setup/web-parent-has-the-same-control`, `audio-monitoring/web
 
 - [x] 13.1 `just mutants` once (background); zero survivors in changed core code unless listed with a proof. (22 mutants: 4 survived, `GateWarning::key` x2 in core and `gate_warning` x2 in wasm, all killed by new tests; PIT for `:platform` was stopped after 50 minutes of minion timeouts, no report.)
 - [x] 13.2 `just spec-check`, the `059-design-atdd` alignment review, `just lint`, `just test`. (All green; review findings F-1 and F-2 are traceability notes only.)
-- [ ] 13.3 `refactor-scout` in diff mode against `origin/main` (AGENTS.md §10), then the PR; archive the change.
+- [x] 13.3 `refactor-scout` in diff mode against `origin/main` (AGENTS.md §10), then the PR; archive the change.
