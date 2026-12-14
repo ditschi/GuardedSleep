@@ -772,12 +772,6 @@ export function filterOnlyLocal(mailboxes_json: string, project_host: string): s
 export function gateWarning(threshold: number, hold_ms: number): string;
 
 /**
- * Whether a noise gate is risky: a threshold above -30 dBFS or a hold above 10 s. The clients
- * warn and never block.
- */
-export function isRiskyGate(threshold: number, hold_ms: number): boolean;
-
-/**
  * JSON array of every UI key the core can emit.
  */
 export function messageKeys(): string;
@@ -837,7 +831,6 @@ export interface InitOutput {
     readonly deriveRoomId: (a: number, b: number, c: number) => void;
     readonly filterOnlyLocal: (a: number, b: number, c: number, d: number, e: number) => void;
     readonly gateWarning: (a: number, b: number, c: number) => void;
-    readonly isRiskyGate: (a: number, b: number) => number;
     readonly messageKeys: (a: number) => void;
     readonly minNoiseThreshold: () => number;
     readonly parseInvite: (a: number, b: number, c: number, d: number, e: number) => void;

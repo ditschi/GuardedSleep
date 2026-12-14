@@ -14,11 +14,12 @@ import org.guardedsleep.app.ui.model.ParentChipUi
 import org.guardedsleep.app.ui.model.ParentDevicesUi
 import org.guardedsleep.app.ui.model.ParentGateUi
 import uniffi.guardedsleep_core.GateSource
+import uniffi.guardedsleep_core.GateWarning
 import uniffi.guardedsleep_core.HubStatus
 import uniffi.guardedsleep_core.LinkEvent
 import uniffi.guardedsleep_core.LinkState
 import uniffi.guardedsleep_core.LinkStatus
-import uniffi.guardedsleep_core.isRiskyGate
+import uniffi.guardedsleep_core.gateWarning
 
 /** Maps the core's status onto [BabyMonitorState]. The baby never alerts, so there is no sink. */
 class BabyModel(
@@ -126,7 +127,7 @@ class BabyModel(
             ParentGateEntry(
                 now,
                 before to now,
-                risky = isRiskyGate(gate.threshold, gate.holdMs.toULong()),
+                risky = isRisky(gate),
             )
         publishGates()
     }
@@ -136,7 +137,7 @@ class BabyModel(
     fun onParentGateRestored(id: ConnectionId, gate: StoredOwnGate) {
         val now = GateValuesUi(gate.threshold.toFloat(), (gate.holdMs / 1000L).toInt())
         gates[id] =
-            ParentGateEntry(now, null, risky = isRiskyGate(gate.threshold, gate.holdMs.toULong()))
+            ParentGateEntry(now, null, risky = isRisky(gate))
         publishGates()
     }
 
@@ -320,6 +321,9 @@ class BabyModel(
         if (trustedSeats.let { it != null && it > 0 } && status.state != LinkState.CONNECTED)
             status.copy(state = LinkState.CONNECTED, level = 0u, key = null, cause = null)
         else status
+
+    private fun isRisky(gate: StoredOwnGate): Boolean =
+        gateWarning(gate.threshold, gate.holdMs.toULong()) != GateWarning.NONE
 
     private class ParentGateEntry(
         val values: GateValuesUi,

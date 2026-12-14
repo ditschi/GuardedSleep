@@ -138,15 +138,6 @@ pub fn min_noise_threshold() -> f64 {
     guardedsleep_core::noise::MIN_NOISE_THRESHOLD
 }
 
-/// Whether a noise gate is risky: a threshold above -30 dBFS or a hold above 10 s. The clients
-/// warn and never block.
-#[wasm_bindgen(js_name = isRiskyGate)]
-pub fn is_risky_gate(threshold: f64, hold_ms: f64) -> bool {
-    // The hold is a whole number of milliseconds; a negative or NaN value saturates to 0, which is
-    // never risky, so a malformed hold cannot raise a false warning.
-    guardedsleep_core::noise::is_risky_gate(threshold, hold_ms as u64)
-}
-
 /// Which warning a noise gate earns: `none`, `alerts_late` (hold above 10 s) or
 /// `may_not_hear_quiet_crying` (threshold above -30 dBFS, which wins when both apply).
 #[wasm_bindgen(js_name = gateWarning)]
