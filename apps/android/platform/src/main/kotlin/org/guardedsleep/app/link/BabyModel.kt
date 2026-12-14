@@ -14,11 +14,12 @@ import org.guardedsleep.app.ui.model.ParentChipUi
 import org.guardedsleep.app.ui.model.ParentDevicesUi
 import org.guardedsleep.app.ui.model.ParentGateUi
 import uniffi.guardedsleep_core.GateSource
+import uniffi.guardedsleep_core.GateWarning
 import uniffi.guardedsleep_core.HubStatus
 import uniffi.guardedsleep_core.LinkEvent
 import uniffi.guardedsleep_core.LinkState
 import uniffi.guardedsleep_core.LinkStatus
-import uniffi.guardedsleep_core.isRiskyGate
+import uniffi.guardedsleep_core.gateWarning
 
 /** Maps the core's status onto [BabyMonitorState]. The baby never alerts, so there is no sink. */
 class BabyModel(
@@ -119,24 +120,25 @@ class BabyModel(
      */
     @Synchronized
     fun onParentGate(id: ConnectionId, gate: StoredOwnGate) {
-        val now = GateValuesUi(gate.threshold.toFloat(), (gate.holdMs / 1000L).toInt())
         val s = _state.value
         val before = gates[id]?.values ?: GateValuesUi(s.threshold, s.holdSeconds)
-        gates[id] =
-            ParentGateEntry(
-                now,
-                before to now,
-                risky = isRiskyGate(gate.threshold, gate.holdMs.toULong()),
-            )
-        publishGates()
+        putGate(id, gate) { now -> before to now }
     }
 
     /** A stored gate came back after a start: the chip shows, no line. */
     @Synchronized
     fun onParentGateRestored(id: ConnectionId, gate: StoredOwnGate) {
-        val now = GateValuesUi(gate.threshold.toFloat(), (gate.holdMs / 1000L).toInt())
-        gates[id] =
-            ParentGateEntry(now, null, risky = isRiskyGate(gate.threshold, gate.holdMs.toULong()))
+        putGate(id, gate) { null }
+    }
+
+    private fun putGate(
+        id: ConnectionId,
+        gate: StoredOwnGate,
+        line: (GateValuesUi) -> Pair<GateValuesUi, GateValuesUi>?,
+    ) {
+        val now = GateValuesUi.of(gate.threshold, gate.holdMs)
+        val risky = gateWarning(gate.threshold, gate.holdMs.toULong()) != GateWarning.NONE
+        gates[id] = ParentGateEntry(now, line(now), risky)
         publishGates()
     }
 
@@ -321,13 +323,11 @@ class BabyModel(
             status.copy(state = LinkState.CONNECTED, level = 0u, key = null, cause = null)
         else status
 
-    private class ParentGateEntry(
+    private data class ParentGateEntry(
         val values: GateValuesUi,
         val line: Pair<GateValuesUi, GateValuesUi>?,
         val risky: Boolean,
-    ) {
-        fun copy(line: Pair<GateValuesUi, GateValuesUi>?) = ParentGateEntry(values, line, risky)
-    }
+    )
 
     private companion object {
         /** The places of a baby hub: parent devices connected at once (design section 6). */

@@ -93,7 +93,7 @@ Scenarios: `audio-monitoring/baby-default-reaches-parents-without-their-own-sett
 
 ## 9. Slice: no alert and undo (core)
 
-Scenarios: `audio-monitoring/change-in-a-quiet-room-fires-no-alert-failure-guard`, `audio-monitoring/change-during-an-active-alert`, `audio-monitoring/longer-hold-during-a-loud-gate`, `audio-monitoring/change-during-listen`, `audio-monitoring/change-during-a-talk`, `audio-monitoring/undo-after-a-change`, `audio-monitoring/undo-after-the-baby-was-reset`, `audio-monitoring/undo-is-one-step`, `audio-monitoring/undo-expires`, `audio-monitoring/undo-does-not-survive-leaving`
+Scenarios: `audio-monitoring/legacy-unpinned-parent`, `audio-monitoring/change-in-a-quiet-room-fires-no-alert-failure-guard`, `audio-monitoring/change-during-an-active-alert`, `audio-monitoring/longer-hold-during-a-loud-gate`, `audio-monitoring/change-during-listen`, `audio-monitoring/change-during-a-talk`, `audio-monitoring/undo-after-a-change`, `audio-monitoring/undo-after-the-baby-was-reset`, `audio-monitoring/undo-is-one-step`, `audio-monitoring/undo-expires`, `audio-monitoring/undo-does-not-survive-leaving`
 
 - [x] 9.1 Red/guard: the property "gate changes and `noise_alert` messages are identical for a local and a remote change"; undo precondition and expiry tests.
 - [x] 9.2 Green: the undo input with its precondition in the parent core.
@@ -129,5 +129,5 @@ Scenarios: `device-setup/web-parent-has-the-same-control`, `audio-monitoring/web
 ## 13. Close
 
 - [x] 13.1 `just mutants` once (background); zero survivors in changed core code unless listed with a proof. (22 mutants: 4 survived, `GateWarning::key` x2 in core and `gate_warning` x2 in wasm, all killed by new tests; PIT for `:platform` was stopped after 50 minutes of minion timeouts, no report.)
-- [ ] 13.2 `just spec-check`, the `059-design-atdd` alignment review, `just lint`, `just test`.
+- [x] 13.2 `just spec-check`, the `059-design-atdd` alignment review, `just lint`, `just test`. (All green; review findings F-1 and F-2 are traceability notes only.)
 - [ ] 13.3 `refactor-scout` in diff mode against `origin/main` (AGENTS.md §10), then the PR; archive the change.

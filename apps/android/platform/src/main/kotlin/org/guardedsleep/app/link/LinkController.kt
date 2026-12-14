@@ -407,7 +407,7 @@ class LinkController(
     override fun undoNoiseGate() = gateControl.undo()
 
     override fun gateWarning(threshold: Double, holdMs: Long) =
-        gateControl.warning(threshold, holdMs)
+        SensitivityView.warning(threshold, holdMs)
 
     /** Test seam, see [GateControlRouting.tellForTest]. */
     // The harness module cannot see `internal`; this is a seam for it only.

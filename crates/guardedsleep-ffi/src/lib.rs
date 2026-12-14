@@ -246,13 +246,6 @@ pub fn min_noise_threshold() -> f64 {
     guardedsleep_core::noise::MIN_NOISE_THRESHOLD
 }
 
-/// Whether a noise gate is risky: a threshold above -30 dBFS or a hold above 10 s. The clients
-/// warn and never block.
-#[uniffi::export]
-pub fn is_risky_gate(threshold: f64, hold_ms: u64) -> bool {
-    guardedsleep_core::noise::is_risky_gate(threshold, hold_ms)
-}
-
 /// Which warning a noise gate earns; a threshold above -30 dBFS wins over a hold above 10 s.
 #[uniffi::export]
 pub fn gate_warning(threshold: f64, hold_ms: u64) -> GateWarning {

@@ -1,6 +1,5 @@
 package org.guardedsleep.app.link
 
-import org.guardedsleep.app.ui.model.GateWarningUi
 import org.guardedsleep.app.ui.model.SensitivityButtonUi
 import uniffi.guardedsleep_core.LinkEvent
 import uniffi.guardedsleep_core.LinkInput
@@ -22,9 +21,6 @@ internal class GateControlRouting(
     fun undo() {
         if (offered()) intents.manageInput(LinkInput.UndoNoiseGate)
     }
-
-    fun warning(threshold: Double, holdMs: Long): GateWarningUi =
-        SensitivityView.warning(threshold, holdMs)
 
     /**
      * Test seam: tells the parent model what the core would say about the gate control. A parent
