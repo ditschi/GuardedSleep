@@ -18,6 +18,7 @@ mod common;
 mod config;
 mod escalation;
 mod fault_alerts;
+mod gate_control;
 mod gate_request_pending;
 mod gate_undo;
 mod hub_proofs;

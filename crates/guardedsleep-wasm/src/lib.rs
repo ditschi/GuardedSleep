@@ -147,6 +147,15 @@ pub fn is_risky_gate(threshold: f64, hold_ms: f64) -> bool {
     guardedsleep_core::noise::is_risky_gate(threshold, hold_ms as u64)
 }
 
+/// Which warning a noise gate earns: `none`, `alerts_late` (hold above 10 s) or
+/// `may_not_hear_quiet_crying` (threshold above -30 dBFS, which wins when both apply).
+#[wasm_bindgen(js_name = gateWarning)]
+pub fn gate_warning(threshold: f64, hold_ms: f64) -> String {
+    guardedsleep_core::noise::gate_warning(threshold, hold_ms as u64)
+        .key()
+        .to_owned()
+}
+
 /// How long a parent waits for a quiet request to be answered before it shows a failure (ms).
 #[wasm_bindgen(js_name = silenceRequestWindowMs)]
 pub fn silence_request_window_ms() -> u32 {

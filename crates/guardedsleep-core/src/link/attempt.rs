@@ -104,6 +104,8 @@ impl Link {
         if offerer {
             out.push(LinkAction::CreateOffer { attempt: handle });
         }
+        // The gate control is told again on every attempt: a restarted model starts empty.
+        self.watch.gate_control = None;
         self.flow.live = Some(Live { attempt });
     }
 

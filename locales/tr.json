@@ -539,7 +539,9 @@
       "gate": {
         "ownSetting": "Özel ayar",
         "risky": "Riskli ayar",
-        "defaultLabel": "Yeni ve değiştirilmemiş ebeveynler için varsayılan"
+        "defaultLabel": "Yeni ve değiştirilmemiş ebeveynler için varsayılan",
+        "warnAlertsLate": "Uyarılar geç gelebilir",
+        "warnQuiet": "Bebek cihazı hafif ağlamayı duymayabilir"
       },
       "settings": {
         "group": {

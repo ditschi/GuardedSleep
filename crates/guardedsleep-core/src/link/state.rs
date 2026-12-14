@@ -354,6 +354,8 @@ pub(super) struct ParentWatch {
     /// The id of the last event that began.
     pub(super) last_event_id: u64,
     pub(super) peer_status: Option<DeviceStatus>,
+    /// The last `GateControl` told, so only a change is told again.
+    pub(super) gate_control: Option<bool>,
     pub(super) low_fired: bool,
     pub(super) critical_fired: bool,
     /// The going-to-the-baby claim, from either side of it.

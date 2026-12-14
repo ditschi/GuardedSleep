@@ -551,7 +551,8 @@
             "talker": "none"
           }
         }
-      }
+      },
+      { "type": "emit", "event": { "type": "gate_control", "allowed": true } }
     ],
     [
       {

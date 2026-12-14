@@ -548,7 +548,9 @@
       "gate": {
         "ownSetting": "Eigene Einstellung",
         "risky": "Riskante Einstellung",
-        "defaultLabel": "Standard für neue und unveränderte Eltern"
+        "defaultLabel": "Standard für neue und unveränderte Eltern",
+        "warnAlertsLate": "Alarme kommen evtl. verspätet",
+        "warnQuiet": "Das Babygerät hört leises Weinen vielleicht nicht"
       },
       "settings": {
         "group": {

@@ -17,6 +17,10 @@ object NoiseChoices {
 
     /** The hold at or below which the "more alerts" hint shows (a hint only, never a block). */
     const val HINT_HOLD_SECONDS = 1
+
+    /** Where the parent's Sensitivity control starts before the baby reported any values. */
+    val START_THRESHOLD: Float = Sensitivity.thresholdOf(0.5f)
+    const val START_HOLD_SECONDS = 5
 }
 
 /** What the noise part of the Settings list shows; [tailChoices] is null where no tail is shown. */

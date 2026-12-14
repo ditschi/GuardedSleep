@@ -111,9 +111,9 @@ Scenarios: `audio-monitoring/line-after-a-parent-s-change`, `audio-monitoring/va
 
 Scenarios: `audio-monitoring/hold-warning`, `audio-monitoring/the-chip-stays-while-the-value-is-risky`, `audio-monitoring/no-warning-at-the-sensitive-end`, `audio-monitoring/warning-colours-do-not-follow-night-mode`, `audio-monitoring/own-setting-statement`, `device-setup/control-on-the-monitoring-screen`, `device-setup/not-while-disconnected`, `device-setup/parent-settings-list-has-no-sensitivity-row`
 
-- [ ] 11.1 Red: Kotlin DSL: the "Sensitivity" button for this device, apply, pending, applied, failed, the warning chip (still shown after a parent app restart with a risky stored status), the own-setting statement and the other parent's relation, Undo, and the "nobody else was alerted" result in the Going-to-the-baby UI; no sensitivity row in the parent Settings list; no button while disconnected; a disabled button with a reason for a legacy parent.
-- [ ] 11.2 Green: `ParentMonitorState` fields from the core model, `AppController` method, the Compose control with testTags `parent_sensitivity_*`, `SafetyColors` for the chip.
-- [ ] 11.3 Commit with the test green.
+- [x] 11.1 Red: Kotlin DSL: the "Sensitivity" button for this device, apply, pending, applied, failed, the warning chip (still shown after a parent app restart with a risky stored status), the own-setting statement and the other parent's relation, Undo, and the "nobody else was alerted" result in the Going-to-the-baby UI; no sensitivity row in the parent Settings list; no button while disconnected; a disabled button with a reason for a legacy parent.
+- [x] 11.2 Green: `ParentMonitorState` fields from the core model, `AppController` method, the Compose control with testTags `parent_sensitivity_*`, `SafetyColors` for the chip.
+- [x] 11.3 Commit with the test green.
 
 ## 12. Slice: web parent, web baby, locales, docs
 

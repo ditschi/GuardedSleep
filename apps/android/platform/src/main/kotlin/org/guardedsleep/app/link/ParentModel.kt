@@ -103,6 +103,9 @@ class ParentModel(
     /** "Invite a parent device" (`parent-invites-parent`); memory only. */
     private val invite = InviteView()
 
+    /** The "Sensitivity" control (`parent-adjusts-sensitivity`). */
+    private val sensitivity = SensitivityView()
+
     /** Asked at every publish; the controller sets the platform's lock port. Closed until then. */
     var inviteLock: () -> InviteLock = { InviteLock.UNKNOWN }
 
@@ -123,6 +126,10 @@ class ParentModel(
                 events.onNoiseEnded(e, phase == LinkPhase.CONNECTED)
             }
             on<LinkEvent.PeerHeartbeat> { e, now -> onHeartbeat(e, now) }
+            on<LinkEvent.NoiseGateRequest> { e, _ -> sensitivity.onRequest(e.state) }
+            on<LinkEvent.NoiseGateRequestTooSoon> { _, _ -> sensitivity.onTooSoon() }
+            on<LinkEvent.NoiseGateUndo> { e, _ -> sensitivity.onUndo(e.available) }
+            on<LinkEvent.GateControl> { e, _ -> sensitivity.onGateControl(e.allowed) }
             on<LinkEvent.ListenChanged> { e, _ ->
                 listen.onChanged(e.enabled)
                 events.applyMute()
@@ -157,11 +164,6 @@ class ParentModel(
             // (`ParentPinned`, `ParentConnected`, `MailboxesUpdated`) or carried by the status.
             onIgnored<LinkEvent.TalkActive>()
             onIgnored<LinkEvent.NoiseGateChanged>()
-            // The sensitivity screen shows the request states in a later slice
-            // (`parent-adjusts-sensitivity`).
-            onIgnored<LinkEvent.NoiseGateRequest>()
-            onIgnored<LinkEvent.NoiseGateRequestTooSoon>()
-            onIgnored<LinkEvent.NoiseGateUndo>()
             onIgnored<LinkEvent.NoiseAlertSent>()
             onIgnored<LinkEvent.Status>()
             onIgnored<LinkEvent.ParentPinned>()
@@ -240,6 +242,7 @@ class ParentModel(
         cards.reset()
         manage.clear()
         invite.clear()
+        sensitivity.reset()
         // Claim first: its end runs applyMute on the old state; the events reset then forgets it.
         claim.clear()
         events.reset()
@@ -586,6 +589,7 @@ class ParentModel(
                 peer = peerUi,
                 // Hidden while this parent's own link is not connected.
                 otherParent = LinkMapping.otherParent(peerStatus?.otherParent).takeIf { connected },
+                sensitivity = sensitivity.ui(connected, peerStatus),
                 babyThreshold = peerStatus?.noiseThreshold?.toFloat(),
                 level = if (connected) room.meter(now) else 0f,
                 levelKnown = room.known(now, talk.isActive()),
