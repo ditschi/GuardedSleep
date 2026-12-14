@@ -12,6 +12,7 @@ mod local_gate_window;
 mod manager;
 mod per_link_gates;
 mod probe;
+mod re_report;
 mod rejoin;
 mod release;
 mod remote_gate;

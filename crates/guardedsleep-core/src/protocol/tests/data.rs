@@ -410,3 +410,16 @@ fn the_status_carries_the_relation_of_the_other_parents_gate() {
         &["more_sensitive", "same", "less_sensitive"],
     );
 }
+
+// spec: link-supervision/wrong-marker-type-rejected
+#[test]
+fn a_noise_alert_with_a_reopen_marker_of_the_wrong_type_is_rejected() {
+    let alert = |reopen: &str| {
+        parse(&format!(
+            r#"{{"type":"noise_alert","v":3,"rms":0.5,"t":1,"reopen":{reopen}}}"#
+        ))
+    };
+    assert!(alert(r#""yes""#).is_none());
+    assert!(alert("1").is_none());
+    assert!(alert("null").is_none());
+}
