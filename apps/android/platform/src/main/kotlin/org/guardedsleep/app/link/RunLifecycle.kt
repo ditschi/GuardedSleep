@@ -110,9 +110,17 @@ internal class RunLifecycle(private val parts: RunParts, private val surfaces: R
      */
     private fun restoreOwnGates(r: Run) {
         r.allLinks.forEach { link ->
-            link.ownGateWanted?.let {
+            link.ownGateWanted?.normalized()?.let {
+                // The echo of this restore is compared with these values (RunListener).
+                link.ownGateWanted = it
                 link.ownGateRestoring = true
-                link.runner.input(LinkInput.RestoreOwnGate(it.threshold, it.holdMs.toULong()))
+                link.runner.input(
+                    LinkInput.RestoreOwnGate(
+                        it.threshold,
+                        it.holdMs.toULong(),
+                        it.windowMs.toULong(),
+                    )
+                )
             }
         }
     }
