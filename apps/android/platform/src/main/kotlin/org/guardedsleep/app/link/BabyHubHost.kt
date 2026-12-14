@@ -138,6 +138,12 @@ internal class BabyHubHost(
         return result
     }
 
+    /** "Reset all parents": every link follows the baby's default again (the core's rule). */
+    fun resetAllParents(now: ElapsedMs) {
+        route(now.value.toULong(), 0u, hub.handle(now.value.toULong(), HubInput.ResetAllParents))
+            .forEach { deliver[0]?.invoke(it) }
+    }
+
     /**
      * Changes the manager permission of the running link of [seat] at once (`parent-manager-role`).
      * The core applies it; nothing a parent sends can reach this input.

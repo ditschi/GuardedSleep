@@ -117,6 +117,12 @@ data class StoredPairing(
      * proof needs and nothing else.
      */
     val removedAtS: Long? = null,
+    /**
+     * Baby: the gate values this parent device set for its own link (`parent-adjusts-sensitivity`
+     * D7), so a restart brings them back. Null follows the baby's default. Sealed with the record
+     * and deleted with it; never sent, never logged.
+     */
+    val ownGate: StoredOwnGate? = null,
 ) {
     /** Something that only a user start, a user stop or forgetting ends. */
     val hasSessionState: Boolean
@@ -131,6 +137,9 @@ data class StoredPairing(
         "StoredPairing(pairedBefore=$pairedBefore, urls=${signalingUrls.size}, " +
             "pinned=${parentSecretB64url != null}, mailboxes=${mailboxes.size})"
 }
+
+/** A parent's own gate values: a linear RMS threshold and a hold in milliseconds. */
+data class StoredOwnGate(val threshold: Double, val holdMs: Long)
 
 /** The rules of a local connection name: free text of 1 to 30 characters. */
 object ConnectionName {
@@ -220,6 +229,9 @@ class PairingStore(file: File, cipher: PairingCipher) {
                         o.optString("pi").ifEmpty { null }?.let(::PairingId),
                         o.optBoolean("mg", false),
                         o.optLong("ra", -1L).takeIf { it >= 0 },
+                        o.optJSONObject("g")?.let {
+                            StoredOwnGate(it.getDouble("t"), it.getLong("h"))
+                        },
                     )
                 )
             }
@@ -247,6 +259,7 @@ class PairingStore(file: File, cipher: PairingCipher) {
         pairing.pairingId?.let { o.put("pi", it.value) }
         if (pairing.manager) o.put("mg", true)
         pairing.removedAtS?.let { o.put("ra", it) }
+        pairing.ownGate?.let { o.put("g", JSONObject().put("t", it.threshold).put("h", it.holdMs)) }
         if (pairing.mailboxes.isNotEmpty()) {
             o.put(
                 "m",

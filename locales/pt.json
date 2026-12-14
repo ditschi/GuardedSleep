@@ -536,6 +536,13 @@
         "testBadge": "TESTE",
         "openApp": "Abrir o GuardedSleep"
       },
+      "gate": {
+        "ownSetting": "Definição própria",
+        "risky": "Definição arriscada",
+        "defaultLabel": "Predefinição para pais novos e sem alterações",
+        "warnAlertsLate": "Os alertas podem chegar atrasados",
+        "warnQuiet": "O dispositivo do bebé pode não ouvir um choro baixo"
+      },
       "settings": {
         "group": {
           "soundDetection": "Detecção de som",

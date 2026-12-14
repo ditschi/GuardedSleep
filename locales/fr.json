@@ -536,6 +536,13 @@
         "testBadge": "TEST",
         "openApp": "Ouvrir GuardedSleep"
       },
+      "gate": {
+        "ownSetting": "Réglage propre",
+        "risky": "Réglage risqué",
+        "defaultLabel": "Par défaut pour les parents nouveaux et inchangés",
+        "warnAlertsLate": "Les alertes peuvent arriver en retard",
+        "warnQuiet": "L'appareil du bébé n'entend peut-être pas les pleurs discrets"
+      },
       "settings": {
         "group": {
           "soundDetection": "Détection du son",

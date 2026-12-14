@@ -269,6 +269,14 @@ pub enum LinkInput {
         threshold: f64,
         hold_ms: u64,
     },
+    /// Baby hub link: this link's own gate values come back after a restart (the platform keeps
+    /// them per pairing). The link takes them as its own, as if its parent had asked, so a later
+    /// change of the baby's default leaves them alone; values equal to the current gate change
+    /// nothing. Out-of-range values are ignored.
+    RestoreOwnGate {
+        threshold: f64,
+        hold_ms: u64,
+    },
     /// Baby: change the audio tail while running (`tail_ms` 2000..=60000; out-of-range values are
     /// ignored). A shorter tail closes the microphone path at once when the tail was running,
     /// never before the gate's 2 s release.

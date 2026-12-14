@@ -103,31 +103,31 @@ Scenarios: `audio-monitoring/change-in-a-quiet-room-fires-no-alert-failure-guard
 
 Scenarios: `audio-monitoring/line-after-a-parent-s-change`, `audio-monitoring/values-survive-a-restart`, `audio-monitoring/touching-the-controls-ends-the-lines`, `audio-monitoring/own-setting-chip-stays-after-a-touch`, `audio-monitoring/chip-ends-with-the-reset`, `audio-monitoring/store-write-lost`, `audio-monitoring/a-hold-value-without-a-choice`, `audio-monitoring/forgetting-a-parent-deletes-its-values`
 
-- [ ] 10.1 Red: Kotlin DSL over `TestPhones`: a line and an "Own setting" chip per parent after a remote change; a restart keeps values per pairing; touching the slider ends the lines but not the chips; "Reset all parents"; the debounced and lost store write; forgetting a parent deletes its stored values.
-- [ ] 10.2 Green: `BabyMonitorState` per-parent lines and chips, `platform` handling of `NoiseGateChanged{link,source}` and the debounced per-pairing store write (also deleted on forget), the reset action, the slider label "Default for new and unchanged parents", testTags.
-- [ ] 10.3 Commit with the test green.
+- [x] 10.1 Red: Kotlin DSL over `TestPhones`: a line and an "Own setting" chip per parent after a remote change; a restart keeps values per pairing; touching the slider ends the lines but not the chips; "Reset all parents"; the debounced and lost store write; forgetting a parent deletes its stored values.
+- [x] 10.2 Green: `BabyMonitorState` per-parent lines and chips, `platform` handling of `NoiseGateChanged{link,source}` and the debounced per-pairing store write (also deleted on forget), the reset action, the slider label "Default for new and unchanged parents", testTags. (Attribution goes through the run slot and a restart restores through the core input `RestoreOwnGate`, not a link id on the event. The parent control of slice 11 calls `AppController.requestNoiseGate(threshold, holdMs)`, already wired.)
+- [x] 10.3 Commit with the test green.
 
 ## 11. Slice: Android parent control
 
 Scenarios: `audio-monitoring/hold-warning`, `audio-monitoring/the-chip-stays-while-the-value-is-risky`, `audio-monitoring/no-warning-at-the-sensitive-end`, `audio-monitoring/warning-colours-do-not-follow-night-mode`, `audio-monitoring/own-setting-statement`, `device-setup/control-on-the-monitoring-screen`, `device-setup/not-while-disconnected`, `device-setup/parent-settings-list-has-no-sensitivity-row`
 
-- [ ] 11.1 Red: Kotlin DSL: the "Sensitivity" button for this device, apply, pending, applied, failed, the warning chip (still shown after a parent app restart with a risky stored status), the own-setting statement and the other parent's relation, Undo, and the "nobody else was alerted" result in the Going-to-the-baby UI; no sensitivity row in the parent Settings list; no button while disconnected; a disabled button with a reason for a legacy parent.
-- [ ] 11.2 Green: `ParentMonitorState` fields from the core model, `AppController` method, the Compose control with testTags `parent_sensitivity_*`, `SafetyColors` for the chip.
-- [ ] 11.3 Commit with the test green.
+- [x] 11.1 Red: Kotlin DSL: the "Sensitivity" button for this device, apply, pending, applied, failed, the warning chip (still shown after a parent app restart with a risky stored status), the own-setting statement and the other parent's relation, Undo, and the "nobody else was alerted" result in the Going-to-the-baby UI; no sensitivity row in the parent Settings list; no button while disconnected; a disabled button with a reason for a legacy parent.
+- [x] 11.2 Green: `ParentMonitorState` fields from the core model, `AppController` method, the Compose control with testTags `parent_sensitivity_*`, `SafetyColors` for the chip.
+- [x] 11.3 Commit with the test green.
 
 ## 12. Slice: web parent, web baby, locales, docs
 
 Scenarios: `device-setup/web-parent-has-the-same-control`, `audio-monitoring/web-parent-on-an-android-baby`, `audio-monitoring/web-baby-keeps-nothing-after-closing`
 
-- [ ] 12.1 Docs first: update `docs/concept/threat-model.md` in the same PR: section 1 asset "Alarm availability" (a parent can lower its own sensitivity), 3.6 (a stolen parent phone can blind its own link), 3.8, 3.9 (web baby memory-only), 4, 5, 6, the security-review-alpha row, and the new residual risk: the calm parent is protected only by its own setting, with the mitigations (persistent chips, "nobody else was alerted", the own-setting statement).
-- [ ] 12.2 Update `AGENTS.md` §7 (guard text: the parent message sets only the listed gate fields of its own link) and §9 (a row for per-parent sensitivity; talk-back stays baby-only) and `docs/backlog.md`; record the deliberate exception to `parent-manager` (a parent without the manager permission may change its own gate, if the owner confirms).
-- [ ] 12.3 Red: Vitest for `parent-model.ts` and `baby-model.ts`, a component test for `ParentMonitorScreen.svelte`, storage tests (`web-controller.test.ts`, e2e 21) with a remote change: nothing stored, also not in the remember-this-browser record. Green: `contract/models.ts`, the stores, the Svelte control with the same testTags and `--safety-*` colours.
-- [ ] 12.4 Locales: red on the literal lint or `just gen` for missing keys (button, labels, "Sensitivity set", failed, the relation lines, the own-setting statement, "nobody else was alerted", "too soon", the warnings, Undo, "Reset all parents", the baby line, "Own setting", the default label, the disabled reason); green: add keys to `locales/en.json` (failed, warnings, statement, "Own setting" and "nobody else was alerted" tagged `critical`), generate the other 19 locales with `machineTranslated`, run `just gen`.
-- [ ] 12.5 One remote change in a sim scenario so the log-canary test covers it.
-- [ ] 12.6 Commit with the checks green.
+- [x] 12.1 Docs first: update `docs/concept/threat-model.md` in the same PR: section 1 asset "Alarm availability" (a parent can lower its own sensitivity), 3.6 (a stolen parent phone can blind its own link), 3.8, 3.9 (web baby memory-only), 4, 5, 6, the security-review-alpha row, and the new residual risk: the calm parent is protected only by its own setting, with the mitigations (persistent chips, "nobody else was alerted", the own-setting statement).
+- [x] 12.2 Update `AGENTS.md` §7 (guard text: the parent message sets only the listed gate fields of its own link) and §9 (a row for per-parent sensitivity; talk-back stays baby-only) and `docs/backlog.md`; record the deliberate exception to `parent-manager` (a parent without the manager permission may change its own gate, if the owner confirms).
+- [x] 12.3 Red: Vitest for `parent-model.ts` and `baby-model.ts`, a component test for `ParentMonitorScreen.svelte`, storage tests (`web-controller.test.ts`, e2e 21) with a remote change: nothing stored, also not in the remember-this-browser record. Green: `contract/models.ts`, the stores, the Svelte control with the same testTags and `--safety-*` colours.
+- [x] 12.4 Locales: red on the literal lint or `just gen` for missing keys (button, labels, "Sensitivity set", failed, the relation lines, the own-setting statement, "nobody else was alerted", "too soon", the warnings, Undo, "Reset all parents", the baby line, "Own setting", the default label, the disabled reason); green: add keys to `locales/en.json` (failed, warnings, statement, "Own setting" and "nobody else was alerted" tagged `critical`), generate the other 19 locales with `machineTranslated`, run `just gen`.
+- [x] 12.5 One remote change in a sim scenario so the log-canary test covers it. (Covered by the existing `two-parents-own-gate-request` scenario, which runs the canary.)
+- [x] 12.6 Commit with the checks green.
 
 ## 13. Close
 
-- [ ] 13.1 `just mutants` once (background); zero survivors in changed core code unless listed with a proof.
+- [x] 13.1 `just mutants` once (background); zero survivors in changed core code unless listed with a proof. (22 mutants: 4 survived, `GateWarning::key` x2 in core and `gate_warning` x2 in wasm, all killed by new tests; PIT for `:platform` was stopped after 50 minutes of minion timeouts, no report.)
 - [ ] 13.2 `just spec-check`, the `059-design-atdd` alignment review, `just lint`, `just test`.
 - [ ] 13.3 `refactor-scout` in diff mode against `origin/main` (AGENTS.md §10), then the PR; archive the change.

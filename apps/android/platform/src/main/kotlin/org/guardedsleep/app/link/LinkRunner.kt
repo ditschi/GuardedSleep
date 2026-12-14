@@ -743,6 +743,9 @@ class LinkRunner(
         }
     }
 
+    /** Runs [task] on the runner's thread after [delayMs]; dropped once the runner is down. */
+    fun later(delayMs: Long, task: () -> Unit) = schedule(delayMs, task)
+
     private fun schedule(delayMs: Long, task: () -> Unit) {
         try {
             executor.schedule({ post(task) }, delayMs, TimeUnit.MILLISECONDS)

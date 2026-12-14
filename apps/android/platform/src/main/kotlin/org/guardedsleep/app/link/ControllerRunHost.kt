@@ -27,6 +27,7 @@ internal class RunHostParts(
     val babyModel: BabyModel,
     val devSound: DevSoundRelay,
     val lastUsed: LastUsedKeeper,
+    val ownGates: OwnGateKeeper,
     val forgetter: ConnectionForgetter,
     val settingsRepo: SettingsRepository,
     val foreground: ForegroundGuard,
@@ -55,7 +56,11 @@ internal class ControllerRunHost(
 
     override val lastUsed = parts.lastUsed
 
+    override val ownGates = parts.ownGates
+
     override fun isCurrent(r: Run) = parts.slot.current === r
+
+    override fun isLinkOfCurrent(r: Run) = parts.slot.current?.allLinks?.contains(r) == true
 
     override fun endPendingRun(r: Run) {
         if (!parts.slot.takeIfCurrent(r)) return

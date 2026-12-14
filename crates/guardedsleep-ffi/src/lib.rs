@@ -14,6 +14,7 @@ use guardedsleep_core::invite::{
     parse_invite as core_parse_invite,
 };
 use guardedsleep_core::link::{Link, LinkAction, LinkConfig, LinkInput};
+use guardedsleep_core::noise::GateWarning;
 use guardedsleep_core::session::{Action, ConfigError, Input, Session, SessionConfig};
 
 mod lan_relay;
@@ -250,6 +251,12 @@ pub fn min_noise_threshold() -> f64 {
 #[uniffi::export]
 pub fn is_risky_gate(threshold: f64, hold_ms: u64) -> bool {
     guardedsleep_core::noise::is_risky_gate(threshold, hold_ms)
+}
+
+/// Which warning a noise gate earns; a threshold above -30 dBFS wins over a hold above 10 s.
+#[uniffi::export]
+pub fn gate_warning(threshold: f64, hold_ms: u64) -> GateWarning {
+    guardedsleep_core::noise::gate_warning(threshold, hold_ms)
 }
 
 /// How long a parent waits for a quiet request to be answered before it shows a failure (ms).

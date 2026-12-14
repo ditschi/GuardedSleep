@@ -99,6 +99,14 @@ class FakeAppController(
         parentFlow.value = parentFlow.value.copy(alertSetting = setting)
     }
 
+    override fun requestNoiseGate(threshold: Double?, holdMs: Long?) {
+        calls += "requestNoiseGate:$threshold:$holdMs"
+    }
+
+    override fun resetAllParents() {
+        calls += "resetAllParents"
+    }
+
     override fun dismissRiskyChip() {
         calls += "dismissRiskyChip"
         parentFlow.value = parentFlow.value.copy(riskyChipDismissed = true)
@@ -444,6 +452,16 @@ class FakeAppController(
     override fun requestManagePlaces() {
         calls += "requestManagePlaces"
     }
+
+    override fun undoNoiseGate() {
+        calls += "undoNoiseGate"
+    }
+
+    override fun gateWarning(
+        threshold: Double,
+        holdMs: Long,
+    ): org.guardedsleep.app.ui.model.GateWarningUi =
+        org.guardedsleep.app.ui.model.GateWarningUi.NONE
 
     override fun requestInvite() {
         calls += "requestInvite"

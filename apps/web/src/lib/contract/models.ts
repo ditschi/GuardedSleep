@@ -283,6 +283,8 @@ export interface ParentMonitorState {
   manageEntry: ManageEntry;
   /** "Invite a parent device" on the monitor; the web client never offers it. */
   inviteEntry: InviteEntry;
+  /** The "Sensitivity" control of this link (`parent-adjusts-sensitivity`). */
+  sensitivity: SensitivityUi;
   /** The invite in progress; always null on the web. */
   invite: InviteUi | null;
   /** The list the baby unit sent a manager; null before. */
@@ -325,12 +327,64 @@ export interface ParentDevicesUi {
 /** What the baby kiosk's parent chip says (`connection-status` "Baby parent-monitoring state table"). */
 export type ParentChipUi = "monitoring" | "waiting" | "not_monitoring";
 
+export interface GateValuesUi {
+  threshold: number;
+  holdSeconds: number;
+}
+
+export type SensitivityButtonUi = "hidden" | "enabled" | "disabled_needs_reconnect";
+export type GateRequestUi = "pending" | "applied" | "failed";
+export type GateRelationUi = "more_sensitive" | "same" | "less_sensitive";
+/** A gate in core units: the linear threshold and the hold in ms; null keeps or lacks a value. */
+export interface NoiseGate {
+  threshold: number | null;
+  holdMs: number | null;
+}
+export type GateWarningUi = "none" | "alerts_late" | "may_not_hear_quiet_crying";
+
+/** The parent's Sensitivity control (mirrors `SensitivityUi`). */
+export interface SensitivityUi {
+  button: SensitivityButtonUi;
+  request: GateRequestUi | null;
+  tooSoon: boolean;
+  values: GateValuesUi | null;
+  warning: GateWarningUi;
+  relation: GateRelationUi | null;
+  ownSettingStatement: boolean;
+  undoAvailable: boolean;
+}
+
+export function defaultSensitivity(): SensitivityUi {
+  return {
+    button: "hidden",
+    request: null,
+    tooSoon: false,
+    values: null,
+    warning: "none",
+    relation: null,
+    ownSettingStatement: false,
+    undoAvailable: false,
+  };
+}
+
+/** One parent's own gate on the baby kiosk (Android only; the web baby never fills it). */
+export interface ParentGateUi {
+  id: string;
+  name: string | null;
+  values: GateValuesUi;
+  changedFrom: [GateValuesUi, GateValuesUi] | null;
+  ownSetting: boolean;
+  risky: boolean;
+}
+
 export interface BabyMonitorState {
   link: LinkUi;
   parentChip: ParentChipUi;
   micLevel: number;
   threshold: number;
   holdSeconds: number;
+  parentGates: ParentGateUi[];
+  thresholdIsDefault: boolean;
   silenceApplied: boolean | null;
   dndAccess: boolean;
   /** Quiet mode was turned on by the parent device (the web baby never applies it). */
@@ -858,6 +912,7 @@ export function defaultParentMonitor(): ParentMonitorState {
     removed: false,
     manageEntry: "hidden",
     inviteEntry: "hidden",
+    sensitivity: defaultSensitivity(),
     invite: null,
     places: null,
     removalNotice: null,
@@ -885,6 +940,8 @@ export function defaultBabyMonitor(): BabyMonitorState {
     micLevel: 0,
     threshold: DEFAULT_THRESHOLD,
     holdSeconds: 5,
+    parentGates: [],
+    thresholdIsDefault: false,
     silenceApplied: null,
     dndAccess: false,
     silenceByParent: false,

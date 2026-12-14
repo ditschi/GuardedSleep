@@ -2,6 +2,8 @@ import type { Readable } from "svelte/store";
 import type {
   AlertPresetUi,
   AlertSettingUi,
+  GateWarningUi,
+  NoiseGate,
   ChannelPlanUi,
   AlarmTonePlayback,
   AppState,
@@ -173,6 +175,14 @@ export interface AppController {
   switchSessionAlertSetting(setting: AlertSettingUi): void;
   /** Hides the risky chip for the running monitoring run only; never stored. */
   dismissRiskyChip(): void;
+  /** Parent: changes its own gate on the baby (core units); null keeps a value. */
+  requestNoiseGate(gate: NoiseGate): void;
+  /** Parent: "Undo" of the last applied gate request. */
+  undoNoiseGate(): void;
+  /** The core's warning for a chosen gate (linear threshold, hold in ms). */
+  gateWarning(gate: NoiseGate): GateWarningUi;
+  /** Baby: forgets every parent's own gate. */
+  resetAllParents(): void;
   acknowledgeAlarm(): void;
   /** "I'm going to the baby": claim the running noise event (button and notification). */
   claimNoise(): void;

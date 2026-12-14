@@ -1,5 +1,6 @@
 package org.guardedsleep.app.fixtures
 
+import android.annotation.SuppressLint
 import java.io.File
 import java.security.SecureRandom
 import java.util.Base64
@@ -409,6 +410,17 @@ private constructor(
     }
 
     /**
+     * The parent phone is told by its core whether it may change the baby's gate. A link that stays
+     * unpinned cannot be made through the harness (the baby refuses it with "pair again"), so a
+     * legacy pairing is the core's word `false`.
+     */
+    // This module exists only for tests, which is what `@VisibleForTesting` allows; lint cannot
+    // know.
+    @SuppressLint("VisibleForTests")
+    fun tellParentGateControl(allowed: Boolean) =
+        parentPhone.controller.tellGateControlForTest(allowed)
+
+    /**
      * Breaks the storage of [device]'s phone the way [damage] says (a phone given away has seen
      * years of crashes, restores and busy Keystores).
      */
@@ -693,7 +705,11 @@ private constructor(
         val store = phone(role).pairings.store(role, id)
         val old = checkNotNull(store.load()) { "slot ${id.value} holds no pairing" }
         store.save(
-            old.copy(pairingId = PairingId("replacement-${role.name.lowercase()}-${id.value}"))
+            // A new pairing is a new record: it carries none of the old one's own gate values.
+            old.copy(
+                pairingId = PairingId("replacement-${role.name.lowercase()}-${id.value}"),
+                ownGate = null,
+            )
         )
     }
 

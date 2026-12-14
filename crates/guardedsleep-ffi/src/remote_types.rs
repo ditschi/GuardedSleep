@@ -11,6 +11,7 @@ use guardedsleep_core::link::{
     LinkStatus, PauseEndReason, QualityCause, StartVolumeWord,
 };
 use guardedsleep_core::mailbox::MailboxKind;
+use guardedsleep_core::noise::GateWarning;
 use guardedsleep_core::output::OutputEvent;
 use guardedsleep_core::pairing::ParentSecret;
 use guardedsleep_core::protocol::{
@@ -159,6 +160,14 @@ pub enum OtherParent {
     None,
     Connected,
     Absent,
+}
+
+/// The warning a noise gate earns (`parent-adjusts-sensitivity` D3).
+#[uniffi::remote(Enum)]
+pub enum GateWarning {
+    None,
+    AlertsLate,
+    MayNotHearQuietCrying,
 }
 
 /// How the other parent's gate compares to the recipient's own.
@@ -589,6 +598,14 @@ pub enum LinkInput {
     /// Baby: change the noise gate while running. Out-of-range values (threshold `MIN_NOISE_THRESHOLD..=MAX_NOISE_THRESHOLD`,
     /// `hold_ms` 1000..=15000) are ignored. A running loud state is kept (see `NoiseGate`).
     SetNoiseGate {
+        threshold: f64,
+        hold_ms: u64,
+    },
+    /// Baby hub link: this link's own gate values come back after a restart (the platform keeps
+    /// them per pairing). The link takes them as its own, as if its parent had asked, so a later
+    /// change of the baby's default leaves them alone; values equal to the current gate change
+    /// nothing. Out-of-range values are ignored.
+    RestoreOwnGate {
         threshold: f64,
         hold_ms: u64,
     },
@@ -1084,6 +1101,10 @@ pub enum LinkEvent {
     /// verified DataChannel. Empty if it sent none.
     ParentConnected {
         name: DeviceName,
+    },
+    /// Parent: whether this device may change the baby's gate; false until it was pinned.
+    GateControl {
+        allowed: bool,
     },
     /// Parent: the baby device acknowledged the secret at the first verification, by the name it
     /// sent over the verified DataChannel. Empty if it sent none.

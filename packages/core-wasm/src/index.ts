@@ -51,6 +51,18 @@ export interface RawCoreModule {
   customAlertSetting(vibration: string, sound: string): string;
   alertSettingRisks(setting: string): boolean;
   alertDelaysMs(): string;
+  gateWarning(threshold: number, holdMs: number): string;
+}
+
+/** Which warning a noise gate earns (`gate_warning` in the core). */
+const GATE_WARNINGS = ["none", "alerts_late", "may_not_hear_quiet_crying"] as const;
+export type GateWarningKind = (typeof GATE_WARNINGS)[number];
+
+/** The core returns the warning's key as a plain string; an unknown key is a version mismatch. */
+function toGateWarning(key: string): GateWarningKind {
+  const known = GATE_WARNINGS.find((w) => w === key);
+  if (known === undefined) throw new Error("core returned an unknown gate warning");
+  return known;
 }
 
 /** A Custom alert setting the core accepted, or the reason it refused (`AlertSettingError`). */
@@ -117,6 +129,8 @@ export interface CoreApi {
   alertSettingRisks(setting: AlertSetting): boolean;
   /** The delays (ms) a custom channel offers besides Off, from Now to one minute. */
   alertDelaysMs(): number[];
+  /** The warning a noise gate earns (`parent-adjusts-sensitivity`); the lines live once in the core. */
+  gateWarning(threshold: number, holdMs: number): GateWarningKind;
 }
 
 export interface CoreOptions {
@@ -169,6 +183,7 @@ export function createCoreApi(mod: RawCoreModule, options: CoreOptions = {}): Co
       ),
     alertSettingRisks: (setting) => mod.alertSettingRisks(JSON.stringify(setting)),
     alertDelaysMs: () => JSON.parse(mod.alertDelaysMs()) as number[],
+    gateWarning: (threshold, holdMs) => toGateWarning(mod.gateWarning(threshold, holdMs)),
   };
 }
 

@@ -536,6 +536,13 @@
         "testBadge": "TEST",
         "openApp": "Öppna GuardedSleep"
       },
+      "gate": {
+        "ownSetting": "Egen inställning",
+        "risky": "Riskabel inställning",
+        "defaultLabel": "Standard för nya och oförändrade föräldrar",
+        "warnAlertsLate": "Larm kan komma för sent",
+        "warnQuiet": "Babyenheten kanske inte hör svag gråt"
+      },
       "settings": {
         "group": {
           "soundDetection": "Ljuddetektering",

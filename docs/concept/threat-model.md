@@ -10,7 +10,7 @@
 | ---------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Audio of the nursery**     | Private, the reason the product exists                                                                      | Microphone of the baby device, then DTLS-SRTP to the parent device                                                                         |
 | **PSK and pairing material** | Anyone with the PSK can try to pose as a peer; the parent secret and pin decide who may open the microphone | Android Keystore (AES-GCM, StrongBox if present); browser: memory only, or one pairing in IndexedDB if "Remember this browser" is on (3.9) |
-| **Alarm availability**       | A missed alarm is the worst failure. A silent outage is worse than a leak                                   | Core `Link` supervision, parent alert chain (`link-supervision`, `parent-alerts`)                                                          |
+| **Alarm availability**       | A missed alarm is the worst failure. A silent outage is worse than a leak                                   | Core `Link` supervision, parent alert chain (`link-supervision`, `parent-alerts`); each parent's own gate on the baby hub (3.6, 6)         |
 | **Metadata**                 | IP addresses, usage times, device names, LAN addresses, room ids                                            | Seen in part by servers, LAN neighbours and alert-output destinations                                                                      |
 | **Integrity of the app**     | A tampered build defeats every other control                                                                | Play and GitHub APKs, container images, web bundle                                                                                         |
 
@@ -136,6 +136,7 @@ Two cases: a page that attacks the hosted web client, and a page that attacks th
 - **Unlocked phone:** out of scope (section 5). There is **no in-app lock (unbuilt, DEFERRED Phase 2, ADR-001)**; the product relies on the OS screen lock.
 - **Stolen baby device that keeps running:** it is a live microphone for whoever holds the phone. Forgetting the pairing on the baby device deletes its pin, but that needs the unlocked phone; from our side a thief without screen access cannot be stopped. **Residual; user advice: remote-wipe or lock via the OS.**
 - **Stolen parent device:** holds the parent secret. The baby unit accepts it until the baby forgets the pairing. **Forget on the baby device deletes the pin** (`pairing` "Parent pin"). Key rotation is **unbuilt (DEFERRED Phase 2)**; the pairing lives until manual re-pair.
+- **Stolen parent device and the sensitivity setting:** a pinned parent can set the threshold and hold of **its own link** on the baby device (`parent-adjusts-sensitivity`, AGENTS §9). A thief with an unlocked parent phone can therefore make that parent's alerts insensitive and blind that one link; it cannot change another parent's gate or any other baby setting (the message carries only those two fields, on a trusted, pinned link, size-bounded and rate limited). Mitigations: the risky chip stays on that parent's screen, the baby shows an "Own setting" chip per deviating parent until "Reset all parents", and forgetting the pairing on the baby deletes the parent's values. The link-loss alarm is unchanged. **Residual:** section 6.
 - Multi-parent: each parent device has its own pairing with its own PSK and pin, so losing one does not expose the others (`link-supervision` "Baby hub", AGENTS §9).
 
 ### 3.7 Supply chain
@@ -158,7 +159,7 @@ The invite is shown on the baby unit and scanned by the parent. It holds the PSK
 - **Can do:** photograph the QR, shoulder-surf the code, intercept a shared code.
 - **Stopped by:**
   - The invite closes once the baby has pinned the first parent, and the relay refuses a second parent (`PARENT_CAP`). The parent secret is sent only over the verified DTLS DataChannel and only while the invite is valid (`pairing`).
-  - After pinning, a PSK holder cannot open the microphone path or silence escalation (`pairing` scenarios "Attacker holds the PSK" and "PSK holder poses as the baby").
+  - After pinning, a PSK holder cannot open the microphone path or silence escalation (`pairing` scenarios "Attacker holds the PSK" and "PSK holder poses as the baby"). Nor can it change a gate: the gate request is accepted only from a trusted, pinned link (`link-supervision` "parent-message-cannot-change-another-setting-attack").
   - Parent secret persists before it can be sent, so a restart cannot lose the pin (`pairing` "Parent secret persistence").
   - An invite whose relay host is a single label or `localhost` is accepted, because local development, tests and local PC mode need it. Signaling to it is `wss://` only and the pairing proof protects the content (accepted, section 7, A4).
 - **Residual:**
@@ -172,6 +173,7 @@ Applies only if the user turned on "Remember this browser" (off by default, web 
 - **Can do:** anyone who can run the page in this browser profile can resume monitoring: a person with the profile, an extension at any time, same-user malware, or script injected into our origin on any visit.
 - **Stopped by:** opt-in; Off, Forget, Forget all and a role change delete the whole database; an unreadable store is deleted; a transient error keeps the data and makes the switch unavailable for that page; no loopback origins.
 - **Encryption buys** Safari Keychain wrapping of the key, ciphertext under casual inspection of the profile, and parity with Android. It is **not** crypto-shredding and does not protect against the attackers above, because the page can always use the key.
+- **Web baby and remote gates:** a web baby is memory-only and single-parent. It takes no parent's gate request into storage: a remote change of its gate is never written, also not into the remembered record (`audio-monitoring` "web-baby-keeps-nothing-after-closing"). A web parent keeps no gate value either; it reads the baby's status.
 - **Residual:** accepted for alpha by the owner on 2026-12-12 (`remember-this-browser`, D4). A shared computer or a profile other people use is the case to avoid.
 
 ## 4. Availability
@@ -183,6 +185,7 @@ A missed alarm is the worst failure, and many attackers above can cause one by s
 - Stop notices are authenticated and session-bound, so a mailbox cannot mute an alarm (3.2).
 - The project server is a convenience, not a dependency: LAN listener and own relays use the same mailboxes in parallel, with no mode switch (`signaling-mailboxes`, `offline-lan`). If the server dies while monitoring is verified, monitoring continues.
 - Alert outputs are copies and never delay or replace the alert (`alert-outputs` "An output never delays the alert").
+- A parent's sensitivity change never counts as an alert and never acknowledges one; it cannot lengthen or cancel the link-loss alarm (`parent-adjusts-sensitivity`). A request that does not arrive within 11 s is shown as failed and changes nothing.
 - Relay limits and per-room caps bound abuse (`signaling-relay` "Resource and rate limits"). Further rate limits are an `IDEA`.
 
 **Residual:** a denial of service on the project server, the home Wi-Fi or the parent's phone settings (battery optimisation, Do Not Disturb) still stops audio. The design goal is to make that visible quickly and loudly on the parent, not to prevent it. A sophisticated attacker who jams the home network and the parent's mobile data at once cannot be stopped.
@@ -192,7 +195,7 @@ A missed alarm is the worst failure, and many attackers above can cause one by s
 - **Compromised operating system, rooted or bootloader-unlocked device, malicious firmware.** If the OS is hostile it has the microphone.
 - **An attacker holding an unlocked phone.** No in-app lock is built (unbuilt, DEFERRED Phase 2).
 - **Hardware attacks** on the Keystore or StrongBox.
-- **A malicious parent or baby device that is paired by the user.** The paired peer is trusted by definition.
+- **A malicious parent or baby device that is paired by the user.** The paired peer is trusted by definition. A paired parent may blind its own link through the Sensitivity setting; it cannot affect another parent's link (section 6).
 - **Traffic analysis** by a global network observer: call existence, duration and rough volume are visible.
 - **Anonymity from the project server operator.** IP addresses and usage times reach it; users who object use "Only same Wi-Fi or my own server".
 - **Third-party alert outputs.** An MQTT broker or webhook the parent configures is a third party by the parent's own decision. The payload carries no audio, names or pairing ids, but event types and times (`alert-outputs` "Payload identifies no one").
@@ -201,16 +204,27 @@ A missed alarm is the worst failure, and many attackers above can cause one by s
 
 ## 6. Residual risk summary
 
-| Risk                                                                                 | Level  | Handled by                                                          |
-| ------------------------------------------------------------------------------------ | ------ | ------------------------------------------------------------------- |
-| Invite captured before the first parent pins                                         | Medium | Physical pairing; remote pairing unbuilt                            |
-| Stolen parent or baby phone without OS lock                                          | Medium | OS screen lock; no in-app lock, no key rotation                     |
-| Operator sees IPs and usage times                                                    | Low    | Disclosure; off switch; no-IP-logging test                          |
-| Network or server denial of service                                                  | Medium | Supervision and escalation; failure model                           |
-| Single maintainer, signing and CI trust                                              | Medium | Offline signing key; SHA-pinned CI; T1 attestation planned          |
-| In-origin script in the web client reads the PSK                                     | Low    | CSP, Trusted Types; memory-only unless remembered                   |
-| Remembered browser pairing resumed by a profile user, extension or same-user malware | Medium | Opt-in, off by default; one pairing; Forget; no auto-start; see 3.9 |
-| Alert output destination on the internet                                             | Low    | Off by default; TLS; parent confirms warning                        |
+| Risk                                                                                 | Level  | Handled by                                                                                   |
+| ------------------------------------------------------------------------------------ | ------ | -------------------------------------------------------------------------------------------- |
+| Invite captured before the first parent pins                                         | Medium | Physical pairing; remote pairing unbuilt                                                     |
+| Stolen parent or baby phone without OS lock                                          | Medium | OS screen lock; no in-app lock, no key rotation                                              |
+| Operator sees IPs and usage times                                                    | Low    | Disclosure; off switch; no-IP-logging test                                                   |
+| Network or server denial of service                                                  | Medium | Supervision and escalation; failure model                                                    |
+| Single maintainer, signing and CI trust                                              | Medium | Offline signing key; SHA-pinned CI; T1 attestation planned                                   |
+| In-origin script in the web client reads the PSK                                     | Low    | CSP, Trusted Types; memory-only unless remembered                                            |
+| Remembered browser pairing resumed by a profile user, extension or same-user malware | Medium | Opt-in, off by default; one pairing; Forget; no auto-start; see 3.9                          |
+| Alert output destination on the internet                                             | Low    | Off by default; TLS; parent confirms warning                                                 |
+| A calm parent is protected only by its own sensitivity setting                       | Medium | Risky chip, "Own setting" chips, own-setting statement, "nobody else was alerted"; see below |
+
+Since `parent-adjusts-sensitivity` a parent device sets the threshold and hold of its own link. No parent can make another deaf. The residual is that a calm parent gets no alert for quiet crying that wakes a sensitive one, and a stolen unlocked parent phone can blind its own link (3.6). The owner accepted this on 2026-12-13, with these mitigations:
+
+- the parent screen states "This device alerts at its own setting" and names the other parent's relation (more, same or less sensitive), never values or names;
+- a risky value keeps a persistent chip on the parent's own screen, also after an app restart;
+- the acknowledgement result says "nobody else was alerted" when only this parent's gate opened;
+- the baby device keeps an "Own setting" chip per deviating parent and a line for the last change, until "Reset all parents";
+- the change is rate limited, never an alert, and the link-loss alarm is untouched.
+
+A parent without the manager permission (`parent-manager-role`) may change its own gate: a deliberate exception, because the setting touches only that parent's own link (owner, 2026-12-13).
 
 ## 7. Accepted risks
 
@@ -226,6 +240,7 @@ Decisions that leave a known weakness in place. Each has a reason; the review re
 | A6  | No Gradle dependency verification for the whole build.                                                                                                                                                                                               | Owner decided checksums for webrtc-sdk and JNA only, `PLANNED` for beta entry. Renovate would regenerate hashes in the same PR, so human review of that PR stays the control. | C12          |
 | A7  | The WASM core returns the derived admission key to JavaScript.                                                                                                                                                                                       | Documented; the key is a bearer secret in the page's memory, the same trust boundary as the PSK in memory.                                                                    | R5-8         |
 | A8  | No independent human security audit.                                                                                                                                                                                                                 | The alpha review used agents only. A human audit is an `IDEA` in the backlog.                                                                                                 | report       |
+| A9  | A parent can set its own alerts insensitive (also a thief with an unlocked parent phone); the other parent is not told in values.                                                                                                                    | Per-parent gates keep one parent from blinding another; the mitigations in section 6 apply. Owner decision 2026-12-13 (`parent-adjusts-sensitivity`).                         | S-I5         |
 
 ## 8. Keeping this file honest
 

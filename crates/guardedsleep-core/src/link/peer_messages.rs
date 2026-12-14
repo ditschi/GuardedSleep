@@ -330,6 +330,15 @@ impl Link {
         self.stop_peer(out);
     }
 
+    /// Parent: whether this link may change the baby's gate (a pinned parent whose first-pairing
+    /// window is over, `parent-adjusts-sensitivity` D2); told with the first status and on change.
+    fn tell_gate_control(&mut self, out: &mut Vec<LinkAction>) {
+        let allowed = self.requires_peer_tag();
+        if self.watch.gate_control.replace(allowed) != Some(allowed) {
+            emit(out, LinkEvent::GateControl { allowed });
+        }
+    }
+
     /// Parent: the baby's phone state. Emits the status (always), a pause of noise detection,
     /// a charger pulled out, and the battery levels.
     fn on_peer_status(&mut self, status: DeviceStatus, out: &mut Vec<LinkAction>) {
@@ -342,6 +351,7 @@ impl Link {
                 status: status.clone(),
             },
         );
+        self.tell_gate_control(out);
         self.confirm_gate_request(&status, out);
         self.check_gate_undo(&status, out);
         let was_paused = previous
