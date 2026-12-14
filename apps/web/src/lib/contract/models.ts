@@ -972,8 +972,6 @@ export const NoiseChoices = {
   minTailSeconds: 2,
   /** The core accepts no tail above this. */
   maxTailSeconds: 60,
-  /** The tail choice shown as "Short". */
-  shortTailSeconds: 2,
   /** The hold at or below which the "more alerts" hint shows. */
   hintHoldSeconds: 1,
 } as const;

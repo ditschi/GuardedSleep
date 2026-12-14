@@ -688,7 +688,7 @@ Both clients SHALL negotiate Opus mono with an audio bandwidth up to 8 kHz, in-b
 
 ### Requirement: Audio tail setting
 
-The baby unit SHALL let the user set the audio tail to 2 (shown as "short"), 5, 10, 15, 30 or 60 seconds (default 15) next to the threshold and the hold time. The settings SHALL NOT forbid any value inside the ranges the core accepts; a risky value SHALL show a warning hint instead. Choosing a hold time of 1 second SHALL show the hint "more alerts". The parent unit SHALL NOT show or change the tail, and no message SHALL carry it.
+The baby unit SHALL let the user set the audio tail to 2, 5, 10, 15, 30 or 60 seconds (default 15) next to the threshold and the hold time. The settings SHALL NOT forbid any value inside the ranges the core accepts; a risky value SHALL show a warning hint instead. Choosing a hold time of 1 second SHALL show the hint "more alerts". The parent unit SHALL NOT show or change the tail, and no message SHALL carry it.
 
 #### Scenario: Audio tail choices and default
 
