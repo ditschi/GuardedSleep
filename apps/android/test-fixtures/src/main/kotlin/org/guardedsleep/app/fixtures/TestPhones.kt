@@ -1,5 +1,6 @@
 package org.guardedsleep.app.fixtures
 
+import android.annotation.SuppressLint
 import java.io.File
 import java.security.SecureRandom
 import java.util.Base64
@@ -413,6 +414,9 @@ private constructor(
      * unpinned cannot be made through the harness (the baby refuses it with "pair again"), so a
      * legacy pairing is the core's word `false`.
      */
+    // This module exists only for tests, which is what `@VisibleForTesting` allows; lint cannot
+    // know.
+    @SuppressLint("VisibleForTests")
     fun tellParentGateControl(allowed: Boolean) =
         parentPhone.controller.tellGateControlForTest(allowed)
 
