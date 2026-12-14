@@ -136,7 +136,6 @@ Core       Rust, sans-IO (core, relay): no I/O, threads or clocks; emits message
 - `svelte-ignore` and `@ts-expect-error` need an inline reason. No `@ts-ignore`, no `any` in production code, no ESLint/Biome (Prettier + `svelte-check --fail-on-warnings`).
 - **Commit messages:** Conventional Commits are checked on the **PR title only**, in CI. There is no local commit-msg hook. Commits that reach `main` by rebase (§8) carry Conventional subjects too.
 - **Dependencies:** Renovate (weekly, grouped, `minimumReleaseAge` 3 days; UniFFI and wasm-bindgen get own PRs; no automerge for runtime/crypto deps). Never invent versions; add via the package manager. Justify new dependencies in the PR. Do not silence audit findings.
-- **Tooling pause until 2027-01-04:** add no new CI jobs, gates, skills or process rules; fixing existing tooling and finishing `speed-up-ci` are fine.
 - **CI jobs:** every CI job has a row with runbook and last-catch date in `docs/ci-gates.md`; do not add a job without one (a check inside a job is named in that job's row).
 
 ### 5.2a Human language and i18n (ADR-021)

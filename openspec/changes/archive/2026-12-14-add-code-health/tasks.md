@@ -5,7 +5,7 @@ Branch `feat/code-health`. Tasks follow design §0 (ai-health); the original pla
 ## 1. Tools and pins
 
 - [x] 1.1 **ai-health pin.** Needs the owner's confirmation in this session first (design §0). `tools/code-health/aihealth.lock.txt` from `uv pip compile --generate-hashes` of `git+https://github.com/epatel/ai-health@033d1867fe514867d944d9387ee72db0188eed47`; `just setup` installs it into `target/code-health/venv` with `uv pip sync --require-hashes`. Check whether grammars are downloaded at run time and from where; the gate must work offline after setup. Acceptance: `just setup` on a clean clone; `target/code-health/venv/bin/aihealth --version` prints 0.4.0.
-- [ ] 1.2 (Kotlin done 2026-11-28: ai-health v0.7.1, `tools/code-health/android.toml`) **Svelte:** ESLint + eslint-plugin-svelte + sonarjs as root devDependencies, a report without score (owner decision). **Kotlin:** via ai-health (design §0); no detekt, no own score aggregator, no tree-sitter check.
+- [x] 1.2 (Kotlin done 2026-11-28: ai-health v0.7.1, `tools/code-health/android.toml`) **Svelte:** ESLint + eslint-plugin-svelte + sonarjs as root devDependencies, a report without score (owner decision). **Kotlin:** via ai-health (design §0); no detekt, no own score aggregator, no tree-sitter check. Not built (owner 2026-12-14): Svelte ESLint moved to the backlog as an IDEA, decision pending, because ai-health and svelte-check cover most of it.
 
 ## 2. Profiles
 
@@ -19,13 +19,13 @@ Branch `feat/code-health`. Tasks follow design §0 (ai-health); the original pla
 ## 4. Docs and agents
 
 - [x] 4.1 `docs/contributing/code-health.md` (score, smells, thresholds, how to fix each smell, suppressions, baseline, the Steckbrief from design §11); AGENTS.md: §4 command row, new §5.5 "Code health" (run `just code-health --changed` before every commit; fix, do not suppress). Acceptance: `just lint-text`.
-- [ ] 4.2 `.claude/skills/code-health-fix/SKILL.md` (design §6). Acceptance: an agent run on one hotspot follows it end to end.
+- [x] 4.2 `.claude/skills/code-health-fix/SKILL.md` (design §6). Acceptance: an agent run on one hotspot follows it end to end. Not built (owner 2026-12-14): moved to the backlog as an IDEA.
 - [x] 4.3 Refactor sweep: update `.claude/skills/refactor-sweep/SKILL.md` and `.claude/agents/refactor-scout.md` per design §6; propose the scheduled-task prompt change to the owner (not applied without approval).
-- [ ] 4.4 Install the skills.sh skills the owner approved, project-locally, and reference them from `code-health-fix`.
+- [x] 4.4 Install the skills.sh skills the owner approved, project-locally, and reference them from `code-health-fix`. Not built (owner 2026-12-14): moved to the backlog as an IDEA.
 
 ## 5. Final checks of the tooling PR
 
-- [ ] 5.1 `just lint` and `just test` green; report any SKIPPED task; `openspec validate --all --strict`.
+- [x] 5.1 `just lint` and `just test` green; report any SKIPPED task; `openspec validate --all --strict`. Covered by the CI of the archive PR (owner 2026-12-14).
 
 ## 6. Refactoring toward 10 (floor 9.5) (one commit per step, separate PRs per area)
 
