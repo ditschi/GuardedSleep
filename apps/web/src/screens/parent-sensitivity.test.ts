@@ -148,4 +148,27 @@ describe("parent monitoring screen: Sensitivity", () => {
     expect(screen.queryByTestId("parent_sensitivity_row")).toBeNull();
     expect(screen.queryByTestId("settings_threshold_row")).toBeNull();
   });
+
+  // spec: audio-monitoring/web-parent-on-an-android-baby
+  it.each([
+    // Every peer_status builds a new values object; equal in content it changes nothing.
+    ["keeps the parent's choice when the baby's unchanged status arrives again", 3, "hold_10"],
+    ["follows the baby's status when its values really changed", 5, "hold_5"],
+  ])("%s", async (_name, babyHold, pressed) => {
+    const c = withSensitivity({ ...enabled, values: { threshold: 0.1, holdSeconds: 3 } });
+    open("/parent", c);
+    await fireEvent.click(await screen.findByTestId("parent_sensitivity_button"));
+    await fireEvent.click(await screen.findByTestId("parent_sensitivity_hold_10"));
+
+    c.parent.update((p) => ({
+      ...p,
+      sensitivity: { ...p.sensitivity, values: { threshold: 0.1, holdSeconds: babyHold } },
+    }));
+
+    await Promise.resolve();
+    expect(screen.getByTestId(`parent_sensitivity_${pressed}`)).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
 });

@@ -19,11 +19,14 @@
   // The slider position and hold being chosen; they start at the baby device's values.
   let position = $state(50);
   let hold = $state<number>(NoiseChoices.holdSeconds[2]);
+  // Primitives, so a peer_status that repeats the same values does not overwrite what the parent
+  // is choosing: a $derived of a primitive notifies only when the value changes.
+  const knownThreshold = $derived(s.values?.threshold ?? null);
+  const knownHold = $derived(s.values?.holdSeconds ?? null);
   $effect(() => {
-    const values = s.values;
-    if (values === null) return;
-    position = sensitivityOf(values.threshold);
-    hold = values.holdSeconds;
+    if (knownThreshold === null || knownHold === null) return;
+    position = sensitivityOf(knownThreshold);
+    hold = knownHold;
   });
 
   const chosenThreshold = $derived(thresholdOf(position));
