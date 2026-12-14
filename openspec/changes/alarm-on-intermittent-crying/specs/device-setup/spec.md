@@ -1,6 +1,5 @@
 # Spec Delta
 
-
 ## ADDED Requirements
 
 ### Requirement: Window setting in Advanced

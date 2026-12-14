@@ -1,6 +1,5 @@
 # Spec Delta
 
-
 ## ADDED Requirements
 
 ### Requirement: Re-report is one short vibration

@@ -1,6 +1,5 @@
 # Spec Delta
 
-
 ## MODIFIED Requirements
 
 ### Requirement: Local noise detection

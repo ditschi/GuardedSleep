@@ -1,6 +1,5 @@
 # Spec Delta
 
-
 ## ADDED Requirements
 
 ### Requirement: Window value in the gate message and the status
