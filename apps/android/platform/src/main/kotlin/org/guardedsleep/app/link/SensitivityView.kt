@@ -23,7 +23,7 @@ internal class SensitivityView {
     private var request: GateRequestUi? = null
     private var tooSoon = false
     private var undo = false
-    private var allowed: Boolean? = null
+    private var control = GateControl.UNKNOWN
 
     fun onRequest(state: GateRequestState) {
         request =
@@ -44,14 +44,14 @@ internal class SensitivityView {
     }
 
     fun onGateControl(allowed: Boolean) {
-        this.allowed = allowed
+        control = if (allowed) GateControl.ALLOWED else GateControl.DENIED
     }
 
     fun reset() {
         request = null
         tooSoon = false
         undo = false
-        allowed = null
+        control = GateControl.UNKNOWN
     }
 
     fun ui(connected: Boolean, status: DeviceStatus?): SensitivityUi {
@@ -79,9 +79,12 @@ internal class SensitivityView {
     private fun button(connected: Boolean): SensitivityButtonUi =
         when {
             !connected -> SensitivityButtonUi.HIDDEN
-            allowed == true -> SensitivityButtonUi.ENABLED
-            allowed == false -> SensitivityButtonUi.DISABLED_NEEDS_RECONNECT
-            else -> SensitivityButtonUi.HIDDEN
+            else ->
+                when (control) {
+                    GateControl.ALLOWED -> SensitivityButtonUi.ENABLED
+                    GateControl.DENIED -> SensitivityButtonUi.DISABLED_NEEDS_RECONNECT
+                    GateControl.UNKNOWN -> SensitivityButtonUi.HIDDEN
+                }
         }
 
     private fun relation(r: GateRelation?): GateRelationUi? =
@@ -101,4 +104,11 @@ internal class SensitivityView {
                 GateWarning.MAY_NOT_HEAR_QUIET_CRYING -> GateWarningUi.MAY_NOT_HEAR_QUIET_CRYING
             }
     }
+}
+
+/** What the core said about this device changing the gate; unknown is never allowed. */
+private enum class GateControl {
+    UNKNOWN,
+    ALLOWED,
+    DENIED,
 }
