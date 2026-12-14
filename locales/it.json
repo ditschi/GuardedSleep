@@ -561,7 +561,6 @@
         "holdLabel": "Il rumore deve durare almeno",
         "holdHintMoreAlerts": "Più avvisi: anche i suoni brevi possono far scattare un avviso.",
         "tailLabel": "L'audio continua dopo l'ultimo suono",
-        "tailShort": "Breve, {seconds} s",
         "silenceAccessOk": "L'accesso alla modalità silenziosa è attivo.",
         "outputLabel": "Il suono dell'avviso esce da",
         "output": {
