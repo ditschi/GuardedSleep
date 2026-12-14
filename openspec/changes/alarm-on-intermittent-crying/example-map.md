@@ -26,7 +26,7 @@ Terms (to add to `openspec/glossary/audio-monitoring.md` once confirmed):
 
 ### Questions
 
-- [x] Replace or add? Decided (coordinator, 2026-12-14; not owner-confirmed): **union**: the gate turns loud when the existing rule (stretch lasted the hold and loud samples cover half of the last hold) OR the window rule opens, so no pattern ever alerts later than today. "Replace" is under Discarded alternatives in `design.md` (it delays 2 s on / 1.5 s off from 5.0 s to 7.9 s).
+- [x] Replace or add? Decided (coordinator, 2026-12-14; owner-confirmed 2026-12-14): **union**: the gate turns loud when the existing rule (stretch lasted the hold and loud samples cover half of the last hold) OR the window rule opens, so no pattern ever alerts later than today. "Replace" is under Discarded alternatives in `design.md` (it delays 2 s on / 1.5 s off from 5.0 s to 7.9 s).
 - [x] Is the false-alarm cost accepted at the default? Answer (owner 2026-12-14): a smaller default window; 20 s, the coordinator's pick from the offered example (not an exact owner number). At W 20 s and hold 5 s a source that is loud 25 % of the time (5 s in 20 s) alerts, instead of 17 % at 30 s; today it needs 50 % in the last 5 s. The existing "more alerts" hint and the user's two levers (hold up, W down to twice the hold) stay.
 - [x] Confirm the 2 s on / 3 s off example at 10.9 s instead of "about 12 s"? Answer: confirmed (owner 2026-12-14).
 
@@ -47,7 +47,7 @@ Rust unit tests of `NoiseGate` with a 100 ms sample sequence, and a host simulat
 
 ### Questions
 
-- [x] Count restart. Decided (coordinator, 2026-12-14; not owner-confirmed): the window count restarts when the gate turns quiet (loud time during the loud state is not needed).
+- [x] Count restart. Decided (coordinator, 2026-12-14; owner-confirmed 2026-12-14): the window count restarts when the gate turns quiet (loud time during the loud state is not needed).
 
 ### Seam
 
@@ -68,9 +68,9 @@ Rust unit tests (gate), sim for the tail and the claim span guard.
 
 ### Questions
 
-- [x] Hold-only change that breaks W >= 2 x hold. Decided (coordinator, 2026-12-14; not owner-confirmed): raise the stored W to twice the hold and show it in the status; an explicit pair that breaks the rule is rejected as a whole message.
+- [x] Hold-only change that breaks W >= 2 x hold. Decided (coordinator, 2026-12-14; owner-confirmed 2026-12-14): raise the stored W to twice the hold and show it in the status; an explicit pair that breaks the rule is rejected as a whole message.
 - [x] Which window choices does the UI offer? Answer: confirmed (owner 2026-12-14): 10, 20 (default), 30, 45 and 60 s, showing only the values at least twice the hold, with the exact stored value kept (as for the hold).
-- [x] Relation line. Decided (coordinator, 2026-12-14; not owner-confirmed): it does not include W (it stays threshold and hold; W is shown in the details).
+- [x] Relation line. Decided (coordinator, 2026-12-14; owner-confirmed 2026-12-14): it does not include W (it stays threshold and hold; W is shown in the details).
 
 ### Seam
 
@@ -113,8 +113,8 @@ Rust unit tests (message and status), sim scenario with a baby of the old status
 ### Questions
 
 - [x] Does C only vibrate briefly? Decided (owner 2026-12-14): yes, only a short vibration on the parent (no audio on the speaker, no tone, no new full-screen alert).
-- [x] Event window start. Decided (coordinator, 2026-12-14; not owner-confirmed): the last loud sample of that link's full alarm; a re-report does not extend it (review I6).
-- [x] Does a re-report stay short for a long cry? Decided (coordinator, review C1): only below the hold; at the hold a normal unmarked full alarm rings every parent.
+- [x] Event window start. Decided (coordinator, 2026-12-14; owner-confirmed 2026-12-14): the last loud sample of that link's full alarm; a re-report does not extend it (review I6).
+- [x] Does a re-report stay short for a long cry? Decided (coordinator, review C1; owner-confirmed 2026-12-14): only below the hold; at the hold a normal unmarked full alarm rings every parent.
 - [x] Who decides what is a re-report? Decided (coordinator, review I8): only the baby; the parent runs no event window of its own.
 
 ### Seam
@@ -132,8 +132,8 @@ Rust unit tests of the gate (continuation, boundaries 119.9 s and 120.0 s, the u
 
 ### Questions
 
-- [x] Held-back sound. Decided (coordinator, 2026-12-14; not owner-confirmed): it keeps counting and is reported at the first loud sample after the limit.
-- [x] How often? Decided (coordinator, review I6): 30 s per link (10 s would buzz about every 10 s all night); a back-off and a cap are under Discarded alternatives.
+- [x] Held-back sound. Decided (coordinator, 2026-12-14; owner-confirmed 2026-12-14): it keeps counting and is reported at the first loud sample after the limit.
+- [x] How often? Decided (coordinator, review I6; owner-confirmed 2026-12-14): 30 s per link (10 s would buzz about every 10 s all night); a back-off and a cap are under Discarded alternatives.
 
 ### Seam
 
@@ -150,7 +150,7 @@ Rust unit tests (limit boundary 29.9 s and 30.0 s with a fake clock), simulation
 
 ### Questions
 
-- [x] Claim calm. Decided (coordinator, review C1): only for the short re-report; the hub's sound span is not stretched, and "a new sound after silence rings" stays as it is (the first draft stretched the span over the event window, so a cry of minutes stayed silent for the safety-net parent; discarded).
+- [x] Claim calm. Decided (coordinator, review C1; owner-confirmed 2026-12-14): only for the short re-report; the hub's sound span is not stretched, and "a new sound after silence rings" stays as it is (the first draft stretched the span over the event window, so a cry of minutes stayed silent for the safety-net parent; discarded).
 
 ### Seam
 
