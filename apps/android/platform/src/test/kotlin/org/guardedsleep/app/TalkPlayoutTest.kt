@@ -325,8 +325,12 @@ class TalkPlayoutTest {
         // line (a baby receiver, a parent sender) never reaches it.
         assertEquals(1, Regex("""\.addSink\(""").findAll(playout).count())
         assertFalse(engine.contains("addSink"))
-        assertTrue(engine.contains("builder.setAudioBufferCallback(mic.recordCallback)"))
-        assertTrue(engine.contains("if (role == Role.BABY) {\n            builder.rawCapture("))
+        // Both record callbacks sit inside the baby branch of the builder, never in the `else`.
+        val babyBranch = Regex(
+            """if \(role == Role\.BABY\) \{\n\s+builder\.rawCapture\(.*?\n\s+builder\.setAudioBufferCallback\(mic\.recordCallback\)\n\s+builder\.setAudioRecordStateCallback\(mic\.recordStateCallback\(\)\)\n\s+\} else \{""",
+            RegexOption.DOT_MATCHES_ALL,
+        )
+        assertTrue(babyBranch.containsMatchIn(engine))
         assertTrue(mic.contains("if (role == Role.BABY) {\n            GateCaptureHandover("))
         assertFalse(engine.contains("talkTrack?.addSink") || engine.contains("talkTrack.addSink"))
     }
