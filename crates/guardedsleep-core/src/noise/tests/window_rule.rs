@@ -189,3 +189,16 @@ fn loud_time_is_not_counted_again_after_the_gate_turns_quiet() {
     }
     assert_eq!(loud_changes, 1);
 }
+
+// spec: audio-monitoring/throttled-tab-alternating-loud-samples
+#[test]
+fn a_throttled_tab_with_alternating_loud_samples_opens_after_five_seconds() {
+    // Two samples a second, every second one loud, the first at t = 0: each loud sample after a
+    // quiet one covers the 500 ms since the previous sample for the old rule, which opens the
+    // gate at 5 s, as on main. (At one sample a second the 2 s release ends every stretch, on
+    // main as well, so the pattern never opens there.)
+    assert_eq!(
+        first_loud_in(WINDOW_MS, 500, |t| t % 1_000 == 0, 30_000),
+        Some(5_000)
+    );
+}
