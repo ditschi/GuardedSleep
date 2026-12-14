@@ -259,7 +259,7 @@ A re-report SHALL carry the event number of the link's latest full alarm, start 
 
 ### Requirement: A sustained sound after an alert is a full alarm
 
-The loud time SHALL keep counting through the re-report: when the loud time since the gate turned quiet reaches the hold time, the baby SHALL send a normal `noise_alert` without the marker, a full alarm and a new sound that rings every parent, also one silenced by another parent's claim. The 30-second limit SHALL NOT hold it back.
+The loud time and the noisy stretch SHALL keep counting through the re-report. The baby SHALL send a normal `noise_alert` without the marker, a full alarm that rings every parent (also one silenced by another parent's claim), when either the old rule holds (stretch lasted the hold, loud samples cover half of the last hold) or the loud time since the gate turned quiet reaches the hold, whichever comes first. The 30-second limit SHALL NOT hold it back.
 
 #### Scenario: Sustained cry after an alert gives a re-report and then a full alarm
 
@@ -268,10 +268,16 @@ The loud time SHALL keep counting through the re-report: when the loud time sinc
 - **WHEN** the cry lasts only 4.5 seconds
 - **THEN** only the re-report at 50.9 s is sent
 
+#### Scenario: Dense sound after an alert upgrades as today
+
+- **WHEN** the hold time is 5 seconds, the window is 30 seconds, an alert happened, the gate has turned quiet, and a sound of 2 seconds on and 1.5 seconds off starts at t0 (loud samples t0+0.0 to t0+1.9, t0+3.5 to t0+5.4)
+- **THEN** the parent receives the re-report at t0+0.9 s, and a normal `noise_alert` without the marker at t0+5.0 s, where the old rule holds (the stretch lasted the hold and loud samples cover at least half of the last hold), the same offset as in "Dense sound opens as today (union)"
+- **THEN** the loud time alone would reach the hold only at t0+7.9 s, so the upgrade does not wait for it
+
 #### Scenario: Sustained cry after an alert rings the silenced parent
 
 - **WHEN** parent A acknowledged the first event at 8 s, parent B was silenced by A's claim, and a cry of 6 seconds starts at 50 s
-- **THEN** the re-report at 50.9 s gives B no tone and no vibration, and the full alarm at 54.9 s rings both A and B as a new sound
+- **THEN** the re-report at 50.9 s gives B no tone and no vibration, and the full alarm at 54.9 s rings B, while A, whose event is still running under the parent's 120-second rule, gets a continuation as today
 
 #### Scenario: A cry of minutes inside the event window always reaches a full alarm (failure guard)
 

@@ -42,7 +42,7 @@ A parent whose alert a live claim has silenced SHALL NOT vibrate for a re-report
 #### Scenario: Full alarm rings the silenced parent
 
 - **WHEN** the other parent acknowledged the event, a re-report arrived, and then a full alarm arrives without the marker
-- **THEN** this parent's alert rings as for any new sound
+- **THEN** this parent's alert rings as for any new sound, while the parent who acknowledged, whose event is still running under the parent's 120-second rule, gets a continuation as today
 
 #### Scenario: Paused parent gets nothing and no breakthrough
 

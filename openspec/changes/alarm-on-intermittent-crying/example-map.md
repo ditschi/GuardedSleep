@@ -103,6 +103,7 @@ Rust unit tests (message and status), sim scenario with a baby of the old status
 - proposed: The event window is measured by the baby from the last loud sample of the full alarm (here 7.9) to the opening sample. A sound whose loud time reaches 1 s at 127.8 (119.9 s later) is a re-report. One that reaches 1 s at 127.9 or later (120.0 s or more) is not: it reports nothing unless it lasts the hold, and then it opens a new event with a new number.
 - proposed: A re-report does not extend the event window: a re-report at 120.0 s whose sound lasts until 121.1 s leaves the window ending at 127.9 s; a sound at 130 s is not a re-report.
 - proposed (failure guard, review C1): A cry of 6 s starts at 50 after that alert: re-report at 50.9, and a normal unmarked `noise_alert` at 54.9 when the loud time since the gate turned quiet reaches 5.0 s. A cry of 4.5 s gives only the re-report.
+- proposed (review N1): A dense sound of 2 s on / 1.5 s off from t0 after an alert: re-report at t0+0.9, and the full alarm at t0+5.0 (the old rule holds; the loud time alone would reach the hold at t0+7.9). The upgrade is the union, like every opening.
 - proposed (failure guard, review C1): A cry of 3 minutes at 60 after a re-report at 50.9 (quiet at 53.1) is not held back by the 30 s limit: the full alarm comes at 64.9.
 - proposed (failure guard): A cough of 0.8 s inside the window reports nothing and keeps the gate quiet.
 - proposed (failure guard): No alert happened before: a sound of 1 s reports nothing (the hold still applies).
@@ -143,7 +144,7 @@ Rust unit tests (limit boundary 29.9 s and 30.0 s with a fake clock), simulation
 ### Examples
 
 - proposed: Parents A and B, both gates opened for E_A and E_B. A acknowledges at 8 s; B's tone and vibration stop (the claim lives 180 s). At 50.9 a short sound returns: both gates re-report with their own event numbers. B feels nothing; A gets one short vibration.
-- proposed (review C1): A cry of 6 s starts at 50: the re-report at 50.9 leaves B calm, the full alarm at 54.9 rings both A and B as a new sound.
+- proposed (review C1): A cry of 6 s starts at 50: the re-report at 50.9 leaves B calm, the full alarm at 54.9 rings B; A, whose event is still running under the 120 s rule, gets a continuation as today.
 - proposed: A re-report does not create a new event number, does not start a new missed-events entry and does not restart the parent's alert escalation.
 - proposed (failure guard): A re-report on a link whose parent is paused: no alert and no vibration, and the pause-breakthrough counter does not advance (review M6).
 
