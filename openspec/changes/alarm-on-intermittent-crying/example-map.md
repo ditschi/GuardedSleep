@@ -1,13 +1,13 @@
 # Example map
 
-Owner decisions on 2026-12-14 (chat): B + C (see `proposal.md`, "Why"), and C is **only a short vibration** (own message, 2026-12-14). Every example and number below is the planner's proposal and waits for the owner, except the questions marked "coordinator decision" (decided by the coordinator, not owner-confirmed): union rule, count restart, raising W, relation line, event window start, held-back sound, claim calm. Still open for the owner: the false-alarm cost, the UI choices and the numeric examples. The delta specs are drafted from these examples and are **not final** until the owner has confirmed them and answered the open questions; `just spec-check` fails while a question is open, which is intended for this draft.
+Owner decisions on 2026-12-14 (chat): B + C (see `proposal.md`, "Why"), and C is **only a short vibration** (own message, 2026-12-14). The open owner questions were answered on 2026-12-14 (chat): the false-alarm cost (a smaller default window), the 10.9 s example and the window choices. Examples marked "confirmed" are owner-confirmed; the rest are still the planner's proposal. The questions marked "coordinator decision" (decided by the coordinator, not owner-confirmed) stay as they are: union rule, count restart, raising W, relation line, event window start, held-back sound, claim calm.
 
 Timing convention: the baby takes a level sample every 100 ms; the sample at `t` covers 100 ms; a sample is loud at or above the threshold. "Opens at t" is the time of the sample at which the loud time reaches the needed value (one sample, 100 ms, of tolerance). Numbers were checked by hand against `noise/gate.rs`, `window.rs` and `stretch.rs` on `main`.
 
 Terms (to add to `openspec/glossary/audio-monitoring.md` once confirmed):
 
 - **loud time:** the sum of the time that loud samples cover.
-- **window (W):** how far back the loud time is summed; a gate value next to threshold and hold. Default 30 s, 2 to 60 s, at least twice the hold.
+- **window (W):** how far back the loud time is summed; a gate value next to threshold and hold. Default 20 s (owner: smaller default; 20 s is the coordinator's pick), 2 to 60 s, at least twice the hold.
 - **event window:** 120 s after the last loud sample of a link's loud gate (the parent's event rule, `NOISE_EVENT_QUIET_MS`); samples that did not open the gate do not extend it.
 - **re-report:** a gate opening inside the event window; it is a continuation (same event number) that needs only 1 s of loud time and happens at most once per 10 s per link.
 
@@ -15,19 +15,19 @@ Terms (to add to `openspec/glossary/audio-monitoring.md` once confirmed):
 
 ### Examples
 
-- proposed: Hold 5 s, W 30 s. A child cries 2 s on, 3 s off from t = 0 (cries at 0 to 2, 5 to 7, 10 to 12). The loud time reaches 5.0 s at t = 10.9 (2 + 2 + 1.0 s into the third cry): the gate turns loud then and the parent gets one noise event. (Today it never alerts. The owner estimated "about 12 s"; the sample arithmetic gives 10.9 s.)
+- confirmed (owner 2026-12-14): Hold 5 s, W 20 s (the default). A child cries 2 s on, 3 s off from t = 0 (cries at 0 to 2, 5 to 7, 10 to 12). The loud time reaches 5.0 s at t = 10.9 (2 + 2 + 1.0 s into the third cry): the gate turns loud then and the parent gets one noise event. (Today it never alerts. The owner estimated "about 12 s"; the sample arithmetic gives 10.9 s, and the owner confirmed it. All three cries lie inside the 20 s window: 2 + 2 + 1 s = 5 s, the same at W 30 s.)
 - proposed: Same pattern, hold 5 s, W 10 s (twice the hold): a 10 s window holds at most 4.0 s of loud time, so it never alerts. A window of twice the hold needs 50 % loud time; the old rule (a stretch without a 2 s pause) does not alert this pattern either.
 - proposed: Hold 5 s, W 30 s, a continuous cry from t = 0: the gate turns loud at t = 4.9 (the sample at which 5.0 s is covered), as today. A continuous sound of 4 s does not alert.
 - proposed (failure guard): Hold 5 s, W 30 s, a cry of 2 s every 20 s (0 to 2, 20 to 22, 40 to 42): a 30 s window holds at most 4 s of loud time, so it never alerts.
 - proposed (failure guard): Hold 5 s, W 30 s, 3 s of cry at 0 to 3 and again at 31 to 34: the first cry has left the window, so it never alerts; the same two cries at 0 to 3 and 25 to 28 alert at t = 26.9.
-- proposed (accepted cost): Hold 5 s, W 30 s, a fan above the threshold for 6 s in every 30 s (20 %): the gate turns loud after the loud time reaches 5 s. This is the price of B: the window rule alerts from a duty cycle of hold / W (5 / 30 = 17 %; the union adds no further alerts). Raising the hold or lowering W to twice the hold (50 %) reduces it.
+- proposed (accepted cost, owner 2026-12-14: smaller default window): Hold 5 s, W 20 s (the default), a fan above the threshold for 1 s in every 4 s (25 %, cycles at 0 to 1, 4 to 5, 8 to 9, 12 to 13, 16 to 17): the gate turns loud at t = 16.9, when the loud time reaches 5 s. At W 10 s the same fan never alerts (at most 3 s in 10 s). This is the price of B: the window rule alerts from a duty cycle of hold / W (5 / 20 = 25 %; at the old default of 30 s it was 17 %; the union adds no further alerts). Raising the hold or lowering W to twice the hold (50 %) reduces it.
 - proposed (union guard): Hold 5 s, W 30 s, a cry of 2 s on and 1.5 s off from t = 0: it opens at t = 5.0 as today (the old rule opens first; the window rule alone would open at 8.0). No pattern alerts later than today.
 
 ### Questions
 
 - [x] Replace or add? Decided (coordinator, 2026-12-14; not owner-confirmed): **union**: the gate turns loud when the existing rule (stretch lasted the hold and loud samples cover half of the last hold) OR the window rule opens, so no pattern ever alerts later than today. "Replace" is under Discarded alternatives in `design.md` (it delays 2 s on / 1.5 s off from 5.0 s to 8.0 s).
-- [ ] Is the false-alarm cost accepted at the default? At W 30 s and hold 5 s a source that is loud 17 % of the time (about 5 s in 30 s) alerts, where today it needs 50 % in the last 5 s. Recommended: yes (owner decision B), keep the default W 30 s, the existing "more alerts" hint and the user's two levers (hold up, W down to twice the hold). Accepted?
-- [ ] Confirm the 2 s on / 3 s off example at 10.9 s instead of "about 12 s"?
+- [x] Is the false-alarm cost accepted at the default? Answer (owner 2026-12-14): a smaller default window; 20 s, the coordinator's pick from the offered example (not an exact owner number). At W 20 s and hold 5 s a source that is loud 25 % of the time (5 s in 20 s) alerts, instead of 17 % at 30 s; today it needs 50 % in the last 5 s. The existing "more alerts" hint and the user's two levers (hold up, W down to twice the hold) stay.
+- [x] Confirm the 2 s on / 3 s off example at 10.9 s instead of "about 12 s"? Answer: confirmed (owner 2026-12-14).
 
 ### Seam
 
@@ -50,11 +50,11 @@ Rust unit tests of `NoiseGate` with a 100 ms sample sequence, and a host simulat
 
 Rust unit tests (gate), sim for the tail and the claim span guard.
 
-## Rule: W is a third gate value, 2 to 60 s, at least twice the hold, default 30 s.
+## Rule: W is a third gate value, 2 to 60 s, at least twice the hold, default 20 s.
 
 ### Examples
 
-- proposed: A new baby shows W 30 s; the hold choices stay 1, 2, 3, 5, 10 and 15 s.
+- proposed: A new baby shows W 20 s; the hold choices stay 1, 2, 3, 5, 10 and 15 s.
 - proposed: Hold 5 s with W 10 000 ms is accepted; W 9 000 ms is rejected (whole message). Hold 15 s with W 30 000 ms is accepted; 29 000 ms is rejected.
 - proposed: W 60 000 ms is accepted, 60 001 ms is rejected.
 - proposed: Stored W 20 s, the parent changes only the hold to 15 s: the core raises W to 30 s (twice the hold) and the status shows 30 s. It never lowers W by itself.
@@ -64,21 +64,21 @@ Rust unit tests (gate), sim for the tail and the claim span guard.
 ### Questions
 
 - [x] Hold-only change that breaks W >= 2 x hold. Decided (coordinator, 2026-12-14; not owner-confirmed): raise the stored W to twice the hold and show it in the status; an explicit pair that breaks the rule is rejected as a whole message.
-- [ ] Which window choices does the UI offer? Recommended: 10, 20, 30 (default), 45 and 60 s, showing only the values at least twice the hold, with the exact stored value kept (as for the hold). Confirm the list?
+- [x] Which window choices does the UI offer? Answer: confirmed (owner 2026-12-14): 10, 20 (default), 30, 45 and 60 s, showing only the values at least twice the hold, with the exact stored value kept (as for the hold).
 - [x] Relation line. Decided (coordinator, 2026-12-14; not owner-confirmed): it does not include W (it stays threshold and hold; W is shown in the details).
 
 ### Seam
 
 Rust unit tests for validation and defaults, golden and negative vectors through core, `ffi` and `wasm`, the simulation for two parents.
 
-## Rule: Old devices keep working: no field means 30 s, and a request may omit it.
+## Rule: Old devices keep working: no field means the default 20 s, and a request may omit it.
 
 ### Examples
 
 - proposed: A baby without `noise_window_ms` in its status is read as "window unknown" by the parent; the parent shows no window and sends no window.
 - proposed: A new baby gets a `set_noise_gate` with only `threshold`: W is unchanged.
 - proposed: A parent with a window request to an old baby: the status never carries the window, so the request shows failed after 11 s; no retry (same as the hold on an old baby).
-- proposed: A stored baby setting from before this change has no W: the baby uses 30 s and writes it with the next change.
+- proposed: A stored baby setting from before this change has no W: the baby uses 20 s and writes it with the next change.
 
 ### Questions
 
@@ -163,7 +163,7 @@ Sim with a parent and a baby core (the parent's effects: one short vibration, no
 
 ### Examples
 
-- proposed: The baby's Settings show "Window" under Advanced with the choices 10, 20, 30, 45, 60 s; the choices below twice the hold are not offered.
+- proposed: The baby's Settings show "Window" under Advanced with the choices 10, 20, 30, 45, 60 s (default 20 s); the choices below twice the hold are not offered.
 - proposed: The parent's Sensitivity control shows "Window" under a "More" row; Undo returns threshold, hold and window together.
 - proposed: Window 60 s with hold 1 s shows no "risky" chip (it only adds alerts); the existing "more alerts" hint for hold 1 s stays.
 - proposed: "Reset all parents" returns every link's window to the baby's default; a parent with its own window shows the "Own setting" chip.

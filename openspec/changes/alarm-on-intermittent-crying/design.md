@@ -25,12 +25,12 @@ The noise gate (`crates/guardedsleep-core/src/noise/`) opens on a loud sample wh
 Coordinator decision, 2026-12-14 (not owner-confirmed). The gate turns loud on a loud sample when the existing rule opens (`has_held`: the noisy stretch lasted the hold and the loud samples cover half of the last hold time) OR when the loud time in the last W seconds reaches the hold. `window.rs` keeps entries for W instead of the hold. The stretch stays for turning quiet and for the old rule. No pattern alerts later than today.
 
 - Pros: no case gets slower (2 s on / 1.5 s off stays at 5.0 s); a continuous cry opens at the same time as today; intermittent crying alerts (2 s on / 3 s off at 10.9 s).
-- Cons: two rules to state, test and mutate; background that is loud 17 % of the time (hold / W) now alerts at the defaults (fan, TV), more false alarms; the scenarios "Occasional knocks", "Talking with natural pauses" and "Crying after a long noisy background" get new values or stay as guards.
+- Cons: two rules to state, test and mutate; background that is loud 25 % of the time (hold / W = 5 / 20 at the defaults) now alerts at the defaults (fan, TV), more false alarms; the scenarios "Occasional knocks", "Talking with natural pauses" and "Crying after a long noisy background" get new values or stay as guards.
 - Recommendation: this one (owner decision B as amended by the coordinator). The false-alarm cost stays an owner question.
 
 ### D2: W is a third gate value, per link, like the hold
 
-`GateParams` gains `window`, `LinkConfig` gains `window_ms`, per-parent gates and the baby default carry it, `set_noise_gate` gets an optional `window_ms`, `DeviceStatus` an optional `noise_window_ms`. "Applied" compares only the fields the request carried. The baby persists it per pairing (the Android store gets a field with default 30 000 ms; the web baby stores nothing). One validation function (`validate_gate_params`) checks it, shared by the local and the remote path.
+`GateParams` gains `window`, `LinkConfig` gains `window_ms`, per-parent gates and the baby default carry it, `set_noise_gate` gets an optional `window_ms`, `DeviceStatus` an optional `noise_window_ms`. "Applied" compares only the fields the request carried. The baby persists it per pairing (the Android store gets a field with default 20 000 ms; the web baby stores nothing). One validation function (`validate_gate_params`) checks it, shared by the local and the remote path.
 
 - Pros: reuses everything the owner already decided for the hold; per parent different windows work without new code paths.
 - Cons: the status and the message grow; a third value in "Reset all parents", the "Own setting" chip and Undo.
@@ -38,7 +38,7 @@ Coordinator decision, 2026-12-14 (not owner-confirmed). The gate turns loud on a
 
 ### D3: Range and the constraint W at least twice the hold
 
-Range 2 000 to 60 000 ms (the lower bound follows from W >= 2 x hold >= 2 s, so the range check is the constraint plus a maximum), default 30 000 ms (always valid, also at hold 15 s). Handling of a violation:
+Range 2 000 to 60 000 ms (the lower bound follows from W >= 2 x hold >= 2 s, so the range check is the constraint plus a maximum), default 20 000 ms (valid up to hold 10 s; a hold above 10 s raises the stored window, see the hold-only rule). Handling of a violation:
 
 - A request that carries hold and window and breaks the rule, or a window below twice the stored hold: reject the whole message, nothing changes (like every other invalid value).
 - A request or a local change that raises the hold above W / 2 and carries no window: raise the stored W to twice the hold and show it in the status. W is never lowered by the core.
@@ -103,10 +103,10 @@ A larger window or a smaller hold only adds alerts; the chip exists to protect a
 
 ### D10: Where the setting lives
 
-Advanced on the baby ("Window", choices 10, 20, 30, 45, 60 s, limited to the values at least twice the hold, exact value kept), and under "More" in the parent's Sensitivity control; web the same with the same testTags (`gate_window_*`). Copy only in `locales/*.json`; no warning keys and one hint line ("Sound adds up within this time"); none of the keys is tagged `critical`.
+Advanced on the baby ("Window", choices 10, 20 (default), 30, 45, 60 s, limited to the values at least twice the hold, exact value kept), and under "More" in the parent's Sensitivity control; web the same with the same testTags (`gate_window_*`). Copy only in `locales/*.json`; no warning keys and one hint line ("Sound adds up within this time"); none of the keys is tagged `critical`.
 
 - Pros: advanced only; the default works for most.
-- Cons: users who never open Advanced get the 30 s default; that is the intended default.
+- Cons: users who never open Advanced get the 20 s default; that is the intended default (owner: smaller than 30 s).
 - Recommendation: this one. Asked in the map (the list of choices).
 
 ### D11: Sequencing and the WIP limit
@@ -119,7 +119,7 @@ Advanced on the baby ("Window", choices 10, 20, 30, 45, 60 s, limited to the val
 
 ## Risks / Trade-offs
 
-- **False alarms** (D1): a source that is loud 17 % of the time alerts at the defaults. Levers: hold up, W down to twice the hold, threshold. Accepted by the owner's decision B; recorded in `docs/concept/threat-model.md` (task 8.1). The alert chain's other guards (pause breakthrough, room activity) are unchanged.
+- **False alarms** (D1): a source that is loud 25 % of the time alerts at the defaults (hold 5 s, W 20 s). Levers: hold up, W down to twice the hold, threshold. Accepted by the owner's decision B; recorded in `docs/concept/threat-model.md` (task 8.1). The alert chain's other guards (pause breakthrough, room activity) are unchanged.
 - **Buzzing** (D6): the 10 s limit and the 120 s window bound it; a child who cries all night still gets a vibration about every 10 s of loud-quiet cycles. If this is too much, raise the limit in a later change.
 - **Existing traces and vectors change** (bless, review by hand), and `Talking with natural pauses`, `Occasional knocks`, `Crying after a long noisy background` need new values (this change's modified requirement).
 - **Mutation testing:** the new boundaries (W at twice the hold, 119.9 s and 120.0 s, 10.0 s, 1.0 s) are listed in the tasks so `just mutants` has tests that kill them.
@@ -128,7 +128,8 @@ Advanced on the baby ("Window", choices 10, 20, 30, 45, 60 s, limited to the val
 ## Discarded alternatives
 
 - **Release equal to hold** (a longer close delay): rejected before in `noise-hold-and-audio-tail` D1 and in the analysis; two knocks within 5 s would add up to an alarm, Quiet would come later and the heartbeat, the claim span and the audio length would change for every user.
-- **A leaky bucket instead of a window** (a counter that fills while loud and drains while quiet): needs no buffer, but there is no hard W to explain and the 17 % figure becomes a rate pair; rejected for explainability.
+- **A leaky bucket instead of a window** (a counter that fills while loud and drains while quiet): needs no buffer, but there is no hard W to explain and the duty-cycle figure (25 % at the defaults) becomes a rate pair; rejected for explainability.
 - **The window replaces the half-coverage rule** (one rule, simpler to explain and test): rejected by the coordinator because it delays 2 s on / 1.5 s off from 5.0 s to 8.0 s.
 - **A fixed W (no setting):** simplest, but one value cannot fit a fan and a quiet child; the owner asked for an adjustable value.
+- **Default W 30 s** (first draft): a source that is loud 17 % of the time (5 s in 30 s) would alert. Rejected by the owner on 2026-12-14 for a smaller default, because of fewer false alarms from a fan or a TV; 20 s (25 %) is the coordinator's pick, not an exact owner number. Intermittent crying still alerts: 2 s on / 3 s off opens at 10.9 s at W 20 s as at 30 s.
 - **W below twice the hold:** a window shorter than twice the hold asks for more than 50 % loud time, which is stricter than today's rule and would make alerts rarer, against the goal; the constraint costs nothing.

@@ -90,10 +90,10 @@ The loud time SHALL add up over pauses: pauses of any length inside the window S
 - **WHEN** the hold time is 5 seconds and a continuous cry starts at 0 s
 - **THEN** the gate turns loud at 4.9 s
 
-#### Scenario: Background loud for a fifth of the time alerts
+#### Scenario: Background loud for a quarter of the time alerts
 
-- **WHEN** the hold time is 5 seconds, the window is 30 seconds and a fan keeps the level above the threshold for 6 seconds in every 30 seconds
-- **THEN** the gate turns loud once the loud time reaches 5 seconds, and setting the window to 10 seconds stops these alerts
+- **WHEN** the hold time is 5 seconds, the window is 20 seconds (the default) and a fan keeps the level above the threshold for 1 second in every 4 seconds from 0 s
+- **THEN** the gate turns loud at 16.9 s, when the loud time reaches 5 seconds, and setting the window to 10 seconds stops these alerts
 
 #### Scenario: Dense sound opens as today (union)
 
@@ -117,12 +117,12 @@ The loud time SHALL add up over pauses: pauses of any length inside the window S
 
 ### Requirement: Window setting
 
-The window W SHALL be a gate value next to the threshold and the hold time, per link like the hold time, from 2 seconds to 60 seconds, default 30 seconds, and SHALL be at least twice the hold time. The core SHALL validate it in the one function that validates the other gate values, for the local and for a remote change. An invalid pair SHALL be rejected as a whole. A hold-only change SHALL raise a too small stored window to twice the hold time; the core SHALL NOT lower it.
+The window W SHALL be a gate value next to the threshold and the hold time, per link like the hold time, from 2 seconds to 60 seconds, default 20 seconds, and SHALL be at least twice the hold time. The core SHALL validate it in the one function that validates the other gate values, for the local and for a remote change. An invalid pair SHALL be rejected as a whole. A hold-only change SHALL raise a too small stored window to twice the hold time; the core SHALL NOT lower it.
 
 #### Scenario: Fresh baby unit
 
 - **WHEN** a baby unit is paired and nobody changed the setting
-- **THEN** the window is 30 seconds
+- **THEN** the window is 20 seconds
 
 #### Scenario: Window of twice the hold time is accepted
 

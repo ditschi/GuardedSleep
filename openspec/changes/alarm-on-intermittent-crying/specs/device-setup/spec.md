@@ -9,7 +9,7 @@ The baby unit's Advanced settings SHALL offer the window (choices 10, 20, 30, 45
 #### Scenario: Default shown
 
 - **WHEN** a user opens Advanced on a fresh baby unit
-- **THEN** the window shows 30 seconds
+- **THEN** the window shows 20 seconds
 
 #### Scenario: Choices limited by the hold time
 
@@ -23,5 +23,5 @@ The baby unit's Advanced settings SHALL offer the window (choices 10, 20, 30, 45
 
 #### Scenario: Parent changes the window
 
-- **WHEN** a parent picks 20 seconds under "More" and the baby applies it
-- **THEN** the control shows 20 seconds as applied, and a failed request shows the failed state with the old value
+- **WHEN** a parent picks 10 seconds under "More" and the baby applies it
+- **THEN** the control shows 10 seconds as applied, and a failed request shows the failed state with the old value

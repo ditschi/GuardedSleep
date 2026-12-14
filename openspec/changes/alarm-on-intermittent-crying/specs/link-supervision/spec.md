@@ -4,7 +4,7 @@
 
 ### Requirement: Window value in the gate message and the status
 
-The remote gate request `set_noise_gate` SHALL accept an optional `window_ms`, and `DeviceStatus` SHALL carry an optional `noise_window_ms`. A request without `window_ms` SHALL leave the window as it is. A missing `noise_window_ms` SHALL be shown as 30 seconds, and an old baby SHALL ignore `window_ms`. The same function that validates the threshold and hold SHALL validate it; an invalid request SHALL be rejected as a whole and answered as failed.
+The remote gate request `set_noise_gate` SHALL accept an optional `window_ms`, and `DeviceStatus` SHALL carry an optional `noise_window_ms`. A request without `window_ms` SHALL leave the window as it is. A missing `noise_window_ms` SHALL be shown as the default of 20 seconds, and an old baby SHALL ignore `window_ms`. The same function that validates the threshold and hold SHALL validate it; an invalid request SHALL be rejected as a whole and answered as failed.
 
 #### Scenario: Request without a window
 
@@ -24,7 +24,7 @@ The remote gate request `set_noise_gate` SHALL accept an optional `window_ms`, a
 #### Scenario: Old baby device
 
 - **WHEN** a baby without the window field sends a status without `noise_window_ms`
-- **THEN** the parent shows 30 seconds and does not offer to change the window of that baby
+- **THEN** the parent shows 20 seconds and does not offer to change the window of that baby
 
 #### Scenario: Window of each parent is separate
 

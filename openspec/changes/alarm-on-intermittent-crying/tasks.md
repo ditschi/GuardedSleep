@@ -20,7 +20,7 @@ These are briefs for the `implementer` sub-agent. **Blocked** until section 0 is
 
 ## 1. Slice: the window rule in the gate (core, red first)
 
-Scenarios: `audio-monitoring/short-cries-with-pauses-add-up`, `audio-monitoring/window-of-twice-the-hold-time-keeps-the-old-coverage`, `audio-monitoring/sparse-cries-never-add-up-failure-guard`, `audio-monitoring/continuous-cry-opens-at-the-hold-time`, `audio-monitoring/background-loud-for-a-fifth-of-the-time-alerts`, `audio-monitoring/dense-sound-opens-as-today-union`, `audio-monitoring/loud-time-is-not-counted-again-after-the-gate-turns-quiet`, `audio-monitoring/gate-still-turns-quiet-after-2-seconds`, `audio-monitoring/gate-turns-loud-after-hold-time-and-coverage`, `audio-monitoring/old-loud-time-leaves-the-window`, `audio-monitoring/coverage-counts-only-the-last-hold-time`, `audio-monitoring/talking-with-natural-pauses`, `audio-monitoring/crying-after-a-long-noisy-background-failure-guard`, `audio-monitoring/occasional-knocks`
+Scenarios: `audio-monitoring/short-cries-with-pauses-add-up`, `audio-monitoring/window-of-twice-the-hold-time-keeps-the-old-coverage`, `audio-monitoring/sparse-cries-never-add-up-failure-guard`, `audio-monitoring/continuous-cry-opens-at-the-hold-time`, `audio-monitoring/background-loud-for-a-quarter-of-the-time-alerts`, `audio-monitoring/dense-sound-opens-as-today-union`, `audio-monitoring/loud-time-is-not-counted-again-after-the-gate-turns-quiet`, `audio-monitoring/gate-still-turns-quiet-after-2-seconds`, `audio-monitoring/gate-turns-loud-after-hold-time-and-coverage`, `audio-monitoring/old-loud-time-leaves-the-window`, `audio-monitoring/coverage-counts-only-the-last-hold-time`, `audio-monitoring/talking-with-natural-pauses`, `audio-monitoring/crying-after-a-long-noisy-background-failure-guard`, `audio-monitoring/occasional-knocks`
 
 - [ ] 1.1 Red: a gate test with W 30 s and hold 5 s: 2 s on / 3 s off opens at 10.9 s today never; the sim scenario for the same cry.
 - [ ] 1.2 Green: `has_held` stays and a window rule is added (open on either; sums the loud time in the last W); the window clears at quiet and on `restart_hold`; the entry bound grows to cover 60 s at 100 ms samples (`MAX_WINDOW_ENTRIES`). `RELEASE_MS`, tail and claim span untouched. Bless existing vectors and traces, review the diff by hand.
@@ -31,7 +31,7 @@ Scenarios: `audio-monitoring/short-cries-with-pauses-add-up`, `audio-monitoring/
 Scenarios: `audio-monitoring/fresh-baby-unit`, `audio-monitoring/window-of-twice-the-hold-time-is-accepted`, `audio-monitoring/window-below-twice-the-hold-time-is-rejected`, `audio-monitoring/window-range`, `audio-monitoring/hold-time-raised-above-half-the-window`, `audio-monitoring/two-parents-with-different-windows`, `audio-monitoring/window-beyond-the-sample-buffer`, `audio-monitoring/changing-the-window-fires-no-alert-failure-guard`, `link-supervision/request-without-a-window`, `link-supervision/request-with-a-window`, `link-supervision/invalid-window-rejected`, `link-supervision/old-baby-device`, `link-supervision/window-of-each-parent-is-separate`
 
 - [ ] 2.1 Red: unit tests for `validate_gate_params` at the boundaries and a sim scenario with two parents with different windows.
-- [ ] 2.2 Green: `GateParams.window`, `LinkConfig.window_ms`, per-parent gates, optional `window_ms` in `set_noise_gate`, optional `noise_window_ms` in `DeviceStatus`, "applied" on carried fields only, raise rule on a hold-only change, 30 s default for an absent field. `ffi`/`wasm` façades, `just api-snapshot`, generated TS types, golden and negative vectors through every binding.
+- [ ] 2.2 Green: `GateParams.window`, `LinkConfig.window_ms`, per-parent gates, optional `window_ms` in `set_noise_gate`, optional `noise_window_ms` in `DeviceStatus`, "applied" on carried fields only, raise rule on a hold-only change, 20 s default for an absent field. `ffi`/`wasm` façades, `just api-snapshot`, generated TS types, golden and negative vectors through every binding.
 - [ ] 2.3 Commit with the tests green.
 
 ## 3. Slice: re-report in the gate (core)
@@ -56,7 +56,7 @@ Scenarios: `audio-monitoring/re-report-keeps-the-claim-calm`, `parent-alerts/sho
 Scenarios: `device-setup/default-shown`, `device-setup/choices-limited-by-the-hold-time`, `device-setup/hold-raised-moves-the-window`, `device-setup/parent-changes-the-window`, `parent-alerts/short-vibration-in-the-running-event`
 
 - [ ] 5.1 Red: a Robolectric test for the baby Advanced row and the parent's "More" row by `gate_window_*` ids, and a JVM test for one short vibration without sound.
-- [ ] 5.2 Green: `ui-contract` models, `platform` per-pairing store field (default 30 000 ms), `app` rows and the vibration effect.
+- [ ] 5.2 Green: `ui-contract` models, `platform` per-pairing store field (default 20 000 ms), `app` rows and the vibration effect.
 - [ ] 5.3 Commit with the tests green.
 
 ## 6. Slice: web
@@ -70,7 +70,7 @@ Scenarios: `device-setup/default-shown`, `device-setup/choices-limited-by-the-ho
 ## 7. Slice: copy and documents
 
 - [ ] 7.1 `locales/*.json`: the row label and the hint, en master and the AI-translated locales, none `critical`; `just gen`.
-- [ ] 7.2 `docs/concept/threat-model.md`: alarm availability and the false-alarm cost (about 17 % duty at the defaults); glossary and DSL verbs.
+- [ ] 7.2 `docs/concept/threat-model.md`: alarm availability and the false-alarm cost (about 25 % duty at the defaults); glossary and DSL verbs.
 
 ## 8. Close
 
