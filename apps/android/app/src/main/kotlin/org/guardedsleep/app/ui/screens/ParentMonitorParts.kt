@@ -79,6 +79,7 @@ internal fun ColumnScope.MonitorMiddle(
     MiddleStatus(frame, ui, bars)
     ConnectionActions(frame, controller, ui)
     ManageEntry(frame.p.manageEntry, controller, ui)
+    SensitivityEntry(frame.p.sensitivity, controller)
     InviteEntry(frame.p.inviteEntry, controller)
 }
 

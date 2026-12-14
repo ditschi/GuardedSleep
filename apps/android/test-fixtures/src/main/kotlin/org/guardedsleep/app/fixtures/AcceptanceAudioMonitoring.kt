@@ -1,8 +1,12 @@
 package org.guardedsleep.app.fixtures
 
+import org.guardedsleep.app.ui.model.GateRelationUi
+import org.guardedsleep.app.ui.model.GateRequestUi
 import org.guardedsleep.app.ui.model.GateValuesUi
+import org.guardedsleep.app.ui.model.GateWarningUi
 import org.guardedsleep.app.ui.model.ListenMode
 import org.guardedsleep.app.ui.model.ParentGateUi
+import org.guardedsleep.app.ui.model.SensitivityButtonUi
 import org.guardedsleep.app.ui.model.TalkUi
 import org.guardedsleep.app.ui.model.noiseSettingsView
 
@@ -124,6 +128,69 @@ interface AudioMonitoringVerbs : DeviceContext {
         check(Math.abs(me.settings.value.threshold - linearOf(dbfs)) < 1e-4) {
             "$role slider is ${me.settings.value.threshold}, not $dbfs dBFS"
         }
+
+    private val sensitivity
+        get() = me.parent.value.sensitivity
+
+    /** Parent: the "Sensitivity" button is shown and enabled on the monitoring screen. */
+    fun seesTheSensitivityButton() = checkButton(SensitivityButtonUi.ENABLED)
+
+    /** Parent: no "Sensitivity" button (not connected). */
+    fun seesNoSensitivityButton() = checkButton(SensitivityButtonUi.HIDDEN)
+
+    /** Parent: the button is disabled with "Reconnect once with this baby device ...". */
+    fun seesTheSensitivityButtonDisabledForReconnect() =
+        checkButton(SensitivityButtonUi.DISABLED_NEEDS_RECONNECT)
+
+    private fun checkButton(expected: SensitivityButtonUi) =
+        check(sensitivity.button == expected) {
+            "$role shows the sensitivity button ${sensitivity.button}, not $expected"
+        }
+
+    /** Parent: choosing these values in the control gives this warning chip (apply stays on). */
+    fun seesWarningForChoice(dbfs: Double, holdSeconds: Int, warning: GateWarningUi) {
+        val shown = me.gateWarning(linearOf(dbfs), holdSeconds * 1000L)
+        check(shown == warning) {
+            "$role shows $shown for $dbfs dBFS/${holdSeconds}s, not $warning"
+        }
+    }
+
+    /** Parent: the chip of this link's status, shown whenever the control is closed. */
+    fun seesSensitivityWarning(warning: GateWarningUi) =
+        check(sensitivity.warning == warning) {
+            "$role shows the sensitivity warning ${sensitivity.warning}, not $warning"
+        }
+
+    /** Parent: the request is pending, applied or failed (null: none). */
+    fun seesSensitivityRequest(state: GateRequestUi?) =
+        check(sensitivity.request == state) {
+            "$role shows the sensitivity request ${sensitivity.request}, not $state"
+        }
+
+    /** Parent: the control shows the values of this link's last status. */
+    fun seesSensitivityValues(dbfs: Double, holdSeconds: Int) =
+        check(sensitivity.values?.matches(dbfs, holdSeconds) == true) {
+            "$role shows ${sensitivity.values}, not $dbfs dBFS/${holdSeconds}s"
+        }
+
+    /** Parent: the line "Dad: less sensitive"; null means no relation line. */
+    fun seesSensitivityRelation(relation: GateRelationUi?) =
+        check(sensitivity.relation == relation) {
+            "$role shows the relation ${sensitivity.relation}, not $relation"
+        }
+
+    /** Parent: the control says this device alerts at its own setting. */
+    fun seesTheOwnSettingStatement() =
+        check(sensitivity.ownSettingStatement) { "$role shows no own-setting statement" }
+
+    /** Parent: "Undo" is offered (or, with false, not). */
+    fun seesSensitivityUndo(offered: Boolean = true) =
+        check(sensitivity.undoAvailable == offered) {
+            "$role undo is ${sensitivity.undoAvailable}, not $offered"
+        }
+
+    /** Parent: taps "Undo". */
+    fun undoesTheSensitivityChange() = me.undoNoiseGate()
 
     private fun linearOf(dbfs: Double): Double = Math.pow(10.0, dbfs / 20.0)
 

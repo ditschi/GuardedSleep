@@ -539,7 +539,9 @@
       "gate": {
         "ownSetting": "自定义设置",
         "risky": "有风险的设置",
-        "defaultLabel": "新家长和未更改家长的默认值"
+        "defaultLabel": "新家长和未更改家长的默认值",
+        "warnAlertsLate": "提醒可能会延迟",
+        "warnQuiet": "宝宝设备可能听不到轻声啼哭"
       },
       "settings": {
         "group": {

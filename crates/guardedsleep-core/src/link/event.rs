@@ -219,6 +219,12 @@ pub enum LinkEvent {
     NoiseGateRequest {
         state: GateRequestState,
     },
+    /// Parent: whether this device may change the baby's gate (`parent-adjusts-sensitivity` D2):
+    /// false for a parent that was never pinned (it reconnects once). Told with the first status of
+    /// a link and when it changes.
+    GateControl {
+        allowed: bool,
+    },
     /// Parent: a request came less than 1 000 ms after the last and was not sent. Not a request
     /// state: the first request stays pending (`parent-adjusts-sensitivity` D5).
     NoiseGateRequestTooSoon,

@@ -539,7 +539,9 @@
       "gate": {
         "ownSetting": "개별 설정",
         "risky": "위험한 설정",
-        "defaultLabel": "새 보호자 및 변경하지 않은 보호자의 기본값"
+        "defaultLabel": "새 보호자 및 변경하지 않은 보호자의 기본값",
+        "warnAlertsLate": "알림이 늦게 올 수 있습니다",
+        "warnQuiet": "아기 기기가 작은 울음소리를 못 들을 수 있습니다"
       },
       "settings": {
         "group": {

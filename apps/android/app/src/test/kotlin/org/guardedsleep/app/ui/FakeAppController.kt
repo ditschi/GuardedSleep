@@ -453,6 +453,16 @@ class FakeAppController(
         calls += "requestManagePlaces"
     }
 
+    override fun undoNoiseGate() {
+        calls += "undoNoiseGate"
+    }
+
+    override fun gateWarning(
+        threshold: Double,
+        holdMs: Long,
+    ): org.guardedsleep.app.ui.model.GateWarningUi =
+        org.guardedsleep.app.ui.model.GateWarningUi.NONE
+
     override fun requestInvite() {
         calls += "requestInvite"
     }

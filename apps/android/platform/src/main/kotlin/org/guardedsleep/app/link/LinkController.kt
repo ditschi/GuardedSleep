@@ -1,5 +1,6 @@
 package org.guardedsleep.app.link
 
+import androidx.annotation.VisibleForTesting
 import java.security.SecureRandom
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -400,9 +401,18 @@ class LinkController(
         babyModel.clearParentGates()
     }
 
-    override fun requestNoiseGate(threshold: Double?, holdMs: Long?) {
-        parentIntents.manageInput(LinkInput.RequestNoiseGate(threshold, holdMs?.toULong()))
-    }
+    override fun requestNoiseGate(threshold: Double?, holdMs: Long?) =
+        gateControl.request(threshold, holdMs)
+
+    override fun undoNoiseGate() = gateControl.undo()
+
+    override fun gateWarning(threshold: Double, holdMs: Long) =
+        gateControl.warning(threshold, holdMs)
+
+    /** Test seam, see [GateControlRouting.tellForTest]. */
+    // The harness module cannot see `internal`; this is a seam for it only.
+    @VisibleForTesting
+    fun tellGateControlForTest(allowed: Boolean) = gateControl.tellForTest(allowed)
 
     override fun forgetConnection(role: Role, id: ConnectionId) = forgetter.connection(role, id)
 
@@ -683,6 +693,8 @@ class LinkController(
             inviteGate,
             currentRun = { run },
         )
+
+    private val gateControl = GateControlRouting(parentModel, parentIntents, clock)
 
     private val lifecycle: RunLifecycle =
         RunLifecycle(

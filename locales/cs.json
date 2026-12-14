@@ -539,7 +539,9 @@
       "gate": {
         "ownSetting": "Vlastní nastavení",
         "risky": "Riskantní nastavení",
-        "defaultLabel": "Výchozí pro nové a nezměněné rodiče"
+        "defaultLabel": "Výchozí pro nové a nezměněné rodiče",
+        "warnAlertsLate": "Upozornění mohou přijít pozdě",
+        "warnQuiet": "Zařízení dítěte nemusí slyšet tichý pláč"
       },
       "settings": {
         "group": {

@@ -2,6 +2,7 @@ import type { Readable } from "svelte/store";
 import type {
   AlertPresetUi,
   AlertSettingUi,
+  GateWarningUi,
   ChannelPlanUi,
   AlarmTonePlayback,
   AppState,
@@ -175,6 +176,10 @@ export interface AppController {
   dismissRiskyChip(): void;
   /** Parent: changes its own gate on the baby (core units); null keeps a value. */
   requestNoiseGate(threshold: number | null, holdMs: number | null): void;
+  /** Parent: "Undo" of the last applied gate request. */
+  undoNoiseGate(): void;
+  /** The core's warning for a chosen gate (linear threshold, hold in ms). */
+  gateWarning(threshold: number, holdMs: number): GateWarningUi;
   /** Baby: forgets every parent's own gate. */
   resetAllParents(): void;
   acknowledgeAlarm(): void;
