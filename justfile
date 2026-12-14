@@ -137,7 +137,15 @@ _mutants base:
     else
       report=apps/android/platform/build/reports/pitest/debug/mutations.xml
       rm -f "$report"
-      if scripts/gradle.sh :platform:pitestDebug "-Pgs.mutants.classes=$classes" --console=plain > "$out/pit.log" 2>&1; then
+      # The UniFFI Kotlin bindings and the host core library are git-ignored output: without them
+      # compileDebugKotlin fails in a fresh worktree and PIT never starts (the cause of the failed
+      # runs). The PIT step is bounded: GS_PIT_TIMEOUT seconds (default 1500) for the build, the PIT
+      # run and its coverage pass, GS_PIT_SLOT_WAIT (default 300) for the shared Gradle lock, so a busy
+      # machine or a stuck container prints SKIPPED instead of eating GS_RUN_TIMEOUT. `timeout -k`
+      # also kills the container client.
+      if timeout -k 30 "${GS_PIT_TIMEOUT:-1500}" scripts/core-build.sh host > "$out/pit.log" 2>&1 \
+        && GS_SLOT_WAIT="${GS_PIT_SLOT_WAIT:-300}" timeout -k 30 "${GS_PIT_TIMEOUT:-1500}" \
+          scripts/gradle.sh :platform:pitestDebug "-Pgs.mutants.classes=$classes" --console=plain >> "$out/pit.log" 2>&1; then
         node scripts/lib/pit-report.mjs --report "$report"
       else
         node scripts/lib/pit-report.mjs --reason "a working PIT run (see $out/pit.log)"
