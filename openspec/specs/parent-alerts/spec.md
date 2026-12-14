@@ -1426,7 +1426,7 @@ The parent SHALL show the baby unit's battery as one indicator (the level, with 
 
 With the alert output "Always on the phone speaker", the platform SHALL play the alert sounds it plays itself (alert tones, the connection alarm, the test alert) on the phone's built-in speaker while headphones are connected. Where the media engine offers no output choice for the room sound (the pinned Android webrtc-sdk does not), the room sound of a noise alert MAY follow the system routing; the alert tones of the noise alert SHALL still play on the speaker.
 
-#### Scenario: Headphones connected with "Speaker only"
+#### Scenario: Alert tones on the speaker with headphones connected
 
 - **WHEN** headphones are connected and the output is "Always on the phone speaker"
 - **THEN** the alert tones play on the phone speaker
