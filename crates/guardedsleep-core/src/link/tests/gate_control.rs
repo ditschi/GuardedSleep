@@ -39,3 +39,15 @@ fn a_pinned_parent_is_told_it_may() {
 
     assert_eq!(told(&mut l, at(1_000)), vec![true]);
 }
+
+// spec: audio-monitoring/legacy-unpinned-parent
+#[test]
+fn the_gate_control_is_told_again_on_a_new_attempt() {
+    let mut l = started(Role::Parent).0;
+    l.trust_for_test();
+    assert_eq!(told(&mut l, at(1_000)), vec![false]);
+
+    l.trust_for_test();
+
+    assert_eq!(told(&mut l, at(2_000)), vec![false]);
+}
