@@ -9,7 +9,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import uniffi.guardedsleep_core.LinkEvent
 import uniffi.guardedsleep_core.LinkInput
-import uniffi.guardedsleep_core.ManageOutcome
 
 /**
  * Slice 3 of `parent-manager-role`: a manager's removal request, through real [LinkController]s and
@@ -22,9 +21,6 @@ class ManagerRemoveTest : LinkHarness() {
 
     private val events = CopyOnWriteArrayList<LinkEvent>()
 
-    private fun places() =
-        events.filterIsInstance<LinkEvent.ManagePlaces>().lastOrNull()?.places.orEmpty()
-
     // spec: parent-manager/remove-a-parent-device-that-is-offline
     // spec: parent-manager/slot-is-free
     // spec: link-supervision/removal-does-not-touch-running-links-failure-guard
@@ -32,18 +28,12 @@ class ManagerRemoveTest : LinkHarness() {
     fun aManagerRemovesAnOfflineParentDeviceAndTheRunningLinkStays() {
         val (baby, dad) = managerOnline(events)
 
-        dad.controller.manageInput(LinkInput.RequestManageList)
-        await("list arrives") { places().size == 2 }
-        val mum = places().first { it.name == "Mum's phone" }
+        val places = requestPlaces(dad, events, 2)
+        val mum = places.first { it.name == "Mum's phone" }
         assertTrue(mum.removable)
-        assertTrue(places().first { it.you }.manager)
+        assertTrue(places.first { it.you }.manager)
 
-        dad.controller.manageInput(LinkInput.RemoveParentDevice(mum.id))
-        await("result arrives") {
-            events.filterIsInstance<LinkEvent.ManageResult>().any {
-                it.outcome == ManageOutcome.REMOVED
-            }
-        }
+        removePlace(dad, events, mum.id)
         await("pairing deleted") { baby.pairings.savedIds(Role.BABY) == listOf(one) }
         assertEquals(LinkPhase.CONNECTED, dad.controller.parent.value.link.phase)
     }
