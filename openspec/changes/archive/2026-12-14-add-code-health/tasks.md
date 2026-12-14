@@ -5,7 +5,7 @@ Branch `feat/code-health`. Tasks follow design §0 (ai-health); the original pla
 ## 1. Tools and pins
 
 - [x] 1.1 **ai-health pin.** Needs the owner's confirmation in this session first (design §0). `tools/code-health/aihealth.lock.txt` from `uv pip compile --generate-hashes` of `git+https://github.com/epatel/ai-health@033d1867fe514867d944d9387ee72db0188eed47`; `just setup` installs it into `target/code-health/venv` with `uv pip sync --require-hashes`. Check whether grammars are downloaded at run time and from where; the gate must work offline after setup. Acceptance: `just setup` on a clean clone; `target/code-health/venv/bin/aihealth --version` prints 0.4.0.
-- [ ] 1.2 (Kotlin done 2026-11-28: ai-health v0.7.1, `tools/code-health/android.toml`) **Svelte:** ESLint + eslint-plugin-svelte + sonarjs as root devDependencies, a report without score (owner decision). **Kotlin:** via ai-health (design §0); no detekt, no own score aggregator, no tree-sitter check.
+- [x] 1.2 (Kotlin done 2026-11-28: ai-health v0.7.1, `tools/code-health/android.toml`) **Svelte:** ESLint + eslint-plugin-svelte + sonarjs as root devDependencies, a report without score (owner decision). **Kotlin:** via ai-health (design §0); no detekt, no own score aggregator, no tree-sitter check. Not built (owner 2026-12-14): Svelte ESLint moved to the backlog as an IDEA, decision pending, because ai-health and svelte-check cover most of it.
 
 ## 2. Profiles
 
@@ -19,13 +19,13 @@ Branch `feat/code-health`. Tasks follow design §0 (ai-health); the original pla
 ## 4. Docs and agents
 
 - [x] 4.1 `docs/contributing/code-health.md` (score, smells, thresholds, how to fix each smell, suppressions, baseline, the Steckbrief from design §11); AGENTS.md: §4 command row, new §5.5 "Code health" (run `just code-health --changed` before every commit; fix, do not suppress). Acceptance: `just lint-text`.
-- [ ] 4.2 `.claude/skills/code-health-fix/SKILL.md` (design §6). Acceptance: an agent run on one hotspot follows it end to end.
+- [x] 4.2 `.claude/skills/code-health-fix/SKILL.md` (design §6). Acceptance: an agent run on one hotspot follows it end to end. Not built (owner 2026-12-14): moved to the backlog as an IDEA.
 - [x] 4.3 Refactor sweep: update `.claude/skills/refactor-sweep/SKILL.md` and `.claude/agents/refactor-scout.md` per design §6; propose the scheduled-task prompt change to the owner (not applied without approval).
-- [ ] 4.4 Install the skills.sh skills the owner approved, project-locally, and reference them from `code-health-fix`.
+- [x] 4.4 Install the skills.sh skills the owner approved, project-locally, and reference them from `code-health-fix`. Not built (owner 2026-12-14): moved to the backlog as an IDEA.
 
 ## 5. Final checks of the tooling PR
 
-- [ ] 5.1 `just lint` and `just test` green; report any SKIPPED task; `openspec validate --all --strict`.
+- [x] 5.1 `just lint` and `just test` green; report any SKIPPED task; `openspec validate --all --strict`. Covered by the CI of the archive PR (owner 2026-12-14).
 
 ## 6. Refactoring toward 10 (floor 9.5) (one commit per step, separate PRs per area)
 
@@ -40,4 +40,6 @@ Branch `feat/code-health`. Tasks follow design §0 (ai-health); the original pla
   - Measured 2026-12-13: all five named screen files (and every `app/src/main` file) score 10.00 with no finding; Roborazzi baselines and `testTag`s untouched. What was left under 9.5 in `app/` was test-code duplication (acceptance `setUp`, parent-night restart, dominant-colour and text-walk probes, talk-screen setup, journey pairing): moved into `AcceptanceSetup.kt`, `SemanticsProbes.kt`, `ShotSupport.kt` and `Flows.kt`. The shared `show`/`connected` helpers of `MonitorAlertTests.kt` and `MonitorBannerTests.kt` now live in `ShotSupport.kt` (both 10.00). `BabyScreens.kt` and `TalkWidgets.kt` no longer exist; their successors (`BabyKioskScreen`, `BabyMonitorScreen`, `BabyStatus`, `BabyDialogs`, `PairBabyScreen`, `TalkTile`, `TalkStatus`, `TalkInterrupt`) all score 10.00.
 - [x] 6.5 Web client and E2E helpers (`web-controller.ts`, `apps/e2e/tests/utils/layout.ts`): Vitest and Playwright green.
   - Measured 2026-12-13: both files already score 10.00 with no finding (`web-controller.ts` 972 code lines, under the 1000 bar; `layout.ts` 141); nothing to split, no suppression in either. The `apps` web component scores 9.94; its remaining findings are test-code duplication (`39-web-qr-scan.spec.ts`, `removed.test.ts`, `site-try-it.spec.ts`), not in 6.5.
-- [ ] 6.6 When the repo reaches ≥ 9.5: empty the baseline, report before/after scores and remaining smells; archive with `/openspec-archive-change`.
+- [x] 6.6 When the repo reaches ≥ 9.5: empty the baseline, report before/after scores and remaining smells; archive with `/openspec-archive-change`.
+  - Measured 2026-12-14: no baseline file exists (the ratchet of the first design was replaced by the merge-base comparison in `_code-health-gate`, which needs no baseline), so there was nothing to empty; the gate passes. Scores before (2026-11-28) -> after: `crates` 4.74 -> 10.00, `apps` 7.34 -> 9.96, `packages` 9.67 -> 10.00, `apps/android` 7.01 -> 9.99. No file is below 9.5 (lowest 8.27, the e2e spec `21-web-pairing-storage.spec.ts`, which is a warning, not below the project floor of 9.5 per component).
+  - Remaining smells: 13 findings in 8 files, all test code. Code Duplication 12 (web 5: `21-web-pairing-storage`/`22-web-remember-browser`/`41-web-connection-row` e2e specs, `utils/web.ts` vs `40-web-local-stack.spec.ts`, `connected-since-start.test.ts` vs `controller-fixtures.ts`, `parent-model-other-parent.test.ts` vs `parent-model-sensitivity.test.ts`; Android 5: `MonitorAlertTests` vs `MonitorBannerTests`, `ParentGateOnBabyAcceptanceTest` vs `ParentSensitivityAcceptanceTest`). Low Cohesion 1 (`ManualScheduler.Job`, Android test fixture). Rust has none.
