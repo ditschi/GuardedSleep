@@ -128,6 +128,6 @@ Scenarios: `device-setup/web-parent-has-the-same-control`, `audio-monitoring/web
 
 ## 13. Close
 
-- [ ] 13.1 `just mutants` once (background); zero survivors in changed core code unless listed with a proof.
+- [x] 13.1 `just mutants` once (background); zero survivors in changed core code unless listed with a proof. (22 mutants: 4 survived, `GateWarning::key` x2 in core and `gate_warning` x2 in wasm, all killed by new tests; PIT for `:platform` was stopped after 50 minutes of minion timeouts, no report.)
 - [ ] 13.2 `just spec-check`, the `059-design-atdd` alignment review, `just lint`, `just test`.
 - [ ] 13.3 `refactor-scout` in diff mode against `origin/main` (AGENTS.md §10), then the PR; archive the change.
