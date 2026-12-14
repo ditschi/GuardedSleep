@@ -68,7 +68,7 @@ The noise gate SHALL turn loud on a sample at or above the threshold when the no
 
 ### Requirement: Intermittent sound adds up
 
-The loud time SHALL add up over pauses: pauses of any length inside the window SHALL NOT reset the count. The gate SHALL turn quiet as before, 2 seconds after the last sample at or above the threshold, and the audio tail, the loud flag in the heartbeat and the claim span SHALL end at the same moments as before. The count SHALL restart when the gate turns quiet and after a talk-back restart. Changing the window, the hold time or the threshold SHALL NOT fire an alert by itself.
+The loud time SHALL add up over pauses: pauses of any length inside the window SHALL NOT reset the count. The existing rule SHALL keep counting coverage over the last hold time only, never over the window. Changing the window, the hold time or the threshold SHALL NOT fire an alert by itself.
 
 #### Scenario: Short cries with pauses add up
 
@@ -88,7 +88,7 @@ The loud time SHALL add up over pauses: pauses of any length inside the window S
 #### Scenario: Continuous cry opens at the hold time
 
 - **WHEN** the hold time is 5 seconds and a continuous cry starts at 0 s
-- **THEN** the gate turns loud at 4.9 s
+- **THEN** the gate turns loud at 4.9 s, when the loud time reaches 5.0 seconds (100 ms earlier than the former rule, which opened at 5.0 s)
 
 #### Scenario: Background loud for a quarter of the time alerts
 
@@ -98,26 +98,40 @@ The loud time SHALL add up over pauses: pauses of any length inside the window S
 #### Scenario: Dense sound opens as today (union)
 
 - **WHEN** the hold time is 5 seconds, the window is 30 seconds and the child cries 2 seconds on and 1.5 seconds off from 0 s
-- **THEN** the gate turns loud at 5.0 s, because the existing rule opens first and the window rule alone would open at 8.0 s
+- **THEN** the gate turns loud at 5.0 s, because the existing rule opens first and the window rule alone would open at 7.9 s
 
-#### Scenario: Loud time is not counted again after the gate turns quiet
+#### Scenario: Old rule coverage stays within the last hold time
 
-- **WHEN** a cry from 0 to 6 s opened the gate, the gate turned quiet at 7.9 s, and a cry of 2 seconds follows at 120 s
-- **THEN** the gate stays quiet, because the loud time of the first cry was dropped when the gate turned quiet
-
-#### Scenario: Gate still turns quiet after 2 seconds
-
-- **WHEN** the gate is loud and no sample reaches the threshold for 2 seconds
-- **THEN** the gate turns quiet at that sample, whatever the window
+- **WHEN** the hold time is 5 seconds, the window is 30 seconds and the level is above the threshold for 0.5 seconds in every 2.0 seconds from 0 s (a pause of 1.6 s never expires the stretch)
+- **THEN** the gate turns loud at 18.4 s, when the loud time reaches 5.0 seconds, and not at 8.4 s, where the whole window holds 2.5 seconds but the last hold time holds only 1.5 seconds
 
 #### Scenario: Changing the window fires no alert (failure guard)
 
 - **WHEN** the window changes from 30 seconds to 10 seconds, or the hold time from 5 seconds to 1 second, while the room is quiet
 - **THEN** no noise event starts from the change alone
 
+### Requirement: The count restarts only when the gate turns quiet
+
+The gate SHALL turn quiet as before, 2 seconds after the last sample at or above the threshold, and the audio tail, the loud flag in the heartbeat and the claim span SHALL end at the same moments as before. The count SHALL restart when the gate turns quiet and after a talk-back restart, and SHALL NOT restart when the noisy stretch expires without the gate being loud.
+
+#### Scenario: Loud time is not counted again after the gate turns quiet
+
+- **WHEN** a cry from 0 to 6 s opened the gate (last loud sample at 5.9 s, event window until 125.9 s), the gate turned quiet at 7.9 s, and a cry of 2 seconds follows at 130 s
+- **THEN** the gate stays quiet, because the loud time of the first cry was dropped when the gate turned quiet and the sound is after the event window
+
+#### Scenario: Stretch expiry keeps the loud time
+
+- **WHEN** the hold time is 5 seconds, the window is 30 seconds and the child cries 2 seconds on and 3 seconds off from 0 s, so that the noisy stretch expires in every pause
+- **THEN** the loud time is not cleared by the expiry and the gate turns loud at 10.9 s
+
+#### Scenario: Gate still turns quiet after 2 seconds
+
+- **WHEN** the gate is loud and no sample reaches the threshold for 2 seconds
+- **THEN** the gate turns quiet at that sample, whatever the window
+
 ### Requirement: Window setting
 
-The window W SHALL be a gate value next to the threshold and the hold time, per link like the hold time, from 2 seconds to 60 seconds, default 20 seconds, and SHALL be at least twice the hold time. The core SHALL validate it in the one function that validates the other gate values, for the local and for a remote change. An invalid pair SHALL be rejected as a whole. A hold-only change SHALL raise a too small stored window to twice the hold time; the core SHALL NOT lower it.
+The window W SHALL be a gate value next to the threshold and the hold time, per link like the hold time, from 2 seconds to 60 seconds, default 20 seconds, and SHALL be at least twice the hold time. An invalid pair SHALL be rejected as a whole. A stored setting from before this change without a window SHALL use 20 seconds.
 
 #### Scenario: Fresh baby unit
 
@@ -141,36 +155,60 @@ The window W SHALL be a gate value next to the threshold and the hold time, per 
 - **WHEN** a window of 60 001 ms is set
 - **THEN** it is rejected
 
-#### Scenario: Hold time raised above half the window
-
-- **WHEN** the stored window is 20 seconds and the hold time alone is changed to 15 seconds
-- **THEN** the stored window becomes 30 seconds and the status shows 30 seconds
-
 #### Scenario: Two parents with different windows
 
 - **WHEN** parent A has a window of 30 seconds, parent B 10 seconds, both have the hold time of 5 seconds, and the child cries 2 seconds on and 3 seconds off
 - **THEN** A's gate turns loud at 10.9 s and B's gate never turns loud
 
+#### Scenario: Setting stored before this change
+
+- **WHEN** a baby unit starts with a stored setting that has no window
+- **THEN** the window is 20 seconds and it is written with the next change
+
 #### Scenario: Window beyond the sample buffer
 
-- **WHEN** the window is 60 seconds and samples arrive every 100 ms
+- **WHEN** the window is 60 seconds and samples arrive every 100 ms, or every 50 ms
 - **THEN** the loud time of the whole 60 seconds is counted
+
+### Requirement: Window checks and hold changes
+
+The core SHALL check the range (and the pair rule when a message carries both values) in the one function that checks the other gate values, and the rule against the stored hold time in one resolver, both shared by the local and the remote change. A hold-only change SHALL raise a too small stored window to twice the hold time; the core SHALL NOT lower it.
+
+#### Scenario: Hold time raised above half the window
+
+- **WHEN** the stored window is 20 seconds and the hold time alone is changed to 15 seconds
+- **THEN** the stored window becomes 30 seconds and the status shows 30 seconds
+
+#### Scenario: Window below twice the stored hold time is rejected
+
+- **WHEN** the stored hold time is 5 000 ms and a request carries only a window of 9 000 ms
+- **THEN** the whole message is rejected and nothing changes
 
 ### Requirement: Re-report after an alert
 
-While a link's event window is open, its gate SHALL turn loud again when the loud time reaches 1 second instead of the hold time. The event window SHALL run 120 seconds from the last loud sample of that link's loud gate. The opening SHALL continue the event (same event number, no new missed-events entry, `noise_alert` with the re-report marker), at most once per 10 seconds per link; the hub's sound span SHALL last while any event window is open.
+While a link's event window is open, its gate SHALL turn loud again when the loud time since the gate turned quiet reaches 1 second instead of the hold time, at most once per 30 seconds per link (reported at exactly 30.0 seconds). The event window SHALL run 120 seconds from the last loud sample of a full alarm; a re-report SHALL NOT extend it. Only the baby SHALL decide what is a re-report.
 
 #### Scenario: Short sound after an alert is re-reported
 
 - **WHEN** a cry from 0 to 8 s opened the gate at 4.9 s with event E1, the gate turned quiet at 9.9 s, and a sound of 1.2 seconds starts at 50 s
 - **THEN** the gate turns loud at 50.9 s and the parent receives a `noise_alert` for event E1 with the re-report marker
 
+#### Scenario: First re-report after the alert is not delayed
+
+- **WHEN** a cry from 0 to 8 s opened the gate at 4.9 s, the gate turned quiet at 9.9 s, and a sound of 1.2 seconds starts at 12 s
+- **THEN** the gate turns loud at 12.9 s with the re-report marker, because no earlier re-report limits it
+
 #### Scenario: Event window boundary
 
-- **WHEN** the last loud sample of the loud gate was at 7.9 s and a sound opens the gate at 127.8 s
+- **WHEN** the last loud sample of the full alarm was at 7.9 s and a sound whose loud time reaches 1 second at 127.8 s
 - **THEN** it is a re-report of the same event
 - **WHEN** the loud time of a sound reaches 1 second only at 127.9 s or later
 - **THEN** it is not a re-report and reports nothing unless it lasts the hold time, when it opens a new event with a new event number
+
+#### Scenario: Re-report does not extend the event window
+
+- **WHEN** the event window of a full alarm with its last loud sample at 7.9 s is open, a re-report happens at 120.0 s, and its sound lasts until 121.1 s
+- **THEN** the event window still ends at 127.9 s, and a sound whose loud time reaches 1 second at 130 s is not a re-report
 
 #### Scenario: Cough inside the event window (failure guard)
 
@@ -189,19 +227,53 @@ While a link's event window is open, its gate SHALL turn loud again when the lou
 - **WHEN** the loud time reaches 1.0 second
 - **THEN** the sound is re-reported
 
-#### Scenario: Re-report at most once per 10 seconds
+#### Scenario: Re-report at most once per 30 seconds
 
-- **WHEN** a re-report happened at 50.9 s, the gate turned quiet at 53.1 s, a sound of 2 seconds comes at 56.0 s and loud samples come again at 61.0 s
-- **THEN** the sound at 56.0 s is not reported and the loud sample at 61.0 s opens the gate and sends a second re-report for the same event
-- **WHEN** the loud time of another sound reaches 1 second exactly 10.0 seconds after the last re-report
-- **THEN** it is reported, and at 9.9 seconds it is not
+- **WHEN** the window is 30 seconds, a re-report happened at 50.9 s, the gate turned quiet at 53.1 s, and a sound of 2 seconds comes at 60.0 s
+- **THEN** it is not reported and the gate stays quiet, and its loud time stays in the window
+- **WHEN** a knock of 0.1 seconds comes at 80.8 s (29.9 seconds after the re-report)
+- **THEN** nothing is reported
+- **WHEN** the knock comes at 80.9 s instead (30.0 seconds after the re-report)
+- **THEN** it opens the gate and sends a second re-report for the same event
 
-#### Scenario: Crying all night buzzes at most every 10 seconds (failure guard)
+#### Scenario: Crying all night gives at most four re-reports per event window (failure guard)
 
-- **WHEN** a child cries 2 seconds on and 3 seconds off for 2 minutes after an alert
-- **THEN** the parent receives at most one re-report per 10 seconds
+- **WHEN** a sound of 1.2 seconds comes every 20 seconds for 2 minutes inside an event window of 120 seconds
+- **THEN** the parent receives at most one re-report per 30 seconds, so at most 4 in the event window
+
+### Requirement: A re-report continues the event
+
+A re-report SHALL carry the event number of the link's latest full alarm, start no new missed-events entry on a trusted link and send a `noise_alert` with the re-report marker. A re-report on a link that is not trusted SHALL count as a missed sound in the missed-events report (count, maximum level, offset).
 
 #### Scenario: Re-report keeps the claim calm
 
-- **WHEN** parent A acknowledged an event at 8 s, parent B was silenced by A's claim, and the sound returns at 50.9 s so that both gates re-report
+- **WHEN** parent A acknowledged an event at 8 s, parent B was silenced by A's claim, and a short sound returns at 50.9 s so that both gates re-report
 - **THEN** A receives its re-report with its own event number and B receives no tone and no vibration
+
+#### Scenario: Re-report during an outage is a missed sound
+
+- **WHEN** the link to the parent is down at 50.9 s and the gate re-reports there
+- **THEN** the missed-events report counts the sound (count, maximum level, offset) and the parent sees it after the recovery
+- **WHEN** the link comes up while the gate is loud from that re-report
+- **THEN** the baby sends a normal noise event, and a missed-events report first
+
+### Requirement: A sustained sound after an alert is a full alarm
+
+The loud time SHALL keep counting through the re-report: when the loud time since the gate turned quiet reaches the hold time, the baby SHALL send a normal `noise_alert` without the marker, a full alarm and a new sound that rings every parent, also one silenced by another parent's claim. The 30-second limit SHALL NOT hold it back.
+
+#### Scenario: Sustained cry after an alert gives a re-report and then a full alarm
+
+- **WHEN** the hold time is 5 seconds, a cry from 0 to 8 s opened the gate at 4.9 s, the gate turned quiet at 9.9 s, and a cry of 6 seconds starts at 50 s
+- **THEN** the parent receives a `noise_alert` with the re-report marker at 50.9 s, and a normal `noise_alert` without the marker at 54.9 s, when the loud time since the gate turned quiet reaches 5.0 seconds
+- **WHEN** the cry lasts only 4.5 seconds
+- **THEN** only the re-report at 50.9 s is sent
+
+#### Scenario: Sustained cry after an alert rings the silenced parent
+
+- **WHEN** parent A acknowledged the first event at 8 s, parent B was silenced by A's claim, and a cry of 6 seconds starts at 50 s
+- **THEN** the re-report at 50.9 s gives B no tone and no vibration, and the full alarm at 54.9 s rings both A and B as a new sound
+
+#### Scenario: A cry of minutes inside the event window always reaches a full alarm (failure guard)
+
+- **WHEN** an alert with its last loud sample at 7.9 s was followed by a re-report at 50.9 s, the gate turned quiet at 53.1 s, and a continuous cry of 3 minutes starts at 60 s, where the 30-second limit still holds back a re-report
+- **THEN** the limit does not hold it back and a full alarm is sent at 64.9 s, when the loud time since the gate turned quiet reaches 5.0 seconds
