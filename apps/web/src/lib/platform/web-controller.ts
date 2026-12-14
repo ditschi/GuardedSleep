@@ -13,6 +13,7 @@ import {
   type AlarmTonePlayback,
   type AlertPresetUi,
   type AlertSettingUi,
+  type GateWarningUi,
   type AppController,
   type AppState,
   type BabyMonitorState,
@@ -908,6 +909,14 @@ export class WebController implements AppController {
 
   requestNoiseGate(..._gate: [number | null, number | null]): void {
     // Parent gates on the baby are Android only; the web client never offers them.
+  }
+
+  undoNoiseGate(): void {
+    // Android only (see requestNoiseGate).
+  }
+
+  gateWarning(..._gate: [number, number]): GateWarningUi {
+    return "none";
   }
 
   resetAllParents(): void {

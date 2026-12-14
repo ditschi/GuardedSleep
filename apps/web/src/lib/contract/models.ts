@@ -283,6 +283,8 @@ export interface ParentMonitorState {
   manageEntry: ManageEntry;
   /** "Invite a parent device" on the monitor; the web client never offers it. */
   inviteEntry: InviteEntry;
+  /** The "Sensitivity" control of this link (Android only; the web client never fills it). */
+  sensitivity: SensitivityUi;
   /** The invite in progress; always null on the web. */
   invite: InviteUi | null;
   /** The list the baby unit sent a manager; null before. */
@@ -328,6 +330,36 @@ export type ParentChipUi = "monitoring" | "waiting" | "not_monitoring";
 export interface GateValuesUi {
   threshold: number;
   holdSeconds: number;
+}
+
+export type SensitivityButtonUi = "hidden" | "enabled" | "disabled_needs_reconnect";
+export type GateRequestUi = "pending" | "applied" | "failed";
+export type GateRelationUi = "more_sensitive" | "same" | "less_sensitive";
+export type GateWarningUi = "none" | "alerts_late" | "may_not_hear_quiet_crying";
+
+/** The parent's Sensitivity control (mirrors `SensitivityUi`; the web client keeps it hidden). */
+export interface SensitivityUi {
+  button: SensitivityButtonUi;
+  request: GateRequestUi | null;
+  tooSoon: boolean;
+  values: GateValuesUi | null;
+  warning: GateWarningUi;
+  relation: GateRelationUi | null;
+  ownSettingStatement: boolean;
+  undoAvailable: boolean;
+}
+
+export function defaultSensitivity(): SensitivityUi {
+  return {
+    button: "hidden",
+    request: null,
+    tooSoon: false,
+    values: null,
+    warning: "none",
+    relation: null,
+    ownSettingStatement: false,
+    undoAvailable: false,
+  };
 }
 
 /** One parent's own gate on the baby kiosk (Android only; the web baby never fills it). */
@@ -875,6 +907,7 @@ export function defaultParentMonitor(): ParentMonitorState {
     removed: false,
     manageEntry: "hidden",
     inviteEntry: "hidden",
+    sensitivity: defaultSensitivity(),
     invite: null,
     places: null,
     removalNotice: null,
