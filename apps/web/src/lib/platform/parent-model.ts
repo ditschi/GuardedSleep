@@ -19,6 +19,7 @@ import type { AlertSink, LinkSnapshot } from "./alert-sink";
 import type { Clock } from "./clock";
 import { durationOf, elapsedAt, type DurationMs, type ElapsedMs } from "../time";
 import type { InboundAudioStats } from "./media-engine";
+import { GateView } from "./gate-view";
 import { QuietSince } from "./quiet-since";
 import { SilenceRequestTracker } from "./silence-request";
 import { ListenState } from "./listen-state";
@@ -68,6 +69,8 @@ export interface ParentModelDeps {
   /** The core's silence mapping. */
   peerSilence: CoreApi["peerSilence"];
   silenceRequestWindowMs: CoreApi["silenceRequestWindowMs"];
+  /** The core's warning for a gate (`parent-adjusts-sensitivity`). */
+  gateWarning: CoreApi["gateWarning"];
   onChange: (state: ParentMonitorState) => void;
 }
 
@@ -148,6 +151,8 @@ export class ParentModel {
   private appliedMuted: boolean | null = null;
 
   private peerStatus: DeviceStatus | null = null;
+  /** The Sensitivity control's state (`parent-adjusts-sensitivity`). */
+  private readonly gate: GateView;
   /** How the last verified link runs (`diag_connection_path`); kept across reconnects of a run. */
   private connectionPath: ConnectionPath | null = null;
   private readonly silence: SilenceRequestTracker;
@@ -270,10 +275,19 @@ export class ParentModel {
       this.softUntilWall = null;
     },
     noise_gate_changed: () => {},
-    // The sensitivity screen shows the request states in a later slice (parent-adjusts-sensitivity).
-    noise_gate_request: () => {},
-    noise_gate_request_too_soon: () => {},
-    noise_gate_undo: () => {},
+    // The Sensitivity control shows the core's words (`parent-adjusts-sensitivity`).
+    noise_gate_request: (e) => {
+      this.gate.onRequest(e);
+    },
+    noise_gate_request_too_soon: () => {
+      this.gate.onTooSoon();
+    },
+    noise_gate_undo: (e) => {
+      this.gate.onUndo(e);
+    },
+    gate_control: (e) => {
+      this.gate.onControl(e);
+    },
     // Baby-side notice that the core sent a noise event; the parent has its own noise_alert.
     noise_alert_sent: () => {},
     status: () => {},
@@ -298,6 +312,7 @@ export class ParentModel {
     this.threshold = deps.threshold;
     this.peerSilence = deps.peerSilence;
     this.silence = new SilenceRequestTracker(deps.silenceRequestWindowMs());
+    this.gate = new GateView(deps.gateWarning);
     this.onChange = deps.onChange;
   }
 
@@ -358,6 +373,7 @@ export class ParentModel {
     this.listen.mode = "off";
     this.monitoringSince = null;
     this.peerStatus = null;
+    this.gate.reset();
     this.connectionPath = null;
     this.silence.reset();
     this.missed = null;
@@ -840,6 +856,7 @@ export class ParentModel {
       otherParent: this.phase === "connected" ? otherParentOf(this.peerStatus) : null,
       connectionPath: this.connectionPath,
       babyThreshold: this.peerStatus?.noise_threshold ?? null,
+      sensitivity: this.gate.view(this.phase === "connected", this.peerStatus),
       level: this.phase === "connected" ? this.meter(now) : 0,
       levelKnown: this.levelKnown(now),
       quietSinceWallMs: this.quiet.wall,

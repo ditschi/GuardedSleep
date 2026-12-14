@@ -461,3 +461,20 @@
     border: 0;
   }
 }
+
+/* The risky-gate chip of the parent's Sensitivity control: safety tokens only, so night mode and
+   the colour scheme never tint it (`ui-appearance`). */
+.gs-sensitivity-chip {
+  background: var(--safety-warn-container);
+  color: var(--safety-warn);
+  box-shadow: inset 0 0 0 2px var(--safety-warn);
+  border-radius: 12px;
+  padding: 8px 12px;
+  margin: 0;
+  font-weight: 600;
+}
+
+.gs-sensitivity-choice-warning {
+  color: var(--safety-warn);
+  margin: 0;
+}

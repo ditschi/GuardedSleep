@@ -3,6 +3,7 @@ import type {
   AlertPresetUi,
   AlertSettingUi,
   GateWarningUi,
+  NoiseGate,
   ChannelPlanUi,
   AlarmTonePlayback,
   AppState,
@@ -175,11 +176,11 @@ export interface AppController {
   /** Hides the risky chip for the running monitoring run only; never stored. */
   dismissRiskyChip(): void;
   /** Parent: changes its own gate on the baby (core units); null keeps a value. */
-  requestNoiseGate(threshold: number | null, holdMs: number | null): void;
+  requestNoiseGate(gate: NoiseGate): void;
   /** Parent: "Undo" of the last applied gate request. */
   undoNoiseGate(): void;
   /** The core's warning for a chosen gate (linear threshold, hold in ms). */
-  gateWarning(threshold: number, holdMs: number): GateWarningUi;
+  gateWarning(gate: NoiseGate): GateWarningUi;
   /** Baby: forgets every parent's own gate. */
   resetAllParents(): void;
   acknowledgeAlarm(): void;
