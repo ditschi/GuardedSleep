@@ -319,11 +319,11 @@
     { "n": 102, "now": 24750, "input": { "type": "tick" } },
     {
       "n": 103,
-      "now": 25053,
+      "now": 24953,
       "input": {
         "type": "attempt_data_message",
         "attempt": 1,
-        "text": "{\"type\":\"noise_alert\",\"v\":3,\"rms\":0.5,\"t\":25000}"
+        "text": "{\"type\":\"noise_alert\",\"v\":3,\"rms\":0.5,\"t\":24900}"
       }
     },
     { "n": 104, "now": 25250, "input": { "type": "tick" } },

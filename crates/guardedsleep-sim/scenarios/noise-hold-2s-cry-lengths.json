@@ -1,7 +1,7 @@
 {
   "schema": "gs-scenario/1",
   "id": "noise-hold-2s-cry-lengths",
-  "description": "With a 2 s hold a cry of 1.5 s raises no alert; a cry of 2.1 s (2.0 s of hold plus one sample) does.",
+  "description": "With a 2 s hold a cry of 1.5 s raises no alert; a cry of 2.1 s that starts after the 20 s window has passed (so the loud time of the first cry is gone) does.",
   "seed": 1,
   "peers": [
     {
@@ -50,21 +50,21 @@
       "for_ms": 10000
     },
     {
-      "at": 34500,
+      "at": 45000,
       "do": "levels",
       "peer": "baby",
       "rms": 0.3,
       "for_ms": 2100
     },
     {
-      "at": 36600,
+      "at": 47100,
       "do": "levels",
       "peer": "baby",
       "rms": 0.01,
       "for_ms": 10000
     },
     {
-      "at": 46500,
+      "at": 57000,
       "do": "end"
     }
   ],
@@ -85,7 +85,7 @@
       "where": {
         "probe": false
       },
-      "within_ms": [0, 36400]
+      "within_ms": [0, 46800]
     },
     {
       "peer": "parent",
@@ -93,7 +93,7 @@
       "where": {
         "probe": false
       },
-      "within_ms": [36400, 36700],
+      "within_ms": [46900, 47200],
       "count": 1
     }
   ]

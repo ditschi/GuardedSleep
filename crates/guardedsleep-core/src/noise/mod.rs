@@ -121,8 +121,10 @@ const NOMINAL_SAMPLE_MS: u64 = 100;
 const NOMINAL_SAMPLE: DurationMs = DurationMs::new(NOMINAL_SAMPLE_MS);
 const MAX_SAMPLE_COVER: DurationMs = DurationMs::new(MAX_SAMPLE_COVER_MS);
 const RELEASE: DurationMs = DurationMs::new(RELEASE_MS);
-/// Hard bound on the window buffer (15 s at 100 ms is 150 entries).
-const MAX_WINDOW_ENTRIES: usize = 512;
+/// Loud samples this close together share one run of the window buffer.
+const RUN_SPAN: DurationMs = DurationMs::new(NOMINAL_SAMPLE_MS);
+/// The window W of the loud-time rule until it is a setting (slice 2).
+const DEFAULT_WINDOW: DurationMs = DurationMs::new(20_000);
 
 // The release must outlast a full sample cover, or one sparse sample would end a stretch.
 const _: () = assert!(RELEASE_MS >= MAX_SAMPLE_COVER_MS);

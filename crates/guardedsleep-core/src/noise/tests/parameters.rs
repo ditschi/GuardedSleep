@@ -24,11 +24,11 @@ fn restart_needs_a_fresh_hold() {
     let mut g = NoiseGate::new(params(T, 300));
     g.sample(MonoMs::new(0), 0.5);
     g.restart_hold(MonoMs::new(100));
-    // 400 ms after the first loud sample, but the stretch starts over at the restart.
+    // 400 ms after the first loud sample, but the count starts over at the restart.
     assert_eq!(g.sample(MonoMs::new(400), 0.5), None);
-    assert_eq!(g.sample(MonoMs::new(600), 0.5), None);
+    assert_eq!(g.sample(MonoMs::new(500), 0.5), None);
     assert!(matches!(
-        g.sample(MonoMs::new(700), 0.5),
+        g.sample(MonoMs::new(600), 0.5),
         Some(GateChange::Loud { .. })
     ));
 }

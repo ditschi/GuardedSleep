@@ -316,11 +316,11 @@
     { "n": 99, "now": 24750, "input": { "type": "tick" } },
     {
       "n": 100,
-      "now": 25053,
+      "now": 24953,
       "input": {
         "type": "attempt_data_message",
         "attempt": 1,
-        "text": "{\"type\":\"noise_alert\",\"v\":3,\"rms\":0.5,\"t\":25000}"
+        "text": "{\"type\":\"noise_alert\",\"v\":3,\"rms\":0.5,\"t\":24900}"
       }
     },
     { "n": 101, "now": 25250, "input": { "type": "tick" } },
@@ -1166,11 +1166,11 @@
     { "n": 649, "now": 204750, "input": { "type": "tick" } },
     {
       "n": 650,
-      "now": 205014,
+      "now": 204914,
       "input": {
         "type": "attempt_data_message",
         "attempt": 1,
-        "text": "{\"type\":\"noise_alert\",\"v\":3,\"rms\":0.5,\"t\":205000}"
+        "text": "{\"type\":\"noise_alert\",\"v\":3,\"rms\":0.5,\"t\":204900}"
       }
     },
     { "n": 651, "now": 205250, "input": { "type": "tick" } },
@@ -1797,11 +1797,11 @@
       }
     ],
     [],
-    [],
     [
       { "type": "emit", "event": { "type": "alert_volume_step", "event_id": 1, "index": 0 } },
       { "type": "output", "event": { "type": "volume_step", "step": 0, "level": 100 } }
     ],
+    [],
     [],
     [],
     [

@@ -1,8 +1,8 @@
 //! The gate: loud on a held stretch of loud samples, quiet after the release time.
 
 use super::stretch::Stretch;
-use super::window::{Entry, Window};
-use super::{MAX_SAMPLE_COVER, NOMINAL_SAMPLE};
+use super::window::Window;
+use super::{DEFAULT_WINDOW, MAX_SAMPLE_COVER, NOMINAL_SAMPLE};
 use crate::time::{DurationMs, MonoMs};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -24,13 +24,12 @@ pub(crate) struct NoiseGate {
     params: GateParams,
     window: Window,
     prev_at: Option<MonoMs>,
+    prev_loud: bool,
     stretch: Stretch,
     loud: bool,
     last_rms: f64,
-    /// Stub for slice 1 (`alarm-on-intermittent-crying`): the window W of the loud-time rule.
-    /// Not read yet; the green step makes the gate use it, slice 2 turns it into a wire value.
-    #[allow(dead_code)] // not read until the window rule lands (tasks.md 1.2)
-    window_ms: DurationMs,
+    /// The window W of the loud-time rule; slice 2 turns it into a per-link setting.
+    window_len: DurationMs,
 }
 
 impl NoiseGate {
@@ -39,17 +38,18 @@ impl NoiseGate {
             params,
             window: Window::default(),
             prev_at: None,
+            prev_loud: false,
             stretch: Stretch::default(),
             loud: false,
             last_rms: 0.0,
-            window_ms: DurationMs::new(20_000),
+            window_len: DEFAULT_WINDOW,
         }
     }
 
     /// Test knob for the window W until it is a gate parameter (slice 2).
     #[cfg(test)]
     pub(crate) fn set_window(&mut self, window: DurationMs) {
-        self.window_ms = window;
+        self.window_len = window;
     }
 
     pub(crate) fn last_rms(&self) -> f64 {
@@ -85,6 +85,7 @@ impl NoiseGate {
     pub(crate) fn restart_hold(&mut self, now: MonoMs) {
         self.window.clear();
         self.prev_at = None;
+        self.prev_loud = false;
         self.stretch.restart(now);
     }
 
@@ -102,26 +103,24 @@ impl NoiseGate {
             0.0
         };
         self.last_rms = rms;
-        let covered = self.cover_of(now);
-        self.prev_at = Some(now);
         let is_loud_sample = rms >= self.params.threshold;
+        let covered = self.cover_of(now, is_loud_sample);
+        self.prev_at = Some(now);
+        self.prev_loud = is_loud_sample;
 
         // A stretch that saw no loud sample for the release time is over, before this sample
         // may start a new one.
         let expired = self.stretch.is_expired(now);
         if expired {
+            // The expiry ends the stretch only: the loud time stays and adds up over pauses.
             self.stretch.end();
-            self.window.clear();
         }
         if is_loud_sample {
             self.stretch.note_loud(now);
+            self.window.push_loud(now, covered);
         }
-        let entry = Entry {
-            at: now,
-            covered,
-            loud: is_loud_sample,
-        };
-        self.window.push(entry, self.params.hold);
+        self.window
+            .prune(now, self.window_len.max(self.params.hold));
 
         if is_loud_sample {
             self.on_loud_sample(now, rms)
@@ -130,10 +129,18 @@ impl NoiseGate {
         }
     }
 
-    /// How long this sample counts for: the time since the previous one, at most the cap.
-    fn cover_of(&self, now: MonoMs) -> DurationMs {
-        self.prev_at
-            .map_or(NOMINAL_SAMPLE, |p| now.since(p).min(MAX_SAMPLE_COVER))
+    /// How long this sample counts for: the time since the previous one, at most the cap. A loud
+    /// sample after a quiet one counts one nominal sample only: the quiet time before it was not
+    /// loud, so a lone knock after a gap in the samples never fills a short hold time alone.
+    fn cover_of(&self, now: MonoMs, loud: bool) -> DurationMs {
+        let since_prev = self
+            .prev_at
+            .map_or(NOMINAL_SAMPLE, |p| now.since(p).min(MAX_SAMPLE_COVER));
+        if loud && !self.prev_loud {
+            since_prev.min(NOMINAL_SAMPLE)
+        } else {
+            since_prev
+        }
     }
 
     fn on_loud_sample(&mut self, now: MonoMs, rms: f64) -> Option<GateChange> {
@@ -144,12 +151,14 @@ impl NoiseGate {
         Some(GateChange::Loud { rms })
     }
 
-    /// The stretch lasted at least the hold time and its loud samples cover at least half of it.
+    /// Either rule opens the gate: the stretch lasted the hold time and its loud samples cover
+    /// half of the last hold time, or the loud time of the whole window reaches the hold time.
     fn has_held(&self, now: MonoMs) -> bool {
         let hold = self.params.hold;
         let lasted = self.stretch.lasted(now).is_some_and(|d| d >= hold);
-        let loud_cover = self.window.loud_cover();
-        lasted && loud_cover.saturating_add(loud_cover) >= hold
+        let loud_cover = self.window.loud_cover(now, hold);
+        (lasted && loud_cover.saturating_add(loud_cover) >= hold)
+            || self.window.loud_total() >= hold
     }
 
     /// A quiet sample releases a loud gate once the stretch expired.
@@ -158,6 +167,8 @@ impl NoiseGate {
             return None;
         }
         self.loud = false;
+        // The loud time that led to an opening is not used for the next one.
+        self.window.clear();
         Some(GateChange::Quiet)
     }
 }

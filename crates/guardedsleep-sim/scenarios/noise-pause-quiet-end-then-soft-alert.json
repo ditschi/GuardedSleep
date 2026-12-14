@@ -137,7 +137,7 @@
     {
       "peer": "parent",
       "event": "alert_channel_due",
-      "within_ms": [205000, 206000],
+      "within_ms": [204900, 206000],
       "count_min": 1
     },
     {

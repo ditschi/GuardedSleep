@@ -1,46 +1,68 @@
-//! The sliding window of the last hold time: which samples were loud and what they covered.
+//! The loud time of the last window: runs of loud samples, coalesced and bounded by time.
 
 use std::collections::VecDeque;
 
-use super::MAX_WINDOW_ENTRIES;
+use super::RUN_SPAN;
 use crate::time::{DurationMs, MonoMs};
 
+/// Loud samples that follow each other within [`RUN_SPAN`](super::RUN_SPAN), merged into one.
 #[derive(Debug, Clone, Copy)]
-pub(super) struct Entry {
-    pub(super) at: MonoMs,
-    pub(super) covered: DurationMs,
-    pub(super) loud: bool,
+struct Run {
+    first: MonoMs,
+    last: MonoMs,
+    covered: DurationMs,
 }
 
 #[derive(Debug, Clone, Default)]
 pub(super) struct Window {
-    entries: VecDeque<Entry>,
+    runs: VecDeque<Run>,
 }
 
 impl Window {
     pub(super) fn clear(&mut self) {
-        self.entries.clear();
+        self.runs.clear();
     }
 
-    /// Adds a sample and drops what is older than `hold` (and anything beyond the buffer bound).
-    pub(super) fn push(&mut self, entry: Entry, hold: DurationMs) {
-        let now = entry.at;
-        self.entries.push_back(entry);
-        while self
-            .entries
-            .front()
-            .is_some_and(|e| e.at.after(hold) <= now)
-            || self.entries.len() > MAX_WINDOW_ENTRIES
+    /// Adds a loud sample that covers `covered`. Quiet samples add nothing.
+    pub(super) fn push_loud(&mut self, at: MonoMs, covered: DurationMs) {
+        if let Some(run) = self.runs.back_mut()
+            && at.since(run.first) < RUN_SPAN
         {
-            self.entries.pop_front();
+            run.last = at;
+            run.covered = run.covered.saturating_add(covered);
+            return;
+        }
+        self.runs.push_back(Run {
+            first: at,
+            last: at,
+            covered,
+        });
+    }
+
+    /// Drops what is older than `horizon`: the buffer is bounded by time, not by a sample count,
+    /// so any sample rate keeps the same window.
+    pub(super) fn prune(&mut self, now: MonoMs, horizon: DurationMs) {
+        while self
+            .runs
+            .front()
+            .is_some_and(|r| r.last.after(horizon) <= now)
+        {
+            self.runs.pop_front();
         }
     }
 
-    /// How long the loud samples of the window cover.
-    pub(super) fn loud_cover(&self) -> DurationMs {
-        self.entries
+    /// The loud time of the whole window.
+    pub(super) fn loud_total(&self) -> DurationMs {
+        self.runs
             .iter()
-            .filter(|e| e.loud)
-            .fold(DurationMs::ZERO, |sum, e| sum.saturating_add(e.covered))
+            .fold(DurationMs::ZERO, |sum, r| sum.saturating_add(r.covered))
+    }
+
+    /// The loud time within the last `span` only (the old rule's view).
+    pub(super) fn loud_cover(&self, now: MonoMs, span: DurationMs) -> DurationMs {
+        self.runs
+            .iter()
+            .filter(|r| r.last.after(span) > now)
+            .fold(DurationMs::ZERO, |sum, r| sum.saturating_add(r.covered))
     }
 }
