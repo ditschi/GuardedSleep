@@ -275,7 +275,7 @@ pub enum LinkInput {
     /// Baby hub link: this link's own gate values come back after a restart (the platform keeps
     /// them per pairing). The link takes them as its own, as if its parent had asked, so a later
     /// change of the baby's default leaves them alone; values equal to the current gate change
-    /// nothing. Out-of-range values are ignored.
+    /// nothing. Out-of-range values (and a window under twice the hold time) are ignored.
     RestoreOwnGate {
         threshold: f64,
         hold_ms: u64,

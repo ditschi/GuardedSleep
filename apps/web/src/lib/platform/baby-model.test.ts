@@ -85,6 +85,7 @@ describe("BabyModel", () => {
       type: "noise_gate_changed",
       threshold: 0.3,
       hold_ms: 7_000,
+      window_ms: 20_000,
       source: "local",
     });
     expect(t.state).toMatchObject({ threshold: 0.3, holdSeconds: 7 });
@@ -98,6 +99,7 @@ describe("BabyModel", () => {
       type: "noise_gate_changed",
       threshold: 0.3,
       hold_ms: 7_000,
+      window_ms: 20_000,
       source: "parent",
     });
     expect(t.state).toEqual(before);

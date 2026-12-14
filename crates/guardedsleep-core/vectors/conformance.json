@@ -2235,6 +2235,7 @@
             "type": "noise_gate_changed",
             "threshold": 0.3,
             "hold_ms": 2000,
+            "window_ms": 20000,
             "source": "local"
           }
         }

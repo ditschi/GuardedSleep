@@ -102,7 +102,13 @@ describe("WebController: web baby takes a remote gate change", () => {
     };
 
     t.core.script = () => [
-      emit({ type: "noise_gate_changed", threshold: 0.4, hold_ms: 9_000, source: "parent" }),
+      emit({
+        type: "noise_gate_changed",
+        threshold: 0.4,
+        hold_ms: 9_000,
+        window_ms: 20_000,
+        source: "parent",
+      }),
     ];
     t.time.advance(250);
     await flush();
