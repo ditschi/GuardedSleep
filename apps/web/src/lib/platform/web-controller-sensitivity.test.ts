@@ -41,6 +41,21 @@ describe("WebController: parent Sensitivity", () => {
     expect(t.core.types()).toContain("undo_noise_gate");
   });
 
+  // spec: device-setup/parent-changes-the-window
+  it("sends the window with the request, in milliseconds", async () => {
+    const t = setup();
+    await pairedParent(t);
+
+    t.controller.requestNoiseGate({ threshold: null, holdMs: null, windowMs: 10_000 });
+
+    expect(t.core.inputs).toContainEqual({
+      type: "request_noise_gate",
+      threshold: null,
+      hold_ms: null,
+      window_ms: 10_000,
+    });
+  });
+
   // spec: audio-monitoring/web-parent-on-an-android-baby
   it("shows the core's words on the parent store", async () => {
     const t = setup();

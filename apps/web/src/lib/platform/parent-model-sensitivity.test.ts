@@ -171,4 +171,19 @@ describe("web parent Sensitivity control state", () => {
       ownSettingStatement: false,
     });
   });
+
+  // spec: device-setup/old-baby-shows-no-window-row
+  it("reads the window from the baby's status, and shows none for an old baby", () => {
+    const t = setup();
+    t.connect();
+    t.status({ noise_threshold: 0.12, noise_hold_ms: 5_000 });
+    expect(t.state.sensitivity.values).toEqual({
+      threshold: 0.12,
+      holdSeconds: 5,
+      windowSeconds: null,
+    });
+
+    t.status({ noise_threshold: 0.12, noise_hold_ms: 5_000, noise_window_ms: 20_000 });
+    expect(t.state.sensitivity.values?.windowSeconds).toBe(20);
+  });
 });

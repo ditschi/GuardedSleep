@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import App from "../App.svelte";
 import { createFakeController, type FakeController } from "../lib/contract/fake-controller";
 import { locale } from "../lib/i18n/store";
-import { openSettingsPage } from "../test/screen-fixtures";
+import { openAdvancedPage, openSettingsPage } from "../test/screen-fixtures";
 
 async function expectChoices(kind: "hold" | "tail", seconds: number[]): Promise<void> {
   for (const sec of seconds) {
@@ -60,5 +60,36 @@ describe("hold and audio tail in the web settings", () => {
   it("shows no tail on the parent device", async () => {
     await openDetection("parent");
     expect(screen.queryByTestId("settings_tail_15")).toBeNull();
+  });
+});
+
+// spec: device-setup/choices-limited-by-the-hold-time
+describe("window row in the web baby's Advanced settings", () => {
+  afterEach(() => {
+    window.history.replaceState(null, "", "/");
+    locale.set("en");
+  });
+
+  async function openAdvancedAsBaby(holdSeconds: number): Promise<void> {
+    const c = createFakeController();
+    c.app.update((s) => ({ ...s, role: "baby" }));
+    c.settings.update((s) => ({ ...s, holdSeconds }));
+    window.history.replaceState(null, "", "/settings");
+    render(App, { controller: c });
+    await openAdvancedPage();
+  }
+
+  it("shows the default 20 s in plain words", async () => {
+    await openAdvancedAsBaby(5);
+    expect(await screen.findByTestId("gate_window_20")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("gate_window_row")).not.toHaveTextContent(/window|hold/i);
+    expect(screen.getByTestId("gate_window_row")).toHaveTextContent("how many seconds");
+  });
+
+  it("offers only 30, 45 and 60 s at a hold of 15 s and shows 30 s", async () => {
+    await openAdvancedAsBaby(15);
+    expect(await screen.findByTestId("gate_window_30")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByTestId("gate_window_10")).toBeNull();
+    expect(screen.queryByTestId("gate_window_20")).toBeNull();
   });
 });
