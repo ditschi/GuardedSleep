@@ -303,3 +303,18 @@ mod release_surface {
         }
     }
 }
+
+// The wasm entry point only forwards the core's stable warning key; a native test keeps a mutant
+// that returns a constant from surviving (the web client switches on these strings).
+#[cfg(test)]
+mod gate_warning_keys {
+    #[test]
+    fn forwards_the_core_key_for_each_warning() {
+        assert_eq!(super::gate_warning(0.01, 5_000.0), "none");
+        assert_eq!(super::gate_warning(0.01, 10_001.0), "alerts_late");
+        assert_eq!(
+            super::gate_warning(0.1778, 5_000.0),
+            "may_not_hear_quiet_crying"
+        );
+    }
+}

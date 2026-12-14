@@ -58,3 +58,15 @@ fn a_threshold_exactly_on_the_line_is_not_risky() {
     // 10^(-30/20), the line itself: only "above" warns.
     assert!(!is_risky_gate(0.031_622_776_601_683_8, 5_000));
 }
+
+// spec: audio-monitoring/hold-warning
+#[test]
+fn the_warning_keys_are_the_stable_strings_the_web_client_switches_on() {
+    use crate::noise::GateWarning;
+    assert_eq!(GateWarning::None.key(), "none");
+    assert_eq!(GateWarning::AlertsLate.key(), "alerts_late");
+    assert_eq!(
+        GateWarning::MayNotHearQuietCrying.key(),
+        "may_not_hear_quiet_crying"
+    );
+}
