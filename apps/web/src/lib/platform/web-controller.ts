@@ -1,3 +1,4 @@
+// aihealth: disable=primitive_obsession -- the contract methods take plain numbers, as the Android AppController does; a wrapper type would only be cosmetic
 import type { CoreApi, DeviceStatus } from "@guardedsleep/core-wasm";
 import { get, readable, writable, type Readable } from "svelte/store";
 import {

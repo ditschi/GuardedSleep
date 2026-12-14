@@ -833,20 +833,27 @@ export class ParentModel {
   private sensitivity(): SensitivityUi {
     const connected = this.phase === "connected";
     const status = this.peerStatus;
-    const threshold = status?.noise_threshold ?? null;
-    const holdMs = status?.noise_hold_ms ?? null;
-    const known = threshold !== null && holdMs !== null;
     const other = otherParentOf(status);
     return {
       button: connected ? this.gateButton() : "hidden",
       // The core ends a pending request in 11 s even on a lost link; a model reset forgets it.
       request: this.gateRequest,
       tooSoon: this.gateTooSoon && connected,
-      values: known ? { threshold, holdSeconds: Math.round(holdMs / 1000) } : null,
-      warning: known ? this.gateWarning(threshold, holdMs) : "none",
+      ...this.gateValues(status),
       relation: connected ? (status?.other_parent_gate ?? null) : null,
       ownSettingStatement: connected && (other === "connected" || other === "absent"),
       undoAvailable: this.gateUndo && connected,
+    };
+  }
+
+  /** The baby's gate as last reported, with the core's warning for it. */
+  private gateValues(status: DeviceStatus | null): Pick<SensitivityUi, "values" | "warning"> {
+    const threshold = status?.noise_threshold;
+    const holdMs = status?.noise_hold_ms;
+    if (threshold == null || holdMs == null) return { values: null, warning: "none" };
+    return {
+      values: { threshold, holdSeconds: Math.round(holdMs / 1000) },
+      warning: this.gateWarning(threshold, holdMs),
     };
   }
 
