@@ -138,13 +138,13 @@ pub fn min_noise_threshold() -> f64 {
     guardedsleep_core::noise::MIN_NOISE_THRESHOLD
 }
 
-/// Whether a noise gate is risky: a threshold above -30 dBFS or a hold above 10 s. The clients
-/// warn and never block.
-#[wasm_bindgen(js_name = isRiskyGate)]
-pub fn is_risky_gate(threshold: f64, hold_ms: f64) -> bool {
-    // The hold is a whole number of milliseconds; a negative or NaN value saturates to 0, which is
-    // never risky, so a malformed hold cannot raise a false warning.
-    guardedsleep_core::noise::is_risky_gate(threshold, hold_ms as u64)
+/// Which warning a noise gate earns: `none`, `alerts_late` (hold above 10 s) or
+/// `may_not_hear_quiet_crying` (threshold above -30 dBFS, which wins when both apply).
+#[wasm_bindgen(js_name = gateWarning)]
+pub fn gate_warning(threshold: f64, hold_ms: f64) -> String {
+    guardedsleep_core::noise::gate_warning(threshold, hold_ms as u64)
+        .key()
+        .to_owned()
 }
 
 /// How long a parent waits for a quiet request to be answered before it shows a failure (ms).
@@ -292,5 +292,20 @@ mod release_surface {
             let got = super::conformance_eval(&case);
             assert!(got.contains("unknown kind"), "{kind}: {got}");
         }
+    }
+}
+
+// The wasm entry point only forwards the core's stable warning key; a native test keeps a mutant
+// that returns a constant from surviving (the web client switches on these strings).
+#[cfg(test)]
+mod gate_warning_keys {
+    #[test]
+    fn forwards_the_core_key_for_each_warning() {
+        assert_eq!(super::gate_warning(0.01, 5_000.0), "none");
+        assert_eq!(super::gate_warning(0.01, 10_001.0), "alerts_late");
+        assert_eq!(
+            super::gate_warning(0.1778, 5_000.0),
+            "may_not_hear_quiet_crying"
+        );
     }
 }

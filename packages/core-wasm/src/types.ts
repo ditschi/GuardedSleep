@@ -121,6 +121,7 @@ export const LINK_EVENT_TYPES = {
   noise_gate_request: true,
   noise_gate_request_too_soon: true,
   noise_gate_undo: true,
+  gate_control: true,
   low_battery: true,
   charger_unplugged: true,
   missed_events: true,

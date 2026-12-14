@@ -82,6 +82,8 @@ export class ScriptedCore {
   customAlertSetting: CoreApi["customAlertSetting"] = (v, s) => realCore.customAlertSetting(v, s);
   alertSettingRisks: CoreApi["alertSettingRisks"] = (s) => realCore.alertSettingRisks(s);
   alertDelaysMs: CoreApi["alertDelaysMs"] = () => realCore.alertDelaysMs();
+  gateWarning: CoreApi["gateWarning"] = (threshold, holdMs) =>
+    realCore.gateWarning(threshold, holdMs);
   types(): string[] {
     return this.inputs.map((i) => i.type);
   }

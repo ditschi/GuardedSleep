@@ -77,6 +77,7 @@ internal fun hubPeerRuns(
                         .resumingFrom(stored, spec.resume != null)
                 Run(nextId(), spec.role, slot, null, true, pairings).also {
                     it.resume = peer.resume
+                    it.ownGateWanted = stored.ownGate
                 } to peer
             }
         // A removed parent device's tombstone is a seat of its own; the core decides when it opens.

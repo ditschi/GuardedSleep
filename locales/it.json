@@ -536,6 +536,13 @@
         "testBadge": "PROVA",
         "openApp": "Apri GuardedSleep"
       },
+      "gate": {
+        "ownSetting": "Impostazione propria",
+        "risky": "Impostazione rischiosa",
+        "defaultLabel": "Predefinito per genitori nuovi e invariati",
+        "warnAlertsLate": "Gli avvisi potrebbero arrivare in ritardo",
+        "warnQuiet": "Il dispositivo del bambino potrebbe non sentire un pianto lieve"
+      },
       "settings": {
         "group": {
           "soundDetection": "Rilevamento dei suoni",

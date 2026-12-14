@@ -2,21 +2,31 @@ package org.guardedsleep.app.link
 
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import org.guardedsleep.app.pairing.StoredOwnGate
 import org.guardedsleep.app.ui.model.BabyMonitorState
+import org.guardedsleep.app.ui.model.ConnectionId
+import org.guardedsleep.app.ui.model.GateValuesUi
 import org.guardedsleep.app.ui.model.LastTalkUi
 import org.guardedsleep.app.ui.model.LinkHint
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.LinkQuality
 import org.guardedsleep.app.ui.model.ParentChipUi
 import org.guardedsleep.app.ui.model.ParentDevicesUi
+import org.guardedsleep.app.ui.model.ParentGateUi
 import uniffi.guardedsleep_core.GateSource
+import uniffi.guardedsleep_core.GateWarning
 import uniffi.guardedsleep_core.HubStatus
 import uniffi.guardedsleep_core.LinkEvent
 import uniffi.guardedsleep_core.LinkState
 import uniffi.guardedsleep_core.LinkStatus
+import uniffi.guardedsleep_core.gateWarning
 
 /** Maps the core's status onto [BabyMonitorState]. The baby never alerts, so there is no sink. */
-class BabyModel(private val clock: Clock) {
+class BabyModel(
+    private val clock: Clock,
+    /** The saved parent pairings by id with their names; a parent that is gone shows nothing. */
+    private val savedParents: () -> Map<ConnectionId, String> = { emptyMap() },
+) {
     private val _state = MutableStateFlow(BabyMonitorState())
     val state: StateFlow<BabyMonitorState> = _state
 
@@ -37,6 +47,9 @@ class BabyModel(private val clock: Clock) {
      */
     private var manageChanges = 0
 
+    /** The parents with their own gate values, in the order they first changed them. */
+    private val gates = LinkedHashMap<ConnectionId, ParentGateEntry>()
+
     @Synchronized
     fun reset(keepNotice: Boolean = true) {
         last = null
@@ -49,6 +62,7 @@ class BabyModel(private val clock: Clock) {
         security = false
         firstContact = null
         manageChanges = 0
+        gates.clear()
         _state.value =
             BabyMonitorState(
                 threshold = _state.value.threshold,
@@ -98,6 +112,64 @@ class BabyModel(private val clock: Clock) {
         if (event.source == GateSource.LOCAL) {
             setSettings(event.threshold.toFloat(), (event.holdMs / 1000u).toInt())
         }
+    }
+
+    /**
+     * The parent of [id] runs on its own [gate] values. The line shows the step from what that link
+     * ran before (the baby's default for a first change) until a control of the baby is touched.
+     */
+    @Synchronized
+    fun onParentGate(id: ConnectionId, gate: StoredOwnGate) {
+        val s = _state.value
+        val before = gates[id]?.values ?: GateValuesUi(s.threshold, s.holdSeconds)
+        putGate(id, gate) { now -> before to now }
+    }
+
+    /** A stored gate came back after a start: the chip shows, no line. */
+    @Synchronized
+    fun onParentGateRestored(id: ConnectionId, gate: StoredOwnGate) {
+        putGate(id, gate) { null }
+    }
+
+    private fun putGate(
+        id: ConnectionId,
+        gate: StoredOwnGate,
+        line: (GateValuesUi) -> Pair<GateValuesUi, GateValuesUi>?,
+    ) {
+        val now = GateValuesUi.of(gate.threshold, gate.holdMs)
+        val risky = gateWarning(gate.threshold, gate.holdMs.toULong()) != GateWarning.NONE
+        gates[id] = ParentGateEntry(now, line(now), risky)
+        publishGates()
+    }
+
+    /** A control of the baby was touched: every line ends, the chips stay. */
+    @Synchronized
+    fun endGateLines() {
+        if (gates.values.none { it.line != null }) return
+        gates.replaceAll { _, e -> e.copy(line = null) }
+        publishGates()
+    }
+
+    /** "Reset all parents": every link follows the default again, no chip is left. */
+    @Synchronized
+    fun clearParentGates() {
+        gates.clear()
+        publishGates()
+    }
+
+    /** Shows what the saved parents allow: a forgotten parent's entry goes for good. */
+    @Synchronized
+    fun refreshParentGates() {
+        val saved = savedParents()
+        if (gates.keys.retainAll(saved.keys)) publishGates()
+    }
+
+    private fun publishGates() {
+        val saved = savedParents()
+        val list = gates.mapNotNull { (id, e) ->
+            saved[id]?.let { ParentGateUi(id, it, e.values, e.line, ownSetting = true, e.risky) }
+        }
+        _state.value = _state.value.copy(parentGates = list, thresholdIsDefault = list.isNotEmpty())
     }
 
     /** A manager removed a parent device: the kiosk shows how many changes were made tonight. */
@@ -250,6 +322,12 @@ class BabyModel(private val clock: Clock) {
         if (trustedSeats.let { it != null && it > 0 } && status.state != LinkState.CONNECTED)
             status.copy(state = LinkState.CONNECTED, level = 0u, key = null, cause = null)
         else status
+
+    private data class ParentGateEntry(
+        val values: GateValuesUi,
+        val line: Pair<GateValuesUi, GateValuesUi>?,
+        val risky: Boolean,
+    )
 
     private companion object {
         /** The places of a baby hub: parent devices connected at once (design section 6). */

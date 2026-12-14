@@ -536,6 +536,13 @@
         "testBadge": "TEST",
         "openApp": "Deschide GuardedSleep"
       },
+      "gate": {
+        "ownSetting": "Setare proprie",
+        "risky": "Setare riscantă",
+        "defaultLabel": "Implicit pentru părinții noi și nemodificați",
+        "warnAlertsLate": "Alertele pot veni cu întârziere",
+        "warnQuiet": "Dispozitivul bebelușului poate să nu audă plânsul slab"
+      },
       "settings": {
         "group": {
           "soundDetection": "Detectarea sunetului",

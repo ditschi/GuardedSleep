@@ -6,6 +6,7 @@ import org.guardedsleep.app.pairing.PairingPayload
 import org.guardedsleep.app.pairing.PairingStore
 import org.guardedsleep.app.pairing.RolePairings
 import org.guardedsleep.app.pairing.StoredMailbox
+import org.guardedsleep.app.pairing.StoredOwnGate
 import org.guardedsleep.app.pairing.StoredPairing
 import org.guardedsleep.app.pairing.TurnCredentials
 import org.guardedsleep.app.pairing.storedMailboxesFor
@@ -52,6 +53,8 @@ internal class PendingPairing(
     val parentName: String = "",
     /** Baby tombstone: the Unix second the parent device was removed; null for a live pairing. */
     val removedAtS: Long? = null,
+    /** Baby: the gate values this parent set for its own link; restored after the start. */
+    val ownGate: StoredOwnGate? = null,
 ) {
     companion object {
         /** A pairing run from a stored record: it resumes monitoring, nothing is first-verified. */
@@ -67,6 +70,7 @@ internal class PendingPairing(
                 manager = stored.manager,
                 parentName = stored.connectionName.orEmpty(),
                 removedAtS = stored.removedAtS,
+                ownGate = stored.ownGate,
             )
 
         /** The baby's own invite: it expires with the QR code. */
@@ -172,6 +176,14 @@ internal class Run(
     @Volatile var lastUsedWritten: Int? = null
     @Volatile var lastUsedWriting = false
     @Volatile var lastUsedFailedAtMs: Long? = null
+
+    /** `OwnGateKeeper` state: the values waiting for the pause to end and the count of changes. */
+    var ownGateWanted: StoredOwnGate? = null
+    var ownGateDirty = false
+    var ownGateStamp = 0
+
+    /** True from the restore input until its echo arrives: that event is no change to show. */
+    @Volatile var ownGateRestoring = false
 }
 
 /** What [LinkController] starts a run from. */

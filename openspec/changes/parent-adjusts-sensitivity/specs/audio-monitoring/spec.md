@@ -299,7 +299,7 @@ The baby unit SHALL keep each pairing's last values across restarts, delete them
 #### Scenario: Values survive a restart
 
 - **WHEN** the Android baby app restarts after parent 1 changed its values
-- **THEN** parent 1's link starts with those values and the line is still shown
+- **THEN** parent 1's link starts with those values and its "Own setting" chip is shown, without a "Changed from" line
 
 #### Scenario: Touching the controls ends the lines
 

@@ -536,6 +536,13 @@
         "testBadge": "UJI",
         "openApp": "Buka GuardedSleep"
       },
+      "gate": {
+        "ownSetting": "Pengaturan sendiri",
+        "risky": "Pengaturan berisiko",
+        "defaultLabel": "Default untuk orang tua baru dan yang tidak diubah",
+        "warnAlertsLate": "Peringatan bisa terlambat",
+        "warnQuiet": "Perangkat bayi mungkin tidak mendengar tangisan pelan"
+      },
       "settings": {
         "group": {
           "soundDetection": "Deteksi suara",

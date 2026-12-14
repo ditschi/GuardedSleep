@@ -13,6 +13,8 @@ import {
   type AlarmTonePlayback,
   type AlertPresetUi,
   type AlertSettingUi,
+  type GateWarningUi,
+  type NoiseGate,
   type AppController,
   type AppState,
   type BabyMonitorState,
@@ -98,6 +100,7 @@ export interface ControllerDeps {
     | "alertPresetSetting"
     | "alertDelaysMs"
     | "alertSettingRisks"
+    | "gateWarning"
     | "customAlertSetting"
   >;
   clock: Clock;
@@ -405,6 +408,7 @@ export class WebController implements AppController {
       threshold: () => this.settingsState.threshold,
       peerSilence: (status) => deps.core.peerSilence(status),
       silenceRequestWindowMs: () => deps.core.silenceRequestWindowMs(),
+      gateWarning: (threshold, holdMs) => deps.core.gateWarning(threshold, holdMs),
       onChange: (state) => {
         this.parentState.setBase(state);
       },
@@ -904,6 +908,28 @@ export class WebController implements AppController {
   switchSessionAlertSetting(_setting: AlertSettingUi): void {
     const driver = this.run?.driver;
     if (driver) this.sendAlertSetting(driver);
+  }
+
+  /** The parent asks the baby device for new values; the core decides (rate limit, window). */
+  requestNoiseGate(gate: NoiseGate): void {
+    this.run?.driver?.input({
+      type: "request_noise_gate",
+      threshold: gate.threshold,
+      hold_ms: gate.holdMs,
+    });
+  }
+
+  undoNoiseGate(): void {
+    this.run?.driver?.input({ type: "undo_noise_gate" });
+  }
+
+  gateWarning(gate: NoiseGate): GateWarningUi {
+    if (gate.threshold === null || gate.holdMs === null) return "none";
+    return this.deps.core.gateWarning(gate.threshold, gate.holdMs);
+  }
+
+  resetAllParents(): void {
+    // Android only (see requestNoiseGate).
   }
 
   dismissRiskyChip(): void {

@@ -536,6 +536,13 @@
         "testBadge": "テスト",
         "openApp": "GuardedSleep を開く"
       },
+      "gate": {
+        "ownSetting": "個別設定",
+        "risky": "リスクのある設定",
+        "defaultLabel": "新規および未変更の保護者のデフォルト",
+        "warnAlertsLate": "通知が遅れることがあります",
+        "warnQuiet": "赤ちゃん側の端末が小さな泣き声を拾えない場合があります"
+      },
       "settings": {
         "group": {
           "soundDetection": "音の検知",

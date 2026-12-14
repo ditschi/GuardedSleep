@@ -2,7 +2,6 @@ package org.guardedsleep.app
 
 import org.guardedsleep.app.pairing.PairingPayload
 import org.guardedsleep.app.pairing.StoredMailbox
-import org.guardedsleep.app.ui.model.PairingPhase
 import org.guardedsleep.app.ui.model.Role
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -56,12 +55,7 @@ class LinkMailboxTest : LinkHarness() {
             it.copy(signalingUrls = listOf(projectUrl, "wss://fake.example"))
         }
         parent.controller.updateSettings { it.copy(onlyLocal = true) }
-        baby.controller.startPairing()
-        parent.controller.submitPairingCode(baby.controller.pairing.value!!.codePayload!!)
-        await("both paired", 8_000) {
-            baby.controller.pairing.value?.phase == PairingPhase.PAIRED &&
-                parent.controller.pairing.value?.phase == PairingPhase.PAIRED
-        }
+        pairUp(baby, parent)
         await("the parent stores the update") { parent.store.load()!!.mailboxes.isNotEmpty() }
         assertEquals(
             listOf(StoredMailbox("relay", "wss://fake.example")),

@@ -112,3 +112,41 @@ fn reset_all_parents_with_only_the_own_values_link_connected() {
     hub.handle(3_000, HubInput::ResetAllParents);
     assert_eq!(params(&hub, 0), (0.01, 5_000));
 }
+
+/// The platform's restore after a start: the stored own values for link 0.
+fn restore_own_gate(hub: &mut BabyHub, threshold: f64) {
+    hub.handle(
+        2_000,
+        HubInput::Link {
+            link: id(0),
+            input: LinkInput::RestoreOwnGate {
+                threshold,
+                hold_ms: 10_000,
+            },
+        },
+    );
+}
+
+// spec: audio-monitoring/values-survive-a-restart
+#[test]
+fn restored_own_values_stay_with_their_link_when_the_default_moves() {
+    let mut hub = trusted_hub();
+    restore_own_gate(&mut hub, 0.0316);
+    assert_eq!(params(&hub, 0), (0.0316, 10_000));
+    baby_sets_default(&mut hub, 3_000, (0.02, 8_000));
+    assert_eq!(
+        params(&hub, 0),
+        (0.0316, 10_000),
+        "restored values are its own"
+    );
+    assert_eq!(params(&hub, 1), (0.02, 8_000));
+}
+
+// spec: audio-monitoring/values-survive-a-restart
+#[test]
+fn restoring_out_of_range_values_changes_nothing() {
+    let mut hub = trusted_hub();
+    let before = params(&hub, 0);
+    restore_own_gate(&mut hub, 5.0);
+    assert_eq!(params(&hub, 0), before);
+}

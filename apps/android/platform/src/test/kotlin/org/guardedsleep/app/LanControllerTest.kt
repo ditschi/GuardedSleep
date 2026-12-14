@@ -69,16 +69,6 @@ class LanControllerTest : LinkHarness() {
         return ok.payload.signalingUrls
     }
 
-    /** The baby shows its invite, the parent submits it, and both reach the paired state. */
-    private fun pairUp(baby: Unit2, parent: Unit2) {
-        baby.controller.startPairing()
-        parent.controller.submitPairingCode(baby.controller.pairing.value!!.codePayload!!)
-        await("both paired", 8_000) {
-            baby.controller.pairing.value?.phase == PairingPhase.PAIRED &&
-                parent.controller.pairing.value?.phase == PairingPhase.PAIRED
-        }
-    }
-
     // spec: offline-lan/invite-shown
     @Test
     fun theInviteShownByTheBabyCarriesTheListenersLanAddress() {

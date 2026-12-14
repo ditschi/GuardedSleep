@@ -37,6 +37,7 @@
     timeValueToMinute,
   } from "../lib/ui/night-choices";
   import NoiseSettings from "../lib/ui/NoiseSettings.svelte";
+  import SensitivitySlider from "../lib/ui/SensitivitySlider.svelte";
   import { isSignalingUrl, sensitivityOf, thresholdOf } from "../lib/ui/sensitivity";
   import ScreenHeader from "../lib/ui/ScreenHeader.svelte";
   import OnlyLocalSetting from "../lib/ui/OnlyLocalSetting.svelte";
@@ -154,8 +155,7 @@
 
   // ---- sound detection (baby device) -----------------------------------------------------
 
-  function chooseSensitivity(event: Event): void {
-    const value = Number((event.currentTarget as HTMLInputElement).value);
+  function chooseSensitivity(value: number): void {
     controller.updateSettings((s) => ({ ...s, threshold: thresholdOf(value) }));
   }
 
@@ -378,22 +378,12 @@
     {:else if page === "detection"}
       <div class="gs-group" data-testid="settings_sound">
         <span class="gs-group__title">{$t("native.ui.settings.group.soundDetection")}</span>
-        <label for="settings-sensitivity">{$t("native.ui.settings.sensitivity")}</label>
-        <input
+        <SensitivitySlider
           id="settings-sensitivity"
-          class="gs-range"
-          type="range"
-          min="0"
-          max="100"
-          step="5"
-          value={sensitivityOf($settings.threshold)}
-          data-testid="settings_sensitivity"
-          onchange={chooseSensitivity}
+          testid="settings_sensitivity"
+          position={sensitivityOf($settings.threshold)}
+          onchoose={chooseSensitivity}
         />
-        <div class="gs-range-labels" aria-hidden="true">
-          <span>{$t("native.ui.settings.lessSensitive")}</span>
-          <span>{$t("native.ui.settings.moreSensitive")}</span>
-        </div>
         <NoiseSettings />
       </div>
     {:else if page === "talk"}

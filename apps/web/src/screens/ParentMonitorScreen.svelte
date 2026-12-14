@@ -25,6 +25,7 @@
   import { toggledNight, type NightMode } from "../lib/night-mode";
   import { localMoment } from "../lib/night-window";
   import { CONNECTION_PATH_KEY, MB_PER_NIGHT_PER_KBPS } from "../lib/ui/night-choices";
+  import SensitivityControl from "../lib/ui/SensitivityControl.svelte";
   import SoundGate from "../lib/ui/SoundGate.svelte";
   import SoundStrip from "../lib/ui/SoundStrip.svelte";
   import RenameDialog from "../lib/ui/RenameDialog.svelte";
@@ -521,6 +522,8 @@
         </p>
       {/if}
     {/if}
+
+    <SensitivityControl />
 
     <div class="gs-fill"></div>
 

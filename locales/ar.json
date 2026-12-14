@@ -536,6 +536,13 @@
         "testBadge": "تجريبي",
         "openApp": "فتح GuardedSleep"
       },
+      "gate": {
+        "ownSetting": "إعداد خاص",
+        "risky": "إعداد محفوف بالمخاطر",
+        "defaultLabel": "الافتراضي للأهل الجدد وغير المعدَّلين",
+        "warnAlertsLate": "قد تصل التنبيهات متأخرة",
+        "warnQuiet": "قد لا يسمع جهاز الطفل البكاء الخافت"
+      },
       "settings": {
         "group": {
           "soundDetection": "رصد الصوت",

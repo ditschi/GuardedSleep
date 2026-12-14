@@ -536,6 +536,13 @@
         "testBadge": "TEST",
         "openApp": "Otwórz GuardedSleep"
       },
+      "gate": {
+        "ownSetting": "Własne ustawienie",
+        "risky": "Ryzykowne ustawienie",
+        "defaultLabel": "Domyślne dla nowych i niezmienionych rodziców",
+        "warnAlertsLate": "Alerty mogą przychodzić z opóźnieniem",
+        "warnQuiet": "Urządzenie dziecka może nie słyszeć cichego płaczu"
+      },
       "settings": {
         "group": {
           "soundDetection": "Wykrywanie dźwięku",

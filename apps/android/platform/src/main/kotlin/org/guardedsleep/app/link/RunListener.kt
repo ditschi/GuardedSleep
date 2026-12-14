@@ -3,12 +3,14 @@ package org.guardedsleep.app.link
 import org.guardedsleep.app.config.DebugOptions
 import org.guardedsleep.app.diag.PocLog
 import org.guardedsleep.app.media.InboundAudioStats
+import org.guardedsleep.app.pairing.StoredOwnGate
 import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.ListenMode
 import org.guardedsleep.app.ui.model.PairingError
 import org.guardedsleep.app.ui.model.PairingPhase
 import org.guardedsleep.app.ui.model.PairingState
 import org.guardedsleep.app.ui.model.Role
+import uniffi.guardedsleep_core.GateSource
 import uniffi.guardedsleep_core.LinkEvent
 import uniffi.guardedsleep_core.LinkInput
 import uniffi.guardedsleep_core.LinkState
@@ -22,8 +24,14 @@ internal interface RunHost {
     /** True while [r] is the controller's current run; callbacks of an old run are dropped. */
     fun isCurrent(r: Run): Boolean
 
+    /** True while [r] is the current run or one of its hub's further links. */
+    fun isLinkOfCurrent(r: Run): Boolean
+
     /** Records the day of a verified session in the pairing record. */
     val lastUsed: LastUsedKeeper
+
+    /** Baby: the per-pairing gate values a parent set, written after a pause. */
+    val ownGates: OwnGateKeeper
 
     /** Ends a pairing run that failed or expired, if [r] is still the current run. */
     fun endPendingRun(r: Run)
@@ -112,6 +120,8 @@ internal class RunListener(
     }
 
     override fun onEvent(event: LinkEvent, at: ElapsedMs) {
+        // A hub's further links are not "current" runs; their own gate changes still count.
+        if (ownGateEvent(event)) return
         if (!host.isCurrent(r) || quiet) return
         persist(event)
         if (isParent) joinerEvent(event)
@@ -122,6 +132,30 @@ internal class RunListener(
         if (isParent) host.parentModel.onEvent(event, at) else host.babyModel.onEvent(event, at)
         if (!isParent) host.devSound.event(event, at)
     }
+
+    /**
+     * A parent's change of its own link's gate (`parent-adjusts-sensitivity`): this run's slot
+     * names the parent, the board shows it and the keeper stores it. Other gate events go on.
+     */
+    private fun ownGateEvent(event: LinkEvent): Boolean {
+        if (!isBabyHubSeat()) return false
+        if (event !is LinkEvent.NoiseGateChanged || event.source != GateSource.PARENT) return false
+        val gate = StoredOwnGate(event.threshold, event.holdMs.toLong())
+        if (isRestoreEcho(gate)) {
+            // The echo of our own restore after a start: the chip returns, no "changed" line.
+            r.ownGateRestoring = false
+            host.babyModel.onParentGateRestored(r.slot, gate)
+            return true
+        }
+        r.ownGateRestoring = false
+        host.babyModel.onParentGate(r.slot, gate)
+        host.ownGates.changed(r, gate)
+        return true
+    }
+
+    private fun isBabyHubSeat() = !isParent && !quiet && host.isLinkOfCurrent(r)
+
+    private fun isRestoreEcho(gate: StoredOwnGate) = r.ownGateRestoring && gate == r.ownGateWanted
 
     /** The joining device's own screen: its check code and the "not accepted" answer. */
     private fun joinerEvent(event: LinkEvent) {
@@ -206,7 +240,9 @@ internal class RunListener(
         host.parentModel.onInboundStats(stats, at)
     }
 
-    override fun onTornDown() = Unit
+    override fun onTornDown() {
+        if (!isParent) host.ownGates.flush(r)
+    }
 
     override fun onClearResume() {
         if (host.isCurrent(r)) host.clearResume()

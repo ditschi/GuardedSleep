@@ -23,20 +23,31 @@ interface PairingCipher {
     fun deleteKey(): Boolean
 }
 
+internal const val GCM_TRANSFORMATION = "AES/GCM/NoPadding"
+internal const val GCM_IV_BYTES = 12
+internal const val GCM_TAG_BITS = 128
+
+/**
+ * Opens `iv || ciphertext` as written by both pairing ciphers (AES-256-GCM, 96-bit IV first). The
+ * length check runs before [key] is asked for, so a truncated or empty file never touches (or
+ * creates a key in) the Keystore.
+ */
+internal fun gcmOpen(key: () -> SecretKey, sealed: ByteArray): ByteArray {
+    require(sealed.size > GCM_IV_BYTES) { "sealed data too short" }
+    val cipher = Cipher.getInstance(GCM_TRANSFORMATION)
+    cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(GCM_TAG_BITS, sealed, 0, GCM_IV_BYTES))
+    return cipher.doFinal(sealed, GCM_IV_BYTES, sealed.size - GCM_IV_BYTES)
+}
+
 /** AES-256-GCM with a non-exportable AndroidKeyStore key (StrongBox when the device has it). */
 class KeystorePairingCipher(private val alias: String = KEY_ALIAS) : PairingCipher {
     override fun encrypt(plain: ByteArray): ByteArray {
-        val cipher = Cipher.getInstance(TRANSFORMATION)
+        val cipher = Cipher.getInstance(GCM_TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, key())
         return cipher.iv + cipher.doFinal(plain)
     }
 
-    override fun decrypt(sealed: ByteArray): ByteArray {
-        require(sealed.size > IV_BYTES) { "sealed data too short" }
-        val cipher = Cipher.getInstance(TRANSFORMATION)
-        cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(TAG_BITS, sealed, 0, IV_BYTES))
-        return cipher.doFinal(sealed, IV_BYTES, sealed.size - IV_BYTES)
-    }
+    override fun decrypt(sealed: ByteArray): ByteArray = gcmOpen(::key, sealed)
 
     override fun deleteKey(): Boolean = runCatching {
         keyStore().apply { deleteEntry(alias) }.containsAlias(alias).not()
@@ -81,8 +92,5 @@ class KeystorePairingCipher(private val alias: String = KEY_ALIAS) : PairingCiph
     companion object {
         const val KEY_ALIAS = "gs_pairing_v1"
         private const val ANDROID_KEYSTORE = "AndroidKeyStore"
-        private const val TRANSFORMATION = "AES/GCM/NoPadding"
-        private const val IV_BYTES = 12
-        private const val TAG_BITS = 128
     }
 }

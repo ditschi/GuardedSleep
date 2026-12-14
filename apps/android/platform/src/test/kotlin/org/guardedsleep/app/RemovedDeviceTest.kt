@@ -9,8 +9,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import uniffi.guardedsleep_core.LinkEvent
-import uniffi.guardedsleep_core.LinkInput
-import uniffi.guardedsleep_core.ManageOutcome
 
 /**
  * Slice 4 of `parent-manager-role`, through real controllers and the real core hub: a manager
@@ -27,23 +25,8 @@ class RemovedDeviceTest : LinkHarness() {
         val mum = unit("parent-b", Role.PARENT)
         mum.pairings.store(Role.PARENT, one).save(savedPairing(2, "Baby"))
         mum.controller.chooseRole(Role.PARENT)
-        dad.controller.manageInput(LinkInput.RequestManageList)
-        await("list arrives") {
-            events.filterIsInstance<LinkEvent.ManagePlaces>().lastOrNull()?.places?.size == 2
-        }
-        val id =
-            events
-                .filterIsInstance<LinkEvent.ManagePlaces>()
-                .last()
-                .places
-                .first { it.name == "Mum's phone" }
-                .id
-        dad.controller.manageInput(LinkInput.RemoveParentDevice(id))
-        await("removed") {
-            events.filterIsInstance<LinkEvent.ManageResult>().any {
-                it.outcome == ManageOutcome.REMOVED
-            }
-        }
+        val id = requestPlaces(dad, events, 2).first { it.name == "Mum's phone" }.id
+        removePlace(dad, events, id)
         await("pairing gone") { baby.pairings.savedIds(Role.BABY) == listOf(one) }
         return Triple(baby, dad, mum)
     }

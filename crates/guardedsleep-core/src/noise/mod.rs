@@ -55,7 +55,41 @@ pub const MAX_NOISE_HOLD_MS: u64 = 15_000;
 /// (`parent-adjusts-sensitivity` D3). It warns and never blocks; a tail is not risky for alarms.
 #[must_use]
 pub fn is_risky_gate(threshold: f64, hold_ms: u64) -> bool {
-    threshold > RISKY_THRESHOLD_DBFS_30 || hold_ms > RISKY_HOLD_MS
+    gate_warning(threshold, hold_ms) != GateWarning::None
+}
+
+/// Which warning a gate earns (`parent-adjusts-sensitivity` D3). Both lines strictly "above". A
+/// deaf threshold wins over a late hold: it is the worse failure for a sleeping baby.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GateWarning {
+    None,
+    /// The hold is above 10 s: alerts come late.
+    AlertsLate,
+    /// The threshold is above -30 dBFS: the baby device may not hear quiet crying.
+    MayNotHearQuietCrying,
+}
+
+impl GateWarning {
+    /// The stable key a binding without enums (wasm) hands to its client.
+    #[must_use]
+    pub const fn key(self) -> &'static str {
+        match self {
+            Self::None => "none",
+            Self::AlertsLate => "alerts_late",
+            Self::MayNotHearQuietCrying => "may_not_hear_quiet_crying",
+        }
+    }
+}
+
+#[must_use]
+pub fn gate_warning(threshold: f64, hold_ms: u64) -> GateWarning {
+    if threshold > RISKY_THRESHOLD_DBFS_30 {
+        GateWarning::MayNotHearQuietCrying
+    } else if hold_ms > RISKY_HOLD_MS {
+        GateWarning::AlertsLate
+    } else {
+        GateWarning::None
+    }
 }
 
 /// The warning lines: -30 dBFS as a linear level (10^(-30/20)) and 10 s.
