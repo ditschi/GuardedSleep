@@ -268,11 +268,40 @@ describe("core-wasm wrapper", () => {
     expect(core.parseInvite(text, 1_700_000_000)).toEqual({ ok: false, error: "not_our_code" });
   });
 
+  it("fails loudly when the core returns an unknown gate warning", () => {
+    expect(() =>
+      fakeCore({ gateWarning: () => "from_the_future" }).gateWarning(0.1, 1_000),
+    ).toThrow(/unknown gate warning/);
+    expect(fakeCore({}).gateWarning(0.1, 1_000)).toBe("none");
+  });
+
   it("fails loudly when the core returns an unknown action", () => {
-    const fake = createCoreApi({
+    const fake = fakeCore({
       WasmLink: class {
         handle(): string {
           return '[{"type":"from_the_future"}]';
+        }
+        roomId(): string {
+          return "r";
+        }
+        free(): void {}
+      },
+    });
+    expect(() => fake.createLink(config("baby")).handle(0, { type: "tick" })).toThrow(
+      /unknown action/,
+    );
+  });
+});
+
+type RawCore = Parameters<typeof createCoreApi>[0];
+
+/** A raw core module that answers with empty data; `over` replaces single members. */
+function fakeCore(over: Partial<RawCore>): ReturnType<typeof createCoreApi> {
+  return createCoreApi({
+    ...{
+      WasmLink: class {
+        handle(): string {
+          return "[]";
         }
         roomId(): string {
           return "r";
@@ -299,9 +328,7 @@ describe("core-wasm wrapper", () => {
       gateWarning: () => "none",
       silenceRequestWindowMs: () => 11_000,
       peerSilence: () => "{}",
-    });
-    expect(() => fake.createLink(config("baby")).handle(0, { type: "tick" })).toThrow(
-      /unknown action/,
-    );
+    },
+    ...over,
   });
-});
+}
