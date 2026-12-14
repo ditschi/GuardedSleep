@@ -4,16 +4,17 @@ Rows of the acceptance vocabulary for this capability (see [`openspec/glossary.m
 
 ## Actions
 
-| Term       | DSL                          | Meaning                                                                                       |
-| ---------- | ---------------------------- | --------------------------------------------------------------------------------------------- |
-| listen     | `listens`                    | The parent turns listening on.                                                                |
-| talk       | `talks`                      | The parent presses push-to-talk. Not supported by the JVM driver yet.                         |
-| hold       | `choosesHold`                | The user picks a hold time in Settings.                                                       |
-| audio tail | `choosesTail`                | The baby user picks an audio tail in Settings.                                                |
-| own gate   | `changesItsOwnGate`          | The parent sets its own link's threshold and hold on the baby (`parent-adjusts-sensitivity`). |
-| slider     | `movesTheThresholdSlider`    | The baby user touches the threshold slider.                                                   |
-| reset      | `resetsAllParents`           | The baby user taps "Reset all parents".                                                       |
-| undo       | `undoesTheSensitivityChange` | The parent taps "Undo" after its change was applied.                                          |
+| Term       | DSL                                    | Meaning                                                                                                                           |
+| ---------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| listen     | `listens`                              | The parent turns listening on.                                                                                                    |
+| talk       | `talks`                                | The parent presses push-to-talk. Not supported by the JVM driver yet.                                                             |
+| hold       | `choosesHold`                          | The user picks a hold time in Settings.                                                                                           |
+| audio tail | `choosesTail`                          | The baby user picks an audio tail in Settings.                                                                                    |
+| own gate   | `changesItsOwnGate`                    | The parent sets its own link's threshold and hold on the baby (`parent-adjusts-sensitivity`).                                     |
+| window     | `choosesWindow`, `changesItsOwnWindow` | The baby picks a window in Advanced settings; the parent sets its own link's window on the baby (`alarm-on-intermittent-crying`). |
+| slider     | `movesTheThresholdSlider`              | The baby user touches the threshold slider.                                                                                       |
+| reset      | `resetsAllParents`                     | The baby user taps "Reset all parents".                                                                                           |
+| undo       | `undoesTheSensitivityChange`           | The parent taps "Undo" after its change was applied.                                                                              |
 
 ## Observations
 
@@ -25,6 +26,7 @@ Rows of the acceptance vocabulary for this capability (see [`openspec/glossary.m
 | hold choices         | `seesHoldChoices`                                                                                     | Settings offers the given hold times with one selected.                                                                   |
 | exact hold           | `seesTheExactHold`                                                                                    | The baby keeps the exact stored hold although no choice equals it.                                                        |
 | tail choices         | `seesTailChoices`, `seesNoTailSetting`                                                                | The baby offers the given tails with one selected; the parent shows none.                                                 |
+| window choices       | `seesWindowChoices`, `seesNoWindowSetting`, `seesSensitivityWindow`                                   | The baby offers the given windows with one selected; the parent shows the window of its link's status, or none.           |
 | more alerts hint     | `seesMoreAlertsHint`                                                                                  | The hold setting shows (or hides) the hint "more alerts".                                                                 |
 | gate line            | `seesGateLine`, `seesNoGateLines`                                                                     | The baby shows (or hides) the line "Changed from the parent device" per parent.                                           |
 | gate values          | `seesGateValues`                                                                                      | The baby holds this parent's own threshold and hold.                                                                      |
