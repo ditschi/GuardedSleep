@@ -61,9 +61,9 @@ impl Link {
             DataMessage::Listen { enabled } => self.on_listen_message(enabled, out),
             DataMessage::ProbeTest { .. } => self.on_probe_test(out),
             DataMessage::QuietRequest => self.on_quiet_request(out),
-            DataMessage::SetNoiseGate { threshold, hold_ms } => {
-                self.on_parent_gate_request(threshold, hold_ms, out)
-            }
+            DataMessage::SetNoiseGate {
+                threshold, hold_ms, ..
+            } => self.on_parent_gate_request(threshold, hold_ms, out),
             DataMessage::TalkRequest { id } => self.on_talk_request(id, out),
             DataMessage::TalkEnd { id, .. } => self.on_baby_talk_end(id, out),
             _ => self.on_baby_peer_message(msg, out),
@@ -100,7 +100,7 @@ impl Link {
         out: &mut Vec<LinkAction>,
     ) {
         // Order matters: only a message that passed trust and range may start the timer.
-        if !self.peer_trusted() || validate_gate_params(threshold, hold_ms).is_none() {
+        if !self.peer_trusted() || validate_gate_params(threshold, hold_ms, None).is_none() {
             return;
         }
         if self.gate_request_due(GATE_REQUEST_RATE_MS) {

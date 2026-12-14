@@ -621,6 +621,9 @@ pub struct LinkConfig {
     pub alarm_after_ms: u64,
     pub noise_threshold: f64,
     pub noise_hold_ms: u64,
+    /// The window of the loud-time rule, 2000..=60000 and at least twice the hold time.
+    #[serde(default = "default_window_ms")]
+    pub window_ms: u64,
     /// How long the microphone path stays open after the last loud sample, 2000..=60000. Not
     /// synced to the parent (`noise-hold-and-audio-tail`, D5).
     #[serde(default = "default_audio_tail_ms")]
@@ -687,6 +690,10 @@ pub struct LinkConfig {
     #[serde(default)]
     #[cfg_attr(feature = "tsify", tsify(optional))]
     pub removed_at_s: Option<u64>,
+}
+
+fn default_window_ms() -> u64 {
+    20_000
 }
 
 fn default_audio_tail_ms() -> u64 {

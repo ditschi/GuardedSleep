@@ -113,6 +113,9 @@ pub enum DataMessage {
         threshold: Option<f64>,
         #[serde(skip_serializing_if = "Option::is_none")]
         hold_ms: Option<u64>,
+        /// The window of the loud-time rule, 2000..=60000 and at least twice the hold time.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        window_ms: Option<u64>,
     },
     /// The sender stops monitoring on purpose (v3).
     StopNotice,

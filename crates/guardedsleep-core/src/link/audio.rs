@@ -100,7 +100,7 @@ impl Link {
         hold_ms: Option<u64>,
         out: &mut Vec<LinkAction>,
     ) {
-        if validate_gate_params(threshold, hold_ms).is_none() {
+        if validate_gate_params(threshold, hold_ms, None).is_none() {
             return;
         }
         let current = self.audio.gate.params();

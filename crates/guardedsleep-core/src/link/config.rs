@@ -61,6 +61,7 @@ impl std::fmt::Debug for LinkConfig {
             .field("alarm_after_ms", &self.alarm_after_ms)
             .field("noise_threshold", &self.noise_threshold)
             .field("noise_hold_ms", &self.noise_hold_ms)
+            .field("window_ms", &self.window_ms)
             .field("audio_tail_ms", &self.audio_tail_ms)
             .field("require_dtls_fingerprint", &self.require_dtls_fingerprint)
             .field(
@@ -94,6 +95,7 @@ impl LinkConfig {
             alarm_after_ms: 60_000,
             noise_threshold: 0.12,
             noise_hold_ms: 5_000,
+            window_ms: 20_000,
             audio_tail_ms: super::constants::DEFAULT_AUDIO_TAIL_MS,
             require_dtls_fingerprint: true,
             pinned_parent: None,

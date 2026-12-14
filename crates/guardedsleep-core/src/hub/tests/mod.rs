@@ -20,6 +20,7 @@ mod remote_gate_rate;
 mod remote_gate_same_alerts;
 mod remote_gate_same_values;
 mod remote_gate_trust;
+mod remote_gate_window;
 mod remove;
 mod status;
 mod tombstone;

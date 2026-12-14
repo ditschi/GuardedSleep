@@ -52,6 +52,12 @@ impl NoiseGate {
         self.window_len = window;
     }
 
+    /// The window W in effect, for tests.
+    #[cfg(test)]
+    pub(crate) fn window_for_test(&self) -> DurationMs {
+        self.window_len
+    }
+
     pub(crate) fn last_rms(&self) -> f64 {
         self.last_rms
     }

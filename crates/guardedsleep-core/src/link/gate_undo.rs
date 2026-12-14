@@ -22,7 +22,7 @@ pub(super) struct GateValues {
 impl GateValues {
     /// The values of a request that is in range and not empty (`validate_gate_params`).
     pub(super) fn validated(threshold: Option<f64>, hold_ms: Option<u64>) -> Option<Self> {
-        let (threshold, hold_ms) = validate_gate_params(threshold, hold_ms)?;
+        let (threshold, hold_ms) = validate_gate_params(threshold, hold_ms, None)?;
         Some(GateValues { threshold, hold_ms })
     }
 

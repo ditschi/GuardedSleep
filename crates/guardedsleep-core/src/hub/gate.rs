@@ -46,6 +46,11 @@ impl LinkGate {
         self.gate.params()
     }
 
+    #[cfg(test)]
+    pub(super) fn window_for_test(&self) -> crate::time::DurationMs {
+        self.gate.window_for_test()
+    }
+
     pub(super) fn restart_hold(&mut self, now: At) {
         self.gate.restart_hold(MonoMs::new(now.0));
     }

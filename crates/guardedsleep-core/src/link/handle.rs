@@ -289,6 +289,7 @@ impl Link {
         let message = DataMessage::SetNoiseGate {
             threshold: set.threshold,
             hold_ms: set.hold_ms,
+            window_ms: None,
         };
         if self.send_app(&message, out) {
             self.audio.last_gate_request_at = Some(self.now);

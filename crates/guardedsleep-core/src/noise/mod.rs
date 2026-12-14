@@ -101,7 +101,10 @@ const RISKY_HOLD_MS: u64 = 10_000;
 pub(crate) fn validate_gate_params(
     threshold: Option<f64>,
     hold_ms: Option<u64>,
+    window_ms: Option<u64>,
 ) -> Option<(Option<f64>, Option<u64>)> {
+    // Red stub (`alarm-on-intermittent-crying` slice 2): the window is not checked yet.
+    let _ = window_ms;
     if threshold.is_none() && hold_ms.is_none() {
         return None;
     }
@@ -109,6 +112,28 @@ pub(crate) fn validate_gate_params(
         threshold.is_none_or(|t| (MIN_NOISE_THRESHOLD..=MAX_NOISE_THRESHOLD).contains(&t));
     let hold_ok = hold_ms.is_none_or(|h| (MIN_NOISE_HOLD_MS..=MAX_NOISE_HOLD_MS).contains(&h));
     (threshold_ok && hold_ok).then_some((threshold, hold_ms))
+}
+
+/// The hold time and the window a link has stored (ms).
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct StoredGate {
+    pub(crate) hold_ms: u64,
+    pub(crate) window_ms: u64,
+}
+
+/// The hold time and the window a gate change carries (ms), each when present.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct GateChangeRequest {
+    pub(crate) hold_ms: Option<u64>,
+    pub(crate) window_ms: Option<u64>,
+}
+
+/// The window to store after a gate change, or `None` when the change is rejected: the rule of the
+/// window against the hold time stored (`alarm-on-intermittent-crying` slice 2). Red stub: keeps
+/// the stored window.
+pub(crate) fn resolve_gate_change(stored: StoredGate, change: GateChangeRequest) -> Option<u64> {
+    let _ = change;
+    Some(stored.window_ms)
 }
 
 /// A sample covers at most this long, so a throttled sampler cannot make one sample count for

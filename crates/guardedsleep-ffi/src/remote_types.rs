@@ -301,6 +301,7 @@ pub struct DeviceStatus {
     pub noise_threshold: Option<f64>,
     /// The baby's live noise-gate hold in milliseconds for this recipient (set by the core).
     pub noise_hold_ms: Option<u64>,
+    pub noise_window_ms: Option<u64>,
     /// Reliability warnings reported by the baby platform; sorted and deduplicated by
     /// [`DeviceStatus::normalized`] and the parser, omitted on the wire when empty.
     pub unit_warnings: Vec<UnitWarning>,
@@ -390,6 +391,7 @@ pub struct LinkConfig {
     pub alarm_after_ms: u64,
     pub noise_threshold: f64,
     pub noise_hold_ms: u64,
+    pub window_ms: u64,
     /// 2000..=60000: the microphone path stays open this long after the last loud sample.
     pub audio_tail_ms: u64,
     /// A link only becomes verified once the platform also reported the remote DTLS certificate

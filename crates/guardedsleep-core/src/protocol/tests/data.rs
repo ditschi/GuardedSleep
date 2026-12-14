@@ -142,6 +142,7 @@ fn device_status_messages_round_trip() {
             mic_silent: Some(false),
             noise_threshold: Some(0.12),
             noise_hold_ms: None,
+            noise_window_ms: None,
             unit_warnings: vec![UnitWarning::PageHidden, UnitWarning::MicPermissionLost],
             talk: Some(TalkStatus::On),
             talker: Some(Talker::You),
@@ -344,6 +345,7 @@ fn a_set_noise_gate_message_encodes_its_present_fields() {
     let msg = DataMessage::SetNoiseGate {
         threshold: Some(0.0316),
         hold_ms: None,
+        window_ms: None,
     };
     let v: serde_json::Value = serde_json::from_str(&encode_data_message(&msg)).unwrap();
     assert_eq!(v["type"], "set_noise_gate");

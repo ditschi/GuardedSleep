@@ -115,6 +115,10 @@ pub struct DeviceStatus {
     /// The baby's live noise-gate hold in milliseconds for this recipient (set by the core).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub noise_hold_ms: Option<u64>,
+    /// The baby's live window of the loud-time rule in milliseconds for this recipient (set by the
+    /// core); absent from an old baby (`alarm-on-intermittent-crying`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub noise_window_ms: Option<u64>,
     /// Reliability warnings reported by the baby platform; sorted and deduplicated by
     /// [`DeviceStatus::normalized`] and the parser, omitted on the wire when empty.
     #[serde(skip_serializing_if = "Vec::is_empty")]

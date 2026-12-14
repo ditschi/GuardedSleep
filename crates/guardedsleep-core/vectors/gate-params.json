@@ -227,5 +227,67 @@
     "kind": "parse_data_v3",
     "raw": "{\"type\":\"set_noise_gate\",\"v\":3,\"hold_ms\":18446744073709551616}",
     "expect": null
+  },
+  {
+    "name": "gate params: window of twice the hold",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"set_noise_gate\",\"v\":3,\"hold_ms\":5000,\"window_ms\":10000}",
+    "expect": {
+      "type": "set_noise_gate",
+      "hold_ms": 5000,
+      "window_ms": 10000
+    }
+  },
+  {
+    "name": "gate params: window at the upper end",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"set_noise_gate\",\"v\":3,\"hold_ms\":5000,\"window_ms\":60000}",
+    "expect": {
+      "type": "set_noise_gate",
+      "hold_ms": 5000,
+      "window_ms": 60000
+    }
+  },
+  {
+    "name": "gate params: reject window beyond the range",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"set_noise_gate\",\"v\":3,\"hold_ms\":5000,\"window_ms\":60001}",
+    "expect": null
+  },
+  {
+    "name": "gate params: reject window below the range",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"set_noise_gate\",\"v\":3,\"hold_ms\":5000,\"window_ms\":1999}",
+    "expect": null
+  },
+  {
+    "name": "gate params: reject window negative zero",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"set_noise_gate\",\"v\":3,\"hold_ms\":5000,\"window_ms\":-0.0}",
+    "expect": null
+  },
+  {
+    "name": "gate params: reject window overflow",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"set_noise_gate\",\"v\":3,\"hold_ms\":5000,\"window_ms\":1e400}",
+    "expect": null
+  },
+  {
+    "name": "gate params: reject window subnormal",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"set_noise_gate\",\"v\":3,\"hold_ms\":5000,\"window_ms\":5e-324}",
+    "expect": null
+  },
+  {
+    "name": "gate params: reject window as a string",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"set_noise_gate\",\"v\":3,\"hold_ms\":5000,\"window_ms\":\"20000\"}",
+    "expect": null
+  },
+  {
+    "name": "gate params: reject window fractional",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"set_noise_gate\",\"v\":3,\"hold_ms\":5000,\"window_ms\":10000.5}",
+    "expect": null
   }
 ]

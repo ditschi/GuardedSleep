@@ -28,7 +28,7 @@ impl BabyHub {
     /// of its own.
     pub(super) fn set_default(&mut self, now: u64, params: GateParams, out: &mut Vec<HubAction>) {
         let (threshold, hold_ms) = (params.threshold, params.hold.as_millis());
-        if validate_gate_params(Some(threshold), Some(hold_ms)).is_none() {
+        if validate_gate_params(Some(threshold), Some(hold_ms), None).is_none() {
             return;
         }
         self.default_gate = params;
