@@ -4,7 +4,7 @@
 
 ### Requirement: Window value in the gate message and the status
 
-The remote gate request `set_noise_gate` SHALL accept an optional `window_ms`, and `DeviceStatus` SHALL carry an optional `noise_window_ms`, both between 2 000 and 60 000 ms. A request without `window_ms` SHALL leave the window as it is. An invalid request SHALL be rejected as a whole: the baby changes nothing and sends no status, and the parent marks the request failed when its own timer runs out; the range is checked by the function that checks threshold and hold, the stored-hold rule by one resolver for the local and the remote path.
+The remote gate request `set_noise_gate` SHALL accept an optional `window_ms`, and `DeviceStatus` SHALL carry an optional `noise_window_ms`, both between 2 000 and 60 000 ms. A request without `window_ms` SHALL leave the window as it is. An invalid request SHALL be rejected as a whole: the baby changes nothing and sends no status, and the parent marks the request failed when its timer runs out.
 
 #### Scenario: Request without a window
 
