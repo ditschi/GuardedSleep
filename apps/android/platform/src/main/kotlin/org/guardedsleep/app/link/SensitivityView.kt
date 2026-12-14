@@ -66,8 +66,7 @@ internal class SensitivityView {
             request = request,
             tooSoon = tooSoon && connected,
             values =
-                if (known) GateValuesUi(threshold.toFloat(), (hold.toLong() / 1000L).toInt())
-                else null,
+                if (known) GateValuesUi.of(threshold, hold.toLong()) else null,
             warning = if (known) warning(threshold, hold.toLong()) else GateWarningUi.NONE,
             relation = relation(status?.otherParentGate).takeIf { connected },
             ownSettingStatement =

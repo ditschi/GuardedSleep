@@ -49,7 +49,13 @@ fun noiseSettingsView(role: Role, s: SettingsState): NoiseSettingsView =
     )
 
 /** A value pair of a parent's link: a linear RMS threshold and a hold in whole seconds. */
-data class GateValuesUi(val threshold: Float, val holdSeconds: Int)
+data class GateValuesUi(val threshold: Float, val holdSeconds: Int) {
+    companion object {
+        /** From the core's units: a linear RMS threshold and a hold in milliseconds. */
+        fun of(threshold: Double, holdMs: Long) =
+            GateValuesUi(threshold.toFloat(), (holdMs / 1000L).toInt())
+    }
+}
 
 /**
  * One parent that deviates from the baby's default, by its connection name. [changedFrom] is the
