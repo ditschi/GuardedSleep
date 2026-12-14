@@ -3,6 +3,8 @@
   import type { MessageKey } from "../i18n/keys";
   import { t } from "../i18n/store";
   import Button from "./Button.svelte";
+  import HoldChoices from "./HoldChoices.svelte";
+  import SensitivitySlider from "./SensitivitySlider.svelte";
   import { dbfsOf, sensitivityOf, thresholdOf } from "./sensitivity";
 
   // The parent's "Sensitivity" control (`parent-adjusts-sensitivity`). Every decision (the rate
@@ -81,35 +83,19 @@
             seconds: hold,
           })}
         </p>
-        <label for="parent-sensitivity-slider">{$t("native.ui.settings.sensitivity")}</label>
-        <input
+        <SensitivitySlider
           id="parent-sensitivity-slider"
-          class="gs-range"
-          type="range"
-          min="0"
-          max="100"
-          step="5"
-          value={position}
-          data-testid="parent_sensitivity_slider"
-          onchange={(e) => (position = Number(e.currentTarget.value))}
+          testid="parent_sensitivity_slider"
+          {position}
+          onchoose={(p) => (position = p)}
         />
-        <div class="gs-range-labels" aria-hidden="true">
-          <span>{$t("native.ui.settings.lessSensitive")}</span>
-          <span>{$t("native.ui.settings.moreSensitive")}</span>
-        </div>
-        <span id="parent-sensitivity-hold-label">{$t("native.ui.settings.holdLabel")}</span>
-        <div class="gs-choice-row" role="group" aria-labelledby="parent-sensitivity-hold-label">
-          {#each NoiseChoices.holdSeconds as seconds (seconds)}
-            <Button
-              variant="outline"
-              testid={`parent_sensitivity_hold_${seconds}`}
-              pressed={hold === seconds}
-              onclick={() => (hold = seconds)}
-            >
-              {$t("native.ui.common.secondsShort", { seconds })}
-            </Button>
-          {/each}
-        </div>
+        <HoldChoices
+          id="parent-sensitivity-hold"
+          testidPrefix="parent_sensitivity_hold"
+          choices={NoiseChoices.holdSeconds}
+          selected={hold}
+          onchoose={(seconds) => (hold = seconds)}
+        />
         {#if chosenWarning !== "none"}
           <p class="gs-sensitivity-choice-warning" data-testid="parent_sensitivity_choice_warning">
             {$t(WARNING_KEY[chosenWarning])}
