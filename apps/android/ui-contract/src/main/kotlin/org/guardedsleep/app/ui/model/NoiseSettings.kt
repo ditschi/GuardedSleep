@@ -32,13 +32,13 @@ data class NoiseSettingsView(
     val tailSelected: Int?,
 )
 
-/** The noise settings of [role]'s Settings list for [s]; the tail is the baby's alone. */
 /**
  * The choice nearest to [seconds] (a tie goes to the shorter hold); the exact value stays stored.
  */
 internal fun nearestHoldChoice(seconds: Int): Int =
     NoiseChoices.HOLD_SECONDS.minWith(compareBy<Int> { Math.abs(it - seconds) }.thenBy { it })
 
+/** The noise settings of [role]'s Settings list for [s]; the tail is the baby's alone. */
 fun noiseSettingsView(role: Role, s: SettingsState): NoiseSettingsView =
     NoiseSettingsView(
         holdChoices = NoiseChoices.HOLD_SECONDS,
@@ -72,5 +72,4 @@ data class ParentGateUi(
 )
 
 /** A linear threshold in whole dBFS, as the gate board shows it. */
-fun wholeDbfsOf(threshold: Float): Int =
-    Math.round(20.0 * Math.log10(threshold.toDouble().coerceAtLeast(1e-9))).toInt()
+fun wholeDbfsOf(threshold: Float): Int = Math.round(Sensitivity.dbfsOfLevel(threshold)).toInt()

@@ -25,15 +25,19 @@ object Sensitivity {
 
     fun thresholdOf(position: Float): Float = Math.pow(10.0, dbfsOf(position) / 20.0).toFloat()
 
+    /** A linear RMS level in dBFS; silence is floored at -180 dBFS instead of minus infinity. */
+    internal fun dbfsOfLevel(level: Float): Double =
+        20.0 * Math.log10(level.toDouble().coerceAtLeast(1e-9))
+
     /** The slider position for a stored threshold; a value outside the range is clamped. */
     fun positionOf(threshold: Float): Float {
-        val db = 20.0 * Math.log10(threshold.toDouble().coerceAtLeast(1e-9))
+        val db = dbfsOfLevel(threshold)
         return (1.0 - (db - MOST_SENSITIVE_DBFS) / SPAN_DB).coerceIn(0.0, 1.0).toFloat()
     }
 
     /** A level (0..1 RMS) as a fraction of the meter bar, on the same decibel scale. */
     fun meterFraction(level: Float): Float {
-        val db = 20.0 * Math.log10(level.toDouble().coerceAtLeast(1e-9))
+        val db = dbfsOfLevel(level)
         return ((db - METER_FLOOR_DBFS) / (METER_CEIL_DBFS - METER_FLOOR_DBFS))
             .coerceIn(0.0, 1.0)
             .toFloat()
