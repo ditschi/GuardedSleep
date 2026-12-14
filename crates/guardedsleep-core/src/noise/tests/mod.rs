@@ -7,3 +7,4 @@ mod observer;
 mod parameters;
 mod properties;
 mod risky;
+mod window_rule;

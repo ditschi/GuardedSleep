@@ -14,9 +14,9 @@ These are briefs for the `implementer` sub-agent. **Blocked** until section 0 is
 ## 0. Gate
 
 - [ ] 0.1 Owner confirmed the examples and answered the open questions in `example-map.md`; specs and tasks match.
-- [ ] 0.2 `parent-adjusts-sensitivity` is archived; this change is rebased on `main` (overlap check of AGENTS.md §10.3 for `link/config.rs`, `hub/gate.rs`, `protocol/device_status.rs`).
+- [x] 0.2 `parent-adjusts-sensitivity` is archived; this change is rebased on `main` (overlap check of AGENTS.md §10.3 for `link/config.rs`, `hub/gate.rs`, `protocol/device_status.rs`).
 - [x] 0.3 Critical Review (mandatory, AGENTS.md §6: the change alters a core safety rule); answered in `design.md` ("Review answers (2026-12-14)").
-- [ ] 0.4 `docs/backlog.md` "In progress" names this change as started (the WIP place is free or the owner made an exception).
+- [x] 0.4 `docs/backlog.md` "In progress" names this change as started (the WIP place is free or the owner made an exception).
 
 ## 1. Slice: the window rule in the gate (core, red first)
 

@@ -1,0 +1,114 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "noise-intermittent-cry-2s-on-3s-off",
+  "description": "Hold 5 s, default window 20 s: a child cries 2 s on and 3 s off from 22 s. The loud time adds up over the pauses and the gate turns loud at about 32.9 s, so the parent gets one noise alert. Red until the window rule exists (alarm-on-intermittent-crying slice 1).",
+  "spec": "audio-monitoring/short-cries-with-pauses-add-up",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby",
+      "role": "baby"
+    },
+    {
+      "id": "parent",
+      "role": "parent"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 1000,
+      "do": "input",
+      "peer": "baby",
+      "input": {
+        "type": "set_noise_gate",
+        "threshold": 0.12,
+        "hold_ms": 5000
+      }
+    },
+    {
+      "at": 14000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.01,
+      "for_ms": 8000
+    },
+    {
+      "at": 22000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.5,
+      "for_ms": 2000
+    },
+    {
+      "at": 24000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.01,
+      "for_ms": 3000
+    },
+    {
+      "at": 27000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.5,
+      "for_ms": 2000
+    },
+    {
+      "at": 29000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.01,
+      "for_ms": 3000
+    },
+    {
+      "at": 32000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.5,
+      "for_ms": 2000
+    },
+    {
+      "at": 34000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.01,
+      "for_ms": 3000
+    },
+    {
+      "at": 37000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.01,
+      "for_ms": 10000
+    },
+    {
+      "at": 47000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "baby",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent",
+      "event": "noise_alert",
+      "where": {
+        "probe": false
+      },
+      "within_ms": [32800, 34500],
+      "count": 1
+    }
+  ]
+}

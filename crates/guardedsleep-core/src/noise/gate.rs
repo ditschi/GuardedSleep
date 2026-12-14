@@ -27,6 +27,10 @@ pub(crate) struct NoiseGate {
     stretch: Stretch,
     loud: bool,
     last_rms: f64,
+    /// Stub for slice 1 (`alarm-on-intermittent-crying`): the window W of the loud-time rule.
+    /// Not read yet; the green step makes the gate use it, slice 2 turns it into a wire value.
+    #[allow(dead_code)] // not read until the window rule lands (tasks.md 1.2)
+    window_ms: DurationMs,
 }
 
 impl NoiseGate {
@@ -38,7 +42,14 @@ impl NoiseGate {
             stretch: Stretch::default(),
             loud: false,
             last_rms: 0.0,
+            window_ms: DurationMs::new(20_000),
         }
+    }
+
+    /// Test knob for the window W until it is a gate parameter (slice 2).
+    #[cfg(test)]
+    pub(crate) fn set_window(&mut self, window: DurationMs) {
+        self.window_ms = window;
     }
 
     pub(crate) fn last_rms(&self) -> f64 {
