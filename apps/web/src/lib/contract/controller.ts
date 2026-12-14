@@ -173,6 +173,10 @@ export interface AppController {
   switchSessionAlertSetting(setting: AlertSettingUi): void;
   /** Hides the risky chip for the running monitoring run only; never stored. */
   dismissRiskyChip(): void;
+  /** Parent: changes its own gate on the baby (core units); null keeps a value. */
+  requestNoiseGate(threshold: number | null, holdMs: number | null): void;
+  /** Baby: forgets every parent's own gate. */
+  resetAllParents(): void;
   acknowledgeAlarm(): void;
   /** "I'm going to the baby": claim the running noise event (button and notification). */
   claimNoise(): void;

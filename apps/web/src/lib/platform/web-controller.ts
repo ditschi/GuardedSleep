@@ -906,6 +906,14 @@ export class WebController implements AppController {
     if (driver) this.sendAlertSetting(driver);
   }
 
+  requestNoiseGate(..._gate: [number | null, number | null]): void {
+    // Parent gates on the baby are Android only; the web client never offers them.
+  }
+
+  resetAllParents(): void {
+    // Android only (see requestNoiseGate).
+  }
+
   dismissRiskyChip(): void {
     this.parentModel.dismissRiskyChip();
   }

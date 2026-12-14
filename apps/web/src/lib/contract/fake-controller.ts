@@ -406,6 +406,8 @@ export function createFakeController(): FakeController {
     ...parentActions(stores, log),
     ...babyActions(stores, log),
     ...talkActions(stores, log),
+    requestNoiseGate: (...gate: [number | null, number | null]) => log("requestNoiseGate", ...gate),
+    resetAllParents: stub(log, "resetAllParents"),
   };
 }
 

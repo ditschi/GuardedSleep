@@ -99,6 +99,14 @@ class FakeAppController(
         parentFlow.value = parentFlow.value.copy(alertSetting = setting)
     }
 
+    override fun requestNoiseGate(threshold: Double?, holdMs: Long?) {
+        calls += "requestNoiseGate:$threshold:$holdMs"
+    }
+
+    override fun resetAllParents() {
+        calls += "resetAllParents"
+    }
+
     override fun dismissRiskyChip() {
         calls += "dismissRiskyChip"
         parentFlow.value = parentFlow.value.copy(riskyChipDismissed = true)

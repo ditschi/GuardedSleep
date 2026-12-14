@@ -1076,10 +1076,10 @@ interface AppController {
      * Parent: ask the baby for this link's own threshold (linear RMS), hold (ms) or both, in the
      * core's units (the UI converts dBFS and seconds). The control itself is slice 11.
      */
-    fun requestNoiseGate(threshold: Double?, holdMs: Long?) = Unit
+    fun requestNoiseGate(threshold: Double?, holdMs: Long?)
 
     /** Baby: "Reset all parents", every link follows the default again. */
-    fun resetAllParents() = Unit
+    fun resetAllParents()
 
     /** The core's setting for [preset] (the UI never rebuilds the presets). */
     fun alertPreset(preset: AlertPresetUi): AlertSettingUi
