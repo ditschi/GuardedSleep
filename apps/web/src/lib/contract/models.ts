@@ -325,12 +325,29 @@ export interface ParentDevicesUi {
 /** What the baby kiosk's parent chip says (`connection-status` "Baby parent-monitoring state table"). */
 export type ParentChipUi = "monitoring" | "waiting" | "not_monitoring";
 
+export interface GateValuesUi {
+  threshold: number;
+  holdSeconds: number;
+}
+
+/** One parent's own gate on the baby kiosk (Android only; the web baby never fills it). */
+export interface ParentGateUi {
+  id: string;
+  name: string | null;
+  values: GateValuesUi;
+  changedFrom: [GateValuesUi, GateValuesUi] | null;
+  ownSetting: boolean;
+  risky: boolean;
+}
+
 export interface BabyMonitorState {
   link: LinkUi;
   parentChip: ParentChipUi;
   micLevel: number;
   threshold: number;
   holdSeconds: number;
+  parentGates: ParentGateUi[];
+  thresholdIsDefault: boolean;
   silenceApplied: boolean | null;
   dndAccess: boolean;
   /** Quiet mode was turned on by the parent device (the web baby never applies it). */
@@ -885,6 +902,8 @@ export function defaultBabyMonitor(): BabyMonitorState {
     micLevel: 0,
     threshold: DEFAULT_THRESHOLD,
     holdSeconds: 5,
+    parentGates: [],
+    thresholdIsDefault: false,
     silenceApplied: null,
     dndAccess: false,
     silenceByParent: false,
