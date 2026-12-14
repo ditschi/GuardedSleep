@@ -79,3 +79,46 @@ impl Window {
             .fold(DurationMs::ZERO, |sum, r| sum.saturating_add(r.covered))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const SECOND: DurationMs = DurationMs::new(1000);
+
+    fn cover() -> Cover {
+        Cover {
+            covered: DurationMs::new(100),
+            counted: DurationMs::new(100),
+        }
+    }
+
+    /// Two loud samples `gap` ms apart, then a prune that drops a run ending at 0 only.
+    fn total_after_prune(gap: u64) -> DurationMs {
+        let mut w = Window::default();
+        w.push_loud(MonoMs::new(0), cover());
+        w.push_loud(MonoMs::new(gap), cover());
+        w.prune(MonoMs::new(1000), SECOND);
+        w.loud_total()
+    }
+
+    #[test]
+    fn a_sample_inside_the_run_span_joins_the_run() {
+        // One run with last = 99 survives the prune with both samples.
+        assert_eq!(total_after_prune(99), DurationMs::new(200));
+    }
+
+    #[test]
+    fn a_sample_exactly_one_run_span_later_starts_a_new_run() {
+        // Two runs: the first ends at 0 and is pruned, the second stays.
+        assert_eq!(total_after_prune(100), DurationMs::new(100));
+    }
+
+    #[test]
+    fn loud_cover_excludes_a_run_that_ends_exactly_a_span_ago() {
+        let mut w = Window::default();
+        w.push_loud(MonoMs::new(0), cover());
+        assert_eq!(w.loud_cover(MonoMs::new(999), SECOND), DurationMs::new(100));
+        assert_eq!(w.loud_cover(MonoMs::new(1000), SECOND), DurationMs::ZERO);
+    }
+}
