@@ -5,7 +5,7 @@
 use super::super::test_support::*;
 use super::super::*;
 use super::invite::{DADS_PHONE, ask, hub_of, join, open};
-use super::remote_gate::{params, parent_sets, trusted_hub};
+use super::remote_gate::{params, parent_sets, status_text, trusted_hub};
 use crate::link::LinkInput;
 use crate::protocol::DataMessage;
 
@@ -118,7 +118,7 @@ fn reset_all_parents_with_only_the_own_values_link_connected() {
 }
 
 /// The platform's restore after a start: the stored own values for link 0.
-fn restore_own_gate(hub: &mut BabyHub, threshold: f64) {
+fn restore_own_gate(hub: &mut BabyHub, threshold: f64) -> Vec<HubAction> {
     hub.handle(
         2_000,
         HubInput::Link {
@@ -126,9 +126,10 @@ fn restore_own_gate(hub: &mut BabyHub, threshold: f64) {
             input: LinkInput::RestoreOwnGate {
                 threshold,
                 hold_ms: 10_000,
+                window_ms: 30_000,
             },
         },
-    );
+    )
 }
 
 // spec: audio-monitoring/values-survive-a-restart
@@ -153,4 +154,24 @@ fn restoring_out_of_range_values_changes_nothing() {
     let before = params(&hub, 0);
     restore_own_gate(&mut hub, 5.0);
     assert_eq!(params(&hub, 0), before);
+}
+
+// spec: audio-monitoring/values-survive-a-restart
+#[test]
+fn a_restored_own_window_is_kept_and_shown_to_the_parent_and_in_the_event() {
+    let mut hub = trusted_hub();
+    let out = restore_own_gate(&mut hub, 0.0316);
+    assert_eq!(hub.gates[0].params_for_test().window.as_millis(), 30_000);
+    assert_eq!(
+        hub.gates[1].params_for_test().window.as_millis(),
+        20_000,
+        "B keeps the default"
+    );
+    let status = status_text(&out, id(0)).expect("the link answers with its status");
+    assert!(status.contains("\"noise_window_ms\":30000"), "{status}");
+    let events = format!("{out:?}");
+    assert!(
+        events.contains("NoiseGateChanged") && events.contains("window_ms: 30000"),
+        "{events}"
+    );
 }

@@ -248,9 +248,9 @@ impl Link {
                 },
                 out,
             ),
-            LinkInput::RestoreOwnGate { threshold, hold_ms } => {
-                self.on_set_noise_gate(GateSource::Parent, both_fields(threshold, hold_ms), out)
-            }
+            LinkInput::RestoreOwnGate {
+                threshold, hold_ms, ..
+            } => self.on_set_noise_gate(GateSource::Parent, both_fields(threshold, hold_ms), out),
             LinkInput::SetAudioTail { tail_ms } => self.on_set_audio_tail(tail_ms, out),
             _ => probe::ignored(Group::Baby),
         }

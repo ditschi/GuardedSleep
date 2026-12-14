@@ -117,6 +117,7 @@ impl Link {
             LinkEvent::NoiseGateChanged {
                 threshold: params.threshold,
                 hold_ms: params.hold.as_millis(),
+                window_ms: 0,
                 source,
             },
         );

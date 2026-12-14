@@ -255,6 +255,7 @@ pub enum LinkEvent {
     NoiseGateChanged {
         threshold: f64,
         hold_ms: u64,
+        window_ms: u64,
         source: GateSource,
     },
     /// The listen intent was reset (outage of 60 s or more).

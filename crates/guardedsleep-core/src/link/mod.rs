@@ -279,6 +279,7 @@ pub enum LinkInput {
     RestoreOwnGate {
         threshold: f64,
         hold_ms: u64,
+        window_ms: u64,
     },
     /// Baby: change the audio tail while running (`tail_ms` 2000..=60000; out-of-range values are
     /// ignored). A shorter tail closes the microphone path at once when the tail was running,

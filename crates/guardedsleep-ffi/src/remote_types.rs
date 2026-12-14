@@ -611,6 +611,7 @@ pub enum LinkInput {
     RestoreOwnGate {
         threshold: f64,
         hold_ms: u64,
+        window_ms: u64,
     },
     /// Baby: change the audio tail while running (`tail_ms` 2000..=60000; out-of-range values are
     /// ignored).
@@ -1072,6 +1073,7 @@ pub enum LinkEvent {
     NoiseGateChanged {
         threshold: f64,
         hold_ms: u64,
+        window_ms: u64,
         source: GateSource,
     },
     /// The listen intent was reset (outage of 60 s or more).
