@@ -319,11 +319,15 @@ class TalkPlayoutTest {
         val peer = File(dir, "libwebrtc/LibWebRtcAttemptPeer.kt").readText()
         assertFalse("the attempt peer attaches no sink", peer.contains("addSink"))
         val engine = File(dir, "libwebrtc/LibWebRtcMediaEngine.kt").readText()
-        // The one sink measures the parent's monitoring audio in `onRemoteAudio`; the talk line
-        // (a baby receiver, a parent sender) never reaches it.
-        assertEquals(1, Regex("""\.addSink\(""").findAll(engine).count())
-        assertTrue(engine.contains("if (role == Role.BABY) builder.setAudioBufferCallback"))
-        assertTrue(engine.contains("if (role == Role.BABY) {\n            GateCaptureHandover("))
+        val playout = File(dir, "libwebrtc/RemotePlayout.kt").readText()
+        val mic = File(dir, "libwebrtc/MicCapture.kt").readText()
+        // The one sink measures the parent's monitoring audio in `RemotePlayout.onTrack`; the talk
+        // line (a baby receiver, a parent sender) never reaches it.
+        assertEquals(1, Regex("""\.addSink\(""").findAll(playout).count())
+        assertFalse(engine.contains("addSink"))
+        assertTrue(engine.contains("builder.setAudioBufferCallback(mic.recordCallback)"))
+        assertTrue(engine.contains("if (role == Role.BABY) {\n            builder.rawCapture("))
+        assertTrue(mic.contains("if (role == Role.BABY) {\n            GateCaptureHandover("))
         assertFalse(engine.contains("talkTrack?.addSink") || engine.contains("talkTrack.addSink"))
     }
 }

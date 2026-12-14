@@ -43,7 +43,7 @@ class SilentModeAlertsTest {
         for (file in
             listOf(
                 "media/AlarmAudioTrack.kt",
-                "media/libwebrtc/LibWebRtcMediaEngine.kt",
+                "media/libwebrtc/AdmSetup.kt",
                 "alerts/Haptics.kt",
             )) {
             assertTrue("$file uses USAGE_ALARM", "USAGE_ALARM" in source(file))
