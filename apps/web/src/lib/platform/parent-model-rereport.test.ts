@@ -37,14 +37,24 @@ function setup() {
     { type: "noise_alert", rms: 0.5, probe: false, event_id: 1, continued: false },
     h.time.elapsedMs(),
   );
-  return { ...h, sink, effects, advance };
+  return {
+    time: h.time,
+    model: h.model,
+    sink,
+    effects,
+    advance,
+    // A getter: a spread would freeze the state read at setup.
+    get state() {
+      return h.state;
+    },
+  };
 }
 
 describe("re-report cue", () => {
   // spec: parent-alerts/web-parent-sees-a-cue
   it("shows the cue and asks for one pulse, with nothing else changed", () => {
     const t = setup();
-    const before = { ...t.state };
+    const activeBefore = t.state.noiseAlertActive;
     const noiseCalls = t.sink.noise.length;
     t.advance(30_000);
 
@@ -54,7 +64,7 @@ describe("re-report cue", () => {
     expect(t.sink.pulses).toBe(1);
     expect(t.sink.vibrations).toBe(0);
     expect(t.sink.noise.length).toBe(noiseCalls);
-    expect(t.state.noiseAlertActive).toBe(before.noiseAlertActive);
+    expect(t.state.noiseAlertActive).toBe(activeBefore);
     expect(t.state.audioMuted).toBe(true);
     expect(t.effects.mutes.every((m) => m)).toBe(true);
   });
@@ -86,5 +96,12 @@ describe("re-report cue", () => {
 
   it("has no cue before any re-report", () => {
     expect(setup().state.reReportCue).toBe(false);
+  });
+
+  it("ignores an event type it has no handler for instead of throwing", () => {
+    const t = setup();
+    const unknown = { type: "from_a_newer_core" } as unknown as LinkEvent;
+    expect(() => t.model.onEvent(unknown, t.time.elapsedMs())).not.toThrow();
+    expect(t.state.reReportCue).toBe(false);
   });
 });

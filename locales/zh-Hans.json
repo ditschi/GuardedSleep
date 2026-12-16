@@ -1111,6 +1111,7 @@
     },
     "parent": {
       "quietUnknownWeb": "安静模式未知 · 请在宝宝设备上开启",
+      "rereportCue": "宝宝又发出了声音",
       "soundGate": "点按以开启提醒声音",
       "soundGateTitle": "提醒声音已关闭",
       "soundGateBody": "浏览器需要先点按一次，GuardedSleep 才能播放提醒。",

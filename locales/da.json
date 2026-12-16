@@ -1111,6 +1111,7 @@
     },
     "parent": {
       "quietUnknownWeb": "Stille tilstand ukendt · slå den til på babyenheden",
+      "rereportCue": "Babyen lavede lyd igen",
       "soundGate": "Tryk for at slå alarmlyd til",
       "soundGateTitle": "Alarmlyden er slået fra",
       "soundGateBody": "Din browser kræver ét tryk, før GuardedSleep må afspille alarmer.",

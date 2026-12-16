@@ -1111,6 +1111,7 @@
     },
     "parent": {
       "quietUnknownWeb": "Ruhemodus unbekannt · am Babygerät einschalten",
+      "rereportCue": "Das Baby macht wieder Geräusche",
       "soundGate": "Tippen, um den Alarmton zu aktivieren",
       "soundGateTitle": "Der Alarmton ist aus",
       "soundGateBody": "Ihr Browser braucht einen Tipp, bevor GuardedSleep Alarme abspielen darf.",

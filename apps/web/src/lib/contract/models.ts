@@ -250,6 +250,8 @@ export interface ParentMonitorState {
   /** Start of the baby room's current activity; null when not active or the link is down. */
   roomActiveSinceWallMs: number | null;
   noiseAlertActive: boolean;
+  /** A re-report of the running event: a short cue on the screen, a few seconds (`parent-alerts`). */
+  reReportCue: boolean;
   /**
    * The "I'm going to the baby" claim is offered: a real noise alert runs, a second parent device
    * is connected and no claim waits for its answer.
@@ -901,6 +903,7 @@ export function defaultParentMonitor(): ParentMonitorState {
     quietSinceWallMs: null,
     roomActiveSinceWallMs: null,
     noiseAlertActive: false,
+    reReportCue: false,
     claimOffered: false,
     claimResult: null,
     claimedElsewhere: null,

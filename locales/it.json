@@ -1111,6 +1111,7 @@
     },
     "parent": {
       "quietUnknownWeb": "Modalità silenziosa sconosciuta · attivala sul dispositivo del bambino",
+      "rereportCue": "Il bambino ha fatto di nuovo rumore",
       "soundGate": "Tocca per attivare il suono degli avvisi",
       "soundGateTitle": "L'audio degli avvisi è disattivato",
       "soundGateBody": "Il browser richiede un tocco prima che GuardedSleep possa riprodurre gli avvisi.",

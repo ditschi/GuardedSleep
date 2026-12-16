@@ -1111,6 +1111,7 @@
     },
     "parent": {
       "quietUnknownWeb": "Stille modus onbekend · zet hem aan op het babyapparaat",
+      "rereportCue": "De baby maakt weer geluid",
       "soundGate": "Tik om het meldingsgeluid aan te zetten",
       "soundGateTitle": "Het meldingsgeluid staat uit",
       "soundGateBody": "Uw browser heeft één tik nodig voordat GuardedSleep meldingen mag afspelen.",

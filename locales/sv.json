@@ -1111,6 +1111,7 @@
     },
     "parent": {
       "quietUnknownWeb": "Tyst läge okänt · slå på det på babyenheten",
+      "rereportCue": "Bebisen lät igen",
       "soundGate": "Tryck för att slå på larmljudet",
       "soundGateTitle": "Larmljudet är av",
       "soundGateBody": "Webbläsaren behöver ett tryck innan GuardedSleep får spela upp larm.",

@@ -1102,6 +1102,7 @@
     },
     "parent": {
       "quietUnknownWeb": "Mode silencieux inconnu · à activer sur l’appareil bébé",
+      "rereportCue": "Le bébé refait du bruit",
       "soundGate": "Touchez pour activer le son d’alerte",
       "soundGateTitle": "Le son d'alerte est désactivé",
       "soundGateBody": "Votre navigateur a besoin d'un toucher avant que GuardedSleep puisse jouer des alertes.",

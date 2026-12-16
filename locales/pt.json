@@ -1111,6 +1111,7 @@
     },
     "parent": {
       "quietUnknownWeb": "Modo silencioso desconhecido · ative-o no dispositivo do bebê",
+      "rereportCue": "O bebé voltou a fazer barulho",
       "soundGate": "Toque para ativar o som dos alertas",
       "soundGateTitle": "O som de alerta está desligado",
       "soundGateBody": "O navegador precisa de um toque antes que o GuardedSleep possa tocar alertas.",

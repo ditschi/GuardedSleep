@@ -1111,6 +1111,7 @@
     },
     "parent": {
       "quietUnknownWeb": "Tichý režim neznámý · zapněte ho na zařízení dítěte",
+      "rereportCue": "Miminko znovu vydalo zvuk",
       "soundGate": "Klepnutím zapnete zvuk výstrah",
       "soundGateTitle": "Zvuk upozornění je vypnutý",
       "soundGateBody": "Prohlížeč potřebuje jedno klepnutí, než smí GuardedSleep přehrávat upozornění.",

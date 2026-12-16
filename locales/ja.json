@@ -1111,6 +1111,7 @@
     },
     "parent": {
       "quietUnknownWeb": "静音モードは不明 · 赤ちゃん用端末でオンにしてください",
+      "rereportCue": "赤ちゃんがまた音を立てました",
       "soundGate": "タップしてアラート音をオン",
       "soundGateTitle": "警告音がオフです",
       "soundGateBody": "GuardedSleep が警告音を鳴らせるようにするには、ブラウザで一度タップする必要があります。",

@@ -1111,6 +1111,7 @@
     },
     "parent": {
       "quietUnknownWeb": "Mode tenang tidak diketahui · nyalakan di perangkat bayi",
+      "rereportCue": "Bayi bersuara lagi",
       "soundGate": "Ketuk untuk menyalakan suara peringatan",
       "soundGateTitle": "Suara peringatan mati",
       "soundGateBody": "Peramban Anda butuh satu ketukan sebelum GuardedSleep boleh memutar peringatan.",

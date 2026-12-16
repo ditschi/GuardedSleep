@@ -1111,6 +1111,7 @@
     },
     "parent": {
       "quietUnknownWeb": "Tryb ciszy nieznany · włącz go na urządzeniu dziecka",
+      "rereportCue": "Dziecko znowu wydało dźwięk",
       "soundGate": "Dotknij, aby włączyć dźwięk alertów",
       "soundGateTitle": "Dźwięk alertów jest wyłączony",
       "soundGateBody": "Przeglądarka potrzebuje jednego dotknięcia, zanim GuardedSleep będzie mógł odtwarzać alerty.",

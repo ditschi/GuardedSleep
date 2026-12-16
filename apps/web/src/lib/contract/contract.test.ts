@@ -218,6 +218,8 @@ describe("TalkUi mirrors the sealed interface of UiContract.kt", () => {
 
 const WEB_ONLY_FIELDS: Record<string, string[]> = {
   PairingState: ["lanInInvite"],
+  // reReportCue: the web shows a visible cue for a re-report; Android only vibrates.
+  ParentMonitorState: ["reReportCue"],
   // rememberBrowser: "Remember this browser" is web only (`remember-this-browser`).
   SettingsState: ["projectServer", "rememberBrowser"],
 };
