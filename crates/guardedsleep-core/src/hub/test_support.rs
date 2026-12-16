@@ -127,3 +127,27 @@ pub(super) fn released(actions: &[HubAction], link: LinkId) -> Option<Option<Rel
         _ => None,
     })
 }
+
+/// The scenario clock of the re-report tests starts here, after the hub's own set-up.
+pub(super) const BASE: u64 = 2_000;
+
+/// A hub of `parents` trusted parents with threshold 0.01, hold 5 s and window 30 s.
+pub(super) fn trusted_hub_with_gate(parents: u8) -> BabyHub {
+    let mut hub = started_hub(parents);
+    for i in 0..parents {
+        pin(&mut hub, id(i));
+        trust(&mut hub, id(i));
+    }
+    tick(&mut hub, 1_000);
+    hub.handle(
+        1_000,
+        HubInput::Shared {
+            input: crate::link::LinkInput::SetNoiseGate {
+                threshold: 0.01,
+                hold_ms: 5_000,
+                window_ms: Some(30_000),
+            },
+        },
+    );
+    hub
+}

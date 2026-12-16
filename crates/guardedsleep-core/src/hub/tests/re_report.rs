@@ -8,9 +8,6 @@ use super::super::test_support::*;
 use super::super::*;
 use serde_json::Value;
 
-/// The scenario clock starts here, after the hub's own set-up.
-const BASE: u64 = 2_000;
-
 /// One `noise_alert` of link 0: when (T), its event number and its marker, as sent.
 #[derive(Debug, PartialEq)]
 struct Alert {
@@ -25,25 +22,6 @@ fn alert(at: u64, seq: u64, reopen: Option<bool>) -> Alert {
         seq: Some(seq),
         reopen: reopen.map(Value::Bool),
     }
-}
-
-/// A hub of one trusted parent with threshold 0.01, hold 5 s and window 30 s.
-fn hub_of_one() -> BabyHub {
-    let mut hub = started_hub(1);
-    pin(&mut hub, id(0));
-    trust(&mut hub, id(0));
-    tick(&mut hub, 1_000);
-    hub.handle(
-        1_000,
-        HubInput::Shared {
-            input: crate::link::LinkInput::SetNoiseGate {
-                threshold: 0.01,
-                hold_ms: 5_000,
-                window_ms: Some(30_000),
-            },
-        },
-    );
-    hub
 }
 
 /// What the baby hears: loud on `[start, end)` (ms), quiet otherwise, until `until` (ms).
@@ -101,7 +79,7 @@ fn after_the_alert(then: &[(u64, u64)], until: u64) -> Vec<Alert> {
     let mut loud = vec![(0, 8_000)];
     loud.extend_from_slice(then);
     alerts_of(
-        &mut hub_of_one(),
+        &mut trusted_hub_with_gate(1),
         &Sound {
             loud: &loud,
             until,
@@ -184,7 +162,10 @@ fn a_sound_of_1_s_without_an_earlier_alert_stays_quiet() {
         until: 80_000,
         lost_at: None,
     };
-    assert_eq!(alerts_of(&mut hub_of_one(), &sound), Vec::<Alert>::new());
+    assert_eq!(
+        alerts_of(&mut trusted_hub_with_gate(1), &sound),
+        Vec::<Alert>::new()
+    );
 }
 
 // spec: audio-monitoring/loud-time-of-the-first-cry-does-not-count
@@ -324,7 +305,7 @@ fn the_30_s_limit_never_holds_back_the_full_alarm() {
 // spec: audio-monitoring/re-report-during-an-outage-is-a-missed-sound
 #[test]
 fn a_re_report_while_the_parent_is_away_is_a_missed_sound() {
-    let mut hub = hub_of_one();
+    let mut hub = trusted_hub_with_gate(1);
     let sound = Sound {
         loud: &[(0, 8_000), (50_000, 51_200)],
         until: 60_000,
@@ -338,7 +319,7 @@ fn a_re_report_while_the_parent_is_away_is_a_missed_sound() {
 // spec: audio-monitoring/re-report-during-an-outage-is-a-missed-sound
 #[test]
 fn a_re_report_to_a_trusted_parent_starts_no_missed_events_entry() {
-    let mut hub = hub_of_one();
+    let mut hub = trusted_hub_with_gate(1);
     let sound = Sound {
         loud: &[(0, 8_000), (50_000, 51_200)],
         until: 60_000,

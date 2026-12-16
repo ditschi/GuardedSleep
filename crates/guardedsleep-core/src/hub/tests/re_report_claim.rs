@@ -6,9 +6,6 @@
 use super::super::test_support::*;
 use super::super::*;
 
-/// The scenario clock starts here, after the hub's own set-up.
-const BASE: u64 = 2_000;
-
 /// A parent acknowledges at this T; the first cry (0 to 8 s) opened both gates at 4.9 s.
 const CLAIM_AT: u64 = 8_000;
 
@@ -22,26 +19,6 @@ struct Got {
 
 fn got(at: u64, seq: u32, reopen: bool) -> Got {
     Got { at, seq, reopen }
-}
-
-fn hub_of_two() -> BabyHub {
-    let mut hub = started_hub(2);
-    for i in 0..2 {
-        pin(&mut hub, id(i));
-        trust(&mut hub, id(i));
-    }
-    tick(&mut hub, 1_000);
-    hub.handle(
-        1_000,
-        HubInput::Shared {
-            input: crate::link::LinkInput::SetNoiseGate {
-                threshold: 0.01,
-                hold_ms: 5_000,
-                window_ms: Some(30_000),
-            },
-        },
-    );
-    hub
 }
 
 fn alerts_for(actions: &[HubAction], link: LinkId, at: u64) -> Vec<Got> {
@@ -61,7 +38,7 @@ fn alerts_for(actions: &[HubAction], link: LinkId, at: u64) -> Vec<Got> {
 /// A cry from 0 to 8 s opens both gates at 4.9 s, parent A (link 0) acknowledges at 8 s, and then
 /// `then` (loud ranges, ms) sounds until `until`. Returns what A and B got.
 fn after_a_claim(then: &[(u64, u64)], until: u64) -> (Vec<Got>, Vec<Got>) {
-    let mut hub = hub_of_two();
+    let mut hub = trusted_hub_with_gate(2);
     let (mut a, mut b) = (Vec::new(), Vec::new());
     let loud: Vec<(u64, u64)> = std::iter::once((0, 8_000))
         .chain(then.iter().copied())
