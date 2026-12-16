@@ -242,6 +242,32 @@ fn a_dense_sound_after_an_alert_upgrades_at_t0_plus_5_s_not_7_9_s() {
     );
 }
 
+/// Three sounds with gaps under the 2 s release, so one stretch of 5.0 s from 50 s; only the
+/// stretch rule can upgrade (the loud time stays under the hold).
+fn stretch_with_loud_samples(first_run_ms: u64) -> Vec<Alert> {
+    after_the_alert(
+        &[
+            (50_000, 50_000 + first_run_ms),
+            (52_900, 54_000),
+            (54_900, 55_100),
+        ],
+        60_000,
+    )
+}
+
+// spec: audio-monitoring/dense-sound-after-an-alert-upgrades-as-today
+#[test]
+fn the_upgrade_needs_half_of_the_hold_as_loud_cover_in_the_stretch() {
+    // The cover counts the last 5.0 s without the first sample: 2.4 s (12 + 11 + 2 - 1 samples)
+    // gives only the re-report.
+    assert_eq!(
+        stretch_with_loud_samples(1_200),
+        vec![first(), alert(50_900, 1, Some(true))]
+    );
+    // 2.5 s (one more sample): the stretch rule upgrades at 55.0 s.
+    assert_eq!(stretch_with_loud_samples(1_300), with_full_alarm_at(55_000));
+}
+
 // spec: audio-monitoring/re-report-at-most-once-per-30-seconds
 #[test]
 fn a_second_re_report_waits_for_30_s_to_pass() {

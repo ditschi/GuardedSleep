@@ -1,6 +1,7 @@
 use super::super::test_support::*;
 use super::super::*;
 use crate::link::CLAIM_TTL_MS;
+use crate::noise::GateChange;
 use crate::protocol::NoiseEventRef;
 use std::collections::BTreeMap;
 

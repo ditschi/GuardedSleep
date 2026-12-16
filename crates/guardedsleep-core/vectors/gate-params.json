@@ -289,5 +289,27 @@
     "kind": "parse_data_v3",
     "raw": "{\"type\":\"set_noise_gate\",\"v\":3,\"hold_ms\":5000,\"window_ms\":10000.5}",
     "expect": null
+  },
+  {
+    "name": "re-report: noise_alert with the reopen marker",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"noise_alert\",\"v\":3,\"rms\":0.4,\"t\":9,\"event\":{\"nonce\":7,\"seq\":2},\"reopen\":true}",
+    "expect": {
+      "type": "noise_alert",
+      "rms": 0.4,
+      "t": 9.0,
+      "probe": false,
+      "event": {
+        "nonce": 7,
+        "seq": 2
+      },
+      "reopen": true
+    }
+  },
+  {
+    "name": "re-report: reject a reopen marker as a string",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"noise_alert\",\"v\":3,\"rms\":0.4,\"t\":9,\"reopen\":\"yes\"}",
+    "expect": null
   }
 ]
