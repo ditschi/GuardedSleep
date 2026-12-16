@@ -5,13 +5,8 @@
 
 use super::super::test_support::*;
 use super::super::*;
-use super::remote_gate::{deliver, params, status_text, trusted_hub};
+use super::remote_gate::{deliver, params, status_text, trusted_hub, window};
 use crate::protocol::DataMessage;
-
-/// The window (ms) the gate of link `link` uses.
-fn window(hub: &BabyHub, link: usize) -> u64 {
-    hub.gates[link].window_for_test().as_millis()
-}
 
 /// Link 0 asks for `body` (the fields after `"v":3`) at 2 s; the gate window it ends with, the
 /// gate hold, and whether it answered with a status.

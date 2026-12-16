@@ -76,12 +76,6 @@ impl NoiseGate {
         self.params.window = window;
     }
 
-    /// The window W in effect, for tests.
-    #[cfg(test)]
-    pub(crate) fn window_for_test(&self) -> DurationMs {
-        self.params.window
-    }
-
     pub(crate) fn last_rms(&self) -> f64 {
         self.last_rms
     }

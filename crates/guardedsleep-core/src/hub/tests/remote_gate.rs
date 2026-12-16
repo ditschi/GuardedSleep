@@ -51,6 +51,14 @@ pub(super) fn params(hub: &BabyHub, link: u8) -> (f64, u64) {
     (p.threshold, p.hold.as_millis())
 }
 
+/// The window (ms) the gate of link `link` uses.
+pub(super) fn window(hub: &BabyHub, link: u8) -> u64 {
+    hub.gates[usize::from(link)]
+        .params_for_test()
+        .window
+        .as_millis()
+}
+
 /// The last status the hub sent to link `to` in `actions`, as text on the wire.
 pub(super) fn status_text(actions: &[HubAction], to: LinkId) -> Option<String> {
     of_link(actions, to)

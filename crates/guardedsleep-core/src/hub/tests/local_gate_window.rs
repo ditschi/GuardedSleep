@@ -3,7 +3,7 @@
 
 use super::super::test_support::*;
 use super::super::*;
-use super::remote_gate::{status_text, trusted_hub};
+use super::remote_gate::{status_text, trusted_hub, window};
 use crate::link::LinkInput;
 
 /// The baby's own settings: threshold 0.0316, `hold_ms` and `window_ms` at 5 s.
@@ -18,10 +18,6 @@ fn baby_sets(hub: &mut BabyHub, hold_ms: u64, window_ms: Option<u64>) -> Vec<Hub
             },
         },
     )
-}
-
-fn window(hub: &BabyHub, link: usize) -> u64 {
-    hub.gates[link].window_for_test().as_millis()
 }
 
 #[test]
