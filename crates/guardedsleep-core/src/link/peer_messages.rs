@@ -144,8 +144,12 @@ impl Link {
     fn on_baby_report(&mut self, msg: DataMessage, out: &mut Vec<LinkAction>) {
         match msg {
             DataMessage::NoiseAlert {
-                rms, probe, event, ..
-            } => self.on_peer_noise_alert(rms, probe, event, out),
+                rms,
+                probe,
+                event,
+                reopen,
+                ..
+            } => self.on_peer_noise_alert(rms, probe, (event, reopen), out),
             DataMessage::Heartbeat {
                 seq,
                 rms,
@@ -266,10 +270,14 @@ impl Link {
         &mut self,
         rms: f64,
         probe: bool,
-        event: Option<NoiseEventRef>,
+        (event, reopen): (Option<NoiseEventRef>, Option<bool>),
         out: &mut Vec<LinkAction>,
     ) {
         self.watch.last_report = Some(self.now);
+        if self.is_known_re_report(probe, event, reopen) {
+            self.on_re_report(out);
+            return;
+        }
         if !probe {
             self.note_peer_event_ref(event, out);
         }

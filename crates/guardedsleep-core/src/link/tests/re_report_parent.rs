@@ -114,13 +114,16 @@ fn a_full_alarm_with_a_new_number_rings_the_silenced_parent() {
 // spec: parent-alerts/paused-parent-gets-nothing-and-no-breakthrough
 fn re_reports_during_a_pause_give_nothing_and_never_end_it() {
     let mut r = paused_monitor();
-    // A full alarm cannot be known in a pause; the baby's event 1 is still running.
-    for ms in (5_000..=125_000).step_by(5_000) {
+    // The full alarm that names event 1 arrives in the pause; one loud report is no breakthrough.
+    full_alarm(&mut r, 5_000, 1);
+    for ms in (10_000..=120_000).step_by(5_000) {
         let text = re_report(&mut r, ms, 1);
         assert!(!text.contains("ShortVibration"), "{text}");
     }
-    r.advance_to(130_000);
-    assert_eq!(ended_within(&r, 0, 130_000), vec![]);
+    // The pause is not ended by breakthrough; its own quiet rule only ends it 120 s after the
+    // one loud report.
+    r.advance_to(124_000);
+    assert_eq!(ended_within(&r, 0, 124_000), vec![]);
 }
 
 #[test]
@@ -133,9 +136,30 @@ fn no_short_vibration_while_the_parent_listens_live() {
         !while_listening.contains("ShortVibration"),
         "{while_listening}"
     );
-    r.input_at(at(60_000), LinkInput::SetListen { enabled: false });
+}
+
+#[test]
+// spec: parent-alerts/no-vibration-while-talking-or-listening
+fn no_short_vibration_while_the_listen_after_a_talk_runs() {
+    let mut r = after_a_full_alarm();
+    r.l.arm_after_listen_for_test(60_000);
+    let during = re_report(&mut r, 50_900, 1);
+    assert!(!during.contains("ShortVibration"), "{during}");
     let after = re_report(&mut r, 90_900, 1);
     assert!(after.contains("ShortVibration"), "{after}");
+}
+
+#[test]
+// spec: parent-alerts/no-vibration-while-talking-or-listening
+fn no_short_vibration_in_an_event_a_talk_press_covered() {
+    let mut r = after_a_full_alarm();
+    // A press of the talk button marks the running event covered (`press_talk`); a live talk
+    // needs a verified link, which this fake-clock setup does not have.
+    if let Some(e) = r.l.watch.event.as_mut() {
+        e.talk_covered = true;
+    }
+    let text = re_report(&mut r, 50_900, 1);
+    assert!(!text.contains("ShortVibration"), "{text}");
 }
 
 #[test]

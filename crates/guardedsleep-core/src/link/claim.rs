@@ -87,6 +87,26 @@ impl Link {
         }
     }
 
+    /// Whether a marked re-report names the latest full alarm's event, which still runs here. A
+    /// marker with any other number is a new sound and handled as a normal alert.
+    pub(super) fn is_known_re_report(
+        &self,
+        probe: bool,
+        event: Option<NoiseEventRef>,
+        reopen: Option<bool>,
+    ) -> bool {
+        let now = self.now;
+        let marked = !probe && reopen == Some(true);
+        marked
+            && event.is_some()
+            && event == self.watch.claim.peer_ref
+            && self
+                .watch
+                .event
+                .as_ref()
+                .is_some_and(|e| !e.is_test() && !e.expired(now))
+    }
+
     /// Parent: the hub's word on a claim.
     pub(super) fn on_hub_claim_message(&mut self, msg: DataMessage, out: &mut Vec<LinkAction>) {
         match msg {
