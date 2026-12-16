@@ -75,6 +75,6 @@ Scenarios: `device-setup/web-baby-stores-nothing`, `device-setup/plain-copy`, `p
 
 ## 8. Close
 
-- [ ] 8.1 `just mutants` on the changed Rust with zero survivors (boundaries listed above).
-- [ ] 8.2 `just spec-check`, `just lint`, `openspec validate --all --strict`, `just test-affected` once after the last edit; the emulator gate if the sim traces changed Android behaviour.
-- [ ] 8.3 Archive with `/openspec-archive-change`; update `docs/backlog.md`.
+- [x] 8.1 `just mutants` on the changed Rust with zero survivors (boundaries listed above).
+- [x] 8.2 `just spec-check`, `just lint`, `openspec validate --all --strict`, `just test-affected` once after the last edit; the emulator gate if the sim traces changed Android behaviour.
+- [x] 8.3 Archive with `/openspec-archive-change`; update `docs/backlog.md`.
