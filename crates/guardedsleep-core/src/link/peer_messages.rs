@@ -2,6 +2,7 @@
 //! (`send_app`). Which messages a device acts on depends on its role.
 
 use super::LinkAction;
+use super::claim::AlertReport;
 use super::constants::{
     CRITICAL_BATTERY_PCT, GATE_REQUEST_RATE_MS, LOW_BATTERY_PCT, PROBE_TONE_HZ, PROBE_TONE_MS,
     PROBE_TONE_RMS, QUIET_RATE_MS,
@@ -12,7 +13,7 @@ use super::proofs::ParentName;
 use super::state::{Link, Phase};
 use crate::noise::GateFields;
 use crate::protocol::DeviceName;
-use crate::protocol::{DataMessage, DeviceStatus, NoiseEventRef, Role, encode_data_message};
+use crate::protocol::{DataMessage, DeviceStatus, Role, encode_data_message};
 
 impl Link {
     pub(super) fn on_peer_message(&mut self, msg: DataMessage, out: &mut Vec<LinkAction>) {
@@ -149,7 +150,15 @@ impl Link {
                 event,
                 reopen,
                 ..
-            } => self.on_peer_noise_alert(rms, probe, (event, reopen), out),
+            } => self.on_peer_noise_alert(
+                AlertReport {
+                    rms,
+                    probe,
+                    event,
+                    reopen,
+                },
+                out,
+            ),
             DataMessage::Heartbeat {
                 seq,
                 rms,
@@ -266,15 +275,12 @@ impl Link {
     }
 
     /// Parent: a noise alert starts or continues a noise event; a probe alert starts a test event.
-    fn on_peer_noise_alert(
-        &mut self,
-        rms: f64,
-        probe: bool,
-        (event, reopen): (Option<NoiseEventRef>, Option<bool>),
-        out: &mut Vec<LinkAction>,
-    ) {
+    fn on_peer_noise_alert(&mut self, report: AlertReport, out: &mut Vec<LinkAction>) {
+        let AlertReport {
+            rms, probe, event, ..
+        } = report;
         self.watch.last_report = Some(self.now);
-        if self.is_known_re_report(probe, event, reopen) {
+        if self.is_known_re_report(&report) {
             self.on_re_report(out);
             return;
         }

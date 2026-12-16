@@ -19,6 +19,14 @@ pub(crate) struct ClaimAck {
 }
 
 /// A claim of this parent that waits for the hub's answer.
+/// One `noise_alert` as the baby sent it: the level, whether it is a test and the event it names.
+pub(super) struct AlertReport {
+    pub(super) rms: f64,
+    pub(super) probe: bool,
+    pub(super) event: Option<NoiseEventRef>,
+    pub(super) reopen: Option<bool>,
+}
+
 struct Pending {
     event: NoiseEventRef,
     event_id: u64,
@@ -89,22 +97,16 @@ impl Link {
 
     /// Whether a marked re-report names the latest full alarm's event, which still runs here. A
     /// marker with any other number is a new sound and handled as a normal alert.
-    pub(super) fn is_known_re_report(
-        &self,
-        probe: bool,
-        event: Option<NoiseEventRef>,
-        reopen: Option<bool>,
-    ) -> bool {
-        let now = self.now;
-        let marked = !probe && reopen == Some(true);
-        marked
-            && event.is_some()
-            && event == self.watch.claim.peer_ref
+    pub(super) fn is_known_re_report(&self, report: &AlertReport) -> bool {
+        !report.probe
+            && report.reopen == Some(true)
+            && report.event.is_some()
+            && report.event == self.watch.claim.peer_ref
             && self
                 .watch
                 .event
                 .as_ref()
-                .is_some_and(|e| !e.is_test() && !e.expired(now))
+                .is_some_and(|e| !e.is_test() && !e.expired(self.now))
     }
 
     /// Parent: the hub's word on a claim.
