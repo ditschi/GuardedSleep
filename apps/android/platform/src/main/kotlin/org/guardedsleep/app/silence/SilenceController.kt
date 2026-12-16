@@ -126,6 +126,7 @@ class SilenceController(
             noiseThreshold = null,
             // The core fills the hold time like the threshold.
             noiseHoldMs = null,
+            noiseWindowMs = null,
             unitWarnings = warnings(status, battery),
             // The core fills the talk-back fields itself.
             talk = null,

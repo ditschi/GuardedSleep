@@ -45,6 +45,19 @@ impl Link {
         std::mem::take(&mut self.audio.gate_restart)
     }
 
+    /// A short re-report: the marked alert for the event of the latest full alarm. It starts no
+    /// missed-events entry on a trusted link; one that is not counts as a missed sound.
+    fn send_re_report(&mut self, rms: f64, out: &mut Vec<LinkAction>) {
+        if !self.send_alert_message(rms, true, out) {
+            self.log_alert(rms);
+        }
+    }
+
+    /// Whether an alert sent now reaches the parent (a live attempt whose parent is proven).
+    pub(crate) fn reaches_parent(&self) -> bool {
+        self.flow.live.as_ref().is_some_and(|l| self.trusted(l))
+    }
+
     /// The hub's gate decided: the link takes its state and event id, opens the microphone path
     /// for a loud room and tells its parent about a new event. A link that starts mid-noise gets
     /// the open event this way, with no change.
@@ -65,8 +78,10 @@ impl Link {
             }
             self.apply_mic(&mut out);
         }
-        if let Some(GateChange::Loud { rms }) = o.change {
-            self.send_noise_alert(rms, &mut out);
+        match o.change {
+            Some(GateChange::Loud { rms }) => self.send_noise_alert(rms, &mut out),
+            Some(GateChange::ReReport { rms }) => self.send_re_report(rms, &mut out),
+            _ => {}
         }
         out
     }

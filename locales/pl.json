@@ -704,7 +704,9 @@
         },
         "developer": {
           "title": "Programista"
-        }
+        },
+        "gateWindowLabel": "Płacz z przerwami liczy się razem w ciągu ilu sekund",
+        "gateWindowHint": "Jeśli płacz ustaje i zaczyna się znowu, alert i tak zadziała, gdy w tym czasie się zsumuje."
       },
       "fgsMissing": {
         "bar": "Brak monitorowania w tle: otwórz aplikację",
@@ -1067,6 +1069,9 @@
       },
       "troubleshoot": {
         "askToJoin": "Jeśli urządzenie dziecka jest włączone, a inne urządzenia rodzica są połączone, poproś jedno z nich lub urządzenie dziecka o dołączenie."
+      },
+      "sensitivity": {
+        "windowLabel": "Płacz z przerwami: w ciągu ilu sekund"
       }
     }
   },
@@ -1106,6 +1111,7 @@
     },
     "parent": {
       "quietUnknownWeb": "Tryb ciszy nieznany · włącz go na urządzeniu dziecka",
+      "rereportCue": "Dziecko znowu wydało dźwięk",
       "soundGate": "Dotknij, aby włączyć dźwięk alertów",
       "soundGateTitle": "Dźwięk alertów jest wyłączony",
       "soundGateBody": "Przeglądarka potrzebuje jednego dotknięcia, zanim GuardedSleep będzie mógł odtwarzać alerty.",

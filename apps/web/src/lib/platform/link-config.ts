@@ -15,6 +15,7 @@ function toHex(bytes: Uint8Array): string {
 export interface NoiseGate {
   threshold: number;
   hold_ms: number;
+  window_ms: number;
 }
 
 /** What the config of one run takes from the controller besides the run itself. */

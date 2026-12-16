@@ -138,8 +138,22 @@ data class StoredPairing(
             "pinned=${parentSecretB64url != null}, mailboxes=${mailboxes.size})"
 }
 
-/** A parent's own gate values: a linear RMS threshold and a hold in milliseconds. */
-data class StoredOwnGate(val threshold: Double, val holdMs: Long)
+/**
+ * A parent's own gate values: a linear RMS threshold, a hold and a window in milliseconds. An entry
+ * stored before the window existed has none and gets the 20 s default.
+ */
+data class StoredOwnGate(
+    val threshold: Double,
+    val holdMs: Long,
+    val windowMs: Long = DEFAULT_WINDOW_MS,
+) {
+    /** The values the core accepts: its window is at least twice the hold. */
+    fun normalized() = copy(windowMs = maxOf(windowMs, holdMs * 2))
+
+    companion object {
+        const val DEFAULT_WINDOW_MS = 20_000L
+    }
+}
 
 /** The rules of a local connection name: free text of 1 to 30 characters. */
 object ConnectionName {
@@ -230,7 +244,11 @@ class PairingStore(file: File, cipher: PairingCipher) {
                         o.optBoolean("mg", false),
                         o.optLong("ra", -1L).takeIf { it >= 0 },
                         o.optJSONObject("g")?.let {
-                            StoredOwnGate(it.getDouble("t"), it.getLong("h"))
+                            StoredOwnGate(
+                                it.getDouble("t"),
+                                it.getLong("h"),
+                                it.optLong("w", StoredOwnGate.DEFAULT_WINDOW_MS),
+                            )
                         },
                     )
                 )
@@ -259,7 +277,12 @@ class PairingStore(file: File, cipher: PairingCipher) {
         pairing.pairingId?.let { o.put("pi", it.value) }
         if (pairing.manager) o.put("mg", true)
         pairing.removedAtS?.let { o.put("ra", it) }
-        pairing.ownGate?.let { o.put("g", JSONObject().put("t", it.threshold).put("h", it.holdMs)) }
+        pairing.ownGate?.let {
+            o.put(
+                "g",
+                JSONObject().put("t", it.threshold).put("h", it.holdMs).put("w", it.windowMs),
+            )
+        }
         if (pairing.mailboxes.isNotEmpty()) {
             o.put(
                 "m",

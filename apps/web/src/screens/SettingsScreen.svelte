@@ -4,6 +4,7 @@
   import { get } from "svelte/store";
   import {
     MAX_NAME_LENGTH,
+    noiseSettingsView,
     signalingRows,
     snapTalkVolume,
     TALK_VOLUME_MAX_PCT,
@@ -36,6 +37,7 @@
     minuteToTimeValue,
     timeValueToMinute,
   } from "../lib/ui/night-choices";
+  import WindowChoices from "../lib/ui/WindowChoices.svelte";
   import NoiseSettings from "../lib/ui/NoiseSettings.svelte";
   import SensitivitySlider from "../lib/ui/SensitivitySlider.svelte";
   import { isSignalingUrl, sensitivityOf, thresholdOf } from "../lib/ui/sensitivity";
@@ -50,6 +52,8 @@
   const controller = useController();
   const router = useRouter();
   const { app, settings, lanAddress } = controller;
+  // The baby's window row sits on the Advanced page; the parent sets the window on Home.
+  const windowView = $derived(noiseSettingsView($app.role, $settings));
 
   // An adult opening the settings of the baby device ends the "may not be audible" warning.
   $effect(() => {
@@ -450,6 +454,16 @@
     {:else if page === "advanced"}
       <div class="gs-group" data-testid="settings_advanced">
         <OnlyLocalSetting />
+        {#if windowView.windowChoices}
+          <WindowChoices
+            id="settings-window"
+            label="native.ui.settings.gateWindowLabel"
+            choices={windowView.windowChoices}
+            selected={windowView.windowSelected}
+            onchoose={(seconds) =>
+              controller.updateSettings((s) => ({ ...s, windowSeconds: seconds }))}
+          />
+        {/if}
         {#if controller.localMode && $lanAddress}
           <div class="gs-stack gs-stack--tight">
             <span class="gs-group__title">{$t("webScreens.settings.lanAddressLabel")}</span>

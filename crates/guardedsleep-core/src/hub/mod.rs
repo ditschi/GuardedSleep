@@ -34,7 +34,7 @@ use serde::{Deserialize, Serialize};
 use crate::link::{
     ClaimAck, GateOutcome, Link, LinkAction, LinkConfig, LinkInput, LinkState, LinkStatus,
 };
-use crate::noise::{GateChange, GateParams};
+use crate::noise::{DEFAULT_WINDOW, GateParams};
 use crate::protocol::{DataMessage, GateRelation, NoiseEventRef, OtherParent, Role};
 use crate::session::ConfigError;
 use crate::talk::TalkArbiter;
@@ -578,12 +578,21 @@ impl BabyHub {
                 self.run_gate(now_ms, out);
             }
             HubInput::Shared { input } => {
-                if let LinkInput::SetNoiseGate { threshold, hold_ms } = input {
+                if let LinkInput::SetNoiseGate {
+                    threshold,
+                    hold_ms,
+                    window_ms,
+                } = input
+                {
                     self.set_default(
                         now_ms,
                         GateParams {
                             threshold,
                             hold: DurationMs::new(hold_ms),
+                            window: window_ms.map_or_else(
+                                || DEFAULT_WINDOW.max(DurationMs::new(hold_ms.saturating_mul(2))),
+                                DurationMs::new,
+                            ),
                         },
                         out,
                     );
@@ -812,9 +821,7 @@ impl BabyHub {
         for (i, outcome) in outcomes.into_iter().enumerate() {
             let Ok(n) = u8::try_from(i) else { continue };
             let outcome = self.mute_under_claim(LinkId(n), outcome, now);
-            if let Some(GateChange::Loud { rms }) = outcome.change {
-                self.alerts.note(n, outcome.event, Some((now.0, rms)));
-            }
+            self.log_gate_change(n, &outcome, now);
             self.apply_gate(LinkId(n), outcome, out);
         }
         self.follow_span();

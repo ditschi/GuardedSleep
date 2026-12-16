@@ -28,7 +28,13 @@ impl BabyHub {
     /// of its own.
     pub(super) fn set_default(&mut self, now: u64, params: GateParams, out: &mut Vec<HubAction>) {
         let (threshold, hold_ms) = (params.threshold, params.hold.as_millis());
-        if validate_gate_params(Some(threshold), Some(hold_ms)).is_none() {
+        if validate_gate_params(
+            Some(threshold),
+            Some(hold_ms),
+            Some(params.window.as_millis()),
+        )
+        .is_none()
+        {
             return;
         }
         self.default_gate = params;
@@ -37,7 +43,16 @@ impl BabyHub {
             .filter_map(|i| u8::try_from(i).ok().map(LinkId))
             .collect();
         for id in followers {
-            self.drive(id, now, LinkInput::SetNoiseGate { threshold, hold_ms }, out);
+            self.drive(
+                id,
+                now,
+                LinkInput::SetNoiseGate {
+                    threshold,
+                    hold_ms,
+                    window_ms: Some(params.window.as_millis()),
+                },
+                out,
+            );
         }
     }
 
@@ -49,6 +64,7 @@ impl BabyHub {
             input: LinkInput::SetNoiseGate {
                 threshold: default.threshold,
                 hold_ms: default.hold.as_millis(),
+                window_ms: Some(default.window.as_millis()),
             },
         };
         self.on_hub_wide(now, input, out);
@@ -79,6 +95,7 @@ mod tests {
         GateParams {
             threshold,
             hold: DurationMs::new(hold_ms),
+            window: crate::noise::DEFAULT_WINDOW,
         }
     }
 

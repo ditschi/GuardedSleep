@@ -136,7 +136,7 @@ class BabyModel(
         gate: StoredOwnGate,
         line: (GateValuesUi) -> Pair<GateValuesUi, GateValuesUi>?,
     ) {
-        val now = GateValuesUi.of(gate.threshold, gate.holdMs)
+        val now = GateValuesUi.of(gate.threshold, gate.holdMs, gate.windowMs)
         val risky = gateWarning(gate.threshold, gate.holdMs.toULong()) != GateWarning.NONE
         gates[id] = ParentGateEntry(now, line(now), risky)
         publishGates()

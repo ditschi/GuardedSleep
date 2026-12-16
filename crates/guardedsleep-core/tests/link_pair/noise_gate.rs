@@ -59,6 +59,7 @@ fn a_loud_level_still_inside_the_hold_time_is_announced_once_when_the_gate_turns
         LinkInput::SetNoiseGate {
             threshold: 0.2,
             hold_ms: 15_000,
+            window_ms: None,
         },
     );
     w.start(PARENT, 2);
@@ -214,6 +215,7 @@ fn baby_status_carries_the_live_noise_threshold_to_the_parent() {
         LinkInput::SetNoiseGate {
             threshold: 0.4,
             hold_ms: 2_000,
+            window_ms: None,
         },
     );
     w.advance(1_000);
@@ -236,7 +238,14 @@ fn invalid_noise_gate_settings_are_ignored() {
         (0.3, 999),
         (0.3, 15_001),
     ] {
-        w.input(BABY, LinkInput::SetNoiseGate { threshold, hold_ms });
+        w.input(
+            BABY,
+            LinkInput::SetNoiseGate {
+                threshold,
+                hold_ms,
+                window_ms: None,
+            },
+        );
     }
     w.advance(1_000);
     assert_eq!(peer_threshold(&w), Some(0.2));
@@ -259,6 +268,7 @@ fn raising_the_threshold_live_stops_alerts_for_the_same_sound() {
         LinkInput::SetNoiseGate {
             threshold: 0.9,
             hold_ms: 1_000,
+            window_ms: None,
         },
     );
     quiet(&mut w, 500);
@@ -276,6 +286,7 @@ fn a_gate_change_during_a_loud_state_does_not_alert_twice() {
         LinkInput::SetNoiseGate {
             threshold: 0.2,
             hold_ms: 1_000,
+            window_ms: None,
         },
     );
     loud(&mut w, 3_000);
@@ -293,6 +304,7 @@ fn a_child_walking_around_makes_the_room_active_without_a_noise_alert() {
         LinkInput::SetNoiseGate {
             threshold: 0.2,
             hold_ms: 5_000,
+            window_ms: None,
         },
     );
     // Four 1 500 ms bursts (6 000 ms loud) in 40 s, each far below the gate's hold time.

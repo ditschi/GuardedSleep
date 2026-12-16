@@ -708,7 +708,9 @@
         },
         "developer": {
           "title": "Développeur"
-        }
+        },
+        "gateWindowLabel": "Les pleurs avec pauses comptent ensemble en combien de secondes",
+        "gateWindowHint": "Si les pleurs s'arrêtent puis reprennent, une alerte se déclenche quand ils s'additionnent dans ce délai."
       },
       "fgsMissing": {
         "bar": "Pas de surveillance en arrière-plan — ouvrez l'application",
@@ -1071,6 +1073,9 @@
       },
       "troubleshoot": {
         "askToJoin": "Si l'appareil bébé est allumé et que d'autres appareils parents sont connectés, demandez à l'un d'eux, ou à l'appareil bébé, de vous laisser rejoindre."
+      },
+      "sensitivity": {
+        "windowLabel": "Pleurs avec pauses : en combien de secondes"
       }
     }
   },
@@ -1097,6 +1102,7 @@
     },
     "parent": {
       "quietUnknownWeb": "Mode silencieux inconnu · à activer sur l’appareil bébé",
+      "rereportCue": "Le bébé refait du bruit",
       "soundGate": "Touchez pour activer le son d’alerte",
       "soundGateTitle": "Le son d'alerte est désactivé",
       "soundGateBody": "Votre navigateur a besoin d'un toucher avant que GuardedSleep puisse jouer des alertes.",

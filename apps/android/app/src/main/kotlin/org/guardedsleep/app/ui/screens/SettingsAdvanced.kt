@@ -37,6 +37,7 @@ import org.guardedsleep.app.ui.model.SettingsState
 import org.guardedsleep.app.ui.model.SignalingRowUi
 import org.guardedsleep.app.ui.model.TurnSaveResult
 import org.guardedsleep.app.ui.model.TurnServerEntry
+import org.guardedsleep.app.ui.model.noiseSettingsView
 
 /** The label, test tag and optional error text of a settings text field. */
 private class FieldSpec(
@@ -65,6 +66,7 @@ internal fun AdvancedFields(controller: AppController, s: SettingsState) {
     SignalingUrlsEditor(controller, s.signalingRows)
     TurnEditor(controller, s)
     HeartbeatSlider(controller, s.heartbeatSeconds)
+    BabyWindowRow(controller, s)
     if (s.smartHome.available) SmartHomeEditor(controller, s.smartHome)
 }
 
@@ -296,4 +298,22 @@ private fun HeartbeatSlider(controller: AppController, heartbeat: Int) {
         steps = 9,
         modifier = Modifier.testTag("settings_heartbeat"),
     )
+}
+
+/** Baby only: the window within which pauses in the crying still add up to one alert. */
+@Composable
+private fun BabyWindowRow(controller: AppController, s: SettingsState) {
+    val role = controller.app.collectAsState().value.role ?: return
+    val noise = noiseSettingsView(role, s)
+    val choices = noise.windowChoices ?: return
+    WindowChoicesRow(
+        WindowRowSpec(
+            R.string.native_ui_settings_gate_window_label,
+            choices,
+            noise.windowSelected,
+            R.string.native_ui_settings_gate_window_hint,
+        )
+    ) { sec ->
+        controller.updateSettings { st -> st.copy(windowSeconds = sec) }
+    }
 }

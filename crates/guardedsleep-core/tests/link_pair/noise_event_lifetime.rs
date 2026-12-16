@@ -112,6 +112,7 @@ fn short_knocks_never_reach_the_parent() {
         LinkInput::SetNoiseGate {
             threshold: 0.2,
             hold_ms: 5_000,
+            window_ms: None,
         },
     );
     loud(&mut w, 900);

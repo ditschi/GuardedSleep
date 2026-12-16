@@ -376,6 +376,7 @@ describe("WebController: contract state from the core", () => {
       type: "set_noise_gate",
       threshold: 0.4,
       hold_ms: 9_000,
+      window_ms: 20_000,
     });
     expect(get(t.controller.baby)).toMatchObject({ threshold: 0.4, holdSeconds: 9 });
   });
@@ -407,6 +408,7 @@ describe("WebController: contract state from the core", () => {
       type: "set_noise_gate",
       threshold: realCore.minNoiseThreshold(),
       hold_ms: 5_000,
+      window_ms: 20_000,
     });
     // The slider's own end is already above it and is sent as it is.
     t.controller.updateSettings((s) => ({ ...s, threshold: 0.0018 }));
@@ -414,6 +416,7 @@ describe("WebController: contract state from the core", () => {
       type: "set_noise_gate",
       threshold: 0.0018,
       hold_ms: 5_000,
+      window_ms: 20_000,
     });
   });
 

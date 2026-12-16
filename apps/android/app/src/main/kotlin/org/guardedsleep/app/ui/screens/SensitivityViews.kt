@@ -28,6 +28,7 @@ import org.guardedsleep.app.ui.model.NoiseChoices
 import org.guardedsleep.app.ui.model.SensitivityButtonUi
 import org.guardedsleep.app.ui.model.SensitivityUi
 import org.guardedsleep.app.ui.model.wholeDbfsOf
+import org.guardedsleep.app.ui.model.windowChoicesFor
 import org.guardedsleep.app.ui.theme.SafetyColors
 
 /**
@@ -99,6 +100,8 @@ private fun SensitivityControl(s: SensitivityUi, controller: AppController) {
         s.values ?: GateValuesUi(NoiseChoices.START_THRESHOLD, NoiseChoices.START_HOLD_SECONDS)
     var threshold by remember(start) { mutableFloatStateOf(start.threshold) }
     var hold by remember(start) { mutableIntStateOf(start.holdSeconds) }
+    // No window row when the baby's status carries none (an older baby): then none is sent.
+    var window by remember(start) { mutableStateOf(start.windowSeconds) }
     Body(
         stringResource(
             R.string.native_ui_gate_board_values,
@@ -118,6 +121,17 @@ private fun SensitivityControl(s: SensitivityUi, controller: AppController) {
     ) {
         hold = it
     }
+    window?.let { w ->
+        WindowChoicesRow(
+            WindowRowSpec(
+                R.string.native_ui_sensitivity_window_label,
+                windowChoicesFor(hold),
+                maxOf(w, hold * 2),
+            )
+        ) {
+            window = it
+        }
+    }
     // The chip of the values being chosen, before they are sent.
     val chosen = controller.gateWarning(threshold.toDouble(), hold * 1000L)
     if (chosen != GateWarningUi.NONE) {
@@ -132,7 +146,13 @@ private fun SensitivityControl(s: SensitivityUi, controller: AppController) {
             stringResource(R.string.native_ui_sensitivity_apply),
             "parent_sensitivity_apply",
         ),
-        onClick = { controller.requestNoiseGate(threshold.toDouble(), hold * 1000L) },
+        onClick = {
+            controller.requestNoiseGate(
+                threshold.toDouble(),
+                hold * 1000L,
+                window?.let { maxOf(it, hold * 2) * 1000L },
+            )
+        },
         modifier = Modifier.fillMaxWidth(),
     )
 }

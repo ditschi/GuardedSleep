@@ -301,6 +301,7 @@ pub struct DeviceStatus {
     pub noise_threshold: Option<f64>,
     /// The baby's live noise-gate hold in milliseconds for this recipient (set by the core).
     pub noise_hold_ms: Option<u64>,
+    pub noise_window_ms: Option<u64>,
     /// Reliability warnings reported by the baby platform; sorted and deduplicated by
     /// [`DeviceStatus::normalized`] and the parser, omitted on the wire when empty.
     pub unit_warnings: Vec<UnitWarning>,
@@ -390,6 +391,7 @@ pub struct LinkConfig {
     pub alarm_after_ms: u64,
     pub noise_threshold: f64,
     pub noise_hold_ms: u64,
+    pub window_ms: u64,
     /// 2000..=60000: the microphone path stays open this long after the last loud sample.
     pub audio_tail_ms: u64,
     /// A link only becomes verified once the platform also reported the remote DTLS certificate
@@ -600,6 +602,7 @@ pub enum LinkInput {
     SetNoiseGate {
         threshold: f64,
         hold_ms: u64,
+        window_ms: Option<u64>,
     },
     /// Baby hub link: this link's own gate values come back after a restart (the platform keeps
     /// them per pairing). The link takes them as its own, as if its parent had asked, so a later
@@ -608,6 +611,7 @@ pub enum LinkInput {
     RestoreOwnGate {
         threshold: f64,
         hold_ms: u64,
+        window_ms: u64,
     },
     /// Baby: change the audio tail while running (`tail_ms` 2000..=60000; out-of-range values are
     /// ignored).
@@ -716,6 +720,7 @@ pub enum LinkInput {
     RequestNoiseGate {
         threshold: Option<f64>,
         hold_ms: Option<u64>,
+        window_ms: Option<u64>,
     },
     /// Parent: send this parent's previous values again, if its undo precondition holds
     /// (`parent-adjusts-sensitivity` D10).
@@ -967,6 +972,10 @@ pub enum LinkEvent {
         /// An event was already running: no new full alert.
         continued: bool,
     },
+    /// Parent: a re-report of the running event; one short vibration and nothing else.
+    ShortVibration {
+        event_id: u64,
+    },
     /// Parent: the noise event is over; `ended_ms` is the core's clock when it noticed.
     NoiseEnded {
         event_id: u64,
@@ -1068,6 +1077,7 @@ pub enum LinkEvent {
     NoiseGateChanged {
         threshold: f64,
         hold_ms: u64,
+        window_ms: u64,
         source: GateSource,
     },
     /// The listen intent was reset (outage of 60 s or more).

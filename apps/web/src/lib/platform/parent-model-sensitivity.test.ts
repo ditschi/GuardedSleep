@@ -106,7 +106,11 @@ describe("web parent Sensitivity control state", () => {
 
     t.status({ noise_threshold: 0.05, noise_hold_ms: 3_000 });
 
-    expect(t.state.sensitivity.values).toEqual({ threshold: 0.05, holdSeconds: 3 });
+    expect(t.state.sensitivity.values).toEqual({
+      threshold: 0.05,
+      holdSeconds: 3,
+      windowSeconds: null,
+    });
   });
 
   // spec: audio-monitoring/hold-warning
@@ -170,5 +174,20 @@ describe("web parent Sensitivity control state", () => {
       relation: null,
       ownSettingStatement: false,
     });
+  });
+
+  // spec: device-setup/old-baby-shows-no-window-row
+  it("reads the window from the baby's status, and shows none for an old baby", () => {
+    const t = setup();
+    t.connect();
+    t.status({ noise_threshold: 0.12, noise_hold_ms: 5_000 });
+    expect(t.state.sensitivity.values).toEqual({
+      threshold: 0.12,
+      holdSeconds: 5,
+      windowSeconds: null,
+    });
+
+    t.status({ noise_threshold: 0.12, noise_hold_ms: 5_000, noise_window_ms: 20_000 });
+    expect(t.state.sensitivity.values?.windowSeconds).toBe(20);
   });
 });

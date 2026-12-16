@@ -91,7 +91,10 @@ fn set_params_threshold_decides_which_samples_are_loud() {
     assert_eq!(feed(&mut o, 0, 1_500, 0.5), None);
     o.set_params(T, 500);
     let (at, change) = feed(&mut o, 1_600, 3_000, 0.5).expect("loud under the lowered threshold");
-    assert_eq!(at, 2_100, "a full hold after the stretch began at 1_600");
+    assert_eq!(
+        at, 2_000,
+        "the loud time reaches the hold from the sample at 1_600"
+    );
     assert_eq!(
         change,
         ObservedChange::Loud {
@@ -120,12 +123,12 @@ fn set_params_hold_decides_when_loud_fires() {
 #[test]
 fn restart_hold_makes_the_stretch_start_over() {
     let mut o = GateObserver::new(T, 500);
-    assert_eq!(feed(&mut o, 0, 400, 0.5), None);
-    o.restart_hold(450);
-    // Without the restart the gate would fire at 500; now a full hold from 500 is needed.
-    assert_eq!(feed(&mut o, 500, 900, 0.5), None);
-    let (at, change) = feed(&mut o, 1_000, 1_500, 0.5).expect("loud after a full hold");
-    assert_eq!(at, 1_000);
+    assert_eq!(feed(&mut o, 0, 300, 0.5), None);
+    o.restart_hold(350);
+    // Without the restart the gate would fire at 400; now the loud time starts over at 500.
+    assert_eq!(feed(&mut o, 500, 800, 0.5), None);
+    let (at, change) = feed(&mut o, 900, 1_500, 0.5).expect("loud after a full hold");
+    assert_eq!(at, 900);
     assert_eq!(
         change,
         ObservedChange::Loud {

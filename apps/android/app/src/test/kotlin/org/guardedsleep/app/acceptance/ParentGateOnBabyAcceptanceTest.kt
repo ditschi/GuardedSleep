@@ -212,4 +212,25 @@ class ParentGateOnBabyAcceptanceTest {
 
         world.baby.seesNoOwnSettingChip("Mum's phone")
     }
+
+    // spec: device-setup/own-setting-chip-for-a-window
+    // spec: device-setup/reset-all-parents-returns-the-window
+    @Test
+    fun aParentWindowRequestGivesTheChipAndTheResetTakesItBack() {
+        val world = babyWithDadAndMum()
+        val (dad, _) = world.parents
+        dad.seesSensitivityWindow(20)
+
+        dad.changesItsOwnWindow(45)
+        world.passes(2.seconds)
+
+        dad.seesSensitivityWindow(45)
+        world.baby.seesOwnSettingChip("Dad's phone")
+
+        world.baby.resetsAllParents()
+        world.passes(2.seconds)
+
+        world.baby.seesNoOwnSettingChip("Dad's phone")
+        dad.seesSensitivityWindow(20)
+    }
 }

@@ -14,6 +14,7 @@ use super::routing_probe as probe;
 use super::state::{Link, Mode};
 use super::talk_flow::TalkSettings;
 use crate::attempt::{Attempt, AttemptEvent, Description};
+use crate::noise::GateFields;
 use crate::output::OutputEvent;
 use crate::protocol::{DataMessage, Role};
 use crate::time::MonoMs;
@@ -235,12 +236,30 @@ impl Link {
     /// The settings of the noise gate and the audio tail; any other input is ignored.
     fn baby_setting(&mut self, input: LinkInput, out: &mut Vec<LinkAction>) {
         match input {
-            LinkInput::SetNoiseGate { threshold, hold_ms } => {
-                self.on_set_noise_gate(GateSource::Local, Some(threshold), Some(hold_ms), out)
-            }
-            LinkInput::RestoreOwnGate { threshold, hold_ms } => {
-                self.on_set_noise_gate(GateSource::Parent, Some(threshold), Some(hold_ms), out)
-            }
+            LinkInput::SetNoiseGate {
+                threshold,
+                hold_ms,
+                window_ms,
+            } => self.on_set_noise_gate(
+                GateSource::Local,
+                GateFields {
+                    window_ms,
+                    ..both_fields(threshold, hold_ms)
+                },
+                out,
+            ),
+            LinkInput::RestoreOwnGate {
+                threshold,
+                hold_ms,
+                window_ms,
+            } => self.on_set_noise_gate(
+                GateSource::Parent,
+                GateFields {
+                    window_ms: Some(window_ms),
+                    ..both_fields(threshold, hold_ms)
+                },
+                out,
+            ),
             LinkInput::SetAudioTail { tail_ms } => self.on_set_audio_tail(tail_ms, out),
             _ => probe::ignored(Group::Baby),
         }
@@ -258,13 +277,8 @@ impl Link {
     }
 
     /// The parent asks the baby for its own gate; a request out of range or empty is dropped.
-    fn request_noise_gate(
-        &mut self,
-        threshold: Option<f64>,
-        hold_ms: Option<u64>,
-        out: &mut Vec<LinkAction>,
-    ) {
-        let Some(set) = GateValues::validated(threshold, hold_ms) else {
+    fn request_noise_gate(&mut self, fields: GateFields, out: &mut Vec<LinkAction>) {
+        let Some(set) = GateValues::validated(fields) else {
             return;
         };
         let prior = self.gate_values_before(&set);
@@ -289,6 +303,7 @@ impl Link {
         let message = DataMessage::SetNoiseGate {
             threshold: set.threshold,
             hold_ms: set.hold_ms,
+            window_ms: set.window_ms,
         };
         if self.send_app(&message, out) {
             self.audio.last_gate_request_at = Some(self.now);
@@ -316,9 +331,18 @@ impl Link {
             LinkInput::RequestQuiet => {
                 self.send_app(&DataMessage::QuietRequest, out);
             }
-            LinkInput::RequestNoiseGate { threshold, hold_ms } => {
-                self.request_noise_gate(threshold, hold_ms, out)
-            }
+            LinkInput::RequestNoiseGate {
+                threshold,
+                hold_ms,
+                window_ms,
+            } => self.request_noise_gate(
+                GateFields {
+                    threshold,
+                    hold_ms,
+                    window_ms,
+                },
+                out,
+            ),
             LinkInput::UndoNoiseGate => self.on_undo_noise_gate(out),
             _ => self.parent_alert_input(input, out),
         }
@@ -430,5 +454,14 @@ impl Link {
             LinkInput::TalkLevel { rms } => self.on_talk_level(rms),
             _ => probe::ignored(Group::BabyTalk),
         }
+    }
+}
+
+/// A change of threshold and hold time that carries no window (the baby's own Settings).
+fn both_fields(threshold: f64, hold_ms: u64) -> GateFields {
+    GateFields {
+        threshold: Some(threshold),
+        hold_ms: Some(hold_ms),
+        window_ms: None,
     }
 }

@@ -4,6 +4,7 @@ import org.guardedsleep.app.ui.model.AlertOutput
 import org.guardedsleep.app.ui.model.NoiseChoices
 import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.model.SettingsState
+import org.guardedsleep.app.ui.model.effectiveWindowSeconds
 import uniffi.guardedsleep_core.LinkInput
 
 /** Pushes changed settings to the running core and media; the core decides what they mean. */
@@ -27,6 +28,8 @@ internal class RunSettingsSync(private val applySilence: (Boolean) -> Unit) {
                 LinkInput.SetNoiseGate(
                     NoiseLimits.clamp(after.threshold),
                     (after.holdSeconds * 1000L).toULong(),
+                    // A hold-only change raises the window to twice the hold (the core's rule).
+                    (effectiveWindowSeconds(after) * 1000L).toULong(),
                 )
             )
         }

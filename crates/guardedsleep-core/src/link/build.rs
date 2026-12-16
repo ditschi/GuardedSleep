@@ -62,6 +62,7 @@ impl Link {
         let audio = BabyAudio::new(NoiseGate::new(GateParams {
             threshold: cfg.noise_threshold,
             hold: DurationMs::new(cfg.noise_hold_ms),
+            window: DurationMs::new(cfg.window_ms),
         }));
         let mut audio = audio;
         audio.tail = AudioTail::new(DurationMs::new(cfg.audio_tail_ms.clamp(

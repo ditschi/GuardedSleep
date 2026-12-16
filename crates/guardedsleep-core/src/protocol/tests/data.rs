@@ -110,6 +110,14 @@ fn monitoring_messages_round_trip() {
             t: 9.0,
             probe: true,
             event: Some(NoiseEventRef { nonce: 7, seq: 2 }),
+            reopen: None,
+        },
+        DataMessage::NoiseAlert {
+            rms: 0.5,
+            t: 9.0,
+            probe: false,
+            event: Some(NoiseEventRef { nonce: 7, seq: 2 }),
+            reopen: Some(true),
         },
         DataMessage::ProbeTest { t: 3.0 },
         DataMessage::PairProof {
@@ -142,6 +150,7 @@ fn device_status_messages_round_trip() {
             mic_silent: Some(false),
             noise_threshold: Some(0.12),
             noise_hold_ms: None,
+            noise_window_ms: None,
             unit_warnings: vec![UnitWarning::PageHidden, UnitWarning::MicPermissionLost],
             talk: Some(TalkStatus::On),
             talker: Some(Talker::You),
@@ -344,6 +353,7 @@ fn a_set_noise_gate_message_encodes_its_present_fields() {
     let msg = DataMessage::SetNoiseGate {
         threshold: Some(0.0316),
         hold_ms: None,
+        window_ms: None,
     };
     let v: serde_json::Value = serde_json::from_str(&encode_data_message(&msg)).unwrap();
     assert_eq!(v["type"], "set_noise_gate");
@@ -407,4 +417,17 @@ fn the_status_carries_the_relation_of_the_other_parents_gate() {
         "other_parent_gate",
         &["more_sensitive", "same", "less_sensitive"],
     );
+}
+
+// spec: link-supervision/wrong-marker-type-rejected
+#[test]
+fn a_noise_alert_with_a_reopen_marker_of_the_wrong_type_is_rejected() {
+    let alert = |reopen: &str| {
+        parse(&format!(
+            r#"{{"type":"noise_alert","v":3,"rms":0.5,"t":1,"reopen":{reopen}}}"#
+        ))
+    };
+    assert!(alert(r#""yes""#).is_none());
+    assert!(alert("1").is_none());
+    assert!(alert("null").is_none());
 }

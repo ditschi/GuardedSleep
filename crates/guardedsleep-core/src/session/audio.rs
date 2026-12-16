@@ -18,6 +18,7 @@ impl Session {
                     t: self.now.as_millis() as f64,
                     probe: false,
                     event: None,
+                    reopen: None,
                 };
                 self.send_app(&alert, out);
             }
@@ -25,7 +26,8 @@ impl Session {
                 self.mic.noise_streaming = false;
                 self.apply_mic_gate(out);
             }
-            None => {}
+            // Only a hub link's gate re-reports.
+            Some(GateChange::ReReport { .. }) | None => {}
         }
     }
 

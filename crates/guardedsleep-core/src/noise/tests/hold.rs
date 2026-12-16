@@ -10,6 +10,7 @@ pub(super) fn params(threshold: f64, hold_ms: u64) -> GateParams {
     GateParams {
         threshold,
         hold: DurationMs::new(hold_ms),
+        window: crate::noise::DEFAULT_WINDOW,
     }
 }
 
@@ -39,11 +40,12 @@ impl Run {
 fn fires_after_hold_and_releases_after_two_seconds() {
     let mut g = NoiseGate::new(params(T, 300));
     assert_eq!(g.sample(MonoMs::new(0), 0.5), None);
-    assert_eq!(g.sample(MonoMs::new(200), 0.5), None);
+    // The loud time (100 + 200 ms) reaches the hold at the sample at 200 ms.
     assert_eq!(
-        g.sample(MonoMs::new(300), 0.6),
-        Some(GateChange::Loud { rms: 0.6 })
+        g.sample(MonoMs::new(200), 0.5),
+        Some(GateChange::Loud { rms: 0.5 })
     );
+    assert_eq!(g.sample(MonoMs::new(300), 0.6), None);
     assert_eq!(g.sample(MonoMs::new(400), 0.6), None);
     assert_eq!(g.sample(MonoMs::new(500), 0.1), None);
     assert_eq!(g.sample(MonoMs::new(2_399), 0.1), None);
@@ -74,10 +76,10 @@ fn continuous_cry_fires_at_the_hold_and_not_before() {
         step: 100,
         rms: 0.5,
     };
-    // The first sample at 100 ms starts the stretch, so the hold is over 5 s later.
+    // The first sample at 100 ms covers 100 ms, so the loud time reaches 5 s at 5.0 s.
     assert_eq!(
         cry.feed(&mut g),
-        vec![(5_100, GateChange::Loud { rms: 0.5 })]
+        vec![(5_000, GateChange::Loud { rms: 0.5 })]
     );
 }
 
@@ -118,10 +120,9 @@ fn one_second_cadence_with_continuous_cry_fires() {
 fn is_loud_follows_the_reported_changes() {
     let mut g = NoiseGate::new(params(T, 100));
     assert!(!g.is_loud());
-    assert_eq!(g.sample(MonoMs::new(0), 0.5), None);
-    assert!(!g.is_loud());
+    // The first sample covers 100 ms, which is the hold.
     assert!(matches!(
-        g.sample(MonoMs::new(100), 0.5),
+        g.sample(MonoMs::new(0), 0.5),
         Some(GateChange::Loud { .. })
     ));
     assert!(g.is_loud());

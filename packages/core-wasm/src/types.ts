@@ -157,6 +157,7 @@ export const LINK_EVENT_TYPES = {
   invite_offered: true,
   invite_refused: true,
   invite_joined: true,
+  short_vibration: true,
 } as const satisfies Record<LinkEvent["type"], true>;
 
 export function isLinkAction(v: unknown): v is LinkAction {

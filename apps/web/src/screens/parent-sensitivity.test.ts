@@ -155,14 +155,20 @@ describe("parent monitoring screen: Sensitivity", () => {
     ["keeps the parent's choice when the baby's unchanged status arrives again", 3, "hold_10"],
     ["follows the baby's status when its values really changed", 5, "hold_5"],
   ])("%s", async (_name, babyHold, pressed) => {
-    const c = withSensitivity({ ...enabled, values: { threshold: 0.1, holdSeconds: 3 } });
+    const c = withSensitivity({
+      ...enabled,
+      values: { threshold: 0.1, holdSeconds: 3, windowSeconds: null },
+    });
     open("/parent", c);
     await fireEvent.click(await screen.findByTestId("parent_sensitivity_button"));
     await fireEvent.click(await screen.findByTestId("parent_sensitivity_hold_10"));
 
     c.parent.update((p) => ({
       ...p,
-      sensitivity: { ...p.sensitivity, values: { threshold: 0.1, holdSeconds: babyHold } },
+      sensitivity: {
+        ...p.sensitivity,
+        values: { threshold: 0.1, holdSeconds: babyHold, windowSeconds: null },
+      },
     }));
 
     await Promise.resolve();
@@ -170,5 +176,39 @@ describe("parent monitoring screen: Sensitivity", () => {
       "aria-pressed",
       "true",
     );
+  });
+
+  async function openSensitivity(windowSeconds: number | null) {
+    const c = withSensitivity({
+      ...enabled,
+      values: { threshold: 0.12, holdSeconds: 5, windowSeconds },
+    });
+    open("/parent", c);
+    await fireEvent.click(await screen.findByTestId("parent_sensitivity_button"));
+    return c;
+  }
+
+  // spec: device-setup/parent-changes-the-window
+  it("offers the window choices under More and Apply sends the chosen window", async () => {
+    const c = await openSensitivity(20);
+
+    for (const s of [10, 20, 30, 45, 60]) {
+      expect(await screen.findByTestId(`gate_window_${s}`)).toBeInTheDocument();
+    }
+    expect(screen.getByTestId("gate_window_20")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("gate_window_hint")).not.toHaveTextContent(/window|hold/i);
+
+    await fireEvent.click(screen.getByTestId("gate_window_10"));
+    await fireEvent.click(screen.getByTestId("parent_sensitivity_apply"));
+    const sent = c.calls.find(([name]) => name === "requestNoiseGate");
+    expect(sent?.[1]).toMatchObject({ windowMs: 10_000 });
+  });
+
+  // spec: device-setup/old-baby-shows-no-window-row
+  it("shows no window row for an old baby", async () => {
+    await openSensitivity(null);
+
+    expect(await screen.findByTestId("parent_sensitivity_slider")).toBeInTheDocument();
+    expect(screen.queryByTestId("gate_window_20")).toBeNull();
   });
 });

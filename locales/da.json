@@ -704,7 +704,9 @@
         },
         "developer": {
           "title": "Udvikler"
-        }
+        },
+        "gateWindowLabel": "Gråd med pauser tæller sammen inden for hvor mange sekunder",
+        "gateWindowHint": "Hvis gråden stopper og begynder igen, lyder der stadig en alarm, når den lægger sig sammen inden for denne tid."
       },
       "fgsMissing": {
         "bar": "Overvåger ikke i baggrunden: åbn appen",
@@ -1067,6 +1069,9 @@
       },
       "troubleshoot": {
         "askToJoin": "Hvis babyenheden er tændt, og andre forældreenheder er forbundet, så bed en af dem, eller babyenheden, om at lade dig deltage."
+      },
+      "sensitivity": {
+        "windowLabel": "Gråd med pauser: inden for hvor mange sekunder"
       }
     }
   },
@@ -1106,6 +1111,7 @@
     },
     "parent": {
       "quietUnknownWeb": "Stille tilstand ukendt · slå den til på babyenheden",
+      "rereportCue": "Babyen lavede lyd igen",
       "soundGate": "Tryk for at slå alarmlyd til",
       "soundGateTitle": "Alarmlyden er slået fra",
       "soundGateBody": "Din browser kræver ét tryk, før GuardedSleep må afspille alarmer.",

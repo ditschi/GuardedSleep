@@ -122,6 +122,12 @@ pub enum LinkEvent {
         /// never starts an event, so for a probe it only says that one runs.
         continued: bool,
     },
+    /// Parent: a re-report of the running event arrived (`alarm-on-intermittent-crying`): the
+    /// platform vibrates once briefly and plays nothing else. It starts no alert and moves no
+    /// window of the event.
+    ShortVibration {
+        event_id: u64,
+    },
     /// Parent: the noise event is over (quiet for 2 minutes, or cleared after its pause).
     /// `ended_ms` is the core's clock when it noticed; `reacted` is acknowledged or paused.
     NoiseEnded {
@@ -255,6 +261,7 @@ pub enum LinkEvent {
     NoiseGateChanged {
         threshold: f64,
         hold_ms: u64,
+        window_ms: u64,
         source: GateSource,
     },
     /// The listen intent was reset (outage of 60 s or more).

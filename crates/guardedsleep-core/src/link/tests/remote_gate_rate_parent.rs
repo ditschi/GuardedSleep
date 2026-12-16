@@ -19,6 +19,7 @@ fn request(l: &mut Link, now: u64, threshold: f64) -> usize {
         LinkInput::RequestNoiseGate {
             threshold: Some(threshold),
             hold_ms: Some(5_000),
+            window_ms: None,
         },
     )
     .iter()

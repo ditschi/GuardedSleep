@@ -42,6 +42,7 @@ internal fun linkConfig(c: JSONObject) =
         alarmAfterMs = c.getLong("alarm_after_ms").toULong(),
         noiseThreshold = c.getDouble("noise_threshold"),
         noiseHoldMs = c.getLong("noise_hold_ms").toULong(),
+        windowMs = c.optLong("window_ms", 20_000L).toULong(),
         audioTailMs = c.optLong("audio_tail_ms", 15_000L).toULong(),
         requireDtlsFingerprint = c.getBoolean("require_dtls_fingerprint"),
         pinnedParent = parentSecretOf(c),

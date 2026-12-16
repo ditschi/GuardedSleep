@@ -630,7 +630,8 @@
         "ownSetting": "This device alerts at its own setting.",
         "relationMore": "The other parent device is more sensitive.",
         "relationSame": "The other parent device is just as sensitive.",
-        "relationLess": "The other parent device is less sensitive."
+        "relationLess": "The other parent device is less sensitive.",
+        "windowLabel": "Crying with pauses: within how many seconds"
       },
       "gateBoard": {
         "line": "Changed from the parent device: {from} → {to}",
@@ -802,7 +803,9 @@
         },
         "developer": {
           "title": "Developer"
-        }
+        },
+        "gateWindowLabel": "Crying with pauses counts together within how many seconds",
+        "gateWindowHint": "If the crying stops and starts again, it still raises an alert when it adds up within this time."
       },
       "fgsMissing": {
         "bar": "Not monitoring in the background — open the app",
@@ -1209,6 +1212,7 @@
     },
     "parent": {
       "quietUnknownWeb": "Quiet mode unknown · turn it on at the baby device",
+      "rereportCue": "Your child made a sound again",
       "soundGate": "Tap to turn on alert sound",
       "soundGateTitle": "Alert sound is off",
       "soundGateBody": "Your browser needs one tap before GuardedSleep may play alerts.",

@@ -65,7 +65,10 @@ internal class SensitivityView {
             // (`audio-monitoring/not-confirmed-failure`); a model reset forgets it.
             request = request,
             tooSoon = tooSoon && connected,
-            values = if (known) GateValuesUi.of(threshold, hold.toLong()) else null,
+            values =
+                if (known)
+                    GateValuesUi.of(threshold, hold.toLong(), status?.noiseWindowMs?.toLong())
+                else null,
             warning = if (known) warning(threshold, hold.toLong()) else GateWarningUi.NONE,
             relation = relation(status?.otherParentGate).takeIf { connected },
             ownSettingStatement =

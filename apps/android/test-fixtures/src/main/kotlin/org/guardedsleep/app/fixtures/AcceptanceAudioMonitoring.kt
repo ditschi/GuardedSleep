@@ -68,6 +68,27 @@ interface AudioMonitoringVerbs : DeviceContext {
             "$role hint is ${noiseView.moreAlertsHint}, not $shown"
         }
 
+    /** Baby: the user picks a window of [seconds] in Advanced settings. */
+    fun choosesWindow(seconds: Int) = me.updateSettings { it.copy(windowSeconds = seconds) }
+
+    fun seesWindowChoices(vararg seconds: Int, selected: Int) =
+        check(noiseView.windowChoices == seconds.toList() && noiseView.windowSelected == selected) {
+            "$role shows window ${noiseView.windowChoices} with ${noiseView.windowSelected}, " +
+                "not ${seconds.toList()} with $selected"
+        }
+
+    fun seesNoWindowSetting() =
+        check(noiseView.windowChoices == null) { "$role shows window ${noiseView.windowChoices}" }
+
+    /** Parent: this device sets its own link's window (seconds) on the baby, nothing else. */
+    fun changesItsOwnWindow(seconds: Int) = me.requestNoiseGate(null, null, seconds * 1000L)
+
+    /** Parent: the control shows the window of this link's last status; null means no row. */
+    fun seesSensitivityWindow(seconds: Int?) =
+        check(sensitivity.values?.windowSeconds == seconds) {
+            "$role shows window ${sensitivity.values?.windowSeconds}, not $seconds"
+        }
+
     /** Parent: this device sets its own link's threshold (dBFS) and hold (seconds) on the baby. */
     fun changesItsOwnGate(thresholdDbfs: Double?, holdSeconds: Int?) =
         me.requestNoiseGate(thresholdDbfs?.let(::linearOf), holdSeconds?.let { it * 1000L })

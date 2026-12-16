@@ -704,7 +704,9 @@
         },
         "developer": {
           "title": "Programador"
-        }
+        },
+        "gateWindowLabel": "O choro com pausas conta junto em quantos segundos",
+        "gateWindowHint": "Se o choro parar e recomeçar, ainda assim dispara um alerta quando somar dentro deste tempo."
       },
       "fgsMissing": {
         "bar": "Sem monitoramento em segundo plano: abra o app",
@@ -1067,6 +1069,9 @@
       },
       "troubleshoot": {
         "askToJoin": "Se o dispositivo do bebé estiver ligado e houver outros dispositivos dos pais ligados, peça a um deles, ou ao dispositivo do bebé, que o deixe entrar."
+      },
+      "sensitivity": {
+        "windowLabel": "Choro com pausas: em quantos segundos"
       }
     }
   },
@@ -1106,6 +1111,7 @@
     },
     "parent": {
       "quietUnknownWeb": "Modo silencioso desconhecido · ative-o no dispositivo do bebê",
+      "rereportCue": "O bebé voltou a fazer barulho",
       "soundGate": "Toque para ativar o som dos alertas",
       "soundGateTitle": "O som de alerta está desligado",
       "soundGateBody": "O navegador precisa de um toque antes que o GuardedSleep possa tocar alertas.",

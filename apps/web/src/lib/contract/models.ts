@@ -250,6 +250,8 @@ export interface ParentMonitorState {
   /** Start of the baby room's current activity; null when not active or the link is down. */
   roomActiveSinceWallMs: number | null;
   noiseAlertActive: boolean;
+  /** A re-report of the running event: a short cue on the screen, a few seconds (`parent-alerts`). */
+  reReportCue: boolean;
   /**
    * The "I'm going to the baby" claim is offered: a real noise alert runs, a second parent device
    * is connected and no claim waits for its answer.
@@ -330,6 +332,8 @@ export type ParentChipUi = "monitoring" | "waiting" | "not_monitoring";
 export interface GateValuesUi {
   threshold: number;
   holdSeconds: number;
+  /** The loud-time window; null while the baby device reports none (an older baby). */
+  windowSeconds: number | null;
 }
 
 export type SensitivityButtonUi = "hidden" | "enabled" | "disabled_needs_reconnect";
@@ -339,6 +343,8 @@ export type GateRelationUi = "more_sensitive" | "same" | "less_sensitive";
 export interface NoiseGate {
   threshold: number | null;
   holdMs: number | null;
+  /** The window of the loud-time rule; absent keeps it (the core raises it to twice the hold). */
+  windowMs?: number | null;
 }
 export type GateWarningUi = "none" | "alerts_late" | "may_not_hear_quiet_crying";
 
@@ -662,6 +668,8 @@ export interface SettingsState {
   language: Locale | null;
   threshold: number;
   holdSeconds: number;
+  /** The window of the loud-time rule (`alarm-on-intermittent-crying`); memory only. */
+  windowSeconds: number;
   /** How long the baby's audio keeps running after the last loud sample (`audio-monitoring`). */
   audioTailSeconds: number;
   alertOutput: AlertOutput;
@@ -895,6 +903,7 @@ export function defaultParentMonitor(): ParentMonitorState {
     quietSinceWallMs: null,
     roomActiveSinceWallMs: null,
     noiseAlertActive: false,
+    reReportCue: false,
     claimOffered: false,
     claimResult: null,
     claimedElsewhere: null,
@@ -966,6 +975,8 @@ export function defaultBabyMonitor(): BabyMonitorState {
 /** The hold and tail choices of the noise settings; the same lists as the Android client. */
 export const NoiseChoices = {
   holdSeconds: [1, 2, 3, 5, 10, 15],
+  windowSeconds: [10, 20, 30, 45, 60],
+  defaultWindowSeconds: 20,
   tailSeconds: [2, 5, 10, 15, 30, 60],
   defaultTailSeconds: 15,
   /** The core accepts no tail below this (the gate's release). */
@@ -976,9 +987,24 @@ export const NoiseChoices = {
   hintHoldSeconds: 1,
 } as const;
 
+/** The window choices a hold allows: at least twice the hold (the core's rule, shown as a limit). */
+export function windowChoicesFor(s: Pick<SettingsState, "holdSeconds">): readonly number[] {
+  return NoiseChoices.windowSeconds.filter((w) => w >= s.holdSeconds * 2);
+}
+
+/** The window that holds for a hold: a hold alone raises a too-small window, never lowers it. */
+export function effectiveWindowSeconds(
+  s: Pick<SettingsState, "windowSeconds" | "holdSeconds">,
+): number {
+  return Math.max(s.windowSeconds, s.holdSeconds * 2);
+}
+
 export interface NoiseSettingsView {
   holdChoices: readonly number[];
   holdSelected: number;
+  /** Null on the parent: the baby's own window row is on its Advanced page. */
+  windowChoices: readonly number[] | null;
+  windowSelected: number | null;
   moreAlertsHint: boolean;
   /** Null on the parent: the tail belongs to the baby's microphone path. */
   tailChoices: readonly number[] | null;
@@ -990,6 +1016,8 @@ export function noiseSettingsView(role: Role | null, s: SettingsState): NoiseSet
   return {
     holdChoices: NoiseChoices.holdSeconds,
     holdSelected: s.holdSeconds,
+    windowChoices: baby ? windowChoicesFor(s) : null,
+    windowSelected: baby ? effectiveWindowSeconds(s) : null,
     moreAlertsHint: s.holdSeconds <= NoiseChoices.hintHoldSeconds,
     tailChoices: baby ? NoiseChoices.tailSeconds : null,
     tailSelected: baby ? s.audioTailSeconds : null,
@@ -1004,6 +1032,7 @@ export function defaultSettings(): SettingsState {
     language: null,
     threshold: DEFAULT_THRESHOLD,
     holdSeconds: 5,
+    windowSeconds: NoiseChoices.defaultWindowSeconds,
     audioTailSeconds: NoiseChoices.defaultTailSeconds,
     alertOutput: "default",
     defaultAlertSetting: SOUND_AND_VIBRATION,

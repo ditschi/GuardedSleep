@@ -2,6 +2,7 @@
 //! (`send_app`). Which messages a device acts on depends on its role.
 
 use super::LinkAction;
+use super::claim::AlertReport;
 use super::constants::{
     CRITICAL_BATTERY_PCT, GATE_REQUEST_RATE_MS, LOW_BATTERY_PCT, PROBE_TONE_HZ, PROBE_TONE_MS,
     PROBE_TONE_RMS, QUIET_RATE_MS,
@@ -10,9 +11,9 @@ use super::event::GateSource;
 use super::event::{LinkEvent, emit};
 use super::proofs::ParentName;
 use super::state::{Link, Phase};
-use crate::noise::validate_gate_params;
+use crate::noise::GateFields;
 use crate::protocol::DeviceName;
-use crate::protocol::{DataMessage, DeviceStatus, NoiseEventRef, Role, encode_data_message};
+use crate::protocol::{DataMessage, DeviceStatus, Role, encode_data_message};
 
 impl Link {
     pub(super) fn on_peer_message(&mut self, msg: DataMessage, out: &mut Vec<LinkAction>) {
@@ -61,9 +62,18 @@ impl Link {
             DataMessage::Listen { enabled } => self.on_listen_message(enabled, out),
             DataMessage::ProbeTest { .. } => self.on_probe_test(out),
             DataMessage::QuietRequest => self.on_quiet_request(out),
-            DataMessage::SetNoiseGate { threshold, hold_ms } => {
-                self.on_parent_gate_request(threshold, hold_ms, out)
-            }
+            DataMessage::SetNoiseGate {
+                threshold,
+                hold_ms,
+                window_ms,
+            } => self.on_parent_gate_request(
+                GateFields {
+                    threshold,
+                    hold_ms,
+                    window_ms,
+                },
+                out,
+            ),
             DataMessage::TalkRequest { id } => self.on_talk_request(id, out),
             DataMessage::TalkEnd { id, .. } => self.on_baby_talk_end(id, out),
             _ => self.on_baby_peer_message(msg, out),
@@ -93,19 +103,16 @@ impl Link {
 
     /// A parent's request for its own gate. An untrusted link changes nothing and gets no status
     /// (D2).
-    fn on_parent_gate_request(
-        &mut self,
-        threshold: Option<f64>,
-        hold_ms: Option<u64>,
-        out: &mut Vec<LinkAction>,
-    ) {
-        // Order matters: only a message that passed trust and range may start the timer.
-        if !self.peer_trusted() || validate_gate_params(threshold, hold_ms).is_none() {
+    fn on_parent_gate_request(&mut self, fields: GateFields, out: &mut Vec<LinkAction>) {
+        // Order matters: only a message that passed trust and range (the window against the
+        // stored hold time included) may start the timer. A rejected request gets no status; the
+        // parent marks it failed when its timer runs out.
+        if !self.peer_trusted() || self.gate_after(fields).is_none() {
             return;
         }
         if self.gate_request_due(GATE_REQUEST_RATE_MS) {
             self.audio.last_gate_request_at = Some(self.now);
-            self.on_set_noise_gate(GateSource::Parent, threshold, hold_ms, out);
+            self.on_set_noise_gate(GateSource::Parent, fields, out);
             // Always answer, so the parent can confirm (`answers_request` pattern; D6): the values
             // may already hold, or differ only below the status's four places, and the dedup of
             // `flush_status` makes this harmless when `on_set_noise_gate` sent one already.
@@ -138,8 +145,20 @@ impl Link {
     fn on_baby_report(&mut self, msg: DataMessage, out: &mut Vec<LinkAction>) {
         match msg {
             DataMessage::NoiseAlert {
-                rms, probe, event, ..
-            } => self.on_peer_noise_alert(rms, probe, event, out),
+                rms,
+                probe,
+                event,
+                reopen,
+                ..
+            } => self.on_peer_noise_alert(
+                AlertReport {
+                    rms,
+                    probe,
+                    event,
+                    reopen,
+                },
+                out,
+            ),
             DataMessage::Heartbeat {
                 seq,
                 rms,
@@ -206,6 +225,7 @@ impl Link {
                 t: now as f64,
                 probe: true,
                 event: None,
+                reopen: None,
             },
             out,
         );
@@ -255,14 +275,15 @@ impl Link {
     }
 
     /// Parent: a noise alert starts or continues a noise event; a probe alert starts a test event.
-    fn on_peer_noise_alert(
-        &mut self,
-        rms: f64,
-        probe: bool,
-        event: Option<NoiseEventRef>,
-        out: &mut Vec<LinkAction>,
-    ) {
+    fn on_peer_noise_alert(&mut self, report: AlertReport, out: &mut Vec<LinkAction>) {
+        let AlertReport {
+            rms, probe, event, ..
+        } = report;
         self.watch.last_report = Some(self.now);
+        if self.is_known_re_report(&report) {
+            self.on_re_report(out);
+            return;
+        }
         if !probe {
             self.note_peer_event_ref(event, out);
         }
@@ -438,15 +459,29 @@ impl Link {
     /// Baby: sends a live (not probe) noise alert and, only if it was handed to a trusted attempt,
     /// tells the platform with `NoiseAlertSent`.
     pub(super) fn send_noise_alert(&self, rms: f64, out: &mut Vec<LinkAction>) {
+        self.send_alert_message(rms, false, out);
+    }
+
+    /// Baby: the alert of a link and whether it is a short re-report of the event named in it
+    /// (`reopen`). True if it was handed to a trusted attempt.
+    pub(super) fn send_alert_message(
+        &self,
+        rms: f64,
+        reopen: bool,
+        out: &mut Vec<LinkAction>,
+    ) -> bool {
         let msg = DataMessage::NoiseAlert {
             rms,
             t: self.now as f64,
             probe: false,
             event: self.audio.event,
+            reopen: reopen.then_some(true),
         };
-        if self.send_app(&msg, out) {
+        let sent = self.send_app(&msg, out);
+        if sent {
             emit(out, LinkEvent::NoiseAlertSent { rms });
         }
+        sent
     }
 }
 

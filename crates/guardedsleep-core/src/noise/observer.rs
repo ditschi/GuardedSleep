@@ -29,6 +29,7 @@ fn params(threshold: f64, hold_ms: u64) -> GateParams {
     GateParams {
         threshold,
         hold: DurationMs::new(hold_ms),
+        window: super::DEFAULT_WINDOW,
     }
 }
 
@@ -55,7 +56,7 @@ impl GateObserver {
     pub fn sample(&mut self, now_ms: u64, rms: f64) -> Option<ObservedChange> {
         let change = self.gate.sample(MonoMs::new(now_ms), rms)?;
         Some(match change {
-            GateChange::Loud { rms } => ObservedChange::Loud {
+            GateChange::Loud { rms } | GateChange::ReReport { rms } => ObservedChange::Loud {
                 rms,
                 stretch_start_ms: self.gate.stretch_start().map_or(now_ms, MonoMs::as_millis),
             },

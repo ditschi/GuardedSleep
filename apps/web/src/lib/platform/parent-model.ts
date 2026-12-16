@@ -52,6 +52,8 @@ export interface ParentEffects {
 const DECAY = 0.85;
 const STALE_PAIRING_MS = 10 * 60_000;
 const TEST_ALERT_MS = 30_000;
+/** How long the re-report cue stays: a glance at the phone, not a second alarm (display only). */
+const RE_REPORT_CUE_MS = 6_000;
 const STALE_AUDIO_MS = 400;
 const HEARTBEAT_VISIBLE_MS = 12_000;
 /** The core ends a pause after this much quiet (`PauseUi.quietMs`, the core's default). */
@@ -135,6 +137,7 @@ export class ParentModel {
 
   /** The setting this session runs, as the controller handed it to the core. */
   private alertSetting: AlertSettingUi | null = null;
+  private reReportCueUntil: ElapsedMs | null = null;
   /** The parent hid the risky chip; memory only, cleared at the next start and on any switch. */
   private riskyChipDismissed = false;
   /** The pause the core runs, rendered from its events; null when none. */
@@ -248,6 +251,12 @@ export class ParentModel {
     // The after-talk window is the talk model's; the parent model has nothing to show.
     after_talk_listen_started: () => undefined,
     after_talk_listen_ended: () => undefined,
+    // The core already decided it is calm; the cue is a display timer, the pulse a platform
+    // output that the parent's alert setting can switch off.
+    short_vibration: (_, now) => {
+      this.reReportCueUntil = elapsedAt(now + RE_REPORT_CUE_MS);
+      if (this.alertSetting?.vibration.on !== false) this.sink.pulseOnce?.();
+    },
     hint: (e) => {
       this.hints = withHint(this.hints, e.key, e.active);
     },
@@ -444,8 +453,10 @@ export class ParentModel {
   }
 
   onEvent(event: LinkEvent, now: ElapsedMs): void {
-    const handle = this.handlers[event.type] as (e: LinkEvent, now: ElapsedMs) => void;
-    handle(event, now);
+    // An event type this build has no handler for (a newer core) is ignored, never a crash.
+    const handle = this.handlers[event.type] as
+      ((e: LinkEvent, now: ElapsedMs) => void) | undefined;
+    handle?.(event, now);
     this.publish(now);
   }
 
@@ -862,6 +873,7 @@ export class ParentModel {
       quietSinceWallMs: this.quiet.wall,
       roomActiveSinceWallMs: this.roomActiveSinceWall,
       noiseAlertActive: this.eventActive,
+      reReportCue: this.reReportCueUntil !== null && now < this.reReportCueUntil,
       claimOffered: this.claimOffered(),
       claimResult: this.claimResult,
       claimedElsewhere: this.claimedElsewhere,

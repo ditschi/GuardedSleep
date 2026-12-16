@@ -366,16 +366,16 @@ fn finish_after(c: &mut Collector, loud_from: u64) -> Period {
 #[test]
 fn unpausing_a_collector_that_was_not_paused_keeps_the_hold() {
     let mut c = collector(500);
-    assert!(feed(&mut c, 10_000, 10_400, LOUD).is_empty());
+    assert!(feed(&mut c, 10_000, 10_300, LOUD).is_empty());
     c.pause(false, 10_450);
-    // The stretch began at 10 s and fired at 10.5 s; the lead-in is 2 s.
+    // The stretch began at 10 s and fires at 10.5 s (the loud time before it is below the hold time); the lead-in is 2 s.
     assert_eq!(finish_after(&mut c, 10_500).start_ms, 8_000);
 }
 
 #[test]
 fn the_end_of_a_pause_restarts_the_hold() {
     let mut c = collector(500);
-    assert!(feed(&mut c, 10_000, 10_400, LOUD).is_empty());
+    assert!(feed(&mut c, 10_000, 10_300, LOUD).is_empty());
     c.pause(true, 10_450);
     assert_eq!(c.sample(10_460, 0.9), None, "paused: fed nothing");
     c.pause(false, 10_470);

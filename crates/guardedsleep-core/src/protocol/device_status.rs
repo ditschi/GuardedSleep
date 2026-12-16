@@ -4,11 +4,12 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
+use super::fields::as_uint;
 use super::other_parent::{GateRelation, OtherParent};
 use super::scalars::{opt_bool, opt_number_in, opt_uint};
 use super::talk_wire::{MAX_TALK_RETRY_MS, TalkAudible, TalkStatus, Talker};
 use super::words::{WireWord, opt_word, strict_word};
-use crate::noise::MAX_NOISE_HOLD_MS;
+use crate::noise::{MAX_NOISE_HOLD_MS, MAX_NOISE_WINDOW_MS, MIN_NOISE_WINDOW_MS};
 use crate::noise::{MAX_NOISE_THRESHOLD, MIN_NOISE_THRESHOLD};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -115,6 +116,10 @@ pub struct DeviceStatus {
     /// The baby's live noise-gate hold in milliseconds for this recipient (set by the core).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub noise_hold_ms: Option<u64>,
+    /// The baby's live window of the loud-time rule in milliseconds for this recipient (set by the
+    /// core); absent from an old baby (`alarm-on-intermittent-crying`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub noise_window_ms: Option<u64>,
     /// Reliability warnings reported by the baby platform; sorted and deduplicated by
     /// [`DeviceStatus::normalized`] and the parser, omitted on the wire when empty.
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -213,6 +218,12 @@ impl DeviceStatus {
             MIN_NOISE_THRESHOLD..=MAX_NOISE_THRESHOLD,
         )?;
         self.noise_hold_ms = opt_uint(o, "noise_hold_ms", MAX_NOISE_HOLD_MS)?;
+        // Lenient: a window out of range or of the wrong type reads as an old baby; the rest of the
+        // status stays (`alarm-on-intermittent-crying`).
+        self.noise_window_ms = o
+            .get("noise_window_ms")
+            .and_then(as_uint)
+            .filter(|w| (MIN_NOISE_WINDOW_MS..=MAX_NOISE_WINDOW_MS).contains(w));
         Some(())
     }
 

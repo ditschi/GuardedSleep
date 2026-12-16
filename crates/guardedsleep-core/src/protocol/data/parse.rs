@@ -92,6 +92,7 @@ fn parse_monitoring(o: &Map<String, Value>) -> Option<DataMessage> {
             t: o.get("t")?.as_f64()?,
             probe: o.get("probe") == Some(&Value::Bool(true)),
             event: o.get("event").and_then(parse_event_ref),
+            reopen: opt_bool(o, "reopen")?,
         }),
         "probe_test" => Some(DataMessage::ProbeTest {
             t: o.get("t")?.as_f64()?,
@@ -145,8 +146,13 @@ fn parse_state(o: &Map<String, Value>) -> Option<DataMessage> {
 fn parse_set_noise_gate(o: &Map<String, Value>) -> Option<DataMessage> {
     let threshold = opt_number_in(o, "threshold", f64::MIN..=f64::MAX)?;
     let hold_ms = opt_uint(o, "hold_ms", u64::MAX)?;
-    let (threshold, hold_ms) = validate_gate_params(threshold, hold_ms)?;
-    Some(DataMessage::SetNoiseGate { threshold, hold_ms })
+    let window_ms = opt_uint(o, "window_ms", u64::MAX)?;
+    let f = validate_gate_params(threshold, hold_ms, window_ms)?;
+    Some(DataMessage::SetNoiseGate {
+        threshold: f.threshold,
+        hold_ms: f.hold_ms,
+        window_ms: f.window_ms,
+    })
 }
 
 fn parse_missed_events(o: &Map<String, Value>) -> Option<DataMessage> {

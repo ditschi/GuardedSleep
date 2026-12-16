@@ -265,17 +265,21 @@ pub enum LinkInput {
     },
     /// Baby: change the noise gate while running. Out-of-range values (threshold `MIN_NOISE_THRESHOLD..=MAX_NOISE_THRESHOLD`,
     /// `hold_ms` 1000..=15000) are ignored. A running loud state is kept (see `NoiseGate`).
+    /// `window_ms` is optional (2000..=60000 and at least twice the hold time that will hold); a
+    /// change without it raises the window to twice the hold when it is smaller, as a parent's request does.
     SetNoiseGate {
         threshold: f64,
         hold_ms: u64,
+        window_ms: Option<u64>,
     },
     /// Baby hub link: this link's own gate values come back after a restart (the platform keeps
     /// them per pairing). The link takes them as its own, as if its parent had asked, so a later
     /// change of the baby's default leaves them alone; values equal to the current gate change
-    /// nothing. Out-of-range values are ignored.
+    /// nothing. Out-of-range values (and a window under twice the hold time) are ignored.
     RestoreOwnGate {
         threshold: f64,
         hold_ms: u64,
+        window_ms: u64,
     },
     /// Baby: change the audio tail while running (`tail_ms` 2000..=60000; out-of-range values are
     /// ignored). A shorter tail closes the microphone path at once when the tail was running,
@@ -409,11 +413,12 @@ pub enum LinkInput {
     },
     /// Parent: ask the baby phone to go silent. There is no remote "off".
     RequestQuiet,
-    /// Parent: set the threshold, the hold time or both of this parent's own link on the baby.
+    /// Parent: set the threshold, the hold time, the window or any of them of this parent's own link on the baby.
     /// Out-of-range or empty requests are dropped (`parent-adjusts-sensitivity` D1).
     RequestNoiseGate {
         threshold: Option<f64>,
         hold_ms: Option<u64>,
+        window_ms: Option<u64>,
     },
     /// Parent: send this parent's previous values again, if its undo precondition holds
     /// (`parent-adjusts-sensitivity` D10). Stub of the red step: does nothing yet.
@@ -621,6 +626,9 @@ pub struct LinkConfig {
     pub alarm_after_ms: u64,
     pub noise_threshold: f64,
     pub noise_hold_ms: u64,
+    /// The window of the loud-time rule, 2000..=60000 and at least twice the hold time.
+    #[serde(default = "default_window_ms")]
+    pub window_ms: u64,
     /// How long the microphone path stays open after the last loud sample, 2000..=60000. Not
     /// synced to the parent (`noise-hold-and-audio-tail`, D5).
     #[serde(default = "default_audio_tail_ms")]
@@ -687,6 +695,10 @@ pub struct LinkConfig {
     #[serde(default)]
     #[cfg_attr(feature = "tsify", tsify(optional))]
     pub removed_at_s: Option<u64>,
+}
+
+fn default_window_ms() -> u64 {
+    20_000
 }
 
 fn default_audio_tail_ms() -> u64 {

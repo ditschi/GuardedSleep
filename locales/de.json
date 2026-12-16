@@ -717,7 +717,9 @@
         },
         "developer": {
           "title": "Entwickler"
-        }
+        },
+        "gateWindowLabel": "Weinen mit Pausen zählt zusammen innerhalb wie vieler Sekunden",
+        "gateWindowHint": "Wenn das Weinen aufhört und wieder beginnt, löst es trotzdem einen Alarm aus, sobald es sich in dieser Zeit summiert."
       },
       "fgsMissing": {
         "bar": "Keine Überwachung im Hintergrund — App öffnen",
@@ -1080,6 +1082,9 @@
       },
       "troubleshoot": {
         "askToJoin": "Wenn das Babygerät an ist und andere Elterngeräte verbunden sind, bitten Sie eines davon oder das Babygerät, Sie beitreten zu lassen."
+      },
+      "sensitivity": {
+        "windowLabel": "Weinen mit Pausen: innerhalb wie vieler Sekunden"
       }
     }
   },
@@ -1106,6 +1111,7 @@
     },
     "parent": {
       "quietUnknownWeb": "Ruhemodus unbekannt · am Babygerät einschalten",
+      "rereportCue": "Das Baby macht wieder Geräusche",
       "soundGate": "Tippen, um den Alarmton zu aktivieren",
       "soundGateTitle": "Der Alarmton ist aus",
       "soundGateBody": "Ihr Browser braucht einen Tipp, bevor GuardedSleep Alarme abspielen darf.",

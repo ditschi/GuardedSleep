@@ -140,7 +140,7 @@ internal class RunListener(
     private fun ownGateEvent(event: LinkEvent): Boolean {
         if (!isBabyHubSeat()) return false
         if (event !is LinkEvent.NoiseGateChanged || event.source != GateSource.PARENT) return false
-        val gate = StoredOwnGate(event.threshold, event.holdMs.toLong())
+        val gate = StoredOwnGate(event.threshold, event.holdMs.toLong(), event.windowMs.toLong())
         if (isRestoreEcho(gate)) {
             // The echo of our own restore after a start: the chip returns, no "changed" line.
             r.ownGateRestoring = false

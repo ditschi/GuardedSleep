@@ -239,71 +239,66 @@ class SettingsRepository(
 
     private val projectHost: String = PublicLists.projectServer.host
 
-    private fun read(p: Preferences): PersistedState {
+    private fun readSettings(p: Preferences): SettingsState {
         val defaults =
             SettingsState(signalingUrls = AppDefaults.signalingUrls, projectHost = projectHost)
-        val settings =
-            SettingsState(
-                theme = enumOrNull<Theme>(p[THEME]) ?: defaults.theme,
-                language = p[LANGUAGE],
-                threshold = p[THRESHOLD] ?: defaults.threshold,
-                holdSeconds = p[HOLD] ?: defaults.holdSeconds,
-                audioTailSeconds = readAudioTail(p, defaults.audioTailSeconds),
-                alertOutput = enumOrNull<AlertOutput>(p[OUTPUT]) ?: defaults.alertOutput,
-                defaultAlertSetting =
-                    AlertSettingCodec.decode(p[ALERT_SETTING]) ?: defaults.defaultAlertSetting,
-                acknowledgedRiskyWarnings = AlertSettingCodec.decodeAll(p[ACKNOWLEDGED_WARNINGS]),
-                alertGainPct = p[GAIN] ?: defaults.alertGainPct,
-                softAlertEnabled = p[SOFT_ENABLED] ?: defaults.softAlertEnabled,
-                alertWearables = p[ALERT_WEARABLES] ?: defaults.alertWearables,
-                softAlertWindowMin = p[SOFT_WINDOW_MIN] ?: defaults.softAlertWindowMin,
-                adaptStartVolume = p[ADAPT_VOLUME] ?: defaults.adaptStartVolume,
-                adaptOfferDismissed = p[ADAPT_OFFER_DISMISSED] ?: defaults.adaptOfferDismissed,
-                silenceWhileMonitoring = p[SILENCE] ?: defaults.silenceWhileMonitoring,
-                advancedEnabled = p[ADVANCED] ?: defaults.advancedEnabled,
-                signalingUrls =
-                    p[URLS]?.split('\n')?.filter { it.isNotBlank() } ?: defaults.signalingUrls,
-                onlyLocal = p[ONLY_LOCAL] ?: defaults.onlyLocal,
-                projectHost = projectHost,
-                heartbeatSeconds = p[HEARTBEAT] ?: defaults.heartbeatSeconds,
-                talkBackEnabled = p[TALK_ENABLED] ?: defaults.talkBackEnabled,
-                talkVolumePct =
-                    p[TALK_VOLUME_PCT]?.let { TalkVolumeSteps.snap(it) } ?: defaults.talkVolumePct,
-                talkChime = p[TALK_CHIME] ?: defaults.talkChime,
-                flashEnabled = p[FLASH] ?: defaults.flashEnabled,
-                deviceName = p[DEVICE_NAME] ?: defaults.deviceName,
-                talkCoachSeen = p[TALK_COACH] ?: defaults.talkCoachSeen,
-                // Unknown or missing is the default tone. No core call here: the repository is
-                // built at app start, where the JVM tests of the app module have no native
-                // library; the sound is resolved through the core when it plays.
-                connectionAlarmTone = AlarmTones.parse(p[ALARM_TONE]),
-                nightMode = enumOrNull<NightMode>(p[NIGHT_MODE]) ?: defaults.nightMode,
-                nightFromMinute =
-                    NightSchedule.normalizeMinute(
-                        p[NIGHT_FROM] ?: defaults.nightFromMinute,
-                        defaults.nightFromMinute,
-                    ),
-                nightToMinute =
-                    NightSchedule.normalizeMinute(
-                        p[NIGHT_TO] ?: defaults.nightToMinute,
-                        defaults.nightToMinute,
-                    ),
-                nightOverride = readNightOverride(p),
-            )
+        return SettingsState(
+            theme = enumOrNull<Theme>(p[THEME]) ?: defaults.theme,
+            language = p[LANGUAGE],
+            threshold = p[THRESHOLD] ?: defaults.threshold,
+            holdSeconds = p[HOLD] ?: defaults.holdSeconds,
+            windowSeconds = p[WINDOW] ?: defaults.windowSeconds,
+            audioTailSeconds = readAudioTail(p, defaults.audioTailSeconds),
+            alertOutput = enumOrNull<AlertOutput>(p[OUTPUT]) ?: defaults.alertOutput,
+            defaultAlertSetting =
+                AlertSettingCodec.decode(p[ALERT_SETTING]) ?: defaults.defaultAlertSetting,
+            acknowledgedRiskyWarnings = AlertSettingCodec.decodeAll(p[ACKNOWLEDGED_WARNINGS]),
+            alertGainPct = p[GAIN] ?: defaults.alertGainPct,
+            softAlertEnabled = p[SOFT_ENABLED] ?: defaults.softAlertEnabled,
+            alertWearables = p[ALERT_WEARABLES] ?: defaults.alertWearables,
+            softAlertWindowMin = p[SOFT_WINDOW_MIN] ?: defaults.softAlertWindowMin,
+            adaptStartVolume = p[ADAPT_VOLUME] ?: defaults.adaptStartVolume,
+            adaptOfferDismissed = p[ADAPT_OFFER_DISMISSED] ?: defaults.adaptOfferDismissed,
+            silenceWhileMonitoring = p[SILENCE] ?: defaults.silenceWhileMonitoring,
+            advancedEnabled = p[ADVANCED] ?: defaults.advancedEnabled,
+            signalingUrls =
+                p[URLS]?.split('\n')?.filter { it.isNotBlank() } ?: defaults.signalingUrls,
+            onlyLocal = p[ONLY_LOCAL] ?: defaults.onlyLocal,
+            projectHost = projectHost,
+            heartbeatSeconds = p[HEARTBEAT] ?: defaults.heartbeatSeconds,
+            talkBackEnabled = p[TALK_ENABLED] ?: defaults.talkBackEnabled,
+            talkVolumePct =
+                p[TALK_VOLUME_PCT]?.let { TalkVolumeSteps.snap(it) } ?: defaults.talkVolumePct,
+            talkChime = p[TALK_CHIME] ?: defaults.talkChime,
+            flashEnabled = p[FLASH] ?: defaults.flashEnabled,
+            deviceName = p[DEVICE_NAME] ?: defaults.deviceName,
+            talkCoachSeen = p[TALK_COACH] ?: defaults.talkCoachSeen,
+            // Unknown or missing is the default tone. No core call here: the repository is
+            // built at app start, where the JVM tests of the app module have no native
+            // library; the sound is resolved through the core when it plays.
+            connectionAlarmTone = AlarmTones.parse(p[ALARM_TONE]),
+            nightMode = enumOrNull<NightMode>(p[NIGHT_MODE]) ?: defaults.nightMode,
+            nightFromMinute =
+                NightSchedule.normalizeMinute(
+                    p[NIGHT_FROM] ?: defaults.nightFromMinute,
+                    defaults.nightFromMinute,
+                ),
+            nightToMinute =
+                NightSchedule.normalizeMinute(
+                    p[NIGHT_TO] ?: defaults.nightToMinute,
+                    defaults.nightToMinute,
+                ),
+            nightOverride = readNightOverride(p),
+        )
+    }
+
+    private fun read(p: Preferences): PersistedState {
+        val settings = readSettings(p)
         val role = enumOrNull<Role>(p[ROLE])
         // Update from a single-role install: the stored role becomes the start mode, and its
         // unsuffixed per-role values become that role's. The next write stores the new layout.
         val defaultRole = readDefaultRole(p, role)
-        fun local(r: Role) =
-            RoleLocal(
-                peerName = p[peerKey(r)] ?: PEER_NAME.takeIf { r == role }?.let { p[it] },
-                pauseUntilWallMs =
-                    p[pauseKey(r)] ?: LEGACY_PAUSE.takeIf { r == role }?.let { p[it] },
-                lastTestWallMs = p[lastTestKey(r)] ?: LAST_TEST.takeIf { r == role }?.let { p[it] },
-                pairingId = p[pairingKey(r)],
-                pauseNoiseSeen = p[pauseNoiseSeenKey(r)] ?: false,
-                softWindowUntilWallMs = p[softWindowKey(r)],
-            )
+        fun local(r: Role) = readRoleLocal(p, role, r)
         val active = role?.let(::local) ?: RoleLocal()
         return PersistedState(
             settings = settings,
@@ -326,6 +321,17 @@ class SettingsRepository(
         )
     }
 
+    /** The per-role values of [r]; an update keeps the unsuffixed ones of the stored [role]. */
+    private fun readRoleLocal(p: Preferences, role: Role?, r: Role) =
+        RoleLocal(
+            peerName = p[peerKey(r)] ?: PEER_NAME.takeIf { r == role }?.let { p[it] },
+            pauseUntilWallMs = p[pauseKey(r)] ?: LEGACY_PAUSE.takeIf { r == role }?.let { p[it] },
+            lastTestWallMs = p[lastTestKey(r)] ?: LAST_TEST.takeIf { r == role }?.let { p[it] },
+            pairingId = p[pairingKey(r)],
+            pauseNoiseSeen = p[pauseNoiseSeenKey(r)] ?: false,
+            softWindowUntilWallMs = p[softWindowKey(r)],
+        )
+
     private fun write(
         p: androidx.datastore.preferences.core.MutablePreferences,
         s: PersistedState,
@@ -338,6 +344,7 @@ class SettingsRepository(
         set(LANGUAGE, c.language)
         set(THRESHOLD, c.threshold)
         set(HOLD, c.holdSeconds)
+        set(WINDOW, c.windowSeconds)
         set(AUDIO_TAIL, c.audioTailSeconds)
         set(OUTPUT, c.alertOutput.name)
         set(ALERT_SETTING, AlertSettingCodec.encode(c.defaultAlertSetting))
@@ -398,6 +405,7 @@ class SettingsRepository(
         val LANGUAGE = stringPreferencesKey("language")
         val THRESHOLD = floatPreferencesKey("threshold")
         val HOLD = intPreferencesKey("hold_seconds")
+        val WINDOW = intPreferencesKey("window_seconds")
         val AUDIO_TAIL = intPreferencesKey("audio_tail_seconds")
         val OUTPUT = stringPreferencesKey("alert_output")
         val ALERT_SETTING = stringPreferencesKey("default_alert_setting")

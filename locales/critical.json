@@ -100,6 +100,7 @@
     { "pattern": "webScreens.parent.quietUnknownWeb", "budget": 80 },
     { "pattern": "webScreens.parent.keepOpenTitle", "budget": 100 },
     { "pattern": "webScreens.parent.keepOpenBody", "budget": 100 },
+    { "pattern": "webScreens.parent.rereportCue", "budget": 50 },
     { "pattern": "webScreens.parent.soundGate", "budget": 50 },
     { "pattern": "webScreens.parent.soundGateTitle", "budget": 80 },
     { "pattern": "webScreens.parent.soundGateBody", "budget": 120 },

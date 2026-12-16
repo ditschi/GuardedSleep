@@ -59,6 +59,7 @@ class TalkModelTest {
                 null,
                 null,
                 null,
+                null,
                 emptyList(),
                 talk,
                 talker,

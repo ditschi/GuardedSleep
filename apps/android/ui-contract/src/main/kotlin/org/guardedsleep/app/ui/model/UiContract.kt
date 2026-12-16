@@ -655,6 +655,8 @@ data class SettingsState(
     val language: String? = null,
     val threshold: Float = Sensitivity.DEFAULT_THRESHOLD,
     val holdSeconds: Int = 5,
+    /** Baby: the window of the loud-time rule (`alarm-on-intermittent-crying`), stored. */
+    val windowSeconds: Int = NoiseChoices.DEFAULT_WINDOW_SECONDS,
     /** Baby: seconds the audio keeps running after the last loud sample (`audio-monitoring`). */
     val audioTailSeconds: Int = NoiseChoices.DEFAULT_TAIL_SECONDS,
     val alertOutput: AlertOutput = AlertOutput.DEFAULT,
@@ -1076,9 +1078,10 @@ interface AppController {
 
     /**
      * Parent: ask the baby for this link's own threshold (linear RMS), hold (ms) or both, in the
-     * core's units (the UI converts dBFS and seconds).
+     * core's units (the UI converts dBFS and seconds). [windowMs] is sent only to a baby that
+     * reports a window.
      */
-    fun requestNoiseGate(threshold: Double?, holdMs: Long?)
+    fun requestNoiseGate(threshold: Double?, holdMs: Long?, windowMs: Long? = null)
 
     /** Parent: "Undo" of the last applied request (core `LinkInput::UndoNoiseGate`). */
     fun undoNoiseGate()

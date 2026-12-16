@@ -9,6 +9,12 @@ use super::verified::Recovery;
 use crate::protocol::DataMessage;
 
 impl Link {
+    /// Test reader: how many noise entries the link buffers for the next missed-events report.
+    #[cfg(test)]
+    pub(crate) fn logged_alerts_for_test(&self) -> usize {
+        self.audio.alert_log.len()
+    }
+
     pub(super) fn log_alert(&mut self, rms: f64) {
         let now = self.now;
         if self.audio.alert_log.len() >= ALERT_LOG_CAP

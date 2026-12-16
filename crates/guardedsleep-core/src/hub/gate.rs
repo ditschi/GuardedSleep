@@ -20,7 +20,7 @@ pub(super) struct LinkGate {
 impl LinkGate {
     pub(super) fn new(params: GateParams) -> Self {
         Self {
-            gate: NoiseGate::new(params),
+            gate: NoiseGate::new(params).with_rereport(),
             nonce: 0,
             seq: 0,
             event: None,
@@ -89,6 +89,25 @@ impl LinkGate {
     }
 }
 
+impl super::BabyHub {
+    /// A full alarm starts a missed-events entry for the link; a re-report starts none for a
+    /// parent that gets it, and counts as a missed sound for one that does not.
+    pub(super) fn log_gate_change(&mut self, n: u8, outcome: &GateOutcome, now: At) {
+        let rms = match outcome.change {
+            Some(GateChange::Loud { rms }) => rms,
+            Some(GateChange::ReReport { rms })
+                if !self
+                    .link(super::LinkId(n))
+                    .is_some_and(crate::link::Link::reaches_parent) =>
+            {
+                rms
+            }
+            _ => return,
+        };
+        self.alerts.note(n, outcome.event, Some((now.0, rms)));
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -98,6 +117,7 @@ mod tests {
         GateParams {
             threshold: 0.5,
             hold: DurationMs::new(1_000),
+            window: crate::noise::DEFAULT_WINDOW,
         }
     }
 

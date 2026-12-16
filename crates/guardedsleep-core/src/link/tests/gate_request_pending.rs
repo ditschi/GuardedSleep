@@ -52,6 +52,7 @@ fn request(l: &mut Link, now: MonoMs, v: Values) -> Vec<GateRequestState> {
         LinkInput::RequestNoiseGate {
             threshold: v.threshold,
             hold_ms: v.hold_ms,
+            window_ms: None,
         },
     ))
 }
@@ -190,6 +191,7 @@ fn a_status_without_a_hold_time_confirms_a_threshold_only_request() {
         LinkInput::RequestNoiseGate {
             threshold: Some(0.0316),
             hold_ms: None,
+            window_ms: None,
         },
     ));
     assert_eq!(out, vec![GateRequestState::Pending]);
@@ -222,6 +224,7 @@ fn a_request_500_ms_after_the_last_shows_too_soon_and_the_first_stays_pending() 
         LinkInput::RequestNoiseGate {
             threshold: Some(0.03),
             hold_ms: Some(6_000),
+            window_ms: None,
         },
     );
     assert!(events(out).contains(&LinkEvent::NoiseGateRequestTooSoon));
@@ -304,5 +307,84 @@ fn a_newer_request_replaces_a_failed_one() {
     assert_eq!(
         status(&mut l, at(14_500), Values::both(0.02, 5_000)),
         vec![]
+    );
+}
+
+/// A request for hold 5000 and window 10000 at 2 s.
+fn window_request(l: &mut Link) -> Vec<LinkAction> {
+    l.handle(
+        2_000,
+        LinkInput::RequestNoiseGate {
+            threshold: None,
+            hold_ms: Some(5_000),
+            window_ms: Some(10_000),
+        },
+    )
+}
+
+// spec: link-supervision/request-with-a-window
+#[test]
+fn a_request_carries_its_window_to_the_wire() {
+    let mut l = connected_parent();
+    let out = window_request(&mut l);
+    assert!(
+        out.iter()
+            .any(|a| matches!(a, LinkAction::SendData { text, .. }
+            if text.contains("set_noise_gate") && text.contains("\"window_ms\":10000"))),
+        "{out:?}"
+    );
+}
+
+// spec: link-supervision/request-with-a-window
+#[test]
+fn a_status_without_the_window_does_not_confirm_a_request_with_one() {
+    let mut l = connected_parent();
+    window_request(&mut l);
+    let status_with = |window: Option<u64>| DeviceStatus {
+        noise_hold_ms: Some(5_000),
+        noise_window_ms: window,
+        ..DeviceStatus::default()
+    };
+    let mut out = Vec::new();
+    clocked(&mut l, at(2_300))
+        .on_peer_message(DataMessage::DeviceStatus(status_with(None)), &mut out);
+    assert_eq!(states(out), vec![]);
+    let mut out = Vec::new();
+    clocked(&mut l, at(2_600)).on_peer_message(
+        DataMessage::DeviceStatus(status_with(Some(20_000))),
+        &mut out,
+    );
+    assert_eq!(states(out), vec![]);
+    let mut out = Vec::new();
+    clocked(&mut l, at(2_900)).on_peer_message(
+        DataMessage::DeviceStatus(status_with(Some(10_000))),
+        &mut out,
+    );
+    assert_eq!(states(out), vec![GateRequestState::Applied]);
+}
+
+// spec: link-supervision/old-baby-device
+#[test]
+fn a_status_without_the_window_leaves_the_parent_sending_no_window() {
+    let mut l = connected_parent();
+    let mut out = Vec::new();
+    let old = DeviceStatus {
+        noise_hold_ms: Some(5_000),
+        ..DeviceStatus::default()
+    };
+    clocked(&mut l, at(1_500)).on_peer_message(DataMessage::DeviceStatus(old), &mut out);
+    let sent = l.handle(
+        2_000,
+        LinkInput::RequestNoiseGate {
+            threshold: Some(0.05),
+            hold_ms: Some(5_000),
+            window_ms: None,
+        },
+    );
+    assert!(
+        sent.iter()
+            .any(|a| matches!(a, LinkAction::SendData { text, .. }
+            if text.contains("set_noise_gate") && !text.contains("window_ms"))),
+        "{sent:?}"
     );
 }

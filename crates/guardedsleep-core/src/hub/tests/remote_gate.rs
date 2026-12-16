@@ -22,6 +22,7 @@ pub(super) fn trusted_hub() -> BabyHub {
             input: LinkInput::SetNoiseGate {
                 threshold: 0.01,
                 hold_ms: 5_000,
+                window_ms: None,
             },
         },
     );
@@ -48,6 +49,14 @@ pub(super) fn deliver(hub: &mut BabyHub, link: LinkId, now: u64, text: &str) -> 
 pub(super) fn params(hub: &BabyHub, link: u8) -> (f64, u64) {
     let p = hub.gates[usize::from(link)].params_for_test();
     (p.threshold, p.hold.as_millis())
+}
+
+/// The window (ms) the gate of link `link` uses.
+pub(super) fn window(hub: &BabyHub, link: u8) -> u64 {
+    hub.gates[usize::from(link)]
+        .params_for_test()
+        .window
+        .as_millis()
 }
 
 /// The last status the hub sent to link `to` in `actions`, as text on the wire.
@@ -137,6 +146,7 @@ impl From<(f64, u64)> for GateParams {
         GateParams {
             threshold,
             hold: crate::time::DurationMs::new(hold_ms),
+            window: crate::noise::DEFAULT_WINDOW,
         }
     }
 }
@@ -148,7 +158,9 @@ pub(super) fn parent_sets(
     now: u64,
     values: impl Into<GateParams>,
 ) -> Vec<HubAction> {
-    let GateParams { threshold, hold } = values.into();
+    let GateParams {
+        threshold, hold, ..
+    } = values.into();
     let hold_ms = hold.as_millis();
     let text =
         format!(r#"{{"type":"set_noise_gate","v":3,"threshold":{threshold},"hold_ms":{hold_ms}}}"#);

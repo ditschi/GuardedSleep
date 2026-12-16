@@ -704,7 +704,9 @@
         },
         "developer": {
           "title": "Geliştirici"
-        }
+        },
+        "gateWindowLabel": "Aralıklı ağlama kaç saniye içinde birlikte sayılsın",
+        "gateWindowHint": "Ağlama durup yeniden başlasa bile bu süre içinde toplanırsa uyarı yine çalar."
       },
       "fgsMissing": {
         "bar": "Arka planda izlenmiyor — uygulamayı açın",
@@ -1067,6 +1069,9 @@
       },
       "troubleshoot": {
         "askToJoin": "Bebek cihazı açıksa ve başka ebeveyn cihazları bağlıysa, bunlardan birinden veya bebek cihazından katılmanıza izin vermesini isteyin."
+      },
+      "sensitivity": {
+        "windowLabel": "Aralıklı ağlama: kaç saniye içinde"
       }
     }
   },
@@ -1106,6 +1111,7 @@
     },
     "parent": {
       "quietUnknownWeb": "Sessiz mod bilinmiyor · bebek cihazında açın",
+      "rereportCue": "Bebek yine ses çıkardı",
       "soundGate": "Uyarı sesini açmak için dokunun",
       "soundGateTitle": "Uyarı sesi kapalı",
       "soundGateBody": "GuardedSleep'in uyarı çalabilmesi için tarayıcınızın bir dokunuşa ihtiyacı var.",

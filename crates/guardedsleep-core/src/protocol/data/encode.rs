@@ -135,6 +135,7 @@ fn monitoring_fields(m: &DataMessage) -> Option<Map<String, Value>> {
             t,
             probe,
             event,
+            reopen,
         } => Some(message_with(
             "noise_alert",
             [
@@ -142,6 +143,7 @@ fn monitoring_fields(m: &DataMessage) -> Option<Map<String, Value>> {
                 ("t", Some(json_number(*t))),
                 ("probe", probe.then_some(Value::Bool(true))),
                 ("event", event.as_ref().map(event_json)),
+                ("reopen", reopen.map(Value::Bool)),
             ],
         )),
         DataMessage::ProbeTest { t } => {
@@ -180,11 +182,16 @@ fn state_fields(m: &DataMessage) -> Option<Map<String, Value>> {
             ],
         )),
         DataMessage::QuietRequest => Some(message_with("quiet_request", [])),
-        DataMessage::SetNoiseGate { threshold, hold_ms } => Some(message_with(
+        DataMessage::SetNoiseGate {
+            threshold,
+            hold_ms,
+            window_ms,
+        } => Some(message_with(
             "set_noise_gate",
             [
                 ("threshold", threshold.map(json_number)),
                 ("hold_ms", hold_ms.map(Into::into)),
+                ("window_ms", window_ms.map(Into::into)),
             ],
         )),
         DataMessage::StopNotice => Some(message_with("stop_notice", [])),

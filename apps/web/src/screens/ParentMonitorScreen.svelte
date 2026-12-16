@@ -487,6 +487,13 @@
         testid="parent_meter"
       />
 
+      {#if $parent.reReportCue}
+        <!-- A re-report of the running event: neutral, polite, gone after a few seconds. -->
+        <p class="gs-meta" role="status" data-testid="rereport_cue">
+          {$t("webScreens.parent.rereportCue")}
+        </p>
+      {/if}
+
       {#if connected || $settings.lastTestWallMs !== null}
         <p class="gs-meta" data-testid="parent_meta">
           {#if connected}

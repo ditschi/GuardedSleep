@@ -704,7 +704,9 @@
         },
         "developer": {
           "title": "Ontwikkelaar"
-        }
+        },
+        "gateWindowLabel": "Huilen met pauzes telt samen binnen hoeveel seconden",
+        "gateWindowHint": "Als het huilen stopt en weer begint, gaat er toch een melding af wanneer het binnen deze tijd optelt."
       },
       "fgsMissing": {
         "bar": "Geen bewaking op de achtergrond: open de app",
@@ -1067,6 +1069,9 @@
       },
       "troubleshoot": {
         "askToJoin": "Als het babyapparaat aan staat en andere ouderapparaten verbonden zijn, vraag er dan een van, of het babyapparaat, om je te laten meedoen."
+      },
+      "sensitivity": {
+        "windowLabel": "Huilen met pauzes: binnen hoeveel seconden"
       }
     }
   },
@@ -1106,6 +1111,7 @@
     },
     "parent": {
       "quietUnknownWeb": "Stille modus onbekend · zet hem aan op het babyapparaat",
+      "rereportCue": "De baby maakt weer geluid",
       "soundGate": "Tik om het meldingsgeluid aan te zetten",
       "soundGateTitle": "Het meldingsgeluid staat uit",
       "soundGateBody": "Uw browser heeft één tik nodig voordat GuardedSleep meldingen mag afspelen.",

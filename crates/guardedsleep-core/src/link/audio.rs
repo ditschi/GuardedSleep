@@ -7,8 +7,10 @@ use super::constants::{LEVEL_STALE_MS, MAX_AUDIO_TAIL_MS, MIC_SILENT_MS, MIN_AUD
 use super::event::{GateSource, LinkEvent, emit};
 use super::levels::round4;
 use super::state::Link;
-use crate::noise::validate_gate_params;
-use crate::noise::{GateChange, GateParams};
+use crate::noise::{
+    GateChange, GateChangeRequest, GateFields, GateParams, StoredGate, resolve_gate_change,
+    validate_gate_params,
+};
 use crate::protocol::{DataMessage, DeviceStatus, GateRelation, NoiseEventRef, OtherParent, Role};
 use crate::time::DurationMs;
 
@@ -71,6 +73,8 @@ impl Link {
                 self.next_event_id();
                 self.send_noise_alert(rms, out);
             }
+            // Only a hub link's gate re-reports, and it goes through `apply_hub_gate`.
+            GateChange::ReReport { .. } => {}
             GateChange::Quiet => {
                 self.audio.noise_streaming = false;
                 self.audio.tail.gate_quiet(self.clock());
@@ -96,17 +100,12 @@ impl Link {
     pub(super) fn on_set_noise_gate(
         &mut self,
         source: GateSource,
-        threshold: Option<f64>,
-        hold_ms: Option<u64>,
+        fields: GateFields,
         out: &mut Vec<LinkAction>,
     ) {
-        if validate_gate_params(threshold, hold_ms).is_none() {
-            return;
-        }
         let current = self.audio.gate.params();
-        let params = GateParams {
-            threshold: threshold.unwrap_or(current.threshold),
-            hold: hold_ms.map_or(current.hold, DurationMs::new),
+        let Some(params) = self.gate_after(fields) else {
+            return;
         };
         if current == params {
             return;
@@ -120,10 +119,33 @@ impl Link {
             LinkEvent::NoiseGateChanged {
                 threshold: params.threshold,
                 hold_ms: params.hold.as_millis(),
+                window_ms: params.window.as_millis(),
                 source,
             },
         );
         self.flush_status(out);
+    }
+
+    /// The gate this change leads to, or `None` when it is rejected as a whole: out of range, empty,
+    /// or a window that is not twice the hold time that will hold.
+    pub(super) fn gate_after(&self, fields: GateFields) -> Option<GateParams> {
+        let f = validate_gate_params(fields.threshold, fields.hold_ms, fields.window_ms)?;
+        let current = self.audio.gate.params();
+        let window_ms = resolve_gate_change(
+            StoredGate {
+                hold_ms: current.hold.as_millis(),
+                window_ms: current.window.as_millis(),
+            },
+            GateChangeRequest {
+                hold_ms: f.hold_ms,
+                window_ms: f.window_ms,
+            },
+        )?;
+        Some(GateParams {
+            threshold: f.threshold.unwrap_or(current.threshold),
+            hold: f.hold_ms.map_or(current.hold, DurationMs::new),
+            window: DurationMs::new(window_ms),
+        })
     }
 
     /// Change the audio tail while running. Out-of-range values are ignored. A shorter tail ends
@@ -175,6 +197,7 @@ impl Link {
             (self.audio.audio_seen || self.audio.mic_silent).then_some(self.audio.mic_silent);
         s.noise_threshold = Some(round4(self.audio.gate.params().threshold));
         s.noise_hold_ms = Some(self.audio.gate.params().hold.as_millis());
+        s.noise_window_ms = Some(self.audio.gate.params().window.as_millis());
         s.other_parent = self.audio.other_parent;
         s.other_parent_gate = self.audio.other_parent_gate;
         s.manager = self.audio.manage_info.map(|(manager, _)| manager);

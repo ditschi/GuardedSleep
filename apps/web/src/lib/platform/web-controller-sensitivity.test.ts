@@ -30,13 +30,30 @@ describe("WebController: parent Sensitivity", () => {
       type: "request_noise_gate",
       threshold: 0.05,
       hold_ms: 3_000,
+      window_ms: null,
     });
     expect(t.core.inputs).toContainEqual({
       type: "request_noise_gate",
       threshold: null,
       hold_ms: 8_000,
+      window_ms: null,
     });
     expect(t.core.types()).toContain("undo_noise_gate");
+  });
+
+  // spec: device-setup/parent-changes-the-window
+  it("sends the window with the request, in milliseconds", async () => {
+    const t = setup();
+    await pairedParent(t);
+
+    t.controller.requestNoiseGate({ threshold: null, holdMs: null, windowMs: 10_000 });
+
+    expect(t.core.inputs).toContainEqual({
+      type: "request_noise_gate",
+      threshold: null,
+      hold_ms: null,
+      window_ms: 10_000,
+    });
   });
 
   // spec: audio-monitoring/web-parent-on-an-android-baby
@@ -85,7 +102,13 @@ describe("WebController: web baby takes a remote gate change", () => {
     };
 
     t.core.script = () => [
-      emit({ type: "noise_gate_changed", threshold: 0.4, hold_ms: 9_000, source: "parent" }),
+      emit({
+        type: "noise_gate_changed",
+        threshold: 0.4,
+        hold_ms: 9_000,
+        window_ms: 20_000,
+        source: "parent",
+      }),
     ];
     t.time.advance(250);
     await flush();

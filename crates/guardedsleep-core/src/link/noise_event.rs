@@ -87,6 +87,26 @@ impl Link {
         started
     }
 
+    /// A known re-report is one short vibration for the running event and nothing else: no
+    /// window of its own, no loud time for a pause. A parent that reacted, listens, talks, pauses
+    /// or whom another parent silenced stays calm.
+    pub(super) fn on_re_report(&mut self, out: &mut Vec<LinkAction>) {
+        let Some(e) = self.watch.event.as_ref() else {
+            return;
+        };
+        if self.re_report_is_calm(e) {
+            return;
+        }
+        emit(out, LinkEvent::ShortVibration { event_id: e.id });
+    }
+
+    /// The parent is on the event already, or another parent holds it.
+    fn re_report_is_calm(&self, e: &NoiseEvent) -> bool {
+        let listening = self.watch.listen_intent || self.talk.after_listen_running();
+        let busy = listening || self.parent_talking() || self.pause_active();
+        busy || e.reacted() || e.alert.is_silenced()
+    }
+
     /// A test alert of the baby (`probe`): a real event with the active setting and every interval
     /// compressed to [`TEST_COMPRESS_MS`], ending by itself. A running real event stays as it
     /// is; a running test is replaced. Returns the event id and whether it was continued.

@@ -58,9 +58,14 @@ export class GateView {
   private values(status: DeviceStatus | null): Pick<SensitivityUi, "values" | "warning"> {
     const threshold = status?.noise_threshold;
     const holdMs = status?.noise_hold_ms;
+    const windowMs = status?.noise_window_ms;
     if (threshold == null || holdMs == null) return { values: null, warning: "none" };
     return {
-      values: { threshold, holdSeconds: Math.round(holdMs / 1000) },
+      values: {
+        threshold,
+        holdSeconds: Math.round(holdMs / 1000),
+        windowSeconds: windowMs == null ? null : Math.round(windowMs / 1000),
+      },
       warning: this.warningOf(threshold, holdMs),
     };
   }

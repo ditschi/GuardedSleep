@@ -704,7 +704,9 @@
         },
         "developer": {
           "title": "Vývojář"
-        }
+        },
+        "gateWindowLabel": "Pláč s pauzami se počítá dohromady během kolika sekund",
+        "gateWindowHint": "Pokud pláč ustane a znovu začne, upozornění se přesto spustí, když se v tomto čase sečte."
       },
       "fgsMissing": {
         "bar": "Sledování na pozadí neběží: otevřete aplikaci",
@@ -1067,6 +1069,9 @@
       },
       "troubleshoot": {
         "askToJoin": "Pokud je dětské zařízení zapnuté a jsou připojena další rodičovská zařízení, požádejte jedno z nich nebo dětské zařízení, aby vás nechalo připojit."
+      },
+      "sensitivity": {
+        "windowLabel": "Pláč s pauzami: během kolika sekund"
       }
     }
   },
@@ -1106,6 +1111,7 @@
     },
     "parent": {
       "quietUnknownWeb": "Tichý režim neznámý · zapněte ho na zařízení dítěte",
+      "rereportCue": "Miminko znovu vydalo zvuk",
       "soundGate": "Klepnutím zapnete zvuk výstrah",
       "soundGateTitle": "Zvuk upozornění je vypnutý",
       "soundGateBody": "Prohlížeč potřebuje jedno klepnutí, než smí GuardedSleep přehrávat upozornění.",

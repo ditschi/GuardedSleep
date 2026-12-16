@@ -4,6 +4,7 @@ mod common;
 mod data;
 mod device_name;
 mod device_status;
+mod gate_window;
 mod relay;
 mod signal;
 mod talk;

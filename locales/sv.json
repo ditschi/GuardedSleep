@@ -704,7 +704,9 @@
         },
         "developer": {
           "title": "Utvecklare"
-        }
+        },
+        "gateWindowLabel": "Gråt med pauser räknas ihop inom hur många sekunder",
+        "gateWindowHint": "Om gråten tystnar och börjar igen larmar det ändå när den summeras inom den här tiden."
       },
       "fgsMissing": {
         "bar": "Övervakar inte i bakgrunden: öppna appen",
@@ -1067,6 +1069,9 @@
       },
       "troubleshoot": {
         "askToJoin": "Om barnenheten är på och andra föräldraenheter är anslutna, be en av dem, eller barnenheten, att låta dig ansluta."
+      },
+      "sensitivity": {
+        "windowLabel": "Gråt med pauser: inom hur många sekunder"
       }
     }
   },
@@ -1106,6 +1111,7 @@
     },
     "parent": {
       "quietUnknownWeb": "Tyst läge okänt · slå på det på babyenheten",
+      "rereportCue": "Bebisen lät igen",
       "soundGate": "Tryck för att slå på larmljudet",
       "soundGateTitle": "Larmljudet är av",
       "soundGateBody": "Webbläsaren behöver ett tryck innan GuardedSleep får spela upp larm.",

@@ -704,7 +704,9 @@
         },
         "developer": {
           "title": "Pengembang"
-        }
+        },
+        "gateWindowLabel": "Tangisan yang terputus dihitung bersama dalam berapa detik",
+        "gateWindowHint": "Jika tangisan berhenti lalu mulai lagi, peringatan tetap berbunyi saat jumlahnya terkumpul dalam waktu ini."
       },
       "fgsMissing": {
         "bar": "Tidak memantau di latar belakang — buka aplikasi",
@@ -1067,6 +1069,9 @@
       },
       "troubleshoot": {
         "askToJoin": "Jika perangkat bayi menyala dan perangkat orang tua lain terhubung, minta salah satunya, atau perangkat bayi, untuk mengizinkan Anda bergabung."
+      },
+      "sensitivity": {
+        "windowLabel": "Tangisan terputus: dalam berapa detik"
       }
     }
   },
@@ -1106,6 +1111,7 @@
     },
     "parent": {
       "quietUnknownWeb": "Mode tenang tidak diketahui · nyalakan di perangkat bayi",
+      "rereportCue": "Bayi bersuara lagi",
       "soundGate": "Ketuk untuk menyalakan suara peringatan",
       "soundGateTitle": "Suara peringatan mati",
       "soundGateBody": "Peramban Anda butuh satu ketukan sebelum GuardedSleep boleh memutar peringatan.",

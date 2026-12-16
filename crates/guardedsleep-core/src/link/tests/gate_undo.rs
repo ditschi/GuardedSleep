@@ -36,6 +36,7 @@ fn request(l: &mut Link, now: MonoMs, threshold: f64, hold_ms: u64) {
         LinkInput::RequestNoiseGate {
             threshold: Some(threshold),
             hold_ms: Some(hold_ms),
+            window_ms: None,
         },
     );
 }

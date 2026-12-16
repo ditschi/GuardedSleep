@@ -99,24 +99,26 @@ impl BabyHub {
 
     /// A gate that opens while another parent's claim lives and its sound goes on raises no
     /// alert for its link: the event counts as handled, nothing is sent and nothing is logged.
-    /// The link's audio path still follows its own gate.
+    /// A re-report of the running event is held back whatever the span (the claim is the parent's
+    /// word for that event); a full alarm after the span ended is a new sound and rings. The
+    /// link's audio path still follows its own gate.
     pub(super) fn mute_under_claim(
         &mut self,
         link: LinkId,
         outcome: GateOutcome,
         now: At,
     ) -> GateOutcome {
-        if !matches!(outcome.change, Some(GateChange::Loud { .. })) {
+        let re_report = matches!(outcome.change, Some(GateChange::ReReport { .. }));
+        if !re_report && !matches!(outcome.change, Some(GateChange::Loud { .. })) {
             return outcome;
         }
-        let handled = self
-            .claim
-            .as_ref()
-            .is_some_and(|c| c.span && c.claimer != link && !self.claim_is_over(c, now));
+        let handled = self.claim.as_ref().is_some_and(|c| {
+            (c.span || re_report) && c.claimer != link && !self.claim_is_over(c, now)
+        });
         if !handled {
             return outcome;
         }
-        if let Some(slot) = self.muted.get_mut(usize::from(link.0)) {
+        if !re_report && let Some(slot) = self.muted.get_mut(usize::from(link.0)) {
             *slot = outcome.event;
         }
         GateOutcome {
