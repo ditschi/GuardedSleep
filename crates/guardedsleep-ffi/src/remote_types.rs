@@ -972,6 +972,10 @@ pub enum LinkEvent {
         /// An event was already running: no new full alert.
         continued: bool,
     },
+    /// Parent: a re-report of the running event; one short vibration and nothing else.
+    ShortVibration {
+        event_id: u64,
+    },
     /// Parent: the noise event is over; `ended_ms` is the core's clock when it noticed.
     NoiseEnded {
         event_id: u64,

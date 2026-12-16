@@ -47,10 +47,10 @@ Scenarios: `audio-monitoring/short-sound-after-an-alert-is-re-reported`, `audio-
 
 Scenarios: `audio-monitoring/re-report-keeps-the-claim-calm`, `audio-monitoring/sustained-cry-after-an-alert-rings-the-silenced-parent`, `parent-alerts/short-vibration-in-the-running-event`, `parent-alerts/unknown-event-falls-back-to-a-normal-alert`, `parent-alerts/silenced-parent-stays-calm`, `parent-alerts/full-alarm-rings-the-silenced-parent`, `parent-alerts/paused-parent-gets-nothing-and-no-breakthrough`, `parent-alerts/no-vibration-while-talking-or-listening`, `parent-alerts/old-parent-device`
 
-- [ ] 4.1 Red: sim scenario with two parents: A acknowledges, a short sound returns at 50.9 s and B gets nothing; a cry of 6 s: B stays calm at 50.9 s and rings at 54.9 s.
-- [ ] 4.2 Green: only a marked re-report raises no effect for a link a live claim has silenced; the hub's sound span is not stretched; a full alarm is a new sound for the claim (`hub/claim.rs`, `hub/gate.rs`). The parent core (`link/noise_event.rs`) trusts the marker and the baby's event number, emits one short vibration effect for the latest full alarm's number, runs no event window of its own, falls back to a normal alert for an unknown number, does not call `note_pause_loud` for a re-report and emits no vibration while the parent talks or listens live.
-- [ ] 4.3 The scenario "A new sound after silence rings" of `audio-monitoring` stays as it is (guard, not a change; after `parent-adjusts-sensitivity` is archived).
-- [ ] 4.4 Commit with the tests green.
+- [x] 4.1 Red: sim scenario with two parents: A acknowledges, a short sound returns at 50.9 s and B gets nothing; a cry of 6 s: B stays calm at 50.9 s and rings at 54.9 s.
+- [x] 4.2 Green: only a marked re-report raises no effect for a link a live claim has silenced; the hub's sound span is not stretched; a full alarm is a new sound for the claim (`hub/claim.rs`, `hub/gate.rs`). The parent core (`link/noise_event.rs`) trusts the marker and the baby's event number, emits one short vibration effect for the latest full alarm's number, runs no event window of its own, falls back to a normal alert for an unknown number, does not call `note_pause_loud` for a re-report and emits no vibration while the parent talks or listens live.
+- [x] 4.3 The scenario "A new sound after silence rings" of `audio-monitoring` stays as it is (guard, not a change; after `parent-adjusts-sensitivity` is archived).
+- [x] 4.4 Commit with the tests green.
 
 ## 5. Slice: Android
 
