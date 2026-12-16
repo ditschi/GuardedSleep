@@ -5,7 +5,7 @@
 
 use super::alert_sequence::{NOW, Run};
 use super::common::*;
-use super::pause_end::{ended_within, paused_monitor};
+use super::pause_end::{ended_within, paused_monitor, start_pause};
 use crate::link::*;
 use crate::protocol::{DataMessage, NoiseEventRef};
 use crate::time::MonoMs;
@@ -166,6 +166,24 @@ fn a_live_listen_alone_keeps_the_parent_calm() {
     let mut r = after_a_full_alarm();
     // The intent without a reaction, so only the listen operand can keep the parent calm.
     r.l.watch.listen_intent = true;
+    let text = re_report(&mut r, 50_900, 1);
+    assert!(!text.contains("ShortVibration"), "{text}");
+}
+
+#[test]
+// spec: parent-alerts/no-vibration-while-talking-or-listening
+fn a_running_talk_alone_keeps_the_parent_calm() {
+    let mut r = after_a_full_alarm();
+    r.l.hold_talk_for_test();
+    let text = re_report(&mut r, 50_900, 1);
+    assert!(!text.contains("ShortVibration"), "{text}");
+}
+
+#[test]
+// spec: parent-alerts/paused-parent-gets-nothing-and-no-breakthrough
+fn a_pause_alone_keeps_the_parent_calm() {
+    let mut r = after_a_full_alarm();
+    r.input_at(at(10_000), start_pause());
     let text = re_report(&mut r, 50_900, 1);
     assert!(!text.contains("ShortVibration"), "{text}");
 }

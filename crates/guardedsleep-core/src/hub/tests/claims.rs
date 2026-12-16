@@ -17,6 +17,38 @@ fn claim(claimer: u8, since: u64) -> Claim {
     }
 }
 
+/// Link 1's gate change under link 0's claim at 1 s, and what the hub then holds as muted.
+fn muted_after(change: GateChange) -> (GateOutcome, Option<NoiseEventRef>) {
+    let mut hub = two_trusted_hub();
+    hub.claim = Some(claim(0, 1_000));
+    let outcome = GateOutcome {
+        rms: 0.5,
+        loud: true,
+        change: Some(change),
+        event: Some(NoiseEventRef { nonce: 3, seq: 9 }),
+    };
+    (
+        hub.mute_under_claim(id(1), outcome, At(1_500)),
+        hub.muted[1],
+    )
+}
+
+// spec: audio-monitoring/a-gate-opens-after-the-acknowledgement
+#[test]
+fn a_full_alarm_held_back_under_a_claim_records_its_event_as_muted() {
+    let (outcome, muted) = muted_after(GateChange::Loud { rms: 0.5 });
+    assert!(outcome.change.is_none());
+    assert_eq!(muted, Some(NoiseEventRef { nonce: 3, seq: 9 }));
+}
+
+// spec: audio-monitoring/a-gate-opens-after-the-acknowledgement
+#[test]
+fn a_re_report_held_back_under_a_claim_records_no_muted_event() {
+    let (outcome, muted) = muted_after(GateChange::ReReport { rms: 0.5 });
+    assert!(outcome.change.is_none());
+    assert_eq!(muted, None);
+}
+
 /// Two trusted links; link 0 is the one whose event is `EVENT`.
 fn two_trusted_hub() -> BabyHub {
     let mut hub = started_hub(2);
