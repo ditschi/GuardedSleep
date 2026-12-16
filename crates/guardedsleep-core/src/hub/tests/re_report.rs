@@ -302,30 +302,43 @@ fn the_30_s_limit_never_holds_back_the_full_alarm() {
     );
 }
 
-// spec: audio-monitoring/re-report-during-an-outage-is-a-missed-sound
-#[test]
-fn a_re_report_while_the_parent_is_away_is_a_missed_sound() {
+/// A full alarm, then a re-report at 50.9 s; the parent link dies at `lost_at`. Returns the hub
+/// and the alerts sent.
+fn alarm_then_re_report(lost_at: Option<u64>) -> (BabyHub, Vec<Alert>) {
     let mut hub = trusted_hub_with_gate(1);
     let sound = Sound {
         loud: &[(0, 8_000), (50_000, 51_200)],
         until: 60_000,
-        lost_at: Some(30_000),
+        lost_at,
     };
-    alerts_of(&mut hub, &sound);
-    // The full alarm at 4.9 s and the re-report at 50.9 s: two entries for the report.
+    let got = alerts_of(&mut hub, &sound);
+    (hub, got)
+}
+
+/// How many noise entries link 0 buffers for its next missed-events report.
+fn link_log(hub: &BabyHub) -> usize {
+    hub.links
+        .first()
+        .and_then(Option::as_ref)
+        .map_or(0, Link::logged_alerts_for_test)
+}
+
+// spec: audio-monitoring/re-report-during-an-outage-is-a-missed-sound
+#[test]
+fn a_re_report_while_the_parent_is_away_is_a_missed_sound() {
+    let (hub, _) = alarm_then_re_report(Some(30_000));
+    // The full alarm at 4.9 s and the re-report at 50.9 s: two entries for the report, in the
+    // hub's log and in the link's own.
     assert_eq!(hub.alerts.since(0, 0, BASE + 60_000).events.len(), 2);
+    assert_eq!(link_log(&hub), 2);
 }
 
 // spec: audio-monitoring/re-report-during-an-outage-is-a-missed-sound
 #[test]
 fn a_re_report_to_a_trusted_parent_starts_no_missed_events_entry() {
-    let mut hub = trusted_hub_with_gate(1);
-    let sound = Sound {
-        loud: &[(0, 8_000), (50_000, 51_200)],
-        until: 60_000,
-        lost_at: None,
-    };
-    let got = alerts_of(&mut hub, &sound);
+    let (hub, got) = alarm_then_re_report(None);
     assert_eq!(got.len(), 2, "the re-report is sent: {got:?}");
     assert_eq!(hub.alerts.since(0, 0, BASE + 60_000).events.len(), 1);
+    // Only the full alarm is in the link's own log.
+    assert_eq!(link_log(&hub), 1);
 }

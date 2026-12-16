@@ -91,6 +91,28 @@ fn a_re_report_of_an_unknown_event_is_a_normal_alert() {
 }
 
 #[test]
+// spec: parent-alerts/unknown-event-falls-back-to-a-normal-alert
+fn a_re_report_of_an_event_whose_window_is_over_is_a_normal_alert() {
+    let mut r = after_a_full_alarm();
+    // The window of event 1 ended 120 s after its last loud sample.
+    let text = re_report(&mut r, 4_900 + 130_000, 1);
+    assert!(text.contains("NoiseAlert"), "{text}");
+    assert!(!text.contains("ShortVibration"), "{text}");
+}
+
+#[test]
+// spec: parent-alerts/unknown-event-falls-back-to-a-normal-alert
+fn a_re_report_of_a_test_event_is_a_normal_alert() {
+    let mut r = after_a_full_alarm();
+    if let Some(e) = r.l.watch.event.as_mut() {
+        e.test_end = Some(u64::MAX);
+    }
+    let text = re_report(&mut r, 50_900, 1);
+    assert!(text.contains("NoiseAlert"), "{text}");
+    assert!(!text.contains("ShortVibration"), "{text}");
+}
+
+#[test]
 // spec: parent-alerts/silenced-parent-stays-calm
 fn a_silenced_parent_gets_no_vibration_from_a_re_report() {
     let mut r = after_a_full_alarm();
@@ -136,6 +158,16 @@ fn no_short_vibration_while_the_parent_listens_live() {
         !while_listening.contains("ShortVibration"),
         "{while_listening}"
     );
+}
+
+#[test]
+// spec: parent-alerts/no-vibration-while-talking-or-listening
+fn a_live_listen_alone_keeps_the_parent_calm() {
+    let mut r = after_a_full_alarm();
+    // The intent without a reaction, so only the listen operand can keep the parent calm.
+    r.l.watch.listen_intent = true;
+    let text = re_report(&mut r, 50_900, 1);
+    assert!(!text.contains("ShortVibration"), "{text}");
 }
 
 #[test]
