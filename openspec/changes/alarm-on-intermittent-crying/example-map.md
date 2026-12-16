@@ -165,7 +165,7 @@ Hub simulation with two pinned parents and unit tests of the claim span (core).
 - proposed (review I8): The parent trusts the marker and the baby's event number and runs no event window of its own. Dropped: the parent-side "more than 120 s" example.
 - proposed (failure guard): A re-report marker on a `noise_alert` for an event number that is not that of the latest full alarm this parent received: the parent treats it as a normal alert (fails safe, rings).
 - proposed (review M5): no vibration while this parent talks (push-to-talk) or listens live.
-- proposed (review I7): a web parent shows a visible cue (copy key `webScreens.monitor.rereportCue`, added to the catalogue in task 7.1) and vibrates where the browser has the Vibration API.
+- proposed (review I7): a web parent shows a visible cue (copy key `webScreens.parent.rereportCue`, added to the catalogue with its use in task 6.2) and vibrates where the browser has the Vibration API.
 - proposed (review M8): an old parent (without the marker) treats the message as a continuation; in a household with a new parent only the old one plays it as a full alarm.
 - proposed: Vibration off in the active alert setting: nothing at all (the display shows the event as running).
 
