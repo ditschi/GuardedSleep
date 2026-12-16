@@ -2,6 +2,8 @@ package org.guardedsleep.app
 
 import org.guardedsleep.app.fixtures.RecordingSink
 import org.guardedsleep.app.link.ParentModel
+import org.guardedsleep.app.ui.model.AlertSettingUi
+import org.guardedsleep.app.ui.model.ChannelPlanUi
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -47,5 +49,22 @@ class ShortVibrationTest {
         assertTrue("audible: ${effects.muted}", effects.muted.none { !it })
         assertTrue(model.state.value.audioMuted)
         assertEquals(activeBefore, model.state.value.noiseAlertActive)
+    }
+
+    // spec: parent-alerts/short-vibration-in-the-running-event
+    @Test
+    fun withVibrationOffAReReportDoesNothingAtAll() {
+        connect()
+        model.setAlertSetting(
+            AlertSettingUi(ChannelPlanUi(on = false, delayMs = 0), ChannelPlanUi(true, 0))
+        )
+        event(LinkEvent.NoiseAlertStarted(1UL, false, false))
+        event(LinkEvent.NoiseAlert(0.4, false, 1UL, false))
+
+        event(LinkEvent.ShortVibration(1UL))
+
+        assertEquals(0, sink.pulses)
+        assertEquals(0, sink.vibrations)
+        assertEquals(emptyList<String>(), effects.alertPlayed)
     }
 }

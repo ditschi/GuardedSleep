@@ -136,6 +136,11 @@ class ParentModel(
             }
             // The window and its end are the core's (core milliseconds); the platform follows.
             on<LinkEvent.AfterTalkListenStarted> { e, _ -> talk.windowEndsAt(e.untilMs) }
+            // The core does not know the parent's alert setting: with vibration off nothing at all
+            // happens, the display shows the running event (`parent-alerts`, re-report).
+            on<LinkEvent.ShortVibration> { _, _ ->
+                if (alertSetting?.vibration?.on != false) sink.pulseOnce()
+            }
             on<LinkEvent.AfterTalkListenEnded> { _, _ ->
                 talk.closeWindow()
                 sink.pulseOnce()

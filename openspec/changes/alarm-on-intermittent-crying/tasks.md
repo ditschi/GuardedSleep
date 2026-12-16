@@ -56,9 +56,9 @@ Scenarios: `audio-monitoring/re-report-keeps-the-claim-calm`, `audio-monitoring/
 
 Scenarios: `device-setup/default-shown`, `device-setup/choices-limited-by-the-hold-time`, `device-setup/hold-raised-moves-the-window`, `device-setup/parent-changes-the-window`, `device-setup/old-baby-shows-no-window-row`, `device-setup/reset-all-parents-returns-the-window`, `device-setup/own-setting-chip-for-a-window`
 
-- [x] 5.1 Red: a Robolectric test for the baby Advanced row and the parent's "More" row by `gate_window_*` ids (also: no row for an old baby, Reset all parents, the "Own setting" chip), and a JVM test for the store. The JVM test for one short vibration without sound is open (a later slice).
-- [x] 5.2 Green: `ui-contract` models, `platform` store field (default 20 000 ms for a stored setting without it), `app` rows. The baby's own window lives in `SettingsRepository` like threshold and hold; a parent's own window is kept per pairing in `StoredOwnGate` and restored through `RestoreOwnGate` (`NoiseGateChanged` carries it too). The vibration effect is open (a later slice).
-- [ ] 5.3 Commit with the tests green.
+- [x] 5.1 Red: a Robolectric test for the baby Advanced row and the parent's "More" row by `gate_window_*` ids (also: no row for an old baby, Reset all parents, the "Own setting" chip), and a JVM test for the store.
+- [x] 5.2 Green: `ui-contract` models, `platform` store field (default 20 000 ms for a stored setting without it), `app` rows. The baby's own window lives in `SettingsRepository` like threshold and hold; a parent's own window is kept per pairing in `StoredOwnGate` and restored through `RestoreOwnGate` (`NoiseGateChanged` carries it too).
+- [x] 5.3 Commit with the tests green.
 
 ## 6. Slice: web
 
