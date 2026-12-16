@@ -212,6 +212,7 @@ impl Link {
                 t: now as f64,
                 probe: true,
                 event: None,
+                reopen: None,
             },
             out,
         );
@@ -444,15 +445,29 @@ impl Link {
     /// Baby: sends a live (not probe) noise alert and, only if it was handed to a trusted attempt,
     /// tells the platform with `NoiseAlertSent`.
     pub(super) fn send_noise_alert(&self, rms: f64, out: &mut Vec<LinkAction>) {
+        self.send_alert_message(rms, false, out);
+    }
+
+    /// Baby: the alert of a link and whether it is a short re-report of the event named in it
+    /// (`reopen`). True if it was handed to a trusted attempt.
+    pub(super) fn send_alert_message(
+        &self,
+        rms: f64,
+        reopen: bool,
+        out: &mut Vec<LinkAction>,
+    ) -> bool {
         let msg = DataMessage::NoiseAlert {
             rms,
             t: self.now as f64,
             probe: false,
             event: self.audio.event,
+            reopen: reopen.then_some(true),
         };
-        if self.send_app(&msg, out) {
+        let sent = self.send_app(&msg, out);
+        if sent {
             emit(out, LinkEvent::NoiseAlertSent { rms });
         }
+        sent
     }
 }
 

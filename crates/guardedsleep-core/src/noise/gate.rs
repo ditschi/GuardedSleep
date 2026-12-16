@@ -2,12 +2,19 @@
 
 use super::stretch::Stretch;
 use super::window::{Cover, Window};
-use super::{MAX_SAMPLE_COVER, NOMINAL_SAMPLE};
+use super::{MAX_SAMPLE_COVER, NOISE_EVENT_QUIET, NOMINAL_SAMPLE, REREPORT_LOUD, REREPORT_MIN_GAP};
 use crate::time::{DurationMs, MonoMs};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) enum GateChange {
-    Loud { rms: f64 },
+    /// A full alarm: the gate turned loud (also the upgrade of a re-report at the hold time).
+    Loud {
+        rms: f64,
+    },
+    /// A short re-report inside the event window: a continuation of the latest full alarm.
+    ReReport {
+        rms: f64,
+    },
     Quiet,
 }
 
@@ -30,6 +37,13 @@ pub(crate) struct NoiseGate {
     stretch: Stretch,
     loud: bool,
     last_rms: f64,
+    /// Re-reports inside the event window are on (a hub link's gate; the others never re-report).
+    rereport: bool,
+    /// The loud state in progress is a full alarm (false: a re-report).
+    full: bool,
+    /// The last loud sample of a full alarm: the event window runs from it.
+    last_full_loud: Option<MonoMs>,
+    last_rereport: Option<MonoMs>,
 }
 
 impl NoiseGate {
@@ -42,7 +56,18 @@ impl NoiseGate {
             stretch: Stretch::default(),
             loud: false,
             last_rms: 0.0,
+            rereport: false,
+            full: true,
+            last_full_loud: None,
+            last_rereport: None,
         }
+    }
+
+    /// A gate that re-reports a short sound inside the event window of its last full alarm
+    /// (`alarm-on-intermittent-crying`).
+    pub(crate) fn with_rereport(mut self) -> Self {
+        self.rereport = true;
+        self
     }
 
     /// Test knob for the window W.
@@ -151,11 +176,53 @@ impl NoiseGate {
     }
 
     fn on_loud_sample(&mut self, now: MonoMs, rms: f64) -> Option<GateChange> {
-        if self.loud || !self.has_held(now) {
+        if self.loud {
+            return self.on_loud_while_loud(now, rms);
+        }
+        if self.has_held(now) {
+            self.open_full(now);
+            return Some(GateChange::Loud { rms });
+        }
+        if !self.may_rereport(now) {
             return None;
         }
         self.loud = true;
-        Some(GateChange::Loud { rms })
+        self.full = false;
+        self.last_rereport = Some(now);
+        Some(GateChange::ReReport { rms })
+    }
+
+    /// A loud sample in the loud state: a full alarm extends the event window, a re-report that
+    /// reaches the hold becomes a full alarm (never held back by the 30 s limit).
+    fn on_loud_while_loud(&mut self, now: MonoMs, rms: f64) -> Option<GateChange> {
+        if !self.full && self.has_held(now) {
+            self.full = true;
+            self.last_full_loud = Some(now);
+            return Some(GateChange::Loud { rms });
+        }
+        if self.full {
+            self.last_full_loud = Some(now);
+        }
+        None
+    }
+
+    fn open_full(&mut self, now: MonoMs) {
+        self.loud = true;
+        self.full = true;
+        self.last_full_loud = Some(now);
+    }
+
+    /// Inside the event window, 1 s of loud time since the gate turned quiet re-reports, at most
+    /// once per [`REREPORT_MIN_GAP`]; the held-back sound keeps counting.
+    fn may_rereport(&self, now: MonoMs) -> bool {
+        self.rereport
+            && self
+                .last_full_loud
+                .is_some_and(|t| now.since(t) < NOISE_EVENT_QUIET)
+            && self.window.loud_total() >= REREPORT_LOUD
+            && self
+                .last_rereport
+                .is_none_or(|t| now.since(t) >= REREPORT_MIN_GAP)
     }
 
     /// Either rule opens the gate: the stretch lasted the hold time and its loud samples cover

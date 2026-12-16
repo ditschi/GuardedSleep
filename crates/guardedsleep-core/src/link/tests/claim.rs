@@ -75,6 +75,7 @@ fn alert_for_event(l: &mut Link, now: MonoMs, out: &mut Vec<LinkAction>) {
         t: now.as_millis() as f64,
         probe: false,
         event: Some(EVENT),
+        reopen: None,
     };
     clocked(l, now).on_peer_message(msg, out);
 }

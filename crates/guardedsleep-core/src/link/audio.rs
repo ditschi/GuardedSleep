@@ -73,6 +73,8 @@ impl Link {
                 self.next_event_id();
                 self.send_noise_alert(rms, out);
             }
+            // Only a hub link's gate re-reports, and it goes through `apply_hub_gate`.
+            GateChange::ReReport { .. } => {}
             GateChange::Quiet => {
                 self.audio.noise_streaming = false;
                 self.audio.tail.gate_quiet(self.clock());

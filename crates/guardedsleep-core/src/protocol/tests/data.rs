@@ -110,6 +110,14 @@ fn monitoring_messages_round_trip() {
             t: 9.0,
             probe: true,
             event: Some(NoiseEventRef { nonce: 7, seq: 2 }),
+            reopen: None,
+        },
+        DataMessage::NoiseAlert {
+            rms: 0.5,
+            t: 9.0,
+            probe: false,
+            event: Some(NoiseEventRef { nonce: 7, seq: 2 }),
+            reopen: Some(true),
         },
         DataMessage::ProbeTest { t: 3.0 },
         DataMessage::PairProof {

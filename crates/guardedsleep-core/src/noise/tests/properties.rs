@@ -56,7 +56,8 @@ proptest! {
                     prop_assert!(t - first + MAX_SAMPLE_COVER_MS >= hold);
                 }
                 Some(GateChange::Quiet) => first_loud = None,
-                None => {}
+                // The plain gate never re-reports.
+                Some(GateChange::ReReport { .. }) | None => {}
             }
         }
     }

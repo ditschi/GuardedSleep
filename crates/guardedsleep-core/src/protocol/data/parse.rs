@@ -92,6 +92,7 @@ fn parse_monitoring(o: &Map<String, Value>) -> Option<DataMessage> {
             t: o.get("t")?.as_f64()?,
             probe: o.get("probe") == Some(&Value::Bool(true)),
             event: o.get("event").and_then(parse_event_ref),
+            reopen: opt_bool(o, "reopen")?,
         }),
         "probe_test" => Some(DataMessage::ProbeTest {
             t: o.get("t")?.as_f64()?,

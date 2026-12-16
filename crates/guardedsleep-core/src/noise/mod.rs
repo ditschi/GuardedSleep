@@ -174,6 +174,16 @@ const MAX_SAMPLE_COVER: DurationMs = DurationMs::new(MAX_SAMPLE_COVER_MS);
 const RELEASE: DurationMs = DurationMs::new(RELEASE_MS);
 /// Loud samples this close together share one run of the window buffer.
 const RUN_SPAN: DurationMs = DurationMs::new(NOMINAL_SAMPLE_MS);
+/// The event window: how long after the last loud sample of a full alarm a short sound is a
+/// re-report of that event (`alarm-on-intermittent-crying`).
+pub const NOISE_EVENT_QUIET_MS: u64 = 120_000;
+/// A link re-reports at most once per this time (exactly this long after is allowed).
+pub const REREPORT_MIN_GAP_MS: u64 = 30_000;
+/// The loud time since the gate turned quiet that makes a re-report.
+const REREPORT_LOUD_MS: u64 = 1_000;
+const NOISE_EVENT_QUIET: DurationMs = DurationMs::new(NOISE_EVENT_QUIET_MS);
+const REREPORT_MIN_GAP: DurationMs = DurationMs::new(REREPORT_MIN_GAP_MS);
+const REREPORT_LOUD: DurationMs = DurationMs::new(REREPORT_LOUD_MS);
 /// The window W of the loud-time rule until it is a setting (slice 2).
 pub(crate) const DEFAULT_WINDOW: DurationMs = DurationMs::new(20_000);
 

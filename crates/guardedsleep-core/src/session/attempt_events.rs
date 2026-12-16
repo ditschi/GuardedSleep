@@ -45,6 +45,7 @@ impl Session {
                     t: self.now.as_millis() as f64,
                     probe: true,
                     event: None,
+                    reopen: None,
                 };
                 self.send_app(&probe, out);
             }

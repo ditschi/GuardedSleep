@@ -61,6 +61,11 @@ pub enum DataMessage {
         /// (`multi-parent-pairings`). Absent from a baby that is not a hub link.
         #[serde(skip_serializing_if = "Option::is_none")]
         event: Option<NoiseEventRef>,
+        /// A short re-report of the event named by `event` (`alarm-on-intermittent-crying`): the
+        /// baby alone decides. Absent on a full alarm; a marker of another type rejects the
+        /// message.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        reopen: Option<bool>,
     },
     ProbeTest {
         t: f64,

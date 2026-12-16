@@ -169,9 +169,11 @@ fn a_re_report_does_not_extend_the_event_window() {
 // spec: audio-monitoring/cough-inside-the-event-window-failure-guard
 #[test]
 fn a_cough_of_0_8_s_inside_the_event_window_sends_nothing() {
-    // The re-report that a 1 s sound earns is the red side (see the 1.2 s test).
+    // The cough alone sends nothing. Its loud time stays in W, so the next sound adds to it
+    // (design: loud time since the gate turned quiet, within W): 0.8 s + 0.2 s reports at 70.1 s.
+    assert_eq!(after_the_alert(&[(50_000, 50_800)], 80_000), vec![first()]);
     let got = after_the_alert(&[(50_000, 50_800), (70_000, 71_000)], 80_000);
-    assert_eq!(got, vec![first(), alert(70_900, 1, Some(true))]);
+    assert_eq!(got, vec![first(), alert(70_100, 1, Some(true))]);
 }
 
 // spec: audio-monitoring/no-alert-before-failure-guard
