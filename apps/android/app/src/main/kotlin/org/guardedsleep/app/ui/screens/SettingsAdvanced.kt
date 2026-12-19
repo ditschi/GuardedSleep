@@ -282,7 +282,8 @@ private fun TurnPasswordField(form: TurnForm, passwordSaved: Boolean) {
 
 @Composable
 private fun HeartbeatSlider(controller: AppController, heartbeat: Int) {
-    var hb by remember(heartbeat) { mutableFloatStateOf(heartbeat.toFloat()) }
+    // A value stored before the cap came down to 10 s shows as 10.
+    var hb by remember(heartbeat) { mutableFloatStateOf(heartbeat.coerceIn(5, 10).toFloat()) }
     Body(
         stringResource(R.string.native_ui_settings_heartbeat, hb.toInt().toString()),
         tag = "settings_heartbeat_label",
@@ -294,8 +295,8 @@ private fun HeartbeatSlider(controller: AppController, heartbeat: Int) {
         onValueChangeFinished = {
             controller.updateSettings { st -> st.copy(heartbeatSeconds = hb.toInt()) }
         },
-        valueRange = 5f..15f,
-        steps = 9,
+        valueRange = 5f..10f,
+        steps = 4,
         modifier = Modifier.testTag("settings_heartbeat"),
     )
 }

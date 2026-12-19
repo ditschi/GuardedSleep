@@ -77,6 +77,17 @@ mod tests {
     }
 
     #[test]
+    fn reports_at_the_longest_heartbeat_still_add_up() {
+        // A baby that stays loud is reported only by its heartbeats, so even at the longest
+        // interval the loud time must accumulate.
+        let mut acc = LoudAccumulator::new(60_000, 120_000);
+        for t in (0..=60_000).step_by(crate::link::constants::MAX_HEARTBEAT_MS as usize) {
+            acc.report(t);
+        }
+        assert!(acc.reached(60_000), "{} ms", acc.loud_ms(60_000));
+    }
+
+    #[test]
     fn a_gap_longer_than_still_loud_counts_nothing() {
         let mut acc = LoudAccumulator::new(60_000, 120_000);
         acc.report(0);
