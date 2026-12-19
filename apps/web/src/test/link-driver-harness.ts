@@ -16,7 +16,7 @@ const config = (role: LinkConfig["role"]): LinkConfig => ({
   heartbeat_interval_ms: 10_000,
   alarm_after_ms: 60_000,
   noise_threshold: 0.12,
-  noise_hold_ms: 800,
+  noise_hold_ms: 1_000,
 });
 
 /** A core that only records the inputs it gets. */

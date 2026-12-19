@@ -17,7 +17,7 @@ const config = (role: LinkConfig["role"]): LinkConfig => ({
   heartbeat_interval_ms: 10_000,
   alarm_after_ms: 60_000,
   noise_threshold: 0.12,
-  noise_hold_ms: 800,
+  noise_hold_ms: 1_000,
   mailboxes: [{ kind: "relay", url: "wss://relay.test" }],
   // A resumed run, so level 2 applies (without it the parent runs the not-connected chain).
   connected_since_start: true,

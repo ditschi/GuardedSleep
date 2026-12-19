@@ -31,7 +31,7 @@ export const PAIRING_UNREACHABLE_AFTER_MS = 20_000;
 
 export const ALARM_AFTER_MS = 60_000;
 export const MIN_HEARTBEAT_MS = 5_000;
-export const MAX_HEARTBEAT_MS = 15_000;
+export const MAX_HEARTBEAT_MS = 10_000;
 
 /** Locked listening stops by itself (alpha-ux-flows 3.8). */
 export const LISTEN_MAX_MS = 60 * 60_000;

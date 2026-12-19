@@ -157,6 +157,8 @@ Budget: 3 times a parent must know (Quiet 10 min, With the child 30 min, connect
 | 3     | Alert styles and settings clean-up: two styles, remove custom delays and soundless settings, hold and tail behind Sensitivity                                                                                                                  | OpenSpec change after `parent-adjusts-sensitivity` is archived                                                                                              | M      |
 | Later | One surface for alert and monitor, Home and baby-screen rebuild, first-run walkthrough                                                                                                                                                         | Backlog `IDEA`                                                                                                                                              | L      |
 
+Stage 0 status (2026-12-19): F1 (heartbeat capped at 10 s, tied to `STILL_LOUD_MS` by a compile-time assertion) and F17 are fixed in the core; F2 and F8 are fixed on Android. F6 is withdrawn: the connected test alert also checks this phone only, so recording "last tested" is right; the "this phone only" wording moves to stage 1. F9 moves to stage 1 as well, because the fix is copy in all locales.
+
 Nothing here is in the backlog or in a change yet. Stages 2 and 3 need a WIP place the owner assigns.
 
 ## 8. Decisions
