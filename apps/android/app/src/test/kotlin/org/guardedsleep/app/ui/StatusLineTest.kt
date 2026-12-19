@@ -46,7 +46,7 @@ class StatusLineTest {
     @Test
     fun aPauseNamesItsEndTime() {
         val p = up(ParentMonitorState(pause = org.guardedsleep.app.ui.model.PauseUi(now + 600_000)))
-        assertEquals(StatusLine.Paused(now + 600_000), line(p))
+        assertEquals(StatusLine.Paused(now + 600_000, 2), line(p))
     }
 
     @Test
@@ -61,9 +61,10 @@ class StatusLineTest {
     }
 
     @Test
-    fun theGentleWindowNamesItsEndTime() {
+    fun theGentleWindowStaysWatching() {
+        // The gentle banner owns that window; the line keeps the watching case.
         val p = up(ParentMonitorState(softWindowUntilWallMs = now + 300_000))
-        assertEquals(StatusLine.Gentle(now + 300_000), line(p))
+        assertEquals(StatusLine.AtOnce, line(p))
     }
 
     @Test

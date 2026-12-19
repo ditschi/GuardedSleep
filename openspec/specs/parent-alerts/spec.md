@@ -524,7 +524,7 @@ The parent SHALL switch the active setting from the monitor in at most 2 taps: t
 
 ### Requirement: Pause banner
 
-While paused, the monitor SHALL show one banner sentence with a clock time, such as "Paused until 03:40, or after 2 min of quiet", with the choices 5, 10 and 30 minutes and "End". Choosing a duration SHALL end the pause that many minutes after the tap; End SHALL end the pause at once. The monitor SHALL show the status and a quiet noise indicator with the level. After a pause, a soft phase SHALL read "Gentle alerts until 03:50".
+While paused, the monitor SHALL state the rule once, in its status line with a clock time, such as "Paused until 03:40, or after 2 min of quiet"; the pause banner SHALL show the quiet noise indicator, the choices 5, 10 and 30 minutes and "End". Choosing a duration SHALL end the pause that many minutes after the tap; End SHALL end the pause at once. After a pause, a soft phase SHALL read "Gentle alerts until 03:50".
 
 #### Scenario: Monitor view during a pause
 
@@ -534,7 +534,7 @@ While paused, the monitor SHALL show one banner sentence with a clock time, such
 #### Scenario: Banner sentence names the time
 
 - **WHEN** the parent pauses at 03:30 for 10 minutes with 2 minutes of quiet as the other end
-- **THEN** the banner reads "Paused until 03:40, or after 2 min of quiet"
+- **THEN** the status line reads "Paused until 03:40, or after 2 min of quiet"
 
 #### Scenario: Banner changes the duration
 

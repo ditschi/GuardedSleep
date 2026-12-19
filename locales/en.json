@@ -450,11 +450,8 @@
         "atOnce": "Watching. Noise alerts you at once",
         "screenOnly": "Watching. Noise lights the screen only, no sound",
         "custom": "Watching. {alerts}",
-        "paused": "Paused until {time}. Then alerts are on again",
         "listening": "Listening to the room. Noise plays it, no alarm tone",
-        "gentle": "Watching. Gentle alerts until {time}",
-        "noiseNow": "Noise heard. Alerting you now",
-        "chipSub": "This session only"
+        "noiseNow": "Noise heard. Alerting you now"
       },
       "pause": {
         "button": "Pause noise alerts",
@@ -465,8 +462,6 @@
         "snackbar": "Noise alerts paused for {minutes} min",
         "undo": "Undo",
         "consequenceTile": "No alerts for {minutes} min",
-        "consequenceUntil": "Alerts back at {time}",
-        "consequenceEnd": "Alerts on again now",
         "bannerUntil": "Paused until {time}, or after {minutes} min of quiet",
         "bannerGentle": "Gentle alerts until {time}",
         "noiseIndicatorQuiet": "Quiet so far",

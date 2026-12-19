@@ -23,13 +23,11 @@ sealed interface StatusLine {
     /** Watching with a setting that delays a channel; the screen spells it out. */
     data class Custom(val setting: AlertSettingUi) : StatusLine
 
-    data class Paused(val untilWallMs: Long) : StatusLine
+    /** A pause ends at the time, or earlier after [quietMinutes] of quiet. */
+    data class Paused(val untilWallMs: Long, val quietMinutes: Int) : StatusLine
 
     /** Listen is on: the room plays instead of the alert tone. */
     data object Listening : StatusLine
-
-    /** Watching, and the next alert starts gently until the time. */
-    data class Gentle(val untilWallMs: Long) : StatusLine
 
     /** A noise alert is running now. */
     data object NoiseNow : StatusLine
@@ -51,11 +49,13 @@ private fun watching(setting: AlertSettingUi): StatusLine {
  */
 fun statusLineOf(p: ParentMonitorState, sessionDefault: AlertSettingUi, wallMs: Long): StatusLine? =
     when {
-        p.pausedAt(wallMs) -> StatusLine.Paused(p.pause?.untilWallMs ?: wallMs)
+        p.pausedAt(wallMs) ->
+            StatusLine.Paused(
+                p.pause?.untilWallMs ?: wallMs,
+                ((p.pause?.quietMs ?: 0L) / 60_000L).toInt(),
+            )
         p.link.phase != LinkPhase.CONNECTED -> null
         p.listen == ListenMode.ON -> StatusLine.Listening
         p.noiseAlertActive -> StatusLine.NoiseNow
-        (p.softWindowUntilWallMs ?: 0L) > wallMs ->
-            StatusLine.Gentle(p.softWindowUntilWallMs ?: wallMs)
         else -> watching(p.alertSetting ?: sessionDefault)
     }

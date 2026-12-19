@@ -39,10 +39,13 @@ internal fun statusLineText(line: StatusLine): String =
         StatusLine.ScreenOnly -> stringResource(R.string.native_ui_status_line_screen_only)
         is StatusLine.Custom ->
             stringResource(R.string.native_ui_status_line_custom, alertStateLine(line.setting))
+        // The rule is stated once, here: the pause banner no longer repeats it.
         is StatusLine.Paused ->
-            stringResource(R.string.native_ui_status_line_paused, formatTime(line.untilWallMs))
+            stringResource(
+                R.string.native_ui_pause_banner_until,
+                formatTime(line.untilWallMs),
+                line.quietMinutes.toString(),
+            )
         StatusLine.Listening -> stringResource(R.string.native_ui_status_line_listening)
-        is StatusLine.Gentle ->
-            stringResource(R.string.native_ui_status_line_gentle, formatTime(line.untilWallMs))
         StatusLine.NoiseNow -> stringResource(R.string.native_ui_status_line_noise_now)
     }

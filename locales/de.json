@@ -442,11 +442,8 @@
         "atOnce": "Überwachung läuft. Geräusche alarmieren sofort",
         "screenOnly": "Überwachung läuft. Geräusche erhellen nur den Bildschirm, kein Ton",
         "custom": "Überwachung läuft. {alerts}",
-        "paused": "Pausiert bis {time}. Dann sind Alarme wieder an",
         "listening": "Du hörst den Raum. Geräusche spielen ihn ab, kein Alarmton",
-        "gentle": "Überwachung läuft. Sanfte Alarme bis {time}",
-        "noiseNow": "Geräusch gehört. Du wirst gerade alarmiert",
-        "chipSub": "Nur für diese Sitzung"
+        "noiseNow": "Geräusch gehört. Du wirst gerade alarmiert"
       },
       "pause": {
         "button": "Alarme bei Geräuschen pausieren",
@@ -457,8 +454,6 @@
         "snackbar": "Geräusch-Alarme für {minutes} Min. pausiert",
         "undo": "Rückgängig",
         "consequenceTile": "Keine Alarme für {minutes} Min.",
-        "consequenceUntil": "Alarme wieder um {time}",
-        "consequenceEnd": "Alarme sofort wieder an",
         "bannerUntil": "Pausiert bis {time} oder nach {minutes} Min. Ruhe",
         "bannerGentle": "Sanfte Alarme bis {time}",
         "noiseIndicatorQuiet": "Bisher ruhig",
@@ -813,7 +808,7 @@
           "noisePausedYou": "Geräusch-Alarme pausieren, solange du sprichst.",
           "noisePausedOther": "Das andere Elterngerät spricht. Geräusch-Alarme gelten danach wieder."
         },
-        "idle": "Halten zum Sprechen",
+        "idle": "Sprechen (halten)",
         "requesting": "Einen Moment …",
         "speaking": "Jetzt sprechen",
         "releaseIn": "Loslassen zum Beenden · {seconds} s",

@@ -9,7 +9,6 @@ import {
   choiceText,
   customChoices,
   includesSetting,
-  pauseBannerLine,
   presetOf,
   PRESET_ROWS,
   presetsFrom,
@@ -80,11 +79,6 @@ describe("the pause banner", () => {
     undoUntilWallMs: 1_010_000,
     noiseSeen: false,
   };
-
-  // spec: parent-alerts/banner-sentence-names-the-time
-  it("names the time and the quiet minutes", () => {
-    expect(pauseBannerLine(pause, "21:40", t)).toBe("Paused until 21:40, or after 2 min of quiet");
-  });
 
   it("offers the Undo only inside the core's window", () => {
     expect(undoOffered(pause, 1_000_000)).toBe(true);

@@ -171,11 +171,13 @@
       case "custom":
         return $t("native.ui.statusLine.custom", { alerts: alertStateLine(line.setting, $t) });
       case "paused":
-        return $t("native.ui.statusLine.paused", { time: clock(line.untilWallMs) });
+        // The full rule, once: the pause banner keeps only the noise line and the chips.
+        return $t("native.ui.pause.bannerUntil", {
+          time: clock(line.untilWallMs),
+          minutes: line.quietMinutes,
+        });
       case "listening":
         return $t("native.ui.statusLine.listening");
-      case "gentle":
-        return $t("native.ui.statusLine.gentle", { time: clock(line.untilWallMs) });
       case "noise_now":
         return $t("native.ui.statusLine.noiseNow");
     }
@@ -310,12 +312,9 @@
 
   /** One tap pauses for the default time; the banner then changes the duration. */
   const PAUSE_TAP_MINUTES = 10;
+  // While paused the tile says so by label only; the status line has the time.
   const pauseTileSub = $derived(
-    pauseActive && $parent.pause !== null
-      ? $t("native.ui.pause.consequenceUntil", {
-          time: formatClock($parent.pause.untilWallMs, $locale),
-        })
-      : $t("native.ui.pause.consequenceTile", { minutes: PAUSE_TAP_MINUTES }),
+    pauseActive ? null : $t("native.ui.pause.consequenceTile", { minutes: PAUSE_TAP_MINUTES }),
   );
 
   let talkHint = $state<TalkHint | null>(null);
@@ -635,7 +634,7 @@
             <span class="gs-tile__label">
               {$t(pauseActive ? "native.ui.pause.tilePaused" : "native.ui.pause.tile")}
             </span>
-            <span class="gs-tile__sub">{pauseTileSub}</span>
+            {#if pauseTileSub !== null}<span class="gs-tile__sub">{pauseTileSub}</span>{/if}
           </span>
         </button>
         <button

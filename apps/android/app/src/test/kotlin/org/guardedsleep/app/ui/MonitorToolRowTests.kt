@@ -47,7 +47,7 @@ class MonitorToolRowTests : ShotBase() {
     private fun toolRow(night: NightMode?, label: String = "Alerts: screen, vibration, sound") =
         @Composable {
             ToolRow(
-                alert = AlertChipSpec(label, "$label. Change alert setting", "This session only", {}),
+                alert = AlertChipSpec(label, "$label. Change alert setting", {}),
                 night = night?.let { it to {} },
                 onSettings = {},
             )

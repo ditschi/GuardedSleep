@@ -9,9 +9,8 @@ export type StatusLine =
   | { kind: "at_once" }
   | { kind: "screen_only" }
   | { kind: "custom"; setting: AlertSettingUi }
-  | { kind: "paused"; untilWallMs: number }
+  | { kind: "paused"; untilWallMs: number; quietMinutes: number }
   | { kind: "listening" }
-  | { kind: "gentle"; untilWallMs: number }
   | { kind: "noise_now" };
 
 function watching(setting: AlertSettingUi): StatusLine {
@@ -34,13 +33,14 @@ export function statusLineOf(
   wallMs: number,
 ): StatusLine | null {
   if (p.pause !== null && p.pause.untilWallMs > wallMs) {
-    return { kind: "paused", untilWallMs: p.pause.untilWallMs };
+    return {
+      kind: "paused",
+      untilWallMs: p.pause.untilWallMs,
+      quietMinutes: Math.round(p.pause.quietMs / 60_000),
+    };
   }
   if (p.link.phase !== "connected") return null;
   if (p.listen === "on") return { kind: "listening" };
   if (p.noiseAlertActive) return { kind: "noise_now" };
-  if (p.softWindowUntilWallMs !== null && p.softWindowUntilWallMs > wallMs) {
-    return { kind: "gentle", untilWallMs: p.softWindowUntilWallMs };
-  }
   return watching(p.alertSetting ?? sessionDefault);
 }

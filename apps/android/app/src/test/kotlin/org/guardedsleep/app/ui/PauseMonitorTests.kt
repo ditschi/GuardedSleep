@@ -81,12 +81,13 @@ class PauseMonitorTests : ShotBase() {
             )
         show { ParentMonitorScreen(c, {}) }
         assertThere("pause_banner")
-        val sentence = text(this, "pause_banner")
+        // The status line states the rule once; the banner keeps the noise line and the chips.
+        val sentence = text(this, "status_line")
         assertTrue(
-            "the banner names the end time 3:40 (any locale format): $sentence",
+            "the status line names the end time 3:40 (any locale format): $sentence",
             sentence.contains("3:40"),
         )
-        assertTrue("the banner names the 2 minutes of quiet: $sentence", sentence.contains("2 min"))
+        assertTrue("the status line names the 2 minutes of quiet: $sentence", sentence.contains("2 min"))
     }
 
     // spec: parent-alerts/four-notices-at-once

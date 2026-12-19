@@ -68,6 +68,8 @@ data class BannerSpec(
     val onAction: (() -> Unit)? = null,
     /** More controls under the copy (the pause banner's durations, End and noise indicator). */
     val extra: (@Composable () -> Unit)? = null,
+    /** A stable id on the title text, for banners whose title is the one line worth finding. */
+    val titleTag: String? = null,
 )
 
 private class BannerColors(val container: Color, val content: Color)
@@ -132,6 +134,10 @@ fun BannerCard(spec: BannerSpec, modifier: Modifier = Modifier) {
         Column(Modifier.weight(1f)) {
             Text(
                 spec.title,
+                if (spec.titleTag != null) {
+                    // Its own node, so the banner's merged semantics keep the test id.
+                    Modifier.semantics(mergeDescendants = true) {}.testTag(spec.titleTag)
+                } else Modifier,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 color = colors.content,
@@ -215,8 +221,6 @@ data class AlertChipSpec(
     val label: String,
     /** The sentence plus what a tap does, for screen readers. */
     val a11y: String,
-    /** The scope of a change, a second line under the sentence. */
-    val sub: String,
     val onClick: () -> Unit,
 )
 
@@ -302,24 +306,16 @@ private fun AlertChip(spec: AlertChipSpec, modifier: Modifier) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         GlyphIcon(Glyph.BELL, scheme.onSurface, size = 20.dp)
-        Column(Modifier.weight(1f, fill = false)) {
-            Text(
-                spec.label,
-                Modifier.semantics {
-                    testTag = "alert_state_line"
-                    hideFromAccessibility()
-                },
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = scheme.onSurface,
-            )
-            Text(
-                spec.sub,
-                Modifier.semantics { hideFromAccessibility() },
-                style = MaterialTheme.typography.bodySmall,
-                color = scheme.onSurfaceVariant,
-            )
-        }
+        Text(
+            spec.label,
+            Modifier.weight(1f, fill = false).semantics {
+                testTag = "alert_state_line"
+                hideFromAccessibility()
+            },
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = scheme.onSurface,
+        )
     }
 }
 

@@ -53,6 +53,7 @@ describe("statusLineOf", () => {
     expect(statusLineOf(up({ pause: pause(NOW + 600_000) }), SOUND_AND_VIBRATION, NOW)).toEqual({
       kind: "paused",
       untilWallMs: NOW + 600_000,
+      quietMinutes: 2,
     });
   });
 
@@ -68,10 +69,11 @@ describe("statusLineOf", () => {
     });
   });
 
-  it("the gentle window names its end time", () => {
+  it("the gentle window stays watching", () => {
+    // The gentle banner owns that window; the line keeps the watching case.
     expect(
       statusLineOf(up({ softWindowUntilWallMs: NOW + 300_000 }), SOUND_AND_VIBRATION, NOW),
-    ).toEqual({ kind: "gentle", untilWallMs: NOW + 300_000 });
+    ).toEqual({ kind: "at_once" });
   });
 
   it("a running noise alert says so", () => {
@@ -88,6 +90,7 @@ describe("statusLineOf", () => {
     expect(statusLineOf(state({ pause: pause(NOW + 60_000) }), SOUND_AND_VIBRATION, NOW)).toEqual({
       kind: "paused",
       untilWallMs: NOW + 60_000,
+      quietMinutes: 2,
     });
   });
 });

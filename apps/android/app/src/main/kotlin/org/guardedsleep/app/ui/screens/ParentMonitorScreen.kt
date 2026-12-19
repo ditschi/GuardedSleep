@@ -198,7 +198,6 @@ private fun MonitorTopBars(
             AlertChipSpec(
                 label = line,
                 a11y = stringResource(R.string.native_ui_alert_setting_chip_a11y, line, change),
-                sub = stringResource(R.string.native_ui_status_line_chip_sub),
                 onClick = { ui.sheet = ParentSheet.ALERT_SETTING },
             ),
         night = nightControl(frame, controller),

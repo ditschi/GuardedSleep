@@ -43,53 +43,32 @@ private val PauseDurations = listOf(5, 10, 30)
 @Composable
 internal fun pauseBannerSpec(ctx: BannerContext, controller: AppController): BannerSpec {
     val pause = ctx.p.pause ?: PauseUi(untilWallMs = ctx.wall)
-    val quietMinutes = (pause.quietMs / 60_000L).toInt()
     return BannerSpec(
         ctx.banner,
         stringResource(
-            R.string.native_ui_pause_banner_until,
-            formatTime(pause.untilWallMs),
-            quietMinutes.toString(),
+            if (pause.noiseSeen) R.string.native_ui_pause_noise_indicator_noise
+            else R.string.native_ui_pause_noise_indicator_quiet
         ),
         null,
         Glyph.PAUSE,
-        extra = { PauseControls(pause, ctx.wall, controller) },
+        titleTag = "pause_noise_indicator",
+        extra = { PauseControls(controller) },
     )
 }
 
 @Composable
-private fun PauseControls(pause: PauseUi, wall: Long, controller: AppController) {
+private fun PauseControls(controller: AppController) {
     Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(
-            stringResource(
-                if (pause.noiseSeen) R.string.native_ui_pause_noise_indicator_noise
-                else R.string.native_ui_pause_noise_indicator_quiet
-            ),
-            // Its own node, so the banner's merged semantics keep the test id.
-            Modifier.semantics(mergeDescendants = true) {}.testTag("pause_noise_indicator"),
-            // Set explicitly: the banner's inherited content colour is dark on the dark card.
-            color = MaterialTheme.colorScheme.onSurface,
-            style = MaterialTheme.typography.bodyMedium,
-        )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PauseDurations.forEach { minutes ->
                 PauseChip(
                     stringResource(R.string.native_ui_pause_minutes, minutes.toString()),
-                    // What the button does, with the clock time it leads to.
-                    stringResource(
-                        R.string.native_ui_pause_consequence_until,
-                        formatTime(wall + minutes * 60_000L),
-                    ),
                     "pause_duration_$minutes",
                 ) {
                     controller.changePause(minutes)
                 }
             }
-            PauseChip(
-                stringResource(R.string.native_ui_pause_end),
-                stringResource(R.string.native_ui_pause_consequence_end),
-                "pause_end_button",
-            ) {
+            PauseChip(stringResource(R.string.native_ui_pause_end), "pause_end_button") {
                 controller.endPause()
             }
         }
@@ -97,7 +76,7 @@ private fun PauseControls(pause: PauseUi, wall: Long, controller: AppController)
 }
 
 @Composable
-private fun PauseChip(label: String, sub: String, tag: String, onClick: () -> Unit) {
+private fun PauseChip(label: String, tag: String, onClick: () -> Unit) {
     val content = MaterialTheme.colorScheme.onSurface
     Box(
         Modifier.heightIn(min = MinTouch)
@@ -108,20 +87,12 @@ private fun PauseChip(label: String, sub: String, tag: String, onClick: () -> Un
             .testTag(tag),
         contentAlignment = Alignment.Center,
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                label,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                color = content,
-                maxLines = 1,
-            )
-            Text(
-                sub,
-                style = MaterialTheme.typography.bodySmall,
-                color = content,
-                maxLines = 1,
-            )
-        }
+        Text(
+            label,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            color = content,
+            maxLines = 1,
+        )
     }
 }

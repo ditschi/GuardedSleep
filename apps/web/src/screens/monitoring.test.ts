@@ -385,14 +385,15 @@ describe("S09 parent monitor", () => {
     expect(tile).toHaveAccessibleName("Pause noise alerts");
     await fireEvent.click(tile);
     expect(c.calls).toContainEqual(["startPause", 10, false]);
-    expect(await screen.findByTestId("pause_banner")).toHaveTextContent("Paused until");
+    expect(await screen.findByTestId("pause_banner")).toBeTruthy();
+    expect(screen.getByTestId("status_line")).toHaveTextContent("Paused until");
     expect(screen.getByTestId("alert_pause_button")).toHaveTextContent("Paused");
     await fireEvent.click(screen.getByTestId("pause_end_button"));
     expect(c.calls).toContainEqual(["endPause"]);
     await waitFor(() => expect(screen.queryByTestId("pause_banner")).toBeNull());
   });
 
-  it("says what the phone does now and what each pause button leads to", async () => {
+  it("says what the phone does now and states the pause rule once", async () => {
     open("/parent", c);
     const tile = await screen.findByTestId("alert_pause_button");
     expect(tile).toHaveTextContent("No alerts for 10 min");
@@ -400,12 +401,12 @@ describe("S09 parent monitor", () => {
     await fireEvent.click(tile);
     await waitFor(() =>
       expect(screen.getByTestId("status_line")).toHaveTextContent(
-        /^Paused until .+Then alerts are on again/,
+        /^Paused until .+, or after 2 min of quiet$/,
       ),
     );
-    expect(screen.getByTestId("alert_pause_button")).toHaveTextContent("Alerts back at");
-    expect(screen.getByTestId("pause_end_button")).toHaveTextContent("Alerts on again now");
-    expect(screen.getByTestId("pause_duration_30")).toHaveTextContent("Alerts back at");
+    // The rule is stated once: the tile, the chips and the banner carry no time.
+    expect(screen.getByTestId("alert_pause_button")).not.toHaveTextContent("No alerts for");
+    expect(screen.getByTestId("pause_banner")).not.toHaveTextContent("Paused until");
   });
 
   it("changes the pause duration from the banner", async () => {
