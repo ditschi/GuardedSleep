@@ -132,10 +132,6 @@ function appActions({ app, soundUnlocked }: Stores, log: Log) {
       log("unlockSound");
       soundUnlocked.set(true);
     },
-    dismissCoach() {
-      log("dismissCoach");
-      app.update((s) => ({ ...s, coachPending: false }));
-    },
   } satisfies Partial<AppController>;
 }
 

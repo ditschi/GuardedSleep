@@ -903,7 +903,7 @@ After kiosk unlock, the baby unit SHALL allow renaming any saved parent device a
 
 ### Requirement: Advanced-only settings
 
-Settings that can break monitoring SHALL live only in Advanced: "Only same Wi-Fi or my own server", own signaling relay URLs (validated as `wss://` URLs with a host), an optional own TURN server and the heartbeat interval (5–15 s).
+Settings that can break monitoring SHALL live only in Advanced: "Only same Wi-Fi or my own server", own signaling relay URLs (validated as `wss://` URLs with a host), an optional own TURN server and the heartbeat interval (5–10 s).
 
 #### Scenario: Risky settings only in Advanced
 

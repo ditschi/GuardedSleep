@@ -620,7 +620,7 @@ pub struct LinkConfig {
     /// (a resume after process death); a user start passes `false`.
     #[serde(default)]
     pub connected_since_start: bool,
-    /// 5000..=15000.
+    /// 5000..=10000 (`MAX_HEARTBEAT_MS`, tied to the loud window).
     pub heartbeat_interval_ms: u64,
     /// Escalation level 2 starts this long after the last sign of life.
     pub alarm_after_ms: u64,

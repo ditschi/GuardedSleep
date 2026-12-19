@@ -524,12 +524,6 @@
         "unknown": "{start} ile {end} arasında ne olduğunu bilmiyoruz.",
         "unknownAt": "Saat {time} sırasında ne olduğunu bilmiyoruz."
       },
-      "coach": {
-        "bar": "Yeşil, izlediğiniz anlamına gelir. Kırmızıya dönerse veya kaybolursa izlemiyorsunuz.",
-        "listen": "Odayı duymak için Dinle'ye dokunun.",
-        "test": "Uyarının nasıl hissettirdiğini görmek için bir test uyarısı çalıştırın.",
-        "runTest": "Test uyarısını şimdi çalıştır"
-      },
       "alert": {
         "title": "Çocuk ses çıkarıyor",
         "ended": "Ses durdu.",

@@ -551,7 +551,7 @@
       "heartbeat_interval_ms": 10000,
       "alarm_after_ms": 60000,
       "noise_threshold": 0.2,
-      "noise_hold_ms": 300,
+      "noise_hold_ms": 1000,
       "mailboxes": [
         {
           "kind": "relay",
@@ -886,7 +886,7 @@
       "heartbeat_interval_ms": 10000,
       "alarm_after_ms": 60000,
       "noise_threshold": 0.2,
-      "noise_hold_ms": 300,
+      "noise_hold_ms": 1000,
       "mailboxes": [
         {
           "kind": "relay",
@@ -1305,7 +1305,7 @@
       "heartbeat_interval_ms": 10000,
       "alarm_after_ms": 60000,
       "noise_threshold": 0.2,
-      "noise_hold_ms": 300,
+      "noise_hold_ms": 1000,
       "mailboxes": [
         {
           "kind": "relay",
@@ -1639,7 +1639,7 @@
       "heartbeat_interval_ms": 10000,
       "alarm_after_ms": 60000,
       "noise_threshold": 0.2,
-      "noise_hold_ms": 300,
+      "noise_hold_ms": 1000,
       "mailboxes": [
         {
           "kind": "relay",
@@ -2143,7 +2143,7 @@
       "heartbeat_interval_ms": 10000,
       "alarm_after_ms": 60000,
       "noise_threshold": 0.2,
-      "noise_hold_ms": 300,
+      "noise_hold_ms": 1000,
       "mailboxes": [
         {
           "kind": "relay",
@@ -2478,7 +2478,7 @@
       "heartbeat_interval_ms": 10000,
       "alarm_after_ms": 60000,
       "noise_threshold": 0.2,
-      "noise_hold_ms": 300,
+      "noise_hold_ms": 1000,
       "mailboxes": [
         {
           "kind": "relay",
@@ -2688,7 +2688,7 @@
       "heartbeat_interval_ms": 10000,
       "alarm_after_ms": 60000,
       "noise_threshold": 0.2,
-      "noise_hold_ms": 300,
+      "noise_hold_ms": 1000,
       "mailboxes": [
         {
           "kind": "relay",
@@ -2898,7 +2898,7 @@
       "heartbeat_interval_ms": 10000,
       "alarm_after_ms": 60000,
       "noise_threshold": 0.2,
-      "noise_hold_ms": 300,
+      "noise_hold_ms": 1000,
       "mailboxes": [
         {
           "kind": "relay",
@@ -3141,7 +3141,7 @@
       "heartbeat_interval_ms": 10000,
       "alarm_after_ms": 60000,
       "noise_threshold": 0.2,
-      "noise_hold_ms": 300,
+      "noise_hold_ms": 1000,
       "mailboxes": [
         {
           "kind": "relay",
@@ -3428,7 +3428,7 @@
     ]
   },
   {
-    "name": "link: a valid proof without a DTLS fingerprint report does not verify and the attempt times out",
+    "name": "link: valid proof without a DTLS fingerprint report does not verify; the attempt times out",
     "kind": "link",
     "config": {
       "role": "parent",
@@ -3438,7 +3438,7 @@
       "heartbeat_interval_ms": 10000,
       "alarm_after_ms": 60000,
       "noise_threshold": 0.2,
-      "noise_hold_ms": 300,
+      "noise_hold_ms": 1000,
       "mailboxes": [
         {
           "kind": "relay",
@@ -3698,7 +3698,7 @@
       "heartbeat_interval_ms": 10000,
       "alarm_after_ms": 60000,
       "noise_threshold": 0.2,
-      "noise_hold_ms": 300,
+      "noise_hold_ms": 1000,
       "require_dtls_fingerprint": false,
       "mailboxes": [
         {
@@ -3987,7 +3987,7 @@
       "heartbeat_interval_ms": 10000,
       "alarm_after_ms": 60000,
       "noise_threshold": 0.2,
-      "noise_hold_ms": 300,
+      "noise_hold_ms": 1000,
       "mailboxes": [
         {
           "kind": "relay",
@@ -4081,7 +4081,7 @@
       "heartbeat_interval_ms": 10000,
       "alarm_after_ms": 60000,
       "noise_threshold": 0.2,
-      "noise_hold_ms": 300,
+      "noise_hold_ms": 1000,
       "mailboxes": [
         {
           "kind": "relay",
@@ -4180,7 +4180,7 @@
       "heartbeat_interval_ms": 10000,
       "alarm_after_ms": 60000,
       "noise_threshold": 0.2,
-      "noise_hold_ms": 300,
+      "noise_hold_ms": 1000,
       "mailboxes": [
         {
           "kind": "relay",
@@ -4329,7 +4329,7 @@
       "heartbeat_interval_ms": 10000,
       "alarm_after_ms": 60000,
       "noise_threshold": 0.2,
-      "noise_hold_ms": 300,
+      "noise_hold_ms": 1000,
       "mailboxes": [
         {
           "kind": "relay",
@@ -7428,7 +7428,7 @@
       "heartbeat_interval_ms": 10000,
       "alarm_after_ms": 60000,
       "noise_threshold": 0.2,
-      "noise_hold_ms": 300,
+      "noise_hold_ms": 1000,
       "mailboxes": [
         {
           "kind": "relay",
@@ -7612,7 +7612,7 @@
       "heartbeat_interval_ms": 10000,
       "alarm_after_ms": 60000,
       "noise_threshold": 0.2,
-      "noise_hold_ms": 300,
+      "noise_hold_ms": 1000,
       "mailboxes": [
         {
           "kind": "relay",
@@ -7796,7 +7796,7 @@
       "heartbeat_interval_ms": 10000,
       "alarm_after_ms": 60000,
       "noise_threshold": 0.2,
-      "noise_hold_ms": 300,
+      "noise_hold_ms": 1000,
       "mailboxes": [
         {
           "kind": "relay",
@@ -7995,7 +7995,7 @@
       "heartbeat_interval_ms": 10000,
       "alarm_after_ms": 60000,
       "noise_threshold": 0.2,
-      "noise_hold_ms": 300,
+      "noise_hold_ms": 1000,
       "mailboxes": [
         {
           "kind": "relay",
@@ -8175,7 +8175,7 @@
       "heartbeat_interval_ms": 10000,
       "alarm_after_ms": 60000,
       "noise_threshold": 0.2,
-      "noise_hold_ms": 300,
+      "noise_hold_ms": 1000,
       "mailboxes": [
         {
           "kind": "relay",
@@ -8619,7 +8619,7 @@
       "heartbeat_interval_ms": 10000,
       "alarm_after_ms": 60000,
       "noise_threshold": 0.2,
-      "noise_hold_ms": 300,
+      "noise_hold_ms": 1000,
       "mailboxes": [
         {
           "kind": "relay",
@@ -8700,7 +8700,7 @@
       "heartbeat_interval_ms": 10000,
       "alarm_after_ms": 60000,
       "noise_threshold": 0.2,
-      "noise_hold_ms": 300,
+      "noise_hold_ms": 1000,
       "mailboxes": [
         {
           "kind": "relay",
@@ -8789,7 +8789,7 @@
       "heartbeat_interval_ms": 10000,
       "alarm_after_ms": 60000,
       "noise_threshold": 0.2,
-      "noise_hold_ms": 300,
+      "noise_hold_ms": 1000,
       "mailboxes": [
         {
           "kind": "relay",

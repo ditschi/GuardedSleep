@@ -524,12 +524,6 @@
         "unknown": "Nevíme, co se dělo mezi {start} a {end}.",
         "unknownAt": "Nevíme, co se stalo v {time}."
       },
-      "coach": {
-        "bar": "Zelená znamená, že sledujete. Pokud zčervená nebo zmizí, nesledujete.",
-        "listen": "Klepnutím na Poslech uslyšíte místnost.",
-        "test": "Spusťte zkušební výstrahu, abyste věděli, jak výstraha působí.",
-        "runTest": "Spustit zkušební výstrahu hned"
-      },
       "alert": {
         "title": "Dítě vydává zvuk",
         "ended": "Zvuk utichl.",

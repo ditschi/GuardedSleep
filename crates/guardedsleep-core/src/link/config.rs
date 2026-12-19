@@ -3,7 +3,9 @@
 use super::LinkConfig;
 use super::constants::{LEVEL3_MS, MAX_HEARTBEAT_MS, MIN_HEARTBEAT_MS, PSK_LEN};
 use crate::invite::is_hostname;
-use crate::noise::{MAX_NOISE_THRESHOLD, MIN_NOISE_THRESHOLD};
+use crate::noise::{
+    MAX_NOISE_HOLD_MS, MAX_NOISE_THRESHOLD, MIN_NOISE_HOLD_MS, MIN_NOISE_THRESHOLD,
+};
 use crate::pairing::{PARENT_SECRET_LEN, decode_psk};
 use crate::protocol::Role;
 use crate::session::ConfigError;
@@ -122,6 +124,7 @@ impl LinkConfig {
             .ok_or(ConfigError::InvalidPsk)?;
         self.validate_timing()?;
         self.validate_noise_threshold()?;
+        self.validate_noise_hold()?;
         self.validate_pinned_parent()?;
         self.validate_project_host()?;
         Ok(psk)
@@ -146,6 +149,17 @@ impl LinkConfig {
     /// so the binding surface (an exhaustive enum on both platforms) stays unchanged.
     fn validate_noise_threshold(&self) -> Result<(), ConfigError> {
         if (MIN_NOISE_THRESHOLD..=MAX_NOISE_THRESHOLD).contains(&self.noise_threshold) {
+            Ok(())
+        } else {
+            Err(ConfigError::InvalidTiming)
+        }
+    }
+
+    /// The hold keeps the gate loud after a sound; zero would end every sound at once and a huge
+    /// value would hold the alarm for hours. Same range as `set_noise_gate`; reuses `InvalidTiming`
+    /// like the threshold check.
+    fn validate_noise_hold(&self) -> Result<(), ConfigError> {
+        if (MIN_NOISE_HOLD_MS..=MAX_NOISE_HOLD_MS).contains(&self.noise_hold_ms) {
             Ok(())
         } else {
             Err(ConfigError::InvalidTiming)

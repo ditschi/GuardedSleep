@@ -524,12 +524,6 @@
         "unknown": "Vi ved ikke, hvad der skete mellem {start} og {end}.",
         "unknownAt": "Vi ved ikke, hvad der skete kl. {time}."
       },
-      "coach": {
-        "bar": "Grøn betyder, at du overvåger. Hvis den bliver rød eller forsvinder, overvåger du ikke.",
-        "listen": "Tryk på Lyt for at høre rummet.",
-        "test": "Kør en testalarm, så du ved, hvordan en alarm føles.",
-        "runTest": "Kør testalarm nu"
-      },
       "alert": {
         "title": "Barnet laver lyd",
         "ended": "Lyden er stoppet.",
