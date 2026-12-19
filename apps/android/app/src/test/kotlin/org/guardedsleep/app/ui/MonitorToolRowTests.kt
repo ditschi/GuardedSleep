@@ -91,7 +91,9 @@ class MonitorToolRowTests : ShotBase() {
                         } else {
                             assertTrue(
                                 "$msg: one row",
-                                chip.top == gear.top || chip.top - gear.top in (-8).dp..8.dp,
+                                // The chip carries a second line, so compare the row's centres.
+                                (chip.top + chip.bottom) / 2 - (gear.top + gear.bottom) / 2 in
+                                    (-8).dp..8.dp,
                             )
                             assertTrue(msg, chip.left < night.left)
                         }
