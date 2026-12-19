@@ -89,7 +89,7 @@ class CoreFailureEndsRunTest {
         assertTrue("the core is closed", core.closed)
     }
 
-    // spec: link-supervision/a-failing-core-ends-the-run-loudly
+    // spec: link-supervision/a-core-exception-ends-the-run-as-a-failure
     @Test
     fun aCoreExceptionOnTheParentEndsTheRunAsAFailure() {
         runner(Role.PARENT).start()
@@ -104,6 +104,7 @@ class CoreFailureEndsRunTest {
         assertFailedAndEnded()
     }
 
+    // spec: link-supervision/a-runner-task-exception-ends-the-run-as-a-failure
     @Test
     fun aThrowingPostedTaskEndsTheRunAsAFailure() {
         val quiet =

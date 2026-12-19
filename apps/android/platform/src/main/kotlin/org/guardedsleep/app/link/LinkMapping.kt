@@ -14,6 +14,9 @@ import uniffi.guardedsleep_core.OtherParent
 import uniffi.guardedsleep_core.QualityCause
 
 object LinkMapping {
+    /** What a run reports when it ends on an unexpected exception: a failure without a copy key. */
+    val RUN_FAILED = LinkStatus(LinkState.FAILED_NEEDS_USER, 0u, null, null, null, null, null, null)
+
     /** The line's value; null for a single pairing and for a baby that does not tell. */
     fun otherParent(state: OtherParent?): OtherParentUi? =
         when (state) {
