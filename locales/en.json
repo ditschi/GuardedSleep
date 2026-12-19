@@ -35,7 +35,8 @@
       "modelMissing": "This build has no sound model: classifying is unavailable.",
       "counts": "Stored: {entries} reports, {snippets} snippets",
       "exported": "Exported to the app's files folder (deleted after 24 h).",
-      "notifLine": "Dev: classifying noise"
+      "notifLine": "Dev: classifying noise",
+      "keepAwake": "Keep baby device screen awake (debug)"
     },
     "notif": {
       "appTitle": "GuardedSleep",
@@ -589,6 +590,7 @@
         "forgotten": "{name} forgotten",
         "connectedLocked": "Connected now. You can forget it when it is not connected.",
         "letAnotherJoin": "Let another parent device join",
+        "manageParents": "Manage parent devices",
         "managerLabel": "Manager",
         "managerSwitch": "May manage this baby device",
         "managerHint": "This device can remove parent devices that are not connected."

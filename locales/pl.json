@@ -516,7 +516,8 @@
         "usedYesterday": "Używano wczoraj",
         "usedDaysAgo": "{count, plural, one {Ostatnio używano # dzień temu} few {Ostatnio używano # dni temu} many {Ostatnio używano # dni temu} other {Ostatnio używano # dnia temu}}",
         "forgotten": "Zapomniano: {name}",
-        "letAnotherJoin": "Pozwól dołączyć innemu urządzeniu rodzica"
+        "letAnotherJoin": "Pozwól dołączyć innemu urządzeniu rodzica",
+        "manageParents": "Zarządzaj urządzeniami rodziców"
       },
       "missed": {
         "some": "W czasie braku połączenia: {count, plural, one {1 dźwięk} few {# dźwięki} many {# dźwięków} other {# dźwięku}} między {start} a {end}. Najgłośniej: {level}.",

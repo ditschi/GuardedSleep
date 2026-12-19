@@ -39,6 +39,11 @@ class DevSettingsSectionTest : ShotBase() {
             flow.value = flow.value.copy(keepAudio = on)
         }
 
+        override fun setKeepAwake(on: Boolean) {
+            calls += "awake=$on"
+            flow.value = flow.value.copy(keepAwake = on)
+        }
+
         override fun export() {
             calls += "export"
         }
