@@ -233,3 +233,25 @@ fn a_nan_or_out_of_range_noise_threshold_is_refused() {
         assert!(Link::new(c).is_ok(), "{ok}");
     }
 }
+
+#[test]
+fn the_noise_hold_must_lie_within_one_to_fifteen_seconds() {
+    for (hold, valid) in [
+        (0u64, false),
+        (999, false),
+        (1_000, true),
+        (5_000, true),
+        (15_000, true),
+        (15_001, false),
+        (u64::MAX, false),
+    ] {
+        let mut c = cfg(Role::Baby);
+        c.noise_hold_ms = hold;
+        let got = Link::new(c);
+        if valid {
+            assert!(got.is_ok(), "{hold}");
+        } else {
+            assert_eq!(got.err(), Some(ConfigError::InvalidTiming), "{hold}");
+        }
+    }
+}
