@@ -1,6 +1,6 @@
 <script lang="ts">
   import { alertStateLine, undoOffered } from "../lib/ui/alert-setting-view";
-  import { statusLineOf } from "../lib/ui/status-line";
+  import { pauseEndedNoteShows, statusLineOf } from "../lib/ui/status-line";
   import { onDestroy, untrack } from "svelte";
   import { useController } from "../lib/contract";
   import type { MessageKey } from "../lib/i18n/keys";
@@ -416,7 +416,11 @@
       </button>
     </div>
 
-    {#if statusLineText !== null}
+    {#if pauseEndedNoteShows($parent, $everySecond.wallMs)}
+      <p class="gs-status-line" data-testid="pause_ended_note">
+        {$t("native.ui.statusLine.pauseEnded")}
+      </p>
+    {:else if statusLineText !== null}
       <p class="gs-status-line" data-testid="status_line">{statusLineText}</p>
     {/if}
 

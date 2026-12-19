@@ -58,6 +58,8 @@ const STALE_AUDIO_MS = 400;
 const HEARTBEAT_VISIBLE_MS = 12_000;
 /** The core ends a pause after this much quiet (`PauseUi.quietMs`, the core's default). */
 const PAUSE_QUIET_MS = 120_000;
+/** How long "Alerts are on again" shows after a pause ended by itself. */
+const PAUSE_END_NOTE_MS = 10_000;
 
 type EventOf<K extends LinkEvent["type"]> = Extract<LinkEvent, { type: K }>;
 type EventHandlers = { [K in LinkEvent["type"]]: (event: EventOf<K>, now: ElapsedMs) => void };
@@ -144,6 +146,10 @@ export class ParentModel {
   private pause: PauseUi | null = null;
   /** The wall-clock end of the open gentle-alert window; the core decides when one opens. */
   private softUntilWall: number | null = null;
+  /** A pause ended by itself and its note waits for the end of the core step (alert wins). */
+  private pauseEndNoteDue = false;
+  /** The wall-clock end of the "Alerts are on again" note; null when none shows. */
+  private pauseEndNoteUntil: number | null = null;
   /** Wall time the running real alert began; becomes the missed-alert notice when unreacted. */
   private missedStartWall: number | null = null;
   /** The core's compressed test event; a test is not a noise event. */
@@ -274,7 +280,7 @@ export class ParentModel {
     noise_ended: (e) => this.onNoiseEnded(e),
     pause_started: (e, now) => this.onPauseStarted(e, now),
     pause_changed: (e, now) => this.onPauseChanged(e.until_ms, now),
-    pause_ended: () => this.onPauseEnded(),
+    pause_ended: (e) => this.onPauseEnded(e.reason),
     noise_alert_started: (e) => this.onEventStarted(e),
     soft_window_opened: (e, now) => {
       this.softUntilWall = this.wallOf(e.until_ms, now);
@@ -538,7 +544,24 @@ export class ParentModel {
     this.sink.noiseEnded();
   }
 
+  private cancelPauseEndNote(): void {
+    this.pauseEndNoteDue = false;
+    this.pauseEndNoteUntil = null;
+  }
+
+  /**
+   * The core step is over: the note of a pause that ended by itself starts now. The core emits
+   * `pause_ended` before a `noise_alert_started` of the same step, which cancels it.
+   */
+  onBatchEnd(now: ElapsedMs): void {
+    if (!this.pauseEndNoteDue) return;
+    this.pauseEndNoteDue = false;
+    this.pauseEndNoteUntil = this.clock.wallMs() + PAUSE_END_NOTE_MS;
+    this.publish(now);
+  }
+
   private onEventStarted(e: EventOf<"noise_alert_started">): void {
+    if (!e.test) this.cancelPauseEndNote();
     if (e.test) this.testEventId = e.event_id;
     else {
       const wall = this.clock.wallMs();
@@ -590,6 +613,7 @@ export class ParentModel {
   }
 
   private onPauseStarted(e: EventOf<"pause_started">, now: ElapsedMs): void {
+    this.cancelPauseEndNote();
     // The core stops every channel on a pause: sound, haptics, screen and wake lock end.
     this.soundStep = null;
     // A pause ends every alert; noise at its end comes back as a new `noise_alert_started`.
@@ -616,7 +640,9 @@ export class ParentModel {
     this.effects.pauseChanged(until);
   }
 
-  private onPauseEnded(): void {
+  private onPauseEnded(reason: EventOf<"pause_ended">["reason"]): void {
+    // The parent's own tap needs no note; a lost link is announced by the link alarm.
+    this.pauseEndNoteDue = reason !== "manual" && reason !== "undo" && reason !== "link_loss";
     this.pause = null;
     this.effects.pauseChanged(null);
   }
@@ -886,6 +912,7 @@ export class ParentModel {
         this.softUntilWall !== null && this.softUntilWall > this.clock.wallMs()
           ? this.softUntilWall
           : null,
+      pauseEndedNoteUntilWallMs: this.pauseEndNoteUntil,
       readiness: this.readiness,
       silenceRequest: this.silence.state,
       missed: this.missed,

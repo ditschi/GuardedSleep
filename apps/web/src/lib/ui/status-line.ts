@@ -27,6 +27,12 @@ function watching(setting: AlertSettingUi): StatusLine {
  * The line for `p`, or null while there is nothing to promise (no link). `sessionDefault` is the
  * stored default setting, used until the platform has sent the session's own.
  */
+/** True while the "Alerts are on again" note stands in for the line (the clock ends it). */
+export function pauseEndedNoteShows(p: ParentMonitorState, wallMs: number): boolean {
+  const until = p.pauseEndedNoteUntilWallMs;
+  return until !== null && until > wallMs && !(p.pause !== null && p.pause.untilWallMs > wallMs);
+}
+
 export function statusLineOf(
   p: ParentMonitorState,
   sessionDefault: AlertSettingUi,

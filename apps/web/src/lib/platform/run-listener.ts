@@ -114,6 +114,9 @@ export function createRunListener(host: RunHost, r: Run): LinkListener {
     onEvent: (event, now) => {
       if (current()) onEvent(host, r, event, now);
     },
+    onBatchEnd: (now) => {
+      if (current() && r.role === "parent") host.parentModel.onBatchEnd(now);
+    },
     onTick: (now) => {
       if (current()) onTick(host, r, now);
     },
