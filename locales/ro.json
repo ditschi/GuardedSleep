@@ -516,7 +516,8 @@
         "usedYesterday": "Folosit ieri",
         "usedDaysAgo": "{count, plural, one {Folosit ultima dată acum # zi} few {Folosit ultima dată acum # zile} other {Folosit ultima dată acum # de zile}}",
         "forgotten": "{name} uitat",
-        "letAnotherJoin": "Lasă un alt dispozitiv de părinte să se alăture"
+        "letAnotherJoin": "Lasă un alt dispozitiv de părinte să se alăture",
+        "manageParents": "Gestionează dispozitivele părinților"
       },
       "missed": {
         "some": "În timpul deconectării: {count, plural, one {1 sunet} few {# sunete} other {# de sunete}} între {start} și {end}. Cel mai puternic: {level}.",
