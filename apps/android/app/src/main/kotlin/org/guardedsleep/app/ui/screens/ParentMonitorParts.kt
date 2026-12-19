@@ -99,12 +99,6 @@ private fun ColumnScope.MiddleCards(frame: MonitorFrame, controller: AppControll
             tag = "parent_stale_pairing_hint",
         )
     }
-    if (frame.app.coachPending) {
-        CoachCard(controller) {
-            controller.dismissCoach()
-            ui.sheet = ParentSheet.PROBE
-        }
-    }
     if (restoredAfterMs == null) {
         p.missed?.let { MissedCard(it, frame.wall) { controller.dismissMissedEvents() } }
     }
@@ -303,8 +297,7 @@ internal fun ColumnScope.MonitorDock(
             p,
             frame.clocks,
             ui.talkHint,
-            coachVisible =
-                frame.connected && !frame.settings.talkCoachSeen && !frame.app.coachPending,
+            coachVisible = frame.connected && !frame.settings.talkCoachSeen,
         ),
         TalkStatusActions(
             onKeepListening = { controller.setListen(ListenMode.ON) },

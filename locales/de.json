@@ -591,12 +591,6 @@
         "unknown": "Wir wissen nicht, was zwischen {start} und {end} passiert ist.",
         "unknownAt": "Wir wissen nicht, was um {time} passiert ist."
       },
-      "coach": {
-        "bar": "Grün heißt: du überwachst. Wird es rot oder verschwindet es, überwachst du nicht.",
-        "listen": "Tippe auf Zuhören, um den Raum zu hören.",
-        "test": "Starte einen Testalarm, damit du weißt, wie sich ein Alarm anfühlt.",
-        "runTest": "Testalarm jetzt starten"
-      },
       "alert": {
         "title": "Das Kind macht Geräusche",
         "ended": "Das Geräusch ist vorbei.",

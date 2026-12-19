@@ -161,6 +161,8 @@ Stage 0 status (2026-12-19): F1 (heartbeat capped at 10 s, tied to `STILL_LOUD_M
 
 Nothing here is in the backlog or in a change yet. Stages 2 and 3 need a WIP place the owner assigns.
 
+Owner, 2026-12-19: the device check of F10–F14 is postponed; stage 1 starts without it. The findings stay open.
+
 ## 8. Decisions
 
 **Decided by the owner, 2026-12-19** (after two concerns: a parent who falls asleep again or returns to bed without telling the app, and a parent phone taken into the child's room):

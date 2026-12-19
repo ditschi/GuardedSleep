@@ -469,12 +469,10 @@ describe("WebController: contract state from the core", () => {
     expect(get(t.controller.parent).missed).toBeNull();
   });
 
-  it("small flags: onboarding, coach, kiosk, test result", () => {
+  it("small flags: onboarding, kiosk, test result", () => {
     const t = setup();
     t.controller.completeOnboarding();
     expect(get(t.controller.app).onboardingDone).toBe(true);
-    t.controller.dismissCoach();
-    expect(get(t.controller.app).coachPending).toBe(false);
     t.controller.setKioskLocked(true);
     expect(get(t.controller.baby).kioskLocked).toBe(true);
     t.controller.reportTestResult(false);

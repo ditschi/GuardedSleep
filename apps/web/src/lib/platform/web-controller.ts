@@ -643,10 +643,6 @@ export class WebController implements AppController {
     void this.deps.gate.unlock();
   }
 
-  dismissCoach(): void {
-    this.setApp({ coachPending: false });
-  }
-
   // ---- pairing -----------------------------------------------------------------------------
 
   /**

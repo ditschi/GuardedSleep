@@ -343,19 +343,6 @@ class UiJourneyTest : JourneyHost() {
     }
 
     @Ignore(
-        "The first-run coach is only in alpha-ux-flows: docs/backlog.md IDEA about the first-run " +
-            "coach (ui-journey-tests)"
-    )
-    @Test
-    fun firstRunCoachIsShownAndDismissed() {
-        firstRunAndPair()
-        awaitShown(Device.PARENT, "coach_first_run")
-        tap(Device.PARENT, "coach_later")
-        assertNotShown(Device.PARENT, "coach_first_run")
-        assertFalse(phones.parent.app.value.coachPending)
-    }
-
-    @Ignore(
         "Settings test alert while not monitoring does nothing: docs/backlog.md IDEA \"Settings " +
             "→ Test alert while not monitoring\" (ui-journey-tests)"
     )
