@@ -525,12 +525,6 @@
         "unknown": "Nous ne savons pas ce qui s'est passé entre {start} et {end}.",
         "unknownAt": "Nous ne savons pas ce qui s'est passé à {time}."
       },
-      "coach": {
-        "bar": "Vert signifie que vous surveillez. S'il devient rouge ou disparaît, ce n'est plus le cas.",
-        "listen": "Touchez Écouter pour entendre la pièce.",
-        "test": "Lancez une alerte test pour savoir à quoi ressemble une alerte.",
-        "runTest": "Lancer l'alerte test maintenant"
-      },
       "alert": {
         "title": "L'enfant fait du bruit",
         "ended": "Le son s'est arrêté.",

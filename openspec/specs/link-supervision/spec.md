@@ -170,7 +170,7 @@ Attempts SHALL be identified by a local `u32` handle between core and platform a
 
 ### Requirement: Bidirectional heartbeat
 
-Both sides SHALL send `heartbeat` over the DataChannel every `heartbeat_interval_ms` (default 5 s, configurable 5–15 s). Each heartbeat SHALL carry the `seq` of the last heartbeat received from the peer (`ack`) and the milliseconds it held that value before sending (`ack_hold_ms`). The heartbeat `t` field SHALL be opaque to the receiver. `last_alive` SHALL be the time of the last DataChannel message from the peer, and all escalation timing SHALL be measured from it.
+Both sides SHALL send `heartbeat` over the DataChannel every `heartbeat_interval_ms` (default 5 s, configurable 5–10 s). Each heartbeat SHALL carry the `seq` of the last heartbeat received from the peer (`ack`) and the milliseconds it held that value before sending (`ack_hold_ms`). The heartbeat `t` field SHALL be opaque to the receiver. `last_alive` SHALL be the time of the last DataChannel message from the peer, and all escalation timing SHALL be measured from it.
 
 #### Scenario: Baby learns whether a parent listens
 
@@ -179,8 +179,8 @@ Both sides SHALL send `heartbeat` over the DataChannel every `heartbeat_interval
 
 #### Scenario: Heartbeat interval bounds
 
-- **WHEN** a platform configures an interval of 4 999, 5 000, 15 000 or 15 001 ms
-- **THEN** 4 999 and 15 001 are configuration errors, and 5 000 and 15 000 are valid with liveness 15 s and 35 s
+- **WHEN** a platform configures an interval of 4 999, 5 000, 10 000 or 10 001 ms
+- **THEN** 4 999 and 10 001 are configuration errors, and 5 000 and 10 000 are valid with liveness 15 s and 25 s
 
 #### Scenario: Opaque t
 
@@ -194,7 +194,7 @@ Both sides SHALL send `heartbeat` over the DataChannel every `heartbeat_interval
 
 ### Requirement: Loss detection
 
-A verified attempt SHALL be considered lost when its peer connection is `failed` or `closed`, its DataChannel closes, or no DataChannel message arrives for `liveness_ms = 2 × interval + 5 s` (15 s default, 35 s maximum). The `disconnected` state alone, absence from a relay room and the closing of mailboxes SHALL NOT count as loss.
+A verified attempt SHALL be considered lost when its peer connection is `failed` or `closed`, its DataChannel closes, or no DataChannel message arrives for `liveness_ms = 2 × interval + 5 s` (15 s default, 25 s maximum). The `disconnected` state alone, absence from a relay room and the closing of mailboxes SHALL NOT count as loss.
 
 #### Scenario: Peer goes silent
 
@@ -218,7 +218,7 @@ A verified attempt SHALL be considered lost when its peer connection is `failed`
 
 ### Requirement: Configuration invariants
 
-The `Link` SHALL reject a configuration where `heartbeat_interval_ms` is outside 5–15 s, where `liveness_ms > alarm_after_ms − 20 s`, or where `alarm_after_ms` is not below the level-3 threshold (180 s).
+The `Link` SHALL reject a configuration where `heartbeat_interval_ms` is outside 5–10 s, where `liveness_ms > alarm_after_ms − 20 s`, or where `alarm_after_ms` is not below the level-3 threshold (180 s), or where `noise_hold_ms` is outside 1–15 s.
 
 #### Scenario: Alarm at the level-3 threshold
 
@@ -1369,3 +1369,12 @@ Every `noise_alert` SHALL carry the baby's per-link event number. A short re-rep
 
 - **WHEN** a `noise_alert` carries `reopen` as a string
 - **THEN** the message is rejected as invalid
+
+### Requirement: A failing core ends the run loudly
+
+The Android platform SHALL end a run when the core throws an unexpected exception while it handles an input, and SHALL report the run as `failed_needs_user` before the teardown, so the parent's connection alarm and the baby's own screen tell the user. It SHALL NOT go on silently, retry or restart on a timer, and it SHALL log only the exception class. Under a baby hub only the failing link ends. An exception from a platform task the runner posted keeps its tolerant handling.
+
+#### Scenario: A core exception ends the run as a failure
+
+- **WHEN** the core throws an unexpected exception while handling an input
+- **THEN** the run reports `failed_needs_user` and is torn down, and the core is closed

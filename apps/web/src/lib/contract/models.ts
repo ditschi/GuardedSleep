@@ -840,8 +840,6 @@ export interface AppState {
   autoStarted: boolean;
   /** False while monitoring is on but nothing keeps the page alive: show red, never green. */
   backgroundProtection: boolean;
-  /** Show the first-run coach marks on the parent monitoring screen once. */
-  coachPending: boolean;
   deviceCheck: DeviceCheck;
   /** Why the device check is not OK, worst first; empty while unknown or OK. */
   deviceCheckReasons: DeviceCheckReason[];
@@ -1093,7 +1091,6 @@ export function defaultAppState(): AppState {
     monitoring: false,
     autoStarted: false,
     backgroundProtection: true,
-    coachPending: false,
     deviceCheck: "unknown",
     deviceCheckReasons: [],
     deviceCheckMailboxes: [],

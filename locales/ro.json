@@ -525,12 +525,6 @@
         "unknown": "Nu știm ce s-a întâmplat între {start} și {end}.",
         "unknownAt": "Nu știm ce s-a întâmplat la {time}."
       },
-      "coach": {
-        "bar": "Verde înseamnă că monitorizezi. Dacă devine roșu sau dispare, nu monitorizezi.",
-        "listen": "Atinge Ascultă pentru a auzi camera.",
-        "test": "Rulează o alertă de test ca să știi cum se simte o alertă.",
-        "runTest": "Rulează acum alerta de test"
-      },
       "alert": {
         "title": "Copilul face zgomot",
         "ended": "Sunetul s-a oprit.",

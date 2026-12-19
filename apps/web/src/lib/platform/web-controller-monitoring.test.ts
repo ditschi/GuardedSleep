@@ -74,13 +74,13 @@ describe("WebController: monitoring", () => {
     const t = setup();
     t.controller.updateSettings((s) => ({
       ...s,
-      heartbeatSeconds: 15,
+      heartbeatSeconds: 10,
       threshold: 0.3,
       holdSeconds: 7,
     }));
     await pairedParent(t);
     expect(t.core.configs[0]).toMatchObject({
-      heartbeat_interval_ms: 15_000,
+      heartbeat_interval_ms: 10_000,
       noise_threshold: 0.3,
       noise_hold_ms: 7_000,
     });
@@ -91,6 +91,10 @@ describe("WebController: monitoring", () => {
     low.controller.updateSettings((s) => ({ ...s, heartbeatSeconds: 1 }));
     await pairedParent(low);
     expect(low.core.configs[0]?.heartbeat_interval_ms).toBe(5_000);
+    const high = setup();
+    high.controller.updateSettings((s) => ({ ...s, heartbeatSeconds: 15 }));
+    await pairedParent(high);
+    expect(high.core.configs[0]?.heartbeat_interval_ms).toBe(10_000);
   });
 
   it("the pairing record is the only mailbox source: the advanced list never overrides an invite", async () => {
@@ -465,12 +469,10 @@ describe("WebController: contract state from the core", () => {
     expect(get(t.controller.parent).missed).toBeNull();
   });
 
-  it("small flags: onboarding, coach, kiosk, test result", () => {
+  it("small flags: onboarding, kiosk, test result", () => {
     const t = setup();
     t.controller.completeOnboarding();
     expect(get(t.controller.app).onboardingDone).toBe(true);
-    t.controller.dismissCoach();
-    expect(get(t.controller.app).coachPending).toBe(false);
     t.controller.setKioskLocked(true);
     expect(get(t.controller.baby).kioskLocked).toBe(true);
     t.controller.reportTestResult(false);

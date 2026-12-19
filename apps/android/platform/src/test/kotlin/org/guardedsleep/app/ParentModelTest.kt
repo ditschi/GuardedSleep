@@ -549,6 +549,16 @@ class ParentModelTest {
     }
 
     @Test
+    fun theListenLimitMutesTheRemoteAudioAtOnce() {
+        connected()
+        assertTrue(model.setListen(ListenMode.ON, clock.now))
+        assertEquals(false, effects.muted.last())
+        clock.advance(AlertPolicy.LISTEN_MAX_MS)
+        model.onTick(clock.now)
+        assertEquals(true, effects.muted.last())
+    }
+
+    @Test
     fun webBabyStatusIsUnknownNotAlarming() {
         connected()
         val web =

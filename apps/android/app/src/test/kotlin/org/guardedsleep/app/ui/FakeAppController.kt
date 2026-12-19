@@ -545,10 +545,6 @@ class FakeAppController(
         calls += "talkSettingsOpened"
     }
 
-    override fun dismissCoach() {
-        calls += "dismissCoach"
-    }
-
     /**
      * The wall clock the fake resolves night mode against (the shared test clock, UTC; the real
      * window logic runs).

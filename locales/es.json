@@ -525,12 +525,6 @@
         "unknown": "No sabemos qué ocurrió entre las {start} y las {end}.",
         "unknownAt": "No sabemos qué ocurrió a las {time}."
       },
-      "coach": {
-        "bar": "Verde significa que está vigilando. Si se pone rojo o desaparece, no lo está.",
-        "listen": "Toque Escuchar para oír la habitación.",
-        "test": "Haga una alerta de prueba para saber cómo es una alerta.",
-        "runTest": "Hacer la prueba ahora"
-      },
       "alert": {
         "title": "El niño está haciendo ruido",
         "ended": "El sonido ha parado.",

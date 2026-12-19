@@ -601,12 +601,6 @@
         "unknown": "We don't know what happened between {start} and {end}.",
         "unknownAt": "We don't know what happened at {time}."
       },
-      "coach": {
-        "bar": "Green means you're monitoring. If it turns red or disappears, you are not.",
-        "listen": "Tap Listen to hear the room.",
-        "test": "Run a test alert so you know what an alert feels like.",
-        "runTest": "Run test alert now"
-      },
       "alert": {
         "title": "The child is making sound",
         "ended": "The sound has stopped.",
