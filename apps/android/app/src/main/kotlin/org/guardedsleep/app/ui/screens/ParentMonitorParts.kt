@@ -99,12 +99,6 @@ private fun ColumnScope.MiddleCards(frame: MonitorFrame, controller: AppControll
             tag = "parent_stale_pairing_hint",
         )
     }
-    if (frame.app.coachPending) {
-        CoachCard(controller) {
-            controller.dismissCoach()
-            ui.sheet = ParentSheet.PROBE
-        }
-    }
     if (restoredAfterMs == null) {
         p.missed?.let { MissedCard(it, frame.wall) { controller.dismissMissedEvents() } }
     }
@@ -303,8 +297,7 @@ internal fun ColumnScope.MonitorDock(
             p,
             frame.clocks,
             ui.talkHint,
-            coachVisible =
-                frame.connected && !frame.settings.talkCoachSeen && !frame.app.coachPending,
+            coachVisible = frame.connected && !frame.settings.talkCoachSeen,
         ),
         TalkStatusActions(
             onKeepListening = { controller.setListen(ListenMode.ON) },
@@ -323,6 +316,12 @@ internal fun ColumnScope.MonitorDock(
     ListenButton(ListenUi(p.listen, frame.connected), { controller.setListen(it) })
     DockRow(frame, controller, ui)
 }
+
+/** What a tap on the Pause tile does; while paused the status line has the time. */
+@Composable
+private fun pauseTileSub(frame: MonitorFrame): String? =
+    if (frame.paused) null
+    else stringResource(R.string.native_ui_pause_consequence_tile, PAUSE_TAP_MINUTES)
 
 /** Unequal widths keep every one-line label whole: "Pause noise alerts" is the longest. */
 @Composable
@@ -348,6 +347,7 @@ private fun DockRow(frame: MonitorFrame, controller: AppController, ui: MonitorU
                 stringResource(R.string.native_ui_pause_button),
                 "alert_pause_button",
                 active = frame.paused,
+                sub = pauseTileSub(frame),
             ),
             // One tap pauses for 10 minutes; the banner changes or ends it.
             {

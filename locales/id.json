@@ -525,12 +525,6 @@
         "unknown": "Kami tidak tahu apa yang terjadi antara {start} dan {end}.",
         "unknownAt": "Kami tidak tahu apa yang terjadi pada {time}."
       },
-      "coach": {
-        "bar": "Hijau berarti Anda sedang memantau. Jika berubah merah atau hilang, berarti tidak memantau.",
-        "listen": "Ketuk Dengarkan untuk mendengar ruangan.",
-        "test": "Jalankan peringatan uji agar Anda tahu seperti apa rasanya.",
-        "runTest": "Jalankan peringatan uji sekarang"
-      },
       "alert": {
         "title": "Anak sedang bersuara",
         "ended": "Suara telah berhenti.",

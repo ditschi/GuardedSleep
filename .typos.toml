@@ -57,6 +57,8 @@ extend-exclude = [
   ".git/**",
   # Owner-facing decision notes of agent runs are German (typos is English only).
   "scratchpad/**",
+  # Working papers of the 2026-12-19 UX review quote German UI copy proposals.
+  "docs/reviews/2026-12-19-ux-and-logic-review/appendix/**",
   # Generated vectors, traces and scenarios carry base64 ids that typos would "correct".
   "crates/guardedsleep-core/vectors/**",
   "crates/guardedsleep-sim/scenarios/**",

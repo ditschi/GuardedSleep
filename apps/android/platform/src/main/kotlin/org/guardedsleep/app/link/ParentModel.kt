@@ -452,7 +452,8 @@ class ParentModel(
         room.tick(now)
         quiet.endAwaitingIfDue(now)
         talk.tick(now)
-        listen.endAtLimit(now)
+        // The limit ends the listen without a core event, so the mute follows here.
+        if (listen.endAtLimit(now)) events.applyMute()
         silenceRequest.tick(now)
         publish(now)
     }

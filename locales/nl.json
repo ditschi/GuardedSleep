@@ -525,12 +525,6 @@
         "unknown": "We weten niet wat er tussen {start} en {end} is gebeurd.",
         "unknownAt": "We weten niet wat er om {time} is gebeurd."
       },
-      "coach": {
-        "bar": "Groen betekent dat je aan het bewaken bent. Als het rood wordt of verdwijnt, bewaak je niet.",
-        "listen": "Tik op Luister om de kamer te horen.",
-        "test": "Voer een testmelding uit zodat je weet hoe een melding aanvoelt.",
-        "runTest": "Testmelding nu uitvoeren"
-      },
       "alert": {
         "title": "Het kind maakt geluid",
         "ended": "Het geluid is gestopt.",

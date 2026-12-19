@@ -440,12 +440,19 @@
       "listen": {
         "idle": "Listen",
         "disabled": "Listen when connected",
-        "idleSub": "Tap to hear the room",
+        "idleSub": "Hear the room until you stop",
         "on": "Listening · tap to stop",
-        "onSub": "Room sound on the speaker",
+        "onSub": "Noise plays the room, no alarm tone",
         "disabledSub": "Not connected right now",
         "stateOn": "Listening",
         "stateOff": "Not listening"
+      },
+      "statusLine": {
+        "atOnce": "Watching. Noise alerts you at once",
+        "screenOnly": "Watching. Noise lights the screen only, no sound",
+        "custom": "Watching. {alerts}",
+        "listening": "Listening to the room. Noise plays it, no alarm tone",
+        "noiseNow": "Noise heard. Alerting you now"
       },
       "pause": {
         "button": "Pause noise alerts",
@@ -455,6 +462,7 @@
         "tilePaused": "Paused",
         "snackbar": "Noise alerts paused for {minutes} min",
         "undo": "Undo",
+        "consequenceTile": "No alerts for {minutes} min",
         "bannerUntil": "Paused until {time}, or after {minutes} min of quiet",
         "bannerGentle": "Gentle alerts until {time}",
         "noiseIndicatorQuiet": "Quiet so far",
@@ -600,12 +608,6 @@
         "none": "No sounds while disconnected.",
         "unknown": "We don't know what happened between {start} and {end}.",
         "unknownAt": "We don't know what happened at {time}."
-      },
-      "coach": {
-        "bar": "Green means you're monitoring. If it turns red or disappears, you are not.",
-        "listen": "Tap Listen to hear the room.",
-        "test": "Run a test alert so you know what an alert feels like.",
-        "runTest": "Run test alert now"
       },
       "alert": {
         "title": "The child is making sound",
@@ -1052,9 +1054,9 @@
         "actionSub": "Closes this screen"
       },
       "tool": {
-        "nightA11yOff": "Night mode: off",
-        "nightA11yOn": "Night mode: on",
-        "nightA11yAuto": "Night mode: automatic",
+        "nightA11yOff": "Night mode: off. Tap to dim the screen",
+        "nightA11yOn": "Night mode: on. Tap to turn it off",
+        "nightA11yAuto": "Night mode: automatic. Tap to switch for now",
         "nightOn": "On",
         "nightAuto": "Auto"
       },

@@ -449,29 +449,3 @@ internal fun MissedCard(m: MissedEventsUi, wall: Long, onOk: () -> Unit) {
         )
     }
 }
-
-@Composable
-internal fun CoachCard(controller: AppController, onRunTest: () -> Unit) {
-    AppCard(
-        Modifier.testTag("coach_first_run"),
-        container = MaterialTheme.colorScheme.primaryContainer,
-    ) {
-        val c = MaterialTheme.colorScheme.onPrimaryContainer
-        listOf(
-                R.string.native_ui_coach_bar,
-                R.string.native_ui_coach_listen,
-                R.string.native_ui_coach_test,
-            )
-            .forEach {
-                Text(stringResource(it), color = c, style = MaterialTheme.typography.bodyLarge)
-            }
-        PrimaryButton(
-            ControlLabel(stringResource(R.string.native_ui_coach_run_test), "coach_run_test"),
-            onRunTest,
-        )
-        QuietButton(
-            ControlLabel(stringResource(R.string.native_ui_common_later), "coach_later"),
-            { controller.dismissCoach() },
-        )
-    }
-}

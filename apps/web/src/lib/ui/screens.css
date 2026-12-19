@@ -783,6 +783,10 @@
   }
 
   /* Tool row: settings gear first and fixed, then the night chip; wraps at large text. */
+  .gs-status-line {
+    margin: 0;
+    font-weight: 600;
+  }
   .gs-tools {
     display: flex;
     flex-wrap: wrap;

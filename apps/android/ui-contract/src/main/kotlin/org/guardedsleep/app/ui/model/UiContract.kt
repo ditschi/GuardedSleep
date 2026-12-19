@@ -920,8 +920,6 @@ data class AppState(
      * never green.
      */
     val backgroundProtection: Boolean = true,
-    /** Show the first-run coach marks on the parent monitoring screen once. */
-    val coachPending: Boolean = false,
     val deviceCheck: DeviceCheck = DeviceCheck.UNKNOWN,
     /** Why the device check is not OK, worst first; empty while unknown or OK. */
     val deviceCheckReasons: List<DeviceCheckReason> = emptyList(),
@@ -1248,8 +1246,6 @@ interface AppController {
 
     /** Parent answered "Did you hear and feel it?" after a test alert. */
     fun reportTestResult(heardAndFelt: Boolean)
-
-    fun dismissCoach()
 
     // Talk-back (`add-talk-back`).
     /** Parent: the talk button went down or up (a press without permission sends nothing). */
