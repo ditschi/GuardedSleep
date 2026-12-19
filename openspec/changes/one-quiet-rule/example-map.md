@@ -25,14 +25,14 @@ The acceptance glossary (`openspec/glossary/parent-alerts.md`) gets these rows t
 - confirmed: A noise alert runs at 03:02. Anna taps Quiet. Sound and vibration stop, the status line reads "Quiet until 03:12", with the line "Only this device is quiet. Rings again when the child cries for 1 min."
 - confirmed: No alert runs at 22:00. Anna taps Quiet: the same 10 min start, the line reads "Quiet until 22:10".
 - confirmed: Quiet runs until 03:12, it is 03:04. Anna taps "+10 min" three times: 03:22, 03:32, then 03:34, because at most 30 min may remain. At 03:20 a further tap gives 03:30.
-- proposed: Quiet runs until 03:12. At 03:05 Anna taps the Quiet chip: Quiet ends at once, the line reads "Watching.", nothing vibrates.
+- confirmed: Quiet runs until 03:12. At 03:05 Anna taps the Quiet chip: Quiet ends at once, the line reads "Watching.", nothing vibrates.
 
 ### Questions
 
 - [x] Quiet without a running alert starts the same 10 min. Owner, 2026-12-19: yes.
 - [x] Extension: "+10 min" per tap, at most 30 min remaining, no limit on the number of taps. Owner, 2026-12-19 (a limit of three taps was rejected).
 - [x] The 5 and 30 min chips go. Owner, 2026-12-19.
-- [ ] A tap on the Quiet chip ends Quiet early, without vibration and without a gentle start?
+- [x] A tap on the Quiet chip ends Quiet early, without vibration and without a gentle start. Owner, 2026-12-19.
 
 ### Seam
 
@@ -165,7 +165,7 @@ Core unit tests with two parent links (`BabyHub`) and a simulation scenario; Kot
 - confirmed: Anna is the only connected parent device. The button is there; after the hold the card adds "No other device is connected. Nobody else is alerted."
 - confirmed (failure): At 04:10 Anna's battery dies. At 04:11 (more than 60 s without a connection) Ben's device vibrates, shows "Anna's phone is not connected. This phone is watching again." and alerts normally.
 - confirmed (failure): Anna stops the monitoring on her device while she stays. The confirmation says "Ben's device alerts again"; after it Ben's device alerts normally for noise, without an alert at that moment.
-- proposed: The button reacts only after a hold of 1 s (a ring fills while holding); a short tap shows "Hold to stay with the child". "No longer with the child" and "Alerts on" react to a plain tap, because they only add alerting.
+- confirmed: The button reacts only after a hold of 1 s (a ring fills while holding); a short tap shows "Hold to stay with the child". "No longer with the child" and "Alerts on" react to a plain tap, because they only add alerting.
 
 ### Questions
 
@@ -176,7 +176,7 @@ Core unit tests with two parent links (`BabyHub`) and a simulation scenario; Kot
 - [x] Stopping the monitoring while staying lets the other parent device alert normally, and the confirmation says so. Owner, 2026-12-19.
 - [x] With one parent device the button stays, with the hint. Owner, 2026-12-19.
 - [x] The button must not be triggered by accident; a protection like the one of Talk. Owner, 2026-12-19.
-- [ ] The protection is a hold of 1 s in all three places (Talk needs 500 ms)?
+- [x] The protection is a hold of 1 s in all three places (Talk needs 500 ms). Owner, 2026-12-19.
 
 ### Seam
 
@@ -186,16 +186,16 @@ Core unit tests with two parent links (`BabyHub`) and a simulation scenario; Kot
 
 ### Examples
 
-- proposed: Anna stays with the child. A noise event starts at 05:00. At 05:02 her device vibrates and shows "Still with the child?" with the button "Yes, still with the child"; it vibrates again every 30 s. She taps the button at 05:03: the vibration stops, Ben's device stays silent.
-- proposed: Same start, Anna left at 04:50 and forgot the button. Nobody taps. At 05:05 the state ends on both devices: Ben's device starts the full alert, Anna's device alerts as well and reads "Not confirmed. Alerts are on again."
+- confirmed: Anna stays with the child. A noise event starts at 05:00. At 05:02 her device vibrates and shows "Still with the child?" with the button "Yes, still with the child"; it vibrates again every 30 s. She taps the button at 05:03: the vibration stops, Ben's device stays silent.
+- confirmed: Same start, Anna left at 04:50 and forgot the button. Nobody taps. At 05:05 the state ends on both devices: Ben's device starts the full alert, Anna's device alerts as well and reads "Not confirmed. Alerts are on again."
 - proposed: Anna tapped "Yes, still with the child" at 05:03 and the child cries on. The next vibration comes at 05:18 (15 min later); without a tap Ben is alerted at 05:21.
-- proposed (failure): The noise event ends at 05:01:30. Nothing vibrates, nothing changes.
+- confirmed (failure): The noise event ends at 05:01:30. Nothing vibrates, nothing changes.
 
 ### Questions
 
 - [x] The staying device vibrates repeatedly during long noise so the parent confirms, and the other parent is alerted after 5 min without a confirmation. Owner, 2026-12-19.
-- [ ] The vibration starts after 2 min of a noise event and repeats every 30 s?
-- [ ] Without a tap after 5 min the whole state ends on both devices (one ending, as at the unanswered question), with the full alert on both?
+- [x] The vibration starts after 2 min of a noise event and repeats every 30 s. Owner, 2026-12-19.
+- [x] Without a tap after 5 min the whole state ends on both devices (one ending, as at the unanswered question), with the full alert on both. Owner, 2026-12-19.
 - [ ] One tap covers 15 min of further noise, then the 2 min and 5 min count again?
 
 ### Seam
