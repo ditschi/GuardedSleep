@@ -516,7 +516,8 @@
         "usedYesterday": "昨天使用过",
         "usedDaysAgo": "{count, plural, other {上次使用于 # 天前}}",
         "forgotten": "已忘记{name}",
-        "letAnotherJoin": "允许另一台家长设备加入"
+        "letAnotherJoin": "允许另一台家长设备加入",
+        "manageParents": "管理家长设备"
       },
       "missed": {
         "some": "断开期间：{start} 至 {end} 之间有 {count, plural, other {# 次声音}}。最响：{level}。",

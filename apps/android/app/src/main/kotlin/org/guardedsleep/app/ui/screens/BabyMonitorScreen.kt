@@ -64,11 +64,11 @@ import org.guardedsleep.app.ui.theme.LocalAppColors
 import org.guardedsleep.app.ui.theme.LocalSafetyColors
 import org.guardedsleep.app.ui.theme.StateColors
 
-private const val AutoLockSeconds = 30
+internal const val AutoLockSeconds = 30
 
 /** Ends the awake screen after [AutoLockSeconds] without a touch. */
 @Stable
-private class IdleTimer(private val elapsedNow: () -> Long) {
+internal class IdleTimer(private val elapsedNow: () -> Long) {
     var lastTouch by mutableLongStateOf(elapsedNow())
 
     fun touch() {
@@ -80,11 +80,11 @@ private class IdleTimer(private val elapsedNow: () -> Long) {
 }
 
 /** The idle time ran out, and the dev-only keep-awake switch is not holding the screen open. */
-private fun shouldAutoLock(ticking: Boolean, secondsLeft: Int, keepAwake: Boolean): Boolean =
+internal fun shouldAutoLock(ticking: Boolean, secondsLeft: Int, keepAwake: Boolean): Boolean =
     ticking && secondsLeft == 0 && !keepAwake
 
 /** Every touch, in the initial pass so no child can hide it, restarts the idle timer. */
-private suspend fun PointerInputScope.watchTouches(timer: IdleTimer) {
+internal suspend fun PointerInputScope.watchTouches(timer: IdleTimer) {
     awaitPointerEventScope {
         while (true) {
             awaitPointerEvent(PointerEventPass.Initial)
@@ -95,7 +95,11 @@ private suspend fun PointerInputScope.watchTouches(timer: IdleTimer) {
 
 /** S07: baby phone awake (after unlock or before the first auto-lock). Dark theme only, silent. */
 @Composable
-fun BabyMonitorScreen(controller: AppController, onSettings: () -> Unit) {
+fun BabyMonitorScreen(
+    controller: AppController,
+    onSettings: () -> Unit,
+    onManageParents: () -> Unit = {},
+) {
     val b = controller.baby.collectAsState().value
     val app = controller.app.collectAsState().value
     val env = LocalUiEnv.current
@@ -131,13 +135,7 @@ fun BabyMonitorScreen(controller: AppController, onSettings: () -> Unit) {
                 BabyFacts(b, app)
                 SilenceNotes(b, controller)
                 MicSection(b)
-                SecondaryButton(
-                    ControlLabel(
-                        stringResource(R.string.native_ui_connections_let_another_join),
-                        "baby_let_another_join",
-                    ),
-                    { controller.letAnotherParentJoin() },
-                )
+                ParentDeviceButtons(controller, onManageParents)
                 BabyButtons { confirmStop = true }
                 Body(
                     stringResource(R.string.native_ui_kiosk_unlocked_hint),
@@ -354,6 +352,25 @@ private fun MicSection(b: BabyMonitorState) {
     Body(stringResource(R.string.native_ui_baby_mic_level), tag = "baby_mic_level")
     MicLevelBar(SoundReading(b.micLevel, b.threshold))
     Spacer(Modifier.height(8.dp))
+}
+
+/** The two ways to change who may watch: let another parent device join, or manage the list. */
+@Composable
+private fun ParentDeviceButtons(controller: AppController, onManageParents: () -> Unit) {
+    SecondaryButton(
+        ControlLabel(
+            stringResource(R.string.native_ui_connections_let_another_join),
+            "baby_let_another_join",
+        ),
+        { controller.letAnotherParentJoin() },
+    )
+    SecondaryButton(
+        ControlLabel(
+            stringResource(R.string.native_ui_connections_manage_parents),
+            "baby_manage_parents",
+        ),
+        onManageParents,
+    )
 }
 
 @Composable

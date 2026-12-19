@@ -46,6 +46,7 @@ import org.guardedsleep.app.ui.screens.BabyMonitorScreen
 import org.guardedsleep.app.ui.screens.BuildInfo
 import org.guardedsleep.app.ui.screens.HomeScreen
 import org.guardedsleep.app.ui.screens.LinkAlarmContent
+import org.guardedsleep.app.ui.screens.ManageParentsScreen
 import org.guardedsleep.app.ui.screens.NameStepScreen
 import org.guardedsleep.app.ui.screens.NoiseAlertContent
 import org.guardedsleep.app.ui.screens.PairBabyScreen
@@ -93,6 +94,7 @@ private enum class Overlay {
     NONE,
     SETTINGS,
     SETUP,
+    MANAGE_PARENTS,
 }
 
 /**
@@ -114,6 +116,10 @@ private class Navigation(
 
     fun openSettings() {
         overlay = Overlay.SETTINGS
+    }
+
+    fun openManageParents() {
+        overlay = Overlay.MANAGE_PARENTS
     }
 
     fun closeSettings() {
@@ -169,6 +175,17 @@ private fun isLockedKiosk(app: AppState, baby: BabyMonitorState) =
     app.role == Role.BABY && app.monitoring && baby.kioskLocked
 
 /**
+ * The lock wins over an open overlay: once the kiosk is locked the overlay is dropped, so the
+ * unlock lands on the baby screen again and never on a list left open (`baby-manage-parents`).
+ */
+@Composable
+private fun CloseWhenKioskLocks(locked: Boolean, nav: Navigation) {
+    LaunchedEffect(locked) {
+        if (locked && nav.overlay == Overlay.MANAGE_PARENTS) nav.closeSettings()
+    }
+}
+
+/**
  * Screen choice is a pure function of [AppState]/pairing so process restarts and the platform layer
  * (which owns `monitoring`) can never disagree with the UI. Only settings/setup are local overlays.
  */
@@ -184,6 +201,7 @@ private fun AppNavigator(controller: AppController) {
     val autoScanned = rememberAutoScanned(app, pairing)
     BabyInviteEffect(controller, app, pairing)
     CloseSettingsWhenMonitoringEnds(app.monitoring, nav)
+    CloseWhenKioskLocks(isLockedKiosk(app, baby), nav)
     val gate = gateOf(app, baby, nav.inSettings)
     val nameStep = rememberNameStep(app, pairing)
     // Over the lock screen nothing but the monitor may show: overlays close on the edge.
@@ -304,6 +322,7 @@ private fun OverlayScreen(controller: AppController, nav: Navigation, viewRole: 
         when (nav.overlay) {
             Overlay.SETUP ->
                 SetupScreen(controller, viewRole, onBack = { nav.overlay = Overlay.SETTINGS })
+            Overlay.MANAGE_PARENTS -> ManageParentsScreen(controller, onBack = nav::closeSettings)
             else -> SettingsOverlay(controller, nav)
         }
     }
@@ -344,7 +363,11 @@ private fun MonitoringScreen(controller: AppController, nav: Navigation, role: R
         LaunchedEffect(nav.openProbe) { if (nav.openProbe) nav.openProbe = false }
         ParentMonitorScreen(controller, onSettings = nav::openSettings, initialSheet = sheet)
     } else {
-        BabyMonitorScreen(controller, onSettings = nav::openSettings)
+        BabyMonitorScreen(
+            controller,
+            onSettings = nav::openSettings,
+            onManageParents = nav::openManageParents,
+        )
     }
 }
 

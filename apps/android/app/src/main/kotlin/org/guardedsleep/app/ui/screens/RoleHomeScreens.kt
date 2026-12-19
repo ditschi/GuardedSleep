@@ -206,7 +206,7 @@ private fun homeRoleOrder(app: AppState): List<Role> {
 
 /** The dialogs of Home: rename and forget act on the connection's own role. */
 @Composable
-private fun HomeDialogs(controller: AppController, dialogs: RowDialogs) {
+internal fun HomeDialogs(controller: AppController, dialogs: RowDialogs) {
     val app = controller.app.collectAsState().value
     val view = LocalView.current
     dialogs.renaming?.let { ref ->
