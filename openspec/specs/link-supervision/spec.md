@@ -1369,3 +1369,17 @@ Every `noise_alert` SHALL carry the baby's per-link event number. A short re-rep
 
 - **WHEN** a `noise_alert` carries `reopen` as a string
 - **THEN** the message is rejected as invalid
+
+### Requirement: A failing core ends the run loudly
+
+The Android platform SHALL end a run when the core, or a task the runner posted, throws an unexpected exception, because the core's state after it is unknown. It SHALL report the run as `failed_needs_user` before it tears the run down, so the parent's connection alarm (all channels) and the baby's own screen tell the user; it SHALL NOT go on silently, retry or restart on a timer, and it SHALL log only the exception class. Under a baby hub only the failing link ends.
+
+#### Scenario: A core exception ends the run as a failure
+
+- **WHEN** the core throws an unexpected exception while handling an input
+- **THEN** the run reports `failed_needs_user` and is torn down, and the core is closed
+
+#### Scenario: A runner task exception ends the run as a failure
+
+- **WHEN** a task posted to the runner throws an unexpected exception
+- **THEN** the run reports `failed_needs_user` and is torn down
