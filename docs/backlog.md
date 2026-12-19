@@ -184,7 +184,7 @@ Checks that need a human and real hardware. They do not block an archive; tick o
 - `IDEA` A web baby unit that serves two parent devices, like the Android baby since `multi-parent-pairings` (the web baby keeps one pairing).
 - `IDEA` About/FAQ: hardware vs software baby monitors and range expectations (Wi-Fi, hotspot, internet).
 - `IDEA` Responsive layout for tablets.
-- `IDEA` First-run walkthrough on the parent monitoring screen (alpha-ux-flows §3.2 step 4): the unwired groundwork (coach card, `coachPending`, `dismissCoach`, 3 strings in 20 locales) was removed on 2026-12-19 because it was never shown; a walkthrough would be designed fresh.
+- `IDEA` First-run walkthrough on the parent monitoring screen (alpha-ux-flows §3.2 step 4): the unwired groundwork (coach card, `coachPending`, `dismissCoach`, 4 strings in 20 locales) was removed on 2026-12-19 because it was never shown; a walkthrough would be designed fresh.
 - `IDEA` Cleanup: Android `AppState.paired` is redundant with `connections.isNotEmpty()` since saved connections per role (#56) and the one Home (`redesign-calm-ui`); remove it or keep it for parity with the web contract, which has no saved connections yet. Decide together with the web parity question.
 
 ### ui-appearance
