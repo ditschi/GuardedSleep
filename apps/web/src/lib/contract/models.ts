@@ -272,6 +272,8 @@ export interface ParentMonitorState {
   pause: PauseUi | null;
   /** The gentle-alert window after a pause is open until then (wall clock); null when not. */
   softWindowUntilWallMs: number | null;
+  /** A pause just ended without the parent's own tap: "Alerts are on again" shows until then. */
+  pauseEndedNoteUntilWallMs: number | null;
   readiness: ReadinessIssue[];
   silenceRequest: SilenceRequest;
   missed: MissedEventsUi | null;
@@ -911,6 +913,7 @@ export function defaultParentMonitor(): ParentMonitorState {
     audioMuted: true,
     pause: null,
     softWindowUntilWallMs: null,
+    pauseEndedNoteUntilWallMs: null,
     readiness: [],
     silenceRequest: "idle",
     missed: null,

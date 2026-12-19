@@ -41,6 +41,8 @@ type ActionHandlers = { [K in LinkAction["type"]]: (action: ActionOf<K>, now: El
 export interface LinkListener {
   onStatus(status: LinkStatus, nowMs: ElapsedMs): void;
   onEvent(event: LinkEvent, nowMs: ElapsedMs): void;
+  /** Every event of one core step was delivered; what waits for the whole step happens now. */
+  onBatchEnd?(nowMs: ElapsedMs): void;
   onTick(nowMs: ElapsedMs): void;
   /** Baby: microphone level for the meter, about 10 Hz. */
   onMicLevel(rms: number, nowMs: ElapsedMs): void;
@@ -270,6 +272,7 @@ export class LinkDriver {
           continue;
         }
         for (const action of actions) this.execute(action, now);
+        this.o.listener.onBatchEnd?.(now);
       }
     } finally {
       this.queue.length = 0;

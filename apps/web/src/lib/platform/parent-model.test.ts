@@ -841,6 +841,38 @@ describe("the gentle-alert window", () => {
   });
 });
 
+describe("a pause that ends by itself is announced", () => {
+  const pauseStarted: LinkEvent = {
+    type: "pause_started",
+    until_ms: 600_000,
+    undo_until_ms: null,
+  };
+
+  it("shows the note for 10 s after the step when the pause ran out", () => {
+    const t = setup();
+    t.connect();
+    t.event(pauseStarted);
+    t.event({ type: "pause_ended", reason: "duration" });
+    expect(t.state.pauseEndedNoteUntilWallMs).toBeNull();
+    t.model.onBatchEnd(t.time.elapsedMs());
+    expect(t.state.pauseEndedNoteUntilWallMs).toBe(t.time.wallMs() + 10_000);
+  });
+
+  it("shows none after the parent's own tap, and none beside a starting alert", () => {
+    const t = setup();
+    t.connect();
+    t.event(pauseStarted);
+    t.event({ type: "pause_ended", reason: "manual" });
+    t.model.onBatchEnd(t.time.elapsedMs());
+    expect(t.state.pauseEndedNoteUntilWallMs).toBeNull();
+    t.event(pauseStarted);
+    t.event({ type: "pause_ended", reason: "breakthrough" });
+    t.event({ type: "noise_alert_started", event_id: 2, soft: true, test: false });
+    t.model.onBatchEnd(t.time.elapsedMs());
+    expect(t.state.pauseEndedNoteUntilWallMs).toBeNull();
+  });
+});
+
 describe("the core decides when an alert is raised", () => {
   const pauseStarted: LinkEvent = {
     type: "pause_started",

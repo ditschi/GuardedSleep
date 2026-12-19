@@ -59,3 +59,9 @@ fun statusLineOf(p: ParentMonitorState, sessionDefault: AlertSettingUi, wallMs: 
         p.noiseAlertActive -> StatusLine.NoiseNow
         else -> watching(p.alertSetting ?: sessionDefault)
     }
+
+/**
+ * True while the "Alerts are on again" note shows: the platform sets its end, the clock ends it.
+ */
+fun pauseEndedNoteShows(p: ParentMonitorState, wallMs: Long): Boolean =
+    (p.pauseEndedNoteUntilWallMs ?: Long.MIN_VALUE) > wallMs && !p.pausedAt(wallMs)

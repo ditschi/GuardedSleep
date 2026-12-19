@@ -451,7 +451,8 @@
         "screenOnly": "Watching. Noise lights the screen only, no sound",
         "custom": "Watching. {alerts}",
         "listening": "Listening to the room. Noise plays it, no alarm tone",
-        "noiseNow": "Noise heard. Alerting you now"
+        "noiseNow": "Noise heard. Alerting you now",
+        "pauseEnded": "Alerts are on again"
       },
       "pause": {
         "button": "Pause noise alerts",

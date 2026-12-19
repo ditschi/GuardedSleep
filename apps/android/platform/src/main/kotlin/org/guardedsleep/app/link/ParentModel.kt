@@ -55,6 +55,7 @@ class ParentModel(
     /** Start of the baby room's current activity, from the heartbeat flag; null when not active. */
     private var roomActiveSinceWall: Long? = null
     private val pauseView = PauseView(clock, effects)
+    private val pauseEnd = PauseEndNote()
 
     private val talk = TalkTracker()
     private val silenceRequest = SilenceRequestState(silenceWindowMs)
@@ -205,8 +206,14 @@ class ParentModel(
             on<LinkEvent.AlertVolumeStep> { e, _ -> events.onVolumeStep(e.index.toInt()) }
             on<LinkEvent.PauseStarted> { e, now -> onPauseStarted(e, now) }
             on<LinkEvent.PauseChanged> { e, now -> onPauseChanged(e, now) }
-            on<LinkEvent.PauseEnded> { _, _ -> pauseView.ended() }
-            on<LinkEvent.NoiseAlertStarted> { e, _ -> events.onEventStarted(e) }
+            on<LinkEvent.PauseEnded> { e, _ ->
+                pauseView.ended()
+                pauseEnd.onEnded(e.reason)
+            }
+            on<LinkEvent.NoiseAlertStarted> { e, _ ->
+                if (!e.test) pauseEnd.cancel()
+                events.onEventStarted(e)
+            }
             on<LinkEvent.StartVolumeTested> { e, _ -> setTestStartVolume(startVolumeUi(e.word)) }
             on<LinkEvent.SoftWindowOpened> { e, now ->
                 pauseView.softOpened(wallOf(e.untilMs.toLong(), now))
@@ -334,6 +341,7 @@ class ParentModel(
 
     private fun onPauseStarted(e: LinkEvent.PauseStarted, now: ElapsedMs) {
         events.onPauseStarted()
+        pauseEnd.cancel()
         pauseView.started(
             wallOf(e.untilMs.toLong(), now),
             e.undoUntilMs?.let { wallOf(it.toLong(), now) },
@@ -378,6 +386,18 @@ class ParentModel(
     fun onEvent(event: LinkEvent, now: ElapsedMs) {
         notes.onEvent(event)
         eventTable.handle(event, now)
+        publish(now)
+    }
+
+    /**
+     * The runner handled every event of one core step: the announcement of a pause that ended waits
+     * for this point, so an alert that starts in the same step wins.
+     */
+    @Synchronized
+    fun onBatchEnd(now: ElapsedMs) {
+        if (!pauseEnd.flush(clock.wallMs())) return
+        // The same rule as the short re-report vibration: with vibration off nothing buzzes.
+        if (alertSetting?.vibration?.on != false) sink.pulseOnce()
         publish(now)
     }
 
@@ -619,6 +639,7 @@ class ParentModel(
                 monitoringSinceElapsedMs = monitoringSince?.value,
                 pause = pauseView.pause,
                 softWindowUntilWallMs = pauseView.softUntilWall?.takeIf { it > clock.wallMs() },
+                pauseEndedNoteUntilWallMs = pauseEnd.untilWall,
                 readiness = readiness,
                 output = output,
                 testStartVolume = testStartVolume,

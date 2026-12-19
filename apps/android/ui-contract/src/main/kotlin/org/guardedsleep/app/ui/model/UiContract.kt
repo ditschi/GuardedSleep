@@ -482,6 +482,11 @@ data class ParentMonitorState(
      * Rendered from the core's `SoftWindowOpened` (and the restored window), never decided here.
      */
     val softWindowUntilWallMs: Long? = null,
+    /**
+     * A pause just ended without the parent's own tap: the line "Alerts are on again" shows until
+     * then (wall clock); null when it does not. Follows the core's `PauseEnded` reason.
+     */
+    val pauseEndedNoteUntilWallMs: Long? = null,
 )
 
 /**

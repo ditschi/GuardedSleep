@@ -93,6 +93,30 @@ class PauseMonitorTests : ShotBase() {
         )
     }
 
+    // spec: parent-alerts/a-pause-that-ends-by-itself-is-announced
+    @Test
+    fun theNoteShowsWhileItsTimeRunsAndThenTheStatusLineReturns() = runComposeUiTest {
+        val running =
+            connectedMonitor(
+                ParentMonitorState(pauseEndedNoteUntilWallMs = WALL + 5_000L),
+                settings,
+            )
+        show { ParentMonitorScreen(running, {}) }
+        assertThere("pause_ended_note")
+        assertTrue(text(this, "pause_ended_note").isNotBlank())
+        assertEquals(0, onAllNodesWithTagCount("status_line"))
+    }
+
+    // spec: parent-alerts/a-pause-that-ends-by-itself-is-announced
+    @Test
+    fun anExpiredNoteIsGone() = runComposeUiTest {
+        val over =
+            connectedMonitor(ParentMonitorState(pauseEndedNoteUntilWallMs = WALL - 1L), settings)
+        show { ParentMonitorScreen(over, {}) }
+        assertEquals(0, onAllNodesWithTagCount("pause_ended_note"))
+        assertThere("status_line")
+    }
+
     // spec: parent-alerts/four-notices-at-once
     @Test
     fun fourNoticesIncludingThePauseShowTwoBannersAndAPlusTwoMoreRow() = runComposeUiTest {

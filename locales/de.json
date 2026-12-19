@@ -443,7 +443,8 @@
         "screenOnly": "Überwachung läuft. Geräusche erhellen nur den Bildschirm, kein Ton",
         "custom": "Überwachung läuft. {alerts}",
         "listening": "Du hörst den Raum. Geräusche spielen ihn ab, kein Alarmton",
-        "noiseNow": "Geräusch gehört. Du wirst gerade alarmiert"
+        "noiseNow": "Geräusch gehört. Du wirst gerade alarmiert",
+        "pauseEnded": "Alarme sind wieder an"
       },
       "pause": {
         "button": "Alarme bei Geräuschen pausieren",
