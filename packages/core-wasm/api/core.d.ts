@@ -499,7 +499,7 @@ export interface LinkConfig {
      */
     connected_since_start?: boolean;
     /**
-     * 5000..=15000.
+     * 5000..=10000 (`MAX_HEARTBEAT_MS`, tied to the loud window).
      */
     heartbeat_interval_ms: number;
     /**
