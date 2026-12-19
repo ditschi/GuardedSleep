@@ -87,14 +87,20 @@ class PauseMonitorTests : ShotBase() {
             "the status line names the end time 3:40 (any locale format): $sentence",
             sentence.contains("3:40"),
         )
-        assertTrue("the status line names the 2 minutes of quiet: $sentence", sentence.contains("2 min"))
+        assertTrue(
+            "the status line names the 2 minutes of quiet: $sentence",
+            sentence.contains("2 min"),
+        )
     }
 
     // spec: parent-alerts/a-pause-that-ends-by-itself-is-announced
     @Test
     fun theNoteShowsWhileItsTimeRunsAndThenTheStatusLineReturns() = runComposeUiTest {
         val running =
-            connectedMonitor(ParentMonitorState(pauseEndedNoteUntilWallMs = WALL + 5_000L), settings)
+            connectedMonitor(
+                ParentMonitorState(pauseEndedNoteUntilWallMs = WALL + 5_000L),
+                settings,
+            )
         show { ParentMonitorScreen(running, {}) }
         assertThere("pause_ended_note")
         assertTrue(text(this, "pause_ended_note").isNotBlank())

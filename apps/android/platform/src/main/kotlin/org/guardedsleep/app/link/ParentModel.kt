@@ -390,8 +390,8 @@ class ParentModel(
     }
 
     /**
-     * The runner handled every event of one core step: the announcement of a pause that ended
-     * waits for this point, so an alert that starts in the same step wins.
+     * The runner handled every event of one core step: the announcement of a pause that ended waits
+     * for this point, so an alert that starts in the same step wins.
      */
     @Synchronized
     fun onBatchEnd(now: ElapsedMs) {
