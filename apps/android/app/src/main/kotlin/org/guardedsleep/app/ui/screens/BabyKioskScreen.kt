@@ -534,11 +534,6 @@ private fun ColumnScope.KioskPanelRows(frame: KioskFrame) {
         )
     }
     Spacer(Modifier.weight(1f))
-    KioskText(
-        stringResource(R.string.native_ui_kiosk_unlock_hint),
-        "baby_kiosk_hint",
-        MaterialTheme.typography.bodyMedium,
-    )
 }
 
 @Composable
