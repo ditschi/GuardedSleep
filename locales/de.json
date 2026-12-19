@@ -355,7 +355,7 @@
         "entry": "Plätze verwalten",
         "needsUpdate": "Aktualisiere das Babygerät, um das zu nutzen",
         "title": "Plätze verwalten",
-        "summary": "{connected} hören zu · {saved} von {max} Plätzen belegt",
+        "summary": "{connected} verbunden · {saved} von {max} Plätzen belegt",
         "youSuffix": "{name} (dieses Gerät)",
         "managerChip": "Verwalter",
         "connected": "Verbunden",
