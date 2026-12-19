@@ -218,7 +218,7 @@ A verified attempt SHALL be considered lost when its peer connection is `failed`
 
 ### Requirement: Configuration invariants
 
-The `Link` SHALL reject a configuration where `heartbeat_interval_ms` is outside 5–10 s, where `liveness_ms > alarm_after_ms − 20 s`, or where `alarm_after_ms` is not below the level-3 threshold (180 s).
+The `Link` SHALL reject a configuration where `heartbeat_interval_ms` is outside 5–10 s, where `liveness_ms > alarm_after_ms − 20 s`, or where `alarm_after_ms` is not below the level-3 threshold (180 s), or where `noise_hold_ms` is outside 1–15 s.
 
 #### Scenario: Alarm at the level-3 threshold
 

@@ -108,7 +108,7 @@ test("wasm link: parent joins, announces itself sealed and exposes the PSK-deriv
       heartbeat_interval_ms: 10000,
       alarm_after_ms: 60000,
       noise_threshold: 0.2,
-      noise_hold_ms: 300,
+      noise_hold_ms: 1000,
       mailboxes: [{ kind: "relay", url: "wss://relay.test" }],
     }),
   );
