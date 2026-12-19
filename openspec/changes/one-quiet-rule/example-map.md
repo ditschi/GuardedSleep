@@ -1,6 +1,6 @@
 # Example map
 
-Source: `docs/reviews/2026-12-19-ux-and-logic-review/README.md` §5 and §8, and four question rounds with the owner on 2026-12-19 (the persona and KISS discussions are summarised in `design.md`). An example is `confirmed` only where the owner agreed to it with its values; the rest is `proposed` and has an open question.
+Source: `docs/reviews/2026-12-19-ux-and-logic-review/README.md` §5 and §8, and several question rounds with the owner on 2026-12-19 (the persona and KISS discussions are summarised in `design.md`). Every example is `confirmed`: the owner agreed to it with its values.
 
 Names in the examples: Anna and Ben are two parents with one parent device each. Copy is given in English; the German wording the owner chose is in brackets where he chose it.
 
@@ -52,7 +52,7 @@ Core unit tests and a simulation scenario (`gs-scenario`). Does not catch: the w
 - [x] At the shown time with a quiet room only the line changes, no vibration. Owner, 2026-12-19. (PR #377 of stage 1 vibrates once here; this change reduces it to the line.)
 - [x] The "2 min quiet" end, the weak-connection end and Undo are removed without a replacement. Owner, 2026-12-19.
 - [x] A breakthrough starts the full alert, not a gentle one. Owner, 2026-12-19.
-- [ ] The breakthrough value stays today's "60 s loud within 120 s"?
+- [x] The breakthrough value stays today's "60 s loud within 120 s". Owner, 2026-12-19, after four role reviews (two for keeping, two for 40 or 45 s): no change without device nights; the value is one constant and a later small change. Accepted gaps: crying of 15 s with pauses of 40 s (at most 40 s loud in 120 s) and a single scream of 50 s do not break through and wait for the end of Quiet.
 
 ### Seam
 
@@ -62,15 +62,15 @@ Core unit tests and simulation scenarios, with mutation testing on the changed c
 
 ### Examples
 
-- proposed: Quiet ended at 03:12 by its time. At 03:15 the child is loud: alert screen and vibration at once, no tone. After 20 s loud within 60 s the room audio starts at 30 % and rises as usual.
-- proposed: Quiet ended at 03:12. At 03:23 the child is loud: the normal alert with tone and audio from the start.
-- proposed (failure): In the gentle time the child is loud for 10 s and then quiet. The device vibrated, no sound played, the event ends by the usual rule.
+- confirmed: Quiet ended at 03:12 by its time. At 03:15 the child is loud: alert screen and vibration at once, no tone. After 20 s loud within 60 s the room audio starts at 30 % and rises as usual.
+- confirmed: Quiet ended at 03:12. At 03:23 the child is loud: the normal alert with tone and audio from the start.
+- confirmed (failure): In the gentle time the child is loud for 10 s and then quiet. The device vibrated, no sound played, the event ends by the usual rule.
 
 ### Questions
 
 - [x] One fixed rule, not switchable, no length setting. Owner, 2026-12-19 (§8, 3).
 - [x] It follows the time end of Quiet and the end of "With the child" and of "Staying with the child", never a breakthrough. Owner, 2026-12-19.
-- [ ] The values 10 min and "20 s loud within 60 s" (today's values) stay?
+- [x] The values 10 min and "20 s loud within 60 s" (today's values) stay; the length setting (5, 10, 20, 30 min) goes. Owner, 2026-12-19, after the same role reviews. Accepted gap: crying with pauses of 45 s or more gets the vibration but not the sound during the gentle time.
 
 ### Seam
 
@@ -136,6 +136,7 @@ Core unit tests with two parent links (`BabyHub`).
 - confirmed: At 03:17 Anna's device vibrates and asks "Still with the child?" ("Noch beim Kind?"). She taps "Yes, still with the child": the time moves to 03:32, and Ben's device shows 03:32. This repeats every 15 min without an upper limit.
 - confirmed: At 03:17 Anna does not answer. Her device vibrates again at 03:18. At 03:19 the state ends on both devices and alerts work again, with a gentle start until 03:29.
 - confirmed: At 03:10 Anna taps "No longer with the child" ("Nicht mehr beim Kind"): the state ends on both devices. Ben's device changes its line only, nothing vibrates.
+- confirmed: Ben tapped Quiet at 03:00, it runs until 03:10. At 03:02 Anna taps "I'm going to the child". The child cries without a break until 03:05: Ben's device does not break through and stays silent. At 03:06 Anna taps "No longer with the child": Ben's Quiet still runs until 03:10, and from 03:06 the breakthrough counts again on his device.
 - confirmed (failure): Anna's message does not reach Ben's device at 03:02. Anna's device shows "Ben's device not reached, it keeps alerting". Without that failure no line about Ben appears.
 - confirmed (failure): At 03:08 Anna's device loses the connection and is not back by 03:09 (more than 60 s), without an active ending. Ben's device vibrates, shows "Anna's phone is not connected. This phone is watching again." and alerts normally from then.
 
@@ -147,6 +148,7 @@ Core unit tests with two parent links (`BabyHub`).
 - [x] Without an answer: vibrate, again after 1 min, the state ends after 2 min. Owner, 2026-12-19.
 - [x] The alert screen does not light up for noise during the state. Owner, 2026-12-19.
 - [x] Wording "No longer with the child" ("Nicht mehr beim Kind"), not "I'm back". Owner, 2026-12-19.
+- [x] "With the child" and "Staying with the child" suspend the breakthrough on the other parent device, also when that parent tapped Quiet before; it counts again when the state ends while Quiet still runs. Owner, 2026-12-19.
 
 ### Seam
 
