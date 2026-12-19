@@ -30,7 +30,7 @@ fn happy_path_connects_and_exchanges_heartbeats_status_and_noise() {
     assert_eq!(w.live_attempts(BABY), 1);
     assert_eq!(w.live_attempts(PARENT), 1);
 
-    // Baby status arrives once after verification, with the battery rounded to 5.
+    // Baby status arrives once after verification, with the exact battery percent.
     let statuses: Vec<_> = w.nodes[PARENT]
         .events
         .iter()
@@ -40,7 +40,7 @@ fn happy_path_connects_and_exchanges_heartbeats_status_and_noise() {
         })
         .collect();
     assert_eq!(statuses.len(), 1);
-    assert_eq!(statuses[0].battery_pct, Some(85));
+    assert_eq!(statuses[0].battery_pct, Some(87));
     assert_eq!(statuses[0].charging, Some(true));
 
     let m = w.mark(PARENT);
@@ -77,6 +77,7 @@ fn status_is_sent_only_on_change() {
     w.status_input(BABY, s.clone());
     assert_eq!(count(&w), before + 1);
     w.status_input(BABY, s.clone());
+    assert_eq!(count(&w), before + 1, "the same value is not sent again");
     w.status_input(
         BABY,
         DeviceStatus {
@@ -84,7 +85,11 @@ fn status_is_sent_only_on_change() {
             ..Default::default()
         },
     );
-    assert_eq!(count(&w), before + 1, "81 rounds to the same 80");
+    assert_eq!(
+        count(&w),
+        before + 2,
+        "81 is a new value, no longer rounded to 80"
+    );
     w.status_input(
         BABY,
         DeviceStatus {
@@ -93,7 +98,7 @@ fn status_is_sent_only_on_change() {
             ..Default::default()
         },
     );
-    assert_eq!(count(&w), before + 2);
+    assert_eq!(count(&w), before + 3);
 }
 
 #[test]
