@@ -352,7 +352,7 @@ launch() { # serial role psk [psk2: the baby's second parent pairing, AC-13] [ps
 	adb -s "$serial" shell am start -n "$PKG/$DEBUG_LAUNCH" \
 		--es role "$role" --es psk_b64url "$psk" "${more[@]}" --es signal_urls "$SIGNAL" \
 		--es turn_url "$TURN_URL" --es turn_user poc --es turn_pass poc --es relay_only true \
-		--es auto_listen "$LAUNCH_LISTEN" --es inject_fallback false --es talk_volume high --es heartbeat_interval_ms "$HB_INTERVAL_MS" --es alarm_after_ms "$ALARM_AFTER_MS" --es noise_hold_ms "${NOISE_HOLD_MS:-500}" >/dev/null
+		--es auto_listen "$LAUNCH_LISTEN" --es inject_fallback false --es talk_volume high --es heartbeat_interval_ms "$HB_INTERVAL_MS" --es alarm_after_ms "$ALARM_AFTER_MS" --es noise_hold_ms "${NOISE_HOLD_MS:-1000}" >/dev/null
 }
 
 # First event time (epoch ms) matching a pattern with t > $3, or empty.
@@ -723,7 +723,7 @@ launch_conn() { # serial role psk
 	adb -s "$1" shell am start -n "$PKG/$DEBUG_LAUNCH" \
 		--es role "$2" --es psk_b64url "$3" --es signal_urls "$CONN_SIGNAL" --es relay_only true \
 		--es auto_listen false --es inject_fallback false --es talk_volume high --es heartbeat_interval_ms "$HB_INTERVAL_MS" \
-		--es alarm_after_ms "$ALARM_AFTER_MS" --es noise_hold_ms "${NOISE_HOLD_MS:-500}" >/dev/null
+		--es alarm_after_ms "$ALARM_AFTER_MS" --es noise_hold_ms "${NOISE_HOLD_MS:-1000}" >/dev/null
 }
 tap() { curl -sf --max-time 5 "$CONN_CTL$1"; }
 conn_stream_start() { # GS_POC lines only: the whole logcat of 11 minutes is far too large
