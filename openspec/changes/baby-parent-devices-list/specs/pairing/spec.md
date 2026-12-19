@@ -4,11 +4,11 @@
 
 ### Requirement: Parent device shown on the baby unit
 
-After pinning, the unlocked baby unit SHALL show "Connected: " followed by the name of every connected parent device, in the order they connected in this session, or "No parent device is connected" when none is, and keep its "Not my device" action on the monitor screen, outside the Parent devices list; over the system lock screen it SHALL show only the number of connected parents. It SHALL show the security warning when it refuses a parent.
+After pinning, the unlocked baby unit SHALL show "Connected: " followed by the saved connection name of every connected parent device, in the order they connected in this session, or "No parent device is connected" when none is, and keep its "Not my device" action on the monitor screen, outside the Parent devices list; over the system lock screen it SHALL show only the number of connected parents. It SHALL show the security warning when it refuses a parent.
 
 #### Scenario: Someone else paired first
 
-- **WHEN** the baby unit shows "Connected to" a device name the user does not recognise
+- **WHEN** the baby unit shows "Connected: " with a device name the user does not recognise
 - **THEN** "Not my device" forgets the pairing and a new invite can be shown
 
 #### Scenario: Refused parent

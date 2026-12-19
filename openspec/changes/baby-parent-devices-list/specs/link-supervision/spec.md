@@ -28,7 +28,7 @@ The baby hub SHALL report one status for every saved parent device: connected; r
 
 ### Requirement: Parent devices list on the baby unit
 
-The Android baby unit SHALL show the status of each saved parent device as one sentence per row of its Parent devices list, with "Allow" only on a released row and no button on any other row. The list SHALL NOT show a tombstone or an invite in progress.
+The Android baby unit SHALL show the status of each saved parent device as one sentence per row of its Parent devices list, with "Allow" only on a released row while both places are not held, and no "Allow" on any other row; the rows keep their rename, forget and manager controls. The list SHALL NOT show a tombstone or an invite in progress.
 
 #### Scenario: Removed and pending devices stay off the list
 

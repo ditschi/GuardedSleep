@@ -20,7 +20,7 @@ Names: Mum's phone and Dad's phone (saved and trusted tonight), Grandma's tablet
 
 ### Seam
 
-Core: Rust unit tests on the hub (status per link over time) and one host-simulation scenario (two parents, one drops past grace). Not caught: how the row looks (Roborazzi).
+Kotlin acceptance DSL over the two-device harness with the host core (row sentence and Allow per status); core unit tests for the status precedence underneath. Not caught: how the row looks (Roborazzi).
 
 ## Rule: "Allow" lets released parent devices back in for 2 minutes, with visible feedback
 
