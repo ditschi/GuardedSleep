@@ -524,12 +524,6 @@
         "unknown": "Nie wiemy, co działo się między {start} a {end}.",
         "unknownAt": "Nie wiemy, co wydarzyło się o {time}."
       },
-      "coach": {
-        "bar": "Zielony oznacza, że monitorujesz. Jeśli zmieni się na czerwony lub zniknie, nie monitorujesz.",
-        "listen": "Dotknij Słuchaj, aby słuchać pokoju.",
-        "test": "Uruchom alert testowy, aby wiedzieć, jak działa alert.",
-        "runTest": "Uruchom alert testowy teraz"
-      },
       "alert": {
         "title": "Dziecko wydaje dźwięki",
         "ended": "Dźwięk ucichł.",

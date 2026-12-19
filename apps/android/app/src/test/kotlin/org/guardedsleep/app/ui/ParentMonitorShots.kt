@@ -369,18 +369,6 @@ class ParentMonitorShots : ShotBase() {
         shoot("sheet_more", base, sheet = ParentSheet.MORE)
         shoot("dialog_stop", base, sheet = ParentSheet.STOP)
         shoot("security_warning", base.copy(securityWarning = true))
-        shoot(
-            "coach_first_run",
-            base,
-            app =
-                AppState(
-                    role = Role.PARENT,
-                    onboardingDone = true,
-                    paired = true,
-                    monitoring = true,
-                    coachPending = true,
-                ),
-        )
     }
 
     @Test

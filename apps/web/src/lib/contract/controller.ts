@@ -267,5 +267,4 @@ export interface AppController {
 
   /** Parent answered "Did you hear and feel it?" after a test alert. */
   reportTestResult(heardAndFelt: boolean): void;
-  dismissCoach(): void;
 }

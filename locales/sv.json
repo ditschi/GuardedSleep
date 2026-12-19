@@ -524,12 +524,6 @@
         "unknown": "Vi vet inte vad som hände mellan {start} och {end}.",
         "unknownAt": "Vi vet inte vad som hände klockan {time}."
       },
-      "coach": {
-        "bar": "Grönt betyder att du övervakar. Om det blir rött eller försvinner övervakar du inte.",
-        "listen": "Tryck på Lyssna för att höra rummet.",
-        "test": "Kör ett testlarm så att du vet hur ett larm känns.",
-        "runTest": "Kör testlarm nu"
-      },
       "alert": {
         "title": "Barnet låter",
         "ended": "Ljudet har tystnat.",

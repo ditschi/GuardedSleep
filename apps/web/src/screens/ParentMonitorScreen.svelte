@@ -534,7 +534,7 @@
 
     <div class="gs-fill"></div>
 
-    {#if connected && !$settings.talkCoachSeen && !$app.coachPending}
+    {#if connected && !$settings.talkCoachSeen}
       <Card tone="variant" testid="coach_talk">
         <p>{$t("webScreens.talk.coach")}</p>
         <Button

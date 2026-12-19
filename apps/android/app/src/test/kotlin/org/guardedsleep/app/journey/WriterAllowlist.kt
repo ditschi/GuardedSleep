@@ -61,9 +61,6 @@ object WriterAllowlist {
             "AppState.microphoneNeeded" to
                 "a baby start refused for the microphone needs a denied permission; " +
                     "LinkControllerTest covers it",
-            "AppState.coachPending" to
-                "product gap: the first-run coach is never wired (docs/backlog.md IDEA \"First-run " +
-                    "coach marks\"); the journey for it is @Ignored",
             "BabyMonitorState.link.rttMs" to QUIET_LINK,
             "BabyMonitorState.link.slowCause" to QUIET_LINK,
             "BabyMonitorState.link.slowDelaySeconds" to QUIET_LINK,
