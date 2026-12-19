@@ -280,7 +280,7 @@
         "chipNotMonitoring": "अभिभावक निगरानी नहीं कर रहे",
         "a11yLabel": "निगरानी जारी है। स्क्रीन लॉक है।",
         "unlockHint": "दबाए रखें और ऊपर सरकाकर अनलॉक करें",
-        "unlockZone": "यहाँ सरकाएँ",
+        "unlockZone": "अनलॉक करने के लिए सरकाएँ",
         "unlockAction": "अनलॉक करें",
         "listening": "सुन रहा है",
         "withName": "{state} · {name}",

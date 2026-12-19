@@ -280,7 +280,7 @@
         "chipNotMonitoring": "Ebeveyn izlemiyor",
         "a11yLabel": "İzleniyor. Ekran kilitli.",
         "unlockHint": "Basılı tutup yukarı kaydırarak kilidi açın",
-        "unlockZone": "Buraya kaydırın",
+        "unlockZone": "Kilidi açmak için kaydırın",
         "unlockAction": "Kilidi aç",
         "listening": "Dinliyor",
         "withName": "{state} · {name}",

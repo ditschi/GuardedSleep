@@ -280,7 +280,7 @@
         "chipNotMonitoring": "Aucun parent ne surveille",
         "a11yLabel": "Surveillance en cours. Écran verrouillé.",
         "unlockHint": "Maintenez et glissez vers le haut pour déverrouiller",
-        "unlockZone": "Glissez ici",
+        "unlockZone": "Glissez pour déverrouiller",
         "unlockAction": "Déverrouiller",
         "listening": "À l'écoute",
         "withName": "{state} · {name}",

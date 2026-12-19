@@ -280,7 +280,7 @@
         "chipNotMonitoring": "Nessun genitore sta monitorando",
         "a11yLabel": "Monitoraggio in corso. Schermo bloccato.",
         "unlockHint": "Tieni premuto e scorri verso l'alto per sbloccare",
-        "unlockZone": "Scorri qui",
+        "unlockZone": "Scorri per sbloccare",
         "unlockAction": "Sblocca",
         "listening": "In ascolto",
         "withName": "{state} · {name}",

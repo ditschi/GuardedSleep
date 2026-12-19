@@ -280,7 +280,7 @@
         "chipNotMonitoring": "Nenhum responsável está monitorando",
         "a11yLabel": "Monitorando. Tela bloqueada.",
         "unlockHint": "Mantenha pressionado e deslize para cima para desbloquear",
-        "unlockZone": "Deslize aqui",
+        "unlockZone": "Deslize para desbloquear",
         "unlockAction": "Desbloquear",
         "listening": "A ouvir",
         "withName": "{state} · {name}",

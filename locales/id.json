@@ -280,7 +280,7 @@
         "chipNotMonitoring": "Orang tua tidak memantau",
         "a11yLabel": "Memantau. Layar terkunci.",
         "unlockHint": "Tahan dan geser ke atas untuk membuka kunci",
-        "unlockZone": "Geser di sini",
+        "unlockZone": "Geser untuk membuka kunci",
         "unlockAction": "Buka kunci",
         "listening": "Mendengarkan",
         "withName": "{state} · {name}",

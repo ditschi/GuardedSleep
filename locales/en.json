@@ -300,7 +300,7 @@
         "chipNotMonitoring": "Parent isn't monitoring",
         "a11yLabel": "Monitoring. Screen locked.",
         "unlockHint": "Hold and slide up to unlock",
-        "unlockZone": "Slide here",
+        "unlockZone": "Swipe to unlock",
         "unlockAction": "Unlock",
         "listening": "Listening",
         "withName": "{state} · {name}",

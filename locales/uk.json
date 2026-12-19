@@ -280,7 +280,7 @@
         "chipNotMonitoring": "Батьки не стежать",
         "a11yLabel": "Триває нагляд. Екран заблоковано.",
         "unlockHint": "Утримуйте й проведіть угору, щоб розблокувати",
-        "unlockZone": "Проведіть тут",
+        "unlockZone": "Проведіть, щоб розблокувати",
         "unlockAction": "Розблокувати",
         "listening": "Слухає",
         "withName": "{state} · {name}",

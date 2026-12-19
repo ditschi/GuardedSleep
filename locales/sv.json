@@ -280,7 +280,7 @@
         "chipNotMonitoring": "Ingen förälder lyssnar",
         "a11yLabel": "Övervakar. Skärmen är låst.",
         "unlockHint": "Håll och svep uppåt för att låsa upp",
-        "unlockZone": "Svep här",
+        "unlockZone": "Svep för att låsa upp",
         "unlockAction": "Lås upp",
         "listening": "Lyssnar",
         "withName": "{state} · {name}",

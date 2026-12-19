@@ -1,7 +1,7 @@
 {
   "$meta": {
     "default": "machineTranslated",
-    "reviewed": []
+    "reviewed": ["native.ui.kiosk.unlockZone"]
   },
   "meta": {
     "appTitle": "GuardedSleep"
@@ -285,7 +285,7 @@
         "chipNotMonitoring": "Elternteil hört nicht zu",
         "a11yLabel": "Überwachung läuft. Bildschirm gesperrt.",
         "unlockHint": "Gedrückt halten und nach oben wischen zum Entsperren",
-        "unlockZone": "Hier wischen",
+        "unlockZone": "Zum Entsperren wischen",
         "unlockAction": "Entsperren",
         "listening": "Hört zu",
         "withName": "{state} · {name}",

@@ -280,7 +280,7 @@
         "chipNotMonitoring": "Ningún padre está vigilando",
         "a11yLabel": "Vigilando. Pantalla bloqueada.",
         "unlockHint": "Mantenga pulsado y deslice hacia arriba para desbloquear",
-        "unlockZone": "Deslice aquí",
+        "unlockZone": "Deslice para desbloquear",
         "unlockAction": "Desbloquear",
         "listening": "Escuchando",
         "withName": "{state} · {name}",

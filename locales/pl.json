@@ -280,7 +280,7 @@
         "chipNotMonitoring": "Rodzic nie nasłuchuje",
         "a11yLabel": "Monitorowanie. Ekran zablokowany.",
         "unlockHint": "Przytrzymaj i przesuń w górę, aby odblokować",
-        "unlockZone": "Przesuń tutaj",
+        "unlockZone": "Przesuń, aby odblokować",
         "unlockAction": "Odblokuj",
         "listening": "Nasłuchuje",
         "withName": "{state} · {name}",
