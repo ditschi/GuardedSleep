@@ -27,9 +27,11 @@ internal class ListenState(private val effects: ParentEffects) {
         if (!enabled && listening) stop()
     }
 
-    fun endAtLimit(now: ElapsedMs) {
-        if (mode != ListenMode.ON || now - since < AlertPolicy.LISTEN_MAX_MS) return
+    /** True when the limit ended the listen now. */
+    fun endAtLimit(now: ElapsedMs): Boolean {
+        if (mode != ListenMode.ON || now - since < AlertPolicy.LISTEN_MAX_MS) return false
         stop()
+        return true
     }
 
     fun reset() {
