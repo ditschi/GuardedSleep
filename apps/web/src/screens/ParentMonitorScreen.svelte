@@ -630,7 +630,7 @@
           data-testid="alert_pause_button"
           aria-label={pauseActive
             ? `${$t("native.ui.pause.button")}, ${$t("native.ui.pause.tilePaused")}`
-            : $t("native.ui.pause.button")}
+            : undefined}
           onclick={() => controller.startPause(PAUSE_TAP_MINUTES, false)}
         >
           <Glyph name="pauseZ" />

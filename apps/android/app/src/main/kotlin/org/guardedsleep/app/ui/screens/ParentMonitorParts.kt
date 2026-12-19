@@ -47,7 +47,6 @@ import org.guardedsleep.app.ui.common.TalkStatusActions
 import org.guardedsleep.app.ui.common.TalkStatusView
 import org.guardedsleep.app.ui.common.TalkTile
 import org.guardedsleep.app.ui.common.formatClock
-import org.guardedsleep.app.ui.common.formatTime
 import org.guardedsleep.app.ui.common.pauseTileLabel
 import org.guardedsleep.app.ui.common.peerDisplayName
 import org.guardedsleep.app.ui.model.AppController
