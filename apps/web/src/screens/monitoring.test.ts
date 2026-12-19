@@ -382,7 +382,7 @@ describe("S09 parent monitor", () => {
     // spec: parent-alerts/banner-ends-the-pause
     open("/parent", c);
     const tile = await screen.findByTestId("alert_pause_button");
-    expect(tile).toHaveAccessibleName("Pause noise alerts");
+    expect(tile).toHaveAccessibleName("Pause noise alerts No alerts for 10 min");
     await fireEvent.click(tile);
     expect(c.calls).toContainEqual(["startPause", 10, false]);
     expect(await screen.findByTestId("pause_banner")).toBeTruthy();
