@@ -80,6 +80,6 @@ class StatusLineTest {
     @Test
     fun aPauseStillShowsWhileTheLinkIsDown() {
         val p = ParentMonitorState(pause = org.guardedsleep.app.ui.model.PauseUi(now + 60_000))
-        assertEquals(StatusLine.Paused(now + 60_000), line(p))
+        assertEquals(StatusLine.Paused(now + 60_000, 2), line(p))
     }
 }
