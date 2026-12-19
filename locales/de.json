@@ -21,6 +21,8 @@
     "talkAudioOutsideGrant": "Das Babygerät hat von einem Elterngerät Ton ohne Sprechen erhalten. Es hat ihn nicht abgespielt.",
     "pairAgain": "Dieses Gerät kennt kein Elterngerät mehr. Tippen Sie auf Neuen Code anzeigen und koppeln Sie erneut.",
     "babyUnrecognised": "Das Babygerät erkennt dieses Gerät nicht. Tippen Sie am Babygerät auf Neuen Code anzeigen und koppeln Sie erneut.",
+    "clockSkew": "Die Uhren der beiden Geräte gehen mehr als 10 Minuten auseinander. Prüfe Datum und Uhrzeit auf beiden.",
+    "recoveryPathUnavailable": "Wenn die Verbindung abbricht, finden die Geräte sich gerade vielleicht nicht wieder. Die Überwachung läuft weiter.",
     "lanUnreachable": "Die Geräte erreichen sich in diesem Netzwerk nicht.",
     "removed": "Dieses Gerät wurde vom Babygerät entfernt. Um wieder zuzuhören, fügen Sie es am Babygerät neu hinzu.",
     "babyUnreachable": "Das Babygerät ist nicht erreichbar. Prüfen Sie, ob es an und noch gekoppelt ist."
@@ -77,6 +79,7 @@
       "missedCount": "Geräusche während der Unterbrechung: {count} (nicht überwacht für {duration}).",
       "missedNone": "Keine Geräusche während der Unterbrechung (nicht überwacht für {duration}).",
       "missedUnknown": "Wir wissen nicht, was während der Unterbrechung passiert ist (nicht überwacht für {duration}).",
+      "missedAlert": "Geräusch {time}, keine Reaktion",
       "batteryLowTitle": "Akku des Babygeräts niedrig",
       "batteryLowText": "Akku des Babygeräts {percent} % — bitte anschließen.",
       "batteryCriticalTitle": "Akku des Babygeräts fast leer",
@@ -229,7 +232,9 @@
           "cameraWhy": "GuardedSleep nutzt die Kamera nur, um den Code zu lesen.",
           "pasteLabel": "Oder Code einfügen",
           "pasteSubmit": "Verbinden",
-          "connecting": "Verbindung zum Babygerät wird aufgebaut …"
+          "connecting": "Verbindung zum Babygerät wird aufgebaut …",
+          "checkCode": "Prüfcode: {code}",
+          "checkCodeHint": "Sag diesen Code der Person, die dieses Gerät hinzufügt. Er muss mit dem Code auf ihrem Bildschirm übereinstimmen."
         },
         "error": {
           "cameraDenied": "Kamera nicht erlaubt.",
@@ -240,7 +245,9 @@
           "mismatch": "Der Code passt nicht. Scannen Sie den Code, der gerade auf dem Babygerät angezeigt wird.",
           "alreadyPaired": "Dieses Babygerät ist bereits mit einem anderen Gerät gekoppelt.",
           "unreachable": "Das Babygerät ist noch nicht erreichbar. Prüfen Sie, ob beide Geräte online sind.",
-          "incomplete": "Dieser Code ist unvollständig. Kopieren Sie den ganzen Code vom Babygerät."
+          "incomplete": "Dieser Code ist unvollständig. Kopieren Sie den ganzen Code vom Babygerät.",
+          "notAccepted": "Nicht angenommen. Dieses Gerät wurde nicht hinzugefügt. Bitte um eine neue Einladung.",
+          "retriesUsed": "Es klappt weiterhin nicht. Bitte um einen neuen Code oder eine neue Einladung."
         }
       },
       "home": {
@@ -345,8 +352,50 @@
         "ackNote": "Ton für {time} aus. Wir alarmieren Sie erneut, falls noch keine Verbindung besteht."
       },
       "manage": {
+        "entry": "Plätze verwalten",
+        "needsUpdate": "Aktualisiere das Babygerät, um das zu nutzen",
+        "title": "Plätze verwalten",
+        "summary": "{connected} hören zu · {saved} von {max} Plätzen belegt",
+        "youSuffix": "{name} (dieses Gerät)",
+        "managerChip": "Verwalter",
+        "connected": "Verbunden",
+        "notConnected": "Nicht verbunden",
+        "fallbackName": "Elterngerät {number}",
+        "loading": "Das Babygerät wird gefragt …",
+        "footer": "Nur das Babygerät kann ändern, wer verwalten darf.",
+        "noLock": "Richte eine Bildschirmsperre ein, um Plätze zu verwalten",
+        "unlockFirst": "Entsperre dein Gerät, um Plätze zu verwalten.",
+        "dialogTitle": "{name} entfernen?",
+        "dialogBody": "Es kann dann nicht mehr zuhören. Es kommt nur mit einem neuen Code vom Babygerät zurück. Das lässt sich nicht rückgängig machen.",
+        "keep": "Behalten",
+        "removedDone": "{name} wurde entfernt.",
+        "onlyBabyDevice": "Das geht nur am Babygerät.",
         "notice": "Ein Elterngerät wurde hinzugefügt oder entfernt",
         "noticeCount": "Heute Nacht: {count, plural, one {# Änderung} other {# Änderungen}}"
+      },
+      "invite": {
+        "entry": "Elterngerät einladen",
+        "needsUpdate": "Aktualisiere das Babygerät, um das zu nutzen",
+        "noLock": "Richte eine Bildschirmsperre ein, um ein Elterngerät einzuladen",
+        "title": "Elterngerät einladen",
+        "requesting": "Das Babygerät wird gefragt …",
+        "scanHint": "Wähle am neuen Gerät, ein Babygerät hinzuzufügen, und scanne diesen Code. Er gilt einmal, für 5 Minuten.",
+        "countdown": "Gilt noch {time}",
+        "qrAlt": "Einladungscode",
+        "cancel": "Abbrechen",
+        "dialogTitle": "{name} möchte beitreten",
+        "check": "Code: {code}",
+        "checkHint": "Ist das der Code auf diesem Gerät? Wenn nicht, tippe auf Nicht dieses Gerät.",
+        "add": "Hinzufügen",
+        "decline": "Nicht dieses Gerät",
+        "ok": "OK",
+        "refusedBusy": "Eine Einladung ist schon offen",
+        "refusedFull": "10 Elterngeräte sind gespeichert. Vergiss zuerst eines am Babygerät.",
+        "refusedUnavailable": "Das Babygerät kann gerade keine Einladung erstellen.",
+        "refusedBurned": "Zwei Geräte wollten beitreten. Fang noch einmal an.",
+        "refusedExpired": "Die Einladung ist abgelaufen. Fang noch einmal an.",
+        "refusedUnnamed": "Dieses Gerät hat keinen Namen. Gib ihm am Gerät einen Namen und fang noch einmal an.",
+        "refusedUnsupported": "Die App auf diesem Gerät ist zu alt, um so beizutreten. Aktualisiere sie und fang noch einmal an."
       },
       "parent": {
         "allQuietSince": "Alles ruhig seit {time}",
@@ -406,6 +455,7 @@
         "button": "Testen",
         "title": "Alarme testen",
         "body": "Hier läuft Ihr Alarm auf diesem Gerät mit verkürzten Zeiten ab, der Test dauert etwa 20 Sekunden. Das Babygerät bleibt stumm.",
+        "setting": "Alarmeinstellung: {setting}",
         "output": "Alarme laufen über: {output}",
         "run": "Test starten",
         "running": "Test läuft …",
@@ -480,6 +530,10 @@
         "title": "{name} vergessen?",
         "body": "Die Überwachung endet, und Sie müssen einen neuen Code scannen, um wieder zu verbinden.",
         "confirm": "Vergessen",
+        "keep": "Behalten",
+        "bodyParentSide": "Dieses Gerät nutzt {name} nicht mehr. Um es wieder zu nutzen, scanne einen neuen Code. Das Babygerät kennt dieses Gerät noch: Vergiss es dort auch.",
+        "bodyBabySide": "{name} kann nicht mehr zuhören. Es wird nicht benachrichtigt und sieht nur, dass dieses Babygerät aufgehört hat. Um es wieder zu nutzen, zeige einen neuen Code.",
+        "defaultNote": "{name} verbindet sich nicht mehr automatisch.",
         "titleParentDefault": "Elterngerät vergessen?"
       },
       "forgetAll": {
@@ -525,7 +579,11 @@
         "usedYesterday": "Gestern benutzt",
         "usedDaysAgo": "{count, plural, one {Zuletzt vor # Tag benutzt} other {Zuletzt vor # Tagen benutzt}}",
         "forgotten": "{name} vergessen",
-        "letAnotherJoin": "Weiteres Elterngerät beitreten lassen"
+        "connectedLocked": "Gerade verbunden. Du kannst die Verbindung vergessen, wenn sie nicht verbunden ist.",
+        "letAnotherJoin": "Weiteres Elterngerät beitreten lassen",
+        "managerLabel": "Verwalter",
+        "managerSwitch": "Darf dieses Babygerät verwalten",
+        "managerHint": "Dieses Gerät kann Elterngeräte entfernen, die nicht verbunden sind."
       },
       "missed": {
         "some": "Während der Unterbrechung: {count, plural, one {1 Geräusch} other {# Geräusche}} zwischen {start} und {end}. Am lautesten: {level}.",
@@ -758,6 +816,7 @@
         "stopButton": "Stopp",
         "lockHint": "Sprechen lässt sich nicht sperren",
         "afterListen": "Hört {seconds} s zu · zum Weiterhören tippen",
+        "tileListening": "Zuhören · {seconds} s",
         "coach": "Halten, um mit Ihrem Kind zu sprechen.",
         "permBody": "Um mit dem Kind zu sprechen, braucht GuardedSleep das Mikrofon, solange Sie die Taste halten.",
         "permAllow": "Mikrofon erlauben",
@@ -1031,6 +1090,10 @@
         "fallbackBluetooth": "Bluetooth getrennt, Alarme jetzt über den Handylautsprecher",
         "bluetoothDevice": "Bluetooth-Gerät"
       },
+      "flash": {
+        "title": "Bildschirm blinken lassen",
+        "description": "Der Bildschirm blinkt bei Alarmen, auch wenn die Verbindung verloren geht"
+      },
       "softAlert": {
         "description": "Endet eine Pause, weil es im Raum ruhig war, beginnt der nächste Geräuschalarm eine Zeit lang sanft: zuerst Bildschirm und Vibration, Signalton und Audio erst, wenn die Geräusche anhalten. Schalten Sie die Funktion aus, um sofort mit allem alarmiert zu werden.",
         "switch": "Sanfter Alarm nach einer Pause",
@@ -1084,7 +1147,24 @@
         "askToJoin": "Wenn das Babygerät an ist und andere Elterngeräte verbunden sind, bitten Sie eines davon oder das Babygerät, Sie beitreten zu lassen."
       },
       "sensitivity": {
+        "button": "Empfindlichkeit",
+        "needsReconnect": "Verbinde dich einmal neu mit diesem Babygerät, um seine Empfindlichkeit zu ändern.",
+        "apply": "Übernehmen",
+        "undo": "Rückgängig",
+        "pending": "Die Änderung wird an das Babygerät gesendet ...",
+        "applied": "Das Babygerät nutzt jetzt diese Werte.",
+        "failed": "Die Änderung hat das Babygerät nicht erreicht. Versuche es noch einmal.",
+        "tooSoon": "Warte kurz vor der nächsten Änderung.",
+        "ownSetting": "Dieses Gerät alarmiert nach seiner eigenen Einstellung.",
+        "relationMore": "Das andere Elterngerät ist empfindlicher.",
+        "relationSame": "Das andere Elterngerät ist gleich empfindlich.",
+        "relationLess": "Das andere Elterngerät ist weniger empfindlich.",
         "windowLabel": "Weinen mit Pausen: innerhalb wie vieler Sekunden"
+      },
+      "gateBoard": {
+        "line": "Vom Elterngerät geändert: {from} → {to}",
+        "values": "{dbfs} dBFS, {seconds} s",
+        "resetAll": "Alle Elterngeräte zurücksetzen"
       }
     }
   },
@@ -1101,6 +1181,11 @@
     "dismiss": "Schließen"
   },
   "webScreens": {
+    "role": {
+      "title": "Dieses Gerät verwenden als",
+      "subtitle": "Handy, Tablet oder Laptop. Richte zuerst das Babygerät ein.",
+      "navLabel": "Rolle wählen"
+    },
     "baby": {
       "failMicDenied": "Das Mikrofon ist blockiert, deshalb kann dieses Gerät das Kind nicht hören. Erlauben Sie es in den Website-Einstellungen des Browsers.",
       "failMicUnavailable": "Es wurde kein Mikrofon gefunden, deshalb kann dieses Gerät das Kind nicht hören.",
@@ -1134,8 +1219,10 @@
       "awaySleep": "Dieses Gerät war {duration} im Ruhezustand. Alarme wurden evtl. verpasst."
     },
     "settings": {
+      "urlHint": "Das Babygerät schreibt diese Adressen in seinen Code, damit das Elterngerät sie auch nutzt.",
       "lanAddressLabel": "Adresse dieses PCs im Netzwerk",
       "lanAddressHint": "Andere Geräte in diesem Netzwerk erreichen diesen PC unter dieser Adresse. Nur zur Fehlersuche nötig.",
+      "sensitivityBabyOnly": "Die Empfindlichkeit stellst du am Babygerät ein.",
       "rememberBrowser": {
         "label": "Diesen Browser merken",
         "disclosure": "Wer dieses Browserprofil oder seine Erweiterungen nutzt, kann das Babygerät belauschen. Schalten Sie das nur auf Ihrem eigenen Gerät ein.",
@@ -1210,6 +1297,10 @@
       "settingsPlayChime": "Klang abspielen"
     },
     "pair": {
+      "copyHint": "Füge ihn innerhalb von 5 Minuten am Elterngerät ein. Schick ihn nicht per Chat.",
+      "or": "oder",
+      "cameraUnavailable": "Hier ist keine Kamera verfügbar. Füge stattdessen den Code ein.",
+      "cameraView": "Kameraansicht",
       "lanInInvite": "Funktioniert ohne Internet, wenn beide Geräte im selben WLAN oder Hotspot sind. Gäste- oder Hotel-WLAN kann es blockieren.",
       "lanNone": "Dieser PC ist in keinem Heimnetz, deshalb funktioniert der Code nur über das Internet."
     },
