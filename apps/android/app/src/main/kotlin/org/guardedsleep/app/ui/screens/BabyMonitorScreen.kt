@@ -79,6 +79,10 @@ private class IdleTimer(private val elapsedNow: () -> Long) {
         (AutoLockSeconds - (now - lastTouch) / 1000).toInt().coerceIn(0, AutoLockSeconds)
 }
 
+/** The idle time ran out, and the dev-only keep-awake switch is not holding the screen open. */
+private fun shouldAutoLock(ticking: Boolean, secondsLeft: Int, keepAwake: Boolean): Boolean =
+    ticking && secondsLeft == 0 && !keepAwake
+
 /** Every touch, in the initial pass so no child can hide it, restarts the idle timer. */
 private suspend fun PointerInputScope.watchTouches(timer: IdleTimer) {
     awaitPointerEventScope {
@@ -103,7 +107,7 @@ fun BabyMonitorScreen(controller: AppController, onSettings: () -> Unit) {
     // Dev builds only: `devSettings` is null in release builds, so the 30 s lock always applies.
     val keepAwake = controller.devSettings?.state?.collectAsState()?.value?.keepAwake == true
     LaunchedEffect(left, env.ticking, keepAwake) {
-        if (env.ticking && left == 0 && !keepAwake) controller.setKioskLocked(true)
+        if (shouldAutoLock(env.ticking, left, keepAwake)) controller.setKioskLocked(true)
     }
     BabyQuiet {
         ScreenRoot("baby_monitor", Modifier.pointerInput(Unit) { watchTouches(timer) }) {
