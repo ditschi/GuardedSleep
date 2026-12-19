@@ -46,6 +46,9 @@ interface LinkListener {
 
     fun onEvent(event: LinkEvent, at: ElapsedMs)
 
+    /** Every event of one core step was delivered; what waits for the whole step happens now. */
+    fun onBatchEnd(at: ElapsedMs) {}
+
     fun onTick(at: ElapsedMs)
 
     /** Baby: microphone level for the meter, ~10 Hz. */
@@ -438,6 +441,7 @@ class LinkRunner(
             }
         try {
             for (a in actions) execute(a, now)
+            listener.onBatchEnd(now)
         } catch (e: PinNotPersisted) {
             // The secret is not durable, so nothing after the event may run (the message that
             // carries it follows in this very batch). The core repeats the event on its next

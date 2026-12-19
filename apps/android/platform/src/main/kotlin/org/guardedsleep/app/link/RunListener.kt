@@ -133,6 +133,11 @@ internal class RunListener(
         if (!isParent) host.devSound.event(event, at)
     }
 
+    override fun onBatchEnd(at: ElapsedMs) {
+        if (!host.isCurrent(r) || quiet || !isParent) return
+        host.parentModel.onBatchEnd(at)
+    }
+
     /**
      * A parent's change of its own link's gate (`parent-adjusts-sensitivity`): this run's slot
      * names the parent, the board shows it and the keeper stores it. Other gate events go on.
