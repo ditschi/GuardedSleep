@@ -151,7 +151,8 @@ class OverKeyguardGateTest : ShotBase() {
                 val node = onAllNodes(hasClickAction())[i]
                 val tag = node.fetchSemanticsNode().config.getOrNull(SemanticsProperties.TestTag)
                 if (tag in allowlist || tag in extraAllowed) return@runComposeUiTest
-                // The middle scrolls: a node below the fold of the small test screen must be reached.
+                // The middle scrolls: a node below the fold of the small test screen must be
+                // reached.
                 runCatching { node.performScrollTo() }
                 node.performClick()
                 waitForIdle()

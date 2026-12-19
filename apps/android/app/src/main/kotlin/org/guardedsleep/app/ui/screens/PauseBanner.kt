@@ -21,14 +21,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.ui.common.BannerSpec
 import org.guardedsleep.app.ui.common.Glyph
 import org.guardedsleep.app.ui.common.MinTouch
-import org.guardedsleep.app.ui.common.formatTime
 import org.guardedsleep.app.ui.common.gatedFor
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.PauseUi
