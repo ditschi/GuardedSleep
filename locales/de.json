@@ -247,7 +247,7 @@
           "unreachable": "Das Babygerät ist noch nicht erreichbar. Prüfe, ob beide Geräte online sind.",
           "incomplete": "Dieser Code ist unvollständig. Kopiere den ganzen Code vom Babygerät.",
           "notAccepted": "Nicht angenommen. Dieses Gerät wurde nicht hinzugefügt. Bitte um eine neue Einladung.",
-          "retriesUsed": "Es klappt weiterhin nicht. Bitte um einen neuen Code oder eine neue Einladung."
+          "retriesUsed": "Klappt weiter nicht. Bitte um einen neuen Code oder eine Einladung."
         }
       },
       "home": {
@@ -363,7 +363,7 @@
         "fallbackName": "Elterngerät {number}",
         "loading": "Das Babygerät wird gefragt …",
         "footer": "Nur das Babygerät kann ändern, wer verwalten darf.",
-        "noLock": "Richte eine Bildschirmsperre ein, um Plätze zu verwalten",
+        "noLock": "Bildschirmsperre nötig, um Plätze zu verwalten",
         "unlockFirst": "Entsperre dein Gerät, um Plätze zu verwalten.",
         "dialogTitle": "{name} entfernen?",
         "dialogBody": "Es kann dann nicht mehr zuhören. Es kommt nur mit einem neuen Code vom Babygerät zurück. Das lässt sich nicht rückgängig machen.",
@@ -376,7 +376,7 @@
       "invite": {
         "entry": "Elterngerät einladen",
         "needsUpdate": "Aktualisiere das Babygerät, um das zu nutzen",
-        "noLock": "Richte eine Bildschirmsperre ein, um ein Elterngerät einzuladen",
+        "noLock": "Bildschirmsperre nötig, um einzuladen",
         "title": "Elterngerät einladen",
         "requesting": "Das Babygerät wird gefragt …",
         "scanHint": "Wähle am neuen Gerät, ein Babygerät hinzuzufügen, und scanne diesen Code. Er gilt einmal, für 5 Minuten.",
@@ -393,7 +393,7 @@
         "refusedFull": "10 Elterngeräte sind gespeichert. Vergiss zuerst eines am Babygerät.",
         "refusedUnavailable": "Das Babygerät kann gerade keine Einladung erstellen.",
         "refusedBurned": "Zwei Geräte wollten beitreten. Fang noch einmal an.",
-        "refusedExpired": "Die Einladung ist abgelaufen. Fang noch einmal an.",
+        "refusedExpired": "Einladung abgelaufen. Fang neu an.",
         "refusedUnnamed": "Dieses Gerät hat keinen Namen. Gib ihm am Gerät einen Namen und fang noch einmal an.",
         "refusedUnsupported": "Die App auf diesem Gerät ist zu alt, um so beizutreten. Aktualisiere sie und fang noch einmal an."
       },
@@ -452,7 +452,7 @@
         "noiseIndicatorNoise": "Während der Pause wurde Lärm gehört"
       },
       "probe": {
-        "button": "Testen",
+        "button": "Testalarm",
         "title": "Alarme testen",
         "body": "Hier läuft dein Alarm auf diesem Gerät mit verkürzten Zeiten ab, der Test dauert etwa 20 Sekunden. Das Babygerät bleibt stumm.",
         "setting": "Alarmeinstellung: {setting}",
@@ -579,14 +579,14 @@
         "usedYesterday": "Gestern benutzt",
         "usedDaysAgo": "{count, plural, one {Zuletzt vor # Tag benutzt} other {Zuletzt vor # Tagen benutzt}}",
         "forgotten": "{name} vergessen",
-        "connectedLocked": "Gerade verbunden. Du kannst die Verbindung vergessen, wenn sie nicht verbunden ist.",
+        "connectedLocked": "Gerade verbunden. Vergessen geht erst nach dem Trennen.",
         "letAnotherJoin": "Weiteres Elterngerät beitreten lassen",
         "managerLabel": "Verwalter",
         "managerSwitch": "Darf dieses Babygerät verwalten",
         "managerHint": "Dieses Gerät kann Elterngeräte entfernen, die nicht verbunden sind."
       },
       "missed": {
-        "some": "Während der Unterbrechung: {count, plural, one {1 Geräusch} other {# Geräusche}} zwischen {start} und {end}. Am lautesten: {level}.",
+        "some": "Währenddessen: {count, plural, one {1 Geräusch} other {# Geräusche}} zwischen {start} und {end}. Am lautesten: {level}.",
         "none": "Keine Geräusche während der Unterbrechung.",
         "unknown": "Wir wissen nicht, was zwischen {start} und {end} passiert ist.",
         "unknownAt": "Wir wissen nicht, was um {time} passiert ist."
@@ -594,8 +594,8 @@
       "coach": {
         "bar": "Grün heißt: du überwachst. Wird es rot oder verschwindet es, überwachst du nicht.",
         "listen": "Tippe auf Zuhören, um den Raum zu hören.",
-        "test": "Starte einen Test-Alarm, damit du weißt, wie sich ein Alarm anfühlt.",
-        "runTest": "Test-Alarm jetzt starten"
+        "test": "Starte einen Testalarm, damit du weißt, wie sich ein Alarm anfühlt.",
+        "runTest": "Testalarm jetzt starten"
       },
       "alert": {
         "title": "Das Kind macht Geräusche",
@@ -1005,10 +1005,10 @@
         "sentenceSound": "Der Raumton wird auf diesem Gerät abgespielt.",
         "testHeadline": "Testalarm empfangen",
         "testSilent": "Das Babygerät blieb still.",
-        "claimAction": "Ich gehe zum Baby",
+        "claimAction": "Ich gehe zum Kind",
         "claimDelivered": "Das andere Elterngerät weiß, dass du gehst.",
         "claimNotDelivered": "Das andere Elterngerät war nicht erreichbar. Beide Geräte alarmieren weiter.",
-        "otherGoingToBaby": "{name} geht zum Baby · {time}",
+        "otherGoingToBaby": "{name} geht zum Kind · {time}",
         "otherParentDefaultName": "Das andere Elterngerät"
       },
       "batteryAlert": {
@@ -1155,7 +1155,7 @@
         "applied": "Das Babygerät nutzt jetzt diese Werte.",
         "failed": "Die Änderung hat das Babygerät nicht erreicht. Versuche es noch einmal.",
         "tooSoon": "Warte kurz vor der nächsten Änderung.",
-        "ownSetting": "Dieses Gerät alarmiert nach seiner eigenen Einstellung.",
+        "ownSetting": "Dieses Gerät alarmiert nach eigener Einstellung.",
         "relationMore": "Das andere Elterngerät ist empfindlicher.",
         "relationSame": "Das andere Elterngerät ist gleich empfindlich.",
         "relationLess": "Das andere Elterngerät ist weniger empfindlich.",
@@ -1196,7 +1196,7 @@
     },
     "parent": {
       "quietUnknownWeb": "Ruhemodus unbekannt · am Babygerät einschalten",
-      "rereportCue": "Das Baby macht wieder Geräusche",
+      "rereportCue": "Das Kind macht wieder Geräusche",
       "soundGate": "Tippen, um den Alarmton zu aktivieren",
       "soundGateTitle": "Der Alarmton ist aus",
       "soundGateBody": "Dein Browser braucht einen Tipp, bevor GuardedSleep Alarme abspielen darf.",
