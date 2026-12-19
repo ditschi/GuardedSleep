@@ -20,7 +20,6 @@ import org.guardedsleep.app.media.Kbps
 import org.guardedsleep.app.media.MediaEngine
 import org.guardedsleep.app.media.TalkLease
 import org.guardedsleep.app.media.TalkPlayout
-import org.guardedsleep.app.media.TalkSpeaker
 import org.guardedsleep.app.outputs.OutputSink
 import org.guardedsleep.app.signaling.SignalingFactory
 import org.guardedsleep.app.signaling.SignalingFrame
@@ -139,13 +138,11 @@ class LinkRunner(
     private val heldEvents = mutableListOf<Pair<LinkEvent, ElapsedMs>>()
     private val gateLog = LinkGateLog()
     private val audioProbe = ParentAudioProbe()
-    private var lastSentStatus: DeviceStatus? = null
-    private var lastSentStatusAt = ElapsedMs.ZERO
-    private var lastWallMs = -1L
+    private val sentStatus = SentDeviceStatus()
+    private val wallClock = WallClockReporter()
     /** Parent: the attempt whose talk sender carries the microphone, for the level poll. */
     private var talkMicAttempt: AttemptId? = null
     private var lastTalkMicPollAt = ElapsedMs.ZERO
-    private var lastWallElapsed = ElapsedMs.ZERO
 
     private val isBaby = config.role == Role.BABY
 
@@ -171,7 +168,7 @@ class LinkRunner(
 
     /** Baby: the lease on the loudspeaker; null while the engine cannot play a talk. */
     private var playout: TalkPlayout? = null
-    private var leasedAttempt: AttemptId? = null
+    private var talkSpeaker: EngineTalkSpeaker? = null
     private var outsidePollAt = ElapsedMs.ZERO
 
     /** Builds the core and the media engine, opens signaling and starts the timers. */
@@ -193,7 +190,7 @@ class LinkRunner(
         PocLog.event("session_start", "role" to config.role.name.lowercase())
         if (primary) startShared()
         every(AppDefaults.AUDIO_LEVEL_MS) { sampleAudio() }
-        if (isBaby && primary) every(AppDefaults.DEVICE_STATUS_CHECK_MS) { sendDeviceStatus(false) }
+        if (isBaby && primary) every(AppDefaults.DEVICE_STATUS_CHECK_MS) { sendDeviceStatus() }
         every(STATS_MS) { stats.poll() }
     }
 
@@ -233,7 +230,7 @@ class LinkRunner(
      */
     fun reportWallClockNow() = post {
         if (tornDown) return@post
-        lastWallMs = -1L
+        wallClock.reset()
         reportWallClock()
     }
 
@@ -250,22 +247,14 @@ class LinkRunner(
     }
 
     /**
-     * The wall clock in Unix seconds, for the `here` message and the clock comparison with the peer
-     * (never liveness): sent at start, every 60 s, and when a tick sees the clock jump (more than 2
-     * s off the elapsed monotonic time since the last report), which covers a changed device time
-     * or time zone.
+     * The wall clock in Unix seconds, for the `here` message and the clock comparison with the
+     * peer.
      */
     private fun reportWallClock() {
         val wallMs = clock.wallMs()
-        val elapsed = ElapsedMs(clock.elapsedMs())
-        val sinceMs = elapsed - lastWallElapsed
-        if (lastWallMs >= 0) {
-            val jumpMs = kotlin.math.abs(wallMs - lastWallMs - sinceMs)
-            if (sinceMs < WALL_CLOCK_EVERY_MS && jumpMs <= WALL_CLOCK_JUMP_MS) return
+        if (wallClock.takeIfDue(wallMs, ElapsedMs(clock.elapsedMs()))) {
+            dispatch(LinkInput.WallClock((wallMs / 1000).toULong()))
         }
-        lastWallMs = wallMs
-        lastWallElapsed = elapsed
-        dispatch(LinkInput.WallClock((wallMs / 1000).toULong()))
     }
 
     /** Announces a deliberate stop to the peer, then tears everything down after a short flush. */
@@ -307,27 +296,8 @@ class LinkRunner(
             dispatch(LinkInput.SetTalkMuted(true))
             return
         }
-        val speaker =
-            object : TalkSpeaker {
-                override fun setReceiverEnabled(attempt: AttemptId, enabled: Boolean) {
-                    // Exactly one attempt's receiver is ever enabled; all others stay disabled.
-                    for ((h, p) in attempts) p.setTalkReceiverEnabled(enabled && h == attempt)
-                    leasedAttempt = if (enabled) attempt else null
-                }
-
-                override fun setReceiverGain(attempt: AttemptId, gain: Double) {
-                    attempts[attempt]?.setTalkReceiverGain(gain)
-                }
-
-                override fun setSpeakerMuted(muted: Boolean) = m.setTalkSpeakerMuted(muted)
-
-                override fun playChime(gain: Double, onDone: () -> Unit) =
-                    m.playTalkChime(gain, onDone)
-
-                override fun stopChime() = m.stopTalkChime()
-
-                override fun logRoute() = m.logTalkRoute()
-            }
+        val speaker = EngineTalkSpeaker(m, attempts)
+        talkSpeaker = speaker
         playout =
             TalkPlayout(
                 speaker,
@@ -382,7 +352,7 @@ class LinkRunner(
     private fun samplePlayout(now: ElapsedMs) {
         val p = playout ?: return
         p.tick(now)
-        val leased = leasedAttempt
+        val leased = talkSpeaker?.leased
         if (leased != null) {
             attempts[leased]?.talkReceiverStats { s ->
                 if (s != null)
@@ -411,21 +381,11 @@ class LinkRunner(
         }
     }
 
-    private fun sendDeviceStatus(force: Boolean) {
+    private fun sendDeviceStatus() {
         val read = deviceStatus ?: return
         val now = ElapsedMs(clock.elapsedMs())
         val status = runCatching(read).getOrNull() ?: return
-        if (shouldSendStatus(force, status, now)) {
-            lastSentStatus = status
-            lastSentStatusAt = now
-            dispatch(LinkInput.DeviceStatus(status))
-        }
-    }
-
-    private fun shouldSendStatus(force: Boolean, status: DeviceStatus, now: ElapsedMs): Boolean {
-        if (force) return true
-        if (status.rounded() != lastSentStatus?.rounded()) return true
-        return now - lastSentStatusAt >= AppDefaults.DEVICE_STATUS_RESEND_MS
+        if (sentStatus.takeIfDue(status, now)) dispatch(LinkInput.DeviceStatus(status))
     }
 
     private fun dispatch(input: LinkInput) {
@@ -471,7 +431,12 @@ class LinkRunner(
                 attempts[AttemptId(a.attempt)]?.addRemoteIce(a.candidate)
             }
             on<LinkAction.SendData> { a, _ -> attempts[AttemptId(a.attempt)]?.sendData(a.text) }
-            on<LinkAction.SetMicEnabled> { a, _ -> setMic(a.enabled) }
+            // Without a hub the one track is the gate; under a hub it is this link's sender.
+            on<LinkAction.SetMicEnabled> { a, _ ->
+                micOn = a.enabled
+                if (seat == null) media?.setMicEnabled(a.enabled)
+                liveAttempt?.let { attempts[it] }?.setSending(a.enabled, ownsTrack = seat == null)
+            }
             on<LinkAction.ProbeTone> { a, _ -> media?.startProbeTone(a) }
             on<LinkAction.ApplyQuiet> { _, _ -> applyQuietNow() }
             on<LinkAction.MeasureAmbient> { a, _ -> ambientRelay.measure(a.windowMs.toLong()) }
@@ -671,17 +636,10 @@ class LinkRunner(
         attempts[attempt]?.setSending(if (seat != null) false else micOn, ownsTrack = seat == null)
     }
 
-    /** Without a hub the one track is the gate; under a hub it is this link's sender. */
-    private fun setMic(enabled: Boolean) {
-        micOn = enabled
-        if (seat == null) media?.setMicEnabled(enabled)
-        liveAttempt?.let { attempts[it] }?.setSending(enabled, ownsTrack = seat == null)
-    }
-
     private fun closeAttempt(attempt: AttemptId) {
         val peer = attempts[attempt] ?: return
         if (liveAttempt == attempt) liveAttempt = null
-        if (leasedAttempt == attempt) playout?.close(ElapsedMs(clock.elapsedMs()))
+        if (talkSpeaker?.leased == attempt) playout?.close(ElapsedMs(clock.elapsedMs()))
         playout?.attemptClosed(attempt)
         if (closing) {
             // A stop_notice was just written to the DataChannel; let it leave before the close.
@@ -698,8 +656,7 @@ class LinkRunner(
     private fun applyQuietNow() {
         val apply = applyQuiet ?: return
         val state = runCatching(apply).getOrNull() ?: return
-        lastSentStatus = state
-        lastSentStatusAt = ElapsedMs(clock.elapsedMs())
+        sentStatus.record(state, ElapsedMs(clock.elapsedMs()))
         dispatch(LinkInput.QuietApplied(state))
     }
 
@@ -775,9 +732,6 @@ class LinkRunner(
             )
     }
 
-    private fun DeviceStatus.rounded() =
-        copy(batteryPct = batteryPct?.let { (it.toInt() / 5 * 5).toUByte() })
-
     private companion object {
         const val FLUSH_MS = 300L
         const val STATS_MS = 5_000L
@@ -785,11 +739,5 @@ class LinkRunner(
 
         /** The longest mailbox frame passed on to the core (`signaling-mailboxes`: 64 KiB). */
         const val MAX_FRAME_CHARS = 64 * 1024
-
-        /** The wall clock is reported this often (the core needs minute resolution). */
-        const val WALL_CLOCK_EVERY_MS = 60_000L
-
-        /** A wall clock this far off the monotonic time since the last report is a time change. */
-        const val WALL_CLOCK_JUMP_MS = 2_000L
     }
 }

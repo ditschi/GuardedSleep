@@ -104,34 +104,29 @@ function onTick(host: RunHost, r: Run, now: ElapsedMs): void {
   host.checkPairingTimers(r, now);
 }
 
+function onBatchEnd(host: RunHost, r: Run, now: ElapsedMs): void {
+  if (r.role === "parent") host.parentModel.onBatchEnd(now);
+}
+
 /** Routes what one link run reports to the models and the pairing; a replaced run is ignored. */
 export function createRunListener(host: RunHost, r: Run): LinkListener {
-  const current = (): boolean => host.isCurrent(r);
+  // One guard for every callback: a replaced run reports nothing.
+  const whenCurrent =
+    <A extends unknown[]>(handle: (...args: A) => void) =>
+    (...args: A): void => {
+      if (host.isCurrent(r)) handle(...args);
+    };
   return {
-    onStatus: (status, now) => {
-      if (current()) onStatus(host, r, status, now);
-    },
-    onEvent: (event, now) => {
-      if (current()) onEvent(host, r, event, now);
-    },
-    onBatchEnd: (now) => {
-      if (current() && r.role === "parent") host.parentModel.onBatchEnd(now);
-    },
-    onTick: (now) => {
-      if (current()) onTick(host, r, now);
-    },
-    onMicLevel: (rms, now) => {
-      if (current()) host.babyModel.onMicLevel(rms, now);
-    },
-    onRemoteLevel: (rms, now) => {
-      if (current()) host.parentModel.onRemoteLevel(rms, now);
-    },
-    onTalkMicLevel: (rms, now) => {
-      if (current()) host.talkModel.onMicLevel(rms, now);
-    },
-    onIceStats: (stats, now) => {
-      if (current()) host.parentModel.onIceStats({ rttMs: stats.rtt_ms }, now);
-    },
+    onStatus: whenCurrent((status, now) => onStatus(host, r, status, now)),
+    onEvent: whenCurrent((event, now) => onEvent(host, r, event, now)),
+    onBatchEnd: whenCurrent((now) => onBatchEnd(host, r, now)),
+    onTick: whenCurrent((now) => onTick(host, r, now)),
+    onMicLevel: whenCurrent((rms, now) => host.babyModel.onMicLevel(rms, now)),
+    onRemoteLevel: whenCurrent((rms, now) => host.parentModel.onRemoteLevel(rms, now)),
+    onTalkMicLevel: whenCurrent((rms, now) => host.talkModel.onMicLevel(rms, now)),
+    onIceStats: whenCurrent((stats, now) =>
+      host.parentModel.onIceStats({ rttMs: stats.rtt_ms }, now),
+    ),
     onTornDown: () => undefined,
   };
 }

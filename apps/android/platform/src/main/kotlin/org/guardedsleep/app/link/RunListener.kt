@@ -133,9 +133,10 @@ internal class RunListener(
         if (!isParent) host.devSound.event(event, at)
     }
 
+    private fun isParentRunInForce() = isParent && host.isCurrent(r) && !quiet
+
     override fun onBatchEnd(at: ElapsedMs) {
-        if (!host.isCurrent(r) || quiet || !isParent) return
-        host.parentModel.onBatchEnd(at)
+        if (isParentRunInForce()) host.parentModel.onBatchEnd(at)
     }
 
     /**
