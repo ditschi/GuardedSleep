@@ -551,6 +551,20 @@ While paused, the monitor SHALL state the rule once, in its status line with a c
 - **WHEN** a pause ends and the core opens the gentle-alert window until 03:50, or the window is restored after a restart
 - **THEN** the monitor shows the banner "Gentle alerts until 03:50" while the window is open, and no banner once it is closed
 
+### Requirement: A pause that ends by itself is announced
+
+When a pause ends for any reason but the parent's own End or Undo, or a lost connection, the parent phone SHALL give one short vibration, with no sound, and show "Alerts are on again" in place of the status line for 10 seconds. A noise alert that starts with the end SHALL add neither. With vibration off, only the note shows.
+
+#### Scenario: A pause that ends by itself is announced
+
+- **WHEN** a pause ends because its time ran out and no alert starts
+- **THEN** the phone gives one short vibration and shows "Alerts are on again" for 10 seconds
+
+#### Scenario: The parent's own End is not announced
+
+- **WHEN** the parent taps End on the pause banner
+- **THEN** the phone gives no vibration and shows no note
+
 ### Requirement: Pause is capped at 30 minutes
 
 The core SHALL end a pause no later than 30 minutes after the moment of the input, whether the pause is started, changed or restored after a restart. A longer request or a later stored end time SHALL be shortened to that limit, and no value SHALL overflow the clock.
