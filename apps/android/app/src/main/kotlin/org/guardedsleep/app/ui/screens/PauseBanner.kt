@@ -53,12 +53,12 @@ internal fun pauseBannerSpec(ctx: BannerContext, controller: AppController): Ban
         ),
         null,
         Glyph.PAUSE,
-        extra = { PauseControls(pause, controller) },
+        extra = { PauseControls(pause, ctx.wall, controller) },
     )
 }
 
 @Composable
-private fun PauseControls(pause: PauseUi, controller: AppController) {
+private fun PauseControls(pause: PauseUi, wall: Long, controller: AppController) {
     Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
             stringResource(
@@ -75,12 +75,21 @@ private fun PauseControls(pause: PauseUi, controller: AppController) {
             PauseDurations.forEach { minutes ->
                 PauseChip(
                     stringResource(R.string.native_ui_pause_minutes, minutes.toString()),
+                    // What the button does, with the clock time it leads to.
+                    stringResource(
+                        R.string.native_ui_pause_consequence_until,
+                        formatTime(wall + minutes * 60_000L),
+                    ),
                     "pause_duration_$minutes",
                 ) {
                     controller.changePause(minutes)
                 }
             }
-            PauseChip(stringResource(R.string.native_ui_pause_end), "pause_end_button") {
+            PauseChip(
+                stringResource(R.string.native_ui_pause_end),
+                stringResource(R.string.native_ui_pause_consequence_end),
+                "pause_end_button",
+            ) {
                 controller.endPause()
             }
         }
@@ -88,7 +97,7 @@ private fun PauseControls(pause: PauseUi, controller: AppController) {
 }
 
 @Composable
-private fun PauseChip(label: String, tag: String, onClick: () -> Unit) {
+private fun PauseChip(label: String, sub: String, tag: String, onClick: () -> Unit) {
     val content = MaterialTheme.colorScheme.onSurface
     Box(
         Modifier.heightIn(min = MinTouch)
@@ -99,12 +108,20 @@ private fun PauseChip(label: String, tag: String, onClick: () -> Unit) {
             .testTag(tag),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            label,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Bold,
-            color = content,
-            maxLines = 1,
-        )
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                label,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                color = content,
+                maxLines = 1,
+            )
+            Text(
+                sub,
+                style = MaterialTheme.typography.bodySmall,
+                color = content,
+                maxLines = 1,
+            )
+        }
     }
 }

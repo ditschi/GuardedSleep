@@ -1,0 +1,61 @@
+package org.guardedsleep.app.ui.common
+
+import org.guardedsleep.app.ui.model.AlertSettingUi
+import org.guardedsleep.app.ui.model.LinkPhase
+import org.guardedsleep.app.ui.model.ListenMode
+import org.guardedsleep.app.ui.model.ParentMonitorState
+import org.guardedsleep.app.ui.model.pausedAt
+
+/*
+ * The one line at the top of the parent monitor: what this phone does now and when that changes.
+ * A pure function of the contract model (AGENTS.md section 5.1); the screen only words it. The web
+ * client mirrors the table in `status-line.ts`.
+ */
+
+/** The cases of the status line; times are wall-clock milliseconds the screen formats. */
+sealed interface StatusLine {
+    /** Watching; a noise starts screen, vibration and sound together. */
+    data object AtOnce : StatusLine
+
+    /** Watching; neither vibration nor sound is on, only the screen reacts. */
+    data object ScreenOnly : StatusLine
+
+    /** Watching with a setting that delays a channel; the screen spells it out. */
+    data class Custom(val setting: AlertSettingUi) : StatusLine
+
+    data class Paused(val untilWallMs: Long) : StatusLine
+
+    /** Listen is on: the room plays instead of the alert tone. */
+    data object Listening : StatusLine
+
+    /** Watching, and the next alert starts gently until the time. */
+    data class Gentle(val untilWallMs: Long) : StatusLine
+
+    /** A noise alert is running now. */
+    data object NoiseNow : StatusLine
+}
+
+private fun watching(setting: AlertSettingUi): StatusLine {
+    if (!setting.vibration.on && !setting.sound.on) return StatusLine.ScreenOnly
+    val atOnce =
+        setting.vibration.on &&
+            setting.sound.on &&
+            setting.vibration.delayMs == 0L &&
+            setting.sound.delayMs == 0L
+    return if (atOnce) StatusLine.AtOnce else StatusLine.Custom(setting)
+}
+
+/**
+ * The line for [p], or null while there is nothing to promise (no link). [sessionDefault] is the
+ * stored default setting, used until the platform has sent the session's own.
+ */
+fun statusLineOf(p: ParentMonitorState, sessionDefault: AlertSettingUi, wallMs: Long): StatusLine? =
+    when {
+        p.pausedAt(wallMs) -> StatusLine.Paused(p.pause?.untilWallMs ?: wallMs)
+        p.link.phase != LinkPhase.CONNECTED -> null
+        p.listen == ListenMode.ON -> StatusLine.Listening
+        p.noiseAlertActive -> StatusLine.NoiseNow
+        (p.softWindowUntilWallMs ?: 0L) > wallMs ->
+            StatusLine.Gentle(p.softWindowUntilWallMs ?: wallMs)
+        else -> watching(p.alertSetting ?: sessionDefault)
+    }

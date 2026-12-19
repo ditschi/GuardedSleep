@@ -215,6 +215,8 @@ data class AlertChipSpec(
     val label: String,
     /** The sentence plus what a tap does, for screen readers. */
     val a11y: String,
+    /** The scope of a change, a second line under the sentence. */
+    val sub: String,
     val onClick: () -> Unit,
 )
 
@@ -300,16 +302,24 @@ private fun AlertChip(spec: AlertChipSpec, modifier: Modifier) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         GlyphIcon(Glyph.BELL, scheme.onSurface, size = 20.dp)
-        Text(
-            spec.label,
-            Modifier.weight(1f, fill = false).semantics {
-                testTag = "alert_state_line"
-                hideFromAccessibility()
-            },
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = scheme.onSurface,
-        )
+        Column(Modifier.weight(1f, fill = false)) {
+            Text(
+                spec.label,
+                Modifier.semantics {
+                    testTag = "alert_state_line"
+                    hideFromAccessibility()
+                },
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = scheme.onSurface,
+            )
+            Text(
+                spec.sub,
+                Modifier.semantics { hideFromAccessibility() },
+                style = MaterialTheme.typography.bodySmall,
+                color = scheme.onSurfaceVariant,
+            )
+        }
     }
 }
 

@@ -439,12 +439,22 @@
       "listen": {
         "idle": "Listen",
         "disabled": "Listen when connected",
-        "idleSub": "Tap to hear the room",
+        "idleSub": "Hear the room until you stop",
         "on": "Listening · tap to stop",
-        "onSub": "Room sound on the speaker",
+        "onSub": "Noise plays the room, no alarm tone",
         "disabledSub": "Not connected right now",
         "stateOn": "Listening",
         "stateOff": "Not listening"
+      },
+      "statusLine": {
+        "atOnce": "Watching. Noise alerts you at once",
+        "screenOnly": "Watching. Noise lights the screen only, no sound",
+        "custom": "Watching. {alerts}",
+        "paused": "Paused until {time}. Then alerts are on again",
+        "listening": "Listening to the room. Noise plays it, no alarm tone",
+        "gentle": "Watching. Gentle alerts until {time}",
+        "noiseNow": "Noise heard. Alerting you now",
+        "chipSub": "This session only"
       },
       "pause": {
         "button": "Pause noise alerts",
@@ -454,6 +464,9 @@
         "tilePaused": "Paused",
         "snackbar": "Noise alerts paused for {minutes} min",
         "undo": "Undo",
+        "consequenceTile": "No alerts for {minutes} min",
+        "consequenceUntil": "Alerts back at {time}",
+        "consequenceEnd": "Alerts on again now",
         "bannerUntil": "Paused until {time}, or after {minutes} min of quiet",
         "bannerGentle": "Gentle alerts until {time}",
         "noiseIndicatorQuiet": "Quiet so far",
@@ -1044,9 +1057,9 @@
         "actionSub": "Closes this screen"
       },
       "tool": {
-        "nightA11yOff": "Night mode: off",
-        "nightA11yOn": "Night mode: on",
-        "nightA11yAuto": "Night mode: automatic",
+        "nightA11yOff": "Night mode: off. Tap to dim the screen",
+        "nightA11yOn": "Night mode: on. Tap to turn it off",
+        "nightA11yAuto": "Night mode: automatic. Tap to switch for now",
         "nightOn": "On",
         "nightAuto": "Auto"
       },

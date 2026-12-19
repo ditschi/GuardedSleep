@@ -431,12 +431,22 @@
       "listen": {
         "idle": "Zuhören",
         "disabled": "Zuhören, sobald verbunden",
-        "idleSub": "Tippen, um den Raum zu hören",
+        "idleSub": "Raum hören, bis du stoppst",
         "on": "Zuhören · zum Beenden tippen",
-        "onSub": "Raumton über den Lautsprecher",
+        "onSub": "Geräusche spielen den Raum, kein Alarmton",
         "disabledSub": "Gerade nicht verbunden",
         "stateOn": "Hört zu",
         "stateOff": "Hört nicht zu"
+      },
+      "statusLine": {
+        "atOnce": "Überwachung läuft. Geräusche alarmieren sofort",
+        "screenOnly": "Überwachung läuft. Geräusche erhellen nur den Bildschirm, kein Ton",
+        "custom": "Überwachung läuft. {alerts}",
+        "paused": "Pausiert bis {time}. Dann sind Alarme wieder an",
+        "listening": "Du hörst den Raum. Geräusche spielen ihn ab, kein Alarmton",
+        "gentle": "Überwachung läuft. Sanfte Alarme bis {time}",
+        "noiseNow": "Geräusch gehört. Du wirst gerade alarmiert",
+        "chipSub": "Nur für diese Sitzung"
       },
       "pause": {
         "button": "Alarme bei Geräuschen pausieren",
@@ -446,6 +456,9 @@
         "tilePaused": "Pausiert",
         "snackbar": "Geräusch-Alarme für {minutes} Min. pausiert",
         "undo": "Rückgängig",
+        "consequenceTile": "Keine Alarme für {minutes} Min.",
+        "consequenceUntil": "Alarme wieder um {time}",
+        "consequenceEnd": "Alarme sofort wieder an",
         "bannerUntil": "Pausiert bis {time} oder nach {minutes} Min. Ruhe",
         "bannerGentle": "Sanfte Alarme bis {time}",
         "noiseIndicatorQuiet": "Bisher ruhig",
@@ -1016,9 +1029,9 @@
         "actionSub": "Schließt diese Ansicht"
       },
       "tool": {
-        "nightA11yOff": "Nachtmodus: aus",
-        "nightA11yOn": "Nachtmodus: an",
-        "nightA11yAuto": "Nachtmodus: automatisch",
+        "nightA11yOff": "Nachtmodus: aus. Tippen zum Abdunkeln",
+        "nightA11yOn": "Nachtmodus: an. Tippen zum Ausschalten",
+        "nightA11yAuto": "Nachtmodus: automatisch. Tippen zum Umschalten",
         "nightOn": "An",
         "nightAuto": "Auto"
       },

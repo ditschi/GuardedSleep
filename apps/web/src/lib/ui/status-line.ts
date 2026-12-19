@@ -1,0 +1,46 @@
+import type { AlertSettingUi, ParentMonitorState } from "../contract";
+
+/*
+ * The one line at the top of the parent monitor: what the phone does now and when that changes.
+ * A pure function of the contract model, mirroring `StatusLine.kt`; the screen only renders it.
+ */
+
+export type StatusLine =
+  | { kind: "at_once" }
+  | { kind: "screen_only" }
+  | { kind: "custom"; setting: AlertSettingUi }
+  | { kind: "paused"; untilWallMs: number }
+  | { kind: "listening" }
+  | { kind: "gentle"; untilWallMs: number }
+  | { kind: "noise_now" };
+
+function watching(setting: AlertSettingUi): StatusLine {
+  if (!setting.vibration.on && !setting.sound.on) return { kind: "screen_only" };
+  const atOnce =
+    setting.vibration.on &&
+    setting.sound.on &&
+    setting.vibration.delayMs === 0 &&
+    setting.sound.delayMs === 0;
+  return atOnce ? { kind: "at_once" } : { kind: "custom", setting };
+}
+
+/**
+ * The line for `p`, or null while there is nothing to promise (no link). `sessionDefault` is the
+ * stored default setting, used until the platform has sent the session's own.
+ */
+export function statusLineOf(
+  p: ParentMonitorState,
+  sessionDefault: AlertSettingUi,
+  wallMs: number,
+): StatusLine | null {
+  if (p.pause !== null && p.pause.untilWallMs > wallMs) {
+    return { kind: "paused", untilWallMs: p.pause.untilWallMs };
+  }
+  if (p.link.phase !== "connected") return null;
+  if (p.listen === "on") return { kind: "listening" };
+  if (p.noiseAlertActive) return { kind: "noise_now" };
+  if (p.softWindowUntilWallMs !== null && p.softWindowUntilWallMs > wallMs) {
+    return { kind: "gentle", untilWallMs: p.softWindowUntilWallMs };
+  }
+  return watching(p.alertSetting ?? sessionDefault);
+}
