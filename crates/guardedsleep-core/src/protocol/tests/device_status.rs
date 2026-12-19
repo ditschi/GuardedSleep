@@ -125,9 +125,9 @@ fn normalized_alarm(m: u32) -> u32 {
 }
 
 #[test]
-fn device_status_normalization_rounds_to_five_and_caps_alarm() {
-    let rounded = [0, 2, 3, 87, 98, 200].map(normalized_battery);
-    assert_eq!(rounded, [0, 0, 5, 85, 100, 100]);
+fn device_status_normalization_keeps_exact_battery_and_caps_alarm() {
+    let exact = [0, 2, 3, 63, 87, 98, 200].map(normalized_battery);
+    assert_eq!(exact, [0, 2, 3, 63, 87, 98, 100]);
     assert_eq!(normalized_alarm(99_999), 1440);
 }
 
