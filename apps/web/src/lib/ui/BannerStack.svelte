@@ -203,10 +203,16 @@
         onclick={() => controller.changePause(minutes)}
       >
         {$t("native.ui.pause.minutes", { minutes })}
+        <span class="gs-button__sub">
+          {$t("native.ui.pause.consequenceUntil", {
+            time: formatClock($everySecond.wallMs + minutes * 60_000, $locale),
+          })}
+        </span>
       </Button>
     {/each}
     <Button variant="outline" testid="pause_end_button" onclick={() => controller.endPause()}>
       {$t("native.ui.pause.end")}
+      <span class="gs-button__sub">{$t("native.ui.pause.consequenceEnd")}</span>
     </Button>
   </div>
 {/snippet}

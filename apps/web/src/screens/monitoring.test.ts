@@ -333,7 +333,7 @@ describe("S09 parent monitor", () => {
     const listen = await screen.findByTestId("parent_listen");
     expect(listen).toHaveAttribute("data-listen", "off");
     expect(listen).toHaveAttribute("aria-pressed", "false");
-    expect(listen).toHaveTextContent("Tap to hear the room");
+    expect(listen).toHaveTextContent("Hear the room until you stop");
     expect(listen).toHaveAccessibleDescription("Not listening");
     await fireEvent.click(listen);
     expect(c.calls).toContainEqual(["setListen", "on"]);
@@ -390,6 +390,22 @@ describe("S09 parent monitor", () => {
     await fireEvent.click(screen.getByTestId("pause_end_button"));
     expect(c.calls).toContainEqual(["endPause"]);
     await waitFor(() => expect(screen.queryByTestId("pause_banner")).toBeNull());
+  });
+
+  it("says what the phone does now and what each pause button leads to", async () => {
+    open("/parent", c);
+    const tile = await screen.findByTestId("alert_pause_button");
+    expect(tile).toHaveTextContent("No alerts for 10 min");
+    expect(await screen.findByTestId("status_line")).toHaveTextContent("Watching.");
+    await fireEvent.click(tile);
+    await waitFor(() =>
+      expect(screen.getByTestId("status_line")).toHaveTextContent(
+        /^Paused until .+Then alerts are on again/,
+      ),
+    );
+    expect(screen.getByTestId("alert_pause_button")).toHaveTextContent("Alerts back at");
+    expect(screen.getByTestId("pause_end_button")).toHaveTextContent("Alerts on again now");
+    expect(screen.getByTestId("pause_duration_30")).toHaveTextContent("Alerts back at");
   });
 
   it("changes the pause duration from the banner", async () => {

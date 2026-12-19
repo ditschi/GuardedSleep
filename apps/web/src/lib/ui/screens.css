@@ -783,6 +783,16 @@
   }
 
   /* Tool row: settings gear first and fixed, then the night chip; wraps at large text. */
+  .gs-status-line {
+    margin: 0;
+    font-weight: 600;
+  }
+  /* The consequence line under a button label, e.g. "Alerts back at 02:22". */
+  .gs-button__sub {
+    display: block;
+    font-size: 0.8em;
+    font-weight: 500;
+  }
   .gs-tools {
     display: flex;
     flex-wrap: wrap;
