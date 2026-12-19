@@ -280,7 +280,7 @@
         "chipNotMonitoring": "Ouder luistert niet mee",
         "a11yLabel": "Bewaken. Scherm vergrendeld.",
         "unlockHint": "Houd vast en veeg omhoog om te ontgrendelen",
-        "unlockZone": "Veeg hier",
+        "unlockZone": "Veeg om te ontgrendelen",
         "unlockAction": "Ontgrendelen",
         "listening": "Luistert",
         "withName": "{state} · {name}",

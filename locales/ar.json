@@ -280,7 +280,7 @@
         "chipNotMonitoring": "لا أحد من الوالدين يراقب",
         "a11yLabel": "المراقبة جارية. الشاشة مقفلة.",
         "unlockHint": "اضغط مطولًا ثم اسحب للأعلى لفتح القفل",
-        "unlockZone": "اسحب هنا",
+        "unlockZone": "اسحب لفتح القفل",
         "unlockAction": "فتح القفل",
         "listening": "يستمع",
         "withName": "{state} · {name}",

@@ -280,7 +280,7 @@
         "chipNotMonitoring": "부모님이 모니터링하지 않습니다",
         "a11yLabel": "지켜보는 중. 화면이 잠겨 있어요.",
         "unlockHint": "길게 누르고 위로 밀어서 잠금 해제",
-        "unlockZone": "여기를 밀기",
+        "unlockZone": "밀어서 잠금 해제",
         "unlockAction": "잠금 해제",
         "listening": "듣는 중",
         "withName": "{state} · {name}",

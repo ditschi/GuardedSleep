@@ -280,7 +280,7 @@
         "chipNotMonitoring": "Rodič neposlouchá",
         "a11yLabel": "Sledování. Obrazovka zamčena.",
         "unlockHint": "Podržte a přejeďte nahoru pro odemknutí",
-        "unlockZone": "Přejeďte sem",
+        "unlockZone": "Přejetím odemknete",
         "unlockAction": "Odemknout",
         "listening": "Poslouchá",
         "withName": "{state} · {name}",

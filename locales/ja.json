@@ -280,7 +280,7 @@
         "chipNotMonitoring": "保護者は見守っていません",
         "a11yLabel": "見守り中。画面はロックされています。",
         "unlockHint": "長押しして上にスライドするとロック解除",
-        "unlockZone": "ここをスライド",
+        "unlockZone": "スライドしてロック解除",
         "unlockAction": "ロック解除",
         "listening": "音を聞いています",
         "withName": "{state} · {name}",
