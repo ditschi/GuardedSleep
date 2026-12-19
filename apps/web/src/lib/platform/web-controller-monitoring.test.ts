@@ -74,13 +74,13 @@ describe("WebController: monitoring", () => {
     const t = setup();
     t.controller.updateSettings((s) => ({
       ...s,
-      heartbeatSeconds: 15,
+      heartbeatSeconds: 10,
       threshold: 0.3,
       holdSeconds: 7,
     }));
     await pairedParent(t);
     expect(t.core.configs[0]).toMatchObject({
-      heartbeat_interval_ms: 15_000,
+      heartbeat_interval_ms: 10_000,
       noise_threshold: 0.3,
       noise_hold_ms: 7_000,
     });
@@ -91,6 +91,10 @@ describe("WebController: monitoring", () => {
     low.controller.updateSettings((s) => ({ ...s, heartbeatSeconds: 1 }));
     await pairedParent(low);
     expect(low.core.configs[0]?.heartbeat_interval_ms).toBe(5_000);
+    const high = setup();
+    high.controller.updateSettings((s) => ({ ...s, heartbeatSeconds: 15 }));
+    await pairedParent(high);
+    expect(high.core.configs[0]?.heartbeat_interval_ms).toBe(10_000);
   });
 
   it("the pairing record is the only mailbox source: the advanced list never overrides an invite", async () => {

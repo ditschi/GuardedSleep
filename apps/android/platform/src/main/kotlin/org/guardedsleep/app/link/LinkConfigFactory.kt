@@ -50,7 +50,7 @@ internal fun buildLinkConfig(
     val pending = spec.pending
     val base = defaultLinkConfig(role, pending.psk, seed)
     val heartbeat =
-        (DebugOptions.heartbeatMs ?: (s.heartbeatSeconds * 1000L)).coerceIn(5_000L, 15_000L)
+        (DebugOptions.heartbeatMs ?: (s.heartbeatSeconds * 1000L)).coerceIn(5_000L, 10_000L)
     return base.copy(
         // A copy for the core, which takes it and wipes it; our own bytes stay with the run.
         pinnedParent = pending.parentSecret?.let { ParentSecret(it.copyOf()) },

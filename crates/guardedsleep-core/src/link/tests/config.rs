@@ -46,9 +46,10 @@ fn config_validation_enforces_interval_and_liveness_invariants() {
     assert!(ok(5_000, 35_000), "liveness 15 s + 20 s");
     assert!(!ok(5_000, 34_999));
     assert!(!ok(4_999, 60_000));
-    assert!(ok(15_000, 55_000), "liveness 35 s + 20 s");
-    assert!(!ok(15_000, 54_999));
-    assert!(!ok(15_001, 120_000));
+    assert!(ok(10_000, 45_000), "liveness 25 s + 20 s");
+    assert!(!ok(10_000, 44_999));
+    assert!(!ok(10_001, 120_000));
+    assert!(!ok(15_000, 120_000));
     assert!(!ok(0, 60_000));
     assert!(!ok(10_000, 180_000), "alarm must precede level 3");
     assert!(ok(10_000, 179_999));
@@ -89,8 +90,8 @@ fn dtls_fingerprint_is_required_by_default_and_old_configs_still_parse() {
 fn liveness_is_twice_the_interval_plus_five_seconds() {
     let mut c = cfg(Role::Parent);
     assert_eq!(c.liveness_ms(), 15_000);
-    c.heartbeat_interval_ms = 15_000;
-    assert_eq!(c.liveness_ms(), 35_000);
+    c.heartbeat_interval_ms = 10_000;
+    assert_eq!(c.liveness_ms(), 25_000);
     c.heartbeat_interval_ms = 5_000;
     assert_eq!(c.liveness_ms(), 15_000);
 }
@@ -181,12 +182,12 @@ fn the_default_heartbeat_interval_is_5_s_with_liveness_15_s() {
 
 // spec: link-supervision/heartbeat-interval-bounds
 #[test]
-fn only_intervals_from_5_000_to_15_000_ms_are_valid() {
+fn only_intervals_from_5_000_to_10_000_ms_are_valid() {
     for (interval, liveness) in [
         (5_000u64, Some(15_000u64)),
-        (15_000, Some(35_000)),
+        (10_000, Some(25_000)),
         (4_999, None),
-        (15_001, None),
+        (10_001, None),
     ] {
         let mut c = cfg(Role::Baby);
         c.heartbeat_interval_ms = interval;

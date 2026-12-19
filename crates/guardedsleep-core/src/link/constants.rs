@@ -122,7 +122,7 @@ pub(super) const AUDIO_TAIL_CAP_MS: u64 = 180_000;
 pub(super) const LOW_BATTERY_PCT: u8 = 15;
 pub(super) const CRITICAL_BATTERY_PCT: u8 = 5;
 pub const MIN_HEARTBEAT_MS: u64 = 5_000;
-pub const MAX_HEARTBEAT_MS: u64 = 15_000;
+pub const MAX_HEARTBEAT_MS: u64 = 10_000;
 
 /// The warning tone before the live audio and at every volume step.
 pub const ALERT_TONE_MS: u64 = 2_000;
@@ -136,8 +136,12 @@ pub(super) const NOTIFICATION_REALERTS: u8 = 5;
 /// Full volume comes at the latest this long after the sound channel starts.
 pub(super) const FULL_VOLUME_BOUND_MS: u64 = 90_000;
 /// A channel starts only while the last loud report is at most this old: the 3 s "noise recent"
-/// window plus 10 s, two heartbeat intervals at the 5 s default (the core sees the level only through reports).
+/// window plus 10 s, one longest heartbeat interval (the core sees the level only through the
+/// baby's heartbeats while the noise lasts).
 pub(super) const STILL_LOUD_MS: u64 = 13_000;
+// A continuously loud baby reports once per heartbeat. If the longest interval plus the 3 s window
+// exceeded the loud window, loud time would never add up (no pause breakthrough, no sound rule).
+const _: () = assert!(MAX_HEARTBEAT_MS + 3_000 <= STILL_LOUD_MS);
 // The last step starts within the bound (tone included).
 const _: () =
     assert!(ALERT_TONE_MS + (VOLUME_STEPS as u64 - 1) * VOLUME_STEP_MS <= FULL_VOLUME_BOUND_MS);
