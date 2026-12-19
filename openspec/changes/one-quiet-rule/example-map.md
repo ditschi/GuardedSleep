@@ -188,7 +188,10 @@ Core unit tests with two parent links (`BabyHub`) and a simulation scenario; Kot
 
 - confirmed: Anna stays with the child. A noise event starts at 05:00. At 05:02 her device vibrates and shows "Still with the child?" with the button "Yes, still with the child"; it vibrates again every 30 s. She taps the button at 05:03: the vibration stops, Ben's device stays silent.
 - confirmed: Same start, Anna left at 04:50 and forgot the button. Nobody taps. At 05:05 the state ends on both devices: Ben's device starts the full alert, Anna's device alerts as well and reads "Not confirmed. Alerts are on again."
-- proposed: Anna tapped "Yes, still with the child" at 05:03 and the child cries on. The next vibration comes at 05:18 (15 min later); without a tap Ben is alerted at 05:21.
+- confirmed: Anna tapped "Yes, still with the child" at 05:03 and the child cries on without a break. The tap covers until 05:18. From 05:18 the rule counts again: her device vibrates at 05:20, and without a tap Ben is alerted at 05:23.
+- confirmed: Anna tapped at 05:03. The child is quiet from 05:06 to 05:09 (3 min): the tap no longer covers. The child is loud again from 05:12: her device vibrates at 05:14, and without a tap Ben is alerted at 05:17.
+- confirmed: Anna tapped at 05:03 and taps each time she is asked. The child is loud for 40 min without a break: Ben's device stays silent the whole time and shows nothing new; no upper limit wakes him.
+- confirmed (failure): Anna left and forgot the button. The child is loud eight times in the night, each time for less than 2 min. No device vibrates and nobody is alerted (accepted gap: a child that settles alone wakes nobody).
 - confirmed (failure): The noise event ends at 05:01:30. Nothing vibrates, nothing changes.
 
 ### Questions
@@ -196,7 +199,10 @@ Core unit tests with two parent links (`BabyHub`) and a simulation scenario; Kot
 - [x] The staying device vibrates repeatedly during long noise so the parent confirms, and the other parent is alerted after 5 min without a confirmation. Owner, 2026-12-19.
 - [x] The vibration starts after 2 min of a noise event and repeats every 30 s. Owner, 2026-12-19.
 - [x] Without a tap after 5 min the whole state ends on both devices (one ending, as at the unanswered question), with the full alert on both. Owner, 2026-12-19.
-- [ ] One tap covers 15 min of further noise, then the 2 min and 5 min count again?
+- [x] One tap covers 15 min from the tap; after that the 2 min and 5 min count again. Owner, 2026-12-19.
+- [x] 3 min of quiet end the cover early, so the next crying asks again. Owner, 2026-12-19.
+- [x] No upper limit that alerts the other parent despite confirmations. Owner, 2026-12-19.
+- [x] Noise events shorter than 2 min never ask; the gap for a forgotten button with short crying is accepted. Owner, 2026-12-19.
 
 ### Seam
 
