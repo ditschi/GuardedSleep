@@ -431,12 +431,19 @@
       "listen": {
         "idle": "Zuhören",
         "disabled": "Zuhören, sobald verbunden",
-        "idleSub": "Tippen, um den Raum zu hören",
+        "idleSub": "Raum hören, bis du stoppst",
         "on": "Zuhören · zum Beenden tippen",
-        "onSub": "Raumton über den Lautsprecher",
+        "onSub": "Geräusche spielen den Raum, kein Alarmton",
         "disabledSub": "Gerade nicht verbunden",
         "stateOn": "Hört zu",
         "stateOff": "Hört nicht zu"
+      },
+      "statusLine": {
+        "atOnce": "Überwachung läuft. Geräusche alarmieren sofort",
+        "screenOnly": "Überwachung läuft. Geräusche erhellen nur den Bildschirm, kein Ton",
+        "custom": "Überwachung läuft. {alerts}",
+        "listening": "Du hörst den Raum. Geräusche spielen ihn ab, kein Alarmton",
+        "noiseNow": "Geräusch gehört. Du wirst gerade alarmiert"
       },
       "pause": {
         "button": "Alarme bei Geräuschen pausieren",
@@ -446,6 +453,7 @@
         "tilePaused": "Pausiert",
         "snackbar": "Geräusch-Alarme für {minutes} Min. pausiert",
         "undo": "Rückgängig",
+        "consequenceTile": "Keine Alarme für {minutes} Min.",
         "bannerUntil": "Pausiert bis {time} oder nach {minutes} Min. Ruhe",
         "bannerGentle": "Sanfte Alarme bis {time}",
         "noiseIndicatorQuiet": "Bisher ruhig",
@@ -800,7 +808,7 @@
           "noisePausedYou": "Geräusch-Alarme pausieren, solange du sprichst.",
           "noisePausedOther": "Das andere Elterngerät spricht. Geräusch-Alarme gelten danach wieder."
         },
-        "idle": "Halten zum Sprechen",
+        "idle": "Sprechen (halten)",
         "requesting": "Einen Moment …",
         "speaking": "Jetzt sprechen",
         "releaseIn": "Loslassen zum Beenden · {seconds} s",
@@ -1016,9 +1024,9 @@
         "actionSub": "Schließt diese Ansicht"
       },
       "tool": {
-        "nightA11yOff": "Nachtmodus: aus",
-        "nightA11yOn": "Nachtmodus: an",
-        "nightA11yAuto": "Nachtmodus: automatisch",
+        "nightA11yOff": "Nachtmodus: aus. Tippen zum Abdunkeln",
+        "nightA11yOn": "Nachtmodus: an. Tippen zum Ausschalten",
+        "nightA11yAuto": "Nachtmodus: automatisch. Tippen zum Umschalten",
         "nightOn": "An",
         "nightAuto": "Auto"
       },

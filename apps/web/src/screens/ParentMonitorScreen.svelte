@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { undoOffered } from "../lib/ui/alert-setting-view";
+  import { alertStateLine, undoOffered } from "../lib/ui/alert-setting-view";
+  import { statusLineOf } from "../lib/ui/status-line";
   import { onDestroy, untrack } from "svelte";
   import { useController } from "../lib/contract";
   import type { MessageKey } from "../lib/i18n/keys";
@@ -154,6 +155,33 @@
 
   const connected = $derived($parent.link.phase === "connected");
   const headline = $derived(headlineOf($parent, $everySecond));
+  // The one line that says what this device does now; derived in `status-line.ts`, only worded here.
+  const statusLine = $derived(
+    statusLineOf($parent, $settings.defaultAlertSetting, $everySecond.wallMs),
+  );
+  const statusLineText = $derived.by((): string | null => {
+    const line = statusLine;
+    if (line === null) return null;
+    const clock = (ms: number): string => formatClock(ms, $locale);
+    switch (line.kind) {
+      case "at_once":
+        return $t("native.ui.statusLine.atOnce");
+      case "screen_only":
+        return $t("native.ui.statusLine.screenOnly");
+      case "custom":
+        return $t("native.ui.statusLine.custom", { alerts: alertStateLine(line.setting, $t) });
+      case "paused":
+        // The full rule, once: the pause banner keeps only the noise line and the chips.
+        return $t("native.ui.pause.bannerUntil", {
+          time: clock(line.untilWallMs),
+          minutes: line.quietMinutes,
+        });
+      case "listening":
+        return $t("native.ui.statusLine.listening");
+      case "noise_now":
+        return $t("native.ui.statusLine.noiseNow");
+    }
+  });
   const headlineText = $derived.by(() => {
     const clock = (ms: number): string => formatClock(ms, $locale);
     switch (headline.kind) {
@@ -284,6 +312,10 @@
 
   /** One tap pauses for the default time; the banner then changes the duration. */
   const PAUSE_TAP_MINUTES = 10;
+  // While paused the tile says so by label only; the status line has the time.
+  const pauseTileSub = $derived(
+    pauseActive ? null : $t("native.ui.pause.consequenceTile", { minutes: PAUSE_TAP_MINUTES }),
+  );
 
   let talkHint = $state<TalkHint | null>(null);
 
@@ -383,6 +415,10 @@
         <Glyph name="settings" />
       </button>
     </div>
+
+    {#if statusLineText !== null}
+      <p class="gs-status-line" data-testid="status_line">{statusLineText}</p>
+    {/if}
 
     <BannerStack ontest={() => (probeOpen = true)} />
     <LinkLines />
@@ -590,7 +626,7 @@
           data-testid="alert_pause_button"
           aria-label={pauseActive
             ? `${$t("native.ui.pause.button")}, ${$t("native.ui.pause.tilePaused")}`
-            : $t("native.ui.pause.button")}
+            : undefined}
           onclick={() => controller.startPause(PAUSE_TAP_MINUTES, false)}
         >
           <Glyph name="pauseZ" />
@@ -598,6 +634,7 @@
             <span class="gs-tile__label">
               {$t(pauseActive ? "native.ui.pause.tilePaused" : "native.ui.pause.tile")}
             </span>
+            {#if pauseTileSub !== null}<span class="gs-tile__sub">{pauseTileSub}</span>{/if}
           </span>
         </button>
         <button

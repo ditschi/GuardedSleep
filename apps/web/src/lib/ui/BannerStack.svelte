@@ -16,7 +16,6 @@
   import { formatClock, formatDuration } from "./format";
   import { keepOpenDismissed } from "./browser-notes";
   import Glyph from "./Glyph.svelte";
-  import { pauseBannerLine } from "./alert-setting-view";
   import { canRequestSilence } from "./parent-view";
   import { everySecond } from "./ticker";
 
@@ -103,7 +102,12 @@
         return p.pause === null
           ? null
           : {
-              title: pauseBannerLine(p.pause, formatClock(p.pause.untilWallMs, $locale), $t),
+              // The end time and the quiet rule are in the status line, stated once.
+              title: $t(
+                p.pause.noiseSeen
+                  ? "native.ui.pause.noiseIndicatorNoise"
+                  : "native.ui.pause.noiseIndicatorQuiet",
+              ),
               body: null,
             };
       case "gentle_alerts":
@@ -188,13 +192,6 @@
 
 <!-- The duration choices and End of a running pause; the core decides everything else. -->
 {#snippet pauseControls(pause: PauseUi)}
-  <p class="gs-notice__body" data-testid="pause_noise_indicator">
-    {$t(
-      pause.noiseSeen
-        ? "native.ui.pause.noiseIndicatorNoise"
-        : "native.ui.pause.noiseIndicatorQuiet",
-    )}
-  </p>
   <div class="gs-notice__actions">
     {#each PAUSE_DURATIONS as minutes (minutes)}
       <Button
@@ -241,7 +238,12 @@
     >
       <Glyph name={level === "alert" || level === "warn" ? "alert" : "info"} />
       <div class="gs-notice__text">
-        <p class="gs-notice__title">{words.title}</p>
+        <p
+          class="gs-notice__title"
+          data-testid={b.kind === "paused" ? "pause_noise_indicator" : undefined}
+        >
+          {words.title}
+        </p>
         {#if words.body}
           <p
             class="gs-notice__body"

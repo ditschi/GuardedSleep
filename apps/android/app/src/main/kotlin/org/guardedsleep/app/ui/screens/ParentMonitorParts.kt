@@ -317,6 +317,12 @@ internal fun ColumnScope.MonitorDock(
     DockRow(frame, controller, ui)
 }
 
+/** What a tap on the Pause tile does; while paused the status line has the time. */
+@Composable
+private fun pauseTileSub(frame: MonitorFrame): String? =
+    if (frame.paused) null
+    else stringResource(R.string.native_ui_pause_consequence_tile, PAUSE_TAP_MINUTES)
+
 /** Unequal widths keep every one-line label whole: "Pause noise alerts" is the longest. */
 @Composable
 private fun DockRow(frame: MonitorFrame, controller: AppController, ui: MonitorUi) {
@@ -341,6 +347,7 @@ private fun DockRow(frame: MonitorFrame, controller: AppController, ui: MonitorU
                 stringResource(R.string.native_ui_pause_button),
                 "alert_pause_button",
                 active = frame.paused,
+                sub = pauseTileSub(frame),
             ),
             // One tap pauses for 10 minutes; the banner changes or ends it.
             {

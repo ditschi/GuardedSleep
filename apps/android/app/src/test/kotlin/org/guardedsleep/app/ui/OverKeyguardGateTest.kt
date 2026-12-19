@@ -16,6 +16,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.runAndroidComposeUiTest
 import androidx.compose.ui.test.runComposeUiTest
 import org.guardedsleep.app.ui.common.LocalOverKeyguard
@@ -150,6 +151,9 @@ class OverKeyguardGateTest : ShotBase() {
                 val node = onAllNodes(hasClickAction())[i]
                 val tag = node.fetchSemanticsNode().config.getOrNull(SemanticsProperties.TestTag)
                 if (tag in allowlist || tag in extraAllowed) return@runComposeUiTest
+                // The middle scrolls: a node below the fold of the small test screen must be
+                // reached.
+                runCatching { node.performScrollTo() }
                 node.performClick()
                 waitForIdle()
                 assertEquals("$label: clicking #$i ($tag) asks to unlock", 1, gate.requests)

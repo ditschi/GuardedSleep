@@ -40,6 +40,8 @@ data class DockTileSpec(
     val accessibilityLabel: String,
     val tag: String,
     val active: Boolean = false,
+    /** The consequence of a tap, one short line under the label; null for none. */
+    val sub: String? = null,
 )
 
 /** A dock tile: icon above a one-line 14 sp label, at least 72 dp high. */
@@ -49,7 +51,7 @@ fun DockTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val (glyph, label, accessibilityLabel, tag, active) = spec
+    val (glyph, label, accessibilityLabel, tag, active, sub) = spec
     val scheme = MaterialTheme.colorScheme
     val container = if (active) scheme.primaryContainer else scheme.surfaceContainerHigh
     val content = if (active) scheme.onPrimaryContainer else scheme.onSurface
@@ -76,6 +78,16 @@ fun DockTile(
             softWrap = LocalDensity.current.fontScale >= 1.5f,
             overflow = TextOverflow.Ellipsis,
         )
+        if (sub != null) {
+            Text(
+                sub,
+                style = MaterialTheme.typography.bodySmall,
+                color = content,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 

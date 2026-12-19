@@ -64,11 +64,6 @@ export function presetOf(
   return "custom";
 }
 
-/** "Paused until {time}, or after {minutes} min of quiet" (the time is formatted by the caller). */
-export function pauseBannerLine(pause: PauseUi, time: string, t: Translate): string {
-  return t("native.ui.pause.bannerUntil", { time, minutes: Math.round(pause.quietMs / 60_000) });
-}
-
 /** The Undo of the pause banner: shown while the core's window runs, never after it. */
 export function undoOffered(pause: PauseUi | null, nowWallMs: number): boolean {
   return pause !== null && pause.undoUntilWallMs !== null && nowWallMs < pause.undoUntilWallMs;

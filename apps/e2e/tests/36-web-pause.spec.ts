@@ -19,8 +19,8 @@ test("pause from the alert, banner, end pause", async () => {
     // spec: parent-alerts/monitor-view-during-a-pause
     // spec: parent-alerts/banner-sentence-names-the-time
     const banner = parent.getByTestId("pause_banner");
-    // The pause banner ranks last, so it may sit behind "+N more"; withBanner opens the list.
-    await withBanner(parent, "paused", (card) => expect(card).toContainText("Paused until"));
+    // The status line states the end time and the quiet rule once; the banner keeps the noise line.
+    await expect(parent.getByTestId("status_line")).toContainText("Paused until");
     // The core offers no Undo for a pause started from a running alert.
     await expect(parent.getByTestId("pause_undo_button")).toHaveCount(0);
     await expectNoAxeViolations(parent);

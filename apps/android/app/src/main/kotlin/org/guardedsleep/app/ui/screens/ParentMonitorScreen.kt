@@ -203,6 +203,7 @@ private fun MonitorTopBars(
         night = nightControl(frame, controller),
         onSettings = onSettings,
     )
+    StatusLineView(frame)
 }
 
 /** The night control of the tool row: the current mode and what a tap does. */
