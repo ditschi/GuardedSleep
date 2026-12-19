@@ -1,6 +1,6 @@
 # Concept: add or let in a parent device from the baby device
 
-STATUS: concept draft v3 (after UX round 1 and Critical review), 2026-12-19, not decided. Reference only (AGENTS.md precedence 4); it becomes binding only through an OpenSpec change after the owner's OK.
+STATUS: concept draft v4 (after UX round 1, Critical review, bug findings), 2026-12-19, not decided. Reference only (AGENTS.md precedence 4); it becomes binding only through an OpenSpec change after the owner's OK.
 
 Roles applied: Product Owner, Technical Architect, Security/Privacy Architect (author); UX/Usability Expert and Critical Reviewer as independent sub-agents (sections "UX review" and "Critical review").
 
@@ -26,6 +26,24 @@ Goals:
 - Reuse the built invite machinery (`hub/invite.rs`: pending link, pin held in memory, check code, burn rule, notices) instead of a second pairing path.
 
 Non-goals: remote pairing (stays `DEFERRED`); web baby (stays single-parent, memory-only); kicking a connected parent to free a place ("swap", see Discarded); any change to grace, join window length or places (2 connected, 10 saved); in-app PIN (`DEFERRED`).
+
+## 2a. Findings: logic and behaviour bugs
+
+Every logic or app-behaviour problem found while writing this concept or in its reviews, also outside the join flow. Severity: High (wrong device or monitoring stops), Medium (misleading, no feedback), Low (wording, edge case). Track: light = PR with a test (AGENTS.md §6 light track); change = OpenSpec change.
+
+| #   | Where                                                                                  | What goes wrong                                                                                                                                              | Severity | Track                                                                                                     |
+| --- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------- | --------------------------------------------------------------------------------------------------------- |
+| B1  | `BabyMonitorScreen.kt:131`, `hub/grace.rs:276` `reopen_join`, `hub/mod.rs:752`         | "Let another parent device join" with one parent, or with no released link, does nothing and shows nothing (F1).                                             | Medium   | light (copy: say when nothing can rejoin) now; list in change 1                                           |
+| B2  | `BabyModel.kt:209` `parentName = event.name`                                           | With two parents the baby shows only the last name that pinned; "Connected to X" hides the other parent.                                                     | Medium   | light (show both names or "2 parent devices")                                                             |
+| B3  | `LinkController.kt:361-363`, `ConnectionForgetter.kt:116`                              | "Not my device" forgets `connections.activeId(role)`, the session's chosen pairing, not necessarily the device the user means (with a hub: any of up to 10). | High     | change 2 (needs per-link forget); light stop-gap: hide "Not my device" when more than one parent is saved |
+| B4  | `ConnectionForgetter.kt:117` `stopMonitoring()`                                        | "Not my device" stops monitoring for every parent, including the trusted ones, at night.                                                                     | High     | change 2                                                                                                  |
+| B5  | `device-setup/spec.md:889` vs B3/B4                                                    | "Not my device" forgets a connected parent although the spec says a connected parent cannot be forgotten; app and spec disagree.                             | Medium   | change 2 (spec delta)                                                                                     |
+| B6  | `locales/en.json:543` `forget.bodyBabySide`                                            | Says the device "is not told"; true today, but the copy will be wrong once C4 tells it, and it never mentions that the parent's alarm may fire.              | Low      | change 2                                                                                                  |
+| B7  | `hub/manage.rs:109-115`                                                                | A manager removal without a wall clock keeps no tombstone (`drop_link`), so the removed device is never told and alarms on link loss.                        | Medium   | change 2 (live "removed" delivery covers it)                                                              |
+| B8  | `hub/mod.rs:626` `manage_changes = 0` on start                                         | "Tonight: N changes" resets when the baby app restarts, so a change can disappear from the other parents' notice.                                            | Low      | light (persist or say "since restart")                                                                    |
+| B9  | `parent-invites-parent/specs/parent-invite/spec.md` ("restarts … tell the new device") | After process death the baby cannot tell the joiner; the spec promises what the code cannot do. Joiner learns by timeout.                                    | Low      | fix wording inside `parent-invites-parent` before archive                                                 |
+| B10 | `BabyMonitorScreen.kt:131` + `ParentIntents.kt:213-219`                                | The same intent means "reopen released links" on the baby and "send RequestRejoin" on the parent; the button label promises adding a new device on both.     | Medium   | change 1 (button removed on baby)                                                                         |
+| B11 | `hub/grace.rs` refuse / last_parent_gone                                               | A saved but never-trusted device refused with places full gets no probe and never connects by itself; nothing tells the user.                                | Low      | change 1 (row text, no promise)                                                                           |
 
 ## 3. User journeys
 
@@ -132,6 +150,27 @@ No new crypto, key label or MAC input; the only new wire use is the existing "re
 2. **`baby-forget-connected-parent`** (Security Architect + Critical Reviewer): C4, "Not my device" removed, manager grant as a change.
 3. **`baby-unit-invite`**: C1, after `parent-invites-parent` is archived.
 
+## 5a. Existing rules: kept, extended, bent
+
+The concept extends the existing model; it adds no parallel one.
+
+| Existing rule                                                                           | Effect of this concept                                                                                                                                                                                   |
+| --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pairing slots: 2 connected, 10 saved                                                    | Kept. No swap, no eviction for a place.                                                                                                                                                                  |
+| Join window (2 min at start) and rejoin window (2 min, released links only)             | Kept. "Allow" is today's `ReopenJoin`.                                                                                                                                                                   |
+| Rejoin limit: 6 parent requests per session, unlocked baby unlimited                    | Kept.                                                                                                                                                                                                    |
+| Parent grace 5 min; last trusted link never released                                    | Kept; made visible as "Reconnecting by itself".                                                                                                                                                          |
+| Invite QR: one open invite, single use, 5 + 2 min, check code, burn rule, pin in memory | Kept and reused. **Extended**: the baby unit may be the inviter (C1).                                                                                                                                    |
+| Manager role: only a manager parent removes others, ≤ 3 changes a night, notice         | **Bent**: the person at the unlocked baby device may forget a connected parent without being a manager (C4), as it may already forget a not-connected one. Granting "May manage" now counts as a change. |
+| Tombstone: answers "removed" only in a join or rejoin window                            | **Extended**: "removed" is also sent once over the live link when a connected parent is forgotten.                                                                                                       |
+| "Connected parent cannot be forgotten" (`device-setup`)                                 | **Bent**: allowed from the baby with a stronger confirmation; the app already breaks it today (B5).                                                                                                      |
+| Pairing before monitoring: first scan wins                                              | Kept on Home. **Bent** during monitoring: confirmation with name and code, because a listener can now be added while someone already relies on monitoring.                                               |
+| Kiosk: 30 s auto-lock, kiosk brightness, no sound                                       | **Bent**: auto-lock paused and brightness raised only while an invite code or confirmation is shown.                                                                                                     |
+| Home connection list and the "Manage parent devices" entry                              | Kept: the list is the same `ConnectionRow` list; this concept adds rows' status sentences and buttons.                                                                                                   |
+| Names never on lock screen, notification, log                                           | Kept; notices stay name-free.                                                                                                                                                                            |
+
+Each bent rule is also listed under Cons of the matching option in section 6.
+
 ## 6. Options
 
 ### D1 Where the entry lives
@@ -151,11 +190,12 @@ No new crypto, key label or MAC input; the only new wire use is the existing "re
 
 - (a) **Confirm with name and check code** (reuse built flow). Pros: defends a photographed or shoulder-surfed QR; no new core path; same as `parent-invites-parent`. Cons: one tap more, the person must glance at two screens.
 - (b) No confirm, first scan wins (like pairing before monitoring). Pros: fastest. Cons: the photo/race attack during an active night; a second core path.
+- Bends: "first scan wins" of the pre-monitoring pairing (5a).
 - **Recommendation: (a)**, code and name equally prominent, as in `parent-invite` (M-6). Pairing on Home before monitoring stays first-scan-wins: no listener exists yet, so there is nothing to protect (M-7, intentional difference).
 
 ### D4 Forget a connected parent from the baby
 
-- (a) **Allowed with a strong confirm, only that link ends, tombstone tells it.** Pros: fixes F4, keeps others listening, the removed device knows it is no longer monitoring. Cons: an accidental removal ends one parent's monitoring (mitigated by confirm text and "removed" on that phone).
+- (a) **Allowed with a strong confirm, only that link ends, tombstone tells it.** Pros: fixes F4, keeps others listening, the removed device knows it is no longer monitoring. Cons: an accidental removal ends one parent's monitoring (mitigated by confirm text and "removed" on that phone). Bends the manager-only removal rule and "Connected parent cannot be forgotten" (5a).
 - (b) Keep "Not my device" as today. Cons: wrong pairing hit, stops everyone.
 - (c) Only allow removal when not connected. Cons: no way to evict a stranger at the cot without stopping monitoring.
 - **Recommendation: (a).**
