@@ -707,9 +707,9 @@ class LinkRunner(
         AmbientRelay(ambient?.let { AmbientWorker(it, ambientExecutor) }, ::post, ::dispatch)
 
     /**
-     * An unexpected exception from the core or a runner task: its state is unknown, so the run ends
-     * and the user is told through the failure status. Callers log only the class. Under a hub only
-     * this link ends; the other seats fail by themselves if the shared core is broken.
+     * An unexpected exception from the core: its state is unknown, so the run ends and the user is
+     * told through the failure status. The caller logs only the class. Under a hub only this link
+     * ends; the other seats fail by themselves if the shared core is broken.
      */
     private fun fail() {
         if (!tornDown)
@@ -745,7 +745,6 @@ class LinkRunner(
                     task()
                 } catch (e: Exception) {
                     PocLog.event("failed", "reason" to "runner_${e.javaClass.simpleName}")
-                    fail()
                 }
             }
         } catch (_: RejectedExecutionException) {

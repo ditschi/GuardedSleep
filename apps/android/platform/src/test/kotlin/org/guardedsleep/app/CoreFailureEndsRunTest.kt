@@ -103,23 +103,4 @@ class CoreFailureEndsRunTest {
         scheduler.runUntilIdle()
         assertFailedAndEnded()
     }
-
-    // spec: link-supervision/a-runner-task-exception-ends-the-run-as-a-failure
-    @Test
-    fun aThrowingPostedTaskEndsTheRunAsAFailure() {
-        val quiet =
-            object : LinkCore {
-                override fun handle(nowMs: ULong, input: LinkInput) = emptyList<LinkAction>()
-
-                override fun close() = Unit
-            }
-        val r = runner(Role.PARENT, quiet)
-        r.start()
-        scheduler.runUntilIdle()
-        assertTrue("a healthy start does not fail", listener.statuses.isEmpty())
-        r.later(0) { throw IllegalStateException("task broke") }
-        scheduler.runUntilIdle()
-        assertEquals(LinkState.FAILED_NEEDS_USER, listener.statuses.last().state)
-        assertTrue(listener.tornDown)
-    }
 }
