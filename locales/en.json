@@ -35,7 +35,8 @@
       "modelMissing": "This build has no sound model: classifying is unavailable.",
       "counts": "Stored: {entries} reports, {snippets} snippets",
       "exported": "Exported to the app's files folder (deleted after 24 h).",
-      "notifLine": "Dev: classifying noise"
+      "notifLine": "Dev: classifying noise",
+      "keepAwake": "Keep baby device screen awake (debug)"
     },
     "notif": {
       "appTitle": "GuardedSleep",

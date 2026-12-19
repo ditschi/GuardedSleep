@@ -1321,6 +1321,8 @@ data class DevSettingsState(
     val snippetCount: Int = 0,
     /** True while an export folder exists (it is deleted 24 h after the export). */
     val exported: Boolean = false,
+    /** Dev builds: the baby screen never auto-locks. Off by default so the gate sees the lock. */
+    val keepAwake: Boolean = false,
 )
 
 /** The developer sound switches and actions (dev builds only). */
@@ -1331,6 +1333,9 @@ interface DevSettings {
 
     /** Ignored while Classify is off: audio is only kept together with the classifier. */
     fun setKeepAudio(on: Boolean)
+
+    /** Dev builds: switches the baby screen's 30 s auto-lock off (testing aid, in memory only). */
+    fun setKeepAwake(on: Boolean)
 
     /** Writes the decrypted snippets and report.jsonl to the app's external files folder. */
     fun export()

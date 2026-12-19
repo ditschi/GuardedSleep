@@ -100,8 +100,10 @@ fun BabyMonitorScreen(controller: AppController, onSettings: () -> Unit) {
     var confirmStop by remember { mutableStateOf(false) }
     var confirmForget by remember { mutableStateOf(false) }
     val left = timer.secondsLeft(now)
-    LaunchedEffect(left, env.ticking) {
-        if (env.ticking && left == 0) controller.setKioskLocked(true)
+    // Dev builds only: `devSettings` is null in release builds, so the 30 s lock always applies.
+    val keepAwake = controller.devSettings?.state?.collectAsState()?.value?.keepAwake == true
+    LaunchedEffect(left, env.ticking, keepAwake) {
+        if (env.ticking && left == 0 && !keepAwake) controller.setKioskLocked(true)
     }
     BabyQuiet {
         ScreenRoot("baby_monitor", Modifier.pointerInput(Unit) { watchTouches(timer) }) {
