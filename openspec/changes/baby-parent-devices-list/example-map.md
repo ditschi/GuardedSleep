@@ -1,0 +1,73 @@
+# Example map
+
+**Status: draft, 2026-12-19, awaiting the owner's answers.** Values come from the concept (owner OK 2026-12-19) and the built rules (join window 2 min, rejoin window 2 min, parent grace 5 min, 2 places).
+
+Names: Mum's phone and Dad's phone (saved and trusted tonight), Grandma's tablet (saved, not connected tonight). Times are wall-clock times on one night; monitoring started 19:00.
+
+## Rule: The baby unit shows one status per saved parent device, decided by the core
+
+### Examples
+
+- proposed: Mum and Dad connected at 20:00 → rows "Mum's phone · Connected now.", "Dad's phone · Connected now."; Grandma's row "Not connected. Two devices are connected; only two can be at once." without a button.
+- proposed: Dad's network drops at 22:00 while Mum stays connected → at 22:03 Dad's row says "Reconnecting by itself." without a button; at 22:05 (grace over, released) it says "Not connected." with "Allow".
+- proposed: Mum is the only parent and drops at 23:00 → her row says "Reconnecting by itself." for as long as she is away, never "Not connected." (the last parent is never released).
+- proposed (failure guard): Dad is released at 22:05; the 60 s probe opens his link briefly at 22:06 → his row stays "Not connected." with "Allow" (the probe is not "allowed").
+- proposed: The list never shows a tombstone (a removed device) or an invite in progress.
+
+### Questions
+
+- [ ] 1. Is the status sentence enough, or should a row also show how long a device has been away (for example "Not connected since 22:00")? Recommended: sentence only; the existing last-used line stays as it is.
+
+### Seam
+
+Core: Rust unit tests on the hub (status per link over time) and one host-simulation scenario (two parents, one drops past grace). Not caught: how the row looks (Roborazzi).
+
+## Rule: "Allow" lets released parent devices back in for 2 minutes, with visible feedback
+
+### Examples
+
+- proposed: Dad released at 22:05; at 22:10 someone taps "Allow" on Dad's row → Dad's row says "Can connect for 2 minutes. Open GuardedSleep on Dad's phone." until 22:12; Dad's phone connects at 22:11 → "Connected now."
+- proposed: Same, Dad does not open the app → at 22:12 his row goes back to "Not connected." with "Allow", no sound.
+- proposed: Dad and Grandma both released; "Allow" on Dad's row at 22:10 → both rows say "Can connect for 2 minutes …" (today's rejoin opens every released device; owner O2/D2).
+- proposed (failure): Mum and Dad connected, Grandma not connected → Grandma's row has no "Allow"; nothing the user can tap disconnects Mum or Dad.
+- proposed: A tap on "Allow" from the unlocked baby device never counts towards the 6 parent rejoins of the night.
+
+### Questions
+
+- [ ] 2. Copy check: "Allow" / "Zulassen" as the button, "Can connect for 2 minutes. Open GuardedSleep on {name}." as the row sentence. Recommended: yes.
+
+### Seam
+
+Kotlin acceptance DSL (two-device harness: baby taps Allow on a row, parent connects); core unit test for the window end. Not caught: real network timing (emulator gate not needed).
+
+## Rule: The baby monitor screen names every connected parent device and has no join button
+
+### Examples
+
+- proposed: Mum and Dad connected → "Connected: Mum's phone, Dad's phone"; Dad drops past grace → "Connected: Mum's phone".
+- proposed: Nobody connected → "No parent device is connected".
+- proposed: The unlocked baby screen shows the "Parent devices" button and no longer "Let another parent device join"; the parent screen keeps its remote "Let another parent device join".
+- proposed (failure guard): Over the system lock screen the kiosk still shows "N parents connected" and no names (`monitor-over-lock-screen`).
+
+### Questions
+
+- [ ] 3. Order of names: in the order they connected tonight? Recommended: yes.
+
+### Seam
+
+Kotlin acceptance DSL for the names; Robolectric/Roborazzi for the screen. Not caught: the real keyguard (emulator gate of `monitor-over-lock-screen`).
+
+## Rule: A parent device that stays disconnected tells its user what to do at the baby device
+
+### Examples
+
+- proposed: Dad's phone has had no connection for 5 minutes (22:05, the existing "Time to act now" prompt) → its help also says "It tries again by itself. If it stays disconnected, ask someone at the baby device to open Parent devices and tap Allow."
+- proposed: Before 5 minutes the hint is not shown.
+
+### Questions
+
+- [ ] 4. Show the hint from the 5-minute prompt on (not earlier)? Recommended: yes.
+
+### Seam
+
+Kotlin acceptance DSL (parent offline for 5 minutes on the harness clock). Not caught: notification layout on a real device.
