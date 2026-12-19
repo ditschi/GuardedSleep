@@ -1372,7 +1372,7 @@ Every `noise_alert` SHALL carry the baby's per-link event number. A short re-rep
 
 ### Requirement: A failing core ends the run loudly
 
-The Android platform SHALL end a run when the core throws an unexpected exception while it handles an input, because the core's state after it is unknown. It SHALL report the run as `failed_needs_user` before it tears the run down, so the parent's connection alarm (all channels) and the baby's own screen tell the user; it SHALL NOT go on silently, retry or restart on a timer, and it SHALL log only the exception class. Under a baby hub only the failing link ends. An exception from a platform task the runner posted (for example a failing sealed write) is not a core failure and keeps its own tolerant handling.
+The Android platform SHALL end a run when the core throws an unexpected exception while it handles an input, and SHALL report the run as `failed_needs_user` before the teardown, so the parent's connection alarm and the baby's own screen tell the user. It SHALL NOT go on silently, retry or restart on a timer, and it SHALL log only the exception class. Under a baby hub only the failing link ends. An exception from a platform task the runner posted keeps its tolerant handling.
 
 #### Scenario: A core exception ends the run as a failure
 
