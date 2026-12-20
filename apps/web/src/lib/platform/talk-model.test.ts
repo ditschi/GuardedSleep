@@ -216,7 +216,7 @@ describe("ParentTalkModel: the after-talk listen (talk-then-listen D3)", () => {
     return { time, m };
   }
   const started = (m: ParentTalkModel, until: number) =>
-    m.onEvent({ type: "after_talk_listen_started", until_ms: until }, elapsedAt(0));
+    m.onEvent({ type: "listen_until", until_ms: until }, elapsedAt(0));
 
   // spec: talk-back/web-shows-after-talk-listening
   it("takes the end of the window from the core's event and adds nothing", () => {
@@ -238,7 +238,7 @@ describe("ParentTalkModel: the after-talk listen (talk-then-listen D3)", () => {
     const onEnded = vi.fn();
     const { m } = model(onEnded);
     started(m, 90_000);
-    m.onEvent({ type: "after_talk_listen_ended" }, elapsedAt(90_000));
+    m.onEvent({ type: "listen_changed", enabled: false }, elapsedAt(90_000));
     expect(m.state.afterTalkListenUntilElapsedMs).toBeNull();
     expect(onEnded).toHaveBeenCalledOnce();
   });

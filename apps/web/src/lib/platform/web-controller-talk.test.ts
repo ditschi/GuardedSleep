@@ -203,15 +203,15 @@ describe("WebController: talk-back, parent", () => {
   it("follows the core's after-talk listen: window, one pulse at the end, none on Stop", async () => {
     const t = await talkReady();
     const ev = (event: LinkEvent): LinkAction => ({ type: "emit", event });
-    t.core.script = () => [ev({ type: "after_talk_listen_started", until_ms: 90_000 })];
+    t.core.script = () => [ev({ type: "listen_until", until_ms: 90_000 })];
     t.time.advance(250);
     expect(get(t.controller.parent).afterTalkListenUntilElapsedMs).toBe(elapsedAt(90_000));
-    t.core.script = () => [ev({ type: "after_talk_listen_ended" })];
+    t.core.script = () => [ev({ type: "listen_changed", enabled: false })];
     t.time.advance(250);
     expect(get(t.controller.parent).afterTalkListenUntilElapsedMs).toBeNull();
     expect(t.alerts.pulses).toBe(1);
     // Stop: the window closes at once and nothing pulses.
-    t.core.script = () => [ev({ type: "after_talk_listen_started", until_ms: 170_000 })];
+    t.core.script = () => [ev({ type: "listen_until", until_ms: 170_000 })];
     t.time.advance(250);
     t.core.script = () => [];
     t.controller.setListen("off");

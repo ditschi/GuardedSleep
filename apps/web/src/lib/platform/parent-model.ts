@@ -256,9 +256,8 @@ export class ParentModel {
     listen_changed: (e) => {
       if (!e.enabled && this.listen.turnOff()) this.effects.listenStopped();
     },
-    // The after-talk window is the talk model's; the parent model has nothing to show.
-    after_talk_listen_started: () => undefined,
-    after_talk_listen_ended: () => undefined,
+    // The Listen end is the talk model's for now (stub for the Listen UI step).
+    listen_until: () => undefined,
     // The core already decided it is calm; the cue is a display timer, the pulse a platform
     // output that the parent's alert setting can switch off.
     short_vibration: (_, now) => {

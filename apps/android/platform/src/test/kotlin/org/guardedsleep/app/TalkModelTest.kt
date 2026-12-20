@@ -238,11 +238,10 @@ class TalkModelTest {
     fun theListenAfterATalkStartsAndEndsWithTheCoresEvents() {
         connected()
         model.onEvent(LinkEvent.ListenChanged(true), clock.now)
-        model.onEvent(LinkEvent.AfterTalkListenStarted(untilMs = 90_000u), clock.now)
+        model.onEvent(LinkEvent.ListenUntil(untilMs = 90_000u), clock.now)
         // The end is the core's own clock; the platform adds nothing.
         assertEquals(90_000L, ui.afterTalkListenUntilElapsedMs)
-        model.onEvent(LinkEvent.ListenChanged(false), clock.now)
-        model.onEvent(LinkEvent.AfterTalkListenEnded, clock.now)
+        model.onEvent(LinkEvent.ListenChanged(enabled = false), clock.now)
         assertNull(ui.afterTalkListenUntilElapsedMs)
     }
 
@@ -253,11 +252,10 @@ class TalkModelTest {
         model.onEvent(LinkEvent.NoiseAlertStarted(1UL, false, false), clock.now)
         model.onEvent(LinkEvent.NoiseAlert(0.4, false, 1UL, false), clock.now)
         model.onEvent(LinkEvent.ListenChanged(true), clock.now)
-        model.onEvent(LinkEvent.AfterTalkListenStarted(untilMs = 90_000u), clock.now)
+        model.onEvent(LinkEvent.ListenUntil(untilMs = 90_000u), clock.now)
         assertEquals(1, sink.fullNoiseAlerts)
         // The listen ends while the child still cries: the core starts the chain again.
-        model.onEvent(LinkEvent.ListenChanged(false), clock.now)
-        model.onEvent(LinkEvent.AfterTalkListenEnded, clock.now)
+        model.onEvent(LinkEvent.ListenChanged(enabled = false), clock.now)
         model.onEvent(LinkEvent.NoiseAlertStarted(1UL, false, false), clock.now)
         model.onEvent(LinkEvent.NoiseAlert(0.4, false, 1UL, true), clock.now)
         model.onEvent(LinkEvent.AlertChannelDue(1UL, AlertChannel.SOUND), clock.now)
@@ -285,11 +283,11 @@ class TalkModelTest {
     @Test
     fun theReleaseOfARePressRestartsTheSixtySeconds() {
         connected()
-        model.onEvent(LinkEvent.AfterTalkListenStarted(untilMs = 90_000u), clock.now)
+        model.onEvent(LinkEvent.ListenUntil(untilMs = 90_000u), clock.now)
         model.talkPressed()
         talk(TalkState.Talking(untilMs = 100_000u))
         assertNull(ui.afterTalkListenUntilElapsedMs)
-        model.onEvent(LinkEvent.AfterTalkListenStarted(untilMs = 170_000u), clock.now)
+        model.onEvent(LinkEvent.ListenUntil(untilMs = 170_000u), clock.now)
         assertEquals(170_000L, ui.afterTalkListenUntilElapsedMs)
     }
 
@@ -297,9 +295,8 @@ class TalkModelTest {
     @Test
     fun theCoresEndEventClosesTheWindowAndPulsesOnce() {
         connected()
-        model.onEvent(LinkEvent.AfterTalkListenStarted(untilMs = 90_000u), clock.now)
-        model.onEvent(LinkEvent.ListenChanged(false), clock.now)
-        model.onEvent(LinkEvent.AfterTalkListenEnded, clock.now)
+        model.onEvent(LinkEvent.ListenUntil(untilMs = 90_000u), clock.now)
+        model.onEvent(LinkEvent.ListenChanged(enabled = false), clock.now)
         assertNull(ui.afterTalkListenUntilElapsedMs)
         assertEquals(1, sink.pulses)
         assertEquals(0, sink.vibrations)
@@ -312,7 +309,7 @@ class TalkModelTest {
     fun aLockedPhoneKeepsTheAfterTalkListenUntilTheCoresEnd() {
         connected()
         model.onEvent(LinkEvent.ListenChanged(true), clock.now)
-        model.onEvent(LinkEvent.AfterTalkListenStarted(untilMs = 61_000u), clock.now)
+        model.onEvent(LinkEvent.ListenUntil(untilMs = 61_000u), clock.now)
         clock.advance(30_000)
         // The lock only stops a talk that is going on; none is.
         assertFalse(model.talkActive())
@@ -320,8 +317,7 @@ class TalkModelTest {
         assertEquals(61_000L, ui.afterTalkListenUntilElapsedMs)
         assertEquals(0, effects.listenStopped)
         clock.advance(30_000)
-        model.onEvent(LinkEvent.ListenChanged(false), clock.now)
-        model.onEvent(LinkEvent.AfterTalkListenEnded, clock.now)
+        model.onEvent(LinkEvent.ListenChanged(enabled = false), clock.now)
         assertNull(ui.afterTalkListenUntilElapsedMs)
         assertEquals(1, sink.pulses)
     }
@@ -330,7 +326,7 @@ class TalkModelTest {
     @Test
     fun stopClosesTheWindowAtOnceWithoutAPulse() {
         connected()
-        model.onEvent(LinkEvent.AfterTalkListenStarted(untilMs = 90_000u), clock.now)
+        model.onEvent(LinkEvent.ListenUntil(untilMs = 90_000u), clock.now)
         model.setListen(ListenMode.OFF, clock.now)
         assertNull(ui.afterTalkListenUntilElapsedMs)
         assertEquals(0, sink.pulses)
@@ -350,7 +346,7 @@ class TalkModelTest {
     fun keepListeningClosesTheAfterTalkWindowAndTurnsListenOn() {
         connected()
         model.onEvent(LinkEvent.ListenChanged(true), clock.now)
-        model.onEvent(LinkEvent.AfterTalkListenStarted(untilMs = 90_000u), clock.now)
+        model.onEvent(LinkEvent.ListenUntil(untilMs = 90_000u), clock.now)
         model.setListen(ListenMode.ON, clock.now)
         assertNull(ui.afterTalkListenUntilElapsedMs)
         assertEquals(ListenMode.ON, ui.listen)

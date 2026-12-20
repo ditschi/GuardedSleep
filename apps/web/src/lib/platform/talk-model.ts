@@ -167,13 +167,16 @@ export class ParentTalkModel {
       case "peer_status":
         this.onPeerStatus(event.status);
         break;
-      case "after_talk_listen_started":
+      case "listen_until":
         // The end is the core's own clock; the page adds nothing.
         this.afterListenUntil = elapsedAt(event.until_ms);
         break;
-      case "after_talk_listen_ended":
-        this.afterListenUntil = null;
-        this.onListenWindowEnded();
+      case "listen_changed":
+        // The one core Listen ended (Stop or its time ran out); stub for the Listen UI step.
+        if (!event.enabled && this.afterListenUntil !== null) {
+          this.afterListenUntil = null;
+          this.onListenWindowEnded();
+        }
         break;
       default:
         break;

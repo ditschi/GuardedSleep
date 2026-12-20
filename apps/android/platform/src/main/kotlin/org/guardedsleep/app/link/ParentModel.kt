@@ -133,18 +133,20 @@ class ParentModel(
             on<LinkEvent.GateControl> { e, _ -> sensitivity.onGateControl(e.allowed) }
             on<LinkEvent.ListenChanged> { e, _ ->
                 listen.onChanged(e.enabled)
+                // Stub for the Listen UI step: the one core Listen ends the old after-talk window.
+                if (!e.enabled && talk.afterListenUntil != null) {
+                    talk.closeWindow()
+                    sink.pulseOnce()
+                }
                 events.applyMute()
             }
-            // The window and its end are the core's (core milliseconds); the platform follows.
-            on<LinkEvent.AfterTalkListenStarted> { e, _ -> talk.windowEndsAt(e.untilMs) }
+            // The Listen and its end are the core's (core milliseconds); the platform follows.
+            // Stub for the Listen UI step: it still feeds the old after-talk window state.
+            on<LinkEvent.ListenUntil> { e, _ -> talk.windowEndsAt(e.untilMs) }
             // The core does not know the parent's alert setting: with vibration off nothing at all
             // happens, the display shows the running event (`parent-alerts`, re-report).
             on<LinkEvent.ShortVibration> { _, _ ->
                 if (alertSetting?.vibration?.on != false) sink.pulseOnce()
-            }
-            on<LinkEvent.AfterTalkListenEnded> { _, _ ->
-                talk.closeWindow()
-                sink.pulseOnce()
             }
             on<LinkEvent.NoisePaused> { e, _ -> talk.noisePaused = e.paused }
             on<LinkEvent.QualityChanged> { e, _ -> rating.onQuality(e) }
