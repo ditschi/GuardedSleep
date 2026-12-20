@@ -154,12 +154,14 @@ const _: () = assert!((VOLUME_STEPS as u64 + 1) * TEST_COMPRESS_MS <= TEST_BOUND
 /// The delays a custom channel offers besides Off: Now, after 30 s, after 1 minute.
 pub const ALERT_DELAYS_MS: [u64; 3] = [0, 30_000, 60_000];
 
-/// The Quiet a tap starts (10 minutes) and what "+10 min" adds to its end.
+/// The Quiet a tap starts: 10 minutes.
 pub const PAUSE_DEFAULT_MS: u64 = 600_000;
+/// What one "+10 min" adds to the end of Quiet.
 pub const PAUSE_EXTEND_MS: u64 = 600_000;
-/// The longest Quiet: start, "+10 min", change and restore end it no later than this after the
-/// input.
+/// The longest Quiet: start, "+10 min" and restore end it no later than this after the input.
 pub(super) const PAUSE_MAX_MS: u64 = 1_800_000;
+// The start needs no clamp: the default never exceeds the cap.
+const _: () = assert!(PAUSE_DEFAULT_MS <= PAUSE_MAX_MS);
 
 /// A pause breaks through (ends, soft alert follows) when this much loud time accumulated within
 /// the span (`rework-noise-alerting`, design D5).

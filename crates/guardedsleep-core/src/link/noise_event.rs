@@ -346,7 +346,7 @@ impl Link {
         if self.end_test_by_reaction(out) {
             return;
         }
-        let until = self.now.saturating_add(PAUSE_DEFAULT_MS.min(PAUSE_MAX_MS));
+        let until = self.now.saturating_add(PAUSE_DEFAULT_MS);
         if let Some(e) = self.watch.event.as_mut() {
             e.pause_acked = true;
         }

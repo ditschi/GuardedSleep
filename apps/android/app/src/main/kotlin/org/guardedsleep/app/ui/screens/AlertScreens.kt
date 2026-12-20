@@ -60,9 +60,9 @@ internal fun openApp(ctx: Context) {
  * S10: the full-screen noise alert on the shared template (frame 08): a flat status strip, the caps
  * label that says what the phone does, the headline, the time since the sound began, one sentence,
  * the live level and one pinned "Stop sound" or "Stop vibration"; Listen comes first among the
- * quiet controls, then "Pause 10 min" and "Pause 30 min". The wine palette is fixed and never
- * follows the colour scheme, and no Undo is offered here: a pause from a running alert has
- * acknowledged the event (`parent-alerts` "Pause noise alerts").
+ * quiet controls, then "Quiet". The wine palette is fixed and never follows the colour scheme;
+ * Quiet from a running alert has acknowledged the event (`parent-alerts` "Quiet silences noise
+ * alerts on this device").
  */
 @Composable
 fun NoiseAlertContent(controller: AppController, onClose: () -> Unit) {

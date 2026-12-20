@@ -62,9 +62,9 @@ class PauseJourneyTest : JourneyHost() {
 
     // spec: parent-alerts/pause-a-soft-alert
     @Test
-    fun pausingARunningSoftAlertOnTheScreenStopsItAndRunsTenMinutes() {
+    fun quietFromARunningGentleStartOnTheScreenStopsItAndRunsTenMinutes() {
         firstRunAndPair()
-        raiseSoftAlert()
+        raiseGentleStart()
 
         tap(Device.PARENT, "alert_pause_button")
         step(0)
@@ -74,9 +74,9 @@ class PauseJourneyTest : JourneyHost() {
 
     // spec: parent-alerts/pause-a-soft-alert-from-the-notification
     @Test
-    fun pausingARunningSoftAlertFromTheNotificationStopsItWithoutUnlocking() {
+    fun quietFromARunningGentleStartFromTheNotificationStopsItWithoutUnlocking() {
         firstRunAndPair()
-        raiseSoftAlert()
+        raiseGentleStart()
 
         // The notification button is a broadcast to the real receiver (PauseNotificationTest).
         AlertActionReceiver.controllerProvider = { phones.parent }
@@ -89,13 +89,13 @@ class PauseJourneyTest : JourneyHost() {
 
     private var endsBeforePause = 0
 
-    /** A soft alert runs: vibration (and screen) started, the tone has not. */
-    private fun raiseSoftAlert() {
+    /** A gentle start runs: vibration (and screen) started, the tone has not. */
+    private fun raiseGentleStart() {
         openTheGentleWindow()
         val tonesBefore = phones.parentWarningTones
         val vibrationsBefore = phones.parentVibrations
         phones.injectNoise()
-        stepUntil("a soft alert starts", timeoutMs = 30_000) {
+        stepUntil("a gentle start begins", timeoutMs = 30_000) {
             phones.parent.parent.value.noiseAlertActive &&
                 phones.parentVibrations > vibrationsBefore
         }

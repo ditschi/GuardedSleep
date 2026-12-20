@@ -23,7 +23,7 @@ import org.guardedsleep.app.ui.screens.ParentMonitorScreen
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The monitor's banner stack, readiness hints and the pause with its Undo. */
+/** The monitor's banner stack, readiness hints and Quiet with its "+10 min" button and chip. */
 class MonitorBannerTests : ShotBase() {
     private val monitoring = monitoringNursery
 

@@ -279,7 +279,7 @@ private fun AckControls(frame: MonitorFrame, controller: AppController) {
     }
 }
 
-/** The pinned dock: talk status, pause Undo, Listen, then the Talk, Pause and More tiles. */
+/** The pinned dock: talk status, Listen, then the Talk, Quiet and More tiles. */
 @Composable
 internal fun ColumnScope.MonitorDock(
     frame: MonitorFrame,
