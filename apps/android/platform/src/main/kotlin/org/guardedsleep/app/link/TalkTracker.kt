@@ -24,9 +24,7 @@ internal class TalkTracker {
     var micSilent = false
         private set
 
-    /**
-     * The after-talk listen the core announces (`ListenUntil`), until this core time.
-     */
+    /** The after-talk listen the core announces (`ListenUntil`), until this core time. */
     var afterListenUntil: ElapsedMs? = null
         private set
 
