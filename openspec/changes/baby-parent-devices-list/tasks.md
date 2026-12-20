@@ -5,9 +5,9 @@ Briefs for the `implementer` sub-agent. Each slice is vertical (core → platfor
 - **Layer rules:** status logic only in the Rust core (`hub`); the platform joins statuses with saved names; the UI renders `ui-contract` only; copy only in `locales/*.json` (no critical keys, no list separator as a UI literal); no new dependency.
 - **Stack:** after PR #369 and after `one-quiet-rule` merged; first command in the worktree `git fetch && git merge origin/main` (once; no rebase once a PR exists). Overlap check against open PRs before the start (AGENTS.md §10.3).
 
-## 1. Slice: status per parent device (link-supervision: both-parents-connected, dad-drops-past-his-grace-period, last-parent-away, probe-is-not-allowed-failure-guard)
+## 1. Slice: status per parent device (link-supervision: both-parents-connected, dad-drops-past-his-grace-period, last-parent-away, probe-is-not-allowed-failure-guard, waiting-in-the-join-window, stopped-on-the-parent-device, needs-pairing-again, lasting-failure-has-no-allow-failure-guard, no-status-outside-monitoring)
 
-- [ ] 1.1 Red: Kotlin acceptance DSL (`AcceptanceLinkSupervision.kt`, two-device harness, host core): the row sentences at 20:00, 22:03, 22:05, during the probe, and for the last parent away; core unit tests for the precedence of design D2 (also: `PlacesFull` clears when a grace ends, M2 window with no parent trusted).
+- [ ] 1.1 Red: Kotlin acceptance DSL (`AcceptanceLinkSupervision.kt`, two-device harness, host core): the row sentences at 19:01, 20:00, 22:03, 22:05, during the probes (22:05–22:06, 22:15), for the last parent away, stopped, needs-pair-again, lasting failure and no session; core unit tests for the precedence of design D2 (also: `PlacesFull` clears when a grace ends, M2 window with no parent trusted).
 - [ ] 1.2 Green: `emit_status(now)`, `HubLinkState::{Allowed, PlacesFull}` (unit variants); ffi/wasm mirrors and `apps/web/src/lib/contract/models.ts` (exhaustive switches); `ConnectionUi.status`; row sentence in `RoleList` rows; locale keys in all 20 locales (en master, others machine-translated).
 - [ ] 1.3 `just api-snapshot`; bless sim traces and insta snapshots that name `released`, review the diff by hand. No new conformance vector (sim traces and insta only); if one is unavoidable use a second vector file, the first has 492 bytes of room
 - [ ] 1.4 Commit with the tests green

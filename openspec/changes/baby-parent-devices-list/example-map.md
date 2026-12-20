@@ -1,6 +1,6 @@
 # Example map
 
-**Status: owner-confirmed 2026-12-19** (every example with these values; questions 1–4 answered with the recommended answer). Values come from the concept (owner OK 2026-12-19) and the built rules (join window 2 min, rejoin window 2 min, parent grace 5 min, 2 places).
+**Status: owner-confirmed 2026-12-19, review corrections confirmed 2026-12-21** (every example with these values; questions 1–4 answered with the recommended answer). Values come from the concept (owner OK 2026-12-19) and the built rules (join window 2 min, rejoin window 2 min, parent grace 5 min, 2 places).
 
 Names: Mum's phone and Dad's phone (saved and trusted tonight), Grandma's tablet (saved, not connected tonight). Times are wall-clock times on one night; monitoring started 19:00.
 
@@ -11,7 +11,12 @@ Names: Mum's phone and Dad's phone (saved and trusted tonight), Grandma's tablet
 - confirmed: Mum and Dad connected at 20:00 → rows "Mum's phone · Connected now.", "Dad's phone · Connected now."; Grandma's row "Not connected. Two devices are connected; only two can be at once." without a button.
 - confirmed: Dad's network drops at 22:00 while Mum stays connected → at 22:03 Dad's row says "Reconnecting by itself." without a button; at 22:05 (grace over, released) it says "Not connected." with "Allow".
 - confirmed: Mum is the only parent and drops at 23:00 → her row says "Reconnecting by itself." for as long as she is away, never "Not connected." (the last parent is never released).
-- confirmed (failure guard): Dad is released at 22:05; the 60 s probe opens his link briefly at 22:06 → his row stays "Not connected." with "Allow" (the probe is not "allowed").
+- confirmed (failure guard, value corrected after the review, owner 2026-12-21): Dad is released at 22:05; the probe opens his link from 22:05:00 to 22:06:00 and again at 22:15 → during both his row stays "Not connected." with "Allow" (the probe is not "allowed").
+- confirmed (owner 2026-12-21): At 19:01, inside the join window, Grandma's tablet has not connected yet → her row says "Waiting for this device." without a button.
+- confirmed (owner 2026-12-21): Mum is the only parent and stops monitoring on her phone at 23:00 → her row says "Monitoring has stopped on this device." without a button.
+- confirmed (owner 2026-12-21): Dad's phone can no longer show its pin (reinstalled) → his row says "Not connected. Pair this device again." without a button.
+- confirmed (owner 2026-12-21): Dad's link is in a lasting failure that needs the user → his row says "Not connected." without "Allow".
+- confirmed (owner 2026-12-21): The baby device is not monitoring → the parent device list on Home shows no status line.
 - confirmed: The list never shows a tombstone (a removed device) or an invite in progress.
 
 ### Questions
@@ -61,7 +66,7 @@ Kotlin acceptance DSL for the names; Robolectric/Roborazzi for the screen. Not c
 
 ### Examples
 
-- confirmed: Dad's phone has had no connection for 5 minutes (22:05, the existing "Time to act now" prompt) → its help also says "It tries again by itself. If it stays disconnected, ask someone at the baby device to open Parent devices and tap Allow."
+- confirmed: Dad's phone has had no connection for 5 minutes (22:05, the existing "Time to act now" prompt) → its help also says "It keeps trying by itself. If it stays disconnected: on the baby device, open Parent devices; if this device shows Allow there, tap it." (copy changed after the review, owner 2026-12-21: the only or last parent has no Allow, a web baby has no list)
 - confirmed: Before 5 minutes the hint is not shown.
 
 ### Questions

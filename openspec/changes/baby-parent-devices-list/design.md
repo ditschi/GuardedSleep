@@ -40,9 +40,10 @@ Unit variants only (no `until` payload: the copy is static and the hub clock is 
 | `Allowed` (new)             | released and `now < rejoin_until`                         | "Can connect for 2 minutes. Open GuardedSleep on {name}."            | no    |
 | `Released`                  | released, also during a probe                             | "Not connected."                                                     | yes   |
 | `Recovering`                | trusted earlier, in grace or the last parent              | "Reconnecting by itself."                                            | no    |
-| `Waiting`                   | not trusted yet in this run (join window, reopen, resume) | owner question R2                                                    | no    |
-| `PeerStopped`               | the parent stopped on purpose and is not released         | owner question R2                                                    | no    |
-| `Failed`, `NeedsPairAgain`  | sticky failure / pin mismatch                             | owner question R2                                                    | no    |
+| `Waiting`                   | not trusted yet in this run (join window, reopen, resume) | "Waiting for this device."                                           | no    |
+| `PeerStopped`               | the parent stopped on purpose and is not released         | "Monitoring has stopped on this device."                             | no    |
+| `NeedsPairAgain`            | pin mismatch                                              | "Not connected. Pair this device again."                             | no    |
+| `Failed`                    | sticky failure that needs the user                        | "Not connected."                                                     | no    |
 | no session                  | baby not monitoring (Home list)                           | no status line                                                       | no    |
 
 Because `Allowed` comes before `Released`, a row never shows "Allow" while a rejoin window is open, so the tap can never be the silent no-op of B1 (review I7).
@@ -61,7 +62,7 @@ One field `status: ParentDeviceStatus?` on `ConnectionUi` (null when not monitor
 
 ### D6 Parent hint
 
-One more line in the existing 5-minute prompt card and troubleshooter, shown by Android and web parents whatever the baby's platform; no new notification and no timer. Its key sits outside the critical patterns of `locales/critical.json` (it is advice, not a safety state), so locales may fall back to English.
+One more line in the existing 5-minute prompt card and troubleshooter, shown by Android and web parents whatever the baby's platform; no new notification and no timer. Copy (owner 2026-12-21): "It keeps trying by itself. If it stays disconnected: on the baby device, open Parent devices; if this device shows Allow there, tap it." Its key sits outside the critical patterns of `locales/critical.json` (it is advice, not a safety state), so locales may fall back to English.
 
 ### D7 Gate and tests that tap the baby button
 

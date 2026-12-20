@@ -23,8 +23,33 @@ The baby hub SHALL report one status for every saved parent device: connected; r
 
 #### Scenario: Probe is not allowed (failure guard)
 
-- **WHEN** Dad's link was released at 22:05 and the 60 s probe opens it briefly at 22:06
-- **THEN** Dad's row stays "Not connected." with "Allow"
+- **WHEN** Dad's link was released at 22:05 and the probe opens it from 22:05:00 to 22:06:00 and again at 22:15
+- **THEN** during both, Dad's row stays "Not connected." with "Allow"
+
+#### Scenario: Waiting in the join window
+
+- **WHEN** it is 19:01, inside the join window, and Grandma's tablet has not connected yet
+- **THEN** her row reads "Waiting for this device." without a button
+
+#### Scenario: Stopped on the parent device
+
+- **WHEN** Mum's phone is the only parent and stops monitoring at 23:00
+- **THEN** her row reads "Monitoring has stopped on this device." without a button
+
+#### Scenario: Needs pairing again
+
+- **WHEN** Dad's phone can no longer show its pin
+- **THEN** his row reads "Not connected. Pair this device again." without a button
+
+#### Scenario: Lasting failure has no Allow (failure guard)
+
+- **WHEN** Dad's link is in a lasting failure that needs the user
+- **THEN** his row reads "Not connected." without "Allow"
+
+#### Scenario: No status outside monitoring
+
+- **WHEN** the baby device is not monitoring
+- **THEN** the parent device list on Home shows no status line
 
 ### Requirement: Parent devices list on the baby unit
 
