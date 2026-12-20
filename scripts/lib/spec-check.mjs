@@ -6,6 +6,8 @@
 //
 // `--all` requires every scenario of every enforced change (use it for a change being archived).
 // Tasks may name the scenarios they deliver, see parseTasks and requiredKeys.
+// A marker of a scenario that an active change REMOVES fails only once that change is fully
+// implemented (every task outside section 0 ticked) or with `--all`; before that it is one report line per change.
 //
 // Marker: `spec: <capability>/<slug>` in a comment, or a `"spec": "<capability>/<slug>"` JSON field.
 // Slug: the scenario title in lowercase, every run of characters outside a-z0-9 becomes one `-`,
@@ -139,6 +141,12 @@ function loadMain(root) {
   return caps;
 }
 
+/** Every task outside section 0 is ticked (and there is one): the change is built. */
+function isImplemented(tasks) {
+  const own = tasks.filter((t) => !/^0[.\s]/.test(t.id));
+  return own.length > 0 && own.every((t) => t.done);
+}
+
 function loadChanges(root, all = false) {
   const dir = join(root, "openspec", "changes");
   const changes = [];
@@ -162,6 +170,7 @@ function loadChanges(root, all = false) {
       name: d.name,
       enforced,
       tasks: parseTasks(tasksText),
+      implemented: isImplemented(parseTasks(tasksText)),
       required: requiredKeys(parseTasks(tasksText), started, all),
       specs,
       exampleMap: existsSync(mapFile) ? read(mapFile) : null,
@@ -292,28 +301,44 @@ function knownScenarios(main, changes) {
   for (const [cap, spec] of main) {
     for (const r of spec.requirements) for (const s of r.scenarios) known.add(`${cap}/${s.slug}`);
   }
-  const removed = new Set();
+  const removed = new Map(); // key -> names of the changes that remove it
   for (const ch of changes) {
     for (const [cap, spec] of ch.specs) {
       for (const r of spec.requirements.filter((x) => x.section === "REMOVED")) {
         const gone = main.get(cap)?.requirements.find((x) => x.name === r.name);
-        for (const s of gone?.scenarios ?? []) removed.add(`${cap}/${s.slug}`);
+        for (const s of gone?.scenarios ?? []) {
+          const key = `${cap}/${s.slug}`;
+          removed.set(key, [...(removed.get(key) ?? []), ch.name]);
+        }
       }
     }
   }
   const added = deltaKeys(changes, isDelta);
-  for (const k of removed) if (!added.has(k)) known.delete(k);
+  for (const k of removed.keys()) if (!added.has(k)) known.delete(k);
   for (const k of added) known.add(k);
   return { known, removed };
 }
 
-function markerFailures(markers, { known, removed }) {
-  return markers
-    .filter((m) => !known.has(m.key))
-    .map((m) => {
-      const why = removed.has(m.key) ? "removed by an active change" : "no such scenario";
-      return `stale marker: ${m.file}: spec: ${m.key} (${why})`;
-    });
+/** Markers of removed scenarios fail once a removing change is built (or with `all`); until then they are only reported. */
+function markerFindings(markers, { known, removed }, changes, all) {
+  const done = new Set(changes.filter((c) => c.implemented).map((c) => c.name));
+  const failures = [];
+  const pending = new Map();
+  for (const m of markers.filter((x) => !known.has(x.key))) {
+    const by = removed.get(m.key);
+    if (!by) {
+      failures.push(`stale marker: ${m.file}: spec: ${m.key} (no such scenario)`);
+    } else if (all || by.some((n) => done.has(n))) {
+      failures.push(`stale marker: ${m.file}: spec: ${m.key} (removed by an active change)`);
+    } else {
+      for (const n of by) pending.set(n, (pending.get(n) ?? 0) + 1);
+    }
+  }
+  const report = [...pending].map(
+    ([n, c]) =>
+      `change ${n}: ${c} markers point at scenarios it removes (report only until its tasks are done)`,
+  );
+  return { failures, report };
 }
 
 function openQuestionFailures(changes) {
@@ -432,13 +457,15 @@ export function check(root, { all = false } = {}) {
   const tested = new Set(markers.filter((m) => m.counts).map((m) => m.key));
 
   const perChange = changeFindings(main, changes, tested);
+  const markerResult = markerFindings(markers, knownScenarios(main, changes), changes, all);
   const failures = [
-    ...markerFailures(markers, knownScenarios(main, changes)),
+    ...markerResult.failures,
     ...openQuestionFailures(changes),
     ...perChange.failures,
   ];
   const report = [
     ...perChange.report,
+    ...markerResult.report,
     ...mainSpecReport(main, tested),
     `${markers.length} markers found, ${tested.size} scenarios with a counting marker`,
   ];
