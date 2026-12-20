@@ -130,6 +130,24 @@ fn a_holder_link_down_for_60_seconds_ends_the_state_as_lost_not_at_59_9() {
     );
 }
 
+// spec: link-supervision/holder-s-connection-lost-while-staying-failure
+#[test]
+fn a_staying_holder_link_down_for_60_seconds_ends_the_state_as_lost_not_at_59_9() {
+    let mut hub = held_state("stay");
+    deliver(&mut hub, id(0), T0 + 20_000, &refresh(1));
+    lose(&mut hub, id(0));
+    tick(&mut hub, T0 + 20_000);
+    tick(&mut hub, T0 + 79_900);
+    assert_eq!(hub.child_state_holder(), Some(id(0)), "59.9 s down");
+    let out = tick(&mut hub, T0 + 80_000);
+    assert_eq!(hub.child_state_holder(), None, "60.0 s down");
+    assert!(
+        ended_with(&out, 1, ChildStateReason::Lost),
+        "{:?}",
+        others(&out, 1)
+    );
+}
+
 // spec: link-supervision/a-parent-joins-during-a-state
 #[test]
 fn the_other_parent_that_connects_while_a_state_is_held_gets_it_replayed() {
@@ -174,6 +192,7 @@ fn a_hub_that_starts_afresh_holds_no_state() {
 }
 
 // spec: link-supervision/a-second-start-is-refused-failure
+// spec: link-supervision/the-hub-answers-with-the-other-parent-s-name
 #[test]
 fn a_second_start_while_one_is_held_gets_held_and_the_first_holder_stays() {
     let mut hub = held_state("visit");

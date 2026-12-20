@@ -7,8 +7,8 @@
 //! Slice a: one link per pairing, hub-wide inputs (start, stop, tick, the shared microphone level,
 //! phone settings) reach every link, the microphone is opened per link, and the noise events of
 //! all links carry one id (the links run the same gate on the same samples and share one start
-//! entropy, so one event has one id on every link). Release, grace, join window and the claim
-//! follow in later slices.
+//! entropy, so one event has one id on every link). Release, grace, join window and the child state
+//! rules live in `child_state.rs`; the rest follows in later slices.
 
 // Hub logic runs on peer-driven state: return values instead of panicking (AGENTS.md section 5.3).
 #![deny(

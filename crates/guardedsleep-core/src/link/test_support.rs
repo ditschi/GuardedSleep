@@ -9,7 +9,6 @@ use super::LinkAction;
 use super::attempt::AttemptIds;
 use super::state::{Link, Phase};
 use crate::attempt::AttemptEvent;
-use crate::protocol::NoiseEventRef;
 
 impl Link {
     /// A live attempt that verified and whose parent proved itself: the link is trusted.
