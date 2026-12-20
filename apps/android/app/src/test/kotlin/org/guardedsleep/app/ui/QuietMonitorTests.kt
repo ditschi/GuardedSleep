@@ -80,9 +80,7 @@ class QuietMonitorTests : ShotBase() {
         val banner = text(this, "pause_rule")
         assertTrue(
             "the rule sentence: $banner",
-            banner.contains(
-                "Only this device. Alerts again after 1 min of crying."
-            ),
+            banner.contains("Only this device. Alerts again after 1 min of crying."),
         )
     }
 
