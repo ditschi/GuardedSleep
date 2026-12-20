@@ -80,6 +80,13 @@ interface AlertSink {
      */
     fun vibrate()
 
+    /**
+     * The other parent device holds a child state (`true`) or no longer does (`false`): the lock
+     * screen notice says "The other parent is with the child" and never a name; [name] only fills
+     * the unlocked version. Silent, never a sound.
+     */
+    fun otherChildState(active: Boolean, name: String?) {}
+
     /** The claim is offered (or not) on the alert notification (`multi-parent-pairings` 7.3). */
     fun claimOffered(offered: Boolean) {}
 

@@ -112,6 +112,17 @@ internal class ParentIntents(
             r.runner.input(LinkInput.StartChildState(ChildStateMode.VISIT))
     }
 
+    // Red stubs of the child state UI slice: the green step maps them to the core's inputs.
+    fun goToTheChild() {}
+
+    fun stayWithTheChild() {}
+
+    fun confirmStillWithTheChild() {}
+
+    fun leaveTheChild() {}
+
+    fun alertsOn() {}
+
     fun requestTestAlert() {
         val r = currentRun()
         if (r != null && parentModel.state.value.link.phase == LinkPhase.CONNECTED) {

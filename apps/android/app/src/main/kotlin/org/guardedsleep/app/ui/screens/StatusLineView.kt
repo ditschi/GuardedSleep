@@ -61,6 +61,10 @@ internal fun statusLineText(line: StatusLine): String =
             stringResource(R.string.native_ui_pause_gentle_note, formatTime(line.untilWallMs))
         StatusLine.Listening -> stringResource(R.string.native_ui_status_line_listening)
         StatusLine.NoiseNow -> stringResource(R.string.native_ui_status_line_noise_now)
+        // Red stubs of the child state slice: worded in the green step.
+        StatusLine.ChildQuestion,
+        is StatusLine.OwnChild,
+        is StatusLine.OtherChild -> stringResource(R.string.native_ui_status_line_noise_now)
     }
 
 /**

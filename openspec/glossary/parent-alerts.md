@@ -29,6 +29,7 @@ Rows of the acceptance vocabulary for this capability (see [`openspec/glossary.m
 | stay          | `staysWithTheChild`          | The parent holds "I'm staying with the child" for 1 second: the staying state starts.       |
 | still there   | `confirmsStillWithTheChild`  | The parent taps "Yes, still with the child" at a question.                                  |
 | leave child   | `leavesTheChild`             | The parent taps "No longer with the child": the child state ends on both parent devices.    |
+| arm staying   | `armsStaying`                | A screen-reader user activates the stay control: once arms it, a second within 5 s starts it. |
 | alerts on     | `turnsAlertsOn`              | The other parent taps "Alerts on": this device alone leaves the silence of a staying state. |
 
 ## Observations
@@ -64,6 +65,7 @@ Rows of the acceptance vocabulary for this capability (see [`openspec/glossary.m
 | with the child           | `seesWithTheChildUntil`         | This device holds the state "With the child"; the next question comes at this time.                |
 | staying                  | `seesStayingWithTheChild`       | This device holds the state "Staying with the child".                                              |
 | other with the child     | `seesOtherParentWithTheChild`   | The other parent device holds a child state (going or staying); this device is silent for noise.   |
+| no question              | `seesNoStillWithTheChildQuestion` | The question "Still with the child?" is not open on this device.                               |
 | no child state           | `seesNoChildState`              | No child state silences this device.                                                               |
 | child state question     | `seesStillWithTheChildQuestion` | The holder's device asks "Still with the child?" (a timed question or the loud-child rule).        |
 | not reached              | `seesOtherParentNotReached`     | The holder is told that the other parent device was not reached and keeps alerting.                |

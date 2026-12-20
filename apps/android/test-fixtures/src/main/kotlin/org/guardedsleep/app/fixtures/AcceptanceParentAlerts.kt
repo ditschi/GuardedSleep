@@ -5,6 +5,8 @@ import org.guardedsleep.app.tile.TileTapResult
 import org.guardedsleep.app.tile.tapTile
 import org.guardedsleep.app.ui.model.AlertPresetUi
 import org.guardedsleep.app.ui.model.AlertSettingUi
+import org.guardedsleep.app.ui.model.ChildModeUi
+import org.guardedsleep.app.ui.model.ChildNoteUi
 import org.guardedsleep.app.ui.model.SilenceRequest
 import org.guardedsleep.app.ui.model.StartVolumeUi
 
@@ -57,6 +59,29 @@ interface ParentAlertsVerbs : DeviceContext {
 
     /** The parent taps the Quiet chip: Quiet ends at once, with no gentle start. */
     fun endsQuiet() = me.endPause()
+
+    /** The parent taps "I'm going to the child": the state "With the child" starts. */
+    fun goesToTheChild() = me.goToTheChild()
+
+    /** The parent holds "I'm staying with the child" for 1 second: the staying state starts. */
+    fun staysWithTheChild() = me.stayWithTheChild()
+
+    /** The parent taps "Yes, still with the child" at a question. */
+    fun confirmsStillWithTheChild() = me.confirmStillWithTheChild()
+
+    /** The parent taps "No longer with the child": the state ends on both parent devices. */
+    fun leavesTheChild() = me.leaveTheChild()
+
+    /** The other parent taps "Alerts on": this device alone leaves the silence of a state. */
+    fun turnsAlertsOn() = me.alertsOn()
+
+    /**
+     * A screen-reader user activates "I'm staying with the child" once (the control arms) or again
+     * within 5 s (the state starts), on the device's elapsed clock.
+     */
+    fun armsStaying() {
+        if (stayArming.activate(driver.elapsedMs())) me.stayWithTheChild()
+    }
 
     /** The parent asks the baby phone to silence itself. */
     fun requestsSilence() = me.requestSilenceBaby()
@@ -188,6 +213,52 @@ interface ParentAlertsVerbs : DeviceContext {
 
     /** No Quiet runs on this device. */
     fun seesNoQuiet() = seesNoPause()
+
+    /** This device holds "With the child"; the next question comes [duration] from now. */
+    fun seesWithTheChildUntil(duration: Duration) {
+        val state = me.parent.value.childState
+        val remaining = state?.untilWallMs?.let { it - driver.wallMs() }
+        check(state?.mode == ChildModeUi.VISIT && remaining == duration.inWholeMilliseconds) {
+            "$role sees the state $state with $remaining ms left, not a visit with $duration"
+        }
+    }
+
+    /** This device holds "Staying with the child": no time is shown. */
+    fun seesStayingWithTheChild() {
+        val state = me.parent.value.childState
+        check(state?.mode == ChildModeUi.STAY && state.untilWallMs == null) {
+            "$role sees the state $state, not staying"
+        }
+    }
+
+    /** The other parent device holds a state (going, or staying with [staying]). */
+    fun seesOtherParentWithTheChild(staying: Boolean = false) {
+        val other = me.parent.value.otherChildState
+        val mode = if (staying) ChildModeUi.STAY else ChildModeUi.VISIT
+        check(other?.mode == mode) { "$role sees the other parent's state $other, not $mode" }
+    }
+
+    /** No child state, own or the other parent's, silences this device. */
+    fun seesNoChildState() {
+        val p = me.parent.value
+        check(p.childState == null && p.otherChildState == null) {
+            "$role still sees a state: ${p.childState} / ${p.otherChildState}"
+        }
+    }
+
+    /** The question "Still with the child?" is open on this device. */
+    fun seesStillWithTheChildQuestion() =
+        check(me.parent.value.childQuestion != null) { "$role sees no question" }
+
+    /** No question "Still with the child?" is open on this device. */
+    fun seesNoStillWithTheChildQuestion() =
+        check(me.parent.value.childQuestion == null) { "$role still sees the question" }
+
+    /** The holder is told that the other parent device was not reached. */
+    fun seesOtherParentNotReached() {
+        val note = me.parent.value.childNote
+        check(note is ChildNoteUi.NotReached) { "$role sees the note $note, not 'not reached'" }
+    }
 
     /** Quiet ended early because the child was loud for 60 s within 120 s; the full alert runs. */
     fun seesBreakthrough() =

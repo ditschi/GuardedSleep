@@ -413,6 +413,26 @@ class FakeAppController(
         calls += "claimNoise"
     }
 
+    override fun goToTheChild() {
+        calls += "goToTheChild"
+    }
+
+    override fun stayWithTheChild() {
+        calls += "stayWithTheChild"
+    }
+
+    override fun confirmStillWithTheChild() {
+        calls += "confirmStillWithTheChild"
+    }
+
+    override fun leaveTheChild() {
+        calls += "leaveTheChild"
+    }
+
+    override fun alertsOn() {
+        calls += "alertsOn"
+    }
+
     override fun requestSilenceBaby() {
         calls += "requestSilenceBaby"
     }

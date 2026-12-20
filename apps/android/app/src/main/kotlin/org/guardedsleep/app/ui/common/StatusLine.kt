@@ -1,8 +1,10 @@
 package org.guardedsleep.app.ui.common
 
 import org.guardedsleep.app.ui.model.AlertSettingUi
+import org.guardedsleep.app.ui.model.ChildStateUi
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.ListenMode
+import org.guardedsleep.app.ui.model.OtherChildStateUi
 import org.guardedsleep.app.ui.model.ParentMonitorState
 import org.guardedsleep.app.ui.model.pausedAt
 
@@ -34,6 +36,15 @@ sealed interface StatusLine {
 
     /** A noise alert is running now. */
     data object NoiseNow : StatusLine
+
+    /** The question "Still with the child?" is open on this device. */
+    data object ChildQuestion : StatusLine
+
+    /** This device holds a child state. */
+    data class OwnChild(val state: ChildStateUi) : StatusLine
+
+    /** The other parent device holds a child state that silences this one. */
+    data class OtherChild(val state: OtherChildStateUi) : StatusLine
 }
 
 private fun watching(setting: AlertSettingUi): StatusLine {

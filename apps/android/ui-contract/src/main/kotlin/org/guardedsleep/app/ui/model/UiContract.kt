@@ -336,6 +336,72 @@ enum class ClaimResultUi {
  */
 data class ClaimedElsewhereUi(val sinceWallMs: Long, val name: String? = null)
 
+/** The two child states (`parent-alerts` "With the child"): going for a visit, or staying. */
+enum class ChildModeUi {
+    VISIT,
+    STAY,
+}
+
+/**
+ * This device holds the child state. [untilWallMs] is when the next question comes (wall clock);
+ * null while staying, which shows no time. [nobodyElse] is set when no other parent device is
+ * connected, so nobody else is alerted.
+ */
+data class ChildStateUi(
+    val mode: ChildModeUi,
+    val untilWallMs: Long? = null,
+    val nobodyElse: Boolean = false,
+)
+
+/**
+ * The question "Still with the child?" is open on this device; [loudChild] marks the loud-child
+ * rule (a stay only), [otherName] names the other parent device when it keeps alerting.
+ */
+data class ChildQuestionUi(val loudChild: Boolean = false, val otherName: String? = null)
+
+/** What this device's own start or end answered; it stays until the next start. */
+sealed interface ChildNoteUi {
+    /** The start was not delivered: the other parent's device keeps alerting. */
+    data class NotReached(val otherName: String?) : ChildNoteUi
+
+    /** The question was not answered: alerts are on again. */
+    data object Unconfirmed : ChildNoteUi
+}
+
+/**
+ * The other parent device holds a child state: this device is silent for noise. [name] is null when
+ * the baby unit holds no name (the UI shows the default copy); [untilWallMs] is null while staying.
+ */
+data class OtherChildStateUi(
+    val mode: ChildModeUi,
+    val name: String? = null,
+    val sinceWallMs: Long = 0L,
+    val untilWallMs: Long? = null,
+)
+
+/** Why the other parent device's state ended, for the one line that replaces it. */
+enum class OtherChildEndUi {
+    ENDED,
+    UNCONFIRMED,
+    LOST,
+}
+
+data class OtherChildEndUiNote(val end: OtherChildEndUi, val name: String? = null)
+
+/**
+ * The screen-reader path to "staying" (`parent-alerts` "Staying with a screen reader"): the first
+ * activation arms, a second within [WINDOW_MS] confirms. A pure rule of the contract so the UI and
+ * the acceptance tests share it; the clock is passed in.
+ */
+class StayArming {
+    /** True when this activation confirms; false when it only arms. */
+    fun activate(nowMs: Long): Boolean = false
+
+    companion object {
+        const val WINDOW_MS = 5_000L
+    }
+}
+
 data class ParentMonitorState(
     val link: LinkUi = LinkUi(),
     /**
@@ -393,6 +459,20 @@ data class ParentMonitorState(
     val claimResult: ClaimResultUi? = null,
     /** Set while another parent's claim silences this phone's tone and vibration. */
     val claimedElsewhere: ClaimedElsewhereUi? = null,
+    /**
+     * "I'm going to the child" is offered: a real noise alert runs (also without a second parent).
+     */
+    val childGoOffered: Boolean = false,
+    /** This device holds a child state; null when it holds none. */
+    val childState: ChildStateUi? = null,
+    /** The question "Still with the child?" is open. */
+    val childQuestion: ChildQuestionUi? = null,
+    /** The answer to this device's own start or end of a state, until the next start. */
+    val childNote: ChildNoteUi? = null,
+    /** The other parent device's state; this device is silent for noise while it runs. */
+    val otherChildState: OtherChildStateUi? = null,
+    /** The line that replaces the other parent's state after it ended,. */
+    val otherChildEnd: OtherChildEndUiNote? = null,
     /**
      * The alert setting of this monitoring run as the parent platform last handed it to the core;
      * null before the run sends one. The quick switch changes it, never the stored default.
@@ -1169,6 +1249,21 @@ interface AppController {
 
     /** "I'm going to the baby": claim the running noise event (screen button and notification). */
     fun claimNoise()
+
+    /** "I'm going to the child": starts a visit (alert screen, notification and state card). */
+    fun goToTheChild()
+
+    /** "I'm staying with the child" (held for 1 s, or armed and confirmed with a screen reader). */
+    fun stayWithTheChild()
+
+    /** "Yes, still with the child" at the question. */
+    fun confirmStillWithTheChild()
+
+    /** "No longer with the child": ends the state on both parent devices. */
+    fun leaveTheChild()
+
+    /** "Alerts on": this device alerts again although the other parent holds a state. */
+    fun alertsOn()
 
     fun requestSilenceBaby()
 
