@@ -8,7 +8,7 @@ use super::status::LinkStatus;
 use super::{AlertChannel, ChainToneKind, LinkAction, PauseEndReason};
 use crate::invite::InviteMailbox;
 use crate::pairing::ParentSecret;
-use crate::protocol::{DeviceName, DeviceStatus, PlaybackResult};
+use crate::protocol::{ChildStateMode, ChildStateReason, DeviceName, DeviceStatus, PlaybackResult};
 use crate::talk::TalkState;
 
 /// Where a parent's request for its own gate stands (`parent-adjusts-sensitivity` D6).
@@ -165,23 +165,25 @@ pub enum LinkEvent {
         event_id: u64,
         word: StartVolumeWord,
     },
-    /// Parent (claimer): the answer to `claim_noise`. `delivered` is false when the baby unit
-    /// did not answer in time, or when no other link had the event open; `nobody_else` is true in
-    /// the second case (the claim is stored and reaches a parent whose gate opens later).
-    NoiseClaimResult {
-        event_id: u64,
+    /// Parent (holder): the hub's answer to a start of the child state. `delivered` means the
+    /// other parent device answered in time, `nobody_else` that none was connected, `held` that
+    /// the other parent holds the state already (this start holds nothing) and `ask` that the
+    /// hub wants the holder to ask. `other_name` is the other parent's stored name (empty if none;
+    /// the UI picks the fallback).
+    ChildStateResult {
+        id: u64,
         delivered: bool,
         nobody_else: bool,
+        held: bool,
+        ask: bool,
+        other_name: String,
     },
-    /// Parent (other phone): the other parent claimed the event at `since_ms` on the hub clock;
-    /// tone and vibration stop until the next step or the claim's end.
-    NoiseClaimedElsewhere {
-        event_id: u64,
-        since_ms: u64,
-    },
-    /// Parent (other phone): the claim expired or lapsed; the alert resumes as its next step.
-    NoiseClaimEnded {
-        event_id: u64,
+    /// Parent: the other parent's child state changed. `mode` is `Visit`, `Stay` or `None` (the
+    /// state ended; `reason` says why, and is `Lost` when the hub fell silent).
+    OtherChildState {
+        mode: ChildStateMode,
+        name: String,
+        reason: Option<ChildStateReason>,
     },
     /// Parent: Quiet runs until `until_ms`.
     PauseStarted {

@@ -15,9 +15,10 @@ use guardedsleep_core::noise::GateWarning;
 use guardedsleep_core::output::OutputEvent;
 use guardedsleep_core::pairing::ParentSecret;
 use guardedsleep_core::protocol::{
-    CandidateType, DeviceName, DeviceStatus, Dnd, GateRelation, IceCandidate, InviteRefusal,
-    InviteText, ManageOutcome, ManagedPlace, NetworkType, OtherParent, PeerSilence, PlaybackResult,
-    Ringer, Role, SilenceStatus, TalkAudible, TalkDenyReason, TalkStatus, Talker, UnitWarning,
+    CandidateType, ChildStateMode, ChildStateReason, DeviceName, DeviceStatus, Dnd, GateRelation,
+    IceCandidate, InviteRefusal, InviteText, ManageOutcome, ManagedPlace, NetworkType, OtherParent,
+    PeerSilence, PlaybackResult, Ringer, Role, SilenceStatus, TalkAudible, TalkDenyReason,
+    TalkStatus, Talker, UnitWarning,
 };
 mod hub;
 mod session;
@@ -226,6 +227,26 @@ pub enum GateSource {
 pub enum TalkAudible {
     Ok,
     Uncertain,
+}
+
+/// What the other parent's child state says (`one-quiet-rule`).
+#[uniffi::remote(Enum)]
+pub enum ChildStateMode {
+    Visit,
+    Stay,
+    Refresh,
+    End,
+    None,
+}
+
+/// Why a child state ended.
+#[uniffi::remote(Enum)]
+pub enum ChildStateReason {
+    Ended,
+    Unanswered,
+    Unconfirmed,
+    Stopped,
+    Lost,
 }
 
 /// The baby unit's playback check of one talk.
@@ -645,8 +666,14 @@ pub enum LinkInput {
     SetSpeakerRoute {
         speaker: bool,
     },
-    /// Parent: claim the running noise event for this phone (`multi-parent-pairings`).
-    ClaimNoise,
+    /// Parent: "I'm with the child" (`Visit` or `Stay`); a repeat confirms it.
+    StartChildState {
+        mode: ChildStateMode,
+    },
+    /// Parent: end the own child state (`Ended`, or `Stopped` when the monitoring stops).
+    EndChildState {
+        reason: ChildStateReason,
+    },
     RequestRejoin,
     /// Parent manager: ask the baby unit for its list of saved parent devices.
     RequestManageList,
@@ -1129,20 +1156,20 @@ pub enum LinkEvent {
     TalkPlayback {
         result: PlaybackResult,
     },
-    /// Parent (claimer): the answer to `claim_noise`.
-    NoiseClaimResult {
-        event_id: u64,
+    /// Parent (holder): the hub's answer to the own child state start.
+    ChildStateResult {
+        id: u64,
         delivered: bool,
         nobody_else: bool,
+        held: bool,
+        ask: bool,
+        other_name: String,
     },
-    /// Parent (other phone): the other parent claimed the event on the hub clock.
-    NoiseClaimedElsewhere {
-        event_id: u64,
-        since_ms: u64,
-    },
-    /// Parent (other phone): the claim expired or lapsed.
-    NoiseClaimEnded {
-        event_id: u64,
+    /// Parent: the other parent's child state changed (`None` ends it).
+    OtherChildState {
+        mode: ChildStateMode,
+        name: String,
+        reason: Option<ChildStateReason>,
     },
 }
 

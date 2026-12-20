@@ -107,9 +107,8 @@ export class ParentModel {
   /** This parent sent the claim for the running event: no second tap, and its answer shows. */
   private claimSent = false;
   private claimResult: ClaimResultUi | null = null;
-  /** The other parent device claimed the running event (`noise_claimed_elsewhere`). */
+  /** The other parent device claimed the running event (stub for the child state UI step: never set). */
   private claimedElsewhere: ClaimedElsewhereUi | null = null;
-  private claimedEventId: number | null = null;
   /** The event the core started an alert for; only its reports raise the alert (none during a pause). */
   private raisedEventId: number | null = null;
   /** The start already raised the alert; the first report of that event must not raise it twice. */
@@ -318,9 +317,9 @@ export class ParentModel {
     talk_active: () => {},
     noise_paused: () => {},
     talk_playback: () => {},
-    noise_claim_result: (e) => this.onClaimResult(e),
-    noise_claimed_elsewhere: (e) => this.onClaimedElsewhere(e),
-    noise_claim_ended: (e) => this.onClaimEnded(e),
+    // stub for the child state UI step: the answer and the other parent's state show later.
+    child_state_result: () => {},
+    other_child_state: () => {},
   };
 
   constructor(deps: ParentModelDeps) {
@@ -363,7 +362,6 @@ export class ParentModel {
     this.claimSent = false;
     this.claimResult = null;
     this.claimedElsewhere = null;
-    this.claimedEventId = null;
     this.raisedEventId = null;
     this.startRaised = false;
     this.noiseSinceWall = null;
@@ -760,34 +758,9 @@ export class ParentModel {
     this.publish(now);
   }
 
-  private onClaimResult(e: EventOf<"noise_claim_result">): void {
-    if (e.event_id !== this.raisedEventId) return;
-    this.claimResult = e.delivered ? "delivered" : "not_delivered";
-  }
-
-  /**
-   * The other parent device is going to the baby: this device goes quiet, its screen says so and
-   * Listen stays. The claimer's name does not travel in v1; the time shown is when the claim
-   * arrived here (the core's `since_ms` counts on the hub clock).
-   */
-  private onClaimedElsewhere(e: EventOf<"noise_claimed_elsewhere">): void {
-    if (e.event_id !== this.raisedEventId) return;
-    this.claimedEventId = e.event_id;
-    this.claimedElsewhere = { sinceWallMs: this.clock.wallMs(), name: null };
-    this.applyMute();
-    this.sink.claimedElsewhere?.(true);
-  }
-
-  /** The claim ended (claimer gone or expired) while the event runs: the alert resumes. */
-  private onClaimEnded(e: EventOf<"noise_claim_ended">): void {
-    if (e.event_id !== this.claimedEventId) return;
-    this.endClaimedElsewhere();
-  }
-
   private endClaimedElsewhere(): void {
     if (this.claimedElsewhere === null) return;
     this.claimedElsewhere = null;
-    this.claimedEventId = null;
     this.applyMute();
     this.sink.claimedElsewhere?.(false);
   }

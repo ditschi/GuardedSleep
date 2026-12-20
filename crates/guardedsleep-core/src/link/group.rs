@@ -71,7 +71,8 @@ pub(super) fn group_of(input: &I) -> Group {
         | I::ExtendPause
         | I::RestoreSoftWindow { .. }
         | I::AcknowledgeNoise
-        | I::ClaimNoise
+        | I::StartChildState { .. }
+        | I::EndChildState { .. }
         | I::RequestRejoin
         | I::RequestManageList
         | I::RemoveParentDevice { .. }

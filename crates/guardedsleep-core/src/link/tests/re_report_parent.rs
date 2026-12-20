@@ -52,15 +52,6 @@ fn after_a_full_alarm() -> Run {
     r
 }
 
-/// The other parent claimed event 1 at 8 s.
-fn silenced_by_the_other_parent(r: &mut Run) {
-    let msg = DataMessage::NoiseAckedElsewhere {
-        event: event(1),
-        since: 8_000,
-    };
-    clocked(&mut r.l, at(8_000)).on_peer_message(msg, &mut Vec::new());
-}
-
 #[test]
 // spec: parent-alerts/short-vibration-in-the-running-event
 fn a_re_report_of_the_running_event_gives_one_short_vibration() {
@@ -110,26 +101,6 @@ fn a_re_report_of_a_test_event_is_a_normal_alert() {
     let text = re_report(&mut r, 50_900, 1);
     assert!(text.contains("NoiseAlert"), "{text}");
     assert!(!text.contains("ShortVibration"), "{text}");
-}
-
-#[test]
-// spec: parent-alerts/silenced-parent-stays-calm
-fn a_silenced_parent_gets_no_vibration_from_a_re_report() {
-    let mut r = after_a_full_alarm();
-    silenced_by_the_other_parent(&mut r);
-    let text = re_report(&mut r, 50_900, 1);
-    assert!(!text.contains("ShortVibration"), "{text}");
-}
-
-#[test]
-// spec: parent-alerts/full-alarm-rings-the-silenced-parent
-fn a_full_alarm_with_a_new_number_rings_the_silenced_parent() {
-    let mut r = after_a_full_alarm();
-    silenced_by_the_other_parent(&mut r);
-    let text = full_alarm(&mut r, 54_900, 2);
-    assert!(text.contains("NoiseAlert"), "{text}");
-    r.advance_to(56_000);
-    assert!(!r.channels_due().is_empty(), "{:?}", r.alert_events());
 }
 
 #[test]

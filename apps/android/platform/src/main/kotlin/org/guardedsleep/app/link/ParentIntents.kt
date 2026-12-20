@@ -11,6 +11,7 @@ import org.guardedsleep.app.ui.model.ManageEntryUi
 import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.model.SettingsState
 import org.guardedsleep.app.ui.model.TalkPermission
+import uniffi.guardedsleep_core.ChildStateMode
 import uniffi.guardedsleep_core.LinkInput
 
 /** The parent's actions on the current run: each one asks the core or updates the parent model. */
@@ -107,7 +108,8 @@ internal class ParentIntents(
     fun claimNoise() {
         val r = currentRun() ?: return
         if (parentModel.claimSent(ElapsedMs(clock.elapsedMs())))
-            r.runner.input(LinkInput.ClaimNoise)
+            // stub for the child state UI step: the claim becomes a started visit.
+            r.runner.input(LinkInput.StartChildState(ChildStateMode.VISIT))
     }
 
     fun requestTestAlert() {

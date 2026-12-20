@@ -1,0 +1,56 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "child-state-single-parent",
+  "description": "Only one parent device is connected: nobody else is told, and the result says so at once.",
+  "spec": "link-supervision/only-one-parent-device-connected",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 26000,
+      "do": "input",
+      "peer": "parent-a",
+      "input": {
+        "type": "start_child_state",
+        "mode": "visit"
+      }
+    },
+    {
+      "at": 60000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent-a",
+      "event": "child_state_result",
+      "where": {
+        "nobody_else": true,
+        "delivered": false
+      },
+      "count": 1,
+      "within_ms": [26000, 28000]
+    }
+  ]
+}

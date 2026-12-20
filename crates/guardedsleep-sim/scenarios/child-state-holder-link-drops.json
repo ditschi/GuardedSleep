@@ -1,8 +1,8 @@
 {
   "schema": "gs-scenario/1",
-  "id": "multi-parent-claim-delivered",
-  "description": "The other phone received the claim: A's screen shows delivered.",
-  "spec": "parent-alerts/claim-delivered",
+  "id": "child-state-holder-link-drops",
+  "description": "A holds the state and its process dies: the hub ends it when A's link has been down for 60 s, and B is told it ended as lost.",
+  "spec": "link-supervision/holder-s-connection-lost-during-a-visit-failure",
   "seed": 1,
   "peers": [
     {
@@ -34,39 +34,21 @@
       "do": "start"
     },
     {
-      "at": 1000,
-      "do": "input",
-      "peer": "baby-a",
-      "input": {
-        "type": "set_noise_gate",
-        "threshold": 0.12,
-        "hold_ms": 1000
-      }
-    },
-    {
-      "at": 20000,
-      "do": "levels",
-      "peer": "baby-a",
-      "rms": 0.01,
-      "for_ms": 3000
-    },
-    {
-      "at": 23000,
-      "do": "levels",
-      "peer": "baby-a",
-      "rms": 0.6,
-      "for_ms": 30000
-    },
-    {
       "at": 26000,
       "do": "input",
       "peer": "parent-a",
       "input": {
-        "type": "claim_noise"
+        "type": "start_child_state",
+        "mode": "visit"
       }
     },
     {
-      "at": 60000,
+      "at": 86000,
+      "do": "kill_process",
+      "peer": "parent-a"
+    },
+    {
+      "at": 200000,
       "do": "end"
     }
   ],
@@ -82,13 +64,14 @@
       "at_ms": 18000
     },
     {
-      "peer": "parent-a",
-      "event": "noise_claim_result",
+      "peer": "parent-b",
+      "event": "other_child_state",
       "where": {
-        "delivered": true
+        "mode": "none",
+        "reason": "lost"
       },
       "count": 1,
-      "within_ms": [26000, 28000]
+      "within_ms": [86000, 200000]
     }
   ]
 }

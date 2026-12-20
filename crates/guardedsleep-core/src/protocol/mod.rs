@@ -26,6 +26,7 @@
 use serde::{Deserialize, Serialize};
 
 mod admission;
+mod child_state_wire;
 mod client_encode;
 mod client_message;
 mod data;
@@ -63,8 +64,10 @@ pub const PROTOCOL_VERSION: u32 = 3;
 pub const LEGACY_PROTOCOL_VERSION: u32 = 2;
 
 pub use admission::{encode_challenge, parse_challenge, valid_nonce};
+pub use child_state_wire::{ChildStateMode, ChildStateReason};
 pub use client_encode::{encode_admit, encode_hello, encode_ping, encode_signal, valid_room_id};
 pub use client_message::{ClientMessage, parse_client_message};
+pub(crate) use data::is_oversize_child_state;
 pub use data::{
     DataMessage, NoiseEventRef, encode_data_message, parse_data_message,
     parse_data_message_v2_legacy,

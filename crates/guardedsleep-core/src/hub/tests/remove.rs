@@ -241,16 +241,10 @@ fn a_parent_is_removable_when_its_grace_window_has_just_run_out() {
 }
 
 #[test]
-fn the_parent_whose_claim_lives_is_not_removed() {
+fn the_parent_who_holds_the_child_state_is_not_removed() {
     let mut hub = hub_of(&[false]);
     let later = target_offline_beyond_grace(&mut hub);
-    hub.claim = Some(Claim {
-        event: crate::protocol::NoiseEventRef { nonce: 3, seq: 1 },
-        claimer: id(1),
-        since: 1_500,
-        span: true,
-        told: std::collections::BTreeMap::new(),
-    });
+    hub.hold_child_state_for_test(id(1), 1_500);
     assert_refused(&mut hub, id(1), later);
 }
 

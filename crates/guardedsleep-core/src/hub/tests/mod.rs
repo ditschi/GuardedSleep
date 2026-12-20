@@ -2,7 +2,7 @@
 //! (`test_support`); the simulation and the integration tests cover the same flows end to end.
 
 mod audio_tail;
-mod claims;
+mod child_state;
 mod default_reset;
 mod gate_relation;
 mod invite;
@@ -13,7 +13,6 @@ mod manager;
 mod per_link_gates;
 mod probe;
 mod re_report;
-mod re_report_claim;
 mod rejoin;
 mod release;
 mod remote_gate;

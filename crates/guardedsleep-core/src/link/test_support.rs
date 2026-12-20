@@ -9,7 +9,6 @@ use super::LinkAction;
 use super::attempt::AttemptIds;
 use super::state::{Link, Phase};
 use crate::attempt::AttemptEvent;
-use crate::protocol::NoiseEventRef;
 
 impl Link {
     /// A live attempt that verified and whose parent proved itself: the link is trusted.
@@ -72,11 +71,6 @@ impl Link {
     /// The link's own rules want its audio open (or not).
     pub(crate) fn want_mic_for_test(&mut self, on: bool) {
         self.audio.mic_enabled = on;
-    }
-
-    /// The noise event that started last, as the gate outcome of the hub would have set it.
-    pub(crate) fn current_event_for_test(&mut self, event: NoiseEventRef) {
-        self.audio.event = Some(event);
     }
 
     /// The events a released link took into its log: `(since, complete)`.

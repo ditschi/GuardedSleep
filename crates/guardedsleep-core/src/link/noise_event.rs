@@ -253,7 +253,7 @@ impl Link {
         if self.cfg.role != Role::Parent {
             return;
         }
-        self.claim_housekeeping(out);
+        self.child_state_housekeeping(out);
         self.pause_housekeeping(out);
         let Some(event) = self.watch.event.as_ref() else {
             return;

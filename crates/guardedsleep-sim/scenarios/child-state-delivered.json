@@ -1,8 +1,8 @@
 {
   "schema": "gs-scenario/1",
-  "id": "multi-parent-claim-not-delivered",
-  "description": "The claim does not reach the baby unit: A's screen shows not delivered.",
-  "spec": "parent-alerts/claim-not-delivered",
+  "id": "child-state-delivered",
+  "description": "Parent A goes to the child and parent B's core answers: A's screen shows delivered and B hears A's state.",
+  "spec": "link-supervision/the-hub-adds-the-holder-s-name",
   "seed": 1,
   "peers": [
     {
@@ -34,41 +34,12 @@
       "do": "start"
     },
     {
-      "at": 1000,
-      "do": "input",
-      "peer": "baby-a",
-      "input": {
-        "type": "set_noise_gate",
-        "threshold": 0.12,
-        "hold_ms": 1000
-      }
-    },
-    {
-      "at": 20000,
-      "do": "levels",
-      "peer": "baby-a",
-      "rms": 0.01,
-      "for_ms": 3000
-    },
-    {
-      "at": 23000,
-      "do": "levels",
-      "peer": "baby-a",
-      "rms": 0.6,
-      "for_ms": 30000
-    },
-    {
-      "at": 25000,
-      "do": "drop_data",
-      "from": "parent-a",
-      "message": "noise_ack"
-    },
-    {
       "at": 26000,
       "do": "input",
       "peer": "parent-a",
       "input": {
-        "type": "claim_noise"
+        "type": "start_child_state",
+        "mode": "visit"
       }
     },
     {
@@ -89,16 +60,21 @@
     },
     {
       "peer": "parent-a",
-      "event": "noise_claim_result",
+      "event": "child_state_result",
       "where": {
-        "delivered": false
+        "delivered": true
       },
       "count": 1,
-      "within_ms": [26000, 40000]
+      "within_ms": [26000, 28000]
     },
     {
       "peer": "parent-b",
-      "never": "noise_claimed_elsewhere"
+      "event": "other_child_state",
+      "where": {
+        "mode": "visit"
+      },
+      "count": 1,
+      "within_ms": [26000, 28000]
     }
   ]
 }

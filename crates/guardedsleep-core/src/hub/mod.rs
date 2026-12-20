@@ -7,8 +7,8 @@
 //! Slice a: one link per pairing, hub-wide inputs (start, stop, tick, the shared microphone level,
 //! phone settings) reach every link, the microphone is opened per link, and the noise events of
 //! all links carry one id (the links run the same gate on the same samples and share one start
-//! entropy, so one event has one id on every link). Release, grace, join window and the claim
-//! follow in later slices.
+//! entropy, so one event has one id on every link). Release, grace, join window and the child state
+//! rules live in `child_state.rs`; the rest follows in later slices.
 
 // Hub logic runs on peer-driven state: return values instead of panicking (AGENTS.md section 5.3).
 #![deny(
@@ -27,12 +27,10 @@
     )
 )]
 
-use std::collections::BTreeMap;
-
 use serde::{Deserialize, Serialize};
 
 use crate::link::{
-    ClaimAck, GateOutcome, Link, LinkAction, LinkConfig, LinkInput, LinkState, LinkStatus,
+    ChildInbound, GateOutcome, Link, LinkAction, LinkConfig, LinkInput, LinkState, LinkStatus,
 };
 use crate::noise::{DEFAULT_WINDOW, GateParams};
 use crate::protocol::{DataMessage, GateRelation, NoiseEventRef, OtherParent, Role};
@@ -40,7 +38,7 @@ use crate::session::ConfigError;
 use crate::talk::TalkArbiter;
 use crate::time::DurationMs;
 
-mod claim;
+mod child_state;
 mod default_gate;
 #[cfg(test)]
 mod forget_tests;
@@ -57,7 +55,7 @@ mod test_support;
 mod tests;
 mod tombstone;
 mod waves;
-use claim::Claim;
+use child_state::ChildHub;
 use gate::LinkGate;
 use grace::{At, Grace, Step, View};
 pub use grace::{
@@ -349,17 +347,12 @@ pub struct BabyHub {
     own_gate: Vec<bool>,
     /// What each link's parent was last told of its permission.
     manage_info: Vec<Option<(bool, u8)>>,
-    /// The going-to-the-baby claim of the running event (never survives a restart).
-    claim: Option<Claim>,
+    /// The child state lease and its relay (never survives a restart).
+    child: ChildHub,
     /// The probe tone of a test alert: the other links stay closed while it runs.
     probe: ProbeWindow,
     /// The links whose audio the probe window closed or kept closed, to open again after it.
     held: Vec<bool>,
-    /// Per link: the event whose alert a live claim suppressed (the parent never saw it).
-    muted: Vec<Option<NoiseEventRef>>,
-    /// The links that were told of a claim and were away when it ended: their parent still owes
-    /// the end of that claim.
-    claim_end_owed: BTreeMap<LinkId, NoiseEventRef>,
     /// Which links are released, and the grace periods running.
     grace: Grace,
     /// The join-window waves: the pairings that wait for their turn to start.
@@ -389,7 +382,8 @@ pub struct BabyHub {
 
 /// The requests a driven link left behind for the hub.
 struct AfterDrive {
-    ack: Option<ClaimAck>,
+    child: Option<ChildInbound>,
+    child_dropped: u32,
     rejoin: bool,
     refused: bool,
     /// The gate this link's parent set over its own link.
@@ -427,11 +421,9 @@ impl BabyHub {
             default_gate,
             own_gate: vec![false; links.len()],
             manage_info: vec![None; links.len()],
-            claim: None,
+            child: ChildHub::new(links.len()),
             probe: ProbeWindow::default(),
             held: vec![false; links.len()],
-            muted: vec![None; links.len()],
-            claim_end_owed: BTreeMap::new(),
             grace: Grace::new(links.len()),
             waves: waves::Waves::default(),
             alerts: AlertLog::default(),
@@ -552,8 +544,7 @@ impl BabyHub {
         self.open_waves(now_ms, out);
         self.sync_other_parent(now_ms, out);
         self.sync_manage_info(now_ms, out);
-        self.lapse_claim(now_ms, out);
-        self.tell_claim(out);
+        self.settle_child_state(now_ms, out);
         self.lapse_invite(now_ms, out);
         self.end_probe(now_ms, out);
     }
@@ -612,9 +603,7 @@ impl BabyHub {
             return;
         }
         self.running = true;
-        self.claim = None;
-        self.muted.fill(None);
-        self.claim_end_owed.clear();
+        self.child.reset();
         self.reset_probe();
         self.other_parent.fill(None);
         self.other_gate.fill(None);
@@ -644,7 +633,7 @@ impl BabyHub {
         self.drive_all(now_ms, &LinkInput::Stop, out);
         self.running = false;
         self.waves.clear();
-        self.claim = None;
+        self.child.reset();
         self.reset_probe();
         // A user stop ends the session: nothing is left to resume (`trusted_in_session` included).
         self.grace.clear(At(now_ms));
@@ -733,7 +722,6 @@ impl BabyHub {
         if let Some(since) = self.released_since.get_mut(i) {
             *since = None;
         }
-        self.claim_end_owed.remove(&id);
         if let Some(held) = self.held.get_mut(i) {
             *held = false;
         }
@@ -800,7 +788,6 @@ impl BabyHub {
             Step::Reopen(id) | Step::Open(id) => {
                 self.waves.remove(id.0);
                 self.restarts += 1;
-                self.unmute(id);
                 let seed = self.entropy ^ self.restarts.wrapping_mul(0xD1B5_4A32_D192_ED03);
                 self.drive(id, now, LinkInput::Start { entropy: seed }, out);
                 self.seed_missed(id, now);
@@ -820,11 +807,9 @@ impl BabyHub {
             self.gates.iter_mut().map(|g| g.sample(now, rms)).collect();
         for (i, outcome) in outcomes.into_iter().enumerate() {
             let Ok(n) = u8::try_from(i) else { continue };
-            let outcome = self.mute_under_claim(LinkId(n), outcome, now);
             self.log_gate_change(n, &outcome, now);
             self.apply_gate(LinkId(n), outcome, out);
         }
-        self.follow_span();
     }
 
     /// The sample the links handed over; a talk that ended restarts every gate's hold time.
@@ -894,16 +879,8 @@ impl BabyHub {
         });
     }
 
-    /// The link's parent starts over: an event a claim muted is no longer one it never saw.
-    fn unmute(&mut self, id: LinkId) {
-        if let Some(slot) = self.muted.get_mut(usize::from(id.0)) {
-            *slot = None;
-        }
-    }
-
     /// Closes the attempt and the mailboxes of a link without a stop notice.
     fn close_link(&mut self, id: LinkId, now: u64, out: &mut Vec<HubAction>) {
-        self.unmute(id);
         let Some(actions) = self.run_link(id, |link| link.release(now)) else {
             return;
         };
@@ -987,7 +964,8 @@ impl BabyHub {
             (
                 link.handle(now, input),
                 AfterDrive {
-                    ack: link.take_noise_ack(),
+                    child: link.take_child_inbound(),
+                    child_dropped: link.take_child_dropped(),
                     rejoin: link.take_rejoin_request(),
                     refused: link.take_refusal_over(),
                     own_gate: link.take_own_gate_change(),
@@ -1004,8 +982,9 @@ impl BabyHub {
 
     /// What the hub does with the requests a link left behind while it was driven.
     fn after_drive(&mut self, id: LinkId, now: u64, after: AfterDrive, out: &mut Vec<HubAction>) {
-        if let Some(ack) = after.ack {
-            self.on_claim(id, ack, now, out);
+        self.child.dropped = self.child.dropped.saturating_add(after.child_dropped);
+        if let Some(msg) = after.child {
+            self.on_child_inbound(id, msg, now, out);
         }
         self.apply_own_gate(id, after.own_gate);
         if after.rejoin {

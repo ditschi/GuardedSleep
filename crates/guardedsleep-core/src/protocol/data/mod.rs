@@ -2,6 +2,7 @@
 
 use serde::Serialize;
 
+use super::child_state_wire::{ChildStateMode, ChildStateReason};
 use super::device_status::DeviceStatus;
 use super::invite_wire::{InviteRefusal, InviteText};
 use super::manage_wire::{ManageOutcome, ManagedPlace};
@@ -9,11 +10,13 @@ use super::talk_wire::{PlaybackResult, TalkDenyReason, TalkEndWire};
 use crate::invite::InviteMailbox;
 use crate::pairing::ParentSecret;
 
+mod child_state;
 mod encode;
 mod invite;
 mod manage;
 mod parse;
 
+pub(crate) use child_state::is_oversize_child_state;
 pub use encode::encode_data_message;
 #[cfg(test)]
 pub(crate) use parse::MAX_DATA_MESSAGE_BYTES;
@@ -70,28 +73,35 @@ pub enum DataMessage {
     ProbeTest {
         t: f64,
     },
-    /// Parent to baby: "I'm going to the baby" for the running noise event (`multi-parent-pairings`).
-    NoiseAck {
-        event: NoiseEventRef,
+    /// Parent (holder) to baby hub: start, confirm, refresh or end a child state. Never a name; a
+    /// parent never sets the reasons `lost` and `unconfirmed`.
+    ChildState {
+        id: u64,
+        mode: ChildStateMode,
+        lease_ms: u64,
+        reason: Option<ChildStateReason>,
     },
-    /// Baby to the other parent: the event was claimed; `since` is the claim time on the hub clock
-    /// in milliseconds.
-    NoiseAckedElsewhere {
-        event: NoiseEventRef,
-        since: u64,
-    },
-    /// Baby to the claiming parent: whether the claim reached another parent device.
-    /// `nobody_else` is true when it did not because no other link had the event open; an older
-    /// baby omits it, which reads as false.
-    NoiseAckResult {
-        event: NoiseEventRef,
+    /// Baby hub to the holder: what became of the start, and the other parent's stored name.
+    ChildStateResult {
+        id: u64,
         delivered: bool,
         nobody_else: bool,
+        held: bool,
+        ask: bool,
+        other_name: String,
     },
-    /// Baby to the other parent: the claim ended (its time ran out, the claimer's link dropped or
-    /// the event is over), so the silenced alert may continue.
-    NoiseClaimEnded {
-        event: NoiseEventRef,
+    /// Baby hub to the other parent: the state, a refresh, an explicit none or an end, with the
+    /// holder's stored name.
+    ChildStateOther {
+        id: u64,
+        mode: ChildStateMode,
+        lease_ms: u64,
+        reason: Option<ChildStateReason>,
+        name: String,
+    },
+    /// The other parent to the hub: the relayed state with this `id` arrived.
+    ChildStateSeen {
+        id: u64,
     },
     /// Parent to baby: open the released links for a rejoin window again.
     ReopenJoin,

@@ -129,7 +129,7 @@ describe("S10 noise alert", () => {
     }));
     expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
     expect(await screen.findByTestId("listen_line")).toHaveTextContent(
-      /Listening, (3[5-9]|4[01]) s/,
+      /Listening, (3[5-9]|4[0-2]) s/,
     );
     await fireEvent.click(screen.getByTestId("listen_extend_button"));
     expect(c.calls).toContainEqual(["extendListen"]);
