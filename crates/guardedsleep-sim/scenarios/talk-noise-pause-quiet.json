@@ -1,7 +1,7 @@
 {
   "schema": "gs-scenario/1",
   "id": "talk-noise-pause-quiet",
-  "description": "A parent talks for 11 s at high volume in a quiet room: the speaker never raises a noise alert, during or after the talk.",
+  "description": "A parent talks for 11 s at high volume in a quiet room: the speaker never raises a noise alert, during the talk or in the 60 s Listen that follows it.",
   "seed": 1,
   "peers": [
     {
@@ -119,6 +119,14 @@
       "event": "noise_paused",
       "where": {
         "paused": false
+      },
+      "count": 1
+    },
+    {
+      "peer": "parent",
+      "event": "listen_changed",
+      "where": {
+        "enabled": true
       },
       "count": 1
     }

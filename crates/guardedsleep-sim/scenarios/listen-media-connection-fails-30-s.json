@@ -1,7 +1,7 @@
 {
   "schema": "gs-scenario/1",
   "id": "listen-media-connection-fails-30-s",
-  "description": "The parent's network is gone for 30 s during a Listen: the connection alarm follows its own rules and the Listen still ends at its time.",
+  "description": "The sim has no media-only fault, so the whole network of the parent is gone for 30 s during a Listen: the connection alarm follows its own rules and the Listen still ends at its time.",
   "spec": "parent-alerts/media-connection-fails-during-listen-failure",
   "seed": 1,
   "peers": [
@@ -75,10 +75,7 @@
         "enabled": false
       },
       "count_min": 1,
-      "within_ms": [
-        80000,
-        90000
-      ]
+      "within_ms": [80000, 90000]
     },
     {
       "peer": "parent",

@@ -1,7 +1,7 @@
 {
   "schema": "gs-scenario/1",
   "id": "listen-noise-alerts-at-once",
-  "description": "A cry (from 20 s) during a Listen shows and vibrates at once and skips the 2 s tone step; the Listen is no acknowledge.",
+  "description": "A cry (from 20 s) during a Listen shows and vibrates at once; no tone sounds while the Listen runs; the Listen is no acknowledge.",
   "spec": "parent-alerts/noise-during-listen-alerts-at-once",
   "seed": 1,
   "peers": [
@@ -81,10 +81,7 @@
         "probe": false
       },
       "count_min": 1,
-      "within_ms": [
-        24000,
-        26000
-      ]
+      "within_ms": [24000, 26000]
     },
     {
       "peer": "parent",
@@ -93,21 +90,12 @@
         "channel": "vibration"
       },
       "count_min": 1,
-      "within_ms": [
-        24000,
-        26500
-      ]
+      "within_ms": [24000, 26500]
     },
     {
       "peer": "parent",
       "never": "alert_tone_due",
-      "where": {
-        "index": 0
-      },
-      "within_ms": [
-        24000,
-        27500
-      ]
+      "within_ms": [24000, 79000]
     }
   ]
 }

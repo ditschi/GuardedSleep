@@ -65,10 +65,7 @@
         "enabled": false
       },
       "count": 1,
-      "within_ms": [
-        80000,
-        81500
-      ]
+      "within_ms": [80000, 81500]
     },
     {
       "peer": "baby",
@@ -77,10 +74,7 @@
         "enabled": false
       },
       "count": 1,
-      "within_ms": [
-        80000,
-        81500
-      ]
+      "within_ms": [80000, 81500]
     },
     {
       "peer": "parent",

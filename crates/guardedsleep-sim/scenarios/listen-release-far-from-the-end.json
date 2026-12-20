@@ -159,10 +159,7 @@
         "enabled": false
       },
       "count": 1,
-      "within_ms": [
-        320000,
-        322000
-      ]
+      "within_ms": [320000, 322000]
     },
     {
       "peer": "parent",
@@ -171,10 +168,7 @@
         "enabled": false
       },
       "count": 0,
-      "within_ms": [
-        0,
-        319000
-      ]
+      "within_ms": [0, 319000]
     }
   ]
 }

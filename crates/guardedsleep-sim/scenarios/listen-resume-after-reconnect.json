@@ -75,10 +75,7 @@
         "enabled": false
       },
       "count_min": 1,
-      "within_ms": [
-        80000,
-        83000
-      ]
+      "within_ms": [80000, 83000]
     }
   ]
 }
