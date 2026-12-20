@@ -228,18 +228,9 @@ function manageActions(log: Log) {
   } satisfies Partial<AppController>;
 }
 
-/** Listen and Quiet (pause) on the parent monitor. */
-function listenPauseActions(parent: Stores["parent"], log: Log) {
+/** The Quiet pause of the fake parent: start, extend, end. */
+function pauseActions(parent: Stores["parent"], log: Log) {
   return {
-    setListen(mode) {
-      log("setListen", mode);
-      parent.update((s) => ({
-        ...s,
-        listen: mode,
-        listenUntilElapsedMs: mode === "off" ? null : s.listenUntilElapsedMs,
-      }));
-    },
-    extendListen: stub(log, "extendListen"),
     startPause() {
       log("startPause");
       parent.update((s) =>
@@ -278,9 +269,18 @@ function listenPauseActions(parent: Stores["parent"], log: Log) {
 function parentActions({ parent, pageGuard }: Stores, log: Log) {
   return {
     ...alertPresetActions(),
+    setListen(mode) {
+      log("setListen", mode);
+      parent.update((s) => ({
+        ...s,
+        listen: mode,
+        listenUntilElapsedMs: mode === "off" ? null : s.listenUntilElapsedMs,
+      }));
+    },
+    extendListen: stub(log, "extendListen"),
     requestTestAlert: stub(log, "requestTestAlert"),
     closeTestSheet: stub(log, "closeTestSheet"),
-    ...listenPauseActions(parent, log),
+    ...pauseActions(parent, log),
     switchSessionAlertSetting(setting) {
       log("switchSessionAlertSetting", setting);
       parent.update((s) => ({ ...s, alertSetting: setting }));
