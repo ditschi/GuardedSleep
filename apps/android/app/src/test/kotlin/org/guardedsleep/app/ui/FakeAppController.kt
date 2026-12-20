@@ -386,8 +386,7 @@ class FakeAppController(
 
     override fun startPause() {
         calls += "startPause"
-        parentFlow.value =
-            parentFlow.value.copy(pause = PauseUi(untilWallMs = WALL + 10 * 60_000L))
+        parentFlow.value = parentFlow.value.copy(pause = PauseUi(untilWallMs = WALL + 10 * 60_000L))
     }
 
     override fun extendPause() {

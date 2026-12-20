@@ -64,9 +64,7 @@ interface ParentAlertsVerbs : DeviceContext {
     /** The system removed the baby phone's quiet-mode rule. */
     fun losesQuietRule() = driver.removeQuietRule()
 
-    /**
-     * The parent taps the Quick Settings tile. On a locked screen Quiet waits for [unlocks].
-     */
+    /** The parent taps the Quick Settings tile. On a locked screen Quiet waits for [unlocks]. */
     fun tapsQuickSettingsTile() {
         val result =
             tapTile(me, driver.wallMs()) { block ->

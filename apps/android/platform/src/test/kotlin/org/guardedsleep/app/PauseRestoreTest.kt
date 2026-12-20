@@ -7,9 +7,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * A pause that survives an app restart is handed to the core as `RestorePause`
- * (`one-quiet-rule`), never as a new `StartPause`. The platform stores the wall-clock end; the core
- * decides.
+ * A pause that survives an app restart is handed to the core as `RestorePause` (`one-quiet-rule`),
+ * never as a new `StartPause`. The platform stores the wall-clock end; the core decides.
  */
 class PauseRestoreTest : LinkHarness() {
     /** The parent app after a restart: its stored pause is [untilWallMs]. */

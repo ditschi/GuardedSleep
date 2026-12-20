@@ -114,11 +114,7 @@ class OverKeyguardGateTest : ShotBase() {
                 },
             "pause running" to
                 {
-                    monitor(
-                        ParentMonitorState(
-                            pause = PauseUi(untilWallMs = WALL + 10 * minute)
-                        )
-                    )
+                    monitor(ParentMonitorState(pause = PauseUi(untilWallMs = WALL + 10 * minute)))
                 },
         )
 

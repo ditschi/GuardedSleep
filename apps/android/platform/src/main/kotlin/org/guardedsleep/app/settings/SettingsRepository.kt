@@ -216,11 +216,12 @@ class SettingsRepository(
      */
     private suspend fun dropRetiredQuietKeys() {
         val p = store.data.first()
-        val retired = p.asMap().keys.filter {
-            it.name == "soft_alert_enabled" ||
-                it.name == "soft_alert_window_min" ||
-                it.name.startsWith("snooze_noise_seen_")
-        }
+        val retired =
+            p.asMap().keys.filter {
+                it.name == "soft_alert_enabled" ||
+                    it.name == "soft_alert_window_min" ||
+                    it.name.startsWith("snooze_noise_seen_")
+            }
         if (retired.isEmpty()) return
         store.edit { prefs -> retired.forEach { prefs.remove(it) } }
     }

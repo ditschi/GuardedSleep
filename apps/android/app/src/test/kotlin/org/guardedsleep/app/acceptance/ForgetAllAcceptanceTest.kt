@@ -1,6 +1,5 @@
 package org.guardedsleep.app.acceptance
 
-import kotlin.time.Duration.Companion.minutes
 import org.guardedsleep.app.fixtures.Acceptance
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.Role

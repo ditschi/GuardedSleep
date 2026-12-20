@@ -15,8 +15,7 @@ class AlertActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val controller = controllerProvider(context)
         when (intent.action) {
-            AlertIntents.ACTION_PAUSE ->
-                controller.startPause()
+            AlertIntents.ACTION_PAUSE -> controller.startPause()
             AlertIntents.ACTION_LISTEN -> controller.setListen(ListenMode.ON)
             AlertIntents.ACTION_CLAIM -> controller.claimNoise()
             AlertIntents.ACTION_ACK -> controller.acknowledgeAlarm()

@@ -3,8 +3,8 @@ package org.guardedsleep.app.link
 import org.guardedsleep.app.ui.model.PauseUi
 
 /**
- * Quiet and the gentle start as the parent shows them. The core decides both; this only
- * holds what it said and what survived a restart, and tells the effects what to store.
+ * Quiet and the gentle start as the parent shows them. The core decides both; this only holds what
+ * it said and what survived a restart, and tells the effects what to store.
  */
 internal class PauseView(private val clock: Clock, private val effects: ParentEffects) {
     var pause: PauseUi? = null
@@ -15,10 +15,7 @@ internal class PauseView(private val clock: Clock, private val effects: ParentEf
 
     /** A pause that survived a restart, until the core confirms it; an expired one is dropped. */
     fun showStored(untilWallMs: Long?) {
-        pause =
-            untilWallMs
-                ?.takeIf { it > clock.wallMs() }
-                ?.let { PauseUi(untilWallMs = it) }
+        pause = untilWallMs?.takeIf { it > clock.wallMs() }?.let { PauseUi(untilWallMs = it) }
     }
 
     /** The core opened the window until [untilWall]; the effects store it for a restart. */

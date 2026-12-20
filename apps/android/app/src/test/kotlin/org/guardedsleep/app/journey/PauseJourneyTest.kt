@@ -15,8 +15,8 @@ import org.junit.Test
 
 /**
  * Quiet on a real parent phone (`one-quiet-rule`, `parent-alerts` "Quiet silences noise alerts on
- * this device"): real UI over real controllers and cores ([TestPhones]); nodes are
- * selected by test id. The platform only renders the core's pause events.
+ * this device"): real UI over real controllers and cores ([TestPhones]); nodes are selected by test
+ * id. The platform only renders the core's pause events.
  */
 class PauseJourneyTest : JourneyHost() {
     @After

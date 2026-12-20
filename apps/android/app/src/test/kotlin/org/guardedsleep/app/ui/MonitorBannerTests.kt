@@ -20,7 +20,6 @@ import org.guardedsleep.app.ui.model.ParentMonitorState
 import org.guardedsleep.app.ui.model.PeerStatusUi
 import org.guardedsleep.app.ui.model.ReadinessIssue
 import org.guardedsleep.app.ui.screens.ParentMonitorScreen
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -124,7 +123,8 @@ class MonitorBannerTests : ShotBase() {
         onNodeWithTag("parent_banner_alarm_volume_low_action").assertIsDisplayed()
     }
 
-    // ---- Quiet (one-quiet-rule) ----------------------------------------------------------------------
+    // ---- Quiet (one-quiet-rule)
+    // ----------------------------------------------------------------------
 
     @Test
     fun aQuietTapWhileANoiseEventRunsStartsQuiet() = runComposeUiTest {

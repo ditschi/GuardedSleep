@@ -253,9 +253,7 @@ private fun ClaimControls(controller: AppController, p: ParentMonitorState, pale
     }
 }
 
-/**
- * One tap starts Quiet (10 minutes); the banner then extends or ends it.
- */
+/** One tap starts Quiet (10 minutes); the banner then extends or ends it. */
 @Composable
 private fun PauseButton(controller: AppController, onClose: () -> Unit) {
     SecondaryButton(

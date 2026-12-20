@@ -18,7 +18,6 @@ import kotlinx.coroutines.launch
 import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.locale.localizedContext
 import org.guardedsleep.app.platform.R as PlatformR
-import org.guardedsleep.app.wiring.ScreenReader
 import org.guardedsleep.app.wiring.platformServices
 
 /**
