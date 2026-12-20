@@ -73,6 +73,8 @@ pub(super) fn group_of(input: &I) -> Group {
         | I::AcknowledgeNoise
         | I::StartChildState { .. }
         | I::EndChildState { .. }
+        | I::ConfirmChildState
+        | I::AlertsOn
         | I::RequestRejoin
         | I::RequestManageList
         | I::RemoveParentDevice { .. }

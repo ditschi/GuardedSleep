@@ -1,0 +1,112 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "one-quiet-visit-the-other-parent-goes-to-the-child",
+  "description": "Parent A goes to the child while an alert runs: B has alerted before and gets nothing new after A's visit starts.",
+  "spec": "parent-alerts/the-other-parent-goes-to-the-child",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 1000,
+      "do": "input",
+      "peer": "baby-a",
+      "input": {
+        "type": "set_noise_gate",
+        "threshold": 0.12,
+        "hold_ms": 1000
+      }
+    },
+    {
+      "at": 20000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.01,
+      "for_ms": 3000
+    },
+    {
+      "at": 23000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.6,
+      "for_ms": 100000
+    },
+    {
+      "at": 40000,
+      "do": "input",
+      "peer": "parent-a",
+      "input": {
+        "type": "start_child_state",
+        "mode": "visit"
+      }
+    },
+    {
+      "at": 140000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent-b",
+      "event": "noise_alert_started",
+      "count_min": 1,
+      "within_ms": [
+        23000,
+        26000
+      ]
+    },
+    {
+      "peer": "parent-b",
+      "event": "alert_tone_due",
+      "count_max": 0,
+      "within_ms": [
+        41000,
+        140000
+      ]
+    },
+    {
+      "peer": "parent-b",
+      "event": "other_child_state",
+      "where": {
+        "mode": "visit"
+      },
+      "count_min": 1
+    }
+  ]
+}

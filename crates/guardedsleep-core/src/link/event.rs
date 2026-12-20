@@ -185,6 +185,15 @@ pub enum LinkEvent {
         name: String,
         reason: Option<ChildStateReason>,
     },
+    /// Holder: the core asks "still with the child?" (`attempt` 1) or vibrates again after 1 min
+    /// without an answer (`attempt` 2; `one-quiet-rule` D5).
+    ChildStateAsk {
+        attempt: u8,
+    },
+    /// Holder: the own child state ended (`Unanswered`, `Lost`, `Ended`, ...).
+    ChildStateEnded {
+        reason: ChildStateReason,
+    },
     /// Parent: Quiet runs until `until_ms`.
     PauseStarted {
         until_ms: u64,

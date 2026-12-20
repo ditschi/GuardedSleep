@@ -674,6 +674,10 @@ pub enum LinkInput {
     EndChildState {
         reason: ChildStateReason,
     },
+    /// Parent: "yes, still with the child".
+    ConfirmChildState,
+    /// Parent: "Alerts on" ends the silence on this device only.
+    AlertsOn,
     RequestRejoin,
     /// Parent manager: ask the baby unit for its list of saved parent devices.
     RequestManageList,
@@ -1170,6 +1174,14 @@ pub enum LinkEvent {
         mode: ChildStateMode,
         name: String,
         reason: Option<ChildStateReason>,
+    },
+    /// Holder: "still with the child?" (`attempt` 1) or the second vibration (`attempt` 2).
+    ChildStateAsk {
+        attempt: u8,
+    },
+    /// Holder: the own child state ended.
+    ChildStateEnded {
+        reason: ChildStateReason,
     },
 }
 

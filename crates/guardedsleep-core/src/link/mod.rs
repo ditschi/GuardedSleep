@@ -372,6 +372,12 @@ pub enum LinkInput {
     EndChildState {
         reason: ChildStateReason,
     },
+    /// Parent: the holder answers the question "still with the child?" with yes
+    /// (`one-quiet-rule` D5). The core sends a new `visit` and restarts the question timer.
+    ConfirmChildState,
+    /// Parent: "Alerts on" on the silenced device (`one-quiet-rule` D5): ends the silence on this
+    /// device only; the other parent's state is unchanged.
+    AlertsOn,
     /// Parent: ask the baby unit to let the other parent device join again (`reopen_join` over
     /// the DataChannel; `multi-parent-pairings`, "Rejoin limits"). The baby unit decides.
     RequestRejoin,

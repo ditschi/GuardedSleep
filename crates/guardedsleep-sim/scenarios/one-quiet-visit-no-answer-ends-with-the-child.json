@@ -1,0 +1,110 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "one-quiet-visit-no-answer-ends-with-the-child",
+  "description": "A visits with no alert running and never answers: the question at 30 min, the second vibration after 1 min, the end after 2 min.",
+  "spec": "parent-alerts/no-answer-ends-with-the-child",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 26000,
+      "do": "input",
+      "peer": "parent-a",
+      "input": {
+        "type": "start_child_state",
+        "mode": "visit"
+      }
+    },
+    {
+      "at": 2100000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent-a",
+      "event": "child_state_ask",
+      "where": {
+        "attempt": 1
+      },
+      "count": 1,
+      "within_ms": [
+        1826000,
+        1828000
+      ]
+    },
+    {
+      "peer": "parent-a",
+      "event": "child_state_ask",
+      "where": {
+        "attempt": 2
+      },
+      "count": 1,
+      "within_ms": [
+        1886000,
+        1888000
+      ]
+    },
+    {
+      "peer": "parent-a",
+      "event": "child_state_ended",
+      "where": {
+        "reason": "unanswered"
+      },
+      "count": 1,
+      "within_ms": [
+        1946000,
+        1948000
+      ]
+    },
+    {
+      "peer": "parent-b",
+      "event": "other_child_state",
+      "where": {
+        "mode": "none"
+      },
+      "count": 1,
+      "within_ms": [
+        1946000,
+        1960000
+      ]
+    }
+  ]
+}
