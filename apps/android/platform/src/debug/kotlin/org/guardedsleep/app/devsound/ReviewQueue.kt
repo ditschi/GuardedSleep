@@ -21,6 +21,7 @@ data class ReviewRecord(
     val hasSnippet: Boolean,
     val label: ReviewLabel?,
     val labelledAtMs: Long,
+    val durationMs: Long = 0L,
 ) {
     /** The model said "not a child" although an alert went out: the cases worth a listen. */
     val unclear: Boolean
@@ -44,6 +45,7 @@ fun reviewRecords(items: List<StoredItem>): List<ReviewRecord> =
             hasSnippet = e.has("snippetFile"),
             label = labelOf(e.optString("label")),
             labelledAtMs = e.optLong("labelledAtMs"),
+            durationMs = e.optLong("durationMs"),
         )
     }
 

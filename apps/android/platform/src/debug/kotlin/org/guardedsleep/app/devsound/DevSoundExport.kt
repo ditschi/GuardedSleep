@@ -50,6 +50,7 @@ class DevSoundExport(val dir: File, private val store: DevSoundStore, private va
                 "is named in snippetFile. noiseEventSent is true when the core's notice that a " +
                 "noise event was sent fell inside the segment's window; it is evaluated per " +
                 "segment, and a lost connection may make it differ from what the parent device " +
-                "received.\n"
+                "received. " +
+                "A review label in an entry is a person's guess from listening, not ground truth.\n"
     }
 }

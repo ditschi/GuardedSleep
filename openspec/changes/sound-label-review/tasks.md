@@ -21,8 +21,8 @@ Scenarios: `sound-classification/entry-holds-a-label-after-review`, `sound-class
 
 Scenarios: `sound-classification/playback-is-refused-while-monitoring-failure`, `sound-classification/playback-is-refused-while-classify-is-on-failure`, `sound-classification/playback-starts-only-on-a-tap-and-writes-no-file`, `sound-classification/leaving-the-review-stops-playback`, `sound-classification/labels-are-deleted-with-the-collected-data`, `sound-classification/review-sends-nothing-over-the-network`
 
-- [ ] 2.1 Red: `DevSound` tests with a fake `PcmPlayer` for the playback block, leaving, delete and the source grep.
-- [ ] 2.2 Green: `DevSettings` review members, `PcmPlayer` and the `AudioTrack` implementation, the monitoring-stop hook, `native.dev.review*` keys.
+- [x] 2.1 Red: `DevSound` tests with a fake `PcmPlayer` for the playback block, leaving, delete and the source grep.
+- [x] 2.2 Green: `DevSettings` review members, `PcmPlayer` and the `AudioTrack` implementation, the monitoring-stop hook, `native.dev.review*` keys.
 
 ## 3. Slice: Compose screen and release check
 

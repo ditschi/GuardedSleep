@@ -145,6 +145,7 @@ internal class RunLifecycle(private val parts: RunParts, private val surfaces: R
         surfaces.parentModel.reset()
         surfaces.babyModel.reset()
         if (r.role == Role.BABY) surfaces.babySilence.deactivate()
+        surfaces.devSound.runStopped(r.role)
         surfaces.alerts.clear()
         surfaces.outputs?.stop()
     }
