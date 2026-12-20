@@ -22,6 +22,7 @@
   import LaptopParentGate from "../lib/ui/LaptopParentGate.svelte";
   import { laptopGateStage } from "../lib/ui/laptop-gate";
   import ListenButton from "../lib/ui/ListenButton.svelte";
+  import ListenLine from "../lib/ui/ListenLine.svelte";
   import RestoredCard from "../lib/ui/RestoredCard.svelte";
   import { toggledNight, type NightMode } from "../lib/night-mode";
   import { localMoment } from "../lib/night-window";
@@ -587,16 +588,23 @@
       nowMs={$everySecond.elapsedMs}
       hint={talkHint}
       onkeeplisten={() => controller.setListen("on")}
-      onstoplisten={() => controller.setListen("off")}
     />
 
     <div class="gs-dock">
-      <ListenButton
-        mode={$parent.listen}
-        enabled={connected}
-        onchange={(mode) => controller.setListen(mode)}
-        testid="parent_listen"
-      />
+      {#if $parent.listen === "on" && $parent.listenUntilElapsedMs !== null}
+        <ListenLine
+          untilElapsedMs={$parent.listenUntilElapsedMs}
+          nowMs={$everySecond.elapsedMs}
+          onextend={() => controller.extendListen()}
+          onstop={() => controller.setListen("off")}
+        />
+      {:else}
+        <ListenButton
+          enabled={connected}
+          onstart={() => controller.setListen("on")}
+          testid="parent_listen"
+        />
+      {/if}
       <div class="gs-dock__tiles">
         <TalkButton
           talk={$parent}

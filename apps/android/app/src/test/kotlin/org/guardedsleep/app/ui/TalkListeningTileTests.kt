@@ -7,11 +7,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.center
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
 import org.guardedsleep.app.ui.common.Clocks
 import org.guardedsleep.app.ui.common.LocalUiEnv
@@ -25,139 +23,104 @@ import org.guardedsleep.app.ui.model.ParentMonitorState
 import org.guardedsleep.app.ui.model.TalkUi
 import org.guardedsleep.app.ui.model.Theme
 import org.guardedsleep.app.ui.theme.GuardedSleepTheme
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * `fix-field-test-audio` group 8.2, tile side: after a release the tile itself reads "Listening ·
- * {seconds} s" for the 60 s listen the core starts; the platform window is `TalkModelTest`.
+ * `one-quiet-rule` slice 2, Android side: the one Listen shows "Listening, {seconds} s" with "+1
+ * min" and "Stop"; the talk tile no longer counts a Listen of its own. The platform window is
+ * `TalkModelTest`.
  */
 class TalkListeningTileTests : ShotBase() {
-    // The listen runs from 5.0 s to 65.0 s on the elapsed clock of these tests.
+    // The Listen runs until 65.0 s on the elapsed clock of these tests.
     private val listenEnd = 65_000L
 
-    private fun ComposeUiTest.tile(
-        p: ParentMonitorState,
-        nowMs: Long,
-        presses: MutableList<Boolean> = mutableListOf(),
-    ) = setContent {
+    private fun ComposeUiTest.tile(p: ParentMonitorState, nowMs: Long) = setContent {
         CompositionLocalProvider(LocalUiEnv provides TestEnv) {
             GuardedSleepTheme(Theme.DARK) {
                 TalkTile(
                     p,
                     Clocks(elapsedMs = nowMs, wallMs = nowMs),
-                    TalkHandlers({ presses += it }, {}),
+                    TalkHandlers({}, {}),
                     Modifier,
                 )
             }
         }
     }
 
-    private fun listening(talk: TalkUi = TalkUi.Idle, mode: ListenMode = ListenMode.OFF) =
+    private fun listening(talk: TalkUi = TalkUi.Idle) =
         ParentMonitorState(
             link = Connected,
             talk = talk,
-            listen = mode,
-            afterTalkListenUntilElapsedMs = listenEnd,
+            listen = ListenMode.ON,
+            listenUntilElapsedMs = listenEnd,
         )
 
-    // spec: talk-back/hold-5-s
-    @Test
-    fun afterReleaseTheTileCountsTheListenDown() = runComposeUiTest {
-        tile(listening(), nowMs = 5_000)
-        onNodeWithText("Listening · 60 s", useUnmergedTree = true).assertIsDisplayed()
-    }
+    private fun ComposeUiTest.line(p: ParentMonitorState, nowMs: Long, actions: TalkStatusActions) =
+        setContent {
+            CompositionLocalProvider(LocalUiEnv provides TestEnv) {
+                GuardedSleepTheme(Theme.DARK) {
+                    TalkStatus(TalkStatusView(p, Clocks(nowMs, nowMs), null, false), actions)
+                }
+            }
+        }
 
-    // spec: talk-back/hold-5-s
-    @Test
-    fun theTileCountsDownAndThenReturnsToHoldToTalk() = runComposeUiTest {
-        tile(listening(), nowMs = 8_000)
-        onNodeWithText("Listening · 57 s", useUnmergedTree = true).assertIsDisplayed()
-    }
+    private val noActions = TalkStatusActions({}, {}, {}, {}, {}, {})
 
-    // spec: talk-back/hold-5-s
+    // spec: talk-back/hold-5-s-without-an-alert
     @Test
-    fun withoutAListenWindowTheTileReadsHoldToTalk() = runComposeUiTest {
-        tile(ParentMonitorState(link = Connected), nowMs = 65_000)
+    fun afterTheReleaseTheTileReadsHoldToTalkAndTheLineCountsTheListen() = runComposeUiTest {
+        setContent {
+            CompositionLocalProvider(LocalUiEnv provides TestEnv) {
+                GuardedSleepTheme(Theme.DARK) {
+                    val clocks = Clocks(5_000, 5_000)
+                    TalkTile(listening(), clocks, TalkHandlers({}, {}), Modifier)
+                    TalkStatus(TalkStatusView(listening(), clocks, null, false), noActions)
+                }
+            }
+        }
         onNodeWithText("Hold to talk", useUnmergedTree = true).assertIsDisplayed()
+        onNodeWithText("Listening, 60 s", useUnmergedTree = true).assertIsDisplayed()
     }
 
-    // spec: talk-back/talk-again-while-listening
+    // spec: audio-monitoring/forgotten-open-microphone
     @Test
-    fun aPressDuringTheListenStartsANewTalkRequest() = runComposeUiTest {
-        val presses = mutableListOf<Boolean>()
-        tile(listening(), nowMs = 62_000, presses = presses)
-        onNodeWithTag("parent_talk").performTouchInput { down(center) }
-        mainClock.advanceTimeBy(600)
-        onNodeWithTag("parent_talk").performTouchInput { up() }
-        waitForIdle()
-        assertEquals(listOf(true, false), presses)
+    fun theLineCountsDownTheCoresEnd() = runComposeUiTest {
+        line(listening(), 8_000, noActions)
+        onNodeWithText("Listening, 57 s", useUnmergedTree = true).assertIsDisplayed()
+        onNodeWithTag("listen_extend_button").assertIsDisplayed()
+        onNodeWithTag("listen_stop_button").assertIsDisplayed()
     }
 
-    // spec: talk-back/talk-again-while-listening
+    // spec: audio-monitoring/forgotten-open-microphone
     @Test
-    fun theRequestingLookReplacesTheListeningLook() = runComposeUiTest {
+    fun withoutAListenThereIsNoLine() = runComposeUiTest {
+        line(ParentMonitorState(link = Connected), 5_000, noActions)
+        onNodeWithTag("listen_extend_button").assertDoesNotExist()
+        onNodeWithTag("listen_stop_button").assertDoesNotExist()
+    }
+
+    // spec: talk-back/release-near-the-end-of-a-listen
+    @Test
+    fun aPressDuringTheListenKeepsTheTileOnHoldToTalk() = runComposeUiTest {
         tile(listening(talk = TalkUi.Requesting), nowMs = 62_000)
         onNodeWithText("One moment…", useUnmergedTree = true).assertIsDisplayed()
         onNodeWithText("Listening · 3 s", useUnmergedTree = true).assertDoesNotExist()
     }
 
-    // spec: talk-back/parent-was-already-listening
+    // spec: audio-monitoring/forgotten-open-microphone
     @Test
-    fun aParentWhoWasListeningSeesNoCountdown() = runComposeUiTest {
-        tile(
-            ParentMonitorState(link = Connected, listen = ListenMode.ON),
-            nowMs = 5_000,
-        )
-        onNodeWithText("Hold to talk", useUnmergedTree = true).assertIsDisplayed()
-        onNodeWithText("Listening · 60 s", useUnmergedTree = true).assertDoesNotExist()
+    fun plusOneMinuteAsksTheControllerToExtend() = runComposeUiTest {
+        val c = showConnectedMonitor(ParentMonitorState(listenUntilElapsedMs = ELAPSED + 60_000L))
+        onNodeWithTag("listen_extend_button").assertIsDisplayed().performClick()
+        assertTrue(c.calls.contains("extendListen"))
     }
 
-    // spec: talk-back/keep-listening
+    // spec: audio-monitoring/forgotten-open-microphone
     @Test
-    fun tappingTheKeepListeningLineAsksForPermanentListening() = runComposeUiTest {
-        var kept = 0
-        setContent {
-            CompositionLocalProvider(LocalUiEnv provides TestEnv) {
-                GuardedSleepTheme(Theme.DARK) {
-                    TalkStatus(
-                        TalkStatusView(listening(), Clocks(8_000, 8_000), null, false),
-                        TalkStatusActions({ kept++ }, {}, {}, {}, {}),
-                    )
-                }
-            }
-        }
-        onNodeWithTag("parent_talk_after_listen").performClick()
-        assertEquals(1, kept)
-    }
-
-    // spec: talk-back/stop-the-after-talk-listen
-    @Test
-    fun theListeningTileOffersStopAndStopTurnsListenOff() = runComposeUiTest {
-        val c =
-            showConnectedMonitor(
-                ParentMonitorState(afterTalkListenUntilElapsedMs = ELAPSED + 60_000L)
-            )
-        onNodeWithTag("talk_after_listen_stop").assertIsDisplayed().performClick()
+    fun stopTurnsTheListenOff() = runComposeUiTest {
+        val c = showConnectedMonitor(ParentMonitorState(listenUntilElapsedMs = ELAPSED + 60_000L))
+        onNodeWithTag("listen_stop_button").assertIsDisplayed().performClick()
         assertTrue(c.calls.contains("setListen:OFF"))
-    }
-
-    // spec: talk-back/parent-was-already-listening
-    @Test
-    fun withoutACountdownThereIsNoStop() = runComposeUiTest {
-        showConnectedMonitor(ParentMonitorState(listen = ListenMode.ON))
-        onNodeWithTag("talk_after_listen_stop").assertDoesNotExist()
-    }
-
-    // spec: talk-back/keep-listening
-    @Test
-    fun theKeepListeningLineStillTurnsListenOnOnTheScreen() = runComposeUiTest {
-        val c =
-            showConnectedMonitor(
-                ParentMonitorState(afterTalkListenUntilElapsedMs = ELAPSED + 60_000L)
-            )
-        onNodeWithTag("parent_talk_after_listen").performClick()
-        assertTrue(c.calls.contains("setListen:ON"))
     }
 }

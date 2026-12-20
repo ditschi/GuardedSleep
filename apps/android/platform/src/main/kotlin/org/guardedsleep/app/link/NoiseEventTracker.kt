@@ -93,9 +93,7 @@ internal class NoiseEventTracker(
      * parent listens (also the core's 60 s listen after a talk). A loud report never changes it.
      */
     fun audible(): Boolean =
-        (soundStep != null && near.claim.elsewhere == null) ||
-            near.listen.listening ||
-            near.talk.afterListenUntil != null
+        (soundStep != null && near.claim.elsewhere == null) || near.listen.listening
 
     fun applyMute() {
         val muted = !audible()

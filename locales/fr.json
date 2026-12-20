@@ -377,7 +377,10 @@
       "listen": {
         "idle": "Écouter",
         "disabled": "Écouter une fois connecté",
-        "idleSub": "Touchez pour écouter la pièce",
+        "idleSub": "Écouter la pièce 1 min",
+        "line": "Écoute, {seconds} s",
+        "extend": "+1 min",
+        "stop": "Arrêter",
         "on": "Écoute en cours · touchez pour arrêter",
         "onSub": "Son de la pièce sur le haut-parleur",
         "disabledSub": "Pas connecté pour le moment",
@@ -387,10 +390,10 @@
       "pause": {
         "bannerGentle": "Alertes douces jusqu'à {time}",
         "quietUntil": "Silence jusqu'à {time}",
-        "rule": "Seul cet appareil est silencieux. Sonne de nouveau si l'enfant pleure 1 min.",
+        "rule": "Seulement cet appareil. Alerte de nouveau après 1 min de pleurs.",
         "chip": "Silence",
         "extend": "+10 min",
-        "gentleNote": "Surveillance. Doux jusqu'à {time}",
+        "gentleNote": "Surveillance reprise. Alerte douce jusqu'à {time}",
         "watchingNote": "Surveillance.",
         "breakthroughNote": "Fort pendant 1 min. Silence terminé"
       },

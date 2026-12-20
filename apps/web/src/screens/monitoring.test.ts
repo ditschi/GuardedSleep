@@ -328,19 +328,36 @@ describe("S09 parent monitor", () => {
     expect(screen.getByTestId("parent_listen")).toHaveTextContent("Listen when connected");
   });
 
-  it("makes Listen a tap toggle that fills the bar while it is on", async () => {
+  // spec: audio-monitoring/one-tap-at-3-am
+  it("starts Listen with one tap and then shows the line with +1 min and Stop", async () => {
     open("/parent", c);
     const listen = await screen.findByTestId("parent_listen");
-    expect(listen).toHaveAttribute("data-listen", "off");
-    expect(listen).toHaveAttribute("aria-pressed", "false");
-    expect(listen).toHaveTextContent("Hear the room until you stop");
-    expect(listen).toHaveAccessibleDescription("Not listening");
+    expect(listen).toHaveTextContent("Hear the room for 1 min");
     await fireEvent.click(listen);
     expect(c.calls).toContainEqual(["setListen", "on"]);
-    await waitFor(() => expect(listen).toHaveTextContent("Listening · tap to stop"));
-    expect(listen).toHaveAttribute("aria-pressed", "true");
-    expect(listen).toHaveAccessibleDescription("Listening");
-    await fireEvent.click(listen);
+    c.parent.update((p) => ({
+      ...p,
+      listen: "on",
+      listenUntilElapsedMs: elapsedAt(Date.now() + 59_000),
+    }));
+    expect(await screen.findByTestId("listen_line")).toHaveTextContent(/Listening, (5[5-9]|60) s/);
+    expect(screen.getByTestId("listen_extend_button")).toHaveTextContent("+1 min");
+    expect(screen.getByTestId("listen_stop_button")).toHaveTextContent("Stop");
+    expect(screen.queryByTestId("parent_listen")).toBeNull();
+  });
+
+  // spec: audio-monitoring/extending-listen
+  it("sends +1 min and Stop to the controller", async () => {
+    open("/parent", c);
+    await screen.findByTestId("parent_listen");
+    c.parent.update((p) => ({
+      ...p,
+      listen: "on",
+      listenUntilElapsedMs: elapsedAt(Date.now() + 30_000),
+    }));
+    await fireEvent.click(await screen.findByTestId("listen_extend_button"));
+    expect(c.calls).toContainEqual(["extendListen"]);
+    await fireEvent.click(screen.getByTestId("listen_stop_button"));
     expect(c.calls).toContainEqual(["setListen", "off"]);
   });
 
@@ -387,7 +404,7 @@ describe("S09 parent monitor", () => {
     expect(c.calls).toContainEqual(["startPause"]);
     expect(await screen.findByTestId("pause_banner")).toBeTruthy();
     expect(screen.getByTestId("pause_rule")).toHaveTextContent(
-      "Only this device is quiet. Rings again when the child cries for 1 min.",
+      "Only this device. Alerts again after 1 min of crying.",
     );
     await fireEvent.click(screen.getByTestId("quiet_chip"));
     expect(c.calls).toContainEqual(["endPause"]);
@@ -427,12 +444,14 @@ describe("S09 parent monitor", () => {
   });
 
   // spec: parent-alerts/quiet-ends-at-its-time-in-a-quiet-room
-  it("reads Watching. Gentle until the time while the gentle start runs", async () => {
+  it("reads Watching again. Gentle alert until the time while the gentle start runs", async () => {
     open("/parent", c);
     await screen.findByTestId("parent_headline");
     c.parent.update((p) => ({ ...p, softWindowUntilWallMs: Date.now() + 600_000 }));
     await waitFor(() =>
-      expect(screen.getByTestId("status_line")).toHaveTextContent(/^Watching\. Gentle until .+$/),
+      expect(screen.getByTestId("status_line")).toHaveTextContent(
+        /^Watching again\. Gentle alert until .+$/,
+      ),
     );
   });
 

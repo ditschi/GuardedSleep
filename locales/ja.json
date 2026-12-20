@@ -377,7 +377,10 @@
       "listen": {
         "idle": "聞く",
         "disabled": "接続すると聞けます",
-        "idleSub": "タップして部屋の音を聞く",
+        "idleSub": "部屋の音を1分聞く",
+        "line": "聞いています、{seconds} 秒",
+        "extend": "+1 分",
+        "stop": "停止",
         "on": "聞いています · タップで停止",
         "onSub": "部屋の音をスピーカーで再生中",
         "disabledSub": "現在は接続されていません",
@@ -387,10 +390,10 @@
       "pause": {
         "bannerGentle": "{time} までやさしい通知",
         "quietUntil": "{time}までミュート",
-        "rule": "ミュートはこの端末だけです。お子さんが1分泣くと再び鳴ります。",
+        "rule": "この端末のみ。1分泣き続けると再び通知します。",
         "chip": "ミュート",
         "extend": "+10分",
-        "gentleNote": "見守り中。{time}までやさしく通知",
+        "gentleNote": "見守り再開。やさしい通知は {time} まで",
         "watchingNote": "見守り中。",
         "breakthroughNote": "1分間大きな音。ミュート終了"
       },

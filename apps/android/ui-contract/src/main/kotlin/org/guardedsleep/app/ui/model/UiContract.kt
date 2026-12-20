@@ -470,8 +470,8 @@ data class ParentMonitorState(
      * line, never spoken while the microphone is open.
      */
     val talkMicSilent: Boolean = false,
-    /** The 60 s listen after a talk runs until then ("tap to keep listening"). */
-    val afterTalkListenUntilElapsedMs: Long? = null,
+    /** The Listen runs until then (the core's end, in elapsed ms); null when none runs. */
+    val listenUntilElapsedMs: Long? = null,
     /**
      * Noise alerts are paused (`rework-noise-alerting`); null when they are not. Rendered from the
      * core's pause events, never decided here.
@@ -1144,6 +1144,9 @@ interface AppController {
 
     // Parent
     fun setListen(mode: ListenMode)
+
+    /** Parent: "+1 min" on the running Listen. */
+    fun extendListen()
 
     fun requestTestAlert()
 

@@ -377,7 +377,10 @@
       "listen": {
         "idle": "Escutar",
         "disabled": "Escute quando estiver conectado",
-        "idleSub": "Toque para escutar o quarto",
+        "idleSub": "Ouvir o quarto durante 1 min",
+        "line": "A ouvir, {seconds} s",
+        "extend": "+1 min",
+        "stop": "Parar",
         "on": "Escutando · toque para parar",
         "onSub": "Som do quarto no alto-falante",
         "disabledSub": "Sem conexão no momento",
@@ -387,10 +390,10 @@
       "pause": {
         "bannerGentle": "Alertas suaves até às {time}",
         "quietUntil": "Silêncio até às {time}",
-        "rule": "Só este aparelho está em silêncio. Toca de novo se a criança chorar por 1 min.",
+        "rule": "Só este dispositivo. Alerta de novo após 1 min de choro.",
         "chip": "Silêncio",
         "extend": "+10 min",
-        "gentleNote": "A vigiar. Suave até às {time}",
+        "gentleNote": "A vigiar de novo. Alerta suave até {time}",
         "watchingNote": "A vigiar.",
         "breakthroughNote": "Alto durante 1 min. Silêncio terminado"
       },

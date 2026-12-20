@@ -131,18 +131,15 @@ class ParentModel(
             on<LinkEvent.NoiseGateRequestTooSoon> { _, _ -> sensitivity.onTooSoon() }
             on<LinkEvent.NoiseGateUndo> { e, _ -> sensitivity.onUndo(e.available) }
             on<LinkEvent.GateControl> { e, _ -> sensitivity.onGateControl(e.allowed) }
+            // The Listen and its end are the core's (core milliseconds); the platform follows.
             on<LinkEvent.ListenChanged> { e, _ ->
                 listen.onChanged(e.enabled)
-                // Stub for the Listen UI step: the one core Listen ends the old after-talk window.
-                if (!e.enabled && talk.afterListenUntil != null) {
-                    talk.closeWindow()
-                    sink.pulseOnce()
-                }
                 events.applyMute()
             }
-            // The Listen and its end are the core's (core milliseconds); the platform follows.
-            // Stub for the Listen UI step: it still feeds the old after-talk window state.
-            on<LinkEvent.ListenUntil> { e, _ -> talk.windowEndsAt(e.untilMs) }
+            on<LinkEvent.ListenUntil> { e, _ ->
+                listen.endsAt(e.untilMs)
+                events.applyMute()
+            }
             // The core does not know the parent's alert setting: with vibration off nothing at all
             // happens, the display shows the running event (`parent-alerts`, re-report).
             on<LinkEvent.ShortVibration> { _, _ ->
@@ -466,8 +463,6 @@ class ParentModel(
         room.tick(now)
         quiet.endAwaitingIfDue(now)
         talk.tick(now)
-        // The limit ends the listen without a core event, so the mute follows here.
-        if (listen.endAtLimit(now)) events.applyMute()
         silenceRequest.tick(now)
         publish(now)
     }
@@ -478,8 +473,7 @@ class ParentModel(
     @Synchronized
     fun setListen(mode: ListenMode, now: ElapsedMs): Boolean {
         if (phase != LinkPhase.CONNECTED && mode != ListenMode.OFF) return false
-        listen.set(mode, now)
-        talk.closeWindow()
+        listen.set(mode)
         if (mode != ListenMode.OFF) {
             // Listen plays at the user's own gain, never at a step of the alert.
             effects.alertEnded()
@@ -655,7 +649,7 @@ class ParentModel(
                 talkUnconfirmed = talk.unconfirmed,
                 talkAudibleUncertain = peerStatus?.talkAudible == TalkAudible.UNCERTAIN,
                 talkMicSilent = talk.micSilent,
-                afterTalkListenUntilElapsedMs = talk.afterListenUntil?.value,
+                listenUntilElapsedMs = listen.until?.value,
             )
     }
 

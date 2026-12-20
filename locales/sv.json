@@ -377,7 +377,10 @@
       "listen": {
         "idle": "Lyssna",
         "disabled": "Lyssna när du är ansluten",
-        "idleSub": "Tryck för att höra rummet",
+        "idleSub": "Hör rummet i 1 min",
+        "line": "Lyssnar, {seconds} s",
+        "extend": "+1 min",
+        "stop": "Stopp",
         "on": "Lyssnar · tryck för att stoppa",
         "onSub": "Rummets ljud i högtalaren",
         "disabledSub": "Inte ansluten just nu",
@@ -387,10 +390,10 @@
       "pause": {
         "bannerGentle": "Mjuka larm till {time}",
         "quietUntil": "Tyst till {time}",
-        "rule": "Bara den här enheten är tyst. Ringer igen när barnet gråter i 1 min.",
+        "rule": "Bara den här enheten. Larm igen efter 1 min gråt.",
         "chip": "Tyst",
         "extend": "+10 min",
-        "gentleNote": "Bevakar. Mjukt till {time}",
+        "gentleNote": "Bevakar igen. Mjukt larm till {time}",
         "watchingNote": "Bevakar.",
         "breakthroughNote": "Högt i 1 min. Tystnaden slut"
       },

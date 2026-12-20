@@ -78,7 +78,10 @@ class PauseEndAnnouncementTest {
         event(LinkEvent.NoiseAlertStarted(2UL, false, false))
         model.onBatchEnd(clock.now)
 
-        assertNotNull("the note stands beside the alert", model.state.value.pauseEndedNoteUntilWallMs)
+        assertNotNull(
+            "the note stands beside the alert",
+            model.state.value.pauseEndedNoteUntilWallMs,
+        )
         assertEquals(false, model.state.value.pauseEndedByTap)
         assertTrue(model.state.value.noiseAlertActive)
     }

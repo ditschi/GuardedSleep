@@ -377,7 +377,10 @@
       "listen": {
         "idle": "Dengarkan",
         "disabled": "Dengarkan saat terhubung",
-        "idleSub": "Ketuk untuk mendengar ruangan",
+        "idleSub": "Dengarkan ruangan selama 1 mnt",
+        "line": "Mendengarkan, {seconds} d",
+        "extend": "+1 mnt",
+        "stop": "Berhenti",
         "on": "Mendengarkan · ketuk untuk berhenti",
         "onSub": "Suara ruangan di speaker",
         "disabledSub": "Tidak terhubung saat ini",
@@ -387,10 +390,10 @@
       "pause": {
         "bannerGentle": "Peringatan lembut hingga {time}",
         "quietUntil": "Senyap hingga {time}",
-        "rule": "Hanya perangkat ini yang senyap. Berbunyi lagi saat anak menangis 1 mnt.",
+        "rule": "Hanya perangkat ini. Peringatan lagi setelah 1 mnt menangis.",
         "chip": "Senyap",
         "extend": "+10 mnt",
-        "gentleNote": "Memantau. Lembut hingga {time}",
+        "gentleNote": "Memantau lagi. Peringatan lembut hingga {time}",
         "watchingNote": "Memantau.",
         "breakthroughNote": "Keras selama 1 mnt. Senyap berakhir"
       },

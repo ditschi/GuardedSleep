@@ -377,7 +377,10 @@
       "listen": {
         "idle": "Ascultă",
         "disabled": "Ascultă când ești conectat",
-        "idleSub": "Atinge pentru a asculta camera",
+        "idleSub": "Ascultă camera 1 min",
+        "line": "Ascult, {seconds} s",
+        "extend": "+1 min",
+        "stop": "Stop",
         "on": "Se ascultă · atinge pentru a opri",
         "onSub": "Sunetul camerei pe difuzor",
         "disabledSub": "Neconectat acum",
@@ -387,10 +390,10 @@
       "pause": {
         "bannerGentle": "Alerte blânde până la {time}",
         "quietUntil": "Liniște până la {time}",
-        "rule": "Doar acest dispozitiv e în liniște. Sună din nou când copilul plânge 1 min.",
+        "rule": "Doar acest dispozitiv. Alarmă din nou după 1 min de plâns.",
         "chip": "Liniște",
         "extend": "+10 min",
-        "gentleNote": "Supraveghere. Blând până la {time}",
+        "gentleNote": "Supraveghez din nou. Alarmă blândă până la {time}",
         "watchingNote": "Supraveghere.",
         "breakthroughNote": "Zgomot 1 min. Liniștea s-a încheiat"
       },

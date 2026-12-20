@@ -203,7 +203,7 @@ fn quiet_ends_at_600_s_in_a_quiet_room_with_only_the_gentle_start_opening() {
     // Nothing vibrates or sounds, and no alert starts.
     assert!(r.channels_due().is_empty(), "{:?}", r.alert_events());
     assert_eq!(alerts_started(&r), vec![]);
-    // The status line says "Gentle until ...": the gentle start opens for 10 minutes.
+    // The status line says "Gentle alert until ...": the gentle start opens for 10 minutes.
     assert_eq!(
         soft_windows(&r),
         vec![(TEN_MINUTES_MS, TEN_MINUTES_MS + SOFT_WINDOW_MS)]

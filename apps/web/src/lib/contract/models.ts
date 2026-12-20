@@ -164,7 +164,7 @@ export type ReadinessIssue =
   /** Lowest priority; Android-only in practice (`alert-outputs`), the web never reports it. */
   | "output_delivery_failed";
 
-/** Listen is a tap toggle (`redesign-calm-ui` "Listen is a tap toggle"): on until the next tap. */
+/** The one Listen (`one-quiet-rule` D3): one tap starts it, the core ends it after its time. */
 export type ListenMode = "off" | "on";
 
 export type SilenceRequest = "idle" | "pending" | "applied" | "failed";
@@ -255,6 +255,11 @@ export interface ParentMonitorState {
   /** Set while another parent's claim silences this phone's tone and vibration. */
   claimedElsewhere: ClaimedElsewhereUi | null;
   listen: ListenMode;
+  /**
+   * The end of the one Listen on the core's clock (`listen_until`); null when none runs. The page
+   * only shows the seconds left, it counts no time of its own.
+   */
+  listenUntilElapsedMs: ElapsedMs | null;
   /** The alert setting of this run as last handed to the core; null before the run sends one. */
   alertSetting: AlertSettingUi | null;
   /** The parent dismissed the risky chip in this run (`risky-chip-warn-dismiss`); memory only. */
@@ -308,7 +313,6 @@ export interface ParentMonitorState {
   talkUnconfirmed: boolean;
   talkAudibleUncertain: boolean;
   talkMicSilent: boolean;
-  afterTalkListenUntilElapsedMs: ElapsedMs | null;
   /** The core-clock time at which this monitoring run started; null before the first run. */
   monitoringSinceElapsedMs: ElapsedMs | null;
   /** The start volume a test alert named; the browser sheet does not show it (always null). */
@@ -589,8 +593,6 @@ export interface ParentTalkFields {
    * as a line, never spoken while the microphone is open.
    */
   talkMicSilent: boolean;
-  /** The 10 s listen after a talk runs until then ("tap to keep listening"). */
-  afterTalkListenUntilElapsedMs: ElapsedMs | null;
 }
 
 export function defaultParentTalkFields(): ParentTalkFields {
@@ -602,7 +604,6 @@ export function defaultParentTalkFields(): ParentTalkFields {
     talkUnconfirmed: false,
     talkAudibleUncertain: false,
     talkMicSilent: false,
-    afterTalkListenUntilElapsedMs: null,
   };
 }
 
@@ -899,6 +900,7 @@ export function defaultParentMonitor(): ParentMonitorState {
     claimResult: null,
     claimedElsewhere: null,
     listen: "off",
+    listenUntilElapsedMs: null,
     alertSetting: null,
     riskyChipDismissed: false,
     audioMuted: true,

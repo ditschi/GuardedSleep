@@ -92,6 +92,7 @@ class TalkStatusView(
 /** What the notices and the permission sheet can do. */
 class TalkStatusActions(
     val onKeepListening: () -> Unit,
+    val onExtendListen: () -> Unit,
     val onStopListening: () -> Unit,
     val onPermissionResult: (Boolean) -> Unit,
     val onPermissionDismiss: () -> Unit,
@@ -101,8 +102,8 @@ class TalkStatusActions(
 /**
  * What the talk panel says above the dock: the status line "Listening is paused while you talk",
  * why talk is unavailable or was denied, how the last talk ended, the noise pause, the silent
- * microphone and unconfirmed notices, the coach mark and the 60 s listen after a talk. A visible
- * text only: no live region, so nothing is spoken into the open microphone.
+ * microphone and unconfirmed notices, the coach mark and the Listen line. A visible text only: no
+ * live region, so nothing is spoken into the open microphone.
  */
 @Composable
 fun TalkStatus(
@@ -119,8 +120,8 @@ fun TalkStatus(
         TalkLeadNotices(view, actions.onCoachDismiss)
         TalkSideNotices(p)
         if (p.talk.budgetWaitUntil() != null) ListenOffer(actions.onKeepListening)
-        p.afterTalkListenUntilElapsedMs?.let {
-            AfterTalkListen(it, view.clocks, actions.onKeepListening, actions.onStopListening)
+        p.listenUntilElapsedMs?.let {
+            ListenCountdown(it, view.clocks, actions.onExtendListen, actions.onStopListening)
         }
     }
     if (p.talkPermission != TalkPermission.NONE) {
@@ -228,25 +229,25 @@ private fun ListenOffer(onListen: () -> Unit) {
     )
 }
 
+/** The one Listen: the seconds the core still allows, "+1 min" and "Stop" (`audio-monitoring`). */
 @Composable
-private fun AfterTalkListen(
+private fun ListenCountdown(
     untilElapsedMs: Long,
     clocks: Clocks,
-    onKeepListening: () -> Unit,
-    onStopListening: () -> Unit,
+    onExtend: () -> Unit,
+    onStop: () -> Unit,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        ListenLine(
-            stringResource(
-                R.string.native_ui_talk_after_listen,
-                secondsLeft(untilElapsedMs, clocks),
-            ),
-            "parent_talk_after_listen",
-            null,
-            onKeepListening,
+        Text(
+            stringResource(R.string.native_ui_listen_line, secondsLeft(untilElapsedMs, clocks)),
+            Modifier.testTag("parent_listen_line"),
+            style = MaterialTheme.typography.bodyLarge,
         )
-        TextButton(onClick = gated(onStopListening), Modifier.testTag("talk_after_listen_stop")) {
-            Text(stringResource(R.string.native_ui_talk_stop_button))
+        TextButton(onClick = gated(onExtend), Modifier.testTag("listen_extend_button")) {
+            Text(stringResource(R.string.native_ui_listen_extend))
+        }
+        TextButton(onClick = gated(onStop), Modifier.testTag("listen_stop_button")) {
+            Text(stringResource(R.string.native_ui_listen_stop))
         }
     }
 }
