@@ -40,6 +40,7 @@ use crate::session::ConfigError;
 use crate::talk::TalkArbiter;
 use crate::time::DurationMs;
 
+mod child_state;
 mod claim;
 mod default_gate;
 #[cfg(test)]

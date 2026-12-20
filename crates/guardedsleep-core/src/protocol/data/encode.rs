@@ -55,6 +55,10 @@ fn family_of(m: &DataMessage) -> Family {
         | DataMessage::NoiseAckedElsewhere { .. }
         | DataMessage::NoiseAckResult { .. }
         | DataMessage::NoiseClaimEnded { .. }
+        | DataMessage::ChildState { .. }
+        | DataMessage::ChildStateResult { .. }
+        | DataMessage::ChildStateOther { .. }
+        | DataMessage::ChildStateSeen { .. }
         | DataMessage::ReopenJoin => Family::Hub,
         DataMessage::ParentPin { .. }
         | DataMessage::PinAck { .. }

@@ -2,6 +2,7 @@
 
 use serde::Serialize;
 
+use super::child_state_wire::{ChildStateMode, ChildStateReason};
 use super::device_status::DeviceStatus;
 use super::invite_wire::{InviteRefusal, InviteText};
 use super::manage_wire::{ManageOutcome, ManagedPlace};
@@ -92,6 +93,36 @@ pub enum DataMessage {
     /// the event is over), so the silenced alert may continue.
     NoiseClaimEnded {
         event: NoiseEventRef,
+    },
+    /// Parent (holder) to baby hub: start, confirm, refresh or end a child state. Never a name; a
+    /// parent never sets the reasons `lost` and `unconfirmed`.
+    ChildState {
+        id: u64,
+        mode: ChildStateMode,
+        lease_ms: u64,
+        reason: Option<ChildStateReason>,
+    },
+    /// Baby hub to the holder: what became of the start, and the other parent's stored name.
+    ChildStateResult {
+        id: u64,
+        delivered: bool,
+        nobody_else: bool,
+        held: bool,
+        ask: bool,
+        other_name: String,
+    },
+    /// Baby hub to the other parent: the state, a refresh, an explicit none or an end, with the
+    /// holder's stored name.
+    ChildStateOther {
+        id: u64,
+        mode: ChildStateMode,
+        lease_ms: u64,
+        reason: Option<ChildStateReason>,
+        name: String,
+    },
+    /// The other parent to the hub: the relayed state with this `id` arrived.
+    ChildStateSeen {
+        id: u64,
     },
     /// Parent to baby: open the released links for a rejoin window again.
     ReopenJoin,

@@ -2,6 +2,7 @@
 //! (`test_support`); the simulation and the integration tests cover the same flows end to end.
 
 mod audio_tail;
+mod child_state;
 mod claims;
 mod default_reset;
 mod gate_relation;
