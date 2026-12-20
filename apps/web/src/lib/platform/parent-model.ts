@@ -56,9 +56,7 @@ const TEST_ALERT_MS = 30_000;
 const RE_REPORT_CUE_MS = 6_000;
 const STALE_AUDIO_MS = 400;
 const HEARTBEAT_VISIBLE_MS = 12_000;
-/** The core ends a pause after this much quiet (`PauseUi.quietMs`, the core's default). */
-const PAUSE_QUIET_MS = 120_000;
-/** How long "Alerts are on again" shows after a pause ended by itself. */
+/** How long the note after the end of Quiet shows. */
 const PAUSE_END_NOTE_MS = 10_000;
 
 type EventOf<K extends LinkEvent["type"]> = Extract<LinkEvent, { type: K }>;
@@ -146,9 +144,13 @@ export class ParentModel {
   private pause: PauseUi | null = null;
   /** The wall-clock end of the open gentle-alert window; the core decides when one opens. */
   private softUntilWall: number | null = null;
-  /** A pause ended by itself and its note waits for the end of the core step (alert wins). */
+  /** Quiet ended and its note waits for the end of the core step (an alert wins). */
   private pauseEndNoteDue = false;
-  /** The wall-clock end of the "Alerts are on again" note; null when none shows. */
+  /** The note belongs to a breakthrough: its alert does not replace it. */
+  private pauseEndedByBreakthrough = false;
+  /** The parent's own chip tap ended Quiet: the note reads "Watching.". */
+  private pauseEndedByTap = false;
+  /** The wall-clock end of the note after Quiet; null when none shows. */
   private pauseEndNoteUntil: number | null = null;
   /** Wall time the running real alert began; becomes the missed-alert notice when unreacted. */
   private missedStartWall: number | null = null;
@@ -343,12 +345,6 @@ export class ParentModel {
     this.publish(this.clock.elapsedMs());
   }
 
-  /** The parent switched the gentle alerts off: the core closes its window, so does the banner. */
-  closeSoftWindow(): void {
-    this.softUntilWall = null;
-    this.publish(this.clock.elapsedMs());
-  }
-
   /** Forget the run (keeps readiness, which belongs to the device). */
   reset(): void {
     this.phase = "idle";
@@ -485,8 +481,6 @@ export class ParentModel {
     this.remoteAt = now;
     if (rms >= this.threshold()) {
       if (this.eventActive) this.noiseLastWall = this.clock.wallMs();
-      // Display only: the core decides what a loud report means for the pause.
-      if (this.pause && !this.pause.noiseSeen) this.pause = { ...this.pause, noiseSeen: true };
     }
     this.publish(now);
   }
@@ -546,22 +540,25 @@ export class ParentModel {
 
   private cancelPauseEndNote(): void {
     this.pauseEndNoteDue = false;
+    this.pauseEndedByBreakthrough = false;
     this.pauseEndNoteUntil = null;
   }
 
   /**
    * The core step is over: the note of a pause that ended by itself starts now. The core emits
-   * `pause_ended` before a `noise_alert_started` of the same step, which cancels it.
+   * `pause_ended` before a `noise_alert_started` of the same step, which cancels the note of a time end
+   * (not of a breakthrough, whose note stands beside its alert).
    */
   onBatchEnd(now: ElapsedMs): void {
     if (!this.pauseEndNoteDue) return;
     this.pauseEndNoteDue = false;
+    this.pauseEndedByBreakthrough = false;
     this.pauseEndNoteUntil = this.clock.wallMs() + PAUSE_END_NOTE_MS;
     this.publish(now);
   }
 
   private onEventStarted(e: EventOf<"noise_alert_started">): void {
-    if (!e.test) this.cancelPauseEndNote();
+    if (!e.test && !this.pauseEndedByBreakthrough) this.cancelPauseEndNote();
     if (e.test) this.testEventId = e.event_id;
     else {
       const wall = this.clock.wallMs();
@@ -623,26 +620,21 @@ export class ParentModel {
     this.sink.noiseEnded();
     this.applyMute();
     const until = this.wallOf(e.until_ms, now);
-    this.pause = {
-      untilWallMs: until,
-      quietMs: PAUSE_QUIET_MS,
-      undoUntilWallMs: e.undo_until_ms === null ? null : this.wallOf(e.undo_until_ms, now),
-      noiseSeen: this.pause?.noiseSeen === true,
-    };
+    this.pause = { untilWallMs: until };
     this.effects.pauseChanged(until);
   }
 
   private onPauseChanged(untilMs: number, now: ElapsedMs): void {
     const until = this.wallOf(untilMs, now);
-    this.pause = this.pause
-      ? { ...this.pause, untilWallMs: until }
-      : { untilWallMs: until, quietMs: PAUSE_QUIET_MS, undoUntilWallMs: null, noiseSeen: false };
+    this.pause = { untilWallMs: until };
     this.effects.pauseChanged(until);
   }
 
   private onPauseEnded(reason: EventOf<"pause_ended">["reason"]): void {
-    // The parent's own tap needs no note; a lost link is announced by the link alarm.
-    this.pauseEndNoteDue = reason !== "manual" && reason !== "undo" && reason !== "link_loss";
+    // Every end says so for 10 s; a breakthrough's note is dropped when its alert starts.
+    this.pauseEndNoteDue = true;
+    this.pauseEndedByTap = reason === "manual";
+    this.pauseEndedByBreakthrough = reason === "breakthrough";
     this.pause = null;
     this.effects.pauseChanged(null);
   }
@@ -913,6 +905,7 @@ export class ParentModel {
           ? this.softUntilWall
           : null,
       pauseEndedNoteUntilWallMs: this.pauseEndNoteUntil,
+      pauseEndedByTap: this.pauseEndedByTap,
       readiness: this.readiness,
       silenceRequest: this.silence.state,
       missed: this.missed,

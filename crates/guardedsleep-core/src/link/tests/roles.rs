@@ -42,25 +42,13 @@ fn talk_inputs_belong_to_their_role_and_need_a_link() {
 #[test]
 fn only_the_parent_pauses_and_requests() {
     let (mut l, _) = started(Role::Baby);
-    l.handle(
-        1,
-        LinkInput::StartPause {
-            duration_ms: 10_000,
-            undo_extended: false,
-        },
-    );
+    l.handle(1, LinkInput::StartPause);
     assert!(l.watch.pause.is_none());
     assert!(l.handle(2, LinkInput::RequestProbe).is_empty());
     assert!(l.handle(3, LinkInput::RequestQuiet).is_empty());
     let (mut p, _) = started(Role::Parent);
-    p.handle(
-        1,
-        LinkInput::StartPause {
-            duration_ms: 10_000,
-            undo_extended: false,
-        },
-    );
-    assert_eq!(p.watch.pause.as_ref().map(|p| p.until), Some(10_001));
+    p.handle(1, LinkInput::StartPause);
+    assert_eq!(p.watch.pause.as_ref().map(|p| p.until), Some(600_001));
     p.handle(2, LinkInput::EndPause);
     assert!(p.watch.pause.is_none());
 }

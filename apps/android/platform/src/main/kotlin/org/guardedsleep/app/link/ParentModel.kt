@@ -211,7 +211,7 @@ class ParentModel(
                 pauseEnd.onEnded(e.reason)
             }
             on<LinkEvent.NoiseAlertStarted> { e, _ ->
-                if (!e.test) pauseEnd.cancel()
+                if (!e.test) pauseEnd.onAlertStarted()
                 events.onEventStarted(e)
             }
             on<LinkEvent.StartVolumeTested> { e, _ -> setTestStartVolume(startVolumeUi(e.word)) }
@@ -317,8 +317,8 @@ class ParentModel(
      * `RestorePause`); an expired one is dropped.
      */
     @Synchronized
-    fun showStoredPause(untilWallMs: Long?, noiseSeen: Boolean = false) = change {
-        pauseView.showStored(untilWallMs, noiseSeen)
+    fun showStoredPause(untilWallMs: Long?) = change {
+        pauseView.showStored(untilWallMs)
     }
 
     /**
@@ -342,10 +342,7 @@ class ParentModel(
     private fun onPauseStarted(e: LinkEvent.PauseStarted, now: ElapsedMs) {
         events.onPauseStarted()
         pauseEnd.cancel()
-        pauseView.started(
-            wallOf(e.untilMs.toLong(), now),
-            e.undoUntilMs?.let { wallOf(it.toLong(), now) },
-        )
+        pauseView.started(wallOf(e.untilMs.toLong(), now))
     }
 
     private fun onPauseChanged(e: LinkEvent.PauseChanged, now: ElapsedMs) =
@@ -395,9 +392,8 @@ class ParentModel(
      */
     @Synchronized
     fun onBatchEnd(now: ElapsedMs) {
+        // Nothing vibrates when Quiet ends; only the note shows.
         if (!pauseEnd.flush(clock.wallMs())) return
-        // The same rule as the short re-report vibration: with vibration off nothing buzzes.
-        if (alertSetting?.vibration?.on != false) sink.pulseOnce()
         publish(now)
     }
 
@@ -440,8 +436,6 @@ class ParentModel(
         room.onRemote(rms, now)
         if (rms >= threshold()) {
             events.loudReport()
-            // Display only: the core decides what a loud report means for the pause.
-            pauseView.markNoiseSeen()
         }
         publish(now)
     }
@@ -640,6 +634,7 @@ class ParentModel(
                 pause = pauseView.pause,
                 softWindowUntilWallMs = pauseView.softUntilWall?.takeIf { it > clock.wallMs() },
                 pauseEndedNoteUntilWallMs = pauseEnd.untilWall,
+                pauseEndedByTap = pauseEnd.byTap,
                 readiness = readiness,
                 output = output,
                 testStartVolume = testStartVolume,

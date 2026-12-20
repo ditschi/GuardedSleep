@@ -211,7 +211,7 @@ The notification actions and the Quick Settings tile keep their places and get t
 
 Not blocking. The owner agreed to a separate copy round before the strings land (task 8.1):
 
-- Copy review: the line "Only this device is quiet. Rings again when the child cries for 1 min." has 71 characters, over the 60 limit. "Rings" is a word for a phone; "phone" and "device" are mixed in the map's lines. The map has no end texts for the silenced device (for example after `ended` or `lost` on the visit), and no wording for the clock time when staying. The fallback "The other parent" (empty name) is new copy as well.
+- Copy review: the line "Only this device. Alerts again after 1 min of crying." (53 characters) is the owner-confirmed wording of 2026-12-20; it says "device", never "phone", in every Quiet line. The map has no end texts for the silenced device (for example after `ended` or `lost` on the visit), and no wording for the clock time when staying. The fallback "The other parent" (empty name) is new copy as well.
 - Locale time formats for "until 03:17" in the 20 locales.
 
 ## Review answers (2026-12-20)
@@ -254,3 +254,7 @@ Not blocking. The owner agreed to a separate copy round before the strings land 
 | PO-7             | Web vibrate, background timers, lock screen         | Accepted. D8a: web follows only; lock-screen actions stay out of scope                                                             |
 | PO-8             | Copy length, term mixing, internal terms            | Not settled: Open Questions, no invented copy                                                                                      |
 | PO-9             | Scope: the staying family is large                  | Rejected for this change: owner confirmed every example on 2026-12-19; it stays                                                    |
+
+## Implementation notes
+
+- Slice 1 (2026-12-20): the Quiet start carries no length any more (`StartPause` uses `PAUSE_DEFAULT_MS`), so no request can be over-long. The scenario "An over-long Quiet request is capped" was dropped from the delta spec; the cap stays covered by "A restored Quiet end far in the future is capped", "An extreme value does not overflow Quiet" and "Extending Quiet is capped at 30 minutes remaining".

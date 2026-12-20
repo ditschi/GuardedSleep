@@ -14,8 +14,6 @@ export interface RunSettingsHost {
   core: Pick<CoreApi, "minNoiseThreshold">;
   run: () => Run | null;
   settings: () => SettingsState;
-  /** The parent's soft-alert window closes when the setting is switched off. */
-  closeSoftWindow: () => void;
 }
 
 /** What a running link is told about the settings: the page hands over, the core decides. */
@@ -50,16 +48,6 @@ export class RunSettings {
     driver.input({ type: "set_noise_gate", ...this.noiseGateOf(s) });
   }
 
-  /** The soft alert setting of this device; the core decides what the window does. */
-  sendSoftAlert(driver: LinkDriver): void {
-    const { softAlertEnabled, softAlertWindowMin } = this.host.settings();
-    driver.input({
-      type: "set_soft_alert",
-      enabled: softAlertEnabled,
-      window_ms: softAlertWindowMin * 60_000,
-    });
-  }
-
   /** The baby's gate and audio tail; the core ignores out-of-range values. */
   private applyBabyNoise(driver: LinkDriver, before: SettingsState, after: SettingsState): void {
     if (settingChanged(before, after, "threshold", "holdSeconds", "windowSeconds")) {
@@ -77,13 +65,6 @@ export class RunSettings {
     if (r.role === "baby") this.applyBabyNoise(driver, before, after);
     if (settingChanged(before, after, "alertGainPct")) {
       driver.media((m) => m.setPlaybackGainPct(after.alertGainPct));
-    }
-    if (
-      r.role === "parent" &&
-      settingChanged(before, after, "softAlertEnabled", "softAlertWindowMin")
-    ) {
-      this.sendSoftAlert(driver);
-      if (!after.softAlertEnabled) this.host.closeSoftWindow();
     }
     if (settingChanged(before, after, "talkBackEnabled", "talkVolumePct", "talkChime")) {
       this.sendTalkSettings();

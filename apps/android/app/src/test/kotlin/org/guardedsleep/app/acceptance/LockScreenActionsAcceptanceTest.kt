@@ -59,17 +59,13 @@ class LockScreenActionsAcceptanceTest {
 
     // spec: lock-screen-status/pause-on-the-locked-phone
     @Test
-    fun pauseOnTheLockedPhoneNeedsNoUnlockAndEndPauseNeitherUndo() {
+    fun quietOnTheLockedPhoneNeedsNoUnlockAndTheChipNeither() {
         world.parent.locksThePhone()
         world.parent.showsMonitorOverKeyguard()
-        world.parent.pauses(10.minutes)
+        world.parent.pauses()
         world.passes(0.milliseconds)
         world.parent.seesPauseFor(10.minutes)
         world.parent.me.endPause()
-        world.passes(0.milliseconds)
-        world.parent.seesNoPause()
-        world.parent.pauses(10.minutes)
-        world.parent.me.undoPause()
         world.passes(0.milliseconds)
         world.parent.seesNoPause()
     }
@@ -118,7 +114,7 @@ class LockScreenActionsAcceptanceTest {
     fun aPauseStartedOnTheLockedPhoneDoesNotSilenceTheConnectionAlarm() {
         world.parent.locksThePhone()
         world.parent.showsMonitorOverKeyguard()
-        world.parent.pauses(10.minutes)
+        world.parent.pauses()
         world.baby.isKilled()
         world.passes(1.hours)
         world.parent.hasLinkLostAlarm()

@@ -9,7 +9,8 @@ export type StatusLine =
   | { kind: "at_once" }
   | { kind: "screen_only" }
   | { kind: "custom"; setting: AlertSettingUi }
-  | { kind: "paused"; untilWallMs: number; quietMinutes: number }
+  | { kind: "paused"; untilWallMs: number }
+  | { kind: "gentle"; untilWallMs: number }
   | { kind: "listening" }
   | { kind: "noise_now" };
 
@@ -27,7 +28,7 @@ function watching(setting: AlertSettingUi): StatusLine {
  * The line for `p`, or null while there is nothing to promise (no link). `sessionDefault` is the
  * stored default setting, used until the platform has sent the session's own.
  */
-/** True while the "Alerts are on again" note stands in for the line (the clock ends it). */
+/** True while the note after the end of Quiet stands in for the line (the clock ends it). */
 export function pauseEndedNoteShows(p: ParentMonitorState, wallMs: number): boolean {
   const until = p.pauseEndedNoteUntilWallMs;
   return until !== null && until > wallMs && !(p.pause !== null && p.pause.untilWallMs > wallMs);
@@ -39,14 +40,13 @@ export function statusLineOf(
   wallMs: number,
 ): StatusLine | null {
   if (p.pause !== null && p.pause.untilWallMs > wallMs) {
-    return {
-      kind: "paused",
-      untilWallMs: p.pause.untilWallMs,
-      quietMinutes: Math.round(p.pause.quietMs / 60_000),
-    };
+    return { kind: "paused", untilWallMs: p.pause.untilWallMs };
   }
   if (p.link.phase !== "connected") return null;
   if (p.listen === "on") return { kind: "listening" };
   if (p.noiseAlertActive) return { kind: "noise_now" };
+  if (p.softWindowUntilWallMs !== null && p.softWindowUntilWallMs > wallMs) {
+    return { kind: "gentle", untilWallMs: p.softWindowUntilWallMs };
+  }
   return watching(p.alertSetting ?? sessionDefault);
 }

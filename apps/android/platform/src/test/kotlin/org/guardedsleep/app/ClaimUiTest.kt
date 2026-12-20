@@ -192,7 +192,7 @@ class ClaimUiTest : LinkHarness() {
     fun pauseIsNotAClaim() {
         val (_, a, b) = bothRinging()
 
-        a.controller.startPause(10, false)
+        a.controller.startPause()
         scheduler.advanceBy(2_000)
 
         assertEquals(0, claims())

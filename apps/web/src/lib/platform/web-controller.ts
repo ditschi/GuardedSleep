@@ -288,7 +288,6 @@ export class WebController implements AppController {
       core: deps.core,
       run: () => this.run,
       settings: () => this.settingsState,
-      closeSoftWindow: () => this.parentModel.closeSoftWindow(),
     });
     this.mailboxes = this.createMailboxes(deps);
     this.remember = this.createRemember(deps);
@@ -854,20 +853,13 @@ export class WebController implements AppController {
 
   // ---- pause and alert setting: the core decides, the controller hands over --------------------
 
-  startPause(minutes: number, undoExtended: boolean): void {
-    this.run?.driver?.input({
-      type: "start_pause",
-      duration_ms: minutes * 60_000,
-      undo_extended: undoExtended,
-    });
+  /** Quiet for the core's default 10 minutes; the core owns the end and the "+10 min" cap. */
+  startPause(): void {
+    this.run?.driver?.input({ type: "start_pause" });
   }
 
-  changePause(minutes: number): void {
-    this.run?.driver?.input({ type: "change_pause", duration_ms: minutes * 60_000 });
-  }
-
-  undoPause(): void {
-    this.run?.driver?.input({ type: "undo_pause" });
+  extendPause(): void {
+    this.run?.driver?.input({ type: "extend_pause" });
   }
 
   endPause(): void {
@@ -1205,7 +1197,6 @@ export class WebController implements AppController {
     // Every run starts with the default; a switch of an earlier session does not carry over.
     this.sessionSetting = null;
     this.sendAlertSetting(driver);
-    this.runSettings.sendSoftAlert(driver);
     this.adaptVolume.send(driver);
   }
 

@@ -2,8 +2,6 @@ package org.guardedsleep.app
 
 import org.guardedsleep.app.fixtures.RecordingSink
 import org.guardedsleep.app.link.ParentModel
-import org.guardedsleep.app.ui.model.AlertSettingUi
-import org.guardedsleep.app.ui.model.ChannelPlanUi
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -30,17 +28,17 @@ class PauseEndAnnouncementTest {
         model.onStatus(status(LinkState.CONNECTING), clock.now)
         clock.advance(500)
         model.onStatus(status(LinkState.CONNECTED), clock.now)
-        event(LinkEvent.PauseStarted((clock.now.value + 600_000L).toULong(), null))
+        event(LinkEvent.PauseStarted((clock.now.value + 600_000L).toULong()))
     }
 
-    // spec: parent-alerts/a-pause-that-ends-by-itself-is-announced
+    // spec: parent-alerts/quiet-ends-at-its-time-in-a-quiet-room
     @Test
     fun aPauseEndingByTimeGivesOneBuzzAndANoteForTenSeconds() {
         connectAndPause()
         event(LinkEvent.PauseEnded(PauseEndReason.DURATION))
         model.onBatchEnd(clock.now)
 
-        assertEquals("one short vibration", 1, sink.pulses)
+        assertEquals("nothing vibrates", 0, sink.pulses)
         assertEquals(0, sink.vibrations)
         val until = model.state.value.pauseEndedNoteUntilWallMs
         assertNotNull(until)
@@ -48,23 +46,22 @@ class PauseEndAnnouncementTest {
         assertNull(model.state.value.pause)
     }
 
-    // spec: parent-alerts/the-parent-s-own-end-is-not-announced
+    // spec: parent-alerts/a-tap-on-the-quiet-chip-ends-quiet
     @Test
-    fun theParentsOwnTapGivesNeitherBuzzNorNote() {
-        for (reason in listOf(PauseEndReason.MANUAL, PauseEndReason.UNDO)) {
-            connectAndPause()
-            event(LinkEvent.PauseEnded(reason))
-            model.onBatchEnd(clock.now)
-        }
+    fun theParentsOwnTapGivesTheWatchingNoteAndNoBuzz() {
+        connectAndPause()
+        event(LinkEvent.PauseEnded(PauseEndReason.MANUAL))
+        model.onBatchEnd(clock.now)
         assertEquals(0, sink.pulses)
-        assertNull(model.state.value.pauseEndedNoteUntilWallMs)
+        assertNotNull(model.state.value.pauseEndedNoteUntilWallMs)
+        assertTrue(model.state.value.pauseEndedByTap)
     }
 
-    // spec: parent-alerts/a-pause-that-ends-by-itself-is-announced
+    // spec: parent-alerts/quiet-ends-at-its-time-in-a-quiet-room
     @Test
-    fun anAlertStartingWithTheEndAddsNoBuzzAndNoNote() {
+    fun anAlertStartingWithTheTimeEndAddsNoBuzzAndNoNote() {
         connectAndPause()
-        event(LinkEvent.PauseEnded(PauseEndReason.BREAKTHROUGH))
+        event(LinkEvent.PauseEnded(PauseEndReason.DURATION))
         event(LinkEvent.NoiseAlertStarted(2UL, true, false))
         model.onBatchEnd(clock.now)
 
@@ -73,17 +70,19 @@ class PauseEndAnnouncementTest {
         assertTrue(model.state.value.noiseAlertActive)
     }
 
-    // spec: parent-alerts/a-pause-that-ends-by-itself-is-announced
+    // spec: parent-alerts/sustained-crying-breaks-through-quiet
     @Test
-    fun withVibrationOffTheNoteStillShowsButNothingBuzzes() {
-        model.setAlertSetting(
-            AlertSettingUi(ChannelPlanUi(on = false, delayMs = 0), ChannelPlanUi(true, 0))
-        )
+    fun aBreakthroughKeepsItsNoteWhileItsAlertRuns() {
         connectAndPause()
-        event(LinkEvent.PauseEnded(PauseEndReason.QUIET))
+        event(LinkEvent.PauseEnded(PauseEndReason.BREAKTHROUGH))
+        event(LinkEvent.NoiseAlertStarted(2UL, false, false))
         model.onBatchEnd(clock.now)
 
-        assertEquals(0, sink.pulses)
-        assertNotNull(model.state.value.pauseEndedNoteUntilWallMs)
+        assertNotNull(
+            "the note stands beside the alert",
+            model.state.value.pauseEndedNoteUntilWallMs,
+        )
+        assertEquals(false, model.state.value.pauseEndedByTap)
+        assertTrue(model.state.value.noiseAlertActive)
     }
 }

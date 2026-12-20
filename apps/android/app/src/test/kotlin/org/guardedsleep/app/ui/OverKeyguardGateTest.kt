@@ -70,12 +70,12 @@ class OverKeyguardGateTest : ShotBase() {
     private val minute = 60_000L
     private val settings = SettingsState(talkCoachSeen = true)
 
-    /** The allowlist of design D3: Pause, End pause, Undo and the talk button. */
+    /** The allowlist of design D3: Quiet, its chip, "+10 min" and the talk button. */
     private val allowlist =
         setOf(
             "alert_pause_button",
-            "pause_end_button",
-            "pause_undo_button",
+            "quiet_chip",
+            "quiet_extend_button",
             "parent_talk",
             "parent_talk_stop",
         )
@@ -99,7 +99,10 @@ class OverKeyguardGateTest : ShotBase() {
         app: AppState = monitoringNursery,
     ) = FakeAppController(app, settings, parent.copy(link = Connected))
 
-    /** An idle monitor with banners that carry buttons, and a running pause with its Undo. */
+    /**
+     * An idle monitor with banners that carry buttons, and a running Quiet with its "+10 min"
+     * button and chip.
+     */
     private val walkStates: List<Pair<String, () -> FakeAppController>> =
         listOf(
             "idle with banners" to
@@ -114,15 +117,7 @@ class OverKeyguardGateTest : ShotBase() {
                 },
             "pause running" to
                 {
-                    monitor(
-                        ParentMonitorState(
-                            pause =
-                                PauseUi(
-                                    untilWallMs = WALL + 10 * minute,
-                                    undoUntilWallMs = WALL + 5_000,
-                                )
-                        )
-                    )
+                    monitor(ParentMonitorState(pause = PauseUi(untilWallMs = WALL + 10 * minute)))
                 },
         )
 

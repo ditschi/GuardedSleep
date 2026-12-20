@@ -129,7 +129,7 @@ class AlertChannelsTest {
     @Test
     fun listenWhilePausedIsAudibleAtTheListenLevelAndKeepsThePause() {
         connect()
-        event(LinkEvent.PauseStarted((clock.now.value + 600_000L).toULong(), null))
+        event(LinkEvent.PauseStarted((clock.now.value + 600_000L).toULong()))
         assertTrue(model.state.value.audioMuted)
         clock.advance(120_000)
         assertTrue(model.setListen(ListenMode.ON, clock.now))
@@ -145,7 +145,7 @@ class AlertChannelsTest {
         startSound()
         event(LinkEvent.AlertVolumeStep(1UL, 2u))
         assertEquals(false, effects.muted.last())
-        event(LinkEvent.PauseStarted((clock.now.value + 600_000L).toULong(), null))
+        event(LinkEvent.PauseStarted((clock.now.value + 600_000L).toULong()))
         assertEquals(true, effects.muted.last())
         assertTrue(model.state.value.audioMuted)
     }
@@ -163,8 +163,8 @@ class AlertChannelsTest {
     @Test
     fun aPauseThatEndsInQuietLeavesTheAudioMuted() {
         connect()
-        event(LinkEvent.PauseStarted((clock.now.value + 600_000L).toULong(), null))
-        event(LinkEvent.PauseEnded(PauseEndReason.QUIET))
+        event(LinkEvent.PauseStarted((clock.now.value + 600_000L).toULong()))
+        event(LinkEvent.PauseEnded(PauseEndReason.DURATION))
         assertTrue(model.state.value.audioMuted)
         assertTrue("audible: ${effects.muted}", effects.muted.none { !it })
     }

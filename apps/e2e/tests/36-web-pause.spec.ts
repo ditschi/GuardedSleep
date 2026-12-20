@@ -2,41 +2,47 @@ import { expect, test } from "@playwright/test";
 import { PULSES, withDual } from "./utils/dual-test";
 import { expectNoAxeViolations, pairWeb, withBanner } from "./utils/web";
 
-/** Pause from the alert, banner, end the pause (rework-noise-alerting 6.1, red). */
+/** Quiet from the alert, and from the monitor with +10 min and the chip (one-quiet-rule slice 1). */
 
-test("pause from the alert, banner, end pause", async () => {
+test("Quiet from a running alert shows its line and offers no choice", async () => {
   await withDual({ baby: PULSES }, async (dual) => {
     await pairWeb(dual);
     const parent = dual.parentPage;
     await expect(parent.getByTestId("alert_title")).toBeVisible({ timeout: 90_000 });
 
-    // spec: parent-alerts/pause-from-a-running-alert
+    // spec: parent-alerts/quiet-during-a-running-alert
     await expect(parent.getByTestId("alert_pause_button")).toBeVisible();
     await expectNoAxeViolations(parent);
     await parent.getByTestId("alert_pause_button").click();
     await expect(parent.getByTestId("alert_title")).toHaveCount(0);
 
-    // spec: parent-alerts/monitor-view-during-a-pause
-    // spec: parent-alerts/banner-sentence-names-the-time
-    const banner = parent.getByTestId("pause_banner");
-    // The status line states the end time and the quiet rule once; the banner keeps the noise line.
-    await expect(parent.getByTestId("status_line")).toContainText("Paused until");
-    // The core offers no Undo for a pause started from a running alert.
+    // spec: parent-alerts/tap-starts-quiet-for-10-minutes
+    await expect(parent.getByTestId("status_line")).toContainText("Quiet until");
     await expect(parent.getByTestId("pause_undo_button")).toHaveCount(0);
+    await expect(parent.getByTestId("pause_duration_30")).toHaveCount(0);
     await expectNoAxeViolations(parent);
+  });
+});
 
-    // Noise during the pause is shown, not alarmed.
-    await withBanner(
-      parent,
-      "paused",
-      (card) => expect(card.getByTestId("pause_noise_indicator")).toBeVisible(),
-      90_000,
-    );
-    await expect(parent.getByTestId("alert_title")).toHaveCount(0);
+// A quiet baby: no noise event runs, so ending Quiet leaves nothing to alert about.
+test("Quiet from the monitor, extend, end with the chip", async () => {
+  await withDual({}, async (dual) => {
+    await pairWeb(dual);
+    const parent = dual.parentPage;
 
-    // spec: parent-alerts/banner-ends-the-pause
-    await withBanner(parent, "paused", (card) => card.getByTestId("pause_end_button").click());
+    // spec: parent-alerts/quiet-with-no-alert-running
+    await parent.getByTestId("alert_pause_button").click();
+    const banner = parent.getByTestId("pause_banner");
+    await expect(banner).toBeVisible();
+    await expect(parent.getByTestId("status_line")).toContainText("Quiet until");
+
+    // spec: parent-alerts/extending-quiet-is-capped-at-30-minutes-remaining
+    await withBanner(parent, "paused", (card) => card.getByTestId("quiet_extend_button").click());
+    await expect(parent.getByTestId("status_line")).toContainText("Quiet until");
+
+    // spec: parent-alerts/a-tap-on-the-quiet-chip-ends-quiet
+    await withBanner(parent, "paused", (card) => card.getByTestId("quiet_chip").click());
     await expect(banner).toHaveCount(0);
-    await expect(parent.getByTestId("parent_headline")).toBeVisible();
+    await expect(parent.getByTestId("pause_ended_note")).toHaveText("Watching.");
   });
 });

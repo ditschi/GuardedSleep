@@ -1,8 +1,8 @@
 {
   "schema": "gs-scenario/1",
   "id": "multi-parent-claim-pause-is-not-shared",
-  "description": "Parent A pauses noise alerts: that is private to A, B receives no claim and keeps ringing.",
-  "spec": "parent-alerts/pause-is-not-shared",
+  "description": "Parent A taps Quiet: that is private to A. B receives nothing about it, shows no Quiet and keeps alerting unchanged.",
+  "spec": "parent-alerts/the-other-parent-device-is-unchanged-by-quiet",
   "seed": 1,
   "peers": [
     {
@@ -62,9 +62,7 @@
       "do": "input",
       "peer": "parent-a",
       "input": {
-        "type": "start_pause",
-        "duration_ms": 300000,
-        "undo_extended": false
+        "type": "start_pause"
       }
     },
     {
@@ -92,6 +90,14 @@
       "event": "alert_tone_due",
       "count_min": 1,
       "within_ms": [27000, 60000]
+    },
+    {
+      "peer": "parent-b",
+      "never": "pause_started"
+    },
+    {
+      "peer": "parent-b",
+      "never": "pause_ended"
     }
   ]
 }

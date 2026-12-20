@@ -58,12 +58,12 @@
       "noiseText": "Babyenheden hører en lyd.",
       "noiseTestTitle": "Testalarm",
       "noiseTestText": "Det her er en test. Babyenheden forbliver stille.",
-      "actionPause": "Pause i 10 min",
+      "actionPause": "Stille",
       "actionChecking": "Jeg tjekker",
       "tileConnected": "Forbundet",
       "tileConnecting": "Forbinder",
       "tileNoConnection": "Ingen forbindelse",
-      "tilePausedUntil": "Sat på pause til {time}",
+      "tilePausedUntil": "Stille til {time}",
       "tileNotMonitoring": "Ingen overvågning",
       "linkLostTitle": "Forbindelsen blev afbrudt",
       "linkLostText": "Ingen forbindelse til babyenheden. Tjek til barnet nu.",
@@ -385,17 +385,14 @@
         "stateOff": "Lytter ikke"
       },
       "pause": {
-        "button": "Sæt lydalarmer på pause",
-        "minutes": "{minutes} min",
-        "end": "Afslut pausen",
-        "tile": "Sæt lydalarmer på pause",
-        "tilePaused": "På pause",
-        "snackbar": "Lydalarmer på pause i {minutes} min",
-        "undo": "Fortryd",
-        "bannerUntil": "På pause til {time}, eller efter {minutes} min ro",
         "bannerGentle": "Bløde alarmer til {time}",
-        "noiseIndicatorQuiet": "Roligt indtil nu",
-        "noiseIndicatorNoise": "Der blev hørt støj under pausen"
+        "quietUntil": "Stille til {time}",
+        "rule": "Kun denne enhed. Alarm igen efter 1 min gråd.",
+        "chip": "Stille",
+        "extend": "+10 min",
+        "gentleNote": "Overvåger igen. Blid alarm til {time}",
+        "watchingNote": "Overvåger.",
+        "breakthroughNote": "Højt i 1 min. Stilhed slut"
       },
       "probe": {
         "button": "Testalarm",
@@ -1011,11 +1008,6 @@
         "fallbackHeadphones": "Hovedtelefoner afbrudt, alarmer nu i telefonens højttaler",
         "fallbackBluetooth": "Bluetooth afbrudt, alarmer nu i telefonens højttaler",
         "bluetoothDevice": "Bluetooth-enhed"
-      },
-      "softAlert": {
-        "description": "Når en pause slutter, fordi der var stille i rummet, starter den næste støjalarm blødt i et stykke tid: først skærm og vibration, lyd og audio kun hvis støjen fortsætter. Slå den fra for at blive alarmeret fuldt ud med det samme.",
-        "switch": "Blød alarm efter en pause",
-        "window": "Blød alarm varer"
       },
       "adaptVolume": {
         "description": "Når en alarm starter, lytter enheden til rummet i ét sekund og starter lavere i et stille rum og højere i et støjende. Lyden optages eller gemmes aldrig.",

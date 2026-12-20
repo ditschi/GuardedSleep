@@ -58,12 +58,12 @@
       "noiseText": "Perangkat bayi mendengar suara.",
       "noiseTestTitle": "Peringatan uji",
       "noiseTestText": "Ini hanya uji coba. Perangkat bayi tetap senyap.",
-      "actionPause": "Jeda 10 mnt",
+      "actionPause": "Senyap",
       "actionChecking": "Saya periksa",
       "tileConnected": "Terhubung",
       "tileConnecting": "Menghubungkan",
       "tileNoConnection": "Tidak ada koneksi",
-      "tilePausedUntil": "Dijeda sampai {time}",
+      "tilePausedUntil": "Senyap hingga {time}",
       "tileNotMonitoring": "Tidak memantau",
       "linkLostTitle": "Koneksi terputus",
       "linkLostText": "Tidak ada koneksi ke perangkat bayi. Periksa anak sekarang.",
@@ -385,17 +385,14 @@
         "stateOff": "Tidak mendengarkan"
       },
       "pause": {
-        "button": "Jeda peringatan kebisingan",
-        "minutes": "{minutes} mnt",
-        "end": "Akhiri jeda",
-        "tile": "Jeda peringatan kebisingan",
-        "tilePaused": "Dijeda",
-        "snackbar": "Peringatan kebisingan dijeda {minutes} mnt",
-        "undo": "Urungkan",
-        "bannerUntil": "Dijeda hingga {time}, atau setelah {minutes} mnt tenang",
         "bannerGentle": "Peringatan lembut hingga {time}",
-        "noiseIndicatorQuiet": "Tenang sejauh ini",
-        "noiseIndicatorNoise": "Ada suara selama jeda"
+        "quietUntil": "Senyap hingga {time}",
+        "rule": "Hanya perangkat ini. Peringatan lagi setelah 1 mnt menangis.",
+        "chip": "Senyap",
+        "extend": "+10 mnt",
+        "gentleNote": "Memantau lagi. Peringatan lembut hingga {time}",
+        "watchingNote": "Memantau.",
+        "breakthroughNote": "Keras selama 1 mnt. Senyap berakhir"
       },
       "probe": {
         "button": "Peringatan uji",
@@ -1011,11 +1008,6 @@
         "fallbackHeadphones": "Headphone terputus, peringatan kini lewat speaker ponsel",
         "fallbackBluetooth": "Bluetooth terputus, peringatan kini lewat speaker ponsel",
         "bluetoothDevice": "perangkat Bluetooth"
-      },
-      "softAlert": {
-        "description": "Saat jeda berakhir karena ruangan tenang, peringatan suara berikutnya dimulai dengan lembut selama beberapa waktu: layar dan getar dulu, nada dan audio hanya jika suara berlanjut. Matikan agar langsung diperingatkan penuh.",
-        "switch": "Peringatan lembut setelah jeda",
-        "window": "Lama peringatan lembut"
       },
       "adaptVolume": {
         "description": "Saat alarm mulai, perangkat mendengarkan ruangan selama satu detik dan mulai lebih pelan di ruangan yang tenang dan lebih keras di ruangan yang bising. Suara tidak pernah direkam atau disimpan.",

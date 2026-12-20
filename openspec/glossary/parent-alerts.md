@@ -52,7 +52,6 @@ Rows of the acceptance vocabulary for this capability (see [`openspec/glossary.m
 | risky chip               | `seesRiskyChip`                 | The monitor shows the risky chip (a setting without sound runs, not dismissed).                    |
 | no risky chip            | `seesNoRiskyChip`               | The monitor shows no risky chip.                                                                   |
 | pause runs               | `seesPauseFor`                  | A pause of noise alerts runs, with this much time left.                                            |
-| pause undo               | `seesUndoFor`                   | The pause offers Undo for this much longer.                                                        |
 | no pause                 | `seesNoPause`                   | No pause of noise alerts runs.                                                                     |
 | app opened               | `seesAppOpened`                 | The app was opened by a tile tap (monitor with the pause banner, or Home).                         |
 | start volume             | `seesStartVolume`               | The test alert sheet names this start volume (quiet, normal, loud, very loud, not working, fixed). |

@@ -969,22 +969,6 @@
     cursor: pointer;
   }
 
-  /* Pause snackbar: above the dock for a few seconds, one 48 dp Undo target. */
-  .gs-snackbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--gs-space-3);
-    padding: var(--gs-space-1) var(--gs-space-2) var(--gs-space-1) var(--gs-space-4);
-    border-radius: var(--gs-radius-m);
-    background: var(--gs-on-bg);
-    color: var(--gs-bg);
-  }
-  .gs-snackbar .gs-btn {
-    color: var(--gs-bg);
-    text-decoration: underline;
-  }
-
   .gs-action-row {
     display: flex;
     flex-wrap: wrap;

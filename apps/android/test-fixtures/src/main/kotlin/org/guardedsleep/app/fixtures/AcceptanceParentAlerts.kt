@@ -46,8 +46,17 @@ interface ParentAlertsVerbs : DeviceContext {
         }
     }
 
-    fun pauses(duration: Duration) =
-        me.startPause(duration.inWholeMinutes.toInt(), undoExtended = false)
+    /** The parent taps Quiet: noise alerts on this device are silent for 10 minutes. */
+    fun startsQuiet() = me.startPause()
+
+    /** Older name of [startsQuiet] for scenarios that only need a running pause. */
+    fun pauses() = startsQuiet()
+
+    /** The parent taps "+10 min": the end moves 10 minutes later, at most 30 minutes from now. */
+    fun extendsQuiet() = me.extendPause()
+
+    /** The parent taps the Quiet chip: Quiet ends at once, with no gentle start. */
+    fun endsQuiet() = me.endPause()
 
     /** The parent asks the baby phone to silence itself. */
     fun requestsSilence() = me.requestSilenceBaby()
@@ -58,13 +67,10 @@ interface ParentAlertsVerbs : DeviceContext {
     /** The system removed the baby phone's quiet-mode rule. */
     fun losesQuietRule() = driver.removeQuietRule()
 
-    /**
-     * The parent taps the Quick Settings tile; [screenReader] is whether a screen reader is active.
-     * On a locked screen the pause waits for [unlocks].
-     */
-    fun tapsQuickSettingsTile(screenReader: Boolean = false) {
+    /** The parent taps the Quick Settings tile. On a locked screen Quiet waits for [unlocks]. */
+    fun tapsQuickSettingsTile() {
         val result =
-            tapTile(me, driver.wallMs(), screenReader) { block ->
+            tapTile(me, driver.wallMs()) { block ->
                 if (locked) pendingUnlock = block else block.run()
             }
         if (result == TileTapResult.OPEN_APP) appOpened = true
@@ -177,12 +183,17 @@ interface ParentAlertsVerbs : DeviceContext {
         }
     }
 
-    fun seesUndoFor(duration: Duration) {
-        val left = pauseUi?.undoUntilWallMs?.let { it - driver.wallMs() }
-        check(left == duration.inWholeMilliseconds) {
-            "$role sees an undo of $left ms, not $duration"
+    /** Quiet runs on this device and ends at [duration] from now unless a breakthrough comes. */
+    fun seesQuietUntil(duration: Duration) = seesPauseFor(duration)
+
+    /** No Quiet runs on this device. */
+    fun seesNoQuiet() = seesNoPause()
+
+    /** Quiet ended early because the child was loud for 60 s within 120 s; the full alert runs. */
+    fun seesBreakthrough() =
+        check(pauseUi == null && me.parent.value.noiseSinceWallMs != null) {
+            "$role sees no breakthrough: pause $pauseUi, noise ${me.parent.value.noiseSinceWallMs}"
         }
-    }
 
     fun seesNoPause() = check(pauseUi == null) { "$role sees a pause: $pauseUi" }
 

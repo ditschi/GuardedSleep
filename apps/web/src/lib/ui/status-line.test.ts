@@ -16,12 +16,7 @@ const state = (over: Partial<ParentMonitorState> = {}): ParentMonitorState => ({
 });
 const up = (over: Partial<ParentMonitorState> = {}) =>
   state({ link: { ...defaultLinkUi(), phase: "connected" }, ...over });
-const pause = (untilWallMs: number) => ({
-  untilWallMs,
-  quietMs: 120_000,
-  undoUntilWallMs: null,
-  noiseSeen: false,
-});
+const pause = (untilWallMs: number) => ({ untilWallMs });
 
 describe("statusLineOf", () => {
   it("watching with the default setting alerts at once", () => {
@@ -49,11 +44,11 @@ describe("statusLineOf", () => {
     });
   });
 
-  it("a pause names its end time", () => {
+  // spec: parent-alerts/quiet-with-no-alert-running
+  it("Quiet names its end time and nothing else", () => {
     expect(statusLineOf(up({ pause: pause(NOW + 600_000) }), SOUND_AND_VIBRATION, NOW)).toEqual({
       kind: "paused",
       untilWallMs: NOW + 600_000,
-      quietMinutes: 2,
     });
   });
 
@@ -69,11 +64,21 @@ describe("statusLineOf", () => {
     });
   });
 
-  it("the gentle window stays watching", () => {
-    // The gentle banner owns that window; the line keeps the watching case.
+  // spec: parent-alerts/quiet-ends-at-its-time-in-a-quiet-room
+  it("the gentle start names its end", () => {
     expect(
       statusLineOf(up({ softWindowUntilWallMs: NOW + 300_000 }), SOUND_AND_VIBRATION, NOW),
-    ).toEqual({ kind: "at_once" });
+    ).toEqual({ kind: "gentle", untilWallMs: NOW + 300_000 });
+  });
+
+  it("a running noise alert outranks the gentle start", () => {
+    expect(
+      statusLineOf(
+        up({ softWindowUntilWallMs: NOW + 300_000, noiseAlertActive: true }),
+        SOUND_AND_VIBRATION,
+        NOW,
+      ),
+    ).toEqual({ kind: "noise_now" });
   });
 
   it("a running noise alert says so", () => {
@@ -90,7 +95,6 @@ describe("statusLineOf", () => {
     expect(statusLineOf(state({ pause: pause(NOW + 60_000) }), SOUND_AND_VIBRATION, NOW)).toEqual({
       kind: "paused",
       untilWallMs: NOW + 60_000,
-      quietMinutes: 2,
     });
   });
 });

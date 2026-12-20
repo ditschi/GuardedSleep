@@ -309,7 +309,7 @@ fn a_pause_and_its_end_inside_the_after_talk_listen_leave_the_chain_to_the_end_o
     let released = w.now;
     room(&mut w, 10_000, 0.6);
     let mark = w.mark(PARENT);
-    pause_for(&mut w, 600_000);
+    pause_for(&mut w);
     room(&mut w, 10_000, 0.6);
     w.input(PARENT, LinkInput::EndPause);
     // The listen still runs: the End does not start the chain, and neither does the cry.

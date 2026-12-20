@@ -9,7 +9,7 @@ The parent SHALL be able to silence noise alerts on this parent device with one 
 #### Scenario: Quiet during a running alert
 
 - **WHEN** a noise alert runs at 03:02 and Anna taps Quiet
-- **THEN** sound and vibration stop, the status line reads "Quiet until 03:12", and the line "Only this device is quiet. Rings again when the child cries for 1 min." is shown
+- **THEN** sound and vibration stop, the status line reads "Quiet until 03:12", and the line "Only this device. Alerts again after 1 min of crying." is shown
 
 #### Scenario: Quiet with no alert running
 
@@ -33,7 +33,7 @@ Quiet SHALL end in two ways only: at its shown time, or by a breakthrough when t
 #### Scenario: Quiet ends at its time in a quiet room
 
 - **WHEN** Quiet runs until 03:12 and the room is quiet at 03:12
-- **THEN** the status line changes to "Watching. Gentle until 03:22" and nothing vibrates or sounds
+- **THEN** the status line changes to "Watching again. Gentle alert until 03:22" and nothing vibrates or sounds
 
 #### Scenario: Sustained crying breaks through Quiet
 
@@ -68,11 +68,6 @@ Quiet SHALL be stored as an end time that survives reconnects and app restarts. 
 
 - **WHEN** the phone clock is set back by 1 hour during a 10 minute Quiet
 - **THEN** Quiet still ends 10 minutes after it started
-
-#### Scenario: An over-long Quiet request is capped
-
-- **WHEN** an end 24 hours away is requested at 1 s
-- **THEN** Quiet ends at 30 minutes and 1 s
 
 #### Scenario: A restored Quiet end far in the future is capped
 
@@ -168,7 +163,7 @@ Quiet SHALL stay on the device where it was tapped. It SHALL send nothing to the
 #### Scenario: Both parents tap Quiet
 
 - **WHEN** both tap Quiet at 03:02 and the child cries on
-- **THEN** both devices read "Quiet until 03:12 · Only this device is quiet. Rings again when the child cries for 1 min." and both break through at about 03:03 with the full alert
+- **THEN** both devices read "Quiet until 03:12 · Only this device. Alerts again after 1 min of crying." and both break through at about 03:03 with the full alert
 
 ### Requirement: With the child silences noise on both parent devices
 

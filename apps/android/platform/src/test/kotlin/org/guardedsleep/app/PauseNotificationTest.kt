@@ -8,6 +8,7 @@ import org.guardedsleep.app.alerts.AlertController
 import org.guardedsleep.app.alerts.NoiseKind
 import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.wiring.AlertIntents
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -34,7 +35,7 @@ class PauseNotificationTest {
         return shadowOf(manager).allNotifications.single()
     }
 
-    // spec: parent-alerts/pause-from-the-notification
+    // spec: parent-alerts/quiet-during-a-running-alert
     @Test
     fun theNoiseNotificationOffersPauseAsABroadcastThatNeedsNoUnlock() {
         val pause =
@@ -44,5 +45,7 @@ class PauseNotificationTest {
         assertNotNull("the notification has no Pause action", pause)
         // A broadcast, not an activity: tapping it opens nothing over the lock screen.
         assertTrue(shadowOf(pause!!.actionIntent).isBroadcast)
+        // The word the parent reads is Quiet (`one-quiet-rule`); the intent keeps its name.
+        assertEquals("Quiet", pause.title.toString())
     }
 }

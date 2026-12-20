@@ -99,7 +99,7 @@ pub use config::SEED_LEN;
 pub use constants::{
     ALERT_DELAYS_MS, ALERT_TONE_MS, CLAIM_RESULT_TIMEOUT_MS, CLAIM_TTL_MS, DEFAULT_AUDIO_TAIL_MS,
     MAX_AUDIO_TAIL_MS, MAX_HEARTBEAT_MS, MIN_AUDIO_TAIL_MS, MIN_HEARTBEAT_MS, PAUSE_DEFAULT_MS,
-    PAUSE_UNDO_A11Y_MS, PAUSE_UNDO_MS, PROBE_TAIL_MS, PROBE_TONE_HZ, PROBE_TONE_MS, PROBE_TONE_RMS,
+    PAUSE_EXTEND_MS, PROBE_TAIL_MS, PROBE_TONE_HZ, PROBE_TONE_MS, PROBE_TONE_RMS,
     SILENCE_REQUEST_WINDOW_MS,
 };
 pub(crate) use constants::{ALERT_LOG_CAP, MAX_AUDIO_GAP_MS};
@@ -149,17 +149,14 @@ pub enum AlertChannel {
     Sound,
 }
 
-/// Why a pause ended (`rework-noise-alerting`, design D5).
+/// Why Quiet ended (`one-quiet-rule`, design D1): its time, the user's tap, or the breakthrough.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 #[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
 pub enum PauseEndReason {
-    Quiet,
     Duration,
     Manual,
-    Undo,
     Breakthrough,
-    LinkLoss,
 }
 
 // What the platform feeds into the link.
@@ -339,33 +336,19 @@ pub enum LinkInput {
     },
     /// Parent: the measurement failed (capture error, route changed).
     AmbientUnavailable,
-    /// Parent: pause noise alerts for `duration_ms` from now (the alert or the monitor). It
-    /// acknowledges a running event. `undo_extended` asks for the longer Undo window (screen
-    /// reader); the core picks the length.
-    StartPause {
-        duration_ms: u64,
-        undo_extended: bool,
-    },
-    /// Parent: the banner picks a new duration, counted from now.
-    ChangePause {
-        duration_ms: u64,
-    },
+    /// Parent: Quiet (the pause) for [`PAUSE_DEFAULT_MS`] from now (the alert or the monitor).
+    /// It acknowledges a running event.
+    StartPause,
     /// Parent: end the pause at once (banner "End").
     EndPause,
-    /// Parent: undo a pause that started with no running event, within the undo window.
-    UndoPause,
+    /// Parent: "+10 min" of Quiet: the end becomes `min(end + 10 min, now + 30 min)`. Does
+    /// nothing while no Quiet runs.
+    ExtendPause,
     /// Parent: restore the pause of an earlier run after a restart: it ends at `until_ms` (the
     /// core's monotonic clock, converted by the platform from its stored wall time). A pause that
-    /// is already over is not restored. `noise_seen` is the stored "noise occurred" flag.
+    /// is already over is not restored.
     RestorePause {
         until_ms: u64,
-        noise_seen: bool,
-    },
-    /// Parent: the soft alert after a pause that ended through quiet (`rework-noise-alerting`,
-    /// "Soft alert window"): whether it is on and how long the window lasts after that end.
-    SetSoftAlert {
-        enabled: bool,
-        window_ms: u64,
     },
     /// Parent: restore the soft window of an earlier run after a restart: it ends at `until_ms`
     /// (the core's monotonic clock, converted by the platform from its stored wall time).

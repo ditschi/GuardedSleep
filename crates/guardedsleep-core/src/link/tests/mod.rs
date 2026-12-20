@@ -42,6 +42,7 @@ mod pause_cap;
 mod pause_closes_window;
 mod pause_end;
 mod quality;
+mod quiet;
 mod re_report_parent;
 mod redaction;
 mod remote_gate_rate_parent;

@@ -29,44 +29,30 @@ import org.guardedsleep.app.ui.common.Glyph
 import org.guardedsleep.app.ui.common.MinTouch
 import org.guardedsleep.app.ui.common.gatedFor
 import org.guardedsleep.app.ui.model.AppController
-import org.guardedsleep.app.ui.model.PauseUi
-
-/** The pause banner's duration choices (`parent-alerts` "Banner changes the duration"). */
-private val PauseDurations = listOf(5, 10, 30)
 
 /**
- * The pause banner: the sentence with the end time and the quiet minutes, the three durations, End,
- * and the noise indicator. It renders the contract's [PauseUi]; the core decides everything.
+ * The Quiet banner (`one-quiet-rule`): the rule in one sentence, "+10 min" and the Quiet chip that
+ * ends Quiet. The time is in the status line; the core decides the end and the breakthrough.
  */
 @Composable
-internal fun pauseBannerSpec(ctx: BannerContext, controller: AppController): BannerSpec {
-    val pause = ctx.p.pause ?: PauseUi(untilWallMs = ctx.wall)
-    return BannerSpec(
+internal fun pauseBannerSpec(ctx: BannerContext, controller: AppController): BannerSpec =
+    BannerSpec(
         ctx.banner,
-        stringResource(
-            if (pause.noiseSeen) R.string.native_ui_pause_noise_indicator_noise
-            else R.string.native_ui_pause_noise_indicator_quiet
-        ),
+        stringResource(R.string.native_ui_pause_rule),
         null,
         Glyph.PAUSE,
-        titleTag = "pause_noise_indicator",
+        titleTag = "pause_rule",
         extra = { PauseControls(controller) },
     )
-}
 
 @Composable
 private fun PauseControls(controller: AppController) {
     Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PauseDurations.forEach { minutes ->
-                PauseChip(
-                    stringResource(R.string.native_ui_pause_minutes, minutes.toString()),
-                    "pause_duration_$minutes",
-                ) {
-                    controller.changePause(minutes)
-                }
+            PauseChip(stringResource(R.string.native_ui_pause_extend), "quiet_extend_button") {
+                controller.extendPause()
             }
-            PauseChip(stringResource(R.string.native_ui_pause_end), "pause_end_button") {
+            PauseChip(stringResource(R.string.native_ui_pause_chip), "quiet_chip") {
                 controller.endPause()
             }
         }

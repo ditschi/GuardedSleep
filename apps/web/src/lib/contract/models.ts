@@ -188,16 +188,9 @@ export interface AlertSettingUi {
 export type AlertPresetUi =
   "sound_and_vibration" | "vibrate_first" | "screen_and_sound" | "vibrate_only" | "screen_only";
 
-/**
- * A running pause of noise alerts (mirrors `PauseUi`): it ends at `untilWallMs` or after `quietMs`
- * of quiet; the Undo is offered until `undoUntilWallMs` (null: none).
- */
+/** Quiet, a running pause of noise alerts on this device (mirrors `PauseUi`): it ends at `untilWallMs`. */
 export interface PauseUi {
   untilWallMs: number;
-  quietMs: number;
-  undoUntilWallMs: number | null;
-  /** Loud sound was heard during the pause; shown by the noise indicator. */
-  noiseSeen: boolean;
 }
 
 export interface MissedEventsUi {
@@ -270,10 +263,12 @@ export interface ParentMonitorState {
   audioMuted: boolean;
   /** Noise alerts are paused (rendered from the core's pause events); null when not. */
   pause: PauseUi | null;
-  /** The gentle-alert window after a pause is open until then (wall clock); null when not. */
+  /** The fixed gentle start after Quiet ran out is open until then (wall clock); null when not. */
   softWindowUntilWallMs: number | null;
-  /** A pause just ended without the parent's own tap: "Alerts are on again" shows until then. */
+  /** Quiet just ended: the status note shows until then (wall clock); null when none. */
   pauseEndedNoteUntilWallMs: number | null;
+  /** The note after a tap on the Quiet chip: "Watching." instead of the gentle or breakthrough text. */
+  pauseEndedByTap: boolean;
   readiness: ReadinessIssue[];
   silenceRequest: SilenceRequest;
   missed: MissedEventsUi | null;
@@ -680,10 +675,6 @@ export interface SettingsState {
   /** The risky settings whose warning was seen (once per setting). */
   acknowledgedRiskyWarnings: AlertSettingUi[];
   alertGainPct: number;
-  /** Parent: the soft alert after a pause that ended through quiet (`parent-alerts`). */
-  softAlertEnabled: boolean;
-  /** Parent: how long the soft window lasts after that end: 5, 10, 20 or 30 minutes. */
-  softAlertWindowMin: number;
   /**
    * Parent: "Adapt start volume to surroundings" (`web-client`). Memory only on the web: the browser
    * keeps the permission, the page never stores the switch or a level.
@@ -914,6 +905,7 @@ export function defaultParentMonitor(): ParentMonitorState {
     pause: null,
     softWindowUntilWallMs: null,
     pauseEndedNoteUntilWallMs: null,
+    pauseEndedByTap: false,
     readiness: [],
     silenceRequest: "idle",
     missed: null,
@@ -1039,8 +1031,6 @@ export function defaultSettings(): SettingsState {
     defaultAlertSetting: SOUND_AND_VIBRATION,
     acknowledgedRiskyWarnings: [],
     alertGainPct: 100,
-    softAlertEnabled: true,
-    softAlertWindowMin: 10,
     adaptStartVolume: false,
     adaptOfferDismissed: false,
     flashEnabled: false,

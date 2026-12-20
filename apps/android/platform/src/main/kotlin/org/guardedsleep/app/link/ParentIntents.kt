@@ -40,7 +40,7 @@ internal class ParentIntents(
         }
         restorePause(runner)
         sendAlertSetting(s.defaultAlertSetting, runner)
-        startSoftAlert(runner, s)
+        restoreGentleStart(runner)
     }
 
     fun manageInput(input: LinkInput) {
@@ -114,17 +114,13 @@ internal class ParentIntents(
         }
     }
 
-    /** The core owns the end, the undo window and the breakthrough; this only asks. */
-    fun startPause(minutes: Int, undoExtended: Boolean) {
-        currentRun()?.runner?.input(LinkInput.StartPause(minutesMs(minutes), undoExtended))
+    /** The core owns the length (10 minutes), the cap and the breakthrough; this only asks. */
+    fun startPause() {
+        currentRun()?.runner?.input(LinkInput.StartPause)
     }
 
-    fun changePause(minutes: Int) {
-        currentRun()?.runner?.input(LinkInput.ChangePause(minutesMs(minutes)))
-    }
-
-    fun undoPause() {
-        currentRun()?.runner?.input(LinkInput.UndoPause)
+    fun extendPause() {
+        currentRun()?.runner?.input(LinkInput.ExtendPause)
     }
 
     fun endPause() {
@@ -139,33 +135,12 @@ internal class ParentIntents(
         val untilWall = settingsRepo.current.pauseUntilWallMs ?: return
         val remainingMs = untilWall - clock.wallMs()
         if (remainingMs <= 0) return
-        runner.input(
-            LinkInput.RestorePause(
-                clock.elapsedMs().toULong() + remainingMs.toULong(),
-                settingsRepo.current.pauseNoiseSeen,
-            )
-        )
+        runner.input(LinkInput.RestorePause(clock.elapsedMs().toULong() + remainingMs.toULong()))
     }
 
-    /** A new parent run: the setting first, then a stored open window, if any. */
-    fun startSoftAlert(runner: LinkRunner, s: SettingsState) {
-        sendSoftAlert(runner, s)
+    /** A new parent run: a stored open gentle start continues, if any. */
+    private fun restoreGentleStart(runner: LinkRunner) {
         restoreSoftWindow(runner)
-        parentModel.showStoredSoftWindow(settingsRepo.current.softWindowUntilWallMs)
-    }
-
-    /** The core is told again as soon as the setting changes (parent runs only). */
-    fun softAlertChanged(r: Run, before: SettingsState, after: SettingsState) {
-        if (r.role == Role.PARENT && after.softAlertChangedFrom(before)) {
-            sendSoftAlert(r.runner, after)
-        }
-    }
-
-    /** The soft alert setting goes to the core at every parent link start and on every change. */
-    private fun sendSoftAlert(runner: LinkRunner, s: SettingsState) {
-        runner.input(LinkInput.SetSoftAlert(s.softAlertEnabled, minutesMs(s.softAlertWindowMin)))
-        // Switching off closes the core's window; the stored end goes with it.
-        if (!s.softAlertEnabled) settingsRepo.update { it.copy(softWindowUntilWallMs = null) }
         parentModel.showStoredSoftWindow(settingsRepo.current.softWindowUntilWallMs)
     }
 
@@ -184,8 +159,6 @@ internal class ParentIntents(
             LinkInput.RestoreSoftWindow(clock.elapsedMs().toULong() + remainingMs.toULong())
         )
     }
-
-    private fun minutesMs(minutes: Int): ULong = (minutes * 60_000L).toULong()
 
     fun acknowledgeAlarm() {
         currentRun()?.runner?.input(LinkInput.AcknowledgeAlarm)

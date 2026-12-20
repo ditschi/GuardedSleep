@@ -63,9 +63,9 @@ test("monitoring screens with fake media: content, a11y, listen, stop", async ()
     await parent.keyboard.press("Enter");
     await expect(listen).toHaveAttribute("data-listen", "off");
 
-    // One tap pauses (with the Undo snackbar), then the banner ends the pause again.
+    // One tap starts Quiet (no Undo), then the chip ends it again.
     await pauseThenEnd(parent, async () => {
-      await expect(parent.getByTestId("parent_pause_snackbar")).toBeVisible();
+      await expect(parent.getByTestId("parent_pause_snackbar")).toHaveCount(0);
       await expectNoAxeViolations(parent);
     });
 

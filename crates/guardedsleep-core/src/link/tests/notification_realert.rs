@@ -71,13 +71,7 @@ fn an_event_never_re_alerts_more_than_five_times() {
 fn pause_stops_the_re_alerts() {
     let mut r = Run::new(NOW, NOW);
     r.advance_to(30_000);
-    r.input_at(
-        at(30_000),
-        LinkInput::StartPause {
-            duration_ms: PAUSE_DEFAULT_MS,
-            undo_extended: false,
-        },
-    );
+    r.input_at(at(30_000), LinkInput::StartPause);
     r.advance_to(110_000);
     assert_eq!(realerts(&r), vec![(0, 0), (20_000, 1)]);
 }

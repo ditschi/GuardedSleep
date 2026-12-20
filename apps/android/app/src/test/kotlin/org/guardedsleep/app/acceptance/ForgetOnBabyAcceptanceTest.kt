@@ -1,6 +1,5 @@
 package org.guardedsleep.app.acceptance
 
-import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import org.guardedsleep.app.fixtures.Acceptance
 import org.guardedsleep.app.ui.model.CauseHint
@@ -124,7 +123,7 @@ class ForgetOnBabyAcceptanceTest {
     @Test
     fun aParentThatPausedItsAlertsIsStillConnectedAndStays() {
         val world = monitoringBabyWithTwoParents()
-        world.parent.pauses(10.minutes)
+        world.parent.pauses()
 
         assertConnectedParentStays(world)
     }

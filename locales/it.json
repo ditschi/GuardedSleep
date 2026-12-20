@@ -58,12 +58,12 @@
       "noiseText": "Il dispositivo del bambino sente un suono.",
       "noiseTestTitle": "Avviso di prova",
       "noiseTestText": "Questa è una prova. Il dispositivo del bambino resta in silenzio.",
-      "actionPause": "Pausa 10 min",
+      "actionPause": "Silenzio",
       "actionChecking": "Sto controllando",
       "tileConnected": "Connesso",
       "tileConnecting": "Connessione in corso",
       "tileNoConnection": "Nessuna connessione",
-      "tilePausedUntil": "In pausa fino alle {time}",
+      "tilePausedUntil": "Silenzio fino alle {time}",
       "tileNotMonitoring": "Nessun monitoraggio",
       "linkLostTitle": "Connessione persa",
       "linkLostText": "Nessuna connessione al dispositivo del bambino. Controlla subito il bambino.",
@@ -385,17 +385,14 @@
         "stateOff": "Non in ascolto"
       },
       "pause": {
-        "button": "Metti in pausa gli avvisi sonori",
-        "minutes": "{minutes} min",
-        "end": "Termina pausa",
-        "tile": "Metti in pausa gli avvisi sonori",
-        "tilePaused": "In pausa",
-        "snackbar": "Avvisi sonori in pausa per {minutes} min",
-        "undo": "Annulla",
-        "bannerUntil": "In pausa fino alle {time}, o dopo {minutes} min di silenzio",
         "bannerGentle": "Avvisi delicati fino alle {time}",
-        "noiseIndicatorQuiet": "Finora tranquillo",
-        "noiseIndicatorNoise": "Rumore sentito durante la pausa"
+        "quietUntil": "Silenzio fino alle {time}",
+        "rule": "Solo questo dispositivo. Allarme di nuovo dopo 1 min di pianto.",
+        "chip": "Silenzio",
+        "extend": "+10 min",
+        "gentleNote": "Di nuovo in ascolto. Allarme delicato fino alle {time}",
+        "watchingNote": "In ascolto.",
+        "breakthroughNote": "Forte per 1 min. Silenzio terminato"
       },
       "probe": {
         "button": "Avviso di prova",
@@ -1011,11 +1008,6 @@
         "fallbackHeadphones": "Cuffie scollegate, avvisi ora sull'altoparlante del telefono",
         "fallbackBluetooth": "Bluetooth scollegato, avvisi ora sull'altoparlante del telefono",
         "bluetoothDevice": "dispositivo Bluetooth"
-      },
-      "softAlert": {
-        "description": "Quando una pausa termina perché la stanza era tranquilla, il successivo avviso di rumore parte in modo delicato per un po': prima schermo e vibrazione, suono e audio solo se il rumore continua. Disattivalo per essere avvisato subito in modo completo.",
-        "switch": "Avviso delicato dopo una pausa",
-        "window": "Durata dell'avviso delicato"
       },
       "adaptVolume": {
         "description": "Quando inizia un allarme, il dispositivo ascolta la stanza per un secondo e parte più piano in una stanza silenziosa e più forte in una rumorosa. Il suono non viene mai registrato né conservato.",

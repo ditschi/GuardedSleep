@@ -167,7 +167,7 @@ fn a_noise_pause_does_not_delay_level_2_or_the_alarm() {
     // spec: link-supervision/snooze-never-mutes-escalation-failure
     let mut w = World::connected();
     w.advance(3_000);
-    pause_for(&mut w, 600_000);
+    pause_for(&mut w);
     let m = w.mark(PARENT);
     w.set_net(BABY, false);
     w.advance(30_000);

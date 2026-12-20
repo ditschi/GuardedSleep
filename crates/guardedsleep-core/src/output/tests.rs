@@ -51,7 +51,6 @@ fn alert_ended_by_pause() {
         10_000,
         &LinkEvent::PauseStarted {
             until_ms: 1_810_000,
-            undo_until_ms: None,
         },
     );
     assert_eq!(

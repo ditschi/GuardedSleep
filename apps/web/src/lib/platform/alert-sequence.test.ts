@@ -118,7 +118,7 @@ describe("the alert sequence follows the core's events", () => {
     it("mutes when a pause starts and a loud report does not unmute it", () => {
       const t = setup();
       soundRuns(t);
-      t.event({ type: "pause_started", until_ms: 900_000, undo_until_ms: null });
+      t.event({ type: "pause_started", until_ms: 900_000 });
       expect(t.muted).toBe(true);
       expect(t.effects.log).toContain("alertEnded");
       t.model.onRemoteLevel(0.9, t.time.elapsedMs());
@@ -148,49 +148,36 @@ describe("the alert sequence follows the core's events", () => {
     });
   });
 
-  describe("the pause is rendered from the core's events", () => {
-    // spec: parent-alerts/monitor-view-during-a-pause
-    it("shows the end and the undo window on the wall clock", () => {
+  describe("Quiet is rendered from the core's events", () => {
+    // spec: parent-alerts/quiet-with-no-alert-running
+    it("shows only the end on the wall clock", () => {
       const t = setup();
       t.time.advance(2_000);
       const now = t.time.elapsedMs();
-      t.event({ type: "pause_started", until_ms: now + 900_000, undo_until_ms: now + 10_000 });
-      expect(t.state.pause).toEqual({
-        untilWallMs: t.time.wallMs() + 900_000,
-        quietMs: 120_000,
-        undoUntilWallMs: t.time.wallMs() + 10_000,
-        noiseSeen: false,
-      });
-      expect(t.effects.log).toContain(`pause:${t.time.wallMs() + 900_000}`);
+      t.event({ type: "pause_started", until_ms: now + 600_000 });
+      expect(t.state.pause).toEqual({ untilWallMs: t.time.wallMs() + 600_000 });
+      expect(t.effects.log).toContain(`pause:${t.time.wallMs() + 600_000}`);
     });
 
-    // spec: parent-alerts/banner-sentence-names-the-time
-    it("moves the end when the core changes it and clears at its end", () => {
+    // spec: parent-alerts/extending-quiet-is-capped-at-30-minutes-remaining
+    it("moves the end when the core extends it and clears at its end", () => {
       const t = setup();
       const now = t.time.elapsedMs();
-      t.event({ type: "pause_started", until_ms: now + 900_000, undo_until_ms: null });
-      t.event({ type: "pause_changed", until_ms: now + 1_800_000 });
-      expect(t.state.pause?.untilWallMs).toBe(t.time.wallMs() + 1_800_000);
+      t.event({ type: "pause_started", until_ms: now + 600_000 });
+      t.event({ type: "pause_changed", until_ms: now + 1_200_000 });
+      expect(t.state.pause?.untilWallMs).toBe(t.time.wallMs() + 1_200_000);
       t.event({ type: "pause_ended", reason: "manual" });
       expect(t.state.pause).toBeNull();
       expect(t.effects.log).toContain("pause:null");
     });
 
-    it("marks loud sound heard during the pause, for display only", () => {
-      const t = setup();
-      const now = t.time.elapsedMs();
-      t.event({ type: "pause_started", until_ms: now + 900_000, undo_until_ms: null });
-      t.model.onRemoteLevel(0.9, t.time.elapsedMs());
-      expect(t.state.pause?.noiseSeen).toBe(true);
-    });
-
-    // spec: parent-alerts/pause-from-a-running-alert
-    it("offers no undo for a pause the core started from an alert", () => {
+    // spec: parent-alerts/quiet-during-a-running-alert
+    it("carries no undo for Quiet started from an alert", () => {
       const t = setup();
       soundRuns(t);
       const now = t.time.elapsedMs();
-      t.event({ type: "pause_started", until_ms: now + 900_000, undo_until_ms: null });
-      expect(t.state.pause?.undoUntilWallMs).toBeNull();
+      t.event({ type: "pause_started", until_ms: now + 600_000 });
+      expect(Object.keys(t.state.pause ?? {})).toEqual(["untilWallMs"]);
     });
   });
 

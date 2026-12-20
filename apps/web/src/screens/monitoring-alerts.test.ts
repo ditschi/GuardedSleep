@@ -37,7 +37,7 @@ describe("S10 noise alert", () => {
     expect(alert).toHaveAccessibleName("The child is making sound");
     expect(screen.getByTestId("alert_since")).toHaveTextContent(/since \d/);
     expect(screen.getByTestId("parent_noise_alert")).toHaveAttribute("data-palette", "noise");
-    expect(screen.getByTestId("alert_pause_button")).toHaveTextContent("Pause noise alerts");
+    expect(screen.getByTestId("alert_pause_button")).toHaveTextContent("Quiet");
     expect(screen.queryByTestId("alert_close")).toBeNull();
     expect(screen.getByTestId("alert_meter")).toHaveAccessibleName("Sound level: loud");
     expect(screen.queryByTestId("parent_headline")).toBeNull();
@@ -68,13 +68,14 @@ describe("S10 noise alert", () => {
     await waitFor(() => expect(document.title).toBe(before));
   });
 
-  it("pauses for 10 minutes from the alert and returns to the monitor", async () => {
+  // spec: parent-alerts/quiet-during-a-running-alert
+  it("starts Quiet from the alert and returns to the monitor", async () => {
     await noiseStarts();
     await fireEvent.click(await screen.findByTestId("alert_pause_button"));
-    expect(c.calls).toContainEqual(["startPause", 10, false]);
+    expect(c.calls).toContainEqual(["startPause"]);
     expect(await screen.findByTestId("parent_headline")).toBeInTheDocument();
     expect(screen.queryByRole("alertdialog")).toBeNull();
-    // The core offers no Undo for a pause started from a running alert.
+    // Quiet has no Undo.
     expect(screen.queryByTestId("pause_undo_button")).toBeNull();
   });
 

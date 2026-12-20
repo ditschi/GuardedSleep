@@ -378,20 +378,10 @@ impl Link {
     /// The pause controls (design D5); anything else reaching the parent group is ignored.
     fn parent_pause_input(&mut self, input: LinkInput, out: &mut Vec<LinkAction>) {
         match input {
-            LinkInput::StartPause {
-                duration_ms,
-                undo_extended,
-            } => self.on_start_pause(duration_ms, undo_extended, out),
-            LinkInput::ChangePause { duration_ms } => self.on_change_pause(duration_ms, out),
+            LinkInput::StartPause => self.on_start_pause(out),
+            LinkInput::ExtendPause => self.on_extend_pause(out),
             LinkInput::EndPause => self.on_end_pause(out),
-            LinkInput::UndoPause => self.on_undo_pause(out),
-            LinkInput::RestorePause {
-                until_ms,
-                noise_seen,
-            } => self.on_restore_pause(until_ms, noise_seen, out),
-            LinkInput::SetSoftAlert { enabled, window_ms } => {
-                self.on_set_soft_alert(enabled, window_ms)
-            }
+            LinkInput::RestorePause { until_ms } => self.on_restore_pause(until_ms, out),
             LinkInput::RestoreSoftWindow { until_ms } => self.on_restore_soft_window(until_ms),
             _ => self.parent_manage_input(input, out),
         }

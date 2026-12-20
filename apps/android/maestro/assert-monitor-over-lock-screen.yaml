@@ -53,12 +53,12 @@ appId: org.guardedsleep.app.dev
           id: "sheet_more"
       - assertNotVisible:
           text: ".*${NAME}.*"
-      # Pause needs no unlock.
+      # Quiet needs no unlock.
       - tapOn:
           id: "alert_pause_button"
       - extendedWaitUntil:
           visible:
-            id: "pause_end_button|pause_undo_button"
+            id: "quiet_chip"
           timeout: 10000
       # More does: the system keyguard asks and the sheet stays closed.
       - tapOn:

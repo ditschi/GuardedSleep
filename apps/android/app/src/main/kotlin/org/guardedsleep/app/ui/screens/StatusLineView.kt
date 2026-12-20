@@ -29,7 +29,7 @@ internal fun StatusLineView(frame: MonitorFrame) {
     // After a pause ended by itself the note stands in for the line for a few seconds.
     if (pauseEndedNoteShows(frame.p, frame.wall)) {
         Text(
-            stringResource(R.string.native_ui_status_line_pause_ended),
+            pauseEndNoteText(frame),
             statusLineModifier.testTag("pause_ended_note"),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
@@ -54,13 +54,27 @@ internal fun statusLineText(line: StatusLine): String =
         StatusLine.ScreenOnly -> stringResource(R.string.native_ui_status_line_screen_only)
         is StatusLine.Custom ->
             stringResource(R.string.native_ui_status_line_custom, alertStateLine(line.setting))
-        // The rule is stated once, here: the pause banner no longer repeats it.
+        // The time is stated once, here; the banner carries the rule.
         is StatusLine.Paused ->
-            stringResource(
-                R.string.native_ui_pause_banner_until,
-                formatTime(line.untilWallMs),
-                line.quietMinutes.toString(),
-            )
+            stringResource(R.string.native_ui_pause_quiet_until, formatTime(line.untilWallMs))
+        is StatusLine.Gentle ->
+            stringResource(R.string.native_ui_pause_gentle_note, formatTime(line.untilWallMs))
         StatusLine.Listening -> stringResource(R.string.native_ui_status_line_listening)
         StatusLine.NoiseNow -> stringResource(R.string.native_ui_status_line_noise_now)
     }
+
+/**
+ * The note after Quiet ended: "Watching." after the parent's tap, the gentle start after an end at
+ * its time, a breakthrough opens none. The core decides which; the contract carries the gentle end
+ * only while it runs.
+ */
+@Composable
+private fun pauseEndNoteText(frame: MonitorFrame): String {
+    val gentleUntil = frame.p.softWindowUntilWallMs?.takeIf { it > frame.wall }
+    return when {
+        frame.p.pauseEndedByTap -> stringResource(R.string.native_ui_pause_watching_note)
+        gentleUntil != null ->
+            stringResource(R.string.native_ui_pause_gentle_note, formatTime(gentleUntil))
+        else -> stringResource(R.string.native_ui_pause_breakthrough_note)
+    }
+}

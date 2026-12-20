@@ -58,12 +58,12 @@
       "noiseText": "赤ちゃん用端末が音を検知しました。",
       "noiseTestTitle": "テストアラート",
       "noiseTestText": "これはテストです。赤ちゃん用端末は鳴りません。",
-      "actionPause": "10分一時停止",
+      "actionPause": "ミュート",
       "actionChecking": "確認中です",
       "tileConnected": "接続済み",
       "tileConnecting": "接続中",
       "tileNoConnection": "接続なし",
-      "tilePausedUntil": "{time} まで一時停止中",
+      "tilePausedUntil": "{time}までミュート",
       "tileNotMonitoring": "監視していません",
       "linkLostTitle": "接続が切れました",
       "linkLostText": "赤ちゃん用端末に接続できません。今すぐお子さんの様子を見てください。",
@@ -385,17 +385,14 @@
         "stateOff": "聞いていません"
       },
       "pause": {
-        "button": "音のアラートを一時停止",
-        "minutes": "{minutes}分",
-        "end": "一時停止を終了",
-        "tile": "音のアラートを一時停止",
-        "tilePaused": "一時停止中",
-        "snackbar": "音のアラートを{minutes}分一時停止しました",
-        "undo": "元に戻す",
-        "bannerUntil": "{time} まで、または {minutes} 分静かな状態が続くまで一時停止中",
         "bannerGentle": "{time} までやさしい通知",
-        "noiseIndicatorQuiet": "ここまで静かです",
-        "noiseIndicatorNoise": "一時停止中に物音がしました"
+        "quietUntil": "{time}までミュート",
+        "rule": "この端末のみ。1分泣き続けると再び通知します。",
+        "chip": "ミュート",
+        "extend": "+10分",
+        "gentleNote": "見守り再開。やさしい通知は {time} まで",
+        "watchingNote": "見守り中。",
+        "breakthroughNote": "1分間大きな音。ミュート終了"
       },
       "probe": {
         "button": "テストアラート",
@@ -1011,11 +1008,6 @@
         "fallbackHeadphones": "ヘッドホンが切断されました。アラートは本体スピーカーで再生します",
         "fallbackBluetooth": "Bluetooth が切断されました。アラートは本体スピーカーで再生します",
         "bluetoothDevice": "Bluetoothデバイス"
-      },
-      "softAlert": {
-        "description": "部屋が静かになって一時停止が終わると、次の物音の通知はしばらくやさしく始まります。まず画面と振動で知らせ、音が続く場合にだけ通知音と音声が加わります。オフにすると、すぐにすべての方法で通知します。",
-        "switch": "一時停止後のやさしい通知",
-        "window": "やさしい通知の継続時間"
       },
       "adaptVolume": {
         "description": "アラートが始まると、端末は1秒間部屋の音を聞き、静かな部屋では小さめに、騒がしい部屋では大きめに鳴り始めます。音が録音されたり保存されたりすることはありません。",

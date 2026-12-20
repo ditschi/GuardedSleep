@@ -68,12 +68,12 @@
       "noiseText": "The baby device hears a sound.",
       "noiseTestTitle": "Test alert",
       "noiseTestText": "This is a test. The baby device stays silent.",
-      "actionPause": "Pause 10 min",
+      "actionPause": "Quiet",
       "actionChecking": "I'm checking",
       "tileConnected": "Connected",
       "tileConnecting": "Connecting",
       "tileNoConnection": "No connection",
-      "tilePausedUntil": "Paused until {time}",
+      "tilePausedUntil": "Quiet until {time}",
       "tileNotMonitoring": "Not monitoring",
       "linkLostTitle": "Connection lost",
       "linkLostText": "No connection to the baby device. Check on the child now.",
@@ -451,22 +451,17 @@
         "screenOnly": "Watching. Noise lights the screen only, no sound",
         "custom": "Watching. {alerts}",
         "listening": "Listening to the room. Noise plays it, no alarm tone",
-        "noiseNow": "Noise heard. Alerting you now",
-        "pauseEnded": "Alerts are on again"
+        "noiseNow": "Noise heard. Alerting you now"
       },
       "pause": {
-        "button": "Pause noise alerts",
-        "minutes": "{minutes} min",
-        "end": "End pause",
-        "tile": "Pause noise alerts",
-        "tilePaused": "Paused",
-        "snackbar": "Noise alerts paused for {minutes} min",
-        "undo": "Undo",
-        "consequenceTile": "No alerts for {minutes} min",
-        "bannerUntil": "Paused until {time}, or after {minutes} min of quiet",
         "bannerGentle": "Gentle alerts until {time}",
-        "noiseIndicatorQuiet": "Quiet so far",
-        "noiseIndicatorNoise": "Noise heard during the pause"
+        "quietUntil": "Quiet until {time}",
+        "rule": "Only this device. Alerts again after 1 min of crying.",
+        "chip": "Quiet",
+        "extend": "+10 min",
+        "gentleNote": "Watching again. Gentle alert until {time}",
+        "watchingNote": "Watching.",
+        "breakthroughNote": "Loud for 1 min. Quiet ended"
       },
       "probe": {
         "button": "Test alert",
@@ -1132,11 +1127,6 @@
         "helpFlash": "Android's flash notifications can also flash the camera light or the screen at each alert. You find them in the accessibility settings.",
         "helpTest": "A test alert only shows whether the watch reacts at all, not how it behaves in a real alert.",
         "helpPhoneApps": "Switching this off keeps alerts off the watch, but apps on the phone still see alerts while the setting is off."
-      },
-      "softAlert": {
-        "description": "When a pause ends because the room was quiet, the next noise alert starts gently for a while: screen and vibration first, tone and audio only if the noise goes on. Switch it off to be alerted in full at once.",
-        "switch": "Gentle alert after a pause",
-        "window": "Gentle alert lasts"
       },
       "adaptVolume": {
         "description": "When an alert starts, listen to the room for one second and start quieter in a quiet room and louder in a noisy one. The sound is never recorded or kept.",

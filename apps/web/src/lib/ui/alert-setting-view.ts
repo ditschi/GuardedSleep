@@ -1,4 +1,4 @@
-import type { AlertPresetUi, AlertSettingUi, ChannelPlanUi, PauseUi } from "../contract";
+import type { AlertPresetUi, AlertSettingUi, ChannelPlanUi } from "../contract";
 import type { MessageKey } from "../i18n/keys";
 import type { Translate } from "../i18n/translate";
 
@@ -62,11 +62,6 @@ export function presetOf(
     if (sameSetting(setting, value)) return name;
   }
   return "custom";
-}
-
-/** The Undo of the pause banner: shown while the core's window runs, never after it. */
-export function undoOffered(pause: PauseUi | null, nowWallMs: number): boolean {
-  return pause !== null && pause.undoUntilWallMs !== null && nowWallMs < pause.undoUntilWallMs;
 }
 
 /** A preset as the picker lists it: the value, its label and the slug of the stable test id. */

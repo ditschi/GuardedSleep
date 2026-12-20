@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { alertStateLine, undoOffered } from "../lib/ui/alert-setting-view";
+  import { alertStateLine } from "../lib/ui/alert-setting-view";
   import { pauseEndedNoteShows, statusLineOf } from "../lib/ui/status-line";
   import { onDestroy, untrack } from "svelte";
   import { useController } from "../lib/contract";
@@ -171,11 +171,9 @@
       case "custom":
         return $t("native.ui.statusLine.custom", { alerts: alertStateLine(line.setting, $t) });
       case "paused":
-        // The full rule, once: the pause banner keeps only the noise line and the chips.
-        return $t("native.ui.pause.bannerUntil", {
-          time: clock(line.untilWallMs),
-          minutes: line.quietMinutes,
-        });
+        return $t("native.ui.pause.quietUntil", { time: clock(line.untilWallMs) });
+      case "gentle":
+        return $t("native.ui.pause.gentleNote", { time: clock(line.untilWallMs) });
       case "listening":
         return $t("native.ui.statusLine.listening");
       case "noise_now":
@@ -235,13 +233,16 @@
   const pauseActive = $derived(
     $parent.pause !== null && $parent.pause.untilWallMs > $everySecond.wallMs,
   );
-  // The Undo window is the core's (`undoUntilWallMs`); a pause from a running alert has none.
-  const undoShown = $derived(undoOffered($parent.pause, $everySecond.wallMs));
-  const pausedMinutes = $derived(
-    $parent.pause === null
-      ? 0
-      : Math.max(1, Math.round(($parent.pause.untilWallMs - $everySecond.wallMs) / 60_000)),
-  );
+
+  // A tap says "Watching."; otherwise the open gentle start or the breakthrough names itself.
+  const pauseEndedNoteText = $derived.by((): string => {
+    const gentleUntil = $parent.softWindowUntilWallMs;
+    if ($parent.pauseEndedByTap) return $t("native.ui.pause.watchingNote");
+    if (gentleUntil !== null && gentleUntil > $everySecond.wallMs) {
+      return $t("native.ui.pause.gentleNote", { time: formatClock(gentleUntil, $locale) });
+    }
+    return $t("native.ui.pause.breakthroughNote");
+  });
 
   const missedText = $derived.by(() => {
     const m = $parent.missed;
@@ -309,13 +310,6 @@
   let questionOpen = $state(false);
   let localOnly = $state(false);
   let awaitingTest = $state(false);
-
-  /** One tap pauses for the default time; the banner then changes the duration. */
-  const PAUSE_TAP_MINUTES = 10;
-  // While paused the tile says so by label only; the status line has the time.
-  const pauseTileSub = $derived(
-    pauseActive ? null : $t("native.ui.pause.consequenceTile", { minutes: PAUSE_TAP_MINUTES }),
-  );
 
   let talkHint = $state<TalkHint | null>(null);
 
@@ -418,7 +412,7 @@
 
     {#if pauseEndedNoteShows($parent, $everySecond.wallMs)}
       <p class="gs-status-line" data-testid="pause_ended_note">
-        {$t("native.ui.statusLine.pauseEnded")}
+        {pauseEndedNoteText}
       </p>
     {:else if statusLineText !== null}
       <p class="gs-status-line" data-testid="status_line">{statusLineText}</p>
@@ -587,15 +581,6 @@
       </Card>
     {/if}
 
-    {#if undoShown}
-      <div class="gs-snackbar" role="status" data-testid="parent_pause_snackbar">
-        <span>{$t("native.ui.pause.snackbar", { minutes: pausedMinutes })}</span>
-        <Button variant="text" testid="pause_undo_button" onclick={() => controller.undoPause()}>
-          {$t("native.ui.pause.undo")}
-        </Button>
-      </div>
-    {/if}
-
     <TalkStatus
       talk={$parent}
       web={$webTalk}
@@ -628,17 +613,14 @@
           data-kind="pause"
           data-paused={pauseActive || undefined}
           data-testid="alert_pause_button"
-          aria-label={pauseActive
-            ? `${$t("native.ui.pause.button")}, ${$t("native.ui.pause.tilePaused")}`
-            : undefined}
-          onclick={() => controller.startPause(PAUSE_TAP_MINUTES, false)}
+          aria-pressed={pauseActive}
+          onclick={() => {
+            if (!pauseActive) controller.startPause();
+          }}
         >
           <Glyph name="pauseZ" />
           <span class="gs-tile__text">
-            <span class="gs-tile__label">
-              {$t(pauseActive ? "native.ui.pause.tilePaused" : "native.ui.pause.tile")}
-            </span>
-            {#if pauseTileSub !== null}<span class="gs-tile__sub">{pauseTileSub}</span>{/if}
+            <span class="gs-tile__label">{$t("native.ui.pause.chip")}</span>
           </span>
         </button>
         <button

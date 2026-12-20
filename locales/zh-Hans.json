@@ -58,12 +58,12 @@
       "noiseText": "宝宝设备听到了声音。",
       "noiseTestTitle": "测试提醒",
       "noiseTestText": "这是测试。宝宝设备保持安静。",
-      "actionPause": "暂停 10 分钟",
+      "actionPause": "静音",
       "actionChecking": "我在查看",
       "tileConnected": "已连接",
       "tileConnecting": "正在连接",
       "tileNoConnection": "没有连接",
-      "tilePausedUntil": "已暂停，至 {time}",
+      "tilePausedUntil": "静音至 {time}",
       "tileNotMonitoring": "未在监控",
       "linkLostTitle": "连接中断",
       "linkLostText": "与宝宝设备失去连接。请立即去看看孩子。",
@@ -385,17 +385,14 @@
         "stateOff": "未在收听"
       },
       "pause": {
-        "button": "暂停噪声提醒",
-        "minutes": "{minutes} 分钟",
-        "end": "结束暂停",
-        "tile": "暂停噪声提醒",
-        "tilePaused": "已暂停",
-        "snackbar": "噪声提醒已暂停 {minutes} 分钟",
-        "undo": "撤销",
-        "bannerUntil": "已暂停至 {time}，或安静 {minutes} 分钟后结束",
         "bannerGentle": "柔和提醒持续到 {time}",
-        "noiseIndicatorQuiet": "目前安静",
-        "noiseIndicatorNoise": "暂停期间听到了声音"
+        "quietUntil": "静音至 {time}",
+        "rule": "仅限此设备。哭闹 1 分钟后再次报警。",
+        "chip": "静音",
+        "extend": "+10 分钟",
+        "gentleNote": "已恢复监听。柔和提醒至 {time}",
+        "watchingNote": "监听中。",
+        "breakthroughNote": "持续大声 1 分钟。静音已结束"
       },
       "probe": {
         "button": "测试提醒",
@@ -1011,11 +1008,6 @@
         "fallbackHeadphones": "耳机已断开，警报现在通过手机扬声器播放",
         "fallbackBluetooth": "蓝牙已断开，警报现在通过手机扬声器播放",
         "bluetoothDevice": "蓝牙设备"
-      },
-      "softAlert": {
-        "description": "当暂停因房间安静而结束时，下一次噪音提醒会先柔和地开始一段时间：先是屏幕和振动，只有噪音持续时才响起提示音并播放声音。关闭后将立即收到完整提醒。",
-        "switch": "暂停后的柔和提醒",
-        "window": "柔和提醒持续时间"
       },
       "adaptVolume": {
         "description": "警报开始时，设备会听一秒钟房间的声音：房间安静时以较小音量开始，房间嘈杂时以较大音量开始。声音绝不会被录制或保存。",
