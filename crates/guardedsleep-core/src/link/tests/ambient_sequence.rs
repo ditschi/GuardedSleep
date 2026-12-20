@@ -78,7 +78,9 @@ fn assert_never_measured(mut s: Scene, until: u64) {
 fn a_parent_who_is_listening_is_not_measured() {
     let mut s = Scene::adapting();
     s.input(LinkInput::SetListen { enabled: true });
-    assert_never_measured(s, 5_000);
+    s.noise(0);
+    s.run_to(5_000);
+    assert_eq!(s.requests(), Vec::<u64>::new());
 }
 
 /// An adapting scene whose output is off the speaker, with a noise alert starting at 0.
@@ -120,8 +122,8 @@ fn a_talk_that_holds_the_microphone_is_never_measured_over() {
     s.noise(0);
     s.run_to(3_000);
     assert_eq!(s.requests(), Vec::<u64>::new());
-    // The sound still starts, at the fixed level: the platform ends the talk when it plays.
-    assert_eq!(s.sound_due(), vec![0]);
+    // The talk holds the alert back: nothing sounds while the microphone is held.
+    assert_eq!(s.sound_due(), Vec::<u64>::new());
 }
 
 #[test]

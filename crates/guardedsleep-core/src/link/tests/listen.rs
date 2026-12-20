@@ -1,6 +1,6 @@
 //! The one Listen and the noise alert (`one-quiet-rule` D3): a Listen is no acknowledge, a noise
 //! during it alerts at once without the 2 s tone, and it counts as a reaction for the missed
-//! alert notification and the outputs. Red until the core owns the Listen timer.
+//! alert notification and the outputs.
 
 use super::alert_sequence::{NOW, Run};
 use super::common::*;
@@ -19,9 +19,10 @@ fn a_noise_during_a_listen_vibrates_and_shows_at_once_without_the_tone() {
     r.noise_alert_at(at(10_000));
     r.advance_to(12_000);
     assert!(vibration_at(&r, 10_000), "{:?}", r.alert_events());
+    r.advance_to(60_000);
     assert!(
-        !r.tones().contains(&(10_000, 0)),
-        "the 2 s tone step is skipped: {:?}",
+        !r.tones().iter().any(|(t, _)| (1_000..61_000).contains(t)),
+        "no tone at all while the Listen runs (the room is the sound): {:?}",
         r.alert_events()
     );
     assert!(

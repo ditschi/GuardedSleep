@@ -41,7 +41,7 @@ impl Link {
                     event_id: e.id,
                     last_loud_ms: e.last_loud,
                     ended_ms: self.now,
-                    reacted: e.reacted() || e.talked,
+                    reacted: e.responded(),
                 },
             );
         }
@@ -102,9 +102,8 @@ impl Link {
 
     /// The parent is on the event already, or another parent holds it.
     fn re_report_is_calm(&self, e: &NoiseEvent) -> bool {
-        let listening = self.watch.listen_intent || self.talk.after_listen_running();
-        let busy = listening || self.parent_talking() || self.pause_active();
-        busy || e.reacted() || e.alert.is_silenced()
+        let busy = self.watch.listen_intent || self.parent_talking() || self.pause_active();
+        busy || e.responded() || e.alert.is_silenced()
     }
 
     /// A test alert of the baby (`probe`): a real event with the active setting and every interval
@@ -129,7 +128,7 @@ impl Link {
     }
 
     /// Pause or Listen reacts to a running test: it ends at once. Returns true if one ended.
-    fn end_test_by_reaction(&mut self, out: &mut Vec<LinkAction>) -> bool {
+    pub(super) fn end_test_by_reaction(&mut self, out: &mut Vec<LinkAction>) -> bool {
         let Some(e) = self.watch.event.as_mut().filter(|e| e.is_test()) else {
             return false;
         };
@@ -150,19 +149,17 @@ impl Link {
         let soft = !paused && !test && self.soft_window_open();
         let mut alert = AlertProgress::new(soft);
         alert.soft.note_loud(now);
-        // The listen of the after-talk window is not a deliberate one.
-        let covered = self.talk.after_listen_running();
         self.watch.last_event_id += 1;
         let id = self.watch.last_event_id;
         self.watch.event = Some(NoiseEvent {
             id,
             started: now,
             last_loud: now,
-            // Already listening: the parent is on it. A test runs its alert regardless.
-            acked: self.watch.listen_intent && !test && !covered,
-            talk_covered: covered && !test,
+            // A running Listen is a reaction, no acknowledge: the alert goes on (a test runs its
+            // alert regardless).
+            acked: false,
+            listened: self.watch.listen_intent && !test,
             talked: false,
-            start_pending: false,
             pause_acked: paused,
             test_end,
             alert,
@@ -182,7 +179,7 @@ impl Link {
     /// unacknowledged (the full alert, or only vibration if `soft`), a quiet one is over.
     pub(super) fn restart_paused_noise_event(&mut self, soft: bool, out: &mut Vec<LinkAction>) {
         let now = self.now;
-        let covered = self.talk.after_listen_running();
+        let listening = self.watch.listen_intent;
         let Some(e) = self.watch.event.as_mut() else {
             return;
         };
@@ -199,10 +196,9 @@ impl Link {
                 id: e.id,
                 started: now,
                 last_loud: e.last_loud,
-                acked: self.watch.listen_intent && !covered,
-                talk_covered: covered,
+                acked: false,
+                listened: listening,
                 talked: e.talked,
-                start_pending: false,
                 pause_acked: false,
                 test_end: None,
                 alert,
@@ -267,67 +263,6 @@ impl Link {
             return;
         }
         self.alert_housekeeping(out);
-    }
-
-    /// The talk and its after-talk listen are over: the event is no longer covered. If it still
-    /// runs, its alert starts over from step 0 like a fresh event, following the alert setting.
-    pub(super) fn drop_talk_cover(&mut self, out: &mut Vec<LinkAction>) {
-        let soft = self.soft_window_open();
-        let now = self.now;
-        let Some(e) = self.watch.event.as_mut().filter(|e| e.talk_covered) else {
-            return;
-        };
-        e.talk_covered = false;
-        if e.is_test() || e.reacted() {
-            return;
-        }
-        let mut alert = AlertProgress::new(soft);
-        alert.soft.note_loud(e.last_loud);
-        alert.carry_realerts(&e.alert);
-        e.started = now;
-        e.alert = alert;
-        e.start_pending = true;
-        self.alert_housekeeping(out);
-    }
-
-    /// A cover that dropped announces the restarted alert once, as soon as the child is loud.
-    pub(super) fn announce_pending_start(&mut self, out: &mut Vec<LinkAction>) {
-        let now = self.now;
-        let Some(e) = self.watch.event.as_mut().filter(|e| e.start_pending) else {
-            return;
-        };
-        if e.reacted() {
-            e.start_pending = false;
-        } else if now.saturating_sub(e.last_loud) <= STILL_LOUD_MS {
-            e.start_pending = false;
-            let (event_id, soft) = (e.id, e.alert.soft.is_soft());
-            let test = false;
-            emit(
-                out,
-                LinkEvent::NoiseAlertStarted {
-                    event_id,
-                    soft,
-                    test,
-                },
-            );
-        }
-    }
-
-    /// Parent: the listen intent changed. Listening acknowledges the running event.
-    pub(super) fn on_set_listen(&mut self, enabled: bool, out: &mut Vec<LinkAction>) {
-        self.watch.listen_intent = enabled;
-        self.talk_listen_taken_over();
-        if !enabled {
-            self.drop_talk_cover(out);
-        }
-        if enabled {
-            self.end_test_by_reaction(out);
-        }
-        if enabled && let Some(e) = self.watch.event.as_mut() {
-            e.acked = true;
-            e.talk_covered = false;
-        }
-        self.send_app(&DataMessage::Listen { enabled }, out);
     }
 
     /// Parent: ask the baby for one synthetic alert (unavailable while a talk runs).

@@ -188,6 +188,10 @@ fn recovery(back_after: u64, listening: bool) -> (Option<u64>, Vec<bool>) {
     w.advance(3_000);
     if listening {
         w.input(PARENT, LinkInput::SetListen { enabled: true });
+        // Minutes enough: the resume depends on the time the Listen has left, not on the outage.
+        for _ in 0..4 {
+            w.input(PARENT, LinkInput::ExtendListen);
+        }
     }
     w.set_net(BABY, false);
     w.advance(30_000);
@@ -225,7 +229,7 @@ fn the_restored_event_reports_the_time_from_last_alive_to_the_verification() {
 }
 
 #[test]
-fn listening_resumes_after_a_down_time_of_59_999_ms_and_is_reset_at_60_000_ms() {
+fn listening_resumes_after_a_down_time_of_59_999_ms_and_of_60_000_ms_while_time_is_left() {
     // spec: link-supervision/60-second-boundary
     let resumed = |target: u64| {
         let back_after = back_after_for(target);
@@ -238,7 +242,11 @@ fn listening_resumes_after_a_down_time_of_59_999_ms_and_is_reset_at_60_000_ms() 
         vec![true, false, true],
         "listening resumes"
     );
-    assert_eq!(resumed(60_000), vec![true, false], "listening is reset");
+    assert_eq!(
+        resumed(60_000),
+        vec![true, false, true],
+        "no 60 s cut-off any more: the Listen timer decides"
+    );
 }
 
 /// The parent's missed-events report after the baby's samples had a gap of `gap_ms`.

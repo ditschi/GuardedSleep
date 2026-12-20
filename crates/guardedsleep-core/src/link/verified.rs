@@ -2,7 +2,7 @@
 //! what the link does once the attempt is trusted (ADR-017 §2, `pairing`).
 
 use super::LinkAction;
-use super::constants::{LISTEN_RESUME_MS, PARENT_PROOF_WAIT_MS};
+use super::constants::PARENT_PROOF_WAIT_MS;
 use super::event::{LinkEvent, emit};
 use super::state::Link;
 use crate::protocol::{DataMessage, Role};
@@ -14,16 +14,6 @@ pub(super) struct Recovery {
     /// When the outage began; `None` outside one.
     pub(super) outage_start: Option<u64>,
     pub(super) down_ms: u64,
-}
-
-impl Recovery {
-    /// The parent's listen intent survives the outage: it was short, or there was none.
-    fn keeps_listening(&self) -> bool {
-        if self.first || self.outage_start.is_none() {
-            return true;
-        }
-        self.down_ms < LISTEN_RESUME_MS
-    }
 }
 
 impl Link {
@@ -88,7 +78,7 @@ impl Link {
         };
         match self.cfg.role {
             Role::Baby => self.baby_trusted(&recovery, out),
-            Role::Parent => self.parent_trusted(&recovery, out),
+            Role::Parent => self.parent_trusted(out),
         }
     }
 
@@ -130,7 +120,7 @@ impl Link {
         self.send_mailbox_update(out);
     }
 
-    pub(super) fn parent_trusted(&mut self, recovery: &Recovery, out: &mut Vec<LinkAction>) {
+    pub(super) fn parent_trusted(&mut self, out: &mut Vec<LinkAction>) {
         // A pinned parent sent its proof when the attempt verified.
         if self.trust.pin.is_none() || self.parent_unacked() {
             self.send_parent_credentials(out);
@@ -138,14 +128,11 @@ impl Link {
         if !self.watch.listen_intent {
             return;
         }
-        if recovery.keeps_listening() {
+        // The Listen resumes for the time it has left; one that ran out during the outage ends.
+        if self.watch.listen_until.is_some_and(|u| u > self.now) {
             self.send_app(&DataMessage::Listen { enabled: true }, out);
-        } else if self.talk.after_listen_running() {
-            // The same end as an expiry: the cover of the noise event must not outlive the listen.
-            self.end_after_listen(out);
         } else {
-            self.watch.listen_intent = false;
-            emit(out, LinkEvent::ListenChanged { enabled: false });
+            self.end_listen(out);
         }
     }
 }

@@ -18,7 +18,9 @@ pub(super) const LEVEL3_MS: u64 = 180_000;
 /// A parent that reached no baby device for this long shows the calm "can't reach" hint.
 pub(super) const UNREACHABLE_AFTER_MS: u64 = 86_400_000;
 pub(super) const ACK_MS: u64 = 300_000;
-pub(super) const LISTEN_RESUME_MS: u64 = 60_000;
+/// The one Listen: it runs this long from its start, from every "+1 min" and from a talk
+/// release (`one-quiet-rule` D3). The core owns the timer; no platform counts it.
+pub const LISTEN_MS: u64 = 60_000;
 /// A parent noise event ends after this long without a loud signal (the 2-minute quiet rule).
 pub(super) const NOISE_EVENT_QUIET_MS: u64 = 120_000;
 pub(super) const QUIET_RATE_MS: u64 = 10_000;
