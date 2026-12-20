@@ -47,12 +47,9 @@ pub enum AlertPreset {
 
 #[uniffi::remote(Enum)]
 pub enum PauseEndReason {
-    Quiet,
     Duration,
     Manual,
-    Undo,
     Breakthrough,
-    LinkLoss,
 }
 
 #[uniffi::remote(Enum)]
@@ -679,9 +676,8 @@ pub enum LinkInput {
     },
     /// Parent: the measurement failed.
     AmbientUnavailable,
-    /// Parent: pause noise alerts for `duration_ms` from now (the alert or the monitor). It
-    /// acknowledges a running event. `undo_extended` asks for the longer Undo window (screen
-    /// reader); the core picks the length.
+    /// Parent: Quiet for `duration_ms` from now (the app passes 10 minutes). It acknowledges a
+    /// running event. `undo_extended` is ignored: there is no Undo.
     StartPause {
         duration_ms: u64,
         undo_extended: bool,
@@ -692,7 +688,10 @@ pub enum LinkInput {
     },
     /// Parent: end the pause at once (banner "End").
     EndPause,
-    /// Parent: undo a pause that started with no running event, within the undo window.
+    /// Parent: "+10 min" on a running Quiet: the end moves by 10 minutes, at most 30 minutes
+    /// from now.
+    ExtendPause,
+    /// Parent: no longer used (there is no Undo); the core ignores it.
     UndoPause,
     /// Parent: restore the pause of an earlier run after a restart: it ends at `until_ms` (the
     /// core's monotonic clock, converted by the platform from its stored wall time). A pause that
@@ -700,11 +699,6 @@ pub enum LinkInput {
     RestorePause {
         until_ms: u64,
         noise_seen: bool,
-    },
-    /// Parent: the soft alert after a pause that ended through quiet: on or off, and the window.
-    SetSoftAlert {
-        enabled: bool,
-        window_ms: u64,
     },
     /// Parent: restore the soft window of an earlier run after a restart.
     RestoreSoftWindow {
@@ -1011,8 +1005,8 @@ pub enum LinkEvent {
         event_id: u64,
         word: StartVolumeWord,
     },
-    /// Parent: noise alerts are paused until `until_ms`; `undo_until_ms` is set only when no
-    /// event was running (a pause from an alert has acknowledged it, so no Undo).
+    /// Parent: Quiet runs until `until_ms`; `undo_until_ms` is always `None` (no Undo; the field
+    /// stays until the platforms drop it).
     PauseStarted {
         until_ms: u64,
         undo_until_ms: Option<u64>,
