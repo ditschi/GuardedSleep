@@ -515,6 +515,8 @@ pub struct LinkStatus {
     /// Parent: `screen_vibration` for levels 2 and 3 while this device holds a child state, else
     /// `tone`.
     pub alert_mode: AlertMode,
+    /// Holder: the hub's loud-child question is open (`one-quiet-rule` D6).
+    pub ask_loud_child: bool,
 }
 
 #[uniffi::remote(Enum)]
@@ -1187,6 +1189,10 @@ pub enum LinkEvent {
     /// Holder: "still with the child?" (`attempt` 1) or the second vibration (`attempt` 2).
     ChildStateAsk {
         attempt: u8,
+    },
+    /// Holder: the hub's loud-child question (`one-quiet-rule` D6).
+    AskLoudChild {
+        other_name: String,
     },
     /// Holder: the own child state ended.
     ChildStateEnded {

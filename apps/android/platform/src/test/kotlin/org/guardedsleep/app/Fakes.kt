@@ -160,6 +160,8 @@ fun status(
         times.downSince?.toULong(),
         times.nextLevelAt?.toULong(),
         AlertMode.TONE,
+        // stub for the child state UI step
+        false,
     )
 
 class FakeStream(override val max: Int = 15, var value: Int = 3) : StreamVolume {
