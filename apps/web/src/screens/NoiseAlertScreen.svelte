@@ -11,13 +11,10 @@
   import { everySecond } from "../lib/ui/ticker";
   import { durationOf } from "../lib/time";
 
-  const PAUSE_TAP_MINUTES = 10;
-
   /**
    * S10: a noise alert in the page on the shared template with the wine palette (frames 08 and 31),
    * over everything else but a lost connection. While it runs the quiet row holds Listen and the
-   * pause; once it ended, OK closes it. No Undo here: the core offers none for a pause started
-   * from a running alert (the snackbar belongs to the monitor).
+   * pause; once it ended, OK closes it. Quiet has no Undo.
    */
   let { onclose }: { onclose: () => void } = $props();
 
@@ -47,9 +44,9 @@
   const elsewhere = $derived($parent.claimedElsewhere);
   const claimResult = $derived($parent.claimResult);
 
-  /** One tap pauses for the default time; the banner then changes the duration. */
+  /** One tap starts Quiet for the core's default time; the banner then extends or ends it. */
   function pause(): void {
-    controller.startPause(PAUSE_TAP_MINUTES, false);
+    controller.startPause();
     onclose();
   }
 </script>
@@ -130,7 +127,7 @@
           testid="alert_listen"
         />
         <Button variant="alert-outline" testid="alert_pause_button" onclick={pause}>
-          {$t("native.ui.pause.button")}
+          {$t("native.ui.pause.chip")}
         </Button>
       </div>
     {/if}

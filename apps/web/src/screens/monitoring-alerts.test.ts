@@ -37,7 +37,7 @@ describe("S10 noise alert", () => {
     expect(alert).toHaveAccessibleName("The child is making sound");
     expect(screen.getByTestId("alert_since")).toHaveTextContent(/since \d/);
     expect(screen.getByTestId("parent_noise_alert")).toHaveAttribute("data-palette", "noise");
-    expect(screen.getByTestId("alert_pause_button")).toHaveTextContent("Pause noise alerts");
+    expect(screen.getByTestId("alert_pause_button")).toHaveTextContent("Quiet");
     expect(screen.queryByTestId("alert_close")).toBeNull();
     expect(screen.getByTestId("alert_meter")).toHaveAccessibleName("Sound level: loud");
     expect(screen.queryByTestId("parent_headline")).toBeNull();

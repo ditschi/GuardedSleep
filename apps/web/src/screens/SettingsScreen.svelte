@@ -1,5 +1,4 @@
 <script lang="ts">
-  import SoftAlertSetting from "../lib/ui/SoftAlertSetting.svelte";
   import AdaptVolumeSetting from "../lib/ui/AdaptVolumeSetting.svelte";
   import { get } from "svelte/store";
   import {
@@ -439,7 +438,6 @@
           </p>
         {/if}
         <AlarmToneList />
-        <SoftAlertSetting />
         <AdaptVolumeSetting />
       </div>
     {:else if page === "about"}

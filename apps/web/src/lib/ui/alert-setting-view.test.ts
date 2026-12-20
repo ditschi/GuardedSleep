@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { AlertPresetUi, AlertSettingUi, PauseUi } from "../contract";
+import type { AlertPresetUi, AlertSettingUi } from "../contract";
 import { createFakeController } from "../contract/fake-controller";
 import { createTranslator } from "../i18n/translate";
 import {
@@ -12,7 +12,6 @@ import {
   presetOf,
   PRESET_ROWS,
   presetsFrom,
-  undoOffered,
 } from "./alert-setting-view";
 
 const t = createTranslator("en");
