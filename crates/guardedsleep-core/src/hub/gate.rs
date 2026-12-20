@@ -51,7 +51,6 @@ impl LinkGate {
     }
 
     /// Whether this link's gate is open now (a sound it saw has not yet ended).
-    #[cfg(test)]
     pub(super) fn is_loud(&self) -> bool {
         self.gate.is_loud()
     }

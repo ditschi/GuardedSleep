@@ -153,6 +153,7 @@ fn status(level: u8) -> LinkEvent {
             down_since_ms: None,
             next_level_at_ms: None,
             alert_mode: crate::link::AlertMode::Tone,
+            ask_loud_child: false,
         },
     }
 }

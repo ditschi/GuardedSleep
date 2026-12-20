@@ -46,6 +46,7 @@ mod gate;
 mod grace;
 mod invite;
 mod log;
+mod loud_child;
 mod manage;
 mod places;
 mod probe;

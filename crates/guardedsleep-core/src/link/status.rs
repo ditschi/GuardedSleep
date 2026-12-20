@@ -66,6 +66,11 @@ pub struct LinkStatus {
     #[serde(default, skip_serializing_if = "AlertMode::is_tone")]
     #[cfg_attr(feature = "tsify", tsify(optional))]
     pub alert_mode: AlertMode,
+    /// Holder: the hub's loud-child question is open (`one-quiet-rule` D6), from its first ask
+    /// until a tap, the end of the state or 45 s without another ask. A missing field means false.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(feature = "tsify", tsify(optional))]
+    pub ask_loud_child: bool,
 }
 
 impl LinkStatus {
@@ -81,6 +86,7 @@ impl LinkStatus {
             down_since_ms: None,
             next_level_at_ms: None,
             alert_mode: AlertMode::Tone,
+            ask_loud_child: false,
         }
     }
 }

@@ -105,6 +105,8 @@ fn drive(hub: &mut BabyHub, span: (u64, u64), level: f64, taps: &[u64]) -> Log {
             }
             if taps.iter().any(|t| (now - STEP..now).contains(t)) {
                 actions.extend(deliver(hub, id(0), now, &start(1, "stay")));
+                // Ben's device answers every relayed start, a repeat included.
+                actions.extend(deliver(hub, id(1), now, &seen(1)));
             }
         }
         actions.extend(hub.handle(now, HubInput::AudioLevel { rms: level }));
@@ -143,7 +145,7 @@ fn long_noise_asks_the_holder_2_minutes_after_the_event_starts_and_every_30_seco
 
 #[test]
 // spec: parent-alerts/no-answer-alerts-the-other-parent
-fn no_tap_for_5_minutes_ends_the_state_as_unconfirmed_and_Ben_alerts_at_once() {
+fn no_tap_for_5_minutes_ends_the_state_as_unconfirmed_and_ben_alerts_at_once() {
     let mut hub = staying(0.12);
     let l0 = quiet_lead(&mut hub);
     let log = drive(&mut hub, (l0, l0 + 6 * MIN), LOUD, &[]);

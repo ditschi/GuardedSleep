@@ -78,6 +78,23 @@ fn an_unanswered_8_hour_question_vibrates_again_after_1_min_and_ends_after_2_min
 }
 
 #[test]
+// spec: parent-alerts/the-8-hour-question
+fn a_confirmed_8_hour_question_restarts_the_8_hours() {
+    let mut r = staying();
+    let q = 1_000 + 8 * HOUR;
+    r.advance_to(q + 10_000);
+    r.l.trust_for_test();
+    r.l.handle(q + 10_000, LinkInput::ConfirmChildState);
+    r.advance_to(q + 10_000 + 8 * HOUR + 1_000);
+    assert_eq!(
+        asks(&r),
+        vec![(q, 1), (q + 10_000 + 8 * HOUR, 1)],
+        "the second question comes 8 hours after the yes"
+    );
+    assert_eq!(holder_ends(&r), vec![]);
+}
+
+#[test]
 // spec: parent-alerts/the-staying-device-asks-during-long-noise
 fn the_hub_s_loud_child_question_makes_the_holder_vibrate_and_ask_every_time() {
     let mut r = staying();

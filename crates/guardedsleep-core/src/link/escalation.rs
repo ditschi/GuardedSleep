@@ -136,7 +136,13 @@ impl Link {
             Mode::PlacesFull => {
                 LinkStatus::plain(LinkState::Stopped, None, Some(PLACES_FULL_CAUSE.to_owned()))
             }
-            Mode::Running => self.running_status(hint, out),
+            Mode::Running => {
+                let status = self.running_status(hint, out);
+                LinkStatus {
+                    ask_loud_child: self.loud_child_asked(),
+                    ..status
+                }
+            }
         })
     }
 
@@ -201,6 +207,7 @@ impl Link {
                 self.with_chain_slot(self.next_level_at(natural, down_since))
             },
             alert_mode: self.alert_mode(level),
+            ask_loud_child: false,
         }
     }
 

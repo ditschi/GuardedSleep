@@ -41,6 +41,12 @@ pub(super) struct ChildIntake {
 const QUESTION_AFTER_ALERT_MS: u64 = 15 * 60_000;
 /// The first question when no alert ran as the state started.
 const QUESTION_FIRST_MS: u64 = 30 * 60_000;
+/// The only question of a stay: once after 8 hours, and again 8 hours after each "yes" (D5).
+const QUESTION_STAY_MS: u64 = 8 * 60 * 60_000;
+/// How long the loud-child question stays on the status after the hub's last ask.
+const LOUD_ASK_SHOWN_MS: u64 = 45_000;
+/// How long a series of loud-child questions waits for a tap before the holder's state ends.
+const LOUD_ASK_UNCONFIRMED_MS: u64 = 3 * 60_000;
 /// The time between a "yes" and the next question.
 const QUESTION_NEXT_MS: u64 = 15 * 60_000;
 /// How long an unanswered question waits before it vibrates a second time.
@@ -82,9 +88,20 @@ struct Holding {
     /// The start, the base of the lost-link end while no sign of life ever came.
     started: u64,
     question: Question,
+    /// The hub's loud-child questions (`one-quiet-rule` D6): first of the series and last.
+    loud_ask: Option<(u64, u64)>,
 }
 
 impl Holding {
+    /// The time to the next question after a start or a "yes".
+    fn question_after(mode: ChildStateMode, normal_ms: u64) -> u64 {
+        if mode == ChildStateMode::Stay {
+            QUESTION_STAY_MS
+        } else {
+            normal_ms
+        }
+    }
+
     fn question_step(&mut self, now: u64) -> QuestionStep {
         match self.question.asked_at {
             None if now >= self.question.due => {
@@ -205,7 +222,8 @@ impl Link {
             mode,
             last_sent: now,
             started: now,
-            question: Question::new(now.saturating_add(first)),
+            question: Question::new(now.saturating_add(Holding::question_after(mode, first))),
+            loud_ask: None,
         });
         if !self.send_holding(mode, out) {
             emit(
@@ -253,10 +271,21 @@ impl Link {
         let Some(h) = self.watch.child.holding.as_mut() else {
             return;
         };
-        h.question = Question::new(now.saturating_add(QUESTION_NEXT_MS));
+        let next = Holding::question_after(h.mode, QUESTION_NEXT_MS);
+        h.question = Question::new(now.saturating_add(next));
+        h.loud_ask = None;
         h.last_sent = now;
         let mode = h.mode;
         self.send_holding(mode, out);
+    }
+
+    /// Whether the hub's loud-child question is on the screen right now.
+    pub(super) fn loud_child_asked(&self) -> bool {
+        self.watch
+            .child
+            .holding
+            .as_ref()
+            .is_some_and(|h| h.loud_ask.is_some())
     }
 
     /// Whether this device holds a child state (its connection alarm is then toneless).
@@ -368,6 +397,25 @@ impl Link {
             self.end_holding(ChildStateReason::Lost, out);
             return;
         }
+        if let Some(h) = self.watch.child.holding.as_mut()
+            && h.loud_ask
+                .is_some_and(|(_, last)| now.saturating_sub(last) >= LOUD_ASK_SHOWN_MS)
+        {
+            h.loud_ask = None;
+        }
+        // The hub ends the state itself at 5 min of noise without a tap; the holder hears nothing
+        // of that, so it ends its own side when its series of questions found no tap in 3 min.
+        if self
+            .watch
+            .child
+            .holding
+            .as_ref()
+            .and_then(|h| h.loud_ask)
+            .is_some_and(|(first, _)| now.saturating_sub(first) >= LOUD_ASK_UNCONFIRMED_MS)
+        {
+            self.end_holding(ChildStateReason::Unconfirmed, out);
+            return;
+        }
         let Some(step) = self
             .watch
             .child
@@ -426,6 +474,18 @@ impl Link {
         // The first holder wins: a refused start holds nothing.
         if held {
             child.holding = None;
+        }
+        // The hub's loud-child question (D6): a stay vibrates and asks again every time.
+        if ask
+            && let Some(h) = child
+                .holding
+                .as_mut()
+                .filter(|h| h.mode == ChildStateMode::Stay)
+        {
+            let first = h.loud_ask.map_or(self.now, |(first, _)| first);
+            h.loud_ask = Some((first, self.now));
+            emit(out, LinkEvent::AskLoudChild { other_name });
+            return;
         }
         emit(
             out,

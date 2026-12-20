@@ -190,6 +190,11 @@ pub enum LinkEvent {
     ChildStateAsk {
         attempt: u8,
     },
+    /// Holder: the hub's loud-child question (`one-quiet-rule` D6): the other parent's noise runs
+    /// and nobody tapped. The holder vibrates and asks again every time; a tap is a new `stay`.
+    AskLoudChild {
+        other_name: String,
+    },
     /// Holder: the own child state ended (`Unanswered`, `Lost`, `Ended`, ...).
     ChildStateEnded {
         reason: ChildStateReason,
