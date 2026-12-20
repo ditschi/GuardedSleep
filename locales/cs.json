@@ -401,6 +401,7 @@
         "chip": "Ticho",
         "extend": "+10 min",
         "gentleNote": "Hlídá. Jemně do {time}",
+        "watchingNote": "Hlídá.",
         "breakthroughNote": "Hlasitě 1 min. Ticho skončilo"
       },
       "probe": {

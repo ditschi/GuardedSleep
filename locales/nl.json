@@ -401,6 +401,7 @@
         "chip": "Stil",
         "extend": "+10 min",
         "gentleNote": "Waakt. Zacht tot {time}",
+        "watchingNote": "Waakt.",
         "breakthroughNote": "1 min luid. Stilte voorbij"
       },
       "probe": {

@@ -401,6 +401,7 @@
         "chip": "Silence",
         "extend": "+10 min",
         "gentleNote": "Surveillance. Doux jusqu'à {time}",
+        "watchingNote": "Surveillance.",
         "breakthroughNote": "Fort pendant 1 min. Silence terminé"
       },
       "probe": {

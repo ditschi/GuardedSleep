@@ -401,6 +401,7 @@
         "chip": "Silenzio",
         "extend": "+10 min",
         "gentleNote": "In ascolto. Dolce fino alle {time}",
+        "watchingNote": "In ascolto.",
         "breakthroughNote": "Forte per 1 min. Silenzio terminato"
       },
       "probe": {

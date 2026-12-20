@@ -401,6 +401,7 @@
         "chip": "Silêncio",
         "extend": "+10 min",
         "gentleNote": "A vigiar. Suave até às {time}",
+        "watchingNote": "A vigiar.",
         "breakthroughNote": "Alto durante 1 min. Silêncio terminado"
       },
       "probe": {

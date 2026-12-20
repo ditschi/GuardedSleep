@@ -401,6 +401,7 @@
         "chip": "조용히",
         "extend": "+10분",
         "gentleNote": "지켜보는 중. {time}까지 부드럽게",
+        "watchingNote": "지켜보는 중.",
         "breakthroughNote": "1분간 큰 소리. 조용히 종료"
       },
       "probe": {

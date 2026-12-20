@@ -401,6 +401,7 @@
         "chip": "Senyap",
         "extend": "+10 mnt",
         "gentleNote": "Memantau. Lembut hingga {time}",
+        "watchingNote": "Memantau.",
         "breakthroughNote": "Keras selama 1 mnt. Senyap berakhir"
       },
       "probe": {

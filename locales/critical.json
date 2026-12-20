@@ -17,6 +17,7 @@
     { "pattern": "native.ui.pause.chip", "budget": 30 },
     { "pattern": "native.ui.pause.extend", "budget": 30 },
     { "pattern": "native.ui.pause.gentleNote", "budget": 80 },
+    { "pattern": "native.ui.pause.watchingNote", "budget": 30 },
     { "pattern": "native.ui.pause.breakthroughNote", "budget": 80 },
     { "pattern": "native.notif.actionChecking", "budget": 30 },
     { "pattern": "native.notif.linkLostTitle", "budget": 50 },

@@ -401,6 +401,7 @@
         "chip": "ミュート",
         "extend": "+10分",
         "gentleNote": "見守り中。{time}までやさしく通知",
+        "watchingNote": "見守り中。",
         "breakthroughNote": "1分間大きな音。ミュート終了"
       },
       "probe": {

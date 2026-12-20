@@ -464,6 +464,7 @@
         "chip": "Ruhe",
         "extend": "+10 Min.",
         "gentleNote": "Wacht. Sanft bis {time}",
+        "watchingNote": "Wacht.",
         "breakthroughNote": "1 Min. laut. Ruhe beendet"
       },
       "probe": {

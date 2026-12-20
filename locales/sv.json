@@ -401,6 +401,7 @@
         "chip": "Tyst",
         "extend": "+10 min",
         "gentleNote": "Bevakar. Mjukt till {time}",
+        "watchingNote": "Bevakar.",
         "breakthroughNote": "Högt i 1 min. Tystnaden slut"
       },
       "probe": {

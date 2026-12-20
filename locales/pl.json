@@ -401,6 +401,7 @@
         "chip": "Cisza",
         "extend": "+10 min",
         "gentleNote": "Czuwanie. Łagodnie do {time}",
+        "watchingNote": "Czuwanie.",
         "breakthroughNote": "Głośno przez 1 min. Cisza zakończona"
       },
       "probe": {

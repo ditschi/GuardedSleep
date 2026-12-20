@@ -57,20 +57,23 @@ internal fun statusLineText(line: StatusLine): String =
         // The time is stated once, here; the banner carries the rule.
         is StatusLine.Paused ->
             stringResource(R.string.native_ui_pause_quiet_until, formatTime(line.untilWallMs))
+        is StatusLine.Gentle ->
+            stringResource(R.string.native_ui_pause_gentle_note, formatTime(line.untilWallMs))
         StatusLine.Listening -> stringResource(R.string.native_ui_status_line_listening)
         StatusLine.NoiseNow -> stringResource(R.string.native_ui_status_line_noise_now)
     }
 
 /**
- * The note after Quiet ended: the gentle start follows an end at its time, a breakthrough opens
- * none. The core decides which; the contract carries the gentle end only while it runs.
+ * The note after Quiet ended: "Watching." after the parent's tap, the gentle start after an end
+ * at its time, a breakthrough opens none. The core decides which; the contract carries the gentle end only while it runs.
  */
 @Composable
 private fun pauseEndNoteText(frame: MonitorFrame): String {
     val gentleUntil = frame.p.softWindowUntilWallMs?.takeIf { it > frame.wall }
-    return if (gentleUntil != null) {
-        stringResource(R.string.native_ui_pause_gentle_note, formatTime(gentleUntil))
-    } else {
-        stringResource(R.string.native_ui_pause_breakthrough_note)
+    return when {
+        frame.p.pauseEndedByTap -> stringResource(R.string.native_ui_pause_watching_note)
+        gentleUntil != null ->
+            stringResource(R.string.native_ui_pause_gentle_note, formatTime(gentleUntil))
+        else -> stringResource(R.string.native_ui_pause_breakthrough_note)
     }
 }

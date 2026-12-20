@@ -472,6 +472,7 @@
         "chip": "Quiet",
         "extend": "+10 min",
         "gentleNote": "Watching. Gentle until {time}",
+        "watchingNote": "Watching.",
         "breakthroughNote": "Loud for 1 min. Quiet ended"
       },
       "probe": {

@@ -401,6 +401,7 @@
         "chip": "Stille",
         "extend": "+10 min",
         "gentleNote": "Overvåger. Blidt til {time}",
+        "watchingNote": "Overvåger.",
         "breakthroughNote": "Højt i 1 min. Stilhed slut"
       },
       "probe": {

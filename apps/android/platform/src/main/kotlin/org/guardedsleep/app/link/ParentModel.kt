@@ -392,9 +392,8 @@ class ParentModel(
      */
     @Synchronized
     fun onBatchEnd(now: ElapsedMs) {
+        // Nothing vibrates when Quiet ends; only the note shows.
         if (!pauseEnd.flush(clock.wallMs())) return
-        // The same rule as the short re-report vibration: with vibration off nothing buzzes.
-        if (alertSetting?.vibration?.on != false) sink.pulseOnce()
         publish(now)
     }
 
@@ -635,6 +634,7 @@ class ParentModel(
                 pause = pauseView.pause,
                 softWindowUntilWallMs = pauseView.softUntilWall?.takeIf { it > clock.wallMs() },
                 pauseEndedNoteUntilWallMs = pauseEnd.untilWall,
+                pauseEndedByTap = pauseEnd.byTap,
                 readiness = readiness,
                 output = output,
                 testStartVolume = testStartVolume,

@@ -483,10 +483,12 @@ data class ParentMonitorState(
      */
     val softWindowUntilWallMs: Long? = null,
     /**
-     * A pause just ended without the parent's own tap: the line "Alerts are on again" shows until
-     * then (wall clock); null when it does not. Follows the core's `PauseEnded` reason.
+     * Quiet just ended: the end note shows until then (wall clock); null when it does not. Follows
+     * the core's `PauseEnded` reason.
      */
     val pauseEndedNoteUntilWallMs: Long? = null,
+    /** The end note follows the parent's own tap on the Quiet chip and reads "Watching.". */
+    val pauseEndedByTap: Boolean = false,
 )
 
 /**

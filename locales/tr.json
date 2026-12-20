@@ -401,6 +401,7 @@
         "chip": "Sessiz",
         "extend": "+10 dk",
         "gentleNote": "İzleniyor. {time} saatine kadar yumuşak",
+        "watchingNote": "İzleniyor.",
         "breakthroughNote": "1 dk yüksek ses. Sessizlik bitti"
       },
       "probe": {

@@ -401,6 +401,7 @@
         "chip": "शांत",
         "extend": "+10 मिनट",
         "gentleNote": "निगरानी जारी। {time} तक हल्का",
+        "watchingNote": "निगरानी जारी।",
         "breakthroughNote": "1 मिनट तेज़ आवाज़। शांत मोड समाप्त"
       },
       "probe": {

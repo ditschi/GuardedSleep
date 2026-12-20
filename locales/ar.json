@@ -401,6 +401,7 @@
         "chip": "هادئ",
         "extend": "+10 دقائق",
         "gentleNote": "مراقبة. تنبيه لطيف حتى {time}",
+        "watchingNote": "مراقبة.",
         "breakthroughNote": "صوت عالٍ لدقيقة. انتهى الهدوء"
       },
       "probe": {

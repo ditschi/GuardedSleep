@@ -84,7 +84,7 @@ class PauseMonitorTests : ShotBase() {
         )
     }
 
-    // spec: parent-alerts/a-pause-that-ends-by-itself-is-announced
+    // spec: parent-alerts/quiet-ends-at-its-time-in-a-quiet-room
     @Test
     fun theNoteShowsWhileItsTimeRunsAndThenTheStatusLineReturns() = runComposeUiTest {
         val running =
@@ -98,7 +98,7 @@ class PauseMonitorTests : ShotBase() {
         assertEquals(0, onAllNodesWithTagCount("status_line"))
     }
 
-    // spec: parent-alerts/a-pause-that-ends-by-itself-is-announced
+    // spec: parent-alerts/quiet-ends-at-its-time-in-a-quiet-room
     @Test
     fun anExpiredNoteIsGone() = runComposeUiTest {
         val over =

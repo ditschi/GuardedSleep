@@ -401,6 +401,7 @@
         "chip": "Тиша",
         "extend": "+10 хв",
         "gentleNote": "Стежимо. М'яко до {time}",
+        "watchingNote": "Стежимо.",
         "breakthroughNote": "Гучно 1 хв. Тишу завершено"
       },
       "probe": {

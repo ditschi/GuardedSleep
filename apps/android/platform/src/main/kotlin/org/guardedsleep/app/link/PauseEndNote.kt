@@ -3,22 +3,26 @@ package org.guardedsleep.app.link
 import uniffi.guardedsleep_core.PauseEndReason
 
 /**
- * The announcement of a pause that ended without the parent's own tap (`parent-alerts`): the core
- * says that and why; this holds the note's end and whether a buzz is still due. The core emits
- * `PauseEnded` before a `NoiseAlertStarted` of the same step, so the buzz waits for the end of the
- * step and an alert that starts in it cancels everything (the alert wins). No timer: the screen
- * hides the note when the wall clock passes [untilWall].
+ * The end note of Quiet (`parent-alerts`): the core says that and why Quiet ended; this holds the
+ * note's end and whether the parent's own tap did it. Nothing vibrates. The core emits `PauseEnded`
+ * before a `NoiseAlertStarted` of the same step, so the note waits for the end of the step and an
+ * alert that starts in it cancels it (the alert wins). No timer: the screen hides the note when
+ * the wall clock passes [untilWall].
  */
 internal class PauseEndNote {
     /** The wall-clock end of the note; null when none shows. */
     var untilWall: Long? = null
         private set
 
+    /** The parent's own chip tap ended Quiet: the note reads "Watching.". */
+    var byTap: Boolean = false
+        private set
+
     private var due = false
 
     fun onEnded(reason: PauseEndReason) {
-        // The parent's own tap needs no announcement.
-        due = reason != PauseEndReason.MANUAL
+        due = true
+        byTap = reason == PauseEndReason.MANUAL
     }
 
     /** A real alert, or a new pause, makes the announcement moot. */
@@ -27,7 +31,7 @@ internal class PauseEndNote {
         untilWall = null
     }
 
-    /** The core step is over: true when the one buzz is due now; the note starts. */
+    /** The core step is over: true when the note starts now. */
     fun flush(wallMs: Long): Boolean {
         if (!due) return false
         due = false

@@ -26,6 +26,9 @@ sealed interface StatusLine {
     /** Quiet runs until the time (`one-quiet-rule`). */
     data class Paused(val untilWallMs: Long) : StatusLine
 
+    /** The fixed gentle start after Quiet ended at its time runs until the time. */
+    data class Gentle(val untilWallMs: Long) : StatusLine
+
     /** Listen is on: the room plays instead of the alert tone. */
     data object Listening : StatusLine
 
@@ -53,11 +56,13 @@ fun statusLineOf(p: ParentMonitorState, sessionDefault: AlertSettingUi, wallMs: 
         p.link.phase != LinkPhase.CONNECTED -> null
         p.listen == ListenMode.ON -> StatusLine.Listening
         p.noiseAlertActive -> StatusLine.NoiseNow
+        (p.softWindowUntilWallMs ?: Long.MIN_VALUE) > wallMs ->
+            StatusLine.Gentle(p.softWindowUntilWallMs ?: wallMs)
         else -> watching(p.alertSetting ?: sessionDefault)
     }
 
 /**
- * True while the end note ("Watching. Gentle until …" or "Loud for 1 min. Quiet ended") shows: the
+ * True while the end note ("Watching.", "Watching. Gentle until …" or "Loud for 1 min. Quiet ended") shows: the
  * platform sets its end, the clock ends it.
  */
 fun pauseEndedNoteShows(p: ParentMonitorState, wallMs: Long): Boolean =

@@ -401,6 +401,7 @@
         "chip": "静音",
         "extend": "+10 分钟",
         "gentleNote": "监听中。柔和提醒至 {time}",
+        "watchingNote": "监听中。",
         "breakthroughNote": "持续大声 1 分钟。静音已结束"
       },
       "probe": {
