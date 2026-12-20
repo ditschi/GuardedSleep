@@ -120,7 +120,7 @@ pub use message_keys::message_keys;
 pub use quality::{IceStats, LinkQuality, QualityCause, QualityModel, QualityRating};
 pub use redact::{PARENT_PIN_REDACTED, carries_parent_pin};
 pub use state::Link;
-pub use status::{LinkState, LinkStatus};
+pub use status::{AlertMode, LinkState, LinkStatus};
 
 pub use crate::noise::{MAX_NOISE_THRESHOLD, MIN_NOISE_THRESHOLD};
 

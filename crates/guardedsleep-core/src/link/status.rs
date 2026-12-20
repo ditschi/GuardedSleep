@@ -16,6 +16,18 @@ pub enum LinkState {
     Stopped,
 }
 
+/// How the connection alarm of levels 2 and 3 reaches the user on this device
+/// (`one-quiet-rule` D7): the device that holds a child state is with the child, so its alarm is
+/// screen and vibration without a tone; every other device rings.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
+pub enum AlertMode {
+    #[default]
+    Tone,
+    ScreenVibration,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
 pub struct LinkStatus {
@@ -41,6 +53,9 @@ pub struct LinkStatus {
     /// at level 3, while acknowledged, and outside `connecting` / `reconnecting`. Constant within
     /// a level, like `down_since_ms`.
     pub next_level_at_ms: Option<u64>,
+    /// Parent: `screen_vibration` for levels 2 and 3 while this device holds a child state, else
+    /// `tone`.
+    pub alert_mode: AlertMode,
 }
 
 impl LinkStatus {
@@ -55,6 +70,7 @@ impl LinkStatus {
             last_alive_ms: None,
             down_since_ms: None,
             next_level_at_ms: None,
+            alert_mode: AlertMode::Tone,
         }
     }
 }

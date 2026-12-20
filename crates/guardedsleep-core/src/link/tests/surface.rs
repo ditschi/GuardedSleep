@@ -112,6 +112,7 @@ fn surface_types_round_trip_through_their_json_contract() {
         last_alive_ms: Some(1_234),
         down_since_ms: None,
         next_level_at_ms: None,
+        alert_mode: crate::link::AlertMode::Tone,
     };
     let v = serde_json::to_value(LinkEvent::Status {
         status: status.clone(),

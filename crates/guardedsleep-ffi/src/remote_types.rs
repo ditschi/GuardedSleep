@@ -6,9 +6,9 @@
 use guardedsleep_core::ice::IceServer;
 use guardedsleep_core::invite::InviteMailbox;
 use guardedsleep_core::link::{
-    AlertChannel, AlertPreset, AlertSetting, ChainToneKind, ChannelPlan, GateRequestState,
-    GateSource, IceStats, LinkAction, LinkConfig, LinkEvent, LinkInput, LinkQuality, LinkState,
-    LinkStatus, PauseEndReason, QualityCause, StartVolumeWord,
+    AlertChannel, AlertMode, AlertPreset, AlertSetting, ChainToneKind, ChannelPlan,
+    GateRequestState, GateSource, IceStats, LinkAction, LinkConfig, LinkEvent, LinkInput,
+    LinkQuality, LinkState, LinkStatus, PauseEndReason, QualityCause, StartVolumeWord,
 };
 use guardedsleep_core::mailbox::MailboxKind;
 use guardedsleep_core::noise::GateWarning;
@@ -512,6 +512,15 @@ pub struct LinkStatus {
     /// at level 3, while acknowledged, and outside `connecting` / `reconnecting`. Constant within
     /// a level, like `down_since_ms`.
     pub next_level_at_ms: Option<u64>,
+    /// Parent: `screen_vibration` for levels 2 and 3 while this device holds a child state, else
+    /// `tone`.
+    pub alert_mode: AlertMode,
+}
+
+#[uniffi::remote(Enum)]
+pub enum AlertMode {
+    Tone,
+    ScreenVibration,
 }
 
 #[uniffi::remote(Enum)]

@@ -464,3 +464,49 @@ fn the_silenced_device_never_loses_its_connection_alarm() {
         "the lost link ends the state it silenced for"
     );
 }
+
+/// The `alert_mode` of every status of level 2 or 3 with its time.
+fn alarm_modes(r: &Run) -> Vec<(u64, AlertMode)> {
+    r.timeline
+        .iter()
+        .filter_map(|(t, e)| match e {
+            LinkEvent::Status { status } if status.level >= 2 => Some((*t, status.alert_mode)),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+// spec: parent-alerts/connection-lost-while-with-the-child-failure
+fn the_holder_gets_screen_and_vibration_at_levels_2_and_3_and_the_others_a_tone() {
+    // The alarm level opens at 40 s without life: while the holder still holds its state.
+    let mut holder = visiting();
+    holder.l.cfg.alarm_after_ms = 40_000;
+    holder.advance_to(10_000);
+    holder.connected = false;
+    holder.advance_to(200_000);
+    let end = holder_ends(&holder)[0].0;
+    let modes = alarm_modes(&holder);
+    assert!(
+        modes
+            .iter()
+            .any(|(t, m)| *t < end && *m == AlertMode::ScreenVibration),
+        "screen and vibration while it holds: {modes:?}"
+    );
+    assert!(
+        modes
+            .iter()
+            .all(|(t, m)| (*t < end) == (*m == AlertMode::ScreenVibration)),
+        "a tone again once the state is over: {modes:?} (end {end})"
+    );
+    let mut other = silenced();
+    other.l.cfg.alarm_after_ms = 40_000;
+    other.connected = false;
+    other.advance_to(200_000);
+    let modes = alarm_modes(&other);
+    assert!(!modes.is_empty());
+    assert!(
+        modes.iter().all(|(_, m)| *m == AlertMode::Tone),
+        "{modes:?}"
+    );
+}
