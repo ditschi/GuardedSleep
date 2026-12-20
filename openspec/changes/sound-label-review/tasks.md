@@ -21,16 +21,16 @@ Scenarios: `sound-classification/entry-holds-a-label-after-review`, `sound-class
 
 Scenarios: `sound-classification/playback-is-refused-while-monitoring-failure`, `sound-classification/playback-is-refused-while-classify-is-on-failure`, `sound-classification/playback-starts-only-on-a-tap-and-writes-no-file`, `sound-classification/leaving-the-review-stops-playback`, `sound-classification/labels-are-deleted-with-the-collected-data`, `sound-classification/review-sends-nothing-over-the-network`
 
-- [x] 2.1 Red: `DevSound` tests with a fake `PcmPlayer` for the playback block, leaving, delete and the source grep.
-- [x] 2.2 Green: `DevSettings` review members, `PcmPlayer` and the `AudioTrack` implementation, the monitoring-stop hook, `native.dev.review*` keys.
+- [ ] 2.1 Red: `DevSound` tests with a fake `PcmPlayer` for the playback block, leaving, delete and the source grep.
+- [ ] 2.2 Green: `DevSettings` review members, `PcmPlayer` and the `AudioTrack` implementation, the monitoring-stop hook, `native.dev.review*` keys.
 
 ## 3. Slice: Compose screen and release check
 
 Scenarios: `sound-classification/stats-show-missed-children-first`, `sound-classification/stats-without-labels-carry-the-no-truth-caption`, `sound-classification/review-screen-states-its-limit`, `sound-classification/review-screen-blocks-screenshots`, `sound-classification/release-build-has-no-review-screen`
 
-- [x] 3.1 Red: screen tests by tag (queue, lines, caption, secure flag) and the release test.
-- [x] 3.2 Green: `DevReviewScreen` in `app/src/debug`, release stub, export README line, `debug-sound-check.sh` and release check: no player class in release.
+- [ ] 3.1 Red: screen tests by tag (queue, lines, caption, secure flag) and the release test.
+- [ ] 3.2 Green: `DevReviewScreen` in `app/src/debug`, release stub, export README line, `debug-sound-check.sh` and release check: no player class in release.
 
 ## 4. Close
 
-- [x] 4.1 Targeted tests, `just lint-code`, `just fmt-check`, `just spec-check`, `just code-health --changed`.
+- [ ] 4.1 Targeted tests, `just lint-code`, `just fmt-check`, `just spec-check`, `just code-health --changed`.
