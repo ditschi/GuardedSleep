@@ -87,12 +87,15 @@ fn the_largest_numbers_do_not_overflow_and_end_after_30_minutes() {
             noise_seen: false,
         },
     );
+    // "+10 min" on an end that is already at the cap stays at 30 minutes from now.
+    r.input_at(at(5_000), LinkInput::ExtendPause);
     assert_eq!(
         announced_ends(&r),
         vec![
             2_000 + PAUSE_MAX_MS,
             3_000 + PAUSE_MAX_MS,
-            4_000 + PAUSE_MAX_MS
+            4_000 + PAUSE_MAX_MS,
+            5_000 + PAUSE_MAX_MS
         ]
     );
 }

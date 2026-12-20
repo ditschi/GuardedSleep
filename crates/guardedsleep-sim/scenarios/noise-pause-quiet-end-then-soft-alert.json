@@ -1,7 +1,7 @@
 {
   "schema": "gs-scenario/1",
   "id": "noise-pause-quiet-end-then-soft-alert",
-  "description": "A pause from a running noise event ends 2 minutes after the last loud report, in quiet. The soft window opens, and noise inside it starts a soft alert: vibration at once, the tone after 20 s of loud time.",
+  "description": "Quiet from a running noise event ends at its time (10 minutes) in a quiet room. The gentle start opens, and noise inside it starts a gentle alert: vibration at once, the tone after 20 s of loud time.",
   "seed": 1,
   "peers": [
     {
@@ -45,16 +45,6 @@
       }
     },
     {
-      "at": 2000,
-      "do": "input",
-      "peer": "parent",
-      "input": {
-        "type": "set_soft_alert",
-        "enabled": true,
-        "window_ms": 600000
-      }
-    },
-    {
       "at": 20000,
       "do": "levels",
       "peer": "baby",
@@ -76,24 +66,24 @@
       "do": "levels",
       "peer": "baby",
       "rms": 0.01,
-      "for_ms": 172000
+      "for_ms": 672000
     },
     {
-      "at": 200000,
+      "at": 700000,
       "do": "levels",
       "peer": "baby",
       "rms": 0.5,
       "for_ms": 45000
     },
     {
-      "at": 245000,
+      "at": 745000,
       "do": "levels",
       "peer": "baby",
       "rms": 0.01,
       "for_ms": 20000
     },
     {
-      "at": 265000,
+      "at": 765000,
       "do": "end"
     }
   ],
@@ -117,7 +107,7 @@
       "peer": "parent",
       "event": "pause_ended",
       "where": {
-        "reason": "quiet"
+        "reason": "duration"
       },
       "count": 1
     },
@@ -137,13 +127,13 @@
     {
       "peer": "parent",
       "event": "alert_channel_due",
-      "within_ms": [204900, 206000],
+      "within_ms": [704900, 706000],
       "count_min": 1
     },
     {
       "peer": "parent",
       "event": "alert_tone_due",
-      "within_ms": [225000, 235000],
+      "within_ms": [725000, 735000],
       "count": 1
     }
   ],

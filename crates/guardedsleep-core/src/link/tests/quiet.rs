@@ -39,7 +39,7 @@ fn quiet_with_no_alert_running_has_no_undo() {
 }
 
 #[test]
-// spec: parent-alerts/extending-quiet-adds-10-minutes
+// not a scenario of its own: the arithmetic behind "Extending Quiet is capped at 30 minutes remaining"
 fn each_plus_10_min_adds_10_minutes_to_the_end() {
     let mut r = paused_monitor();
     for _ in 0..3 {
