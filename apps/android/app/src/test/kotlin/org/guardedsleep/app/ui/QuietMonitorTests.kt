@@ -81,7 +81,7 @@ class QuietMonitorTests : ShotBase() {
         assertTrue(
             "the rule sentence: $banner",
             banner.contains(
-                "Only this device is quiet. Rings again when the child cries for 1 min."
+                "Only this device. Alerts again after 1 min of crying."
             ),
         )
     }

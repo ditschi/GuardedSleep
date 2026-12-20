@@ -387,10 +387,10 @@
       "pause": {
         "bannerGentle": "{time}까지 부드러운 알림",
         "quietUntil": "{time}까지 조용히",
-        "rule": "이 기기만 조용합니다. 아이가 1분간 울면 다시 울립니다.",
+        "rule": "이 기기에서만 적용됩니다. 1분간 울면 다시 알립니다.",
         "chip": "조용히",
         "extend": "+10분",
-        "gentleNote": "지켜보는 중. {time}까지 부드럽게",
+        "gentleNote": "다시 지켜보는 중. 부드러운 알림은 {time}까지",
         "watchingNote": "지켜보는 중.",
         "breakthroughNote": "1분간 큰 소리. 조용히 종료"
       },

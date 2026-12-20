@@ -387,10 +387,10 @@
       "pause": {
         "bannerGentle": "Alertas suaves hasta las {time}",
         "quietUntil": "Silencio hasta las {time}",
-        "rule": "Solo este dispositivo está en silencio. Suena de nuevo si el niño llora 1 min.",
+        "rule": "Solo este dispositivo. Alerta de nuevo tras 1 min de llanto.",
         "chip": "Silencio",
         "extend": "+10 min",
-        "gentleNote": "Vigilando. Suave hasta las {time}",
+        "gentleNote": "Vigilando de nuevo. Alerta suave hasta {time}",
         "watchingNote": "Vigilando.",
         "breakthroughNote": "Fuerte durante 1 min. Silencio terminado"
       },

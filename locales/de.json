@@ -448,10 +448,10 @@
       "pause": {
         "bannerGentle": "Sanfte Alarme bis {time}",
         "quietUntil": "Ruhe bis {time}",
-        "rule": "Nur dieses Gerät ist leise. Meldet sich wieder, wenn das Kind 1 Min. weint.",
+        "rule": "Nur dieses Gerät. Alarm wieder nach 1 Min. Weinen.",
         "chip": "Ruhe",
         "extend": "+10 Min.",
-        "gentleNote": "Wacht. Sanft bis {time}",
+        "gentleNote": "Wacht wieder. Sanfter Alarm bis {time}",
         "watchingNote": "Wacht.",
         "breakthroughNote": "1 Min. laut. Ruhe beendet"
       },

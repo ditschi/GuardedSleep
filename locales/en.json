@@ -456,10 +456,10 @@
       "pause": {
         "bannerGentle": "Gentle alerts until {time}",
         "quietUntil": "Quiet until {time}",
-        "rule": "Only this device is quiet. Rings again when the child cries for 1 min.",
+        "rule": "Only this device. Alerts again after 1 min of crying.",
         "chip": "Quiet",
         "extend": "+10 min",
-        "gentleNote": "Watching. Gentle until {time}",
+        "gentleNote": "Watching again. Gentle alert until {time}",
         "watchingNote": "Watching.",
         "breakthroughNote": "Loud for 1 min. Quiet ended"
       },

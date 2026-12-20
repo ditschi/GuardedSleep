@@ -387,10 +387,10 @@
       "pause": {
         "bannerGentle": "{time} までやさしい通知",
         "quietUntil": "{time}までミュート",
-        "rule": "ミュートはこの端末だけです。お子さんが1分泣くと再び鳴ります。",
+        "rule": "この端末のみ。1分泣き続けると再び通知します。",
         "chip": "ミュート",
         "extend": "+10分",
-        "gentleNote": "見守り中。{time}までやさしく通知",
+        "gentleNote": "見守り再開。やさしい通知は {time} まで",
         "watchingNote": "見守り中。",
         "breakthroughNote": "1分間大きな音。ミュート終了"
       },

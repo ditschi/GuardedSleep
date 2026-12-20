@@ -387,10 +387,10 @@
       "pause": {
         "bannerGentle": "Jemná upozornění do {time}",
         "quietUntil": "Ticho do {time}",
-        "rule": "Tiché je jen toto zařízení. Znovu zazvoní, když dítě pláče 1 min.",
+        "rule": "Jen toto zařízení. Alarm znovu po 1 min pláče.",
         "chip": "Ticho",
         "extend": "+10 min",
-        "gentleNote": "Hlídá. Jemně do {time}",
+        "gentleNote": "Zase hlídám. Jemný alarm do {time}",
         "watchingNote": "Hlídá.",
         "breakthroughNote": "Hlasitě 1 min. Ticho skončilo"
       },

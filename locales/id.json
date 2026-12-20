@@ -387,10 +387,10 @@
       "pause": {
         "bannerGentle": "Peringatan lembut hingga {time}",
         "quietUntil": "Senyap hingga {time}",
-        "rule": "Hanya perangkat ini yang senyap. Berbunyi lagi saat anak menangis 1 mnt.",
+        "rule": "Hanya perangkat ini. Peringatan lagi setelah 1 mnt menangis.",
         "chip": "Senyap",
         "extend": "+10 mnt",
-        "gentleNote": "Memantau. Lembut hingga {time}",
+        "gentleNote": "Memantau lagi. Peringatan lembut hingga {time}",
         "watchingNote": "Memantau.",
         "breakthroughNote": "Keras selama 1 mnt. Senyap berakhir"
       },

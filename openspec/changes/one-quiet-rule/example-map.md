@@ -22,7 +22,7 @@ The acceptance glossary (`openspec/glossary/parent-alerts.md`) gets these rows t
 
 ### Examples
 
-- confirmed: A noise alert runs at 03:02. Anna taps Quiet. Sound and vibration stop, the status line reads "Quiet until 03:12", with the line "Only this device is quiet. Rings again when the child cries for 1 min."
+- confirmed: A noise alert runs at 03:02. Anna taps Quiet. Sound and vibration stop, the status line reads "Quiet until 03:12", with the line "Only this device. Alerts again after 1 min of crying."
 - confirmed: No alert runs at 22:00. Anna taps Quiet: the same 10 min start, the line reads "Quiet until 22:10".
 - confirmed: Quiet runs until 03:12, it is 03:04. Anna taps "+10 min" three times: 03:22, 03:32, then 03:34, because at most 30 min may remain. At 03:20 a further tap gives 03:44 (corrected 2026-12-20: 03:34 plus 10 min, and 24 min remain; the earlier "03:30" was an arithmetic slip).
 - confirmed: Quiet runs until 03:12. At 03:05 Anna taps the Quiet chip: Quiet ends at once, the line reads "Watching.", nothing vibrates.
@@ -44,7 +44,7 @@ Core unit tests and a simulation scenario (`gs-scenario`). Does not catch: the w
 
 ### Examples
 
-- confirmed: Quiet until 03:12, the room is quiet at 03:12. The status line changes to "Watching. Gentle until 03:22". No vibration, no sound.
+- confirmed: Quiet until 03:12, the room is quiet at 03:12. The status line changes to "Watching again. Gentle alert until 03:22". No vibration, no sound.
 - confirmed: Quiet until 03:12. From 03:05:00 the child is loud for 60 s in total by 03:06:10. Quiet ends then and the full alert starts at once (tone, vibration, room audio by the usual steps), with the line "Loud for 1 min. Quiet ended". No gentle start follows a breakthrough.
 - confirmed: Quiet until 03:12. The child is loud for 40 s and then quiet for 3 min. Nothing happens; Quiet runs on (today a pause ends after 2 min of quiet).
 - confirmed (failure): Quiet until 03:12. At 03:06 the connection becomes weak for 30 s. Quiet runs on; the connection alarm follows its own rules and sounds (today the pause ends after 20 s of weak connection).
@@ -127,7 +127,7 @@ Core unit tests (`talk_back`), simulation scenario.
 ### Examples
 
 - confirmed: Both devices alert at 03:02. Anna taps Quiet. Ben's device alerts on unchanged and shows nothing about Anna.
-- confirmed: Both tap Quiet at 03:02. Both devices read "Quiet until 03:12 · Only this device is quiet. Rings again when the child cries for 1 min." The child cries on: both devices break through at about 03:03 with the full alert.
+- confirmed: Both tap Quiet at 03:02. Both devices read "Quiet until 03:12 · Only this device. Alerts again after 1 min of crying." The child cries on: both devices break through at about 03:03 with the full alert.
 
 ### Questions
 

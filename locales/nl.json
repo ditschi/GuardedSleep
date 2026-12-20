@@ -387,10 +387,10 @@
       "pause": {
         "bannerGentle": "Zachte meldingen tot {time}",
         "quietUntil": "Stil tot {time}",
-        "rule": "Alleen dit toestel is stil. Gaat weer af als het kind 1 min huilt.",
+        "rule": "Alleen dit apparaat. Weer alarm na 1 min huilen.",
         "chip": "Stil",
         "extend": "+10 min",
-        "gentleNote": "Waakt. Zacht tot {time}",
+        "gentleNote": "Let weer op. Zacht alarm tot {time}",
         "watchingNote": "Waakt.",
         "breakthroughNote": "1 min luid. Stilte voorbij"
       },

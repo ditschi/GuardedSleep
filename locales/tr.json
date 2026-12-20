@@ -387,10 +387,10 @@
       "pause": {
         "bannerGentle": "{time} saatine kadar yumuşak uyarılar",
         "quietUntil": "{time} saatine kadar sessiz",
-        "rule": "Yalnızca bu cihaz sessiz. Çocuk 1 dk ağlarsa yine çalar.",
+        "rule": "Yalnızca bu cihaz. 1 dk ağlamadan sonra yine uyarır.",
         "chip": "Sessiz",
         "extend": "+10 dk",
-        "gentleNote": "İzleniyor. {time} saatine kadar yumuşak",
+        "gentleNote": "Yine izliyor. Yumuşak uyarı {time} saatine kadar",
         "watchingNote": "İzleniyor.",
         "breakthroughNote": "1 dk yüksek ses. Sessizlik bitti"
       },
