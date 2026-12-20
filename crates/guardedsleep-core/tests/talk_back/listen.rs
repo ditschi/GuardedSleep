@@ -123,6 +123,15 @@ fn a_talk_of_5_s_without_an_alert_starts_a_listen_of_60_s() {
     );
 }
 
+/// Press, speak for `ms` over a room at `room_level`, release; returns the release time.
+fn hold_and_release(w: &mut World, room_level: f64, ms: u64) -> u64 {
+    start_talk(w, room_level);
+    level(w, ms, room_level, Some(0.3));
+    let at = w.now;
+    release(w);
+    at
+}
+
 // spec: talk-back/hold-12-s-during-an-alert
 #[test]
 fn a_talk_of_12_s_during_an_alert_leaves_the_alert_going_and_starts_a_listen() {
@@ -130,10 +139,7 @@ fn a_talk_of_12_s_during_an_alert_leaves_the_alert_going_and_starts_a_listen() {
     // Long enough for the alert to be running, tone 0 done, before the press.
     room(&mut w, 10_000, 0.6);
     let mark = w.mark(PARENT);
-    start_talk(&mut w, 0.6);
-    level(&mut w, 12_000, 0.6, Some(0.3));
-    let at = w.now;
-    release(&mut w);
+    let at = hold_and_release(&mut w, 0.6, 12_000);
     assert_eq!(ends_since(&w, mark, at), vec![LISTEN_MS]);
     // The talk does not acknowledge the event: nothing restarts the alert at step 0 afterwards.
     let after = w.mark(PARENT);
@@ -199,10 +205,7 @@ fn a_release_near_the_end_of_a_listen_moves_the_end_to_release_plus_60_s() {
     let begin = start_listen(&mut w);
     room(&mut w, 40_000, 0.01);
     let mark = w.mark(PARENT);
-    start_talk(&mut w, 0.01);
-    level(&mut w, 9_000, 0.01, Some(0.3));
-    let at = w.now;
-    release(&mut w);
+    let at = hold_and_release(&mut w, 0.01, 9_000);
     assert_eq!(
         ends_since(&w, mark, begin).last().copied(),
         Some(at - begin + LISTEN_MS)

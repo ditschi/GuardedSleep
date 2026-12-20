@@ -10,13 +10,19 @@ fn vibration_at(r: &Run, t: u64) -> bool {
     r.channels_due().contains(&(t, AlertChannel::Vibration))
 }
 
-// spec: parent-alerts/noise-during-listen-alerts-at-once
-#[test]
-fn a_noise_during_a_listen_vibrates_and_shows_at_once_without_the_tone() {
+/// A Listen from 1 s and a cry from 10 s that goes on to the end.
+fn noise_during_a_listen() -> Run {
     let mut r = Run::quiet(&[(NOW, NOW)]);
     r.input_at(at(1_000), LinkInput::SetListen { enabled: true });
     r.loud_until = u64::MAX;
     r.noise_alert_at(at(10_000));
+    r
+}
+
+// spec: parent-alerts/noise-during-listen-alerts-at-once
+#[test]
+fn a_noise_during_a_listen_vibrates_and_shows_at_once_without_the_tone() {
+    let mut r = noise_during_a_listen();
     r.advance_to(12_000);
     assert!(vibration_at(&r, 10_000), "{:?}", r.alert_events());
     r.advance_to(60_000);
@@ -34,10 +40,7 @@ fn a_noise_during_a_listen_vibrates_and_shows_at_once_without_the_tone() {
 // spec: parent-alerts/noise-during-listen-alerts-at-once
 #[test]
 fn after_the_listen_ends_in_noise_the_alert_goes_on_by_the_usual_steps() {
-    let mut r = Run::quiet(&[(NOW, NOW)]);
-    r.input_at(at(1_000), LinkInput::SetListen { enabled: true });
-    r.loud_until = u64::MAX;
-    r.noise_alert_at(at(10_000));
+    let mut r = noise_during_a_listen();
     r.advance_to(130_000);
     let later: Vec<_> = r.tones().into_iter().filter(|(t, _)| *t > 61_000).collect();
     assert!(
