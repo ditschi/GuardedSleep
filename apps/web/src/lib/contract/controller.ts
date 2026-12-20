@@ -185,8 +185,8 @@ export interface AppController {
   /** Baby: forgets every parent's own gate. */
   resetAllParents(): void;
   acknowledgeAlarm(): void;
-  /** "I'm going to the baby": claim the running noise event (button and notification). */
-  claimNoise(): void;
+  /** "Alerts on" for the other parent's child state: ends the silence on this device only. */
+  alertsOn(): void;
   requestSilenceBaby(): void;
   tryReconnectNow(): void;
   dismissMissedEvents(): void;

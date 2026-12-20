@@ -112,7 +112,7 @@ One state with two modes, `visit` ("With the child") and `stay` ("Staying with t
 
 **The silenced device** offers neither "I'm going to the child" nor staying; it shows the other parent's state and "Alerts on" for a visit and for a stay (owner, 2026-12-20: both are confirmed in the map).
 
-**Identity (I2, TA-2, SEC-2; owner, 2026-12-20).** Names are shown. The baby hub already stores each parent's parent-supplied device name from the proven hello (`parent_name` in `link/manage.rs`, used by `parent-manager`). When the hub relays a state to the other parent it adds the holder's stored name, cleaned by `clean_device_name` (at most `MAX_DEVICE_NAME_CHARS`, 64). It also adds the other parent's stored name to the `child_state_result` (`other_name`), so the holder's lines "Ben's phone stays quiet.", "Ben's device not reached" and "Ben's device alerts again" are true with a name (an addition to the owner's mechanism, needed because those strings are in the map). A name comes only from the hub's store, never from the wire of the holder: a parent never sends a name in `child_state`, and a name field there is rejected by the strict parser. The device keeps a name in memory for the state only and never logs it. An empty name falls back to "The other parent" (and "The other parent's phone"); the map's strings with names are the main copy. A lock-screen notification about the state uses private visibility and shows no name, as `parent-manager` does for its notice.
+**Identity (I2, TA-2, SEC-2; owner, 2026-12-20).** Names are shown. The baby hub already stores each parent's parent-supplied device name from the proven hello (`parent_name` in `link/manage.rs`, used by `parent-manager`). When the hub relays a state to the other parent it adds the holder's stored name, cleaned by `clean_device_name` (at most `MAX_DEVICE_NAME_CHARS`, 64). It also adds the other parent's stored name to the `child_state_result` (`other_name`), so the holder's lines "Ben's device stays quiet.", "Ben's device not reached" and "Ben's device alerts again" are true with a name (an addition to the owner's mechanism, needed because those strings are in the map). A name comes only from the hub's store, never from the wire of the holder: a parent never sends a name in `child_state`, and a name field there is rejected by the strict parser. The device keeps a name in memory for the state only and never logs it. An empty name falls back to "The other parent" (and "The other parent's phone"); the map's strings with names are the main copy. A lock-screen notification about the state uses private visibility and shows no name, as `parent-manager` does for its notice.
 
 **No persistence of child states (I4).** An app restart on either device restores no child state; the hub is the only source. The holder's core sends the state again only when the user still holds it in the running process. After a process restart the holder shows no state and the user taps again. A web parent keeps nothing.
 
@@ -209,10 +209,15 @@ The notification actions and the Quick Settings tile keep their places and get t
 
 ## Open Questions
 
-Not blocking. The owner agreed to a separate copy round before the strings land (task 8.1):
+None open. Settled by the owner on 2026-12-21 (copy round and review of the open points):
 
-- Copy review: the line "Only this device. Alerts again after 1 min of crying." (53 characters) is the owner-confirmed wording of 2026-12-20; it says "device", never "phone", in every Quiet line. The map has no end texts for the silenced device (for example after `ended` or `lost` on the visit), and no wording for the clock time when staying. The fallback "The other parent" (empty name) is new copy as well.
-- Locale time formats for "until 03:17" in the 20 locales.
+- A confirmed 8 h question repeats after 8 h.
+- No gentle start after any child-state end.
+- The holder ends its own state locally as `unconfirmed` 3 min after the first loud-child ask, because the hub does not tell the holder.
+- A gate without a sample for 3 s counts as quiet for the loud-child rule only.
+- `alert_mode` and `ask_loud_child` are optional on the wire.
+- Copy: every line says "device", never "phone"; the other-parent lines, the end lines and the empty-name fallback "The other parent" are confirmed (strings marked in `example-map.md`).
+- Locale time formats follow the device's clock format in every locale.
 
 ## Review answers (2026-12-20)
 

@@ -25,8 +25,8 @@ The acceptance glossary (`openspec/glossary/parent-alerts.md`) gets these rows t
 - confirmed: A noise alert runs at 03:02. Anna taps Quiet. Sound and vibration stop, the status line reads "Quiet until 03:12", with the line "Only this device. Alerts again after 1 min of crying."
 - confirmed: No alert runs at 22:00. Anna taps Quiet: the same 10 min start, the line reads "Quiet until 22:10".
 - confirmed: Quiet runs until 03:12, it is 03:04. Anna taps "+10 min" three times: 03:22, 03:32, then 03:34, because at most 30 min may remain. At 03:20 a further tap gives 03:44 (corrected 2026-12-20: 03:34 plus 10 min, and 24 min remain; the earlier "03:30" was an arithmetic slip).
-- confirmed: Quiet runs until 03:12. At 03:05 Anna taps the Quiet chip: Quiet ends at once, the line reads "Watching.", nothing vibrates.
-- confirmed: Quiet runs until 03:12. At 03:05 Anna taps "I'm going to the child": her Quiet ends, the line reads "With the child until 03:20". Anna taps "No longer with the child" at 03:10: the line reads "Watching." and Quiet does not come back. Owner, 2026-12-20.
+- confirmed: Quiet runs until 03:12. At 03:05 Anna taps the Quiet chip: Quiet ends at once, the line reads "Alerts on.", nothing vibrates.
+- confirmed: Quiet runs until 03:12. At 03:05 Anna taps "I'm going to the child": her Quiet ends, the line reads "With the child until 03:20". Anna taps "No longer with the child" at 03:10: the line reads "Alerts on." and Quiet does not come back. Owner, 2026-12-20.
 
 ### Questions
 
@@ -44,7 +44,7 @@ Core unit tests and a simulation scenario (`gs-scenario`). Does not catch: the w
 
 ### Examples
 
-- confirmed: Quiet until 03:12, the room is quiet at 03:12. The status line changes to "Watching again. Gentle alert until 03:22". No vibration, no sound.
+- confirmed: Quiet until 03:12, the room is quiet at 03:12. The status line changes to "Alerts on again. Gentle until 03:22". No vibration, no sound.
 - confirmed: Quiet until 03:12. From 03:05:00 the child is loud for 60 s in total by 03:06:10. Quiet ends then and the full alert starts at once (tone, vibration, room audio by the usual steps), with the line "Loud for 1 min. Quiet ended". No gentle start follows a breakthrough.
 - confirmed: Quiet until 03:12. The child is loud for 40 s and then quiet for 3 min. Nothing happens; Quiet runs on (today a pause ends after 2 min of quiet).
 - confirmed (failure): Quiet until 03:12. At 03:06 the connection becomes weak for 30 s. Quiet runs on; the connection alarm follows its own rules and sounds (today the pause ends after 20 s of weak connection).
@@ -149,9 +149,9 @@ Core unit tests with two parent links (`BabyHub`).
 - confirmed: Ben tapped Quiet at 03:00, it runs until 03:10. At 03:02 Anna taps "I'm going to the child". The child cries without a break until 03:05: Ben's device does not break through and stays silent. At 03:06 Anna taps "No longer with the child": Ben's Quiet still runs until 03:10, and from 03:06 the breakthrough counts again on his device.
 - confirmed: Anna holds a visit since 03:02. At 03:03 Ben taps "I'm going to the child": his device is refused, Anna's state stays, and Ben's device shows "Anna is with the child until 03:17" (first holder wins). Owner, 2026-12-20.
 - confirmed: Anna is "With the child" until 03:17. At 03:04 Ben taps "Alerts on": his device alerts normally again, Anna's device keeps her state and shows nothing new. Owner, 2026-12-20 ("Alerts on" is also offered for a visit).
-- confirmed: Anna holds a visit and Ben's phone is locked. The notification about the state reads "The other parent is with the child" on the lock screen, without the name; the name shows after unlock. Owner, 2026-12-20 (private lock-screen visibility, as `parent-manager` does for its notice).
+- confirmed: Anna holds a visit and Ben's device is locked. The notification about the state reads "The other parent is with the child" on the lock screen, without the name; the name shows after unlock. Owner, 2026-12-20 (private lock-screen visibility, as `parent-manager` does for its notice).
 - confirmed (failure): Anna's message does not reach Ben's device at 03:02. Anna's device shows "Ben's device not reached, it keeps alerting". Without that failure no line about Ben appears.
-- confirmed (failure): At 03:08 Anna's device loses the connection and is not back by 03:09 (more than 60 s), without an active ending. Ben's device vibrates, shows "Anna's phone is not connected. This phone is watching again." and alerts normally from then.
+- confirmed (failure): At 03:08 Anna's device loses the connection and is not back by 03:09 (more than 60 s), without an active ending. Ben's device vibrates, shows "Anna's device is not connected. Alerts on again." and alerts normally from then.
 
 ### Questions
 
@@ -173,7 +173,7 @@ Core unit tests with two parent links (`BabyHub`) and a simulation scenario; Kot
 
 ### Examples
 
-- confirmed: Anna is "With the child" at 03:10. On the state card, next to the extension, she holds "I'm staying with the child" ("Ich bleibe beim Kind"). Her device reads "Staying with the child. Ben's phone stays quiet." and asks nothing at 03:17. Ben's device reads "Anna is staying with the child. Noise alerts off." with the button "Alerts on"; nothing vibrates there.
+- confirmed: Anna is "With the child" at 03:10. On the state card, next to the extension, she holds "I'm staying with the child" ("Ich bleibe beim Kind"). Her device reads "Staying with the child. Ben's device stays quiet." and asks nothing at 03:17. Ben's device reads "Anna is staying with the child. Noise alerts off." with the button "Alerts on"; nothing vibrates there.
 - confirmed: At 23:30 no state runs and Ben snores. Anna opens More and holds "I'm staying with the child": the same state starts on both devices.
 - confirmed: The question "Still with the child?" shows at 03:17. Anna holds its third answer "I'm staying with the child": the state starts, no further question follows.
 - confirmed: At 06:40 Anna taps "No longer with the child". Both devices alert normally again; Ben's device changes its line only, nothing vibrates. Nobody restarts or rejoins.
@@ -181,7 +181,7 @@ Core unit tests with two parent links (`BabyHub`) and a simulation scenario; Kot
 - confirmed: Anna started staying at 23:30. At 07:30 (8 h) her device vibrates and asks "Still with the child?". Without an answer by 07:32 the state ends and both devices alert normally.
 - confirmed: Anna is the only connected parent device. The button is there; after the hold the card adds "No other device is connected. Nobody else is alerted."
 - confirmed: Anna uses a screen reader. She activates "I'm staying with the child" once at 03:10:00: the control is armed and says "Activate again within 5 s to stay". She activates it again at 03:10:04: the state starts. A second activation at 03:10:06 (6 s later) only arms it again. The same holds for switch access and the keyboard. Owner, 2026-12-20.
-- confirmed (failure): At 04:10 Anna's battery dies. At 04:11 (more than 60 s without a connection) Ben's device vibrates, shows "Anna's phone is not connected. This phone is watching again." and alerts normally.
+- confirmed (failure): At 04:10 Anna's battery dies. At 04:11 (more than 60 s without a connection) Ben's device vibrates, shows "Anna's device is not connected. Alerts on again." and alerts normally.
 - confirmed (failure): Anna stops the monitoring on her device while she stays. The confirmation says "Ben's device alerts again"; after it Ben's device alerts normally for noise, without an alert at that moment.
 - confirmed: The button reacts only after a hold of 1 s (a ring fills while holding); a short tap shows "Hold to stay with the child". "No longer with the child" and "Alerts on" react to a plain tap, because they only add alerting.
 
@@ -251,8 +251,8 @@ Link-supervision core tests and a simulation scenario; emulator gate for the loc
 ### Examples
 
 - confirmed: Anna's parent device named itself "Anna" in its proven hello. Anna starts a visit. The hub adds "Anna" to the state it relays: Ben's device reads "Anna is with the child until 03:17". Anna's own message carried no name. Owner, 2026-12-20.
-- confirmed: Ben's device sent the name "Ben" in its hello. When the hub answers Anna's start, the answer carries "Ben": Anna's device can say "Ben's phone stays quiet." when she stays, "Ben's device not reached, it keeps alerting" and, when she stops monitoring while staying, "Ben's device alerts again". Owner, 2026-12-20.
-- confirmed: Anna's device sent no name (empty). Ben's device reads "The other parent is with the child until 03:17" and, for a lost holder, "The other parent's phone is not connected. This phone is watching again." Owner, 2026-12-20 (wording of the fallback: simple, as the map's strings with "The other parent").
+- confirmed: Ben's device sent the name "Ben" in its hello. When the hub answers Anna's start, the answer carries "Ben": Anna's device can say "Ben's device stays quiet." when she stays, "Ben's device not reached, it keeps alerting" and, when she stops monitoring while staying, "Ben's device alerts again". Owner, 2026-12-20.
+- confirmed: Anna's device sent no name (empty). Ben's device reads "The other parent is with the child until 03:17" and, for a lost holder, "The other parent's device is not connected. Alerts on again." Owner, 2026-12-20 (wording of the fallback: simple, as the map's strings with "The other parent").
 - confirmed: The stored name has 80 characters. The hub cuts it to 64 characters (the bound of `clean_device_name`) before it relays it. Owner, 2026-12-20.
 - confirmed: A name of 64 characters, each of 4 bytes in UTF-8 (256 bytes), fits in a `child_state_other` message of at most 512 bytes. Owner, 2026-12-20.
 - confirmed (failure): A modified parent device sends `child_state` with a field `name`. The hub rejects the message and changes no state; the other parent device never shows that name.

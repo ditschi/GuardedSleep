@@ -9,12 +9,12 @@ The baby hub SHALL hold at most one child state, `visit` or `stay`, keyed by the
 #### Scenario: Holder's connection lost during a visit (failure)
 
 - **WHEN** Anna is with the child, her device loses the connection at 03:08 and is not back by 03:09, more than 60 s, without an active ending
-- **THEN** Ben's device vibrates, shows "Anna's phone is not connected. This phone is watching again." and alerts normally from then
+- **THEN** Ben's device vibrates, shows "Anna's device is not connected. Alerts on again." and alerts normally from then
 
 #### Scenario: Holder's connection lost while staying (failure)
 
 - **WHEN** Anna is staying with the child and her battery dies at 04:10, and there is no connection by 04:11, more than 60 s
-- **THEN** Ben's device vibrates, shows "Anna's phone is not connected. This phone is watching again." and alerts normally
+- **THEN** Ben's device vibrates, shows "Anna's device is not connected. Alerts on again." and alerts normally
 
 #### Scenario: Active ending
 
@@ -81,12 +81,12 @@ A parent SHALL NOT send a name in `child_state`; the strict parser SHALL reject 
 #### Scenario: The hub answers with the other parent's name
 
 - **WHEN** Ben's device named itself "Ben" in its hello and Anna starts a state
-- **THEN** the answer to Anna carries "Ben", so her device can say "Ben's phone stays quiet." and "Ben's device not reached, it keeps alerting"
+- **THEN** the answer to Anna carries "Ben", so her device can say "Ben's device stays quiet." and "Ben's device not reached, it keeps alerting"
 
 #### Scenario: An empty name falls back
 
 - **WHEN** Anna's device sent no name and starts a visit
-- **THEN** Ben's device reads "The other parent is with the child until 03:17" and, for a lost holder, "The other parent's phone is not connected. This phone is watching again."
+- **THEN** Ben's device reads "The other parent is with the child until 03:17" and, for a lost holder, "The other parent's device is not connected. Alerts on again."
 
 #### Scenario: A long name is cut
 

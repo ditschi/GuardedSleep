@@ -2,7 +2,7 @@
   import { alertStateLine } from "../lib/ui/alert-setting-view";
   import { pauseEndedNoteShows, statusLineOf } from "../lib/ui/status-line";
   import { onDestroy, untrack } from "svelte";
-  import { useController } from "../lib/contract";
+  import { useController, type ChildEndKind } from "../lib/contract";
   import type { MessageKey } from "../lib/i18n/keys";
   import { locale, t } from "../lib/i18n/store";
   import { useRouter } from "../lib/router-context";
@@ -175,12 +175,28 @@
         return $t("native.ui.pause.quietUntil", { time: clock(line.untilWallMs) });
       case "gentle":
         return $t("native.ui.pause.gentleNote", { time: clock(line.untilWallMs) });
+      case "other_child":
+        return $t(
+          line.mode === "visit" ? "webScreens.parent.otherVisit" : "webScreens.parent.otherStay",
+          { name: line.name ?? $t("webScreens.parent.otherParent") },
+        );
+      case "child_end":
+        return childEndText(line.end, line.name);
       case "listening":
         return $t("native.ui.statusLine.listening");
       case "noise_now":
         return $t("native.ui.statusLine.noiseNow");
     }
   });
+  const CHILD_END_KEY = {
+    ended: "webScreens.parent.childEnded",
+    unconfirmed: "webScreens.parent.childUnconfirmed",
+    lost: "webScreens.parent.childLost",
+  } as const satisfies Record<ChildEndKind, MessageKey>;
+  function childEndText(end: ChildEndKind, name: string | null): string {
+    if (end === "lost" && name === null) return $t("webScreens.parent.childLostNoName");
+    return $t(CHILD_END_KEY[end], { name: name ?? $t("webScreens.parent.otherParent") });
+  }
   const headlineText = $derived.by(() => {
     const clock = (ms: number): string => formatClock(ms, $locale);
     switch (headline.kind) {
@@ -411,7 +427,16 @@
       </button>
     </div>
 
-    {#if pauseEndedNoteShows($parent, $everySecond.wallMs)}
+    {#if statusLine?.kind === "other_child"}
+      <div class="gs-status-line" role="status" data-testid="other_child_state">
+        <p>{statusLineText}</p>
+        <Button variant="text" testid="other_child_alerts_on" onclick={() => controller.alertsOn()}>
+          {$t("webScreens.parent.alertsOn")}
+        </Button>
+      </div>
+    {:else if statusLine?.kind === "child_end"}
+      <p class="gs-status-line" role="status" data-testid="other_child_note">{statusLineText}</p>
+    {:else if pauseEndedNoteShows($parent, $everySecond.wallMs)}
       <p class="gs-status-line" data-testid="pause_ended_note">
         {pauseEndedNoteText}
       </p>

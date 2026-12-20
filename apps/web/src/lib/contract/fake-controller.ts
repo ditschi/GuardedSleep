@@ -283,7 +283,7 @@ function parentActions({ parent, pageGuard }: Stores, log: Log) {
       parent.update((s) => ({ ...s, riskyChipDismissed: true }));
     },
     acknowledgeAlarm: stub(log, "acknowledgeAlarm"),
-    claimNoise: stub(log, "claimNoise"),
+    alertsOn: stub(log, "alertsOn"),
     requestSilenceBaby: stub(log, "requestSilenceBaby"),
     tryReconnectNow: stub(log, "tryReconnectNow"),
     dismissMissedEvents() {

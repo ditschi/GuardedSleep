@@ -8,8 +8,9 @@ import {
   type ListenMode,
   type MissedEventsUi,
   type AlertSettingUi,
-  type ClaimResultUi,
-  type ClaimedElsewhereUi,
+  type ChildEndKind,
+  type ChildEndUi,
+  type OtherChildUi,
   type ConnectionPath,
   type ParentMonitorState,
   type PauseUi,
@@ -56,6 +57,8 @@ const STALE_AUDIO_MS = 400;
 const HEARTBEAT_VISIBLE_MS = 12_000;
 /** How long the note after the end of Quiet shows. */
 const PAUSE_END_NOTE_MS = 10_000;
+/** How long the end line of the other parent's state shows (the core decides the end, not this). */
+const CHILD_END_NOTE_MS = 15_000;
 
 type EventOf<K extends LinkEvent["type"]> = Extract<LinkEvent, { type: K }>;
 type EventHandlers = { [K in LinkEvent["type"]]: (event: EventOf<K>, now: ElapsedMs) => void };
@@ -75,7 +78,20 @@ export interface ParentModelDeps {
 }
 
 /** The fields of a `LinkSnapshot` that make a new snapshot worth sending. */
-const SNAPSHOT_KEYS = ["phase", "level", "acknowledged", "causeHint", "wasConnected"] as const;
+const SNAPSHOT_KEYS = [
+  "phase",
+  "level",
+  "acknowledged",
+  "causeHint",
+  "wasConnected",
+  "toneless",
+] as const;
+
+/** The end line of a relayed state: a plain end, no answer, or the holder's device lost. */
+function endKindOf(reason: NonNullable<EventOf<"other_child_state">["reason"]>): ChildEndKind {
+  if (reason === "lost") return "lost";
+  return reason === "unanswered" || reason === "unconfirmed" ? "unconfirmed" : "ended";
+}
 
 function snapshotChanged(prev: LinkSnapshot | null, next: LinkSnapshot): boolean {
   return !prev || SNAPSHOT_KEYS.some((key) => prev[key] !== next[key]);
@@ -104,11 +120,16 @@ export class ParentModel {
 
   /** A noise event runs: set by every non-probe alert, cleared by the core's `noise_ended`. */
   private eventActive = false;
-  /** This parent sent the claim for the running event: no second tap, and its answer shows. */
-  private claimSent = false;
-  private claimResult: ClaimResultUi | null = null;
-  /** The other parent device claimed the running event (stub for the child state UI step: never set). */
-  private claimedElsewhere: ClaimedElsewhereUi | null = null;
+  /** The other parent's child state as the core relays it (`one-quiet-rule`); null when none. */
+  private otherChild: OtherChildUi | null = null;
+  /** The name of the last state, kept for the end line (the core clears it with the state). */
+  private otherChildName: string | null = null;
+  /** "Alerts on" was tapped: the core stays released, so the state stays hidden until it ends. */
+  private otherChildReleased = false;
+  private childEnd: ChildEndUi | null = null;
+  private childEndUntil: number | null = null;
+  /** The core's `alert_mode` is `screen_vibration`: no connection tone, vibration stays. */
+  private toneless = false;
   /** The event the core started an alert for; only its reports raise the alert (none during a pause). */
   private raisedEventId: number | null = null;
   /** The start already raised the alert; the first report of that event must not raise it twice. */
@@ -145,7 +166,7 @@ export class ParentModel {
   private pauseEndNoteDue = false;
   /** The note belongs to a breakthrough: its alert does not replace it. */
   private pauseEndedByBreakthrough = false;
-  /** The parent's own chip tap ended Quiet: the note reads "Watching.". */
+  /** The parent's own chip tap ended Quiet: the note reads "Alerts on.". */
   private pauseEndedByTap = false;
   /** The wall-clock end of the note after Quiet; null when none shows. */
   private pauseEndNoteUntil: number | null = null;
@@ -220,7 +241,7 @@ export class ParentModel {
     // Measured on the web by the parent only; the baby page never shows the word.
     start_volume_tested: () => {},
     chain_tone: (e) => {
-      this.sink.chainTone(e.tone);
+      if (!this.toneless) this.sink.chainTone(e.tone);
       // One short vibration with the urgent tone only; soft tones never vibrate.
       if (e.tone === "urgent") this.sink.vibrate();
     },
@@ -317,9 +338,12 @@ export class ParentModel {
     talk_active: () => {},
     noise_paused: () => {},
     talk_playback: () => {},
-    // stub for the child state UI step: the answer and the other parent's state show later.
+    other_child_state: (e) => this.onOtherChildState(e),
+    // A web parent follows the state only (design D8a): it never starts, stays or answers one.
     child_state_result: () => {},
-    other_child_state: () => {},
+    child_state_ask: () => {},
+    child_state_ended: () => {},
+    ask_loud_child: () => {},
   };
 
   constructor(deps: ParentModelDeps) {
@@ -359,9 +383,8 @@ export class ParentModel {
     this.removed = false;
     this.connectionPrompt = false;
     this.eventActive = false;
-    this.claimSent = false;
-    this.claimResult = null;
-    this.claimedElsewhere = null;
+    this.clearChildState();
+    this.toneless = false;
     this.raisedEventId = null;
     this.startRaised = false;
     this.noiseSinceWall = null;
@@ -420,6 +443,7 @@ export class ParentModel {
     const prev = this.phase;
     const next = phaseOf(status.state);
     this.last = status;
+    this.toneless = status.alert_mode === "screen_vibration";
     this.phase = next;
     if (next === "connected") this.everConnected = true;
     this.peerAbsentSince = status.cause === "peer_absent" ? (this.peerAbsentSince ?? now) : null;
@@ -495,6 +519,7 @@ export class ParentModel {
     this.tickTest(now);
     this.quiet.expireGrace(now);
     this.silence.tick(now);
+    this.expireChildEnd();
     this.publish(now);
   }
 
@@ -505,7 +530,6 @@ export class ParentModel {
       return;
     }
     this.eventActive = false;
-    this.clearClaim();
     this.raisedEventId = null;
     this.startRaised = false;
     this.soundStep = null;
@@ -592,9 +616,7 @@ export class ParentModel {
    * parent listens. A loud report never changes it.
    */
   private audible(): boolean {
-    return (
-      (this.soundStep !== null && this.claimedElsewhere === null) || this.listen.mode !== "off"
-    );
+    return this.soundStep !== null || this.listen.mode !== "off";
   }
 
   private applyMute(): void {
@@ -734,39 +756,51 @@ export class ParentModel {
   }
 
   /**
-   * The claim is offered for a real, running alert while the other parent device is connected and
-   * none was sent (`multi-parent-pairings` 7.3); the core checks the same again.
+   * The relayed state of the other parent: the core emits it only when the mode or the name
+   * changes, and `mode: none` with a reason when it ends. The end line needs the last name.
    */
-  private claimOffered(): boolean {
-    return (
-      this.eventActive &&
-      this.testEventId === null &&
-      !this.claimSent &&
-      this.claimResult === null &&
-      this.phase === "connected" &&
-      otherParentOf(this.peerStatus) === "connected"
-    );
+  private onOtherChildState(e: EventOf<"other_child_state">): void {
+    if (e.mode === "visit" || e.mode === "stay") {
+      this.otherChildName = e.name === "" ? null : e.name;
+      this.childEnd = null;
+      this.childEndUntil = null;
+      this.otherChild = this.otherChildReleased
+        ? null
+        : { mode: e.mode, name: this.otherChildName };
+      return;
+    }
+    const released = this.otherChildReleased;
+    const hadState = this.otherChild !== null;
+    this.otherChild = null;
+    this.otherChildReleased = false;
+    const kind = e.reason === null ? null : endKindOf(e.reason);
+    if (kind !== null && hadState && !released) {
+      this.childEnd = { kind, name: this.otherChildName };
+      this.childEndUntil = this.clock.wallMs() + CHILD_END_NOTE_MS;
+    }
+    this.otherChildName = null;
   }
 
-  /** The claim goes to the core: no second tap while the answer is pending. */
-  markClaimSent(now: ElapsedMs): void {
-    this.claimSent = true;
-    this.claimResult = null;
-    this.publish(now);
+  /** "Alerts on": this device alerts again; the core stays released until the state ends. */
+  alertsOn(): void {
+    this.otherChild = null;
+    this.otherChildReleased = true;
+    this.publish(this.clock.elapsedMs());
   }
 
-  private endClaimedElsewhere(): void {
-    if (this.claimedElsewhere === null) return;
-    this.claimedElsewhere = null;
-    this.applyMute();
-    this.sink.claimedElsewhere?.(false);
+  private clearChildState(): void {
+    this.otherChild = null;
+    this.otherChildName = null;
+    this.otherChildReleased = false;
+    this.childEnd = null;
+    this.childEndUntil = null;
   }
 
-  /** Claim state belongs to one event: the end of the event clears all of it. */
-  private clearClaim(): void {
-    this.claimSent = false;
-    this.claimResult = null;
-    this.endClaimedElsewhere();
+  private expireChildEnd(): void {
+    if (this.childEndUntil !== null && this.clock.wallMs() >= this.childEndUntil) {
+      this.childEnd = null;
+      this.childEndUntil = null;
+    }
   }
 
   private onPeerStatus(s: DeviceStatus, now: ElapsedMs): void {
@@ -797,6 +831,7 @@ export class ParentModel {
       acknowledged: s.acknowledged_until !== null && now < s.acknowledged_until,
       causeHint: causeHintOf(s.cause),
       wasConnected: this.everConnected,
+      toneless: this.toneless,
     };
     if (!snapshotChanged(this.lastSnapshot, snapshot)) return;
     this.lastSnapshot = snapshot;
@@ -871,9 +906,8 @@ export class ParentModel {
       roomActiveSinceWallMs: this.roomActiveSinceWall,
       noiseAlertActive: this.eventActive,
       reReportCue: this.reReportCueUntil !== null && now < this.reReportCueUntil,
-      claimOffered: this.claimOffered(),
-      claimResult: this.claimResult,
-      claimedElsewhere: this.claimedElsewhere,
+      otherChild: this.otherChild,
+      childEnd: this.childEnd,
       listen: this.listen.mode,
       listenUntilElapsedMs: this.listen.until,
       alertSetting: this.alertSetting,
