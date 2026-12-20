@@ -4,17 +4,17 @@
 
 ### Requirement: Child state lease in the baby hub
 
-The baby hub SHALL hold at most one child state, `visit` or `stay`, for one parent link, the holder, with a lease. It SHALL relay the state to every other connected parent link and replay it to one that joins later. It SHALL end the state when the holder ends it, when the lease runs out, or when the holder's link has been disconnected for more than 60 s, and tell the others the reason. A state from another parent SHALL replace it.
+The baby hub SHALL hold at most one child state, `visit` or `stay`, keyed by the holder's LinkId. The holder SHALL send a refresh every 20 seconds. The hub SHALL end the state when the holder ends it, when the holder's link has been down 60 seconds (`lost`), or when 90 seconds pass without a refresh while the link is up. On every parent link open it SHALL send the current state or an explicit none. After a restart there SHALL be no state, and the holder SHALL send it again on link-up.
 
 #### Scenario: Holder's connection lost during a visit (failure)
 
 - **WHEN** Anna is with the child, her device loses the connection at 03:08 and is not back by 03:09, more than 60 s, without an active ending
-- **THEN** Ben's device vibrates, shows "Anna's phone is not connected. This phone is watching again." and alerts normally from then
+- **THEN** Ben's device vibrates, shows "The other parent's phone is not connected. This phone is watching again." and alerts normally from then
 
 #### Scenario: Holder's connection lost while staying (failure)
 
 - **WHEN** Anna is staying with the child and her battery dies at 04:10, and there is no connection by 04:11, more than 60 s
-- **THEN** Ben's device vibrates, shows "Anna's phone is not connected. This phone is watching again." and alerts normally
+- **THEN** Ben's device vibrates, shows "The other parent's phone is not connected. This phone is watching again." and alerts normally
 
 #### Scenario: Active ending
 
@@ -26,27 +26,89 @@ The baby hub SHALL hold at most one child state, `visit` or `stay`, for one pare
 - **WHEN** Anna stops the monitoring on her device while she stays with the child
 - **THEN** the confirmation says "Ben's device alerts again", and Ben's device alerts normally for noise afterwards, without an alert at that moment
 
+#### Scenario: Refreshes stop while the link stays up (failure)
+
+- **WHEN** Anna's link is up and the hub gets no refresh for 90 s
+- **THEN** the hub ends the state and Ben's device alerts normally
+
+#### Scenario: The hub restarts (failure)
+
+- **WHEN** the baby device restarts while Anna holds a state
+- **THEN** no state exists after the restart, every parent link open gets an explicit none, and Anna's device sends the state again when its link is up
+
+#### Scenario: A second start is refused (failure)
+
+- **WHEN** Ben's device starts a child state while Anna's state is held
+- **THEN** the hub keeps Anna's state, answers Ben's start with the result `held`, and Ben's device shows Anna's state
+
+### Requirement: A forgotten child state ends at a ceiling
+
+The hub SHALL end a visit when 32 minutes have passed since the last confirmation, and a stay when 8 hours and 2 minutes have passed since the last confirmation, whatever the holder's refreshes say. A holder that stops monitoring or forgets the pairing SHALL end its state at once. A modified paired client that keeps confirming is an accepted risk.
+
+#### Scenario: No confirmation for 32 minutes (failure)
+
+- **WHEN** a visit started at 03:00 and no confirmation arrived by 03:32 although refreshes continue
+- **THEN** the hub ends the visit and the other parent device alerts normally
+
+#### Scenario: No confirmation for 8 hours and 2 minutes (failure)
+
+- **WHEN** a stay started at 23:30 and no confirmation arrived by 07:32 although refreshes continue
+- **THEN** the hub ends the stay and the other parent device alerts normally
+
 ### Requirement: Child state messages
 
-The parent and the baby SHALL exchange a child state only as `child_state`, `child_state_result`, `child_state_other` and `child_state_seen`, on a trusted, pinned link, strictly parsed and size-bounded, with no device name. The hub SHALL report `delivered` only when another parent answered `child_state_seen` within 5 s, and `nobody_else` when no other parent link is connected.
+A child state SHALL travel only as `child_state`, `child_state_result`, `child_state_other` and `child_state_seen`, with no device name. Each message SHALL be at most 256 bytes, strictly parsed, and at most 1 per second per link; excess is dropped and counted. `child_state` is accepted only from a pinned parent link, the others only from the hub. A hub-only reason from a parent is rejected. An `id` is scoped to the link and hub run.
+
+#### Scenario: A parent sends a hub-only reason (failure)
+
+- **WHEN** a parent link sends `child_state` with the reason `lost`
+- **THEN** the hub rejects the message and changes no state
+
+#### Scenario: An oversize or too frequent message is dropped (failure)
+
+- **WHEN** a parent link sends a message of more than 256 bytes, or more than 1 message in a second
+- **THEN** the hub drops it and counts it, and no state changes
+
+### Requirement: The hub reports delivery and never silences blind
+
+The hub SHALL report `delivered` only when another parent answered `child_state_seen` within 5 seconds, and `nobody_else` when no other parent link is connected. If `child_state_seen` is missing after 5 seconds, the hub SHALL send an end to that link and tell the holder "not reached". It SHALL ignore an old `noise_ack`.
 
 #### Scenario: Message does not reach the other device (failure)
 
 - **WHEN** Anna's message does not reach Ben's device at 03:02
-- **THEN** Anna's device shows "Ben's device not reached, it keeps alerting", and Ben's device alerts on
+- **THEN** Anna's device shows "The other parent's device not reached, it keeps alerting", the hub sends an end to Ben's link, and Ben's device alerts on
 - **WHEN** the message reaches Ben's device
-- **THEN** no line about Ben appears on Anna's device
+- **THEN** no line about the other device appears on Anna's device
 
 #### Scenario: Only one parent device connected
 
 - **WHEN** Anna is the only connected parent device and holds "I'm staying with the child"
 - **THEN** the card adds "No other device is connected. Nobody else is alerted."
 
+### Requirement: The other parent device follows the relayed state
+
+The other parent device SHALL hold a relayed child state only as long as the hub relays it. The hub SHALL relay each refresh. The device SHALL drop its silence 90 seconds after the last relayed refresh while its link is up, and at once on an explicit none or an end. An app restart on either device SHALL restore no child state; the hub is the only source.
+
+#### Scenario: Relayed refreshes stop (failure)
+
+- **WHEN** Ben's link is up and the last relayed refresh was 90 s ago
+- **THEN** Ben's device drops its silence and alerts normally
+
+#### Scenario: A parent joins during a state
+
+- **WHEN** Ben's link opens while Anna holds a state
+- **THEN** the hub sends him the state and his device is silent for noise
+
+#### Scenario: An app restart restores no child state (failure)
+
+- **WHEN** Ben's app restarts while Anna holds a state
+- **THEN** his device holds no state until the hub sends one on the link open
+
 ## MODIFIED Requirements
 
 ### Requirement: A removed pairing leaves a tombstone, not a place
 
-When a manager removes a parent that is not connected, the hub SHALL delete that parent's pairing from the saved list, end any pause that parent set, and keep a tombstone (`parent-manager`). A tombstone SHALL hold no place, SHALL receive no media, alert or status, and SHALL open only where a saved pairing would: the join window and a rejoin window. A verified attempt on a tombstone SHALL end in the existing refusal phase with the outcome "removed" and then release the link, never in a session.
+When a manager removes a parent that is not connected, the hub SHALL delete that parent's pairing from the saved list, end its child state, and keep a tombstone (`parent-manager`). A tombstone SHALL hold no place, SHALL receive no media, alert or status, and SHALL open only where a saved pairing would: the join window and a rejoin window. A verified attempt on a tombstone SHALL end in the existing refusal phase with the outcome "removed" and then release the link, never in a session.
 
 #### Scenario: Tombstone answers once
 

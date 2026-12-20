@@ -37,7 +37,7 @@ Protocol facts: an unknown message type parses to nothing and is ignored; there 
 
 ### D1: Quiet is the pause with two endings
 
-The pause machinery stays and loses parts. `start` gives 10 min; "+10 min" sets the end to `min(end + 10 min, now + 30 min)`; a tap on the chip ends it. Endings: the shown time (then the gentle window opens, D2), the breakthrough (full alert at once, no gentle window), the user's tap (neither vibration nor gentle window). Removed: the quiet ending, the link-loss ending, the Undo window, the duration choices. At the time ending the core emits no vibration effect (PR #377 added one; it goes).
+The pause machinery stays and loses parts. `start` gives 10 min; "+10 min" sets the end to `min(end + 10 min, now + 30 min)`; a tap on the chip ends it. Endings: the shown time (then the gentle window opens, D2), the breakthrough (full alert at once, no gentle window), the user's tap (neither vibration nor gentle window). Removed: the quiet ending, the link-loss ending, the Undo window, the duration choices. At the time ending the core emits no vibration effect (PR #377 added one; it goes). The breakthrough becomes a full alert; today `end_pause` sets a soft alert for it. This is a named behaviour reversal (review TA-9).
 
 - Pros: mostly deletions in tested code; the breakthrough and its accumulator stay untouched.
 - Cons: a pause that today ends after 2 min of quiet now runs to its time; the gentle window that followed that ending now follows the time ending.
@@ -47,13 +47,19 @@ Naming: copy, `ui-contract` models, web models, test tags and glossary say **Qui
 
 ### D2: One gentle window, fixed
 
-`SOFT_WINDOW_MS` (10 min) is the only length; `SOFT_WINDOW_CHOICES_MS`, the `SetSoftAlert` input and the setting screens go. The window opens when Quiet ended at its time and when a child state (D5) ended for any reason except the loud-child rule, on every device the state had silenced. It never opens after a breakthrough, after the user ended Quiet, or after "Alerts on". A stored length is ignored and its key deleted on the next write.
+`SOFT_WINDOW_MS` (10 min) is the only length; `SOFT_WINDOW_CHOICES_MS`, the `SetSoftAlert` input and the setting screens go. The window opens when Quiet ended at its time and when a child state ended with `ended` or `unanswered`, on every device the state had silenced. After `lost`, `stopped`, `unconfirmed` and "not reached" the alert is normal: those endings mean a failure, so no softening. It never opens after a breakthrough, after the user ended Quiet, or after "Alerts on". In the window an alert starts with screen and vibration at once; room audio at 30 % follows after 20 s loud within 60 s; the 2 s tone step is skipped. A stored length is ignored and its key deleted on the next write.
+
+The map has no example for a gentle start after "No longer with the child" (`ended`); the rule heading of the map supports it, so the rule stands, but no scenario exists for it (see "Review answers", I3).
+
+**A running noise event at an end.** When Quiet ends at its time, or a child state ends, and a noise event of this link is running, the alert for it starts at once, gentle if D2 applies and normal otherwise. This carries over today's `restart_paused_noise_event`. It replaces "line only" for that case (review C2, I7).
 
 ### D3: Listen is one core timer
 
-The core owns Listen: `LISTEN_MS` 60 000, "+1 min" adds 60 000 to the end without a cap, Stop ends it, the end is silent. The platform timer `LISTEN_MAX_MS` goes. Listen no longer sets the acknowledged flag. A full alarm that arrives during Listen starts the alert screen and the vibration at once and skips the 2 s tone step (the room audio already plays); when Listen ends while the event runs, the alert sequence goes on from the step its clock reached. A re-report during Listen stays silent as today.
+The core owns Listen: `LISTEN_MS` 60 000, "+1 min" adds 60 000 to the end without a cap, Stop ends it. At the end the core timer sends listen-off to the baby and the end is silent. A resume after a reconnect uses the remaining time. The platform timer `LISTEN_MAX_MS` goes, and `LISTEN_RESUME_MS` is unified with `LISTEN_MS`.
 
-The talk release starts this same Listen (`start_after_listen` calls the Listen start); the after-talk state, its tile and its end vibration go. A refused talk starts nothing. If a Listen already runs at the release, its end becomes the later of its current end and the release plus 60 s (no confirmed example yet; open question for the owner, no scenario until confirmed).
+Listen sets no acknowledge (`on_set_listen` no longer sets `acked`) and does not stop the chain, but it counts as a reaction for the missed-alert notification and for the alert output's `reacted` flag. **New core behaviour:** a full alarm that arrives during Listen starts the alert screen and vibration at once and skips the 2 s tone step, because the room audio already plays. The alert sequence has no such skip today. When Listen ends while the event runs, the sequence goes on from the step its clock reached. A re-report during Listen stays silent as today. Listen is allowed in a child state and plays audio without an alert.
+
+The talk release starts this same Listen. The after-talk state, its tile and its end vibration go. A refused talk starts nothing. The talk-back scenario "Parent was listening" says the audio plays again in the Listen that follows the release and states no end time.
 
 - Pros: one listening state, one line, one Stop; removes a platform timer that carried a safety-relevant rule.
 - Cons: a parent who listened all evening must tap every minute (owner decision: Listen is a check, the alert carries the audio).
@@ -67,53 +73,82 @@ No message leaves the device for Quiet. Two parents on Quiet are covered by the 
 
 One state with two modes, `visit` ("With the child") and `stay` ("Staying with the child"), replaces the per-event claim.
 
-**Who decides what.** The holder's parent core owns every timer: the question (15 min after a start from an alert, 30 min without one, then every 15 min; `stay`: once after 8 h), the 2 min answer time with the second vibration after 1 min, and the loud-child rule (D6). The baby hub owns the lease and the relay. The other parent's core owns only its own silence.
+**Who decides what.** The holder's parent core owns the questions (15 min after a start from an alert, 30 min without one, then every 15 min; `stay`: once after 8 h), the 2 min answer time with the second vibration after 1 min, and it sends a refresh every 20 s. The baby hub owns the lease, the relay, the ceilings and the loud-child rule (D6). The other parent's core owns its own silence.
 
-**Messages** (data channel, trusted and pinned link only, strictly parsed, size-bounded):
+**Lease (review C1, TA-4).**
 
-| Message              | Direction     | Fields                                                           |
-| -------------------- | ------------- | ---------------------------------------------------------------- |
-| `child_state`        | holder → baby | `id`, `mode` (`visit`, `stay`, `end`), `lease_ms`, `reason`      |
-| `child_state_result` | baby → holder | `id`, `delivered`, `nobody_else`                                 |
-| `child_state_other`  | baby → other  | `id`, `mode`, `lease_ms`, `reason`, `name` omitted (see privacy) |
-| `child_state_seen`   | other → baby  | `id`                                                             |
+- The holder sends a refresh every 20 s (`CHILD_STATE_REFRESH_MS`).
+- The hub ends the state when the holder's link has been down 60 s (`CHILD_STATE_LOST_MS`, reason `lost`), or when 90 s pass without a refresh while the link is up (`CHILD_STATE_STALE_MS`, same reason).
+- The hub also ends a `visit` when 32 min have passed since the last confirmation, and a `stay` after 8 h 2 min, whatever refreshes say (`CHILD_STATE_VISIT_CEILING_MS`, `CHILD_STATE_STAY_CEILING_MS`). The holder's own question times are shorter, so the ceilings only bite when the holder's core cannot be trusted.
+- On every parent link open the hub sends the current state or an explicit "none". After a hub or baby restart there is no state, and the holder sends it again on link-up.
+- A holder that stops monitoring or forgets the pairing ends the state at once.
+- The state is keyed by the hub's `LinkId`. Worst case until the other device alerts after a dead holder: link-death detection time plus 60 s, and 90 s after the last refresh in the stale case. The sim scenario states the real figure.
 
-`id` is a counter the holder raises per state; `lease_ms` is the time to the next question plus the 2 min answer time; `reason` on an end is one of `ended`, `unanswered`, `unconfirmed`, `stopped`, `lost` (the last one set by the hub only). The holder sends `child_state` again at every extension, with the new lease.
+**Messages** (data channel, pinned link only). Four types stay; the loud-child question is a field on an existing message.
+
+| Message              | Direction     | Fields                                                                    |
+| -------------------- | ------------- | ------------------------------------------------------------------------- |
+| `child_state`        | holder -> hub | `id`, `mode` (`visit`, `stay`, `refresh`, `end`), `lease_ms`, `reason`    |
+| `child_state_result` | hub -> holder | `id`, `delivered`, `nobody_else`, `held`, `ask` (loud-child question)     |
+| `child_state_other`  | hub -> other  | `id`, `mode` (state, refresh, `none`, end), `lease_ms`, `reason`; no name |
+| `child_state_seen`   | other -> hub  | `id`                                                                      |
+
+`reason` on an end is one of `ended`, `unanswered`, `unconfirmed`, `stopped`, `lost`. Only the hub sets `lost` and `unconfirmed`; a parent that sends one is rejected. The holder sends `child_state` again at every extension.
+
+**Message hygiene (I5, SEC-3, SEC-4, SEC-5, SEC-7).**
+
+- Each message is at most 256 bytes, at most 1 per second per link (excess dropped and counted), strictly parsed.
+- `child_state` is accepted only from a parent link with a proven, pinned pairing to the hub. The other three come only from the hub; a parent that sends `child_state_other` or a hub-only reason is rejected.
+- `id` is scoped per link and hub run. The hub ignores an old `noise_ack`.
+- `hub/log.rs` and the log canary (`crates/guardedsleep-sim/src/canary.rs`) cover the new messages; no `id`, lease or mode appears in a log.
 
 **Hub rules** (`hub/claim.rs` becomes `hub/child_state.rs`):
 
-- At most one state. A `child_state` from another parent while one is held replaces it (the newer parent is the one walking in); the former holder gets `child_state_other`.
-- The hub relays to every other connected parent link and replays the state to a parent that joins or rejoins later, with the remaining lease.
-- `delivered` is true when at least one other parent answered `child_state_seen` within 5 s (`CLAIM_RESULT_TIMEOUT_MS`); `nobody_else` when no other parent link is connected. An old parent device never answers, so the holder reads "not reached, it keeps alerting", which is true.
-- The state ends in the hub when the holder sends `end`, when the lease ran out without a new `child_state` (the holder's core froze), or when the holder's link has been disconnected for more than 60 s (`CHILD_STATE_LOST_MS`, counted from the moment the hub's link to the holder is no longer connected, the signal that lapses a claim today). The hub then sends the end with its reason to the others.
+- At most one state. The first holder wins. A `child_state` from another parent while one is held is refused with the result `held`. The refused device shows the other parent's state (review TA-3).
+- The hub only relays and keeps the lease. It relays every refresh and replays the state or "none" to a parent that joins or rejoins.
+- `delivered` is true when the other parent answered `child_state_seen` within 5 s (`CHILD_STATE_SEEN_TIMEOUT_MS`); `nobody_else` is computed by the hub from the open parent links. If `child_state_seen` is missing after 5 s, the hub sends an end to that link and tells the holder "not reached" (review C3): the other device alerts, so the line is true. With an old baby (no result at all) the holder core produces "not reached" itself on a 5 s timeout and stays silent only when it holds `delivered` or `nobody_else` (review M8, SEC-10).
 
-**The other parent's core** on `child_state_other`: no effect for a full alarm or a re-report (no screen, no vibration, no tone, no audio), the status model carries the noise; the breakthrough accumulator of a running Quiet is frozen and starts fresh when the state ends; the connection alarm is untouched. It ends its silence on the end message (line only for `ended`; vibration and line for `lost`; full alert for `unconfirmed`; gentle window per D2), at its own copy of the lease plus 10 s if no message came, and on "Alerts on" (`stay` only), which is local: the core remembers the `id` and ignores a replay of it.
+**The other parent's core** (review TA-1, TA-5, SEC-1). The suppression lives here, not in the hub; `mute_under_claim` goes. The hub's relay becomes the core input `PeerChildState { mode, id, lease }`, with an explicit `None` and an `End { reason }`. The core raises the UI event `OtherChildState` with the same fields. While it holds a relayed state it starts no noise alert for any event (no screen, vibration, tone or audio), including re-reports and full alarms, and the status model carries the noise. It drops its silence 90 s after the last relayed refresh while its link is up, at once on `None` or an end, and on "Alerts on" (local; the core remembers the `id`). The connection alarm is untouched. Starting a child state on a device ends its own Quiet. A Quiet that ran before the other parent's state keeps its end time; its breakthrough counter is frozen while silenced and starts fresh at the end.
 
-**The holder's core:** starting a child state ends the holder's own Quiet. Noise gives no effect except the loud-child rule. While holding, connection levels 2 and 3 give vibration and the screen, no tone (D7). Stopping the monitoring sends `end` with `stopped` before the link closes.
+**The holder's core.** Noise gives no effect. While holding, connection levels 2 and 3 give vibration and the screen, no tone (D7). Stopping the monitoring sends `end` with `stopped` before the link closes. The device in the state does not offer "Alerts on".
 
-**Persistence:** Android stores mode, `id` and the next question time like the pause end and restores them after a process restart; the core then sends `child_state` again. The web parent keeps it in memory only.
+**The silenced device** offers neither "I'm going to the child" nor staying; it shows the other parent's state and "Alerts on" for a visit and for a stay (requirement text only; the map has an example for the stay).
 
-**Mixed versions:** an old baby ignores `child_state`; no result arrives, the holder shows "not reached" after 5 s and stays silent itself. A new baby ignores the old `noise_ack`; the old parent's claim counts as not delivered. Both fail toward alerting. Alpha has no compatibility promise; the release notes say that both parent devices and the baby device need the update for the child states.
+**Identity (I2, TA-2, SEC-2).** No name travels and none is shown. Copy says "The other parent" where the map's examples use a person's name; Anna and Ben are example persons only. A parent device never learns the other parent's pairing name (`OtherParent` is only None, Connected or Absent), so a name would be a new protocol field. Notifications that carry the state use private lock-screen visibility.
 
-- Pros: one state instead of a per-event claim that the parent had to repeat; the timers sit on the device that asks; the hub needs a lease and a relay, no question logic; every failure ends in alerting.
-- Cons: four new message types; the other parent's silence depends on the holder's device staying alive and connected, which the 60 s rule and the lease bound; a process restart of the holder after more than 60 s tells the other parent "watching again" and silences it again at the restore.
+**No persistence of child states (I4).** An app restart on either device restores no child state; the hub is the only source. The holder's core sends the state again only when the user still holds it in the running process. After a process restart the holder shows no state and the user taps again. A web parent keeps nothing.
+
+**Mixed versions:** an old baby ignores `child_state`; no result arrives, and the holder shows "not reached" and keeps alerting. A new baby ignores the old `noise_ack`. Both fail toward alerting. Alpha has no compatibility promise; the release notes say that both parent devices and the baby device need the update.
+
+**Alert outputs (SEC-6).** An output is a copy of an alert on this device. A silenced device sends none for a noise it does not alert on. Payload and retained state are unchanged. `alert-outputs` keeps `pause_started` and "Alert ended by Pause": core identifiers keep `pause`, so no delta is needed.
+
+- Pros: one state instead of a per-event claim; the lease and every ceiling sit in the hub; every failure ends in alerting.
+- Cons: four message types; the other parent's silence depends on the holder's refreshes and the hub's ceilings; a modified paired client that keeps confirming stays silent for the stay (see Risks).
 - Recommendation: this one.
 
-**Privacy (AGENTS.md §7):** the messages carry no device name; the other device shows the name it stored for that parent place locally, or "The other parent" if it has none. The signaling server sees nothing new: the messages travel on the DTLS data channel.
+**Privacy (AGENTS.md section 7):** the signaling server sees nothing new; the messages travel on the DTLS data channel.
 
-### D6: The loud-child rule runs on the staying device
+### D6: The loud-child rule runs in the hub, on the silenced parent's link
 
-In mode `stay` the holder's core watches its own link's noise event: at 2 min it vibrates and asks, again every 30 s; a tap covers 15 min from the tap; 3 min without a loud report end the cover; at 5 min without a tap it sends `end` with `unconfirmed`, alerts itself and the hub tells the others, whose cores start the full alert if their own noise event runs. The times count the event of the holder's link (its own gate), because that is the event its screen shows.
+With a second parent connected and mode `stay`, the hub counts the noise event on the silenced parent's link, by that parent's own sensitivity (review SEC-1, I6). At 2 min it asks the holder (`child_state_result.ask`, the field on an existing message); the holder vibrates and asks, and again every 30 s. A tap covers 15 min from the tap; 3 min without a loud report end the cover; at 5 min without a tap the hub ends the state with `unconfirmed`. The silenced parent's core then starts the full alert (a running event alerts at once, D2), and the holder's device alerts too. With one parent device there is no loud-child rule: the single-device example only adds the hint "No other device is connected. Nobody else is alerted.".
 
-- Cons: with different sensitivity per parent the other device may have no running event at that moment; it then alerts at its next full alarm. Accepted: each parent chose its gate.
+New core surface: the status field `ask_loud_child` on the holder and the effect `AskLoudChild`. A web holder cannot vibrate; there the question is screen-only, and the 5 min end still holds (review M6).
 
 ### D7: The connection alarm on the device with the child
 
-While a device holds a child state, levels 2 and 3 use vibration and the full-screen display and no tone; level 1 is unchanged. This is the one exception to "the connection alarm is never silent"; it applies to the holder only and ends with the state. Reason: a tone in the child's room wakes the child, and the parent is next to the baby device.
+While a device holds a child state, levels 2 and 3 use vibration and the full-screen display and no tone; level 1 is unchanged. The holder's core ends its own state when its link to the baby has been down 60 s (review I1). From then the connection alarm is the normal one with tone. New core surface: the status field `alert_mode` with the value `screen_vibration` ("vibration and screen, no tone"), also used by the gentle start. This is the one exception to "the connection alarm is never silent". On the other parent device the connection alarm is never silenced.
 
 ### D8: The hold gesture is UI, the rule is not
 
-"I'm staying with the child" needs a 1 s hold with a filling ring (`holdToTalk` generalised with a duration parameter, Android and web); a short tap shows the hint. The core takes a plain input; the protection is a UI concern like the talk hold.
+"I'm staying with the child" needs a 1 s hold with a filling ring (`holdToTalk` generalised with a duration parameter, Android and web); a short tap shows the hint. With a screen reader, switch access or the keyboard, a first activation arms the control and a second activation within 5 s confirms (review PO). The core takes a plain input; the protection is a UI concern like the talk hold.
+
+### D8a: The web parent follows, does not start
+
+A web parent shows the other parent's state and is silenced by it, and offers "Alerts on". It does not offer going to or staying with the child in this change: the web has no vibration, and timers in a background tab are throttled. Backlog `IDEA`: child state from a web parent.
+
+### D8b: Which line wins
+
+The status line shows the first that applies: connection alarm, alert, child-state question, own child state, the other parent's state, Quiet, gentle start, Listen. Starting a child state ends this device's Quiet. An own Quiet under the other parent's state shows the other parent's state. Listen plays audio and shows its line only when nothing above applies.
 
 ### D9: Surfaces that already exist
 
@@ -122,15 +157,16 @@ The notification actions and the Quick Settings tile keep their places and get t
 ## Risks / Trade-offs
 
 - Crying of 15 s with pauses of 40 s, or one scream of 50 s, does not break through Quiet → accepted by the owner; backlog `IDEA` to re-check the value after device nights; one constant.
-- A parent leaves the child's room and forgets "No longer with the child" → `visit`: the question after at most 30 min; `stay`: the loud-child rule (5 min) and the 8 h question. Crying under 2 min wakes nobody (accepted).
+- A parent leaves the child's room and forgets "No longer with the child" → `visit`: the question after at most 30 min and the 32 min ceiling in the hub; `stay`: the loud-child rule (5 min) and the 8 h 2 min ceiling. Crying under 2 min wakes nobody (accepted).
 - The holder's device dies → the other device alerts after 60 s plus the detection time of the link.
-- A hostile second parent device could hold `stay` and silence the other → it is a paired, pinned device of the household; "Alerts on" and the status line are the answer; the connection alarm is never silenced remotely.
+- A modified paired client that keeps confirming stays silent for the stay and silences the other parent for as long as it confirms. Accepted risk: it is a paired, pinned device of the household; "Alerts on" and the status line are the answer; the connection alarm is never silenced remotely. A task notes it in `docs/concept/threat-model.md`.
+- A web parent that is silenced cannot vibrate for the question of another parent; the web parent follows only. A web holder does not exist in this change (D8a).
 - The connection alarm without a tone on the holder → the parent may sleep through a lost connection while in the child's room; accepted, the parent is with the child.
 - Golden traces, vectors and many simulation scenarios change → bless per slice and review the diff by hand.
 
 ## Migration Plan
 
-- A stored pause end (`snooze_until_wall_*`) is restored as Quiet with the same end. `pauseNoiseSeen` and the stored soft-window length are ignored and removed; a stored open gentle window is kept.
+- A stored pause end (`snooze_until_wall_*`) is restored as Quiet with the same end. `pauseNoiseSeen` and the stored soft-window length are ignored and removed; a stored open gentle window is kept. No child state is stored (D5).
 - The alert-style and soft-alert settings lose the length row; no user action.
 - Removed copy keys leave all 20 locales in the same commit as their last use; new critical keys are added to every locale in the slice that uses them.
 - Rollback: revert the PRs; no stored format changes that an older build cannot read.
@@ -151,8 +187,72 @@ The notification actions and the Quick Settings tile keep their places and get t
 - **Keeping the gentle-window length setting:** one more number nobody could explain.
 - **The hub runs the question timers:** the hub would need a way to ask a device and wait; the holder has the screen.
 - **Keeping the per-event claim next to the child state:** two ways to say the same thing.
+- **A newer child state replaces the held one:** two parents tapping within a second would swap the lease back and forth. Replaced by "first holder wins", result `held` (review TA-3).
+- **The other device keeps its own copy of the lease plus 10 s:** no refresh, so a silent hub could not be told from a live holder. Replaced by the 20 s refresh and the 90 s rule (review C1, TA-4, TA-5).
+- **`mute_under_claim` in the hub:** suppression per event by the hub; replaced by the other core's silence for every event while it holds a state (review TA-1).
+- **The holder's core runs the loud-child rule:** a modified client could skip it (review SEC-1); it runs in the hub.
+- **A name on the wire or in the line:** needs a new protocol field and shows the other parent's name on a lock screen (review I2, TA-2, SEC-2).
+- **Persistence of a child state on Android:** a restored state may be wrong after a reboot (review I4, SEC-9); the hub is the only source.
+- **Gentle start after every ending:** after `lost`, `stopped`, `unconfirmed` and "not reached" the alert is normal (review I3).
 - **A capability list between the devices for mixed versions:** more protocol than the alpha needs; the result timeout fails toward alerting.
+
+## Blast radius
+
+- `crates/guardedsleep-core`: `link/noise_event.rs`, `link/state.rs`, `link/constants.rs`, `link/soft_window.rs`, `link/talk_flow.rs`, `link/escalation.rs`, the claim module (goes), new child-state module, `protocol` (four new messages, four claim messages gone), vectors and golden traces.
+- `crates/guardedsleep-relay`/hub: `hub/claim.rs` becomes `hub/child_state.rs`, `hub/grace.rs`, `hub/log.rs`.
+- `crates/guardedsleep-sim`: scenarios, `canary.rs`.
+- `crates/guardedsleep-ffi`, `crates/guardedsleep-wasm`, `packages/core-wasm`: `api.txt` and `core.d.ts` snapshots.
+- `apps/android`: `ui-contract` (`UiContract.kt`), `platform` (controller, Listen timer, notification actions, tile), `app` (monitor UI, settings).
+- `apps/web`: stores, controller, monitor UI, settings.
+- `locales/*.json` (20 locales), `openspec/glossary/parent-alerts.md` and `AcceptanceParentAlerts.kt`, `apps/e2e`.
+- Docs: `docs/concept/threat-model.md`, `docs/backlog.md`, concept docs that name the pause.
 
 ## Open Questions
 
-None for the owner. For the reviewers: the restore after a holder restart (D5, Cons).
+Not blocking, for the owner:
+
+- Copy review: the line "Only this device is quiet. Rings again when the child cries for 1 min." has 71 characters, over the 60 limit. "Rings" is a word for a phone; "phone" and "device" are mixed in the map's lines. The map has no end texts for the silenced device (for example after `ended` or `lost` on the visit), and no wording for the clock time when staying. The map's names (Anna, Ben) become "The other parent" (decision 5), so those strings need confirmation.
+- The Listen rule at a talk release while a Listen already runs ("later of its current end and the release plus 60 s") is not confirmed. No scenario states an end time for it.
+- Locale time formats for "until 03:17" in the 20 locales.
+- A gentle start after "No longer with the child" has a rule in the map but no example.
+
+## Review answers (2026-12-20)
+
+| Id               | Finding                                             | Answer                                                                                                                  |
+| ---------------- | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| C1 (critical)    | Silence of the other parent has no short bound      | Accepted. D5 lease: 20 s refresh, 60 s link down, 90 s stale, hub ceilings 32 min and 8 h 2 min. Spec: link-supervision |
+| C2 (critical)    | Running noise stays silent at an end                | Accepted. D2 and parent-alerts "A running noise event alerts when a silence ends"                                       |
+| C3 (critical)    | "Not reached" can be false                          | Accepted. Hub sends an end after 5 s without `child_state_seen` (D5, link-supervision "The hub reports delivery")       |
+| I1               | Holder's own core has no bound                      | Accepted. D7 and parent-alerts "Connection alarm while with the child"                                                  |
+| I2               | Name cannot be built from the wire                  | Accepted. No name anywhere, "The other parent" (D5); map copy to confirm (Open Questions)                               |
+| I3               | Gentle start after `lost` and `stopped`             | Accepted. D2: only after `ended` and `unanswered`                                                                       |
+| I4               | Persistence and clock change                        | Accepted. Child states not persisted (D5); Quiet restart, cap and overflow scenarios carried over                       |
+| I5               | Lease cap, authorisation, rate limit                | Accepted. D5 message hygiene, link-supervision "Child state messages"                                                   |
+| I6               | Loud-child rule counts the holder's gate only       | Accepted. D6: hub counts the silenced parent's link                                                                     |
+| I7               | "Line only" hides a missed alert                    | Accepted. D2 running-event clause; missed-alert requirement counts Quiet, Listen, talk and child state as reaction      |
+| I8               | Listen dependencies                                 | Accepted. D3: reaction yes, acknowledge no, core timer sends listen-off, resume uses remaining time                     |
+| TA-1             | Suppression moves from hub to core without contract | Accepted. D5 "The other parent's core"; `mute_under_claim` goes                                                         |
+| TA-2             | Names not available in code                         | Accepted. D5 identity                                                                                                   |
+| TA-3             | Hijack and race of a replacing state                | Accepted. First holder wins, `held`                                                                                     |
+| TA-4             | Worst case and restart edge of the lost rule        | Accepted. D5 lease, hub restart scenario                                                                                |
+| TA-5             | Other core needs a deadline                         | Accepted. 90 s after the last relayed refresh                                                                           |
+| TA-6             | Listen open point and acknowledge                   | Accepted. D3; the "later of" sentence moved to Open Questions                                                           |
+| TA-7             | New core surface for D6 and D7                      | Accepted. D6 and D7 name the status fields and the effect                                                               |
+| TA-8             | No blast radius                                     | Accepted. Section "Blast radius"                                                                                        |
+| TA-9             | Breakthrough becomes a full alert                   | Accepted. D1, proposal "What Changes"                                                                                   |
+| SEC-1 (critical) | No holder-independent ceiling                       | Accepted. Hub ceilings and loud-child rule in the hub; modified client in Risks and threat-model task                   |
+| SEC-2            | Names on lock screen                                | Accepted. No name, private lock-screen visibility                                                                       |
+| SEC-3            | No rate or size bound                               | Accepted. 256 bytes, 1 per second                                                                                       |
+| SEC-4            | Direction and `reason` rules                        | Accepted. D5 and the scenario "A parent sends a hub-only reason"                                                        |
+| SEC-5            | `id` scope                                          | Accepted. Per link and hub run                                                                                          |
+| SEC-6            | Alert outputs                                       | Accepted. One sentence in D5, no delta                                                                                  |
+| SEC-7            | Log canary                                          | Accepted. D5 and a task                                                                                                 |
+| PO-1 (critical)  | No priority for the new states                      | Accepted. D8b and the banner requirement                                                                                |
+| PO-2 (critical)  | Hold has no alternative                             | Accepted. Arm and confirm within 5 s (D8, parent-alerts); needs owner confirmation                                      |
+| PO-3             | Undefined pair combinations                         | Accepted in part. Own Quiet under the other state shows the state; Quiet is ended by an own state; first holder wins    |
+| PO-4             | One visible way out of each state                   | Accepted. "Alerts on" on the silenced device for visit and stay                                                         |
+| PO-5             | Consequence under button, end announcements         | Not settled: no map copy; Open Questions                                                                                |
+| PO-6             | Vibration-only signals, colour                      | Accepted in part. Safety colours rule (AGENTS 5.3) applies to the new states; no new copy                               |
+| PO-7             | Web vibrate, background timers, lock screen         | Accepted. D8a: web follows only; lock-screen actions stay out of scope                                                  |
+| PO-8             | Copy length, term mixing, internal terms            | Not settled: Open Questions, no invented copy                                                                           |
+| PO-9             | Scope: the staying family is large                  | Rejected for this change: owner confirmed every example on 2026-12-19; it stays                                         |

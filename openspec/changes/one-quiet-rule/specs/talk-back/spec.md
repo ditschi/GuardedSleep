@@ -35,7 +35,7 @@ While the parent holds the talk button, the parent unit SHALL NOT play the baby'
 #### Scenario: Parent was listening
 
 - **WHEN** the parent listens with the lock on, holds the talk button and releases it
-- **THEN** the baby's audio is silent on the parent unit while the button is held and plays again after release
+- **THEN** the baby's audio is silent on the parent unit while the button is held and plays again after the release, in the Listen that follows the release
 
 #### Scenario: Reaction after the talk
 

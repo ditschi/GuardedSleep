@@ -87,12 +87,12 @@ When a link to the parent becomes trusted (the first link or a recovery) while t
 
 ### Requirement: Listen mode
 
-The parent SHALL start Listen with one tap. Listen is a check of 60 seconds and SHALL read "Listening, 60 s" with the buttons "+1 min" and "Stop". Each tap on "+1 min" SHALL add 60 seconds without an upper limit. Listen SHALL end by itself without a vibration, the core SHALL own its timer, and Listen SHALL be unavailable while not connected. The baby unit SHALL show "Parent is listening" only when someone wakes its screen.
+The parent SHALL start Listen with one tap. It is a check of 60 seconds, reads "Listening, 60 s" with the buttons "+1 min" and "Stop", and each "+1 min" adds 60 seconds without an upper limit. The core SHALL own the timer and send listen-off to the baby at the end; a resume after a reconnect uses the remaining time. Listen ends without a vibration, counts as a reaction (`parent-alerts` "Listen does not silence alerts") and is unavailable while not connected.
 
 #### Scenario: Forgotten open microphone
 
 - **WHEN** Anna taps Listen at 21:00:00 and forgets it
-- **THEN** the room audio plays, the line reads "Listening, 60 s" with the buttons "+1 min" and "Stop", and at 21:01:00 the audio stops by itself and nothing vibrates
+- **THEN** the room audio plays, the line reads "Listening, 60 s" with the buttons "+1 min" and "Stop", and at 21:01:00 the audio stops by itself and nothing vibrates, and the core has sent listen-off to the baby
 
 #### Scenario: One tap at 3 AM
 
