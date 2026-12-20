@@ -15,7 +15,7 @@
 
   /**
    * The status lines of talk-back above the dock: the state line, why talk is unavailable, noise
-   * alerts paused, a silent microphone, "may not be audible" and the after-talk listen. While a
+   * alerts paused, a silent microphone, "may not be audible" and the way to Listen while the talk budget waits. While a
    * talk is requested or running, "Listening is paused while you talk" shows as plain text. While
    * the microphone is open nothing here is a live region (no speech into the open microphone); the
    * result is announced after the release.
