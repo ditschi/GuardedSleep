@@ -685,7 +685,7 @@ describe("events", () => {
       t.model.setListen("on", elapsedAt(t.time.now));
       t.event({ type: "listen_changed", enabled: false });
       expect(t.state.listen).toBe("off");
-      expect(t.effects.log).toContain("listenStopped");
+      expect(t.effects.log).toContain("mute:true");
     });
 
     // spec: audio-monitoring/forgotten-open-microphone

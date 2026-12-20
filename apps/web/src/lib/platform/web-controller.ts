@@ -304,13 +304,9 @@ export class WebController implements AppController {
     this.babyModel = new BabyModel(deps.clock, (state) => {
       this.babyState.setBase(state);
     });
-    this.talkModel = new ParentTalkModel(
-      deps.clock,
-      (fields) => {
-        this.parentState.setFields(fields);
-      },
-      () => this.alerts.pulseOnce?.(),
-    );
+    this.talkModel = new ParentTalkModel(deps.clock, (fields) => {
+      this.parentState.setFields(fields);
+    });
     this.talkControls = new ParentTalkControls({
       model: this.talkModel,
       mic: deps.talkMic,
@@ -396,7 +392,6 @@ export class WebController implements AppController {
       sink: this.alerts,
       effects: {
         muteRemote: (muted) => this.run?.driver?.media((m) => m.setPlaybackMuted(muted)),
-        listenStopped: () => this.run?.driver?.input({ type: "set_listen", enabled: false }),
         testAlertArrived: (wallMs) => this.updateSettingsState({ lastTestWallMs: wallMs }),
         // Listen and the alert share one playout: after an alert ends it returns to the user's gain.
         alertEnded: () =>
@@ -820,9 +815,14 @@ export class WebController implements AppController {
     const r = this.run;
     if (!r?.driver) return;
     if (this.parentModel.setListen(mode, this.deps.clock.elapsedMs())) {
-      this.talkModel.clearAfterListen();
       r.driver.input({ type: "set_listen", enabled: mode !== "off" });
     }
+  }
+
+  extendListen(): void {
+    const r = this.run;
+    if (!r?.driver || this.parentModel.state.listen !== "on") return;
+    r.driver.input({ type: "extend_listen" });
   }
 
   closeTestSheet(): void {}

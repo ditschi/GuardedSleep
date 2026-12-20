@@ -39,8 +39,6 @@ import {
 export interface ParentEffects {
   /** Playout of the received baby audio: the one mute state, told once per change. */
   muteRemote(muted: boolean): void;
-  /** Listen was switched off by the model (60 min limit, outage reset). */
-  listenStopped(): void;
   /** A probe event arrived: the user's alert chain has just been exercised. */
   testAlertArrived(wallMs: number): void;
   /** The alert of the running event ended (event end, reaction, pause): every channel stops. */
@@ -253,11 +251,15 @@ export class ParentModel {
     charger_unplugged: () => this.sink.notice({ type: "charger_unplugged" }),
     missed_events: (e) => this.onMissed(e),
     talk_changed: (e) => this.onTalkChanged(e.state.state),
-    listen_changed: (e) => {
-      if (!e.enabled && this.listen.turnOff()) this.effects.listenStopped();
+    listen_changed: (e, now) => {
+      if (e.enabled) this.onListenStarted(now);
+      else if (this.listen.turnOff()) this.applyMute();
     },
-    // The Listen end is the talk model's for now (stub for the Listen UI step).
-    listen_until: () => undefined,
+    // The core's end of the one Listen: a start, "+1 min" or a talk release moved it.
+    listen_until: (e, now) => {
+      this.onListenStarted(now);
+      this.listen.until = elapsedAt(e.until_ms);
+    },
     // The core already decided it is calm; the cue is a display timer, the pulse a platform
     // output that the parent's alert setting can switch off.
     short_vibration: (_, now) => {
@@ -380,7 +382,7 @@ export class ParentModel {
     this.talking = false;
     this.roomActiveSinceWall = null;
     this.heartbeatAt = Number.NEGATIVE_INFINITY;
-    this.listen.mode = "off";
+    this.listen.turnOff();
     this.monitoringSince = null;
     this.peerStatus = null;
     this.gate.reset();
@@ -494,10 +496,6 @@ export class ParentModel {
     if (now - this.remoteAt > STALE_AUDIO_MS) this.remoteLevel *= DECAY;
     this.tickTest(now);
     this.quiet.expireGrace(now);
-    if (this.listen.expired(now)) {
-      this.listen.turnOff();
-      this.effects.listenStopped();
-    }
     this.silence.tick(now);
     this.publish(now);
   }
@@ -668,12 +666,21 @@ export class ParentModel {
   /** False when the request is ignored (not connected). */
   setListen(mode: ListenMode, now: ElapsedMs): boolean {
     if (this.phase !== "connected" && mode !== "off") return false;
-    this.listen.set(mode, now);
-    // Listen plays at the user's own gain, never at a step of the alert.
-    if (mode !== "off") this.effects.alertEnded();
+    if (mode === "off") this.listen.turnOff();
+    else this.onListenStarted(now);
     this.applyMute();
     this.publish(now);
     return true;
+  }
+
+  /** The Listen is on (own tap, or the core started it after a talk release). */
+  private onListenStarted(now: ElapsedMs): void {
+    if (this.listen.mode === "on") return;
+    this.listen.mode = "on";
+    // Listen plays at the user's own gain, never at a step of the alert.
+    this.effects.alertEnded();
+    this.applyMute();
+    this.publish(now);
   }
 
   requestSilence(now: ElapsedMs): void {
@@ -895,6 +902,7 @@ export class ParentModel {
       claimResult: this.claimResult,
       claimedElsewhere: this.claimedElsewhere,
       listen: this.listen.mode,
+      listenUntilElapsedMs: this.listen.until,
       alertSetting: this.alertSetting,
       riskyChipDismissed: this.riskyChipDismissed,
       audioMuted: !this.audible(),

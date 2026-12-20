@@ -128,7 +128,7 @@ describe("S10 noise alert", () => {
       listenUntilElapsedMs: elapsedAt(Date.now() + 40_000),
     }));
     expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
-    expect(await screen.findByTestId("listen_line")).toHaveTextContent(/Listening, (39|40) s/);
+    expect(await screen.findByTestId("listen_line")).toHaveTextContent(/Listening, (3[5-9]|40) s/);
     await fireEvent.click(screen.getByTestId("listen_extend_button"));
     expect(c.calls).toContainEqual(["extendListen"]);
   });

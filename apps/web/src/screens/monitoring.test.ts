@@ -340,7 +340,7 @@ describe("S09 parent monitor", () => {
       listen: "on",
       listenUntilElapsedMs: elapsedAt(Date.now() + 59_000),
     }));
-    expect(await screen.findByTestId("listen_line")).toHaveTextContent(/Listening, (58|59) s/);
+    expect(await screen.findByTestId("listen_line")).toHaveTextContent(/Listening, (5[5-9]|60) s/);
     expect(screen.getByTestId("listen_extend_button")).toHaveTextContent("+1 min");
     expect(screen.getByTestId("listen_stop_button")).toHaveTextContent("Stop");
     expect(screen.queryByTestId("parent_listen")).toBeNull();

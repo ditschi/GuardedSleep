@@ -14,13 +14,11 @@
     onpress: () => void;
     onrelease: () => void;
     onkeeplisten: () => void;
-    onstoplisten: () => void;
   };
 
-  let { talk, web, nowMs, nowWallMs, onpress, onrelease, onkeeplisten, onstoplisten }: Props =
-    $props();
+  let { talk, web, nowMs, nowWallMs, onpress, onrelease, onkeeplisten }: Props = $props();
   let hint = $state<TalkHint | null>(null);
 </script>
 
 <TalkButton {talk} {web} {nowMs} {nowWallMs} {onpress} {onrelease} bind:hint />
-<TalkStatus {talk} {web} {nowMs} {hint} {onkeeplisten} {onstoplisten} />
+<TalkStatus {talk} {web} {nowMs} {hint} {onkeeplisten} />
