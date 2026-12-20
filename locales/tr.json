@@ -377,7 +377,10 @@
       "listen": {
         "idle": "Dinle",
         "disabled": "Bağlanınca dinleyin",
-        "idleSub": "Odayı dinlemek için dokunun",
+        "idleSub": "Odayı 1 dk dinle",
+        "line": "Dinleniyor, {seconds} sn",
+        "extend": "+1 dk",
+        "stop": "Durdur",
         "on": "Dinleniyor · durdurmak için dokunun",
         "onSub": "Oda sesi hoparlörde",
         "disabledSub": "Şu an bağlı değil",

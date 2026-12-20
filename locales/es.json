@@ -377,7 +377,10 @@
       "listen": {
         "idle": "Escuchar",
         "disabled": "Escuchar al conectar",
-        "idleSub": "Toque para oír la habitación",
+        "idleSub": "Oír la habitación 1 min",
+        "line": "Escuchando, {seconds} s",
+        "extend": "+1 min",
+        "stop": "Parar",
         "on": "Escuchando · toque para parar",
         "onSub": "Sonido de la habitación en el altavoz",
         "disabledSub": "Sin conexión ahora",

@@ -377,7 +377,10 @@
       "listen": {
         "idle": "Ascolta",
         "disabled": "Ascolta quando sei connesso",
-        "idleSub": "Tocca per ascoltare la stanza",
+        "idleSub": "Ascolta la stanza per 1 min",
+        "line": "In ascolto, {seconds} s",
+        "extend": "+1 min",
+        "stop": "Stop",
         "on": "In ascolto · tocca per fermare",
         "onSub": "Audio della stanza sull'altoparlante",
         "disabledSub": "Non connesso al momento",

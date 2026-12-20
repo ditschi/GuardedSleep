@@ -377,7 +377,10 @@
       "listen": {
         "idle": "듣기",
         "disabled": "연결되면 들을 수 있어요",
-        "idleSub": "탭하면 방 소리를 들어요",
+        "idleSub": "방 소리 1분 듣기",
+        "line": "듣는 중, {seconds}초",
+        "extend": "+1분",
+        "stop": "중지",
         "on": "듣는 중 · 탭하면 멈춰요",
         "onSub": "방 소리가 스피커로 나와요",
         "disabledSub": "지금은 연결되어 있지 않아요",

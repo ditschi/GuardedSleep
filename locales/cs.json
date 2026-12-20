@@ -377,7 +377,10 @@
       "listen": {
         "idle": "Poslech",
         "disabled": "Poslech po připojení",
-        "idleSub": "Klepnutím poslechnete místnost",
+        "idleSub": "Poslouchat pokoj 1 min",
+        "line": "Poslouchám, {seconds} s",
+        "extend": "+1 min",
+        "stop": "Stop",
         "on": "Poslech · klepnutím zastavíte",
         "onSub": "Zvuk místnosti v reproduktoru",
         "disabledSub": "Teď nepřipojeno",

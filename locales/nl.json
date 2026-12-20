@@ -377,7 +377,10 @@
       "listen": {
         "idle": "Luister",
         "disabled": "Luister zodra er verbinding is",
-        "idleSub": "Tik om de kamer te horen",
+        "idleSub": "Luister 1 min mee in de kamer",
+        "line": "Luistert, {seconds} s",
+        "extend": "+1 min",
+        "stop": "Stop",
         "on": "Aan het luisteren · tik om te stoppen",
         "onSub": "Kamergeluid via de luidspreker",
         "disabledSub": "Nu niet verbonden",

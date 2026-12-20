@@ -377,7 +377,10 @@
       "listen": {
         "idle": "Escutar",
         "disabled": "Escute quando estiver conectado",
-        "idleSub": "Toque para escutar o quarto",
+        "idleSub": "Ouvir o quarto durante 1 min",
+        "line": "A ouvir, {seconds} s",
+        "extend": "+1 min",
+        "stop": "Parar",
         "on": "Escutando · toque para parar",
         "onSub": "Som do quarto no alto-falante",
         "disabledSub": "Sem conexão no momento",

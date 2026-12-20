@@ -377,7 +377,10 @@
       "listen": {
         "idle": "收听",
         "disabled": "连接后即可收听",
-        "idleSub": "点按即可收听房间声音",
+        "idleSub": "收听房间 1 分钟",
+        "line": "正在收听，{seconds} 秒",
+        "extend": "+1 分钟",
+        "stop": "停止",
         "on": "正在收听 · 点按停止",
         "onSub": "房间声音从扬声器播放",
         "disabledSub": "当前未连接",

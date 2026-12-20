@@ -377,7 +377,10 @@
       "listen": {
         "idle": "Słuchaj",
         "disabled": "Słuchaj po połączeniu",
-        "idleSub": "Dotknij, aby słuchać pokoju",
+        "idleSub": "Słuchaj pokoju przez 1 min",
+        "line": "Słucham, {seconds} s",
+        "extend": "+1 min",
+        "stop": "Stop",
         "on": "Słuchanie · dotknij, aby zatrzymać",
         "onSub": "Dźwięk pokoju w głośniku",
         "disabledSub": "Brak połączenia",

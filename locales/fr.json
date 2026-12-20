@@ -377,7 +377,10 @@
       "listen": {
         "idle": "Écouter",
         "disabled": "Écouter une fois connecté",
-        "idleSub": "Touchez pour écouter la pièce",
+        "idleSub": "Écouter la pièce 1 min",
+        "line": "Écoute, {seconds} s",
+        "extend": "+1 min",
+        "stop": "Arrêter",
         "on": "Écoute en cours · touchez pour arrêter",
         "onSub": "Son de la pièce sur le haut-parleur",
         "disabledSub": "Pas connecté pour le moment",

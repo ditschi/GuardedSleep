@@ -431,7 +431,10 @@
       "listen": {
         "idle": "Zuhören",
         "disabled": "Zuhören, sobald verbunden",
-        "idleSub": "Raum hören, bis du stoppst",
+        "idleSub": "Raum 1 Min. hören",
+        "line": "Hört zu, {seconds} s",
+        "extend": "+1 Min.",
+        "stop": "Stopp",
         "on": "Zuhören · zum Beenden tippen",
         "onSub": "Geräusche spielen den Raum, kein Alarmton",
         "disabledSub": "Gerade nicht verbunden",

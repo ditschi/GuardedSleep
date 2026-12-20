@@ -377,7 +377,10 @@
       "listen": {
         "idle": "Ascultă",
         "disabled": "Ascultă când ești conectat",
-        "idleSub": "Atinge pentru a asculta camera",
+        "idleSub": "Ascultă camera 1 min",
+        "line": "Ascult, {seconds} s",
+        "extend": "+1 min",
+        "stop": "Stop",
         "on": "Se ascultă · atinge pentru a opri",
         "onSub": "Sunetul camerei pe difuzor",
         "disabledSub": "Neconectat acum",
