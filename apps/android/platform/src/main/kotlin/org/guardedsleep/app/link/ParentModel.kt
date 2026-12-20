@@ -153,11 +153,9 @@ class ParentModel(
             // The baby's own notice; nothing for the parent to show.
             on<LinkEvent.QuietSendLeak> { _, _ -> }
             on<LinkEvent.PeerStatus> { e, now -> onPeerStatus(e.status, now) }
-            on<LinkEvent.NoiseClaimResult> { e, _ -> claim.onResult(e, events.raisedEventId) }
-            on<LinkEvent.NoiseClaimedElsewhere> { e, _ ->
-                claim.onClaimedElsewhere(e, events.raisedEventId)
-            }
-            on<LinkEvent.NoiseClaimEnded> { e, _ -> claim.onEnded(e) }
+            // stub for the child state UI step: the answer and the other parent's state show later.
+            on<LinkEvent.ChildStateResult> { _, _ -> }
+            on<LinkEvent.OtherChildState> { _, _ -> }
             on<LinkEvent.LowBattery> { e, _ ->
                 sink.notice(Notice.LowBattery(e.pct.toInt(), e.critical))
             }

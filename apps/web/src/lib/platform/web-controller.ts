@@ -930,7 +930,8 @@ export class WebController implements AppController {
     const driver = this.run?.driver;
     if (!driver) return;
     this.parentModel.markClaimSent(this.deps.clock.elapsedMs());
-    driver.input({ type: "claim_noise" });
+    // stub for the child state UI step: the claim becomes a started visit.
+    driver.input({ type: "start_child_state", mode: "visit" });
   }
 
   acknowledgeAlarm(): void {

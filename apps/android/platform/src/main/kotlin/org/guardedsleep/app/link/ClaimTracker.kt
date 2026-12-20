@@ -3,7 +3,6 @@ package org.guardedsleep.app.link
 import org.guardedsleep.app.alerts.AlertSink
 import org.guardedsleep.app.ui.model.ClaimResultUi
 import org.guardedsleep.app.ui.model.ClaimedElsewhereUi
-import uniffi.guardedsleep_core.LinkEvent
 
 /**
  * The going-to-the-baby claim of one running event (`multi-parent-pairings` 7.3): whether this
@@ -25,7 +24,6 @@ internal class ClaimTracker(
         private set
 
     private var sent = false
-    private var elsewhereEventId: ULong? = null
     private var offeredToSink = false
 
     /** Offered while the model says a claim makes sense and none was sent for this event. */
@@ -48,29 +46,9 @@ internal class ClaimTracker(
         return true
     }
 
-    fun onResult(e: LinkEvent.NoiseClaimResult, raised: ULong?) {
-        if (e.eventId != raised) return
-        result = if (e.delivered) ClaimResultUi.DELIVERED else ClaimResultUi.NOT_DELIVERED
-    }
-
-    /**
-     * The other parent device is going to the baby: this phone goes quiet, its screen says so and
-     * Listen stays. The claimer's name does not travel in v1, so the line names the device. The
-     * core's `sinceMs` counts on the hub clock, which this phone cannot map to its wall clock; the
-     * time shown is when the claim arrived here.
-     */
-    fun onClaimedElsewhere(e: LinkEvent.NoiseClaimedElsewhere, raised: ULong?) {
-        if (e.eventId != raised) return
-        elsewhereEventId = e.eventId
-        elsewhere = ClaimedElsewhereUi(sinceWallMs = clock.wallMs())
-        sink.claimedElsewhere(true)
-        onAudibleChanged()
-    }
-
-    /** The claim ended (claimer gone or expired) while the event runs: the alert resumes. */
-    fun onEnded(e: LinkEvent.NoiseClaimEnded) {
-        if (e.eventId == elsewhereEventId) endElsewhere()
-    }
+    // stub for the child state UI step: the claim's answer (`ChildStateResult`) and the other
+    // parent device's state (`OtherChildState`) are not shown yet; the core no longer sends the
+    // old claim result, claimed-elsewhere and claim-ended events.
 
     /** Claim state belongs to one event: the end of the event clears all of it. */
     fun clear() {
@@ -83,7 +61,6 @@ internal class ClaimTracker(
     private fun endElsewhere() {
         if (elsewhere == null) return
         elsewhere = null
-        elsewhereEventId = null
         sink.claimedElsewhere(false)
         onAudibleChanged()
     }

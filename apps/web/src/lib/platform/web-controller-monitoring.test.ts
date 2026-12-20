@@ -483,15 +483,15 @@ describe("WebController: contract state from the core", () => {
 
 describe("going-to-the-baby claim (multi-parent-pairings slice g)", () => {
   // spec: parent-alerts/claim-during-an-alert
-  it("claimNoise becomes the core input claim_noise, listen does not", async () => {
+  it("claimNoise becomes the core input start_child_state, listen does not", async () => {
     const t = setup();
     await pairedParent(t);
 
     t.controller.setListen("on");
-    expect(t.core.types()).not.toContain("claim_noise");
+    expect(t.core.types()).not.toContain("start_child_state");
 
     t.controller.claimNoise();
 
-    expect(t.core.types()).toContain("claim_noise");
+    expect(t.core.types()).toContain("start_child_state");
   });
 });
