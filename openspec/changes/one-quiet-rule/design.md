@@ -96,7 +96,7 @@ One state with two modes, `visit` ("With the child") and `stay` ("Staying with t
 **Message hygiene (I5, SEC-3, SEC-4, SEC-5, SEC-7).**
 
 - Each message is at most 512 bytes (raised from 256: `clean_device_name` allows 64 characters, up to 256 bytes in UTF-8, and the message needs room for its other fields), at most 1 per second per link (excess dropped and counted), strictly parsed. A parent's `child_state` has no name field; a name field is rejected.
-- `child_state` is accepted only from a parent link with a proven, pinned pairing to the hub. The other three come only from the hub; a parent that sends `child_state_other` or a hub-only reason is rejected.
+- `child_state` is accepted only from a parent link with a proven, pinned pairing to the hub. `child_state_seen` comes from a pinned parent (the other one, answering a relayed state); `child_state_result` and `child_state_other` come only from the hub, and a parent that sends them, a hub-only reason or a `name` is rejected or ignored.
 - `id` is scoped per link and hub run. The hub ignores an old `noise_ack`.
 - `hub/log.rs` and the log canary (`crates/guardedsleep-sim/src/canary.rs`) cover the new messages; no `id`, lease, mode or name appears in a log.
 
@@ -258,3 +258,9 @@ Not blocking. The owner agreed to a separate copy round before the strings land 
 ## Implementation notes
 
 - Slice 1 (2026-12-20): the Quiet start carries no length any more (`StartPause` uses `PAUSE_DEFAULT_MS`), so no request can be over-long. The scenario "An over-long Quiet request is capped" was dropped from the delta spec; the cap stays covered by "A restored Quiet end far in the future is capped", "An extreme value does not overflow Quiet" and "Extending Quiet is capped at 30 minutes remaining".
+- Slice 3 (2026-12-20), child state in the core:
+  - The hub relays the holder's `id`; `child_state_seen` echoes it, and a `seen` with another id is ignored. `child_state_other.mode` is `visit`, `stay`, `refresh`, `none` or `end`; `none` is the explicit "no state" on a link open.
+  - `lease_ms` is informative for the other parent's core: the hub clamps it to 90 000 ms when relaying, rejects 0 for a start or refresh and never uses it for its own rules. An end or a none may leave it out.
+  - The ceilings (32 min, 8 h 2 min) end with `unconfirmed`. A confirmation is a repeated `visit` or `stay` from the holder, with the same or a new id; from the holder it is never `held`, and a mode change restarts the ceiling. The end sent to a link that did not answer `seen` within 5 s carries `lost`; the holder gets `delivered: false, nobody_else: false`.
+  - The 512-byte limit lives in the parser (an oversize frame is counted, not parsed). The 1-per-second limit lives in the baby-side link intake, per link (`child_state_seen` is not limited). Drops go to the hub counter `child_state_dropped`, never to a log with ids.
+  - The parent core holds the own state (`StartChildState`, `EndChildState`; refresh every 20 s, resend after a link-up) and the other parent's state (`OtherChildState`, ended as `lost` after 90 s without a word from the hub). The questions (15 and 30 minutes, 8 h) and the loud-child rule belong to slices 4 and 5.
