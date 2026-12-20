@@ -51,7 +51,7 @@ Labels SHALL expire with their entry 30 days after it was stored and SHALL be de
 
 ### Requirement: Review statistics
 
-The review screen SHALL show these lines and no others: (a) labelled n of N snippets; (b) of the entries labelled Child (Unsure counted as Child, shown separately), how many the cutoff would have scored not child, first, with n and "Recorded loud periods only"; (c) of the alerted entries labelled Not child, how many it would have held back; (d) while no label exists: "Classifier says not child for k of N alerts. Not checked against what you heard. Includes real cries it may have missed." A percentage SHALL appear only for a line with n of 30 or more.
+The review screen SHALL show these lines and no others: (a) labelled n of N snippets; (b) of the entries labelled Child (Unsure counted as Child, shown separately), how many the cutoff would have scored not child, first, with n and "Recorded loud periods only"; (c) of the alerted entries labelled Not child, how many it would have held back; (d) while no label exists, a no-truth caption. A percentage SHALL appear only for a line with n of 30 or more.
 
 #### Scenario: Unsure is stored apart and counted as Child
 
