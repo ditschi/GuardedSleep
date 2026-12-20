@@ -2,9 +2,7 @@
 //! acknowledgement.
 
 use super::alert_sequence::AlertProgress;
-use super::constants::{
-    NOISE_EVENT_QUIET_MS, PAUSE_MAX_MS, PAUSE_UNDO_A11Y_MS, PAUSE_UNDO_MS, STILL_LOUD_MS,
-};
+use super::constants::{NOISE_EVENT_QUIET_MS, PAUSE_EXTEND_MS, PAUSE_MAX_MS, STILL_LOUD_MS};
 use super::event::{LinkEvent, emit};
 use super::state::{Link, NoiseEvent, Pause};
 use super::{LinkAction, PauseEndReason};
@@ -227,41 +225,25 @@ impl Link {
             .is_some_and(|p| self.now < p.until)
     }
 
-    /// Ends the pause by the first of its rules: the connection is down (level 1 or more), quiet
-    /// for [`NOISE_EVENT_QUIET_MS`] since the last loud report (only once noise was seen, and only
-    /// while reports come in: a missing report is not quiet), or the end of its duration. It runs
-    /// with no noise event too.
+    /// Quiet ends at its time. It runs with no noise event too; a weak or lost connection does
+    /// not end it (the connection alarm is separate), and neither does quiet in the room.
     fn pause_housekeeping(&mut self, out: &mut Vec<LinkAction>) {
-        let Some(pause) = self.watch.pause.as_ref() else {
-            return;
-        };
-        let (until, last_loud) = (pause.until, pause.last_loud);
-        if self.current_level() >= 1 {
-            self.end_pause(PauseEndReason::LinkLoss, out);
-        } else if self.quiet_since(last_loud) {
-            self.end_pause(PauseEndReason::Quiet, out);
-        } else if self.now >= until {
+        if self
+            .watch
+            .pause
+            .as_ref()
+            .is_some_and(|p| self.now >= p.until)
+        {
             self.end_pause(PauseEndReason::Duration, out);
         }
     }
 
-    /// The last loud report is [`NOISE_EVENT_QUIET_MS`] old and the baby reported lately.
-    fn quiet_since(&self, last_loud: Option<u64>) -> bool {
-        let reporting = self
-            .watch
-            .last_report
-            .is_some_and(|t| self.now.saturating_sub(t) <= STILL_LOUD_MS);
-        let quiet = last_loud.is_some_and(|t| self.now.saturating_sub(t) >= NOISE_EVENT_QUIET_MS);
-        reporting && quiet
-    }
-
-    /// A loud report during a pause counts for its quiet rule and its breakthrough.
+    /// A loud report during Quiet counts for its breakthrough.
     fn note_pause_loud(&mut self, out: &mut Vec<LinkAction>) {
         let now = self.now;
         let Some(p) = self.watch.pause.as_mut() else {
             return;
         };
-        p.last_loud = Some(now);
         p.loud.report(now);
         if p.loud.reached(now) {
             self.end_pause(PauseEndReason::Breakthrough, out);
@@ -355,12 +337,12 @@ impl Link {
         }
     }
 
-    /// Parent: pause noise alerts for `duration_ms` from now. It acknowledges a running event; a
-    /// pause on the monitor (no event) can be undone for a short while.
+    /// Parent: Quiet for `duration_ms` from now (the app passes 10 minutes). It acknowledges a
+    /// running event and closes an open gentle start. `_undo_extended` is ignored: no Undo.
     pub(super) fn on_start_pause(
         &mut self,
         duration_ms: u64,
-        undo_extended: bool,
+        _undo_extended: bool,
         out: &mut Vec<LinkAction>,
     ) {
         // A pause during a test ends the test as a reaction and starts no real pause.
@@ -368,37 +350,26 @@ impl Link {
             return;
         }
         let until = self.now.saturating_add(duration_ms.min(PAUSE_MAX_MS));
-        let mut undo_until = None;
-        let mut last_loud = None;
         if let Some(e) = self.watch.event.as_mut() {
             e.pause_acked = true;
-            last_loud = Some(e.last_loud);
-        } else {
-            let window = if undo_extended {
-                PAUSE_UNDO_A11Y_MS
-            } else {
-                PAUSE_UNDO_MS
-            };
-            undo_until = Some(self.now.saturating_add(window));
         }
-        self.watch.pause = Some(Pause::new(until, undo_until, last_loud));
+        self.watch.pause = Some(Pause::new(until));
         self.close_soft_window(out);
         emit(
             out,
             LinkEvent::PauseStarted {
                 until_ms: until,
-                undo_until_ms: undo_until,
+                undo_until_ms: None,
             },
         );
     }
 
     /// Parent: the stored pause of an earlier run comes back after a restart. An end time that has
-    /// passed restores nothing. The time of the last loud report is not stored, so a restored
-    /// pause that saw noise counts its 2 quiet minutes from now.
+    /// passed restores nothing. `_noise_seen` is ignored: no quiet rule uses it any more.
     pub(super) fn on_restore_pause(
         &mut self,
         until_ms: u64,
-        noise_seen: bool,
+        _noise_seen: bool,
         out: &mut Vec<LinkAction>,
     ) {
         if until_ms <= self.now {
@@ -406,8 +377,7 @@ impl Link {
         }
         // A stored end time is never trusted past the limit, counted from the restart.
         let until_ms = until_ms.min(self.now.saturating_add(PAUSE_MAX_MS));
-        let last_loud = noise_seen.then_some(self.now);
-        self.watch.pause = Some(Pause::new(until_ms, None, last_loud));
+        self.watch.pause = Some(Pause::new(until_ms));
         emit(
             out,
             LinkEvent::PauseStarted {
@@ -415,6 +385,20 @@ impl Link {
                 undo_until_ms: None,
             },
         );
+    }
+
+    /// Parent: "+10 min": the end moves by [`PAUSE_EXTEND_MS`] but stays within [`PAUSE_MAX_MS`]
+    /// of now. Only a running Quiet changes.
+    pub(super) fn on_extend_pause(&mut self, out: &mut Vec<LinkAction>) {
+        if !self.pause_active() {
+            return;
+        }
+        let cap = self.now.saturating_add(PAUSE_MAX_MS);
+        if let Some(p) = self.watch.pause.as_mut() {
+            p.until = p.until.saturating_add(PAUSE_EXTEND_MS).min(cap);
+            let until_ms = p.until;
+            emit(out, LinkEvent::PauseChanged { until_ms });
+        }
     }
 
     /// Parent: the banner picks a new duration, counted from now. Only a running pause changes.
@@ -425,7 +409,6 @@ impl Link {
         let until_ms = self.now.saturating_add(duration_ms.min(PAUSE_MAX_MS));
         if let Some(p) = self.watch.pause.as_mut() {
             p.until = until_ms;
-            p.undo_until = None;
         }
         emit(out, LinkEvent::PauseChanged { until_ms });
     }
@@ -435,34 +418,19 @@ impl Link {
         self.end_pause(PauseEndReason::Manual, out);
     }
 
-    /// Parent: undo a pause started on the monitor, inside its undo window.
-    pub(super) fn on_undo_pause(&mut self, out: &mut Vec<LinkAction>) {
-        let open = self
-            .watch
-            .pause
-            .as_ref()
-            .and_then(|p| p.undo_until)
-            .is_some_and(|until| self.now <= until);
-        if open {
-            self.end_pause(PauseEndReason::Undo, out);
-        }
-    }
-
-    /// Every end of a pause goes through here. When the duration ran out while the noise went
-    /// on, the event starts again with a vibration-only alert; any other end starts the full one.
+    /// Every end of Quiet goes through here. At its time the gentle start opens and a noise
+    /// event that still runs starts again gentle; the breakthrough starts the full alert and
+    /// opens nothing; the user's tap starts a full alert for a running event and opens nothing.
     fn end_pause(&mut self, reason: PauseEndReason, out: &mut Vec<LinkAction>) {
         if self.watch.pause.take().is_none() {
             return;
         }
         emit(out, LinkEvent::PauseEnded { reason });
-        if reason == PauseEndReason::Quiet {
+        let at_its_time = reason == PauseEndReason::Duration;
+        if at_its_time {
             self.open_soft_window(out);
         }
-        let soft = matches!(
-            reason,
-            PauseEndReason::Duration | PauseEndReason::Breakthrough
-        );
-        self.restart_paused_noise_event(soft, out);
+        self.restart_paused_noise_event(at_its_time, out);
     }
 
     /// Parent: the user reacted to the current noise event.

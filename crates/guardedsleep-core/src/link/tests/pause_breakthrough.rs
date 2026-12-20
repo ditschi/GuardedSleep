@@ -103,11 +103,7 @@ fn missing_reports_do_not_end_the_pause_through_quiet() {
     quiet_heartbeat(&mut r, 70_000);
     // The baby unit then sends nothing for 3 minutes.
     r.advance_to(250_000);
-    assert!(
-        !ended_within(&r, 0, u64::MAX).contains(&PauseEndReason::Quiet),
-        "{:?}",
-        ended_within(&r, 0, u64::MAX)
-    );
+    assert_eq!(ended_within(&r, 0, u64::MAX), vec![]);
 }
 
 #[test]

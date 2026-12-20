@@ -8608,87 +8608,6 @@
     }
   },
   {
-    "name": "link: set_soft_alert ignores a window that is not one of the offered choices",
-    "kind": "link",
-    "config": {
-      "role": "parent",
-      "psk_b64url": "q83vEjRWeJCrze8SNFZ4kKvN7xI0VniQq83vEjRWeJA",
-      "seed": "0707070707070707070707070707070707070707070707070707070707070707",
-      "paired_before": false,
-      "connected_since_start": true,
-      "heartbeat_interval_ms": 10000,
-      "alarm_after_ms": 60000,
-      "noise_threshold": 0.2,
-      "noise_hold_ms": 1000,
-      "mailboxes": [
-        {
-          "kind": "relay",
-          "url": "wss://relay.test"
-        }
-      ]
-    },
-    "steps": [
-      {
-        "now": 0,
-        "input": {
-          "type": "start",
-          "entropy": 7
-        }
-      },
-      {
-        "now": 1000,
-        "input": {
-          "type": "set_soft_alert",
-          "enabled": true,
-          "window_ms": 123456
-        }
-      },
-      {
-        "now": 1001,
-        "input": {
-          "type": "set_soft_alert",
-          "enabled": true,
-          "window_ms": 0
-        }
-      }
-    ],
-    "expect": [
-      [
-        {
-          "type": "emit",
-          "event": {
-            "type": "check_code",
-            "code": "6819"
-          }
-        },
-        {
-          "type": "open_mailbox",
-          "id": 0,
-          "kind": "relay",
-          "url": "wss://relay.test"
-        },
-        {
-          "type": "emit",
-          "event": {
-            "type": "status",
-            "status": {
-              "state": "connecting",
-              "level": 0,
-              "key": null,
-              "cause": null,
-              "acknowledged_until": null,
-              "last_alive_ms": null,
-              "down_since_ms": 0,
-              "next_level_at_ms": 20000
-            }
-          }
-        }
-      ],
-      [],
-      []
-    ]
-  },
-  {
     "name": "link: a restored pause whose end time has passed and a restored window that is over change nothing",
     "kind": "link",
     "config": {
@@ -8867,7 +8786,7 @@
           "event": {
             "type": "pause_started",
             "until_ms": 1801000,
-            "undo_until_ms": 9000
+            "undo_until_ms": null
           }
         },
         {

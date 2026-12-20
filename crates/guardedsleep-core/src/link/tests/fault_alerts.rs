@@ -55,6 +55,15 @@ fn lose_the_link(r: &mut Run) -> Vec<(u64, LinkEvent)> {
     events
 }
 
+/// An event without its absolute clock values, so two outages at different times compare.
+fn shape(e: &LinkEvent) -> String {
+    match e {
+        LinkEvent::Status { status } => format!("status {} {:?}", status.level, status.cause),
+        LinkEvent::LinkLost { down_ms } => format!("lost {down_ms}"),
+        other => format!("{other:?}"),
+    }
+}
+
 fn unpaused_default() -> Vec<(u64, LinkEvent)> {
     lose_the_link(&mut Run::quiet(&[(NOW, NOW)]))
 }
@@ -64,12 +73,8 @@ fn unpaused_default() -> Vec<(u64, LinkEvent)> {
 fn level_3_during_a_pause_gives_the_same_connection_alarm_as_without_one() {
     let mut r = paused_monitor();
     assert_eq!(lose_the_link(&mut r), unpaused_default());
-    // The pause itself ends with the link loss, at level 1.
-    let ended = pause_ended(&r);
-    assert!(
-        matches!(ended.as_slice(), [(_, PauseEndReason::LinkLoss)]),
-        "{ended:?}"
-    );
+    // The weak connection does not end Quiet; it ends at its time only.
+    assert_eq!(pause_ended(&r), vec![]);
 }
 
 #[test]
@@ -85,10 +90,25 @@ fn level_3_with_a_screen_only_setting_gives_the_same_connection_alarm_as_the_def
 // not a scenario of its own: the soft window is a third way a quiet alert style could leak in
 fn level_3_inside_the_soft_window_gives_the_same_connection_alarm_as_without_one() {
     // A quiet end opened the window at about 2 minutes; the link is lost at 130 s, inside it.
-    let (mut r, _) = a_run(&[(NOW, NOW)]);
+    let (mut r, ended) = a_run(&[(NOW, NOW)]);
     assert!(!soft_windows(&r).is_empty());
-    let from_window = lose_the_link(&mut r);
-    assert_eq!(from_window, unpaused_default());
+    // The same outage, counted from the end of Quiet: the events match, shifted by that time.
+    r.quiet_reports_every_10_s();
+    r.advance_to(ended + LAST_CONTACT_MS);
+    r.connected = false;
+    r.advance_to(ended + LAST_CONTACT_MS + OUTAGE_MS);
+    let from_window: Vec<_> = connection_events(&r)
+        .into_iter()
+        .filter(|(t, _)| *t > ended + LAST_CONTACT_MS)
+        .map(|(t, e)| (t - ended, shape(&e)))
+        .collect();
+    let free: Vec<_> = unpaused_default()
+        .into_iter()
+        .filter(|(t, _)| *t > LAST_CONTACT_MS)
+        .map(|(t, e)| (t, shape(&e)))
+        .collect();
+    assert!(!free.is_empty());
+    assert_eq!(from_window, free);
 }
 
 /// The baby reports `pct` percent battery at `now` and the events of that message.

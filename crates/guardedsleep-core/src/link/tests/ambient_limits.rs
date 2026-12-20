@@ -79,17 +79,16 @@ fn a_noise_message_that_comes_by_the_mailbox_starts_nothing_and_asks_nothing() {
 #[test]
 // spec: parent-alerts/soft-start-never-measures
 fn a_pause_that_ends_with_noise_starts_the_sound_at_the_minimum_without_a_request() {
-    // A 10-minute pause, then 60 s of loud time in a row from 120 s: the pause ends by
-    // breakthrough and a soft alert starts. Its sound waits for loud time, then starts at the
-    // minimum step although the fixed step is 3.
+    // A 10-minute Quiet ends at its time; noise 10 s later starts the gentle alert. Its sound
+    // waits for loud time, then starts at the minimum step although the fixed step is 3.
     let mut s = Scene::adapting();
     s.input(LinkInput::SetFixedStartLevel { step: 3 });
     s.input(LinkInput::StartPause {
         duration_ms: 600_000,
         undo_extended: false,
     });
-    s.noise(120_000);
-    s.run_to(240_000);
+    s.noise(610_000);
+    s.run_to(730_000);
     assert!(!s.sound_due().is_empty(), "the soft alert's sound started");
     assert_eq!(s.requests(), Vec::<u64>::new());
     assert_eq!(s.steps().first().map(|(_, i)| *i), Some(0));

@@ -63,8 +63,8 @@ fn the_cap_is_30_minutes_from_now_at_the_21_and_20_minute_boundaries() {
     assert_eq!(ext(9 * MIN), Some(39 * MIN));
     // 20 min remain: exactly now + 30 min.
     assert_eq!(ext(10 * MIN), Some(40 * MIN));
-    // 19 min remain: not capped.
-    assert_eq!(ext(11 * MIN), Some(41 * MIN));
+    // 19 min remain: not capped (30 + 10 = 40 min < now + 30 min = 41 min).
+    assert_eq!(ext(11 * MIN), Some(40 * MIN));
 }
 
 #[test]

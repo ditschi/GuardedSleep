@@ -154,12 +154,11 @@ const _: () = assert!((VOLUME_STEPS as u64 + 1) * TEST_COMPRESS_MS <= TEST_BOUND
 /// The delays a custom channel offers besides Off: Now, after 30 s, after 1 minute.
 pub const ALERT_DELAYS_MS: [u64; 3] = [0, 30_000, 60_000];
 
-/// The pause a tap starts (10 minutes) and how long its Undo is offered (8 s).
+/// The Quiet a tap starts (10 minutes) and what "+10 min" adds to its end.
 pub const PAUSE_DEFAULT_MS: u64 = 600_000;
-pub const PAUSE_UNDO_MS: u64 = 8_000;
-/// The longer Undo window for a screen reader (the platform says so through `undo_extended`).
-pub const PAUSE_UNDO_A11Y_MS: u64 = 30_000;
-/// The longest pause: start, change and restore end it no later than this after the input.
+pub const PAUSE_EXTEND_MS: u64 = 600_000;
+/// The longest Quiet: start, "+10 min", change and restore end it no later than this after the
+/// input.
 pub(super) const PAUSE_MAX_MS: u64 = 1_800_000;
 
 /// A pause breaks through (ends, soft alert follows) when this much loud time accumulated within
@@ -167,14 +166,12 @@ pub(super) const PAUSE_MAX_MS: u64 = 1_800_000;
 pub(super) const BREAKTHROUGH_LOUD_MS: u64 = 60_000;
 pub(super) const BREAKTHROUGH_SPAN_MS: u64 = 120_000;
 
-/// After a pause ended through quiet, a new alert is soft for this window (default 10 minutes);
+/// After Quiet ended at its time, a new alert is soft for this window (fixed 10 minutes);
 /// its tone and audio start when `SOFT_LOUD_MS` of loud time accumulated within
 /// `SOFT_LOUD_SPAN_MS` (`rework-noise-alerting`, "Soft alert window").
 pub const SOFT_LOUD_MS: u64 = 20_000;
 pub const SOFT_LOUD_SPAN_MS: u64 = 60_000;
 pub const SOFT_WINDOW_MS: u64 = 600_000;
-/// The windows the setting offers: 5, 10, 20 and 30 minutes.
-pub const SOFT_WINDOW_CHOICES_MS: [u64; 4] = [300_000, 600_000, 1_200_000, 1_800_000];
 
 /// A peer id answered with `here` is not answered again within this window, so a relay that flaps
 /// ids cannot turn every frame into seals.

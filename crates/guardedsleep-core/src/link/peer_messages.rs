@@ -279,7 +279,6 @@ impl Link {
         let AlertReport {
             rms, probe, event, ..
         } = report;
-        self.watch.last_report = Some(self.now);
         if self.is_known_re_report(&report) {
             self.on_re_report(out);
             return;
@@ -315,7 +314,6 @@ impl Link {
         } = hb;
         let rtt = if acked { self.live_rtt_ms() } else { None };
         self.quality_heartbeat(rtt);
-        self.watch.last_report = Some(self.now);
         if self.heartbeat_is_loud(rms, loud) {
             self.extend_event(out);
         }

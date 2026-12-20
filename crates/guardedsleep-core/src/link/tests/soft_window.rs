@@ -258,29 +258,16 @@ fn a_noise_1_ms_before_the_end_of_the_gentle_time_is_still_gentle() {
 
 #[test]
 // spec: parent-alerts/gentle-start-after-quiet-ended-at-its-time
-fn the_gentle_start_is_fixed_whatever_the_old_setting_says() {
-    // The old setting (off, or 5 minutes) no longer changes anything: always 10 minutes.
-    let mut off = Run::quiet(&[(NOW, NOW)]);
-    off.input_at(
-        at(0),
-        LinkInput::SetSoftAlert {
-            enabled: false,
-            window_ms: SOFT_WINDOW_MS,
-        },
+fn the_gentle_start_is_always_10_minutes_long() {
+    // No setting exists: the window is fixed, here for a Quiet that ran a different length.
+    let mut r = Run::quiet(&[(NOW, NOW)]);
+    r.input_at(at(0), start_pause());
+    r.input_at(at(1_000), LinkInput::ExtendPause);
+    r.advance_to(2 * PAUSE_DEFAULT_MS + 5_000);
+    assert_eq!(
+        soft_windows(&r),
+        vec![(2 * PAUSE_DEFAULT_MS, 2 * PAUSE_DEFAULT_MS + SOFT_WINDOW_MS)]
     );
-    let ended = quiet_end(&mut off);
-    assert_eq!(soft_windows(&off), vec![(ended, ended + SOFT_WINDOW_MS)]);
-
-    let mut short = Run::quiet(&[(NOW, NOW)]);
-    short.input_at(
-        at(0),
-        LinkInput::SetSoftAlert {
-            enabled: true,
-            window_ms: 300_000,
-        },
-    );
-    let ended = quiet_end(&mut short);
-    assert_eq!(soft_windows(&short), vec![(ended, ended + SOFT_WINDOW_MS)]);
 }
 
 /// Loud reports every second from `start`, `loud_s` seconds long, inside the gentle time.
