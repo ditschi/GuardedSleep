@@ -774,11 +774,15 @@ export class ParentModel {
     this.otherChild = null;
     this.otherChildReleased = false;
     const kind = e.reason === null ? null : endKindOf(e.reason);
-    if (kind !== null && hadState && !released) {
-      this.childEnd = { kind, name: this.otherChildName };
-      this.childEndUntil = this.clock.wallMs() + CHILD_END_NOTE_MS;
-    }
+    if (kind !== null) this.noteChildEnd(kind, hadState && !released);
     this.otherChildName = null;
+  }
+
+  /** The end line shows only for a state this device was silenced by and did not release. */
+  private noteChildEnd(kind: ChildEndKind, show: boolean): void {
+    if (!show) return;
+    this.childEnd = { kind, name: this.otherChildName };
+    this.childEndUntil = this.clock.wallMs() + CHILD_END_NOTE_MS;
   }
 
   /** "Alerts on": this device alerts again; the core stays released until the state ends. */
