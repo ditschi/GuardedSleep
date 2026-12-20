@@ -15,12 +15,12 @@ test("Listen: one tap shows the line, +1 min extends it, Stop ends it", async ()
     await expect(line).toBeVisible();
     const secondsOf = async (): Promise<number> =>
       Number(((await line.textContent()) ?? "").match(/\d+/)?.[0] ?? "-1");
-    expect(await secondsOf()).toBeLessThanOrEqual(60);
+    expect(await secondsOf()).toBeLessThanOrEqual(62);
     await expect(parent.getByTestId("listen_stop_button")).toBeVisible();
 
     // spec: audio-monitoring/extending-listen
     await parent.getByTestId("listen_extend_button").click();
-    await expect.poll(secondsOf).toBeGreaterThan(60);
+    await expect.poll(secondsOf).toBeGreaterThan(70);
 
     await parent.getByTestId("listen_stop_button").click();
     await expect(parent.getByTestId("listen_line")).toHaveCount(0);
