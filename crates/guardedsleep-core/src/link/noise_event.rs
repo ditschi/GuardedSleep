@@ -2,7 +2,9 @@
 //! acknowledgement.
 
 use super::alert_sequence::AlertProgress;
-use super::constants::{NOISE_EVENT_QUIET_MS, PAUSE_EXTEND_MS, PAUSE_MAX_MS, STILL_LOUD_MS};
+use super::constants::{
+    NOISE_EVENT_QUIET_MS, PAUSE_DEFAULT_MS, PAUSE_EXTEND_MS, PAUSE_MAX_MS, STILL_LOUD_MS,
+};
 use super::event::{LinkEvent, emit};
 use super::state::{Link, NoiseEvent, Pause};
 use super::{LinkAction, PauseEndReason};
@@ -337,54 +339,32 @@ impl Link {
         }
     }
 
-    /// Parent: Quiet for `duration_ms` from now (the app passes 10 minutes). It acknowledges a
-    /// running event and closes an open gentle start. `_undo_extended` is ignored: no Undo.
-    pub(super) fn on_start_pause(
-        &mut self,
-        duration_ms: u64,
-        _undo_extended: bool,
-        out: &mut Vec<LinkAction>,
-    ) {
+    /// Parent: Quiet for [`PAUSE_DEFAULT_MS`] from now. It acknowledges a running event and
+    /// closes an open gentle start.
+    pub(super) fn on_start_pause(&mut self, out: &mut Vec<LinkAction>) {
         // A pause during a test ends the test as a reaction and starts no real pause.
         if self.end_test_by_reaction(out) {
             return;
         }
-        let until = self.now.saturating_add(duration_ms.min(PAUSE_MAX_MS));
+        let until = self.now.saturating_add(PAUSE_DEFAULT_MS.min(PAUSE_MAX_MS));
         if let Some(e) = self.watch.event.as_mut() {
             e.pause_acked = true;
         }
         self.watch.pause = Some(Pause::new(until));
         self.close_soft_window(out);
-        emit(
-            out,
-            LinkEvent::PauseStarted {
-                until_ms: until,
-                undo_until_ms: None,
-            },
-        );
+        emit(out, LinkEvent::PauseStarted { until_ms: until });
     }
 
     /// Parent: the stored pause of an earlier run comes back after a restart. An end time that has
-    /// passed restores nothing. `_noise_seen` is ignored: no quiet rule uses it any more.
-    pub(super) fn on_restore_pause(
-        &mut self,
-        until_ms: u64,
-        _noise_seen: bool,
-        out: &mut Vec<LinkAction>,
-    ) {
+    /// passed restores nothing.
+    pub(super) fn on_restore_pause(&mut self, until_ms: u64, out: &mut Vec<LinkAction>) {
         if until_ms <= self.now {
             return;
         }
         // A stored end time is never trusted past the limit, counted from the restart.
         let until_ms = until_ms.min(self.now.saturating_add(PAUSE_MAX_MS));
         self.watch.pause = Some(Pause::new(until_ms));
-        emit(
-            out,
-            LinkEvent::PauseStarted {
-                until_ms,
-                undo_until_ms: None,
-            },
-        );
+        emit(out, LinkEvent::PauseStarted { until_ms });
     }
 
     /// Parent: "+10 min": the end moves by [`PAUSE_EXTEND_MS`] but stays within [`PAUSE_MAX_MS`]
@@ -399,18 +379,6 @@ impl Link {
             let until_ms = p.until;
             emit(out, LinkEvent::PauseChanged { until_ms });
         }
-    }
-
-    /// Parent: the banner picks a new duration, counted from now. Only a running pause changes.
-    pub(super) fn on_change_pause(&mut self, duration_ms: u64, out: &mut Vec<LinkAction>) {
-        if !self.pause_active() {
-            return;
-        }
-        let until_ms = self.now.saturating_add(duration_ms.min(PAUSE_MAX_MS));
-        if let Some(p) = self.watch.pause.as_mut() {
-            p.until = until_ms;
-        }
-        emit(out, LinkEvent::PauseChanged { until_ms });
     }
 
     /// Parent: end the running pause (banner "End").

@@ -6,8 +6,8 @@ import uniffi.guardedsleep_core.PauseEndReason
  * The end note of Quiet (`parent-alerts`): the core says that and why Quiet ended; this holds the
  * note's end and whether the parent's own tap did it. Nothing vibrates. The core emits `PauseEnded`
  * before a `NoiseAlertStarted` of the same step, so the note waits for the end of the step and an
- * alert that starts in it cancels it (the alert wins). No timer: the screen hides the note when
- * the wall clock passes [untilWall].
+ * alert that starts in it cancels it (the alert wins). No timer: the screen hides the note when the
+ * wall clock passes [untilWall].
  */
 internal class PauseEndNote {
     /** The wall-clock end of the note; null when none shows. */

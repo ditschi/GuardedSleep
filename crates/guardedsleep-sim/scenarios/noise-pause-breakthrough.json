@@ -49,9 +49,7 @@
       "do": "input",
       "peer": "parent",
       "input": {
-        "type": "start_pause",
-        "duration_ms": 600000,
-        "undo_extended": false
+        "type": "start_pause"
       }
     },
     {

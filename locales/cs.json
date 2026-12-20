@@ -385,17 +385,7 @@
         "stateOff": "Neposlouchá se"
       },
       "pause": {
-        "button": "Pozastavit zvukové výstrahy",
-        "minutes": "{minutes} min",
-        "end": "Ukončit pauzu",
-        "tile": "Pozastavit zvukové výstrahy",
-        "tilePaused": "Pozastaveno",
-        "snackbar": "Zvukové výstrahy pozastaveny na {minutes} min",
-        "undo": "Zpět",
-        "bannerUntil": "Pozastaveno do {time} nebo po {minutes} min ticha",
         "bannerGentle": "Jemná upozornění do {time}",
-        "noiseIndicatorQuiet": "Zatím ticho",
-        "noiseIndicatorNoise": "Během pauzy byl slyšet hluk",
         "quietUntil": "Ticho do {time}",
         "rule": "Tiché je jen toto zařízení. Znovu zazvoní, když dítě pláče 1 min.",
         "chip": "Ticho",
@@ -1018,11 +1008,6 @@
         "fallbackHeadphones": "Sluchátka odpojena, upozornění nyní v reproduktoru telefonu",
         "fallbackBluetooth": "Bluetooth odpojen, upozornění nyní v reproduktoru telefonu",
         "bluetoothDevice": "zařízení Bluetooth"
-      },
-      "softAlert": {
-        "description": "Když pauza skončí, protože v místnosti bylo ticho, další upozornění na hluk se nějakou dobu spustí jemně: nejprve displej a vibrace, tón a zvuk jen tehdy, když hluk pokračuje. Vypněte to, pokud chcete být upozorněni hned naplno.",
-        "switch": "Jemné upozornění po pauze",
-        "window": "Jemné upozornění trvá"
       },
       "adaptVolume": {
         "description": "Když začne poplach, zařízení jednu vteřinu poslouchá místnost a začne tišeji v tiché místnosti a hlasitěji v hlučné. Zvuk se nikdy nenahrává ani neukládá.",

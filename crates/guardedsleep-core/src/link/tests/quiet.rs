@@ -1,10 +1,10 @@
 //! Quiet's two endings and its "+10 min" (`one-quiet-rule` slice 1, design D1). Core names keep
 //! `pause`; only copy and specs say Quiet.
 
-use super::alert_sequence::{NOW, Run};
+use super::alert_sequence::Run;
 use super::common::at;
 use super::pause::{alerts_started, pause_ended};
-use super::pause_end::{paused_monitor, start_pause};
+use super::pause_end::paused_monitor;
 use crate::link::{LinkEvent, LinkInput, PauseEndReason};
 
 const MIN: u64 = 60_000;
@@ -17,25 +17,6 @@ fn changed_ends(r: &Run) -> Vec<u64> {
             _ => None,
         })
         .collect()
-}
-
-#[test]
-// spec: parent-alerts/tap-starts-quiet-for-10-minutes
-fn quiet_with_no_alert_running_has_no_undo() {
-    let mut r = Run::quiet(&[(NOW, NOW)]);
-    r.input_at(at(0), start_pause());
-    let undo: Vec<Option<u64>> = r
-        .timeline
-        .iter()
-        .filter_map(|(_, e)| match e {
-            LinkEvent::PauseStarted { undo_until_ms, .. } => Some(*undo_until_ms),
-            _ => None,
-        })
-        .collect();
-    assert_eq!(undo, vec![None], "Quiet starts without an undo window");
-    r.input_at(at(1_000), LinkInput::UndoPause);
-    r.advance_to(2_000);
-    assert_eq!(pause_ended(&r), vec![], "Undo does nothing any more");
 }
 
 #[test]

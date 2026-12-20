@@ -175,7 +175,7 @@ fn a_paused_parent_gets_the_noise_and_starts_no_alert_channel() {
     // expiry"). The pause is 10 minutes; the noise comes less than 2 minutes after its last
     // loud report and stays below the breakthrough.
     let mut w = World::connected();
-    pause_for(&mut w, 600_000);
+    pause_for(&mut w);
     let m = w.mark(PARENT);
     loud(&mut w, 3_000);
     w.advance(5_000);

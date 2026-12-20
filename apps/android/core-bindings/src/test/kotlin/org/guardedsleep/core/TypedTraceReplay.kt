@@ -117,20 +117,9 @@ private val inputs: Map<String, (JSONObject) -> LinkInput> =
                     plan(i.getJSONObject("sound")),
                 )
             },
-        "start_pause" to
-            { i ->
-                LinkInput.StartPause(
-                    i.getLong("duration_ms").toULong(),
-                    i.getBoolean("undo_extended"),
-                )
-            },
-        "change_pause" to { i -> LinkInput.ChangePause(i.getLong("duration_ms").toULong()) },
+        "start_pause" to { _ -> LinkInput.StartPause },
         "end_pause" to { _ -> LinkInput.EndPause },
-        "undo_pause" to { _ -> LinkInput.UndoPause },
-        "restore_pause" to
-            { i ->
-                LinkInput.RestorePause(i.getLong("until_ms").toULong(), i.getBoolean("noise_seen"))
-            },
+        "restore_pause" to { i -> LinkInput.RestorePause(i.getLong("until_ms").toULong()) },
         "extend_pause" to { _ -> LinkInput.ExtendPause },
         "restore_soft_window" to
             { i ->

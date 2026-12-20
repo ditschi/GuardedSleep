@@ -3,6 +3,8 @@
 //! lasts; the loud time of a report is the span since the one before it, when that gap is at
 //! most `STILL_LOUD_MS` (a longer gap between bursts counts as quiet time).
 
+use std::ops::RangeInclusive;
+
 use super::alert_sequence::Run;
 use super::common::{at, clocked, quiet_heartbeat_message};
 use super::pause::alerts_started;
@@ -14,9 +16,9 @@ const REPORT_EVERY_MS: u64 = 5_000;
 /// The tick that follows a report may be the one that acts on it.
 const ONE_TICK_MS: u64 = 500;
 
-/// The baby reports loud every 5 s from `from_ms` to `to_ms`, both included.
-fn loud_burst(r: &mut Run, from_ms: u64, to_ms: u64) {
-    for t in (from_ms..=to_ms).step_by(REPORT_EVERY_MS as usize) {
+/// The baby reports loud every 5 s across `span`, both ends included.
+fn loud_burst(r: &mut Run, span: RangeInclusive<u64>) {
+    for t in span.step_by(REPORT_EVERY_MS as usize) {
         r.advance_to(t);
         r.noise_alert_at(at(t));
     }
@@ -64,7 +66,7 @@ fn assert_breakthrough_at(r: &mut Run, at_ms: u64) {
 // spec: parent-alerts/sustained-crying-breaks-through-quiet
 fn sixty_s_of_loud_time_in_a_row_ends_quiet_with_a_full_alert() {
     let mut r = paused_monitor();
-    loud_burst(&mut r, 120_000, 180_000);
+    loud_burst(&mut r, 120_000..=180_000);
     assert_breakthrough_at(&mut r, 180_000);
 }
 
@@ -72,7 +74,7 @@ fn sixty_s_of_loud_time_in_a_row_ends_quiet_with_a_full_alert() {
 fn bursts_of_20_s_add_up_to_60_s_within_2_minutes() {
     let mut r = paused_monitor();
     for from in [120_000, 160_000, 200_000] {
-        loud_burst(&mut r, from, from + 20_000);
+        loud_burst(&mut r, from..=from + 20_000);
     }
     assert_breakthrough_at(&mut r, 220_000);
 }
@@ -81,7 +83,7 @@ fn bursts_of_20_s_add_up_to_60_s_within_2_minutes() {
 // spec: parent-alerts/quiet-outlasts-a-short-noise-and-3-minutes-of-quiet
 fn forty_s_of_noise_keeps_the_pause_and_starts_no_alert() {
     let mut r = paused_monitor();
-    loud_burst(&mut r, 120_000, 160_000);
+    loud_burst(&mut r, 120_000..=160_000);
     r.advance_to(175_000);
     assert_eq!(ended_within(&r, 0, u64::MAX), vec![]);
     assert!(r.channels_due().is_empty(), "{:?}", r.alert_events());
@@ -126,16 +128,16 @@ fn reaching_connection_level_1_does_not_end_quiet_and_the_status_applies() {
 fn forty_s_of_noise_and_3_minutes_of_quiet_leave_quiet_running() {
     let mut r = paused_monitor();
     r.quiet_reports_every_10_s();
-    loud_burst(&mut r, 120_000, 160_000);
+    loud_burst(&mut r, 120_000..=160_000);
     r.advance_to(160_000 + 180_000 + 5_000);
     assert_eq!(ended_within(&r, 0, u64::MAX), vec![]);
     assert!(r.channels_due().is_empty(), "{:?}", r.alert_events());
 }
 
-/// Loud reports every second for `from_ms..=to_ms` in a burst (the gaps between bursts exceed
+/// Loud reports every second across `span` in a burst (the gaps between bursts exceed
 /// the 13 s "still loud" limit, so they count as quiet time).
-fn loud_every_second(r: &mut Run, from_ms: u64, to_ms: u64) {
-    for t in (from_ms..=to_ms).step_by(1_000) {
+fn loud_every_second(r: &mut Run, span: RangeInclusive<u64>) {
+    for t in span.step_by(1_000) {
         r.noise_alert_at(at(t));
     }
 }
@@ -145,7 +147,7 @@ fn loud_every_second(r: &mut Run, from_ms: u64, to_ms: u64) {
 fn the_breakthrough_needs_60_0_s_of_loud_time_not_59_9() {
     // 59.9 s: the last report 100 ms short of 60 s.
     let mut short = paused_monitor();
-    loud_every_second(&mut short, 120_000, 179_000);
+    loud_every_second(&mut short, 120_000..=179_000);
     short.noise_alert_at(at(179_900));
     short.advance_to(185_000);
     assert_eq!(
@@ -155,7 +157,7 @@ fn the_breakthrough_needs_60_0_s_of_loud_time_not_59_9() {
     );
     // 60.0 s.
     let mut enough = paused_monitor();
-    loud_every_second(&mut enough, 120_000, 180_000);
+    loud_every_second(&mut enough, 120_000..=180_000);
     enough.advance_to(185_000);
     assert_eq!(
         ended_within(&enough, 0, u64::MAX),
@@ -168,8 +170,8 @@ fn the_breakthrough_needs_60_0_s_of_loud_time_not_59_9() {
 fn the_breakthrough_counts_60_s_within_a_span_of_120_0_s_not_120_1_s() {
     // Two bursts of 30 s, 60 s apart; the second ends 120.0 s after the first began.
     let mut inside = paused_monitor();
-    loud_every_second(&mut inside, 10_000, 40_000);
-    loud_every_second(&mut inside, 100_000, 130_000);
+    loud_every_second(&mut inside, 10_000..=40_000);
+    loud_every_second(&mut inside, 100_000..=130_000);
     inside.advance_to(135_000);
     assert_eq!(
         ended_within(&inside, 0, u64::MAX),
@@ -177,8 +179,8 @@ fn the_breakthrough_counts_60_s_within_a_span_of_120_0_s_not_120_1_s() {
     );
     // 120.1 s: the first burst loses 0.1 s out of the span.
     let mut outside = paused_monitor();
-    loud_every_second(&mut outside, 10_000, 40_000);
-    loud_every_second(&mut outside, 100_100, 130_100);
+    loud_every_second(&mut outside, 10_000..=40_000);
+    loud_every_second(&mut outside, 100_100..=130_100);
     outside.advance_to(135_000);
     assert_eq!(ended_within(&outside, 0, u64::MAX), vec![]);
 }
@@ -187,7 +189,7 @@ fn the_breakthrough_counts_60_s_within_a_span_of_120_0_s_not_120_1_s() {
 // spec: parent-alerts/sustained-crying-breaks-through-quiet
 fn no_gentle_start_follows_a_breakthrough() {
     let mut r = paused_monitor();
-    loud_every_second(&mut r, 120_000, 180_000);
+    loud_every_second(&mut r, 120_000..=180_000);
     // The child quiets down; 3 minutes later it cries again: a normal alert, not a gentle one.
     let again = 180_000 + 180_000;
     r.noise_alert_at(at(again));

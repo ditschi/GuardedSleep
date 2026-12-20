@@ -223,13 +223,7 @@ fn listening_ends_the_test_at_once_as_a_reaction() {
 fn a_pause_during_a_test_ends_it_and_starts_no_real_pause() {
     let mut r = Run::quiet(&[(NOW, NOW)]);
     test_alert_at(&mut r, 0);
-    r.input_at(
-        at(1_000),
-        LinkInput::StartPause {
-            duration_ms: 600_000,
-            undo_extended: false,
-        },
-    );
+    r.input_at(at(1_000), LinkInput::StartPause);
     let ended = r
         .timeline
         .iter()

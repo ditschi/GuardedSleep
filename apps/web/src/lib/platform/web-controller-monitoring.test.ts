@@ -268,7 +268,7 @@ describe("WebController: contract state from the core", () => {
       { type: "set_adapt_start_volume", enabled: false },
       { type: "set_microphone_allowed", allowed: false },
       { type: "set_listen", enabled: true },
-      { type: "start_pause", duration_ms: 600_000, undo_extended: false },
+      { type: "start_pause" },
       { type: "end_pause" },
       { type: "acknowledge_alarm" },
       { type: "request_quiet" },

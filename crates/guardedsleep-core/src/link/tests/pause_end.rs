@@ -11,10 +11,7 @@ use crate::link::*;
 const TEN_MINUTES_MS: u64 = PAUSE_DEFAULT_MS;
 
 pub(super) fn start_pause() -> LinkInput {
-    LinkInput::StartPause {
-        duration_ms: PAUSE_DEFAULT_MS,
-        undo_extended: false,
-    }
+    LinkInput::StartPause
 }
 
 /// A parent whose monitor runs with the default setting and a 10-minute pause that starts at 0.
@@ -51,7 +48,6 @@ fn a_restored_pause_ends_at_its_stored_end_time() {
         at(1_000),
         LinkInput::RestorePause {
             until_ms: TEN_MINUTES_MS,
-            noise_seen: false,
         },
     );
     // Noise during the restored pause stays silent; it is too late for the quiet rule to end it.
@@ -73,7 +69,6 @@ fn a_pause_whose_end_time_has_passed_is_not_restored() {
         at(700_000),
         LinkInput::RestorePause {
             until_ms: TEN_MINUTES_MS,
-            noise_seen: false,
         },
     );
     assert_eq!(pause_ended(&r), vec![], "an expired pause is not restored");

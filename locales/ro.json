@@ -385,17 +385,7 @@
         "stateOff": "Nu se ascultă"
       },
       "pause": {
-        "button": "Pune în pauză alertele de zgomot",
-        "minutes": "{minutes} min",
-        "end": "Încheie pauza",
-        "tile": "Pune în pauză alertele de zgomot",
-        "tilePaused": "În pauză",
-        "snackbar": "Alerte de zgomot în pauză pentru {minutes} min",
-        "undo": "Anulează",
-        "bannerUntil": "În pauză până la {time}, sau după {minutes} min de liniște",
         "bannerGentle": "Alerte blânde până la {time}",
-        "noiseIndicatorQuiet": "Liniște până acum",
-        "noiseIndicatorNoise": "S-a auzit zgomot în timpul pauzei",
         "quietUntil": "Liniște până la {time}",
         "rule": "Doar acest dispozitiv e în liniște. Sună din nou când copilul plânge 1 min.",
         "chip": "Liniște",
@@ -1018,11 +1008,6 @@
         "fallbackHeadphones": "Căști deconectate, alertele sunt acum pe difuzorul telefonului",
         "fallbackBluetooth": "Bluetooth deconectat, alertele sunt acum pe difuzorul telefonului",
         "bluetoothDevice": "dispozitiv Bluetooth"
-      },
-      "softAlert": {
-        "description": "Când o pauză se termină pentru că în cameră a fost liniște, următoarea alertă de zgomot începe blând pentru un timp: mai întâi ecranul și vibrația, sunetul și audio doar dacă zgomotul continuă. Dezactivați-o pentru a fi alertat complet imediat.",
-        "switch": "Alertă blândă după o pauză",
-        "window": "Alerta blândă durează"
       },
       "adaptVolume": {
         "description": "Când începe o alertă, dispozitivul ascultă camera o secundă și pornește mai încet într-o cameră liniștită și mai tare într-una zgomotoasă. Sunetul nu este niciodată înregistrat sau păstrat.",

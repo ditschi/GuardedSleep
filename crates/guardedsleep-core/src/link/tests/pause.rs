@@ -9,23 +9,16 @@ use crate::link::*;
 
 const START_MS: u64 = 3_000;
 const TEN_MINUTES_MS: u64 = PAUSE_DEFAULT_MS;
-const THIRTY_MINUTES_MS: u64 = 1_800_000;
 
 fn start_pause() -> LinkInput {
-    LinkInput::StartPause {
-        duration_ms: PAUSE_DEFAULT_MS,
-        undo_extended: false,
-    }
+    LinkInput::StartPause
 }
 
-fn pause_started(r: &Run) -> Vec<(u64, u64, Option<u64>)> {
+fn pause_started(r: &Run) -> Vec<(u64, u64)> {
     r.timeline
         .iter()
         .filter_map(|(t, e)| match e {
-            LinkEvent::PauseStarted {
-                until_ms,
-                undo_until_ms,
-            } => Some((*t, *until_ms, *undo_until_ms)),
+            LinkEvent::PauseStarted { until_ms } => Some((*t, *until_ms)),
             _ => None,
         })
         .collect()
@@ -60,7 +53,7 @@ fn a_tap_during_an_alert_pauses_for_10_minutes_and_stops_the_sequence() {
     r.advance_to(130_000);
     assert_eq!(
         pause_started(&r),
-        vec![(START_MS, START_MS + TEN_MINUTES_MS, None)]
+        vec![(START_MS, START_MS + TEN_MINUTES_MS)]
     );
     // Nothing of the alert sequence between the tap and the breakthrough (the loud reports go
     // on); the full alert starts at the breakthrough itself.
@@ -94,43 +87,10 @@ fn pausing_before_a_delayed_sound_means_the_sound_never_starts() {
     assert!(r.tones().is_empty(), "{:?}", r.alert_events());
 }
 
-#[test]
-// spec: parent-alerts/quiet-during-a-running-alert
-fn a_pause_from_a_running_alert_offers_no_undo() {
-    let mut r = Run::new(NOW, NOW);
-    r.input_at(at(START_MS), start_pause());
-    assert_eq!(pause_started(&r).len(), 1);
-    assert_eq!(pause_started(&r)[0].2, None);
-    // Undo does nothing: the pause stays.
-    r.input_at(at(START_MS + 1_000), LinkInput::UndoPause);
-    assert_eq!(pause_ended(&r), vec![]);
-}
-
 fn quiet_monitor_with_pause() -> Run {
     let mut r = Run::quiet(&[(NOW, NOW)]);
     r.input_at(at(0), start_pause());
     r
-}
-
-#[test]
-// spec: parent-alerts/banner-changes-the-duration
-fn the_banner_counts_a_new_duration_from_the_moment_it_is_picked() {
-    let mut r = quiet_monitor_with_pause();
-    r.input_at(
-        at(240_000),
-        LinkInput::ChangePause {
-            duration_ms: THIRTY_MINUTES_MS,
-        },
-    );
-    let changed: Vec<u64> = r
-        .timeline
-        .iter()
-        .filter_map(|(_, e)| match e {
-            LinkEvent::PauseChanged { until_ms } => Some(*until_ms),
-            _ => None,
-        })
-        .collect();
-    assert_eq!(changed, vec![240_000 + THIRTY_MINUTES_MS]);
 }
 
 #[test]

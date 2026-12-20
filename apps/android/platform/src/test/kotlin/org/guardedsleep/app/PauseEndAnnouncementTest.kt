@@ -28,7 +28,7 @@ class PauseEndAnnouncementTest {
         model.onStatus(status(LinkState.CONNECTING), clock.now)
         clock.advance(500)
         model.onStatus(status(LinkState.CONNECTED), clock.now)
-        event(LinkEvent.PauseStarted((clock.now.value + 600_000L).toULong(), null))
+        event(LinkEvent.PauseStarted((clock.now.value + 600_000L).toULong()))
     }
 
     // spec: parent-alerts/quiet-ends-at-its-time-in-a-quiet-room
@@ -69,5 +69,4 @@ class PauseEndAnnouncementTest {
         assertNull(model.state.value.pauseEndedNoteUntilWallMs)
         assertTrue(model.state.value.noiseAlertActive)
     }
-
 }

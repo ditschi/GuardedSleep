@@ -385,17 +385,7 @@
         "stateOff": "Dinlenmiyor"
       },
       "pause": {
-        "button": "Ses uyarılarını duraklat",
-        "minutes": "{minutes} dk",
-        "end": "Duraklatmayı bitir",
-        "tile": "Ses uyarılarını duraklat",
-        "tilePaused": "Duraklatıldı",
-        "snackbar": "Ses uyarıları {minutes} dk duraklatıldı",
-        "undo": "Geri al",
-        "bannerUntil": "{time} saatine kadar veya {minutes} dk sessizlikten sonra duraklatıldı",
         "bannerGentle": "{time} saatine kadar yumuşak uyarılar",
-        "noiseIndicatorQuiet": "Şimdiye kadar sessiz",
-        "noiseIndicatorNoise": "Duraklatma sırasında ses duyuldu",
         "quietUntil": "{time} saatine kadar sessiz",
         "rule": "Yalnızca bu cihaz sessiz. Çocuk 1 dk ağlarsa yine çalar.",
         "chip": "Sessiz",
@@ -1018,11 +1008,6 @@
         "fallbackHeadphones": "Kulaklık bağlantısı kesildi, uyarılar artık telefon hoparlöründe",
         "fallbackBluetooth": "Bluetooth bağlantısı kesildi, uyarılar artık telefon hoparlöründe",
         "bluetoothDevice": "Bluetooth cihazı"
-      },
-      "softAlert": {
-        "description": "Oda sessiz olduğu için bir duraklatma bittiğinde, sonraki gürültü uyarısı bir süre yumuşak başlar: önce ekran ve titreşim, ses ve ses akışı yalnızca gürültü sürerse. Hemen tam uyarı almak için kapatın.",
-        "switch": "Duraklatma sonrası yumuşak uyarı",
-        "window": "Yumuşak uyarı süresi"
       },
       "adaptVolume": {
         "description": "Bir alarm başladığında cihaz odayı bir saniye dinler; sessiz bir odada daha kısık, gürültülü bir odada daha yüksek sesle başlar. Ses hiçbir zaman kaydedilmez veya saklanmaz.",

@@ -443,22 +443,10 @@
         "screenOnly": "Überwachung läuft. Geräusche erhellen nur den Bildschirm, kein Ton",
         "custom": "Überwachung läuft. {alerts}",
         "listening": "Du hörst den Raum. Geräusche spielen ihn ab, kein Alarmton",
-        "noiseNow": "Geräusch gehört. Du wirst gerade alarmiert",
-        "pauseEnded": "Alarme sind wieder an"
+        "noiseNow": "Geräusch gehört. Du wirst gerade alarmiert"
       },
       "pause": {
-        "button": "Alarme bei Geräuschen pausieren",
-        "minutes": "{minutes} Min.",
-        "end": "Pause beenden",
-        "tile": "Pausieren",
-        "tilePaused": "Pausiert",
-        "snackbar": "Geräusch-Alarme für {minutes} Min. pausiert",
-        "undo": "Rückgängig",
-        "consequenceTile": "Keine Alarme für {minutes} Min.",
-        "bannerUntil": "Pausiert bis {time} oder nach {minutes} Min. Ruhe",
         "bannerGentle": "Sanfte Alarme bis {time}",
-        "noiseIndicatorQuiet": "Bisher ruhig",
-        "noiseIndicatorNoise": "Während der Pause wurde Lärm gehört",
         "quietUntil": "Ruhe bis {time}",
         "rule": "Nur dieses Gerät ist leise. Meldet sich wieder, wenn das Kind 1 Min. weint.",
         "chip": "Ruhe",
@@ -1103,11 +1091,6 @@
       "flash": {
         "title": "Bildschirm blinken lassen",
         "description": "Der Bildschirm blinkt bei Alarmen, auch wenn die Verbindung verloren geht"
-      },
-      "softAlert": {
-        "description": "Endet eine Pause, weil es im Raum ruhig war, beginnt der nächste Geräuschalarm eine Zeit lang sanft: zuerst Bildschirm und Vibration, Signalton und Audio erst, wenn die Geräusche anhalten. Schalte die Funktion aus, um sofort mit allem alarmiert zu werden.",
-        "switch": "Sanfter Alarm nach einer Pause",
-        "window": "Sanfter Alarm dauert"
       },
       "adaptVolume": {
         "description": "Wenn ein Alarm beginnt, hört das Gerät eine Sekunde lang in den Raum und startet in einem ruhigen Raum leiser und in einem lauten lauter. Der Ton wird nie aufgenommen oder gespeichert.",

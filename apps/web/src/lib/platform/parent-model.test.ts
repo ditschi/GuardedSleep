@@ -845,7 +845,6 @@ describe("Quiet that ends is announced", () => {
   const pauseStarted: LinkEvent = {
     type: "pause_started",
     until_ms: 600_000,
-    undo_until_ms: null,
   };
 
   // spec: parent-alerts/quiet-ends-at-its-time-in-a-quiet-room
@@ -884,7 +883,6 @@ describe("the core decides when an alert is raised", () => {
   const pauseStarted: LinkEvent = {
     type: "pause_started",
     until_ms: 600_000,
-    undo_until_ms: null,
   };
 
   // spec: parent-alerts/sustained-crying-breaks-through-quiet

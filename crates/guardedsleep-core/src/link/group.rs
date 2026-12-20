@@ -64,10 +64,8 @@ pub(super) fn group_of(input: &I) -> Group {
         | I::SetSpeakerRoute { .. }
         | I::AmbientFrames { .. }
         | I::AmbientUnavailable
-        | I::StartPause { .. }
-        | I::ChangePause { .. }
+        | I::StartPause
         | I::EndPause
-        | I::UndoPause
         | I::RestorePause { .. }
         | I::ExtendPause
         | I::RestoreSoftWindow { .. }

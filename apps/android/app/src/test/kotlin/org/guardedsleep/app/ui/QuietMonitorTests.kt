@@ -49,15 +49,19 @@ class QuietMonitorTests : ShotBase() {
             .orEmpty()
             .joinToString("") { it.text }
 
+    /** The monitor of a connected parent with Quiet running until 3:40, shown. */
+    private fun ComposeUiTest.showQuietMonitor() =
+        connectedMonitor(ParentMonitorState(pause = PauseUi(untilWallMs = at0340)), settings).also {
+            show { ParentMonitorScreen(it, {}) }
+        }
+
     private fun ComposeUiTest.count(tag: String) =
         onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().size
 
     // spec: parent-alerts/a-tap-on-the-quiet-chip-ends-quiet
     @Test
     fun aTapOnTheQuietChipEndsQuietAtOnce() = runComposeUiTest {
-        val c =
-            connectedMonitor(ParentMonitorState(pause = PauseUi(untilWallMs = at0340)), settings)
-        show { ParentMonitorScreen(c, {}) }
+        val c = showQuietMonitor()
         onNodeWithTag("quiet_chip").performClick()
         waitForIdle()
         assertTrue("the chip ends Quiet: ${c.calls}", "endPause" in c.calls)
@@ -99,9 +103,7 @@ class QuietMonitorTests : ShotBase() {
     // spec: parent-alerts/extending-quiet-is-capped-at-30-minutes-remaining
     @Test
     fun thePlusTenButtonExtendsQuiet() = runComposeUiTest {
-        val c =
-            connectedMonitor(ParentMonitorState(pause = PauseUi(untilWallMs = at0340)), settings)
-        show { ParentMonitorScreen(c, {}) }
+        val c = showQuietMonitor()
         onNodeWithTag("quiet_extend_button").performClick()
         waitForIdle()
         assertTrue("extends: ${c.calls}", "extendPause" in c.calls)

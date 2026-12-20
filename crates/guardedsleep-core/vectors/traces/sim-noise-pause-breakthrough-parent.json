@@ -209,11 +209,7 @@
     { "n": 31, "now": 2250, "input": { "type": "tick" } },
     { "n": 32, "now": 2500, "input": { "type": "tick" } },
     { "n": 33, "now": 2750, "input": { "type": "tick" } },
-    {
-      "n": 34,
-      "now": 3000,
-      "input": { "type": "start_pause", "duration_ms": 600000, "undo_extended": false }
-    },
+    { "n": 34, "now": 3000, "input": { "type": "start_pause" } },
     { "n": 35, "now": 3000, "input": { "type": "tick" } },
     { "n": 36, "now": 3250, "input": { "type": "tick" } },
     { "n": 37, "now": 3500, "input": { "type": "tick" } },
@@ -860,10 +856,7 @@
     [],
     [],
     [
-      {
-        "type": "emit",
-        "event": { "type": "pause_started", "until_ms": 603000, "undo_until_ms": null }
-      },
+      { "type": "emit", "event": { "type": "pause_started", "until_ms": 603000 } },
       { "type": "output", "event": { "type": "pause_started", "in_ms": 600000 } }
     ],
     [],

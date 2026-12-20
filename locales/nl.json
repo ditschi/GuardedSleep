@@ -385,17 +385,7 @@
         "stateOff": "Luistert niet"
       },
       "pause": {
-        "button": "Geluidsmeldingen pauzeren",
-        "minutes": "{minutes} min",
-        "end": "Pauze beëindigen",
-        "tile": "Geluidsmeldingen pauzeren",
-        "tilePaused": "Gepauzeerd",
-        "snackbar": "Geluidsmeldingen {minutes} min gepauzeerd",
-        "undo": "Ongedaan maken",
-        "bannerUntil": "Gepauzeerd tot {time}, of na {minutes} min stilte",
         "bannerGentle": "Zachte meldingen tot {time}",
-        "noiseIndicatorQuiet": "Tot nu toe stil",
-        "noiseIndicatorNoise": "Geluid gehoord tijdens de pauze",
         "quietUntil": "Stil tot {time}",
         "rule": "Alleen dit toestel is stil. Gaat weer af als het kind 1 min huilt.",
         "chip": "Stil",
@@ -1018,11 +1008,6 @@
         "fallbackHeadphones": "Koptelefoon losgekoppeld, meldingen nu via de telefoonluidspreker",
         "fallbackBluetooth": "Bluetooth losgekoppeld, meldingen nu via de telefoonluidspreker",
         "bluetoothDevice": "Bluetooth-apparaat"
-      },
-      "softAlert": {
-        "description": "Als een pauze eindigt doordat het stil was in de kamer, begint de volgende geluidsmelding een tijdje zacht: eerst scherm en trillen, toon en audio alleen als het geluid doorgaat. Zet het uit om meteen volledig gewaarschuwd te worden.",
-        "switch": "Zachte melding na een pauze",
-        "window": "Zachte melding duurt"
       },
       "adaptVolume": {
         "description": "Als een alarm begint, luistert het apparaat een seconde naar de kamer en start zachter in een stille kamer en luider in een rumoerige. Het geluid wordt nooit opgenomen of bewaard.",

@@ -385,17 +385,7 @@
         "stateOff": "Słuchanie wyłączone"
       },
       "pause": {
-        "button": "Wstrzymaj alerty o hałasie",
-        "minutes": "{minutes} min",
-        "end": "Zakończ pauzę",
-        "tile": "Wstrzymaj alerty o hałasie",
-        "tilePaused": "Wstrzymane",
-        "snackbar": "Alerty o hałasie wstrzymane na {minutes} min",
-        "undo": "Cofnij",
-        "bannerUntil": "Wstrzymano do {time} lub po {minutes} min ciszy",
         "bannerGentle": "Łagodne alerty do {time}",
-        "noiseIndicatorQuiet": "Dotąd cicho",
-        "noiseIndicatorNoise": "W czasie pauzy słychać było hałas",
         "quietUntil": "Cisza do {time}",
         "rule": "Tylko to urządzenie jest ciche. Zadzwoni znowu, gdy dziecko płacze przez 1 min.",
         "chip": "Cisza",
@@ -1018,11 +1008,6 @@
         "fallbackHeadphones": "Słuchawki odłączone, alerty teraz w głośniku telefonu",
         "fallbackBluetooth": "Bluetooth odłączony, alerty teraz w głośniku telefonu",
         "bluetoothDevice": "urządzenie Bluetooth"
-      },
-      "softAlert": {
-        "description": "Gdy przerwa kończy się, ponieważ w pokoju było cicho, kolejny alert o hałasie przez jakiś czas zaczyna się łagodnie: najpierw ekran i wibracja, a dźwięk i audio tylko wtedy, gdy hałas trwa. Wyłącz, aby od razu dostać pełny alert.",
-        "switch": "Łagodny alert po przerwie",
-        "window": "Łagodny alert trwa"
       },
       "adaptVolume": {
         "description": "Gdy zaczyna się alarm, urządzenie przez sekundę słucha pokoju i startuje ciszej w cichym pokoju, a głośniej w hałaśliwym. Dźwięk nigdy nie jest nagrywany ani przechowywany.",

@@ -116,7 +116,7 @@ internal class ParentIntents(
 
     /** The core owns the length (10 minutes), the cap and the breakthrough; this only asks. */
     fun startPause() {
-        currentRun()?.runner?.input(LinkInput.StartPause(QUIET_START_MS, false))
+        currentRun()?.runner?.input(LinkInput.StartPause)
     }
 
     fun extendPause() {
@@ -135,12 +135,7 @@ internal class ParentIntents(
         val untilWall = settingsRepo.current.pauseUntilWallMs ?: return
         val remainingMs = untilWall - clock.wallMs()
         if (remainingMs <= 0) return
-        runner.input(
-            LinkInput.RestorePause(
-                clock.elapsedMs().toULong() + remainingMs.toULong(),
-                false,
-            )
-        )
+        runner.input(LinkInput.RestorePause(clock.elapsedMs().toULong() + remainingMs.toULong()))
     }
 
     /** A new parent run: a stored open gentle start continues, if any. */
@@ -234,6 +229,3 @@ internal class ParentIntents(
 
     fun dismissTalkPermission() = parentModel.setTalkPermission(TalkPermission.NONE)
 }
-
-/** One tap starts 10 minutes (`parent-alerts` "Quiet silences noise alerts on this device"). */
-private const val QUIET_START_MS: ULong = 600_000UL

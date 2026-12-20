@@ -147,21 +147,15 @@ fn alerts_after_pause(baby_paused: bool, beat: fn() -> String) -> usize {
     level(&mut w, 1_000, 0.6, None);
     assert_eq!(noise_alerts(&w), 1);
     room(&mut w, 200, 0.01);
-    w.input(
-        PARENT,
-        LinkInput::StartPause {
-            duration_ms: 60_000,
-            undo_extended: false,
-        },
-    );
+    w.input(PARENT, LinkInput::StartPause);
     if baby_paused {
         w.inject_data(
             PARENT,
             &raw(json!({"type":"device_status","v":3,"noise_paused":true,"talk":"on","talker":"other"})),
         );
     }
-    // Loud heartbeats at 20, 39 and 58 s; the pause ends at 61 s.
-    for _ in 0..3 {
+    // Loud heartbeats every 19 s up to 589 s; Quiet ends at 600 s.
+    for _ in 0..31 {
         room(&mut w, 19_000, 0.01);
         w.inject_data(PARENT, &beat());
     }

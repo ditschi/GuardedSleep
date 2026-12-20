@@ -118,7 +118,7 @@ describe("the alert sequence follows the core's events", () => {
     it("mutes when a pause starts and a loud report does not unmute it", () => {
       const t = setup();
       soundRuns(t);
-      t.event({ type: "pause_started", until_ms: 900_000, undo_until_ms: null });
+      t.event({ type: "pause_started", until_ms: 900_000 });
       expect(t.muted).toBe(true);
       expect(t.effects.log).toContain("alertEnded");
       t.model.onRemoteLevel(0.9, t.time.elapsedMs());
@@ -154,7 +154,7 @@ describe("the alert sequence follows the core's events", () => {
       const t = setup();
       t.time.advance(2_000);
       const now = t.time.elapsedMs();
-      t.event({ type: "pause_started", until_ms: now + 600_000, undo_until_ms: null });
+      t.event({ type: "pause_started", until_ms: now + 600_000 });
       expect(t.state.pause).toEqual({ untilWallMs: t.time.wallMs() + 600_000 });
       expect(t.effects.log).toContain(`pause:${t.time.wallMs() + 600_000}`);
     });
@@ -163,7 +163,7 @@ describe("the alert sequence follows the core's events", () => {
     it("moves the end when the core extends it and clears at its end", () => {
       const t = setup();
       const now = t.time.elapsedMs();
-      t.event({ type: "pause_started", until_ms: now + 600_000, undo_until_ms: null });
+      t.event({ type: "pause_started", until_ms: now + 600_000 });
       t.event({ type: "pause_changed", until_ms: now + 1_200_000 });
       expect(t.state.pause?.untilWallMs).toBe(t.time.wallMs() + 1_200_000);
       t.event({ type: "pause_ended", reason: "manual" });
@@ -176,7 +176,7 @@ describe("the alert sequence follows the core's events", () => {
       const t = setup();
       soundRuns(t);
       const now = t.time.elapsedMs();
-      t.event({ type: "pause_started", until_ms: now + 600_000, undo_until_ms: null });
+      t.event({ type: "pause_started", until_ms: now + 600_000 });
       expect(Object.keys(t.state.pause ?? {})).toEqual(["untilWallMs"]);
     });
   });

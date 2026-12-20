@@ -62,9 +62,7 @@
       "do": "input",
       "peer": "parent-a",
       "input": {
-        "type": "start_pause",
-        "duration_ms": 300000,
-        "undo_extended": false
+        "type": "start_pause"
       }
     },
     {
@@ -72,9 +70,7 @@
       "do": "input",
       "peer": "parent-b",
       "input": {
-        "type": "start_pause",
-        "duration_ms": 300000,
-        "undo_extended": false
+        "type": "start_pause"
       }
     },
     {

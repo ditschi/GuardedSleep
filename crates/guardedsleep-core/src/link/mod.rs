@@ -336,30 +336,19 @@ pub enum LinkInput {
     },
     /// Parent: the measurement failed (capture error, route changed).
     AmbientUnavailable,
-    /// Parent: Quiet (the pause) for `duration_ms` from now (the alert or the monitor). It
-    /// acknowledges a running event. `undo_extended` is ignored: Quiet has no Undo any more.
-    StartPause {
-        duration_ms: u64,
-        undo_extended: bool,
-    },
-    /// Parent: the banner picks a new duration, counted from now.
-    ChangePause {
-        duration_ms: u64,
-    },
+    /// Parent: Quiet (the pause) for [`PAUSE_DEFAULT_MS`] from now (the alert or the monitor).
+    /// It acknowledges a running event.
+    StartPause,
     /// Parent: end the pause at once (banner "End").
     EndPause,
-    /// Parent: formerly Undo. Quiet has none; the input does nothing and stays until the
-    /// platforms stop sending it.
-    UndoPause,
     /// Parent: "+10 min" of Quiet: the end becomes `min(end + 10 min, now + 30 min)`. Does
     /// nothing while no Quiet runs.
     ExtendPause,
     /// Parent: restore the pause of an earlier run after a restart: it ends at `until_ms` (the
     /// core's monotonic clock, converted by the platform from its stored wall time). A pause that
-    /// is already over is not restored. `noise_seen` is the stored "noise occurred" flag.
+    /// is already over is not restored.
     RestorePause {
         until_ms: u64,
-        noise_seen: bool,
     },
     /// Parent: restore the soft window of an earlier run after a restart: it ends at `until_ms`
     /// (the core's monotonic clock, converted by the platform from its stored wall time).

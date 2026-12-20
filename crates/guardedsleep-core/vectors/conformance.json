@@ -8639,16 +8639,14 @@
         "now": 5000,
         "input": {
           "type": "restore_pause",
-          "until_ms": 4000,
-          "noise_seen": true
+          "until_ms": 4000
         }
       },
       {
         "now": 5001,
         "input": {
           "type": "restore_pause",
-          "until_ms": 5001,
-          "noise_seen": false
+          "until_ms": 5001
         }
       },
       {
@@ -8697,7 +8695,7 @@
     ]
   },
   {
-    "name": "link: a pause that is asked for longer than 30 minutes ends after 30 minutes",
+    "name": "link: three taps on plus 10 minutes add 10, 10 and then stop at 30 minutes from now, and a restored far end is capped",
     "kind": "link",
     "config": {
       "role": "parent",
@@ -8727,24 +8725,32 @@
       {
         "now": 1000,
         "input": {
-          "type": "start_pause",
-          "duration_ms": 86400000,
-          "undo_extended": false
+          "type": "start_pause"
         }
       },
       {
         "now": 2000,
         "input": {
-          "type": "change_pause",
-          "duration_ms": 9007199254740991
+          "type": "extend_pause"
         }
       },
       {
         "now": 3000,
         "input": {
+          "type": "extend_pause"
+        }
+      },
+      {
+        "now": 4000,
+        "input": {
+          "type": "extend_pause"
+        }
+      },
+      {
+        "now": 5000,
+        "input": {
           "type": "restore_pause",
-          "until_ms": 9007199254740991,
-          "noise_seen": false
+          "until_ms": 9007199254740991
         }
       }
     ],
@@ -8785,15 +8791,14 @@
           "type": "emit",
           "event": {
             "type": "pause_started",
-            "until_ms": 1801000,
-            "undo_until_ms": null
+            "until_ms": 601000
           }
         },
         {
           "type": "output",
           "event": {
             "type": "pause_started",
-            "in_ms": 1800000
+            "in_ms": 600000
           }
         }
       ],
@@ -8802,7 +8807,25 @@
           "type": "emit",
           "event": {
             "type": "pause_changed",
-            "until_ms": 1802000
+            "until_ms": 1201000
+          }
+        }
+      ],
+      [
+        {
+          "type": "emit",
+          "event": {
+            "type": "pause_changed",
+            "until_ms": 1801000
+          }
+        }
+      ],
+      [
+        {
+          "type": "emit",
+          "event": {
+            "type": "pause_changed",
+            "until_ms": 1804000
           }
         }
       ],
@@ -8811,8 +8834,7 @@
           "type": "emit",
           "event": {
             "type": "pause_started",
-            "until_ms": 1803000,
-            "undo_until_ms": null
+            "until_ms": 1805000
           }
         },
         {

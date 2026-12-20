@@ -676,29 +676,18 @@ pub enum LinkInput {
     },
     /// Parent: the measurement failed.
     AmbientUnavailable,
-    /// Parent: Quiet for `duration_ms` from now (the app passes 10 minutes). It acknowledges a
-    /// running event. `undo_extended` is ignored: there is no Undo.
-    StartPause {
-        duration_ms: u64,
-        undo_extended: bool,
-    },
-    /// Parent: the banner picks a new duration, counted from now.
-    ChangePause {
-        duration_ms: u64,
-    },
+    /// Parent: Quiet for 10 minutes from now. It acknowledges a running event.
+    StartPause,
     /// Parent: end the pause at once (banner "End").
     EndPause,
     /// Parent: "+10 min" on a running Quiet: the end moves by 10 minutes, at most 30 minutes
     /// from now.
     ExtendPause,
-    /// Parent: no longer used (there is no Undo); the core ignores it.
-    UndoPause,
     /// Parent: restore the pause of an earlier run after a restart: it ends at `until_ms` (the
     /// core's monotonic clock, converted by the platform from its stored wall time). A pause that
-    /// is already over is not restored. `noise_seen` is the stored "noise occurred" flag.
+    /// is already over is not restored.
     RestorePause {
         until_ms: u64,
-        noise_seen: bool,
     },
     /// Parent: restore the soft window of an earlier run after a restart.
     RestoreSoftWindow {
@@ -1005,11 +994,9 @@ pub enum LinkEvent {
         event_id: u64,
         word: StartVolumeWord,
     },
-    /// Parent: Quiet runs until `until_ms`; `undo_until_ms` is always `None` (no Undo; the field
-    /// stays until the platforms drop it).
+    /// Parent: Quiet runs until `until_ms`.
     PauseStarted {
         until_ms: u64,
-        undo_until_ms: Option<u64>,
     },
     /// Parent: the banner changed the duration; the pause now ends at `until_ms`.
     PauseChanged {

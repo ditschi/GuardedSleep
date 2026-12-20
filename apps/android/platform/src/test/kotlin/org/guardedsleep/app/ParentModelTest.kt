@@ -362,10 +362,7 @@ class ParentModelTest {
         assertEquals(eventStart, model.state.value.noiseSinceWallMs)
 
         model.onEvent(
-            LinkEvent.PauseStarted(
-                untilMs = (clock.now.value + 600_000L).toULong(),
-                undoUntilMs = null,
-            ),
+            LinkEvent.PauseStarted(untilMs = (clock.now.value + 600_000L).toULong()),
             clock.now,
         )
         assertNotNull(model.state.value.pause)
@@ -418,10 +415,7 @@ class ParentModelTest {
 
     private fun pauseFor600s() =
         model.onEvent(
-            LinkEvent.PauseStarted(
-                untilMs = (clock.now.value + 600_000L).toULong(),
-                undoUntilMs = null,
-            ),
+            LinkEvent.PauseStarted(untilMs = (clock.now.value + 600_000L).toULong()),
             clock.now,
         )
 

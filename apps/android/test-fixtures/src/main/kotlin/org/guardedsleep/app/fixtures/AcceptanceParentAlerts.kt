@@ -52,6 +52,9 @@ interface ParentAlertsVerbs : DeviceContext {
     /** Older name of [startsQuiet] for scenarios that only need a running pause. */
     fun pauses() = startsQuiet()
 
+    /** The parent taps "+10 min": the end moves 10 minutes later, at most 30 minutes from now. */
+    fun extendsQuiet() = me.extendPause()
+
     /** The parent taps the Quiet chip: Quiet ends at once, with no gentle start. */
     fun endsQuiet() = me.endPause()
 
@@ -185,6 +188,12 @@ interface ParentAlertsVerbs : DeviceContext {
 
     /** No Quiet runs on this device. */
     fun seesNoQuiet() = seesNoPause()
+
+    /** Quiet ended early because the child was loud for 60 s within 120 s; the full alert runs. */
+    fun seesBreakthrough() =
+        check(pauseUi == null && me.parent.value.noiseSinceWallMs != null) {
+            "$role sees no breakthrough: pause $pauseUi, noise ${me.parent.value.noiseSinceWallMs}"
+        }
 
     fun seesNoPause() = check(pauseUi == null) { "$role sees a pause: $pauseUi" }
 

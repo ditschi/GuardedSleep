@@ -38,8 +38,7 @@ class MuteStateTest {
         event(LinkEvent.AlertVolumeStep(1UL, 0u))
     }
 
-    private fun pause() =
-        event(LinkEvent.PauseStarted((clock.now.value + 600_000L).toULong(), null))
+    private fun pause() = event(LinkEvent.PauseStarted((clock.now.value + 600_000L).toULong()))
 
     @Test
     fun aNewLoudReportDoesNotUnmuteAfterPause() {

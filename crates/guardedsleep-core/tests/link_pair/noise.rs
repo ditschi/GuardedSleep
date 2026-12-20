@@ -63,7 +63,7 @@ fn the_asking_links_audio_opens_for_the_probe_tone_only_and_the_baby_plays_nothi
 #[test]
 fn a_pause_suppresses_noise_alerts_only() {
     let mut w = World::connected();
-    pause_for(&mut w, 20_000);
+    pause_for(&mut w);
     let m = w.mark(PARENT);
     loud(&mut w, 1_000);
     assert!(alerts_since(&w, m, None) >= 1, "the report still arrives");

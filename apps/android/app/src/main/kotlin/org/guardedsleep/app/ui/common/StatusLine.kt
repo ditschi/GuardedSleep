@@ -62,8 +62,8 @@ fun statusLineOf(p: ParentMonitorState, sessionDefault: AlertSettingUi, wallMs: 
     }
 
 /**
- * True while the end note ("Watching.", "Watching. Gentle until …" or "Loud for 1 min. Quiet ended") shows: the
- * platform sets its end, the clock ends it.
+ * True while the end note ("Watching.", "Watching. Gentle until …" or "Loud for 1 min. Quiet
+ * ended") shows: the platform sets its end, the clock ends it.
  */
 fun pauseEndedNoteShows(p: ParentMonitorState, wallMs: Long): Boolean =
     (p.pauseEndedNoteUntilWallMs ?: Long.MIN_VALUE) > wallMs && !p.pausedAt(wallMs)

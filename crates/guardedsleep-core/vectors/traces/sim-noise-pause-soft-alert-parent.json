@@ -339,11 +339,7 @@
     { "n": 109, "now": 27250, "input": { "type": "tick" } },
     { "n": 110, "now": 27500, "input": { "type": "tick" } },
     { "n": 111, "now": 27750, "input": { "type": "tick" } },
-    {
-      "n": 112,
-      "now": 28000,
-      "input": { "type": "start_pause", "duration_ms": 600000, "undo_extended": false }
-    },
+    { "n": 112, "now": 28000, "input": { "type": "start_pause" } },
     { "n": 113, "now": 28000, "input": { "type": "tick" } },
     { "n": 114, "now": 28250, "input": { "type": "tick" } },
     { "n": 115, "now": 28500, "input": { "type": "tick" } },
@@ -4109,10 +4105,7 @@
     [],
     [],
     [
-      {
-        "type": "emit",
-        "event": { "type": "pause_started", "until_ms": 628000, "undo_until_ms": null }
-      },
+      { "type": "emit", "event": { "type": "pause_started", "until_ms": 628000 } },
       { "type": "output", "event": { "type": "noise_alert_ended", "reacted": true } },
       { "type": "output", "event": { "type": "pause_started", "in_ms": 600000 } }
     ],

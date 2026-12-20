@@ -83,10 +83,7 @@ fn a_pause_that_ends_with_noise_starts_the_sound_at_the_minimum_without_a_reques
     // waits for loud time, then starts at the minimum step although the fixed step is 3.
     let mut s = Scene::adapting();
     s.input(LinkInput::SetFixedStartLevel { step: 3 });
-    s.input(LinkInput::StartPause {
-        duration_ms: 600_000,
-        undo_extended: false,
-    });
+    s.input(LinkInput::StartPause);
     s.noise(610_000);
     s.run_to(730_000);
     assert!(!s.sound_due().is_empty(), "the soft alert's sound started");

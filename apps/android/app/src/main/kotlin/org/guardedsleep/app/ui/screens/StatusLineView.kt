@@ -64,8 +64,9 @@ internal fun statusLineText(line: StatusLine): String =
     }
 
 /**
- * The note after Quiet ended: "Watching." after the parent's tap, the gentle start after an end
- * at its time, a breakthrough opens none. The core decides which; the contract carries the gentle end only while it runs.
+ * The note after Quiet ended: "Watching." after the parent's tap, the gentle start after an end at
+ * its time, a breakthrough opens none. The core decides which; the contract carries the gentle end
+ * only while it runs.
  */
 @Composable
 private fun pauseEndNoteText(frame: MonitorFrame): String {

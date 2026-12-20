@@ -127,13 +127,7 @@ fn device_cases() -> Vec<InputCase> {
         case("set_audio_tail", LinkInput::SetAudioTail { tail_ms: 5_000 }),
         case("set_listen", LinkInput::SetListen { enabled: true }),
         case("request_probe", LinkInput::RequestProbe),
-        case(
-            "start_pause",
-            LinkInput::StartPause {
-                duration_ms: 5,
-                undo_extended: false,
-            },
-        ),
+        case("start_pause", LinkInput::StartPause),
         case("acknowledge_noise", LinkInput::AcknowledgeNoise),
         case("request_quiet", LinkInput::RequestQuiet),
         case(

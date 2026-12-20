@@ -64,15 +64,9 @@ pub fn quiet(w: &mut World, ms: u64) {
     baby_level(w, ms, 0.01);
 }
 
-/// The parent pauses noise alerts for the next `ms`.
-pub fn pause_for(w: &mut World, ms: u64) {
-    w.input(
-        PARENT,
-        LinkInput::StartPause {
-            duration_ms: ms,
-            undo_extended: false,
-        },
-    );
+/// The parent starts Quiet (10 minutes).
+pub fn pause_for(w: &mut World) {
+    w.input(PARENT, LinkInput::StartPause);
 }
 
 /// The noise alerts (no probes) the parent has seen.

@@ -855,8 +855,7 @@ export class WebController implements AppController {
 
   /** Quiet for the core's default 10 minutes; the core owns the end and the "+10 min" cap. */
   startPause(): void {
-    // Temporary until the core's StartPause loses its parameters (same slice, cleanup commit).
-    this.run?.driver?.input({ type: "start_pause", duration_ms: 600_000, undo_extended: false });
+    this.run?.driver?.input({ type: "start_pause" });
   }
 
   extendPause(): void {

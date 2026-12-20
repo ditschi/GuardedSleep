@@ -385,17 +385,7 @@
         "stateOff": "Sin escuchar"
       },
       "pause": {
-        "button": "Pausar alertas de ruido",
-        "minutes": "{minutes} min",
-        "end": "Terminar pausa",
-        "tile": "Pausar alertas de ruido",
-        "tilePaused": "En pausa",
-        "snackbar": "Alertas de ruido en pausa durante {minutes} min",
-        "undo": "Deshacer",
-        "bannerUntil": "En pausa hasta las {time}, o tras {minutes} min de silencio",
         "bannerGentle": "Alertas suaves hasta las {time}",
-        "noiseIndicatorQuiet": "Tranquilo hasta ahora",
-        "noiseIndicatorNoise": "Se oyó ruido durante la pausa",
         "quietUntil": "Silencio hasta las {time}",
         "rule": "Solo este dispositivo está en silencio. Suena de nuevo si el niño llora 1 min.",
         "chip": "Silencio",
@@ -1022,11 +1012,6 @@
         "fallbackHeadphones": "Auriculares desconectados, alertas ahora en el altavoz del teléfono",
         "fallbackBluetooth": "Bluetooth desconectado, alertas ahora en el altavoz del teléfono",
         "bluetoothDevice": "dispositivo Bluetooth"
-      },
-      "softAlert": {
-        "description": "Cuando una pausa termina porque la habitación estaba tranquila, la siguiente alerta de ruido empieza de forma suave durante un tiempo: primero pantalla y vibración, y el tono y el audio solo si el ruido continúa. Desactívela para recibir la alerta completa de inmediato.",
-        "switch": "Alerta suave tras una pausa",
-        "window": "Duración de la alerta suave"
       },
       "adaptVolume": {
         "description": "Cuando empieza una alerta, el dispositivo escucha la habitación durante un segundo y empieza más bajo en una habitación tranquila y más alto en una ruidosa. El sonido nunca se graba ni se guarda.",

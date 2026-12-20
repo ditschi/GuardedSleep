@@ -183,11 +183,9 @@ pub enum LinkEvent {
     NoiseClaimEnded {
         event_id: u64,
     },
-    /// Parent: noise alerts are paused until `until_ms`; `undo_until_ms` is set only when no
-    /// event was running (a pause from an alert has acknowledged it, so no Undo).
+    /// Parent: Quiet runs until `until_ms`.
     PauseStarted {
         until_ms: u64,
-        undo_until_ms: Option<u64>,
     },
     /// Parent: the banner changed the duration; the pause now ends at `until_ms`.
     PauseChanged {

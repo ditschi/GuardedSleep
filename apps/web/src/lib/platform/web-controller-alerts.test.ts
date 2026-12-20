@@ -132,7 +132,7 @@ describe("Quiet and the banner", () => {
     t.controller.endPause();
     const sent = t.core.inputs.filter((i) => /pause/.test(i.type));
     expect(sent).toEqual([
-      { type: "start_pause", duration_ms: 600_000, undo_extended: false },
+      { type: "start_pause" },
       { type: "extend_pause" },
       { type: "end_pause" },
     ]);
@@ -145,9 +145,7 @@ describe("Quiet and the banner", () => {
     t.controller.startPause();
     expect(get(t.controller.parent).pause).toBeNull();
     const now = t.time.elapsedMs();
-    t.core.script = () => [
-      emit({ type: "pause_started", until_ms: now + 600_000, undo_until_ms: null }),
-    ];
+    t.core.script = () => [emit({ type: "pause_started", until_ms: now + 600_000 })];
     t.time.advance(250);
     await flush();
     const pause = get(t.controller.parent).pause;

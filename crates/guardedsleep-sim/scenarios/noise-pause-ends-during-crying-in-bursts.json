@@ -1,7 +1,7 @@
 {
   "schema": "gs-scenario/1",
   "id": "noise-pause-ends-during-crying-in-bursts",
-  "description": "Quiet ends at 60 s while the child cries in bursts of 3 s with a 1 s breath, so the gate stays loud. The gentle start opens and the running noise event starts its gentle alert at once.",
+  "description": "Quiet ends at 10 minutes while the child cries in bursts of 3 s every 30 s and the last burst runs across the end, so the noise event still runs. The gentle start opens and the running noise event starts its gentle alert at once.",
   "seed": 1,
   "peers": [
     {
@@ -33,136 +33,29 @@
       "do": "input",
       "peer": "parent",
       "input": {
-        "type": "start_pause",
-        "duration_ms": 58000,
-        "undo_extended": false
+        "type": "start_pause"
       }
     },
     {
-      "at": 20000,
+      "at": 8000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.01,
+      "for_ms": 18000
+    },
+    {
+      "at": 26000,
       "do": "levels",
       "peer": "baby",
       "rms": 0.5,
       "for_ms": 3000
     },
     {
-      "at": 23000,
+      "at": 29000,
       "do": "levels",
       "peer": "baby",
       "rms": 0.01,
-      "for_ms": 1000
-    },
-    {
-      "at": 24000,
-      "do": "levels",
-      "peer": "baby",
-      "rms": 0.5,
-      "for_ms": 3000
-    },
-    {
-      "at": 27000,
-      "do": "levels",
-      "peer": "baby",
-      "rms": 0.01,
-      "for_ms": 1000
-    },
-    {
-      "at": 28000,
-      "do": "levels",
-      "peer": "baby",
-      "rms": 0.5,
-      "for_ms": 3000
-    },
-    {
-      "at": 31000,
-      "do": "levels",
-      "peer": "baby",
-      "rms": 0.01,
-      "for_ms": 1000
-    },
-    {
-      "at": 32000,
-      "do": "levels",
-      "peer": "baby",
-      "rms": 0.5,
-      "for_ms": 3000
-    },
-    {
-      "at": 35000,
-      "do": "levels",
-      "peer": "baby",
-      "rms": 0.01,
-      "for_ms": 1000
-    },
-    {
-      "at": 36000,
-      "do": "levels",
-      "peer": "baby",
-      "rms": 0.5,
-      "for_ms": 3000
-    },
-    {
-      "at": 39000,
-      "do": "levels",
-      "peer": "baby",
-      "rms": 0.01,
-      "for_ms": 1000
-    },
-    {
-      "at": 40000,
-      "do": "levels",
-      "peer": "baby",
-      "rms": 0.5,
-      "for_ms": 3000
-    },
-    {
-      "at": 43000,
-      "do": "levels",
-      "peer": "baby",
-      "rms": 0.01,
-      "for_ms": 1000
-    },
-    {
-      "at": 44000,
-      "do": "levels",
-      "peer": "baby",
-      "rms": 0.5,
-      "for_ms": 3000
-    },
-    {
-      "at": 47000,
-      "do": "levels",
-      "peer": "baby",
-      "rms": 0.01,
-      "for_ms": 1000
-    },
-    {
-      "at": 48000,
-      "do": "levels",
-      "peer": "baby",
-      "rms": 0.5,
-      "for_ms": 3000
-    },
-    {
-      "at": 51000,
-      "do": "levels",
-      "peer": "baby",
-      "rms": 0.01,
-      "for_ms": 1000
-    },
-    {
-      "at": 52000,
-      "do": "levels",
-      "peer": "baby",
-      "rms": 0.5,
-      "for_ms": 3000
-    },
-    {
-      "at": 55000,
-      "do": "levels",
-      "peer": "baby",
-      "rms": 0.01,
-      "for_ms": 1000
+      "for_ms": 27000
     },
     {
       "at": 56000,
@@ -176,80 +69,262 @@
       "do": "levels",
       "peer": "baby",
       "rms": 0.01,
-      "for_ms": 1000
+      "for_ms": 27000
     },
     {
-      "at": 60000,
+      "at": 86000,
       "do": "levels",
       "peer": "baby",
       "rms": 0.5,
       "for_ms": 3000
     },
     {
-      "at": 63000,
+      "at": 89000,
       "do": "levels",
       "peer": "baby",
       "rms": 0.01,
-      "for_ms": 1000
+      "for_ms": 27000
     },
     {
-      "at": 64000,
+      "at": 116000,
       "do": "levels",
       "peer": "baby",
       "rms": 0.5,
       "for_ms": 3000
     },
     {
-      "at": 67000,
+      "at": 119000,
       "do": "levels",
       "peer": "baby",
       "rms": 0.01,
-      "for_ms": 1000
+      "for_ms": 27000
     },
     {
-      "at": 68000,
+      "at": 146000,
       "do": "levels",
       "peer": "baby",
       "rms": 0.5,
       "for_ms": 3000
     },
     {
-      "at": 71000,
+      "at": 149000,
       "do": "levels",
       "peer": "baby",
       "rms": 0.01,
-      "for_ms": 1000
+      "for_ms": 27000
     },
     {
-      "at": 72000,
+      "at": 176000,
       "do": "levels",
       "peer": "baby",
       "rms": 0.5,
       "for_ms": 3000
     },
     {
-      "at": 75000,
+      "at": 179000,
       "do": "levels",
       "peer": "baby",
       "rms": 0.01,
-      "for_ms": 1000
+      "for_ms": 27000
     },
     {
-      "at": 76000,
+      "at": 206000,
       "do": "levels",
       "peer": "baby",
       "rms": 0.5,
       "for_ms": 3000
     },
     {
-      "at": 79000,
+      "at": 209000,
       "do": "levels",
       "peer": "baby",
       "rms": 0.01,
-      "for_ms": 1000
+      "for_ms": 27000
     },
     {
-      "at": 80000,
+      "at": 236000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.5,
+      "for_ms": 3000
+    },
+    {
+      "at": 239000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.01,
+      "for_ms": 27000
+    },
+    {
+      "at": 266000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.5,
+      "for_ms": 3000
+    },
+    {
+      "at": 269000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.01,
+      "for_ms": 27000
+    },
+    {
+      "at": 296000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.5,
+      "for_ms": 3000
+    },
+    {
+      "at": 299000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.01,
+      "for_ms": 27000
+    },
+    {
+      "at": 326000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.5,
+      "for_ms": 3000
+    },
+    {
+      "at": 329000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.01,
+      "for_ms": 27000
+    },
+    {
+      "at": 356000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.5,
+      "for_ms": 3000
+    },
+    {
+      "at": 359000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.01,
+      "for_ms": 27000
+    },
+    {
+      "at": 386000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.5,
+      "for_ms": 3000
+    },
+    {
+      "at": 389000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.01,
+      "for_ms": 27000
+    },
+    {
+      "at": 416000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.5,
+      "for_ms": 3000
+    },
+    {
+      "at": 419000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.01,
+      "for_ms": 27000
+    },
+    {
+      "at": 446000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.5,
+      "for_ms": 3000
+    },
+    {
+      "at": 449000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.01,
+      "for_ms": 27000
+    },
+    {
+      "at": 476000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.5,
+      "for_ms": 3000
+    },
+    {
+      "at": 479000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.01,
+      "for_ms": 27000
+    },
+    {
+      "at": 506000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.5,
+      "for_ms": 3000
+    },
+    {
+      "at": 509000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.01,
+      "for_ms": 27000
+    },
+    {
+      "at": 536000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.5,
+      "for_ms": 3000
+    },
+    {
+      "at": 539000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.01,
+      "for_ms": 27000
+    },
+    {
+      "at": 566000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.5,
+      "for_ms": 3000
+    },
+    {
+      "at": 569000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.01,
+      "for_ms": 27000
+    },
+    {
+      "at": 599000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.5,
+      "for_ms": 6000
+    },
+    {
+      "at": 605000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.01,
+      "for_ms": 25000
+    },
+    {
+      "at": 640000,
       "do": "end"
     }
   ],
@@ -267,7 +342,7 @@
     {
       "peer": "parent",
       "event": "noise_alert_started",
-      "within_ms": [60000, 80000],
+      "within_ms": [602000, 640000],
       "count": 1
     },
     {
