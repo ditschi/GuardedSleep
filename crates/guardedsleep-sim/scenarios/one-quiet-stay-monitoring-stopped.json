@@ -1,0 +1,105 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "one-quiet-stay-monitoring-stopped",
+  "description": "A stops monitoring while staying: the state ends at once with stopped and B alerts normally again.",
+  "spec": "parent-alerts/monitoring-stopped-while-staying-failure",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H",
+      "noise_threshold": 0.12,
+      "noise_hold_ms": 1000
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H",
+      "noise_threshold": 0.12,
+      "noise_hold_ms": 1000
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 26000,
+      "do": "input",
+      "peer": "parent-a",
+      "input": {
+        "type": "start_child_state",
+        "mode": "stay"
+      }
+    },
+    {
+      "at": 27000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.001,
+      "for_ms": 3000
+    },
+    {
+      "at": 30000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.6,
+      "for_ms": 200000
+    },
+    {
+      "at": 100000,
+      "do": "input",
+      "peer": "parent-a",
+      "input": {
+        "type": "end_child_state",
+        "reason": "stopped"
+      }
+    },
+    {
+      "at": 300000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent-b",
+      "event": "other_child_state",
+      "where": {
+        "mode": "none",
+        "reason": "stopped"
+      },
+      "count": 1,
+      "within_ms": [100000, 104000]
+    },
+    {
+      "peer": "parent-b",
+      "event": "alert_tone_due",
+      "count_min": 1,
+      "within_ms": [100000, 140000]
+    }
+  ]
+}

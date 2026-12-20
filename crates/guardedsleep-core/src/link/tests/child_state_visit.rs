@@ -11,9 +11,9 @@ use super::soft_window::soft_windows;
 use crate::link::*;
 use crate::protocol::{ChildStateMode, ChildStateReason, DataMessage};
 
-const MIN: u64 = 60_000;
+pub(super) const MIN: u64 = 60_000;
 
-fn other(mode: ChildStateMode) -> DataMessage {
+pub(super) fn other(mode: ChildStateMode) -> DataMessage {
     DataMessage::ChildStateOther {
         id: 1,
         mode,
@@ -24,7 +24,7 @@ fn other(mode: ChildStateMode) -> DataMessage {
 }
 
 /// The hub's word arrives at `ms`.
-fn from_hub(r: &mut Run, ms: u64, msg: DataMessage) {
+pub(super) fn from_hub(r: &mut Run, ms: u64, msg: DataMessage) {
     r.advance_to(ms - 1);
     let mut out = Vec::new();
     clocked(&mut r.l, at(ms)).on_peer_message(msg, &mut out);
@@ -32,7 +32,7 @@ fn from_hub(r: &mut Run, ms: u64, msg: DataMessage) {
 }
 
 /// The other parent holds a state from `from` to `to`: the start, then the hub's refreshes.
-fn peer_holds(r: &mut Run, from: u64, to: u64, mode: ChildStateMode) {
+pub(super) fn peer_holds(r: &mut Run, from: u64, to: u64, mode: ChildStateMode) {
     from_hub(r, from, other(mode));
     let mut t = from + 20_000;
     while t < to {
@@ -41,18 +41,18 @@ fn peer_holds(r: &mut Run, from: u64, to: u64, mode: ChildStateMode) {
     }
 }
 
-fn peer_ends(r: &mut Run, ms: u64) {
+pub(super) fn peer_ends(r: &mut Run, ms: u64) {
     from_hub(r, ms, other(ChildStateMode::End));
 }
 
 /// A parent with the default setting, no noise yet, and the other parent in a visit from 1 s.
-fn silenced() -> Run {
+pub(super) fn silenced() -> Run {
     let mut r = Run::quiet(&[(NOW, NOW)]);
     from_hub(&mut r, 1_000, other(ChildStateMode::Visit));
     r
 }
 
-fn asks(r: &Run) -> Vec<(u64, u8)> {
+pub(super) fn asks(r: &Run) -> Vec<(u64, u8)> {
     r.timeline
         .iter()
         .filter_map(|(t, e)| match e {
@@ -62,7 +62,7 @@ fn asks(r: &Run) -> Vec<(u64, u8)> {
         .collect()
 }
 
-fn holder_ends(r: &Run) -> Vec<(u64, ChildStateReason)> {
+pub(super) fn holder_ends(r: &Run) -> Vec<(u64, ChildStateReason)> {
     r.timeline
         .iter()
         .filter_map(|(t, e)| match e {
@@ -85,14 +85,14 @@ fn peer_cleared(r: &Run) -> bool {
     })
 }
 
-fn vibrations(r: &Run) -> usize {
+pub(super) fn vibrations(r: &Run) -> usize {
     r.timeline
         .iter()
         .filter(|(_, e)| matches!(e, LinkEvent::ShortVibration { .. }))
         .count()
 }
 
-fn tone_or_channel(r: &Run) -> usize {
+pub(super) fn tone_or_channel(r: &Run) -> usize {
     r.timeline
         .iter()
         .filter(|(_, e)| {
@@ -105,7 +105,7 @@ fn tone_or_channel(r: &Run) -> usize {
 }
 
 /// A holder with no noise that starts a visit at 1 s.
-fn visiting() -> Run {
+pub(super) fn visiting() -> Run {
     let mut r = Run::quiet(&[(NOW, NOW)]);
     r.input_at(
         at(1_000),
@@ -138,7 +138,7 @@ fn a_re_report_while_the_other_parent_is_with_the_child_gives_no_vibration() {
 }
 
 /// The full alarm that starts event 1 of the baby's numbering.
-fn full_alarm(ms: u64) -> DataMessage {
+pub(super) fn full_alarm(ms: u64) -> DataMessage {
     DataMessage::NoiseAlert {
         rms: 0.5,
         t: ms as f64,

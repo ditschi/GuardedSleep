@@ -9,6 +9,7 @@ mod invite;
 mod invite_edges;
 mod invite_places;
 mod local_gate_window;
+mod loud_child;
 mod manager;
 mod per_link_gates;
 mod probe;

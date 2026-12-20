@@ -9,10 +9,10 @@ use super::super::*;
 use super::remote_gate::deliver;
 use crate::protocol::{ChildStateMode, ChildStateReason, DataMessage};
 
-const T0: u64 = 10_000;
+pub(super) const T0: u64 = 10_000;
 
 /// Two trusted, pinned parents with stored names, ticked once.
-fn named_hub() -> BabyHub {
+pub(super) fn named_hub() -> BabyHub {
     let mut links = Vec::new();
     for (i, name) in ["Anna", "Ben"].into_iter().enumerate() {
         let mut c = link_config(u8::try_from(i).expect("small"));
@@ -29,40 +29,40 @@ fn named_hub() -> BabyHub {
     hub
 }
 
-fn start(id: u64, mode: &str) -> String {
+pub(super) fn start(id: u64, mode: &str) -> String {
     format!(r#"{{"type":"child_state","v":3,"id":{id},"mode":"{mode}","lease_ms":90000}}"#)
 }
 
-fn refresh(id: u64) -> String {
+pub(super) fn refresh(id: u64) -> String {
     start(id, "refresh")
 }
 
-fn seen(id: u64) -> String {
+pub(super) fn seen(id: u64) -> String {
     format!(r#"{{"type":"child_state_seen","v":3,"id":{id}}}"#)
 }
 
-fn others(actions: &[HubAction], link: u8) -> Vec<DataMessage> {
+pub(super) fn others(actions: &[HubAction], link: u8) -> Vec<DataMessage> {
     sent(actions, id(link))
         .into_iter()
         .filter(|m| matches!(m, DataMessage::ChildStateOther { .. }))
         .collect()
 }
 
-fn results(actions: &[HubAction], link: u8) -> Vec<DataMessage> {
+pub(super) fn results(actions: &[HubAction], link: u8) -> Vec<DataMessage> {
     sent(actions, id(link))
         .into_iter()
         .filter(|m| matches!(m, DataMessage::ChildStateResult { .. }))
         .collect()
 }
 
-fn ended_with(actions: &[HubAction], link: u8, why: ChildStateReason) -> bool {
+pub(super) fn ended_with(actions: &[HubAction], link: u8, why: ChildStateReason) -> bool {
     others(actions, link).iter().any(|m| {
         matches!(m, DataMessage::ChildStateOther { mode: ChildStateMode::End, reason: Some(r), .. } if *r == why)
     })
 }
 
 /// Anna starts `mode` at `T0`, Ben sees it 100 ms later: the state is held and delivered.
-fn held_state(mode: &str) -> BabyHub {
+pub(super) fn held_state(mode: &str) -> BabyHub {
     let mut hub = named_hub();
     deliver(&mut hub, id(0), T0, &start(1, mode));
     deliver(&mut hub, id(1), T0 + 100, &seen(1));
