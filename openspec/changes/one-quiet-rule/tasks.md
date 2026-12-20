@@ -62,9 +62,9 @@ Scenarios: `parent-alerts/the-other-parent-goes-to-the-child`, `parent-alerts/wi
 
 Scenarios: `parent-alerts/staying-without-a-running-state`, `parent-alerts/staying-as-the-third-answer`, `parent-alerts/staying-with-one-parent-device`, `parent-alerts/no-longer-with-the-child-ends-staying`, `parent-alerts/the-8-hour-question`, `parent-alerts/the-staying-device-dies-failure`, `parent-alerts/monitoring-stopped-while-staying-failure`, `parent-alerts/the-staying-device-asks-during-long-noise`, `parent-alerts/no-answer-alerts-the-other-parent`, `parent-alerts/a-tap-covers-15-minutes`, `parent-alerts/quiet-ends-the-cover-early`, `parent-alerts/confirmations-have-no-upper-limit`, `parent-alerts/short-crying-wakes-nobody-failure`, `parent-alerts/a-noise-event-under-2-minutes-asks-nothing-failure`, `parent-alerts/the-silenced-parent-s-own-gate-counts`, `parent-alerts/no-loud-child-rule-with-one-parent-device`
 
-- [ ] 5.1 Red: sim scenarios: staying started alone and as the third answer; one parent device only (no loud-child rule); the question after 8 h and the hub end at 8 h 2 min; the staying device lost for 60 s; monitoring stopped while staying; a noise event of 2 minutes asks every 30 s (the hub counts the silenced parent's own gate), 5 minutes without a tap alert Ben (`unconfirmed`, full alert), a tap covers 15 minutes, 3 minutes of quiet end the cover; crying of 90 s asks nothing.
-- [ ] 5.2 Green: the staying kind of the lease, its 8 h question, the local "Alerts on" for a stay with the `id` memory, the loud-child rule in the hub with the `ask` field, the status field `ask_loud_child` and the effect `AskLoudChild`.
-- [ ] 5.3 Commit with the tests green.
+- [x] 5.1 Red: sim scenarios: staying started alone and as the third answer; one parent device only (no loud-child rule); the question after 8 h and the hub end at 8 h 2 min; the staying device lost for 60 s; monitoring stopped while staying; a noise event of 2 minutes asks every 30 s (the hub counts the silenced parent's own gate), 5 minutes without a tap alert Ben (`unconfirmed`, full alert), a tap covers 15 minutes, 3 minutes of quiet end the cover; crying of 90 s asks nothing.
+- [x] 5.2 Green: the staying kind of the lease, its 8 h question, the local "Alerts on" for a stay with the `id` memory, the loud-child rule in the hub with the `ask` field, the status field `ask_loud_child` and the effect `AskLoudChild`.
+- [x] 5.3 Commit with the tests green.
 
 ## 6. Slice: Android contract, platform, UI, hold gesture, notification actions, tile
 

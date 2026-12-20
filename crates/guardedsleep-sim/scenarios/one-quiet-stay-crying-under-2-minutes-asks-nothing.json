@@ -2,7 +2,7 @@
   "schema": "gs-scenario/1",
   "id": "one-quiet-stay-crying-under-2-minutes-asks-nothing",
   "description": "110 s of crying while A stays: no question and no end.",
-  "spec": "parent-alerts/short-crying-wakes-nobody-failure",
+  "spec": "parent-alerts/a-noise-event-under-2-minutes-asks-nothing-failure",
   "seed": 1,
   "peers": [
     {

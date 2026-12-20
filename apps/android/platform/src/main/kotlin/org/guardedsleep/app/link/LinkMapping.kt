@@ -7,8 +7,8 @@ import org.guardedsleep.app.ui.model.LinkQuality
 import org.guardedsleep.app.ui.model.LinkUi
 import org.guardedsleep.app.ui.model.OtherParentUi
 import org.guardedsleep.app.ui.model.SlowCause
-import uniffi.guardedsleep_core.LinkQuality as CoreQuality
 import uniffi.guardedsleep_core.AlertMode
+import uniffi.guardedsleep_core.LinkQuality as CoreQuality
 import uniffi.guardedsleep_core.LinkState
 import uniffi.guardedsleep_core.LinkStatus
 import uniffi.guardedsleep_core.OtherParent

@@ -19,6 +19,8 @@ const UNCONFIRMED_AFTER_MS: u64 = 5 * 60_000;
 const COVER_MS: u64 = 15 * 60_000;
 /// How long without a loud sound ends the cover.
 const QUIET_ENDS_COVER_MS: u64 = 3 * 60_000;
+/// A gate that has heard nothing for this long is not loud (the microphone stopped).
+const SAMPLE_STALE_MS: u64 = 3_000;
 
 /// What the rule remembers about the noise it counts.
 #[derive(Default)]
@@ -54,7 +56,11 @@ impl BabyHub {
             self.child.loud = LoudRule::default();
             return;
         };
-        let loud = silenced.iter().any(|l| self.gate_is_loud(*l));
+        let hearing = self
+            .child
+            .last_sample
+            .is_some_and(|t| now.saturating_sub(t) < SAMPLE_STALE_MS);
+        let loud = hearing && silenced.iter().any(|l| self.gate_is_loud(*l));
         let rule = &mut self.child.loud;
         if loud {
             rule.quiet_since = None;

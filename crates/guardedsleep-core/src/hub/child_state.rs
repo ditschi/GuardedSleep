@@ -41,6 +41,9 @@ pub(in crate::hub) struct ChildHub {
     pub(super) dropped: u32,
     /// The loud-child rule's memory (`loud_child.rs`).
     pub(super) loud: LoudRule,
+    /// When the hub's gates last took a microphone sample; a gate that stopped hearing counts as
+    /// quiet for the loud-child rule.
+    pub(super) last_sample: Option<u64>,
 }
 
 impl ChildHub {
