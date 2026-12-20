@@ -49,6 +49,12 @@ interface ParentAlertsVerbs : DeviceContext {
     fun pauses(duration: Duration) =
         me.startPause(duration.inWholeMinutes.toInt(), undoExtended = false)
 
+    /** The parent taps Quiet: noise alerts on this device are silent for 10 minutes. */
+    fun startsQuiet() = me.startPause(10, undoExtended = false)
+
+    /** The parent taps the Quiet chip: Quiet ends at once, with no gentle start. */
+    fun endsQuiet() = me.endPause()
+
     /** The parent asks the baby phone to silence itself. */
     fun requestsSilence() = me.requestSilenceBaby()
 
@@ -183,6 +189,18 @@ interface ParentAlertsVerbs : DeviceContext {
             "$role sees an undo of $left ms, not $duration"
         }
     }
+
+    /** Quiet runs on this device and ends at [duration] from now unless a breakthrough comes. */
+    fun seesQuietUntil(duration: Duration) = seesPauseFor(duration)
+
+    /** No Quiet runs on this device. */
+    fun seesNoQuiet() = seesNoPause()
+
+    /** Quiet offers no Undo: Quiet has none (one rule, `one-quiet-rule`). */
+    fun seesNoUndo() =
+        check(pauseUi?.undoUntilWallMs == null) {
+            "$role is offered an undo until ${pauseUi?.undoUntilWallMs}"
+        }
 
     fun seesNoPause() = check(pauseUi == null) { "$role sees a pause: $pauseUi" }
 

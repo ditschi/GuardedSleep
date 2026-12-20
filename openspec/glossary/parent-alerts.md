@@ -61,6 +61,7 @@ Rows of the acceptance vocabulary for this capability (see [`openspec/glossary.m
 | Quiet runs               | `seesQuietUntil`                | Quiet runs on this device and ends at this time unless a breakthrough comes first.                 |
 | no Quiet                 | `seesNoQuiet`                   | No Quiet runs on this device.                                                                      |
 | breakthrough             | `seesBreakthrough`              | Quiet ended early because the child was loud for 60 s within 120 s; the full alert runs.           |
+| no Undo                  | `seesNoUndo`                    | Quiet offers no Undo, whatever started it (tile, notification, button, screen reader).            |
 | gentle start             | `seesGentleStartUntil`          | Until this time an alert starts with screen and vibration; sound follows after 20 s loud in 60 s.  |
 | with the child           | `seesWithTheChildUntil`         | This device holds the state "With the child"; the next question comes at this time.                |
 | staying                  | `seesStayingWithTheChild`       | This device holds the state "Staying with the child".                                              |
