@@ -1,6 +1,7 @@
 //! The parent core's side of the child state (`one-quiet-rule` D5): the holder's start, refresh
 //! every 20 s, end and resend after a link-up, and the other parent's state with its 90 s
 //! silence. Time is the fake clock the tests hand in.
+// aihealth: disable=primitive_obsession -- the helpers take a clock reading in ms, like the fake-clock tests they serve
 
 use super::common::*;
 use crate::link::*;

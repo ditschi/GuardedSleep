@@ -2,6 +2,7 @@
 //! lease in the baby hub"): one state keyed by the holder's `LinkId`, refreshed every 20 s, ended
 //! by the holder, a lost link, a stale lease or a ceiling, and relayed to the other parent with the
 //! holder's stored name. A restart forgets it; the holder sends it again after the link-up.
+// aihealth: disable=primitive_obsession -- the lease keeps a link number, an event id and clock readings in ms, the same plain values the hub clock and the wire use
 
 use super::{BabyHub, HubAction, LinkId};
 use crate::link::{
@@ -26,6 +27,34 @@ struct Delivery {
     id: u64,
     deadline: u64,
     awaiting: Vec<LinkId>,
+}
+
+/// The fields of one child state message on its way to or from a parent.
+struct Frame {
+    id: u64,
+    mode: ChildStateMode,
+    lease_ms: u64,
+    reason: Option<ChildStateReason>,
+}
+
+/// What the hub tells the holder of a start; the wire flags are exclusive.
+#[derive(Clone, Copy)]
+enum Outcome {
+    Delivered,
+    NotReached,
+    NobodyElse,
+    Held,
+}
+
+fn result(id: u64, outcome: Outcome, other_name: String) -> DataMessage {
+    DataMessage::ChildStateResult {
+        id,
+        delivered: matches!(outcome, Outcome::Delivered),
+        nobody_else: matches!(outcome, Outcome::NobodyElse),
+        held: matches!(outcome, Outcome::Held),
+        ask: false,
+        other_name,
+    }
 }
 
 /// Everything the hub keeps about the child state.
@@ -53,6 +82,21 @@ impl ChildHub {
         let dropped = self.dropped;
         *self = Self::new(self.synced.len());
         self.dropped = dropped;
+    }
+}
+
+/// How long the holder has been silent: its link down, or its link up but no refresh.
+struct Silence {
+    down_for: Option<u64>,
+    quiet_for: u64,
+}
+
+impl Silence {
+    fn is_lost(&self) -> bool {
+        match self.down_for {
+            Some(down) => down >= CHILD_STATE_LOST_MS,
+            None => self.quiet_for >= CHILD_STATE_STALE_MS,
+        }
     }
 }
 
@@ -94,20 +138,13 @@ impl BabyHub {
             .unwrap_or_default()
     }
 
-    fn other_msg(
-        &self,
-        lease_holder: LinkId,
-        id: u64,
-        mode: ChildStateMode,
-        lease_ms: u64,
-        reason: Option<ChildStateReason>,
-    ) -> DataMessage {
+    fn other_msg(&self, holder: LinkId, frame: Frame) -> DataMessage {
         DataMessage::ChildStateOther {
-            id,
-            mode,
-            lease_ms: lease_ms.min(CHILD_STATE_STALE_MS),
-            reason,
-            name: self.child_name(lease_holder),
+            id: frame.id,
+            mode: frame.mode,
+            lease_ms: frame.lease_ms.min(CHILD_STATE_STALE_MS),
+            reason: frame.reason,
+            name: self.child_name(holder),
         }
     }
 
@@ -125,39 +162,29 @@ impl BabyHub {
                 mode,
                 lease_ms,
                 reason,
-            } => self.on_child_state(from, id, mode, lease_ms, reason, now, out),
+            } => {
+                let frame = Frame {
+                    id,
+                    mode,
+                    lease_ms,
+                    reason,
+                };
+                self.on_child_state(from, frame, now, out);
+            }
             ChildInbound::Seen { id } => self.on_child_seen(from, id, out),
         }
     }
 
-    #[allow(clippy::too_many_arguments)] // aihealth: one wire message, unpacked once
-    fn on_child_state(
-        &mut self,
-        from: LinkId,
-        id: u64,
-        mode: ChildStateMode,
-        lease_ms: u64,
-        reason: Option<ChildStateReason>,
-        now: u64,
-        out: &mut Vec<HubAction>,
-    ) {
+    fn on_child_state(&mut self, from: LinkId, frame: Frame, now: u64, out: &mut Vec<HubAction>) {
+        let Frame {
+            id, mode, reason, ..
+        } = frame;
         let holder = self.child.lease.as_ref().map(|l| l.holder);
         match mode {
             ChildStateMode::Visit | ChildStateMode::Stay => {
                 if holder.is_some_and(|h| h != from) {
                     let other_name = holder.map(|h| self.child_name(h)).unwrap_or_default();
-                    self.send_to(
-                        from,
-                        &DataMessage::ChildStateResult {
-                            id,
-                            delivered: false,
-                            nobody_else: false,
-                            held: true,
-                            ask: false,
-                            other_name,
-                        },
-                        out,
-                    );
+                    self.send_to(from, &result(id, Outcome::Held, other_name), out);
                     return;
                 }
                 self.child.lease = Some(Lease {
@@ -168,14 +195,14 @@ impl BabyHub {
                     confirmed: now,
                 });
                 self.child.holder_down_since = None;
-                self.relay_start(from, id, mode, lease_ms, now, out);
+                self.relay_start(from, frame, now, out);
             }
             ChildStateMode::Refresh if holder == Some(from) => {
                 if let Some(lease) = self.child.lease.as_mut() {
                     lease.last_refresh = now;
                     lease.id = id;
                 }
-                let msg = self.other_msg(from, id, ChildStateMode::Refresh, lease_ms, None);
+                let msg = self.other_msg(from, frame);
                 for to in self.open_others(from) {
                     self.send_to(to, &msg, out);
                 }
@@ -188,33 +215,21 @@ impl BabyHub {
     }
 
     /// Tells the other parents of a start and waits for their `child_state_seen`.
-    fn relay_start(
-        &mut self,
-        holder: LinkId,
-        id: u64,
-        mode: ChildStateMode,
-        lease_ms: u64,
-        now: u64,
-        out: &mut Vec<HubAction>,
-    ) {
+    fn relay_start(&mut self, holder: LinkId, frame: Frame, now: u64, out: &mut Vec<HubAction>) {
+        let id = frame.id;
         let others = self.open_others(holder);
         if others.is_empty() {
             self.child.delivery = None;
-            self.send_to(
-                holder,
-                &DataMessage::ChildStateResult {
-                    id,
-                    delivered: false,
-                    nobody_else: true,
-                    held: false,
-                    ask: false,
-                    other_name: String::new(),
-                },
-                out,
-            );
+            self.send_to(holder, &result(id, Outcome::NobodyElse, String::new()), out);
             return;
         }
-        let msg = self.other_msg(holder, id, mode, lease_ms, None);
+        let msg = self.other_msg(
+            holder,
+            Frame {
+                reason: None,
+                ..frame
+            },
+        );
         for to in &others {
             self.send_to(*to, &msg, out);
             if let Some(synced) = self.child.synced.get_mut(usize::from(to.0)) {
@@ -242,18 +257,7 @@ impl BabyHub {
         }
         self.child.delivery = None;
         let other_name = self.child_name(from);
-        self.send_to(
-            holder,
-            &DataMessage::ChildStateResult {
-                id,
-                delivered: true,
-                nobody_else: false,
-                held: false,
-                ask: false,
-                other_name,
-            },
-            out,
-        );
+        self.send_to(holder, &result(id, Outcome::Delivered, other_name), out);
     }
 
     /// The lease is over: the other parents hear the end, the holder's pending start is moot.
@@ -263,7 +267,13 @@ impl BabyHub {
         };
         self.child.delivery = None;
         self.child.holder_down_since = None;
-        let msg = self.other_msg(lease.holder, lease.id, ChildStateMode::End, 0, Some(reason));
+        let end = Frame {
+            id: lease.id,
+            mode: ChildStateMode::End,
+            lease_ms: 0,
+            reason: Some(reason),
+        };
+        let msg = self.other_msg(lease.holder, end);
         for to in self.open_others(lease.holder) {
             self.send_to(to, &msg, out);
         }
@@ -293,28 +303,18 @@ impl BabyHub {
         let Some(holder) = self.child_state_holder() else {
             return;
         };
-        let end = self.other_msg(
-            holder,
-            delivery.id,
-            ChildStateMode::End,
-            0,
-            Some(ChildStateReason::Lost),
-        );
+        let end = Frame {
+            id: delivery.id,
+            mode: ChildStateMode::End,
+            lease_ms: 0,
+            reason: Some(ChildStateReason::Lost),
+        };
+        let end = self.other_msg(holder, end);
         for to in &delivery.awaiting {
             self.send_to(*to, &end, out);
         }
-        self.send_to(
-            holder,
-            &DataMessage::ChildStateResult {
-                id: delivery.id,
-                delivered: false,
-                nobody_else: false,
-                held: false,
-                ask: false,
-                other_name: String::new(),
-            },
-            out,
-        );
+        let not_reached = result(delivery.id, Outcome::NotReached, String::new());
+        self.send_to(holder, &not_reached, out);
     }
 
     fn lapse_lease(&mut self, now: u64, out: &mut Vec<HubAction>) {
@@ -330,31 +330,37 @@ impl BabyHub {
             self.end_child_state(ChildStateReason::Lost, out);
             return;
         }
-        if self.is_open(holder) {
-            if self.child.holder_down_since.take().is_some()
-                && let Some(lease) = self.child.lease.as_mut()
-            {
-                // The holder is back: the silence it kept while away does not count.
-                lease.last_refresh = now;
-            }
-        } else {
-            self.child.holder_down_since.get_or_insert(now);
-        }
-        let down_for = self
-            .child
-            .holder_down_since
-            .map(|since| now.saturating_sub(since));
+        self.track_holder_link(holder, now);
+        let silence = Silence {
+            down_for: self
+                .child
+                .holder_down_since
+                .map(|since| now.saturating_sub(since)),
+            quiet_for: now.saturating_sub(last),
+        };
         let reason = if now.saturating_sub(confirmed) >= ceiling(mode) {
             Some(ChildStateReason::Unconfirmed)
-        } else if down_for.is_some_and(|d| d >= CHILD_STATE_LOST_MS)
-            || (down_for.is_none() && now.saturating_sub(last) >= CHILD_STATE_STALE_MS)
-        {
+        } else if silence.is_lost() {
             Some(ChildStateReason::Lost)
         } else {
             None
         };
         if let Some(reason) = reason {
             self.end_child_state(reason, out);
+        }
+    }
+
+    /// Notes when the holder's link went down; a holder that is back starts its silence afresh.
+    fn track_holder_link(&mut self, holder: LinkId, now: u64) {
+        if !self.is_open(holder) {
+            self.child.holder_down_since.get_or_insert(now);
+            return;
+        }
+        if self.child.holder_down_since.take().is_some()
+            && let Some(lease) = self.child.lease.as_mut()
+        {
+            // The holder is back: the silence it kept while away does not count.
+            lease.last_refresh = now;
         }
     }
 
@@ -376,7 +382,15 @@ impl BabyHub {
             }
             let msg = match self.child.lease.as_ref() {
                 Some(l) if l.holder == id => continue,
-                Some(l) => self.other_msg(l.holder, l.id, l.mode, CHILD_STATE_STALE_MS, None),
+                Some(l) => {
+                    let frame = Frame {
+                        id: l.id,
+                        mode: l.mode,
+                        lease_ms: CHILD_STATE_STALE_MS,
+                        reason: None,
+                    };
+                    self.other_msg(l.holder, frame)
+                }
                 None => DataMessage::ChildStateOther {
                     id: 0,
                     mode: ChildStateMode::None,

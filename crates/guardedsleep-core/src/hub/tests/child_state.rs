@@ -11,14 +11,16 @@ use crate::protocol::{ChildStateMode, ChildStateReason, DataMessage};
 
 const T0: u64 = 10_000;
 
-/// Two trusted, pinned parents with stored names, ticked once.
-fn named_hub() -> BabyHub {
-    let mut links = Vec::new();
-    for (i, name) in ["Anna", "Ben"].into_iter().enumerate() {
-        let mut c = link_config(u8::try_from(i).expect("small"));
-        c.parent_name = name.into();
-        links.push(c);
-    }
+/// Two trusted, pinned parents with the given stored names, ticked once.
+fn hub_with_names(names: [&str; 2]) -> BabyHub {
+    let links = (0u8..2)
+        .zip(names)
+        .map(|(i, name)| {
+            let mut c = link_config(i);
+            c.parent_name = name.into();
+            c
+        })
+        .collect();
     let mut hub = BabyHub::new(HubConfig { links }).expect("a valid hub");
     hub.handle(0, HubInput::Start { entropy: 7 });
     for i in [0, 1] {
@@ -27,6 +29,46 @@ fn named_hub() -> BabyHub {
     }
     tick(&mut hub, 1_000);
     hub
+}
+
+fn named_hub() -> BabyHub {
+    hub_with_names(["Anna", "Ben"])
+}
+
+/// Ben's link closes and opens again; what he hears on the way back.
+fn reopen_ben(hub: &mut BabyHub, closed_at: u64) -> Vec<DataMessage> {
+    lose(hub, id(1));
+    tick(hub, closed_at);
+    trust(hub, id(1));
+    let out = tick(hub, closed_at + 1_000);
+    others(&out, 1)
+}
+
+/// The state ended as `lost` on Ben's link.
+fn assert_ended_lost(out: &[HubAction]) {
+    assert!(
+        ended_with(out, 1, ChildStateReason::Lost),
+        "{:?}",
+        others(out, 1)
+    );
+}
+
+/// Anna still holds at `before_ms` and is gone, ended as `lost` on Ben's link, at `at_ms`.
+fn assert_holder_lapses_at(hub: &mut BabyHub, before_ms: u64, at_ms: u64) {
+    tick(hub, before_ms);
+    assert_eq!(hub.child_state_holder(), Some(id(0)), "{before_ms} ms");
+    let out = tick(hub, at_ms);
+    assert_eq!(hub.child_state_holder(), None, "{at_ms} ms");
+    assert_ended_lost(&out);
+}
+
+/// Anna's link goes down 20 s into a state: it ends as `lost` at 60 s down, not at 59.9.
+fn assert_down_holder_is_lost_at_60_seconds(mode: &str) {
+    let mut hub = held_state(mode);
+    deliver(&mut hub, id(0), T0 + 20_000, &refresh(1));
+    lose(&mut hub, id(0));
+    tick(&mut hub, T0 + 20_000);
+    assert_holder_lapses_at(&mut hub, T0 + 79_900, T0 + 80_000);
 }
 
 fn start(id: u64, mode: &str) -> String {
@@ -101,62 +143,26 @@ fn a_refresh_every_20_seconds_keeps_the_state_past_the_stale_limit() {
 #[test]
 fn no_refresh_for_90_seconds_ends_the_state_as_lost_but_not_a_moment_before() {
     let mut hub = held_state("visit");
-    tick(&mut hub, T0 + 89_900);
-    assert_eq!(hub.child_state_holder(), Some(id(0)), "89.9 s");
-    let out = tick(&mut hub, T0 + 90_000);
-    assert_eq!(hub.child_state_holder(), None, "90.0 s");
-    assert!(
-        ended_with(&out, 1, ChildStateReason::Lost),
-        "{:?}",
-        others(&out, 1)
-    );
+    assert_holder_lapses_at(&mut hub, T0 + 89_900, T0 + 90_000);
 }
 
 // spec: link-supervision/holder-s-connection-lost-during-a-visit-failure
 #[test]
 fn a_holder_link_down_for_60_seconds_ends_the_state_as_lost_not_at_59_9() {
-    let mut hub = held_state("visit");
-    deliver(&mut hub, id(0), T0 + 20_000, &refresh(1));
-    lose(&mut hub, id(0));
-    tick(&mut hub, T0 + 20_000);
-    tick(&mut hub, T0 + 79_900);
-    assert_eq!(hub.child_state_holder(), Some(id(0)), "59.9 s down");
-    let out = tick(&mut hub, T0 + 80_000);
-    assert_eq!(hub.child_state_holder(), None, "60.0 s down");
-    assert!(
-        ended_with(&out, 1, ChildStateReason::Lost),
-        "{:?}",
-        others(&out, 1)
-    );
+    assert_down_holder_is_lost_at_60_seconds("visit");
 }
 
 // spec: link-supervision/holder-s-connection-lost-while-staying-failure
 #[test]
 fn a_staying_holder_link_down_for_60_seconds_ends_the_state_as_lost_not_at_59_9() {
-    let mut hub = held_state("stay");
-    deliver(&mut hub, id(0), T0 + 20_000, &refresh(1));
-    lose(&mut hub, id(0));
-    tick(&mut hub, T0 + 20_000);
-    tick(&mut hub, T0 + 79_900);
-    assert_eq!(hub.child_state_holder(), Some(id(0)), "59.9 s down");
-    let out = tick(&mut hub, T0 + 80_000);
-    assert_eq!(hub.child_state_holder(), None, "60.0 s down");
-    assert!(
-        ended_with(&out, 1, ChildStateReason::Lost),
-        "{:?}",
-        others(&out, 1)
-    );
+    assert_down_holder_is_lost_at_60_seconds("stay");
 }
 
 // spec: link-supervision/a-parent-joins-during-a-state
 #[test]
 fn the_other_parent_that_connects_while_a_state_is_held_gets_it_replayed() {
     let mut hub = held_state("stay");
-    lose(&mut hub, id(1));
-    tick(&mut hub, T0 + 5_000);
-    trust(&mut hub, id(1));
-    let out = tick(&mut hub, T0 + 6_000);
-    let relayed = others(&out, 1);
+    let relayed = reopen_ben(&mut hub, T0 + 5_000);
     assert!(
         matches!(&relayed[..], [DataMessage::ChildStateOther { mode: ChildStateMode::Stay, name, .. }] if name == "Anna"),
         "{relayed:?}"
@@ -167,11 +173,7 @@ fn the_other_parent_that_connects_while_a_state_is_held_gets_it_replayed() {
 #[test]
 fn a_link_that_opens_while_nothing_is_held_gets_an_explicit_none() {
     let mut hub = named_hub();
-    lose(&mut hub, id(1));
-    tick(&mut hub, T0);
-    trust(&mut hub, id(1));
-    let out = tick(&mut hub, T0 + 1_000);
-    let relayed = others(&out, 1);
+    let relayed = reopen_ben(&mut hub, T0);
     assert!(
         matches!(
             &relayed[..],
@@ -337,19 +339,7 @@ fn a_start_with_no_other_parent_connected_says_nobody_else() {
 // spec: link-supervision/a-long-name-is-cut
 #[test]
 fn the_hub_cuts_the_relayed_name_to_64_characters() {
-    let mut links = Vec::new();
-    for i in 0..2u8 {
-        let mut c = link_config(i);
-        c.parent_name = "😀".repeat(80);
-        links.push(c);
-    }
-    let mut hub = BabyHub::new(HubConfig { links }).expect("a valid hub");
-    hub.handle(0, HubInput::Start { entropy: 7 });
-    for i in [0, 1] {
-        pin(&mut hub, id(i));
-        trust(&mut hub, id(i));
-    }
-    tick(&mut hub, 1_000);
+    let mut hub = hub_with_names(["😀".repeat(80).as_str(), "😀".repeat(80).as_str()]);
     let out = deliver(&mut hub, id(0), T0, &start(1, "visit"));
     let relayed = others(&out, 1);
     assert!(
@@ -361,16 +351,7 @@ fn the_hub_cuts_the_relayed_name_to_64_characters() {
 // spec: link-supervision/an-empty-name-falls-back
 #[test]
 fn a_holder_with_no_stored_name_is_relayed_with_an_empty_name() {
-    let mut hub = BabyHub::new(HubConfig {
-        links: vec![link_config(0), link_config(1)],
-    })
-    .expect("a valid hub");
-    hub.handle(0, HubInput::Start { entropy: 7 });
-    for i in [0, 1] {
-        pin(&mut hub, id(i));
-        trust(&mut hub, id(i));
-    }
-    tick(&mut hub, 1_000);
+    let mut hub = hub_with_names(["", ""]);
     let out = deliver(&mut hub, id(0), T0, &start(1, "visit"));
     let relayed = others(&out, 1);
     assert!(

@@ -228,10 +228,9 @@ function manageActions(log: Log) {
   } satisfies Partial<AppController>;
 }
 
-/** The parent monitor: listen, pause, alerts, restored and missed notices, the page guard. */
-function parentActions({ parent, pageGuard }: Stores, log: Log) {
+/** Listen and Quiet (pause) on the parent monitor. */
+function listenPauseActions(parent: Stores["parent"], log: Log) {
   return {
-    ...alertPresetActions(),
     setListen(mode) {
       log("setListen", mode);
       parent.update((s) => ({
@@ -241,8 +240,6 @@ function parentActions({ parent, pageGuard }: Stores, log: Log) {
       }));
     },
     extendListen: stub(log, "extendListen"),
-    requestTestAlert: stub(log, "requestTestAlert"),
-    closeTestSheet: stub(log, "closeTestSheet"),
     startPause() {
       log("startPause");
       parent.update((s) =>
@@ -274,6 +271,16 @@ function parentActions({ parent, pageGuard }: Stores, log: Log) {
         pauseEndedByTap: true,
       }));
     },
+  } satisfies Partial<AppController>;
+}
+
+/** The parent monitor: listen, pause, alerts, restored and missed notices, the page guard. */
+function parentActions({ parent, pageGuard }: Stores, log: Log) {
+  return {
+    ...alertPresetActions(),
+    requestTestAlert: stub(log, "requestTestAlert"),
+    closeTestSheet: stub(log, "closeTestSheet"),
+    ...listenPauseActions(parent, log),
     switchSessionAlertSetting(setting) {
       log("switchSessionAlertSetting", setting);
       parent.update((s) => ({ ...s, alertSetting: setting }));

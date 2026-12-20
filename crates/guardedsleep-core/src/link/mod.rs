@@ -52,6 +52,7 @@ mod handle;
 mod hints;
 mod housekeeping;
 mod hub_gate;
+mod hub_view;
 mod ice_batch;
 mod inbound;
 mod input;

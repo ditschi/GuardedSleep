@@ -1,6 +1,7 @@
 //! The four child state messages (`one-quiet-rule` D5, `link-supervision` "Child state
 //! messages"): strict parsing (a fixed set of keys, at most 512 bytes) and encoding. Who may send
 //! which message is decided by the receiver, not here.
+// aihealth: disable=primitive_obsession -- wire fields: ids, lease times and flags are plain numbers and words by the message contract
 
 use serde_json::{Map, Value};
 
@@ -134,22 +135,21 @@ pub(super) fn parse_child_state(kind: &str, o: &Map<String, Value>) -> Option<Da
     }
 }
 
+/// The `mode`, `lease_ms` and `reason` entries that `child_state` and `child_state_other` share.
+fn mode_fields(
+    mode: ChildStateMode,
+    lease_ms: u64,
+    reason: Option<ChildStateReason>,
+) -> [(&'static str, Option<Value>); 3] {
+    [
+        ("mode", Some(mode.word().into())),
+        ("lease_ms", Some(lease_ms.into())),
+        ("reason", reason.map(|r| r.word().into())),
+    ]
+}
+
 pub(super) fn child_state_fields(m: &DataMessage) -> Option<Map<String, Value>> {
     match m {
-        DataMessage::ChildState {
-            id,
-            mode,
-            lease_ms,
-            reason,
-        } => Some(message_with(
-            "child_state",
-            [
-                ("id", Some((*id).into())),
-                ("mode", Some(mode.word().into())),
-                ("lease_ms", Some((*lease_ms).into())),
-                ("reason", reason.map(|r| r.word().into())),
-            ],
-        )),
         DataMessage::ChildStateResult {
             id,
             delivered,
@@ -168,26 +168,41 @@ pub(super) fn child_state_fields(m: &DataMessage) -> Option<Map<String, Value>> 
                 ("other_name", Some(other_name.as_str().into())),
             ],
         )),
+        DataMessage::ChildStateSeen { id } => Some(message_with(
+            "child_state_seen",
+            [("id", Some((*id).into()))],
+        )),
+        _ => mode_message(m),
+    }
+}
+
+/// `child_state` and `child_state_other`: the same fields, the relay adds the holder's name.
+fn mode_message(m: &DataMessage) -> Option<Map<String, Value>> {
+    let (kind, id, parts, name) = match m {
+        DataMessage::ChildState {
+            id,
+            mode,
+            lease_ms,
+            reason,
+        } => ("child_state", id, (*mode, *lease_ms, *reason), None),
         DataMessage::ChildStateOther {
             id,
             mode,
             lease_ms,
             reason,
             name,
-        } => Some(message_with(
+        } => (
             "child_state_other",
-            [
-                ("id", Some((*id).into())),
-                ("mode", Some(mode.word().into())),
-                ("lease_ms", Some((*lease_ms).into())),
-                ("reason", reason.map(|r| r.word().into())),
-                ("name", Some(name.as_str().into())),
-            ],
-        )),
-        DataMessage::ChildStateSeen { id } => Some(message_with(
-            "child_state_seen",
-            [("id", Some((*id).into()))],
-        )),
-        _ => None,
+            id,
+            (*mode, *lease_ms, *reason),
+            Some(name),
+        ),
+        _ => return None,
+    };
+    let [mode, lease, reason] = mode_fields(parts.0, parts.1, parts.2);
+    let mut o = message_with(kind, [("id", Some((*id).into())), mode, lease, reason]);
+    if let Some(name) = name {
+        o.insert("name".into(), name.as_str().into());
     }
+    Some(o)
 }
