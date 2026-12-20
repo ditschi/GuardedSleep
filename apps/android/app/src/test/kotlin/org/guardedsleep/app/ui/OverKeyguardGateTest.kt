@@ -99,7 +99,10 @@ class OverKeyguardGateTest : ShotBase() {
         app: AppState = monitoringNursery,
     ) = FakeAppController(app, settings, parent.copy(link = Connected))
 
-    /** An idle monitor with banners that carry buttons, and a running Quiet with its "+10 min" button and chip. */
+    /**
+     * An idle monitor with banners that carry buttons, and a running Quiet with its "+10 min"
+     * button and chip.
+     */
     private val walkStates: List<Pair<String, () -> FakeAppController>> =
         listOf(
             "idle with banners" to

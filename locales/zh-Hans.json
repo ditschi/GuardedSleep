@@ -390,10 +390,10 @@
       "pause": {
         "bannerGentle": "柔和提醒持续到 {time}",
         "quietUntil": "静音至 {time}",
-        "rule": "仅此设备静音。孩子哭满 1 分钟时会再次响铃。",
+        "rule": "仅限此设备。哭闹 1 分钟后再次报警。",
         "chip": "静音",
         "extend": "+10 分钟",
-        "gentleNote": "监听中。柔和提醒至 {time}",
+        "gentleNote": "已恢复监听。柔和提醒至 {time}",
         "watchingNote": "监听中。",
         "breakthroughNote": "持续大声 1 分钟。静音已结束"
       },

@@ -390,10 +390,10 @@
       "pause": {
         "bannerGentle": "Bløde alarmer til {time}",
         "quietUntil": "Stille til {time}",
-        "rule": "Kun denne enhed er stille. Ringer igen, når barnet græder i 1 min.",
+        "rule": "Kun denne enhed. Alarm igen efter 1 min gråd.",
         "chip": "Stille",
         "extend": "+10 min",
-        "gentleNote": "Overvåger. Blidt til {time}",
+        "gentleNote": "Overvåger igen. Blid alarm til {time}",
         "watchingNote": "Overvåger.",
         "breakthroughNote": "Højt i 1 min. Stilhed slut"
       },

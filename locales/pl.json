@@ -390,10 +390,10 @@
       "pause": {
         "bannerGentle": "Łagodne alerty do {time}",
         "quietUntil": "Cisza do {time}",
-        "rule": "Tylko to urządzenie jest ciche. Zadzwoni znowu, gdy dziecko płacze przez 1 min.",
+        "rule": "Tylko to urządzenie. Alarm znowu po 1 min płaczu.",
         "chip": "Cisza",
         "extend": "+10 min",
-        "gentleNote": "Czuwanie. Łagodnie do {time}",
+        "gentleNote": "Znów czuwam. Łagodny alarm do {time}",
         "watchingNote": "Czuwanie.",
         "breakthroughNote": "Głośno przez 1 min. Cisza zakończona"
       },

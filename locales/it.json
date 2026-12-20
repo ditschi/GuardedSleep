@@ -390,10 +390,10 @@
       "pause": {
         "bannerGentle": "Avvisi delicati fino alle {time}",
         "quietUntil": "Silenzio fino alle {time}",
-        "rule": "Solo questo dispositivo è silenzioso. Suona di nuovo se il bambino piange per 1 min.",
+        "rule": "Solo questo dispositivo. Allarme di nuovo dopo 1 min di pianto.",
         "chip": "Silenzio",
         "extend": "+10 min",
-        "gentleNote": "In ascolto. Dolce fino alle {time}",
+        "gentleNote": "Di nuovo in ascolto. Allarme delicato fino alle {time}",
         "watchingNote": "In ascolto.",
         "breakthroughNote": "Forte per 1 min. Silenzio terminato"
       },

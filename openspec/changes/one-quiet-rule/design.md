@@ -211,7 +211,7 @@ The notification actions and the Quick Settings tile keep their places and get t
 
 Not blocking. The owner agreed to a separate copy round before the strings land (task 8.1):
 
-- Copy review: the line "Only this device is quiet. Rings again when the child cries for 1 min." has 71 characters, over the 60 limit. "Rings" is a word for a phone; "phone" and "device" are mixed in the map's lines. The map has no end texts for the silenced device (for example after `ended` or `lost` on the visit), and no wording for the clock time when staying. The fallback "The other parent" (empty name) is new copy as well.
+- Copy review: the line "Only this device. Alerts again after 1 min of crying." (53 characters) is the owner-confirmed wording of 2026-12-20; it says "device", never "phone", in every Quiet line. The map has no end texts for the silenced device (for example after `ended` or `lost` on the visit), and no wording for the clock time when staying. The fallback "The other parent" (empty name) is new copy as well.
 - Locale time formats for "until 03:17" in the 20 locales.
 
 ## Review answers (2026-12-20)

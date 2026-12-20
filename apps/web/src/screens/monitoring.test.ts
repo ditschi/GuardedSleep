@@ -387,7 +387,7 @@ describe("S09 parent monitor", () => {
     expect(c.calls).toContainEqual(["startPause"]);
     expect(await screen.findByTestId("pause_banner")).toBeTruthy();
     expect(screen.getByTestId("pause_rule")).toHaveTextContent(
-      "Only this device is quiet. Rings again when the child cries for 1 min.",
+      "Only this device. Alerts again after 1 min of crying.",
     );
     await fireEvent.click(screen.getByTestId("quiet_chip"));
     expect(c.calls).toContainEqual(["endPause"]);
@@ -427,12 +427,14 @@ describe("S09 parent monitor", () => {
   });
 
   // spec: parent-alerts/quiet-ends-at-its-time-in-a-quiet-room
-  it("reads Watching. Gentle until the time while the gentle start runs", async () => {
+  it("reads Watching again. Gentle alert until the time while the gentle start runs", async () => {
     open("/parent", c);
     await screen.findByTestId("parent_headline");
     c.parent.update((p) => ({ ...p, softWindowUntilWallMs: Date.now() + 600_000 }));
     await waitFor(() =>
-      expect(screen.getByTestId("status_line")).toHaveTextContent(/^Watching\. Gentle until .+$/),
+      expect(screen.getByTestId("status_line")).toHaveTextContent(
+        /^Watching again\. Gentle alert until .+$/,
+      ),
     );
   });
 
