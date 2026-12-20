@@ -131,20 +131,21 @@ class ParentModel(
             on<LinkEvent.NoiseGateRequestTooSoon> { _, _ -> sensitivity.onTooSoon() }
             on<LinkEvent.NoiseGateUndo> { e, _ -> sensitivity.onUndo(e.available) }
             on<LinkEvent.GateControl> { e, _ -> sensitivity.onGateControl(e.allowed) }
+            // The Listen and its end are the core's (core milliseconds); the platform follows.
             on<LinkEvent.ListenChanged> { e, _ ->
+                val was = listen.listening
                 listen.onChanged(e.enabled)
-                events.applyMute()
+                onCoreListenMoved(was)
             }
-            // The window and its end are the core's (core milliseconds); the platform follows.
-            on<LinkEvent.AfterTalkListenStarted> { e, _ -> talk.windowEndsAt(e.untilMs) }
+            on<LinkEvent.ListenUntil> { e, _ ->
+                val was = listen.listening
+                listen.endsAt(e.untilMs)
+                onCoreListenMoved(was)
+            }
             // The core does not know the parent's alert setting: with vibration off nothing at all
             // happens, the display shows the running event (`parent-alerts`, re-report).
             on<LinkEvent.ShortVibration> { _, _ ->
                 if (alertSetting?.vibration?.on != false) sink.pulseOnce()
-            }
-            on<LinkEvent.AfterTalkListenEnded> { _, _ ->
-                talk.closeWindow()
-                sink.pulseOnce()
             }
             on<LinkEvent.NoisePaused> { e, _ -> talk.noisePaused = e.paused }
             on<LinkEvent.QualityChanged> { e, _ -> rating.onQuality(e) }
@@ -466,20 +467,23 @@ class ParentModel(
         room.tick(now)
         quiet.endAwaitingIfDue(now)
         talk.tick(now)
-        // The limit ends the listen without a core event, so the mute follows here.
-        if (listen.endAtLimit(now)) events.applyMute()
         silenceRequest.tick(now)
         publish(now)
     }
 
     // ---- user intents ------------------------------------------------------------------------
 
+    /** A Listen the core started plays at the user's own gain, like the parent's own tap. */
+    private fun onCoreListenMoved(wasListening: Boolean) {
+        if (!wasListening && listen.listening) effects.alertEnded()
+        events.applyMute()
+    }
+
     /** False when the request is ignored (not connected). */
     @Synchronized
     fun setListen(mode: ListenMode, now: ElapsedMs): Boolean {
         if (phase != LinkPhase.CONNECTED && mode != ListenMode.OFF) return false
-        listen.set(mode, now)
-        talk.closeWindow()
+        listen.set(mode)
         if (mode != ListenMode.OFF) {
             // Listen plays at the user's own gain, never at a step of the alert.
             effects.alertEnded()
@@ -655,7 +659,7 @@ class ParentModel(
                 talkUnconfirmed = talk.unconfirmed,
                 talkAudibleUncertain = peerStatus?.talkAudible == TalkAudible.UNCERTAIN,
                 talkMicSilent = talk.micSilent,
-                afterTalkListenUntilElapsedMs = talk.afterListenUntil?.value,
+                listenUntilElapsedMs = listen.until?.value,
             )
     }
 

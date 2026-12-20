@@ -270,8 +270,16 @@ impl SequenceClock {
 }
 
 impl NoiseEvent {
+    /// The parent acknowledged or paused: the alert chain stops. A Listen or a talk does not stop
+    /// it (`one-quiet-rule` D3); see [`Self::responded`].
     pub(super) fn reacted(&self) -> bool {
-        self.acked || self.pause_acked || self.talk_covered
+        self.acked || self.pause_acked
+    }
+
+    /// The parent reacted in any way: acknowledged, paused, listened or talked. This is what the
+    /// missed-alert decision, the outputs and `NoiseEnded` use.
+    pub(super) fn responded(&self) -> bool {
+        self.reacted() || self.listened || self.talked
     }
 }
 
@@ -287,6 +295,9 @@ struct Poll {
     fixed: u8,
     /// Headphones or Bluetooth: the audio starts at the minimum step.
     off_speaker: bool,
+    /// A Listen runs or a talk holds the microphone: no tone is emitted (the room audio is the
+    /// sound), but the clock goes on so the tones resume at their step afterwards.
+    mute: bool,
 }
 
 impl AlertProgress {
@@ -424,9 +435,9 @@ impl NoiseEvent {
         };
         clock.advance(poll);
         let elapsed = clock.elapsed;
-        self.advance_tones(elapsed, out);
+        self.advance_tones(elapsed, poll.mute, out);
         self.advance_steps(elapsed, out);
-        if !self.alert.silenced {
+        if !self.alert.silenced && !poll.mute {
             self.emit_held(poll, out);
         }
     }
@@ -450,14 +461,14 @@ impl NoiseEvent {
     }
 
     /// The tones that came due: emitted, or held while a claim silences the alert.
-    fn advance_tones(&mut self, elapsed: u64, out: &mut Vec<LinkAction>) {
+    fn advance_tones(&mut self, elapsed: u64, mute: bool, out: &mut Vec<LinkAction>) {
         let (event_id, test) = (self.id, self.is_test());
         while self.alert.tones < VOLUME_STEPS && elapsed >= self.alert.next_tone_offset(test) {
             let index = self.alert.tones;
             self.alert.tones += 1;
             if self.alert.silenced {
                 self.alert.held_tone = Some(index);
-            } else {
+            } else if !mute {
                 emit(out, LinkEvent::AlertToneDue { event_id, index });
             }
         }
@@ -505,9 +516,9 @@ impl Link {
     /// Channels start only while the noise is still loud; tones and steps go on until a reaction,
     /// on a clock that counts only still-loud time.
     pub(super) fn alert_housekeeping(&mut self, out: &mut Vec<LinkAction>) {
-        self.announce_pending_start(out);
         let (now, setting, policy) = (self.now, self.watch.setting, self.watch.ambient);
         let talking = self.parent_talking();
+        let mute = talking || self.watch.listen_intent;
         let Some(e) = self.watch.event.as_mut().filter(|e| !e.reacted()) else {
             return;
         };
@@ -517,14 +528,17 @@ impl Link {
             now,
             last_loud,
             setting,
-            // Never while talk-back holds the microphone.
-            ask: policy.may_ask(now) && !talking,
+            // Never while talk-back holds the microphone or a Listen runs (the room is the sound).
+            ask: policy.may_ask(now) && !mute,
             fixed: policy.fixed,
             off_speaker: policy.off_speaker,
+            mute,
         };
         e.advance_realerts(now, last_loud, out);
         let before = e.alert.ambient;
-        e.start_due_channels(poll, out);
+        if !talking {
+            e.start_due_channels(poll, out);
+        }
         e.advance_sequence(poll, out);
         let asked = matches!(
             (before, e.alert.ambient),
@@ -551,6 +565,7 @@ mod tests {
             ask: false,
             fixed: 0,
             off_speaker: false,
+            mute: false,
         }
     }
 

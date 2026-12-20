@@ -55,13 +55,12 @@ test("monitoring screens with fake media: content, a11y, listen, stop", async ()
     }
     await expectNoAxeViolations(parent);
 
-    // Listening (keyboard: switches on until the next activation).
+    // Listening (keyboard): one activation starts it, "Stop" ends it (the line is in 46-web-listen-line).
     await listen.focus();
     await parent.keyboard.press("Enter");
-    await expect(listen).toHaveAttribute("data-listen", "on");
-    await expect(listen).toContainText(/Listening/);
-    await parent.keyboard.press("Enter");
-    await expect(listen).toHaveAttribute("data-listen", "off");
+    await expect(parent.getByTestId("listen_line")).toBeVisible();
+    await parent.getByTestId("listen_stop_button").click();
+    await expect(parent.getByTestId("parent_listen")).toBeVisible();
 
     // One tap starts Quiet (no Undo), then the chip ends it again.
     await pauseThenEnd(parent, async () => {

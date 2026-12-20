@@ -727,6 +727,8 @@ class LinkController(
 
     override fun setListen(mode: ListenMode) = parentIntents.setListen(mode)
 
+    override fun extendListen() = parentIntents.extendListen()
+
     override fun requestTestAlert() = parentIntents.requestTestAlert()
 
     override fun startPause() = parentIntents.startPause()

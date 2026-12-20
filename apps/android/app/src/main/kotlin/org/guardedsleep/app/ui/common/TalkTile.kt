@@ -100,14 +100,9 @@ private fun idleOrDisabledRes(talk: TalkUi) =
 
 /** The label of the tile for the talk state; [againAt] is the clock time of a known cooldown. */
 @Composable
-private fun talkLabel(talk: TalkUi, clocks: Clocks, againAt: String?, listenUntil: Long?): String {
+private fun talkLabel(talk: TalkUi, clocks: Clocks, againAt: String?): String {
     val left = talk.secondsToLimit(clocks)
     val counting = left != null && left <= COUNTDOWN_SECONDS
-    // After a release the baby is listened to for a while: the tile says so, with the seconds.
-    val listenLeft =
-        listenUntil?.let { secondsLeft(it, clocks) }?.takeIf { talk is TalkUi.Idle && it > 0 }
-    if (listenLeft != null)
-        return stringResource(R.string.native_ui_talk_tile_listening, listenLeft)
     val res =
         when {
             againAt != null -> R.string.native_ui_talk_again
@@ -132,13 +127,13 @@ private fun talkColors(talk: TalkUi, status: Boolean): Pair<Color, Color> {
 }
 
 @Composable
-private fun talkLook(talk: TalkUi, clocks: Clocks, listenUntil: Long?): TalkLook {
+private fun talkLook(talk: TalkUi, clocks: Clocks): TalkLook {
     val retryAt = talk.budgetWaitUntil()
     val againAt = retryAt?.let { formatTime(elapsedToWall(it, clocks.elapsedMs, clocks.wallMs)) }
     val status = againAt != null
     val (container, content) = talkColors(talk, status)
     return TalkLook(
-        talkLabel(talk, clocks, againAt, listenUntil),
+        talkLabel(talk, clocks, againAt),
         againAt?.let { stringResource(R.string.native_ui_talk_again_at, it) },
         container,
         content,
@@ -196,7 +191,7 @@ fun TalkTile(
     val talk = p.talk
     val enabled = talk !is TalkUi.Unavailable
     TalkHaptics(p, clocks)
-    val look = talkLook(talk, clocks, p.afterTalkListenUntilElapsedMs)
+    val look = talkLook(talk, clocks)
     val idleLabel = stringResource(R.string.native_ui_talk_idle)
     val startLabel = stringResource(R.string.native_ui_talk_start_action)
     val stopLabel = stringResource(R.string.native_ui_talk_stop_action)

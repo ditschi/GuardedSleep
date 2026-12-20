@@ -619,6 +619,8 @@ pub enum LinkInput {
     SetListen {
         enabled: bool,
     },
+    /// Parent: "+1 min" of a running Listen (`one-quiet-rule` D3). Red stub: does nothing yet.
+    ExtendListen,
     /// Parent: the alert setting (`rework-noise-alerting`, design "Core API sketch"). The display
     /// is always on and has no plan.
     SetAlertSetting {
@@ -1061,17 +1063,16 @@ pub enum LinkEvent {
         window_ms: u64,
         source: GateSource,
     },
-    /// The listen intent was reset (outage of 60 s or more).
+    /// The Listen started or ended (Stop, its time ran out, or a talk release started it).
     ListenChanged {
         enabled: bool,
     },
-    /// Parent: an after-talk listen runs until `until_ms` (core clock). Emitted at every release
-    /// that starts or restarts it; never for a listen the parent chose (`talk-then-listen` D3).
-    AfterTalkListenStarted {
+    /// Parent: a Listen runs until `until_ms` (core clock): emitted at its start, at every
+    /// "+1 min" and at every talk release that moves the end (`one-quiet-rule` D3). The platforms
+    /// only show this end and never compute it.
+    ListenUntil {
         until_ms: u64,
     },
-    /// Parent: the after-talk listen ran out. Not emitted for Stop or a deliberate listen.
-    AfterTalkListenEnded,
     /// Diagnostic reason of a failed or ended attempt; not a UI key.
     Failed {
         reason: String,

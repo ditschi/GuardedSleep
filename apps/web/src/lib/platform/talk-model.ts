@@ -47,7 +47,6 @@ export class ParentTalkModel {
   private unconfirmed = false;
   private micQuietSince: number | null = null;
   private micSilent = false;
-  private afterListenUntil: ElapsedMs | null = null;
   private connected = false;
   private browserSupported = true;
   private peer: DeviceStatus | null = null;
@@ -64,8 +63,6 @@ export class ParentTalkModel {
   constructor(
     private readonly clock: Clock,
     private readonly onChange: (fields: ParentTalkFields) => void,
-    /** The core's window ended by itself (not by Stop): the platform gives one short pulse. */
-    private readonly onListenWindowEnded: () => void = () => undefined,
   ) {}
 
   get state(): ParentTalkFields {
@@ -82,7 +79,6 @@ export class ParentTalkModel {
     this.step = this.step === "sheet" ? "unknown" : this.step;
     this.unconfirmed = false;
     this.clearMicSilent();
-    this.afterListenUntil = null;
     this.connected = false;
     this.peer = null;
     this.paused = false;
@@ -124,13 +120,6 @@ export class ParentTalkModel {
     return this.phase === "requesting" || this.phase === "talking";
   }
 
-  /** The parent chose "keep listening": the after-talk line is no longer needed. */
-  clearAfterListen(): void {
-    this.afterListenUntil = null;
-    this.syncClock();
-    this.publish();
-  }
-
   /**
    * The level of the parent's own microphone while a talk has it attached. Presentation only:
    * nothing here reaches the core, and the line stays visual (the screen never speaks it).
@@ -167,14 +156,6 @@ export class ParentTalkModel {
       case "peer_status":
         this.onPeerStatus(event.status);
         break;
-      case "after_talk_listen_started":
-        // The end is the core's own clock; the page adds nothing.
-        this.afterListenUntil = elapsedAt(event.until_ms);
-        break;
-      case "after_talk_listen_ended":
-        this.afterListenUntil = null;
-        this.onListenWindowEnded();
-        break;
       default:
         break;
     }
@@ -199,7 +180,6 @@ export class ParentTalkModel {
       case "talking":
         this.phase = "talking";
         this.until = elapsedAt(state.until_ms);
-        this.afterListenUntil = null;
         return;
       case "ended":
         return this.onEnded(state.reason);
@@ -216,7 +196,6 @@ export class ParentTalkModel {
     this.denied = null;
     this.unconfirmed = false;
     this.clearMicSilent();
-    this.afterListenUntil = null;
   }
 
   private onEnded(reason: TalkEnd): void {
@@ -315,7 +294,6 @@ export class ParentTalkModel {
       talkUnconfirmed: this.unconfirmed,
       talkAudibleUncertain: this.peer?.talk_audible === "uncertain",
       talkMicSilent: this.micSilent,
-      afterTalkListenUntilElapsedMs: this.afterListenUntil,
     };
   }
 

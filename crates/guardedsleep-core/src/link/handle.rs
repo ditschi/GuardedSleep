@@ -324,6 +324,7 @@ impl Link {
         }
         match input {
             LinkInput::SetListen { enabled } => self.on_set_listen(enabled, out),
+            LinkInput::ExtendListen => self.on_extend_listen(out),
             LinkInput::RequestProbe => self.on_request_probe(out),
             LinkInput::RequestRejoin => {
                 self.send_app(&DataMessage::ReopenJoin, out);

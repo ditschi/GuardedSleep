@@ -90,14 +90,14 @@ test("listen: audio reaches the parent only while Listen is on", async () => {
     await expect(listen).toBeEnabled();
     await listen.focus();
     await parent.keyboard.press("Enter");
-    await expect(listen).toHaveAttribute("data-listen", "on");
+    await expect(parent.getByTestId("listen_line")).toBeVisible();
     await expectGateOpen(baby);
     await parent.waitForTimeout(1_000);
     expect(await bytesPerPacket(parent, 3_000)).toBeGreaterThan(LOUD_FRAME_BYTES);
 
     // Listen off: the gate closes again.
-    await parent.keyboard.press("Enter");
-    await expect(listen).toHaveAttribute("data-listen", "off");
+    await parent.getByTestId("listen_stop_button").click();
+    await expect(listen).toBeVisible();
     await expectGateClosed(baby);
     await expectNoPackets(parent, 3_000);
   });

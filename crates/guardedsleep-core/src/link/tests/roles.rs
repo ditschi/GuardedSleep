@@ -54,11 +54,12 @@ fn only_the_parent_pauses_and_requests() {
 }
 
 #[test]
-fn listening_acknowledges_a_starting_event_and_the_pause_restart_window() {
+fn listening_marks_a_starting_event_as_a_reaction_without_an_acknowledge() {
     let (mut p, _) = started(Role::Parent);
     p.handle(1, LinkInput::SetListen { enabled: true });
     clocked(&mut p, at(10)).on_noise_alert(false, &mut Vec::new());
-    assert!(p.watch.event.as_ref().unwrap().acked);
+    let e = p.watch.event.as_ref().unwrap();
+    assert!(e.listened && !e.acked);
     // Pause restart: loud within the window restarts (acknowledged only by listening),
     // an older event is over.
     let (mut p, _) = started(Role::Parent);

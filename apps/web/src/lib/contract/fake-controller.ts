@@ -228,16 +228,9 @@ function manageActions(log: Log) {
   } satisfies Partial<AppController>;
 }
 
-/** The parent monitor: listen, pause, alerts, restored and missed notices, the page guard. */
-function parentActions({ parent, pageGuard }: Stores, log: Log) {
+/** The Quiet pause of the fake parent: start, extend, end. */
+function pauseActions(parent: Stores["parent"], log: Log) {
   return {
-    ...alertPresetActions(),
-    setListen(mode) {
-      log("setListen", mode);
-      parent.update((s) => ({ ...s, listen: mode }));
-    },
-    requestTestAlert: stub(log, "requestTestAlert"),
-    closeTestSheet: stub(log, "closeTestSheet"),
     startPause() {
       log("startPause");
       parent.update((s) =>
@@ -269,6 +262,25 @@ function parentActions({ parent, pageGuard }: Stores, log: Log) {
         pauseEndedByTap: true,
       }));
     },
+  } satisfies Partial<AppController>;
+}
+
+/** The parent monitor: listen, pause, alerts, restored and missed notices, the page guard. */
+function parentActions({ parent, pageGuard }: Stores, log: Log) {
+  return {
+    ...alertPresetActions(),
+    setListen(mode) {
+      log("setListen", mode);
+      parent.update((s) => ({
+        ...s,
+        listen: mode,
+        listenUntilElapsedMs: mode === "off" ? null : s.listenUntilElapsedMs,
+      }));
+    },
+    extendListen: stub(log, "extendListen"),
+    requestTestAlert: stub(log, "requestTestAlert"),
+    closeTestSheet: stub(log, "closeTestSheet"),
+    ...pauseActions(parent, log),
     switchSessionAlertSetting(setting) {
       log("switchSessionAlertSetting", setting);
       parent.update((s) => ({ ...s, alertSetting: setting }));

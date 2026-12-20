@@ -81,9 +81,6 @@ export class Effects implements ParentEffects {
     this.mutes.push(muted);
     this.log.push(`mute:${muted}`);
   }
-  listenStopped(): void {
-    this.log.push("listenStopped");
-  }
   testAlertArrived(wallMs: number): void {
     this.log.push(`test:${wallMs}`);
   }

@@ -190,23 +190,12 @@ fn a_pause_alone_keeps_the_parent_calm() {
 
 #[test]
 // spec: parent-alerts/no-vibration-while-talking-or-listening
-fn no_short_vibration_while_the_listen_after_a_talk_runs() {
+fn no_short_vibration_in_an_event_a_talk_took_part_in() {
     let mut r = after_a_full_alarm();
-    r.l.arm_after_listen_for_test(60_000);
-    let during = re_report(&mut r, 50_900, 1);
-    assert!(!during.contains("ShortVibration"), "{during}");
-    let after = re_report(&mut r, 90_900, 1);
-    assert!(after.contains("ShortVibration"), "{after}");
-}
-
-#[test]
-// spec: parent-alerts/no-vibration-while-talking-or-listening
-fn no_short_vibration_in_an_event_a_talk_press_covered() {
-    let mut r = after_a_full_alarm();
-    // A press of the talk button marks the running event covered (`press_talk`); a live talk
+    // A granted talk marks the running event as talked (`talk_granted`); a live talk
     // needs a verified link, which this fake-clock setup does not have.
     if let Some(e) = r.l.watch.event.as_mut() {
-        e.talk_covered = true;
+        e.talked = true;
     }
     let text = re_report(&mut r, 50_900, 1);
     assert!(!text.contains("ShortVibration"), "{text}");

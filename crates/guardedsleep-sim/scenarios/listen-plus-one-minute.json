@@ -1,0 +1,104 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "listen-plus-one-minute",
+  "description": "Three taps on +1 min move the end of a Listen from 80 s to 260 s; nothing ends it before.",
+  "spec": "audio-monitoring/forgotten-open-microphone",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby",
+      "role": "baby"
+    },
+    {
+      "id": "parent",
+      "role": "parent"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 14000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.01,
+      "for_ms": 6000
+    },
+    {
+      "at": 20000,
+      "do": "input",
+      "peer": "parent",
+      "input": {
+        "type": "set_listen",
+        "enabled": true
+      }
+    },
+    {
+      "at": 30000,
+      "do": "input",
+      "peer": "parent",
+      "input": {
+        "type": "extend_listen"
+      }
+    },
+    {
+      "at": 31000,
+      "do": "input",
+      "peer": "parent",
+      "input": {
+        "type": "extend_listen"
+      }
+    },
+    {
+      "at": 32000,
+      "do": "input",
+      "peer": "parent",
+      "input": {
+        "type": "extend_listen"
+      }
+    },
+    {
+      "at": 26000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.01,
+      "for_ms": 300000
+    },
+    {
+      "at": 330000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "baby",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent",
+      "event": "listen_changed",
+      "where": {
+        "enabled": false
+      },
+      "count": 1,
+      "within_ms": [260000, 261500]
+    },
+    {
+      "peer": "parent",
+      "event": "listen_changed",
+      "where": {
+        "enabled": false
+      },
+      "count": 0,
+      "within_ms": [0, 259000]
+    }
+  ]
+}
