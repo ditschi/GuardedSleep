@@ -4,6 +4,7 @@
 
 use serde_json::{Map, Value, json};
 
+use super::child_state::child_state_fields;
 use super::invite::invite_fields;
 use super::manage::manage_fields;
 use super::{DataMessage, NoiseEventRef};
@@ -51,11 +52,7 @@ fn family_of(m: &DataMessage) -> Family {
         | DataMessage::SetNoiseGate { .. }
         | DataMessage::StopNotice
         | DataMessage::Mailboxes { .. } => Family::State,
-        DataMessage::NoiseAck { .. }
-        | DataMessage::NoiseAckedElsewhere { .. }
-        | DataMessage::NoiseAckResult { .. }
-        | DataMessage::NoiseClaimEnded { .. }
-        | DataMessage::ChildState { .. }
+        DataMessage::ChildState { .. }
         | DataMessage::ChildStateResult { .. }
         | DataMessage::ChildStateOther { .. }
         | DataMessage::ChildStateSeen { .. }
@@ -210,35 +207,8 @@ fn state_fields(m: &DataMessage) -> Option<Map<String, Value>> {
 /// The messages between a parent and a baby hub (`multi-parent-pairings`).
 fn hub_fields(m: &DataMessage) -> Option<Map<String, Value>> {
     match m {
-        DataMessage::NoiseAck { event } => Some(message_with(
-            "noise_ack",
-            [("event", Some(event_json(event)))],
-        )),
-        DataMessage::NoiseAckedElsewhere { event, since } => Some(message_with(
-            "noise_acked_elsewhere",
-            [
-                ("event", Some(event_json(event))),
-                ("since", Some((*since).into())),
-            ],
-        )),
-        DataMessage::NoiseAckResult {
-            event,
-            delivered,
-            nobody_else,
-        } => Some(message_with(
-            "noise_ack_result",
-            [
-                ("event", Some(event_json(event))),
-                ("delivered", Some((*delivered).into())),
-                ("nobody_else", Some((*nobody_else).into())),
-            ],
-        )),
-        DataMessage::NoiseClaimEnded { event } => Some(message_with(
-            "noise_claim_ended",
-            [("event", Some(event_json(event)))],
-        )),
         DataMessage::ReopenJoin => Some(message_with("reopen_join", [])),
-        _ => None,
+        _ => child_state_fields(m),
     }
 }
 

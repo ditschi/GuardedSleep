@@ -69,7 +69,7 @@ fn held_state(mode: &str) -> BabyHub {
     hub
 }
 
-// spec: link-supervision/child-state-lease-refresh
+// spec: link-supervision/the-hub-adds-the-holder-s-name
 #[test]
 fn a_start_makes_the_sender_the_holder_and_tells_the_other_parent_with_the_name() {
     let mut hub = named_hub();
@@ -82,7 +82,7 @@ fn a_start_makes_the_sender_the_holder_and_tells_the_other_parent_with_the_name(
     );
 }
 
-// spec: link-supervision/child-state-lease-refresh
+// spec: link-supervision/refreshes-stop-while-the-link-stays-up-failure
 #[test]
 fn a_refresh_every_20_seconds_keeps_the_state_past_the_stale_limit() {
     let mut hub = held_state("visit");
@@ -97,7 +97,7 @@ fn a_refresh_every_20_seconds_keeps_the_state_past_the_stale_limit() {
     );
 }
 
-// spec: link-supervision/child-state-lease-stale
+// spec: link-supervision/refreshes-stop-while-the-link-stays-up-failure
 #[test]
 fn no_refresh_for_90_seconds_ends_the_state_as_lost_but_not_a_moment_before() {
     let mut hub = held_state("visit");
@@ -112,7 +112,7 @@ fn no_refresh_for_90_seconds_ends_the_state_as_lost_but_not_a_moment_before() {
     );
 }
 
-// spec: link-supervision/child-state-lease-link-down
+// spec: link-supervision/holder-s-connection-lost-during-a-visit-failure
 #[test]
 fn a_holder_link_down_for_60_seconds_ends_the_state_as_lost_not_at_59_9() {
     let mut hub = held_state("visit");
@@ -130,7 +130,7 @@ fn a_holder_link_down_for_60_seconds_ends_the_state_as_lost_not_at_59_9() {
     );
 }
 
-// spec: link-supervision/child-state-on-link-open
+// spec: link-supervision/a-parent-joins-during-a-state
 #[test]
 fn the_other_parent_that_connects_while_a_state_is_held_gets_it_replayed() {
     let mut hub = held_state("stay");
@@ -145,7 +145,7 @@ fn the_other_parent_that_connects_while_a_state_is_held_gets_it_replayed() {
     );
 }
 
-// spec: link-supervision/child-state-on-link-open
+// spec: link-supervision/the-hub-restarts-failure
 #[test]
 fn a_link_that_opens_while_nothing_is_held_gets_an_explicit_none() {
     let mut hub = named_hub();
@@ -166,14 +166,14 @@ fn a_link_that_opens_while_nothing_is_held_gets_an_explicit_none() {
     );
 }
 
-// spec: link-supervision/child-state-hub-restart
+// spec: link-supervision/the-hub-restarts-failure
 #[test]
 fn a_hub_that_starts_afresh_holds_no_state() {
     let hub = named_hub();
     assert_eq!(hub.child_state_holder(), None);
 }
 
-// spec: link-supervision/child-state-second-start-held
+// spec: link-supervision/a-second-start-is-refused-failure
 #[test]
 fn a_second_start_while_one_is_held_gets_held_and_the_first_holder_stays() {
     let mut hub = held_state("visit");
@@ -186,7 +186,7 @@ fn a_second_start_while_one_is_held_gets_held_and_the_first_holder_stays() {
     assert_eq!(hub.child_state_holder(), Some(id(0)));
 }
 
-// spec: link-supervision/child-state-ceiling-visit
+// spec: link-supervision/no-confirmation-for-32-minutes-failure
 #[test]
 fn a_visit_with_no_confirmation_for_32_minutes_ends_as_unconfirmed_though_refreshed() {
     let mut hub = held_state("visit");
@@ -208,12 +208,22 @@ fn a_visit_with_no_confirmation_for_32_minutes_ends_as_unconfirmed_though_refres
     );
 }
 
-// spec: link-supervision/child-state-ceiling-confirm
+// spec: link-supervision/no-confirmation-for-32-minutes-failure
 #[test]
 fn a_repeated_visit_start_is_a_confirmation_and_restarts_the_32_minutes() {
     let mut hub = held_state("visit");
-    deliver(&mut hub, id(0), T0 + 31 * 60_000, &start(1, "visit"));
-    tick(&mut hub, T0 + 33 * 60_000);
+    let confirmed = T0 + 31 * 60_000;
+    let mut now = T0;
+    while now + 20_000 < confirmed {
+        now += 20_000;
+        deliver(&mut hub, id(0), now, &refresh(1));
+    }
+    deliver(&mut hub, id(0), confirmed, &start(1, "visit"));
+    now = confirmed;
+    while now + 20_000 <= T0 + 33 * 60_000 {
+        now += 20_000;
+        deliver(&mut hub, id(0), now, &refresh(1));
+    }
     assert_eq!(
         hub.child_state_holder(),
         Some(id(0)),
@@ -221,7 +231,7 @@ fn a_repeated_visit_start_is_a_confirmation_and_restarts_the_32_minutes() {
     );
 }
 
-// spec: link-supervision/child-state-ceiling-stay
+// spec: link-supervision/no-confirmation-for-8-hours-and-2-minutes-failure
 #[test]
 fn a_stay_with_no_confirmation_for_8_hours_2_minutes_ends_as_unconfirmed() {
     let mut hub = held_state("stay");
@@ -244,7 +254,7 @@ fn a_stay_with_no_confirmation_for_8_hours_2_minutes_ends_as_unconfirmed() {
     );
 }
 
-// spec: link-supervision/child-state-delivered
+// spec: link-supervision/a-late-answer-is-not-delivered-failure
 #[test]
 fn the_other_parent_answering_within_5_seconds_means_delivered() {
     let mut hub = named_hub();
@@ -257,7 +267,7 @@ fn the_other_parent_answering_within_5_seconds_means_delivered() {
     );
 }
 
-// spec: link-supervision/child-state-not-delivered
+// spec: link-supervision/message-does-not-reach-the-other-device-failure
 #[test]
 fn no_answer_within_5_seconds_ends_it_on_the_other_link_and_tells_the_holder_not_reached() {
     let mut hub = named_hub();
@@ -278,13 +288,13 @@ fn no_answer_within_5_seconds_ends_it_on_the_other_link_and_tells_the_holder_not
         "{got:?}"
     );
     assert!(
-        ended_with(&out, 1, ChildStateReason::Unanswered),
+        ended_with(&out, 1, ChildStateReason::Lost),
         "{:?}",
         others(&out, 1)
     );
 }
 
-// spec: link-supervision/child-state-nobody-else
+// spec: link-supervision/only-one-parent-device-connected
 #[test]
 fn a_start_with_no_other_parent_connected_says_nobody_else() {
     let mut hub = named_hub();
@@ -305,7 +315,7 @@ fn a_start_with_no_other_parent_connected_says_nobody_else() {
     );
 }
 
-// spec: link-supervision/child-state-name
+// spec: link-supervision/a-long-name-is-cut
 #[test]
 fn the_hub_cuts_the_relayed_name_to_64_characters() {
     let mut links = Vec::new();
@@ -329,7 +339,7 @@ fn the_hub_cuts_the_relayed_name_to_64_characters() {
     );
 }
 
-// spec: link-supervision/child-state-name
+// spec: link-supervision/an-empty-name-falls-back
 #[test]
 fn a_holder_with_no_stored_name_is_relayed_with_an_empty_name() {
     let mut hub = BabyHub::new(HubConfig {
@@ -350,7 +360,7 @@ fn a_holder_with_no_stored_name_is_relayed_with_an_empty_name() {
     );
 }
 
-// spec: link-supervision/child-state-hygiene
+// spec: link-supervision/a-parent-sends-a-hub-only-reason-failure
 #[test]
 fn a_parent_that_sends_a_hub_only_reason_is_rejected_and_changes_nothing() {
     for why in ["lost", "unconfirmed"] {
@@ -364,7 +374,7 @@ fn a_parent_that_sends_a_hub_only_reason_is_rejected_and_changes_nothing() {
     }
 }
 
-// spec: link-supervision/child-state-hygiene
+// spec: link-supervision/active-ending
 #[test]
 fn a_parent_end_with_an_allowed_reason_ends_the_state() {
     let mut hub = held_state("visit");
@@ -378,7 +388,7 @@ fn a_parent_end_with_an_allowed_reason_ends_the_state() {
     );
 }
 
-// spec: link-supervision/child-state-hygiene
+// spec: link-supervision/a-parent-sends-a-name-failure
 #[test]
 fn a_child_state_with_a_name_field_is_rejected() {
     let mut hub = named_hub();
@@ -389,7 +399,7 @@ fn a_child_state_with_a_name_field_is_rejected() {
     assert!(others(&out, 1).is_empty());
 }
 
-// spec: link-supervision/child-state-hygiene
+// spec: link-supervision/an-oversize-or-too-frequent-message-is-dropped-failure
 #[test]
 fn a_child_state_over_512_bytes_is_dropped_and_counted() {
     let mut hub = named_hub();
@@ -401,7 +411,7 @@ fn a_child_state_over_512_bytes_is_dropped_and_counted() {
     assert_eq!(hub.child_state_dropped(), 1);
 }
 
-// spec: link-supervision/child-state-hygiene
+// spec: link-supervision/an-oversize-or-too-frequent-message-is-dropped-failure
 #[test]
 fn a_second_child_state_within_a_second_is_dropped_and_counted_but_not_at_1000_ms() {
     let mut hub = held_state("visit");
@@ -413,7 +423,7 @@ fn a_second_child_state_within_a_second_is_dropped_and_counted_but_not_at_1000_m
     assert_eq!(hub.child_state_dropped(), dropped + 1, "1000 ms apart");
 }
 
-// spec: link-supervision/child-state-hygiene
+// spec: link-supervision/an-oversize-or-too-frequent-message-is-dropped-failure
 #[test]
 fn a_child_state_from_a_link_that_is_not_pinned_and_trusted_is_ignored() {
     let mut hub = started_hub(2);
@@ -426,7 +436,7 @@ fn a_child_state_from_a_link_that_is_not_pinned_and_trusted_is_ignored() {
     assert!(others(&out, 0).is_empty());
 }
 
-// spec: link-supervision/child-state-hygiene
+// spec: link-supervision/a-parent-sends-a-hub-only-reason-failure
 #[test]
 fn hub_only_messages_from_a_parent_are_ignored() {
     let mut hub = held_state("visit");
@@ -439,7 +449,7 @@ fn hub_only_messages_from_a_parent_are_ignored() {
     }
 }
 
-// spec: link-supervision/child-state-old-ack
+// spec: link-supervision/an-old-noise-acknowledgment-is-ignored-failure
 #[test]
 fn an_old_noise_ack_changes_neither_the_state_nor_the_other_parent() {
     let mut hub = held_state("visit");

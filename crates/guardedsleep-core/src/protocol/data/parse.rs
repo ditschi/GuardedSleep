@@ -3,6 +3,7 @@
 
 use serde_json::{Map, Value};
 
+use super::child_state::{MAX_CHILD_STATE_BYTES, is_child_state_kind, parse_child_state};
 use super::invite::parse_invite;
 use super::manage::parse_manage;
 use super::{DataMessage, NoiseEventRef};
@@ -68,7 +69,7 @@ fn parse_versioned(raw: &str, version: WireVersion) -> Option<DataMessage> {
     }
     monitoring
         .or_else(|| parse_state(&o))
-        .or_else(|| parse_hub(&o))
+        .or_else(|| parse_hub(&o, raw.len()))
         .or_else(|| parse_pairing(&o))
         .or_else(|| parse_talk(&o))
         .or_else(|| parse_manage(kind_of(&o)?, &o))
@@ -177,27 +178,14 @@ fn parse_mailboxes(o: &Map<String, Value>) -> Option<DataMessage> {
 }
 
 /// v3 kinds between a parent and a baby hub (`multi-parent-pairings`).
-fn parse_hub(o: &Map<String, Value>) -> Option<DataMessage> {
+fn parse_hub(o: &Map<String, Value>, raw_len: usize) -> Option<DataMessage> {
     match kind_of(o)? {
-        "noise_ack" => Some(DataMessage::NoiseAck {
-            event: parse_event_ref(o.get("event")?)?,
-        }),
-        "noise_acked_elsewhere" => Some(DataMessage::NoiseAckedElsewhere {
-            event: parse_event_ref(o.get("event")?)?,
-            since: as_uint(o.get("since")?)?,
-        }),
-        "noise_ack_result" => Some(DataMessage::NoiseAckResult {
-            event: parse_event_ref(o.get("event")?)?,
-            delivered: o.get("delivered")?.as_bool()?,
-            // Absent in frames of an older baby; a present but non-boolean value is malformed.
-            nobody_else: match o.get("nobody_else") {
-                None => false,
-                Some(v) => v.as_bool()?,
-            },
-        }),
-        "noise_claim_ended" => Some(DataMessage::NoiseClaimEnded {
-            event: parse_event_ref(o.get("event")?)?,
-        }),
+        kind if is_child_state_kind(kind) => {
+            // Strict size: only these four are held to 512 bytes, the rest to the global limit.
+            (raw_len <= MAX_CHILD_STATE_BYTES)
+                .then(|| parse_child_state(kind, o))
+                .flatten()
+        }
         "reopen_join" => Some(DataMessage::ReopenJoin),
         _ => None,
     }

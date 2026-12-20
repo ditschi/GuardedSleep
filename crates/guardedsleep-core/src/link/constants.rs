@@ -39,12 +39,22 @@ pub(super) const GATE_UNDO_WINDOW_MS: u64 = 600_000;
 /// baby's rate limit plus 1 s, so a second tap after a failure lands after the baby's `>=` check.
 /// One copy for Kotlin and TypeScript (`audio-monitoring`, "Request while the link is down").
 pub const SILENCE_REQUEST_WINDOW_MS: u64 = QUIET_RATE_MS + 1_000;
-/// How long a going-to-the-baby claim holds on the hub's clock; no platform timer is involved
-/// (`multi-parent-pairings`, parent-alerts "Going-to-the-baby claim").
-pub const CLAIM_TTL_MS: u64 = 180_000;
-/// How long the claiming parent waits for the hub's `noise_ack_result` (core clock) before it
-/// reports "not delivered".
-pub const CLAIM_RESULT_TIMEOUT_MS: u64 = 5_000;
+/// The holder of the child state refreshes it this often (`one-quiet-rule` D5).
+pub const CHILD_STATE_REFRESH_MS: u64 = 20_000;
+/// The hub ends a state whose holder's link is up and silent this long (`lost`), and the other
+/// parent's core ends the state the hub stopped refreshing after the same time.
+pub const CHILD_STATE_STALE_MS: u64 = 90_000;
+/// The hub ends a state whose holder's link has been down this long (`lost`).
+pub const CHILD_STATE_LOST_MS: u64 = 60_000;
+/// The longest a visit lasts without a confirmation, however it is refreshed (`unconfirmed`).
+pub const CHILD_STATE_VISIT_CEILING_MS: u64 = 32 * 60_000;
+/// The longest a stay lasts without a confirmation, however it is refreshed (`unconfirmed`).
+pub const CHILD_STATE_STAY_CEILING_MS: u64 = (8 * 60 + 2) * 60_000;
+/// How long the hub waits for the other parent's `child_state_seen` before it calls the state not
+/// delivered.
+pub const CHILD_STATE_SEEN_MS: u64 = 5_000;
+/// The baby's link takes at most one `child_state` per this long from one parent.
+pub const CHILD_STATE_RATE_MS: u64 = 1_000;
 /// The probe tone of a test alert (`multi-parent-pairings`, design 4.1): frequency, length and RMS
 /// the platforms render with the values of `LinkAction::ProbeTone`, and the quiet time after it
 /// before another link may send audio again. One copy for Kotlin and TypeScript.

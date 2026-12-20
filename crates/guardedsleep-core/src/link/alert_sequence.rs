@@ -194,19 +194,9 @@ impl AlertProgress {
         self.realerts = earlier.realerts;
     }
 
-    /// Another parent device claimed the event.
-    pub(super) fn silence(&mut self) {
-        self.silenced = true;
-    }
-
     /// Whether another parent's claim holds this alert back.
     pub(super) fn is_silenced(&self) -> bool {
         self.silenced
-    }
-
-    /// The claim ended. Returns whether the alert was silenced.
-    pub(super) fn resume(&mut self) -> bool {
-        std::mem::take(&mut self.silenced)
     }
 }
 

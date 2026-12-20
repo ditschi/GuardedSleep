@@ -345,8 +345,10 @@ pub(super) struct ParentWatch {
     pub(super) gate_control: Option<bool>,
     pub(super) low_fired: bool,
     pub(super) critical_fired: bool,
-    /// The going-to-the-baby claim, from either side of it.
-    pub(super) claim: super::claim::ClaimWatch,
+    /// The baby's id of the running noise event, from its last `noise_alert`.
+    pub(super) peer_ref: Option<NoiseEventRef>,
+    /// The child state, from the parent's side.
+    pub(super) child: super::child_state::ChildWatch,
 }
 
 /// The baby's microphone, noise gate and status.
@@ -374,8 +376,8 @@ pub(super) struct BabyAudio {
     pub(super) other_parent_gate: Option<GateRelation>,
     /// The hub's word on the permission and the run's manage changes (`SetManageInfo`).
     pub(super) manage_info: Option<(bool, u8)>,
-    /// Hub member only: a `noise_ack` of the parent that the hub has not taken yet.
-    pub(super) claim_ack: Option<super::claim::ClaimAck>,
+    /// Hub member only: what a parent sent about the child state that the hub has not taken yet.
+    pub(super) child: super::child_state::ChildIntake,
     /// Hub member only: a trusted parent sent `reopen_join` that the hub has not taken yet.
     pub(super) rejoin_asked: bool,
     /// Hub member only: manage requests of a trusted manager that the hub has not taken yet.
@@ -437,7 +439,7 @@ impl BabyAudio {
             other_parent: None,
             other_parent_gate: None,
             manage_info: None,
-            claim_ack: None,
+            child: super::child_state::ChildIntake::default(),
             rejoin_asked: false,
             manage_asked: Vec::new(),
             joined: None,

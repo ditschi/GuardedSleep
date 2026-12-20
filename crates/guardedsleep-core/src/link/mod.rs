@@ -39,7 +39,7 @@ mod audio;
 mod audio_tail;
 mod build;
 mod chain;
-mod claim;
+mod child_state;
 mod clock;
 mod config;
 mod constants;
@@ -69,6 +69,7 @@ mod missed_events;
 mod negotiation;
 mod noise_event;
 mod outbound;
+mod peer_event;
 mod peer_messages;
 mod peers;
 mod pin;
@@ -95,13 +96,14 @@ mod verified;
 
 pub use alert_sequence::{AlertPreset, AlertSetting, AlertSettingError};
 pub use ambient::StartVolumeWord;
-pub(crate) use claim::ClaimAck;
+pub(crate) use child_state::ChildInbound;
 pub use config::SEED_LEN;
 pub use constants::{
-    ALERT_DELAYS_MS, ALERT_TONE_MS, CLAIM_RESULT_TIMEOUT_MS, CLAIM_TTL_MS, DEFAULT_AUDIO_TAIL_MS,
-    MAX_AUDIO_TAIL_MS, MAX_HEARTBEAT_MS, MIN_AUDIO_TAIL_MS, MIN_HEARTBEAT_MS, PAUSE_DEFAULT_MS,
-    PAUSE_EXTEND_MS, PROBE_TAIL_MS, PROBE_TONE_HZ, PROBE_TONE_MS, PROBE_TONE_RMS,
-    SILENCE_REQUEST_WINDOW_MS,
+    ALERT_DELAYS_MS, ALERT_TONE_MS, CHILD_STATE_LOST_MS, CHILD_STATE_RATE_MS,
+    CHILD_STATE_REFRESH_MS, CHILD_STATE_SEEN_MS, CHILD_STATE_STALE_MS, CHILD_STATE_STAY_CEILING_MS,
+    CHILD_STATE_VISIT_CEILING_MS, DEFAULT_AUDIO_TAIL_MS, MAX_AUDIO_TAIL_MS, MAX_HEARTBEAT_MS,
+    MIN_AUDIO_TAIL_MS, MIN_HEARTBEAT_MS, PAUSE_DEFAULT_MS, PAUSE_EXTEND_MS, PROBE_TAIL_MS,
+    PROBE_TONE_HZ, PROBE_TONE_MS, PROBE_TONE_RMS, SILENCE_REQUEST_WINDOW_MS,
 };
 pub(crate) use constants::{ALERT_LOG_CAP, MAX_AUDIO_GAP_MS};
 pub use event::{GateRequestState, GateSource, LinkEvent};
@@ -130,7 +132,7 @@ use crate::ice::IceServer;
 use crate::invite::InviteMailbox;
 use crate::mailbox::{MailboxId, MailboxKind};
 use crate::pairing::ParentSecret;
-use crate::protocol::{DeviceStatus, IceCandidate, Role};
+use crate::protocol::{ChildStateMode, ChildStateReason, DeviceStatus, IceCandidate, Role};
 use crate::talk::TalkLevel;
 
 /// When one alert channel (vibration or sound) starts: `on` and the delay after the event start.
@@ -361,10 +363,15 @@ pub enum LinkInput {
     /// Parent: the user reacted to the current noise event (Stop sound, Stop vibration). Listen
     /// and pause acknowledge through their own inputs.
     AcknowledgeNoise,
-    /// Parent: "I'm going to the baby" for the running noise event (`multi-parent-pairings`,
-    /// parent-alerts "Going-to-the-baby claim"). Only offered while the baby reports a second
-    /// parent device; it acknowledges the event like a reaction and sends `noise_ack`.
-    ClaimNoise,
+    /// Parent: "I'm with the child" (`Visit` or `Stay`; `one-quiet-rule` D5). A repeat is a
+    /// confirmation. The core refreshes it every 20 s and sends it again after a link-up.
+    StartChildState {
+        mode: ChildStateMode,
+    },
+    /// Parent: the holder ends its state (`Ended`, or `Stopped` when the monitoring stops).
+    EndChildState {
+        reason: ChildStateReason,
+    },
     /// Parent: ask the baby unit to let the other parent device join again (`reopen_join` over
     /// the DataChannel; `multi-parent-pairings`, "Rejoin limits"). The baby unit decides.
     RequestRejoin,

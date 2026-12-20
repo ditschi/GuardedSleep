@@ -74,11 +74,6 @@ impl Link {
         self.audio.mic_enabled = on;
     }
 
-    /// The noise event that started last, as the gate outcome of the hub would have set it.
-    pub(crate) fn current_event_for_test(&mut self, event: NoiseEventRef) {
-        self.audio.event = Some(event);
-    }
-
     /// The events a released link took into its log: `(since, complete)`.
     pub(crate) fn released_seed_for_test(&self) -> Option<(u64, bool)> {
         self.audio.released_seed

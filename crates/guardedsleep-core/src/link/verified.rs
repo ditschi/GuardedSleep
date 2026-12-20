@@ -70,6 +70,7 @@ impl Link {
                 out.push(LinkAction::PersistConnected);
             }
             self.outage.chime_due = true;
+            self.child_state_link_up(out);
         }
         let recovery = Recovery {
             first,

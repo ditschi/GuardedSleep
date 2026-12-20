@@ -160,6 +160,7 @@ impl Link {
             }
             LinkInput::AttemptDataOpen { attempt } => self.on_attempt_data_open(attempt, out),
             LinkInput::AttemptDataMessage { attempt, text } => {
+                self.count_oversize_child_state(&text);
                 self.feed_attempt(attempt, out, |a, now| a.on_data_message(now, &text))
             }
             LinkInput::AttemptDataClosed { attempt } => {
@@ -357,7 +358,8 @@ impl Link {
                 self.on_set_alert_setting(vibration, sound)
             }
             LinkInput::AcknowledgeNoise => self.on_acknowledge_noise(),
-            LinkInput::ClaimNoise => self.on_claim_noise(out),
+            LinkInput::StartChildState { mode } => self.on_start_child_state(mode, out),
+            LinkInput::EndChildState { reason } => self.on_end_child_state(reason, out),
             _ => self.parent_ambient_input(input, out),
         }
     }

@@ -44,7 +44,7 @@ fn samples() -> Vec<DataMessage> {
     ]
 }
 
-// spec: link-supervision/child-state-messages
+// spec: link-supervision/the-hub-adds-the-holder-s-name
 #[test]
 fn the_four_messages_round_trip() {
     for m in samples() {
@@ -53,7 +53,7 @@ fn the_four_messages_round_trip() {
     }
 }
 
-// spec: link-supervision/child-state-hygiene
+// spec: link-supervision/a-parent-sends-a-name-failure
 #[test]
 fn a_child_state_with_a_name_an_unknown_mode_or_reason_or_extra_field_is_rejected() {
     for text in [
@@ -69,7 +69,7 @@ fn a_child_state_with_a_name_an_unknown_mode_or_reason_or_extra_field_is_rejecte
     }
 }
 
-// spec: link-supervision/child-state-hygiene
+// spec: link-supervision/an-oversize-or-too-frequent-message-is-dropped-failure
 #[test]
 fn a_child_state_of_512_bytes_parses_and_one_of_513_does_not() {
     let base = r#"{"type":"child_state","v":3,"id":1,"mode":"visit","lease_ms":90000}"#;
@@ -78,23 +78,17 @@ fn a_child_state_of_512_bytes_parses_and_one_of_513_does_not() {
     assert_eq!(parse(&pad(513)), None, "513 bytes");
 }
 
-// spec: link-supervision/child-state-name
+// spec: link-supervision/a-long-name-is-cut
 #[test]
 fn a_64_character_name_of_four_byte_characters_fits_in_512_bytes() {
     let m = DataMessage::ChildStateOther {
         id: u64::from(u32::MAX),
-        mode: ChildStateMode::Stay,
-        lease_ms: 90_000,
-        reason: Some(ChildStateReason::Unanswered),
+        mode: ChildStateMode::End,
+        lease_ms: 0,
+        reason: Some(ChildStateReason::Unconfirmed),
         name: "😀".repeat(64),
     };
     let text = encode_data_message(&m);
     assert!(text.len() <= 512, "{} bytes", text.len());
     assert_eq!(parse(&text), Some(m));
-}
-
-// spec: link-supervision/child-state-old-ack
-#[test]
-fn the_old_claim_messages_still_parse_until_the_green_step_replaces_them() {
-    assert!(parse(r#"{"type":"noise_ack","v":3,"event":{"nonce":7,"seq":2}}"#).is_some());
 }
