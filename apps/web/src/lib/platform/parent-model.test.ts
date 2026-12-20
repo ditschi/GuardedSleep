@@ -685,16 +685,41 @@ describe("events", () => {
       t.model.setListen("on", elapsedAt(t.time.now));
       t.event({ type: "listen_changed", enabled: false });
       expect(t.state.listen).toBe("off");
-      expect(t.effects.log).toContain("listenStopped");
+      expect(t.effects.log).toContain("mute:true");
     });
 
-    it("listening stops by itself after 60 minutes", () => {
+    // spec: audio-monitoring/forgotten-open-microphone
+    it("keeps the end of the core's Listen and counts no time of its own", () => {
       t.model.setListen("on", elapsedAt(t.time.now));
-      t.advance(59 * 60_000);
+      t.event({ type: "listen_until", until_ms: t.time.now + 60_000 });
+      expect(t.state.listenUntilElapsedMs).toBe(elapsedAt(t.time.now + 60_000));
+      t.advance(2 * 60 * 60_000);
       expect(t.state.listen).toBe("on");
-      t.advance(61_000);
+    });
+
+    // spec: audio-monitoring/extending-listen
+    it("follows a later end after +1 min", () => {
+      t.model.setListen("on", elapsedAt(t.time.now));
+      t.event({ type: "listen_until", until_ms: t.time.now + 60_000 });
+      t.event({ type: "listen_until", until_ms: t.time.now + 120_000 });
+      expect(t.state.listenUntilElapsedMs).toBe(elapsedAt(t.time.now + 120_000));
+    });
+
+    // spec: talk-back/parent-was-listening
+    it("a Listen the core started after a talk release turns the mode on and unmutes", () => {
+      t.event({ type: "listen_changed", enabled: true });
+      t.event({ type: "listen_until", until_ms: t.time.now + 60_000 });
+      expect(t.state.listen).toBe("on");
+      expect(t.effects.log).toContain("mute:false");
+    });
+
+    // spec: audio-monitoring/forgotten-open-microphone
+    it("the end of the Listen clears the end time", () => {
+      t.model.setListen("on", elapsedAt(t.time.now));
+      t.event({ type: "listen_until", until_ms: t.time.now + 60_000 });
+      t.event({ type: "listen_changed", enabled: false });
       expect(t.state.listen).toBe("off");
-      expect(t.effects.log).toContain("listenStopped");
+      expect(t.state.listenUntilElapsedMs).toBeNull();
     });
   });
 

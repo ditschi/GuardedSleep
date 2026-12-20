@@ -118,6 +118,20 @@ describe("S10 noise alert", () => {
     await fireEvent.click(await screen.findByTestId("alert_listen"));
     expect(c.calls).toContainEqual(["setListen", "on"]);
   });
+
+  // spec: parent-alerts/noise-during-listen-alerts-at-once
+  it("keeps the alert screen while listening and offers +1 min and Stop on it", async () => {
+    await noiseStarts();
+    c.parent.update((p) => ({
+      ...p,
+      listen: "on",
+      listenUntilElapsedMs: elapsedAt(Date.now() + 40_000),
+    }));
+    expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+    expect(await screen.findByTestId("listen_line")).toHaveTextContent(/Listening, (3[5-9]|40) s/);
+    await fireEvent.click(screen.getByTestId("listen_extend_button"));
+    expect(c.calls).toContainEqual(["extendListen"]);
+  });
 });
 
 describe("S11 connection alert", () => {

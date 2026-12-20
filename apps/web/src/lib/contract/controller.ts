@@ -140,7 +140,10 @@ export interface AppController {
   trustSmartHomeCertificate(target: SmartHomeTarget, fingerprint: string): void;
 
   // Parent
+  /** Starts the one Listen ("on") or stops it ("off"); the core owns its time. */
   setListen(mode: ListenMode): void;
+  /** "+1 min": the core adds 60 s to the end of the running Listen, without a cap. */
+  extendListen(): void;
   requestTestAlert(): void;
   /** The test sheet closed. The web sheet shows no start-volume word, so there is nothing to drop. */
   closeTestSheet(): void;

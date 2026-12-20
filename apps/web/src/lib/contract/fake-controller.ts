@@ -234,8 +234,13 @@ function parentActions({ parent, pageGuard }: Stores, log: Log) {
     ...alertPresetActions(),
     setListen(mode) {
       log("setListen", mode);
-      parent.update((s) => ({ ...s, listen: mode }));
+      parent.update((s) => ({
+        ...s,
+        listen: mode,
+        listenUntilElapsedMs: mode === "off" ? null : s.listenUntilElapsedMs,
+      }));
     },
+    extendListen: stub(log, "extendListen"),
     requestTestAlert: stub(log, "requestTestAlert"),
     closeTestSheet: stub(log, "closeTestSheet"),
     startPause() {

@@ -6,6 +6,7 @@
   import { formatClock, formatElapsed, levelWordKey, spokenDuration } from "../lib/ui/format";
   import Glyph from "../lib/ui/Glyph.svelte";
   import ListenButton from "../lib/ui/ListenButton.svelte";
+  import ListenLine from "../lib/ui/ListenLine.svelte";
   import Meter from "../lib/ui/Meter.svelte";
   import { connectionName, statusHeadline, statusKindOf } from "../lib/ui/parent-view";
   import { everySecond } from "../lib/ui/ticker";
@@ -119,13 +120,22 @@
         </Button>
       {/if}
       <div class="gs-alert__row">
-        <ListenButton
-          variant="alert"
-          mode={$parent.listen}
-          enabled={connected}
-          onchange={(mode) => controller.setListen(mode)}
-          testid="alert_listen"
-        />
+        {#if $parent.listen === "on" && $parent.listenUntilElapsedMs !== null}
+          <ListenLine
+            variant="alert"
+            untilElapsedMs={$parent.listenUntilElapsedMs}
+            nowMs={$everySecond.elapsedMs}
+            onextend={() => controller.extendListen()}
+            onstop={() => controller.setListen("off")}
+          />
+        {:else}
+          <ListenButton
+            variant="alert"
+            enabled={connected}
+            onstart={() => controller.setListen("on")}
+            testid="alert_listen"
+          />
+        {/if}
         <Button variant="alert-outline" testid="alert_pause_button" onclick={pause}>
           {$t("native.ui.pause.chip")}
         </Button>

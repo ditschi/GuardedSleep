@@ -12,7 +12,6 @@
   } from "./talk-constants";
   import {
     budgetWaitUntil,
-    listeningLine,
     stateLine,
     unavailableLine,
     type TalkHint,
@@ -57,7 +56,6 @@
 
   const unavailable = $derived(unavailableLine(talk, web, nowMs));
   const stateText = $derived(stateLine(talk, nowMs));
-  const listening = $derived(listeningLine(talk, nowMs));
   const disabled = $derived(unavailable !== null);
   const busy = $derived(talk.talk.kind === "requesting" || talk.talk.kind === "talking");
   // Unavailable for a known time: an outlined status slot at full contrast, not a dead button.
@@ -70,9 +68,7 @@
       ? $t("native.ui.talk.disabled")
       : busy && stateText
         ? $t(stateText.key, stateText.args)
-        : listening
-          ? $t(listening.key, listening.args)
-          : $t("webScreens.talk.hold"),
+        : $t("webScreens.talk.hold"),
   );
 
   function showHint(kind: TalkHint): void {
