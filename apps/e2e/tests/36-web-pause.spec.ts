@@ -31,6 +31,9 @@ test("Quiet from the alert, extend, end with the chip", async () => {
     // spec: parent-alerts/a-tap-on-the-quiet-chip-ends-quiet
     await withBanner(parent, "paused", (card) => card.getByTestId("quiet_chip").click());
     await expect(banner).toHaveCount(0);
-    await expect(parent.getByTestId("pause_ended_note")).toHaveText("Watching.");
+    // The pulsing baby keeps crying: a new alert may be running at once, and then the status line replaces the note.
+    const note = parent.getByTestId("pause_ended_note");
+    await expect(note.or(parent.getByTestId("status_line"))).toBeVisible();
+    if (await note.isVisible()) await expect(note).toHaveText("Watching.");
   });
 });
