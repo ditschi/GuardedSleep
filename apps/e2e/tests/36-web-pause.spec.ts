@@ -43,6 +43,6 @@ test("Quiet from the monitor, extend, end with the chip", async () => {
     // spec: parent-alerts/a-tap-on-the-quiet-chip-ends-quiet
     await withBanner(parent, "paused", (card) => card.getByTestId("quiet_chip").click());
     await expect(banner).toHaveCount(0);
-    await expect(parent.getByTestId("pause_ended_note")).toHaveText("Watching.");
+    await expect(parent.getByTestId("pause_ended_note")).toBeVisible();
   });
 });

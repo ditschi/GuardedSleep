@@ -97,4 +97,26 @@ describe("statusLineOf", () => {
       untilWallMs: NOW + 60_000,
     });
   });
+
+  // spec: parent-alerts/a-web-parent-follows-the-state
+  it("the other parent's state outranks Quiet and Listen but not an alert", () => {
+    const other = { mode: "visit", name: "Anna" } as const;
+    const line = (over: Partial<ParentMonitorState>) =>
+      statusLineOf(up({ otherChild: other, ...over }), SOUND_AND_VIBRATION, NOW);
+    expect(line({})).toEqual({ kind: "other_child", mode: "visit", name: "Anna" });
+    expect(line({ listen: "on" })).toEqual({ kind: "other_child", mode: "visit", name: "Anna" });
+    expect(line({ pause: pause(NOW + 600_000) })).toEqual({
+      kind: "other_child",
+      mode: "visit",
+      name: "Anna",
+    });
+    expect(line({ noiseAlertActive: true })).toEqual({ kind: "noise_now" });
+  });
+
+  // spec: parent-alerts/a-web-parent-follows-the-state
+  it("an end line stands in for the line until it goes", () => {
+    expect(
+      statusLineOf(up({ childEnd: { kind: "lost", name: null } }), SOUND_AND_VIBRATION, NOW),
+    ).toEqual({ kind: "child_end", end: "lost", name: null });
+  });
 });
