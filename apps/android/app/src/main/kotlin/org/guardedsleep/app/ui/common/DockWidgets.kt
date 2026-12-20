@@ -114,63 +114,6 @@ fun DockTiles(
     }
 }
 
-// ---- pause snackbar ----------------------------------------------------------------------------
-
-/** One tap on the Pause control pauses for this many minutes (`parent-alerts`). */
-const val PAUSE_TAP_MINUTES = 10
-
-/**
- * "Noise alerts paused for {minutes} min" with Undo. The core decides whether and how long the Undo
- * is offered (`PauseStarted.undo_until_ms`, longer with a screen reader); the screen shows it while
- * the contract says so (design section 8).
- */
-@Composable
-fun PauseSnackbar(minutes: Int, onUndo: () -> Unit, modifier: Modifier = Modifier) {
-    val scheme = MaterialTheme.colorScheme
-    Row(
-        modifier
-            .fillMaxWidth()
-            .heightIn(min = 52.dp)
-            .background(scheme.inverseSurface, RoundedCornerShape(14.dp))
-            .padding(start = 16.dp, end = 6.dp)
-            .testTag("parent_pause_snackbar"),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Text(
-            stringResource(R.string.native_ui_pause_snackbar, minutes),
-            Modifier.weight(1f),
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = scheme.inverseOnSurface,
-        )
-        Box(
-            Modifier.heightIn(min = MinTouch)
-                .widthIn(min = MinTouch)
-                .clickable(role = Role.Button, onClick = onUndo)
-                .padding(horizontal = 14.dp)
-                .testTag("pause_undo_button"),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                stringResource(R.string.native_ui_pause_undo),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.ExtraBold,
-                color = scheme.inverseOnSurface,
-            )
-        }
-    }
-}
-
-/**
- * True while the pause tile is the labelled "Paused" state; kept here so the tile text is one rule.
- */
-@Composable
-fun pauseTileLabel(paused: Boolean): String =
-    stringResource(
-        if (paused) R.string.native_ui_pause_tile_paused else R.string.native_ui_pause_tile
-    )
-
 /** The quiet line under the strip: Quiet mode and the last test. */
 @Composable
 fun MetaLine(text: String, onClick: (() -> Unit)?, modifier: Modifier = Modifier) {

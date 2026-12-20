@@ -23,8 +23,8 @@ sealed interface StatusLine {
     /** Watching with a setting that delays a channel; the screen spells it out. */
     data class Custom(val setting: AlertSettingUi) : StatusLine
 
-    /** A pause ends at the time, or earlier after [quietMinutes] of quiet. */
-    data class Paused(val untilWallMs: Long, val quietMinutes: Int) : StatusLine
+    /** Quiet runs until the time (`one-quiet-rule`). */
+    data class Paused(val untilWallMs: Long) : StatusLine
 
     /** Listen is on: the room plays instead of the alert tone. */
     data object Listening : StatusLine
@@ -49,11 +49,7 @@ private fun watching(setting: AlertSettingUi): StatusLine {
  */
 fun statusLineOf(p: ParentMonitorState, sessionDefault: AlertSettingUi, wallMs: Long): StatusLine? =
     when {
-        p.pausedAt(wallMs) ->
-            StatusLine.Paused(
-                p.pause?.untilWallMs ?: wallMs,
-                ((p.pause?.quietMs ?: 0L) / 60_000L).toInt(),
-            )
+        p.pausedAt(wallMs) -> StatusLine.Paused(p.pause?.untilWallMs ?: wallMs)
         p.link.phase != LinkPhase.CONNECTED -> null
         p.listen == ListenMode.ON -> StatusLine.Listening
         p.noiseAlertActive -> StatusLine.NoiseNow
@@ -61,7 +57,7 @@ fun statusLineOf(p: ParentMonitorState, sessionDefault: AlertSettingUi, wallMs: 
     }
 
 /**
- * True while the "Alerts are on again" note shows: the platform sets its end, the clock ends it.
+ * True while the end note ("Watching. Gentle until …" or "Loud for 1 min. Quiet ended") shows: the platform sets its end, the clock ends it.
  */
 fun pauseEndedNoteShows(p: ParentMonitorState, wallMs: Long): Boolean =
     (p.pauseEndedNoteUntilWallMs ?: Long.MIN_VALUE) > wallMs && !p.pausedAt(wallMs)

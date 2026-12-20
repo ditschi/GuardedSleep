@@ -317,8 +317,8 @@ class ParentModel(
      * `RestorePause`); an expired one is dropped.
      */
     @Synchronized
-    fun showStoredPause(untilWallMs: Long?, noiseSeen: Boolean = false) = change {
-        pauseView.showStored(untilWallMs, noiseSeen)
+    fun showStoredPause(untilWallMs: Long?) = change {
+        pauseView.showStored(untilWallMs)
     }
 
     /**
@@ -342,10 +342,7 @@ class ParentModel(
     private fun onPauseStarted(e: LinkEvent.PauseStarted, now: ElapsedMs) {
         events.onPauseStarted()
         pauseEnd.cancel()
-        pauseView.started(
-            wallOf(e.untilMs.toLong(), now),
-            e.undoUntilMs?.let { wallOf(it.toLong(), now) },
-        )
+        pauseView.started(wallOf(e.untilMs.toLong(), now))
     }
 
     private fun onPauseChanged(e: LinkEvent.PauseChanged, now: ElapsedMs) =
@@ -440,8 +437,6 @@ class ParentModel(
         room.onRemote(rms, now)
         if (rms >= threshold()) {
             events.loudReport()
-            // Display only: the core decides what a loud report means for the pause.
-            pauseView.markNoiseSeen()
         }
         publish(now)
     }

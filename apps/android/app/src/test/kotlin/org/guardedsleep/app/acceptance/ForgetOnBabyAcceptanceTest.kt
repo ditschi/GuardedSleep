@@ -124,7 +124,7 @@ class ForgetOnBabyAcceptanceTest {
     @Test
     fun aParentThatPausedItsAlertsIsStillConnectedAndStays() {
         val world = monitoringBabyWithTwoParents()
-        world.parent.pauses(10.minutes)
+        world.parent.pauses()
 
         assertConnectedParentStays(world)
     }

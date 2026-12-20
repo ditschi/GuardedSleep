@@ -3,7 +3,7 @@ package org.guardedsleep.app.tile
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.pausedAt
 
-/** What a tap on the tile did: asked for a pause (possibly after unlock) or opened the app. */
+/** What a tap on the tile did: asked for Quiet (possibly after unlock) or opened the app. */
 enum class TileTapResult {
     PAUSE_REQUESTED,
     OPEN_APP,
@@ -17,7 +17,6 @@ enum class TileTapResult {
 fun tapTile(
     controller: AppController,
     wallNowMs: Long,
-    screenReader: Boolean,
     unlockAndRun: (Runnable) -> Unit,
 ): TileTapResult {
     val active = tileModel(controller.app.value, controller.parent.value, wallNowMs).state
@@ -26,9 +25,6 @@ fun tapTile(
     if (active != TileState.ACTIVE || controller.parent.value.pausedAt(wallNowMs)) {
         return TileTapResult.OPEN_APP
     }
-    unlockAndRun { controller.startPause(PAUSE_MINUTES, screenReader) }
+    unlockAndRun { controller.startPause() }
     return TileTapResult.PAUSE_REQUESTED
 }
-
-/** The same 10 minutes as Pause on the monitor and in the notification. */
-const val PAUSE_MINUTES = 10

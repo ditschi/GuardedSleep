@@ -490,16 +490,10 @@ data class ParentMonitorState(
 )
 
 /**
- * A running pause of noise alerts: it ends at [untilWallMs] or after [quietMs] of quiet; the Undo
- * is offered until [undoUntilWallMs] (null: none, a pause from an alert has acknowledged it).
+ * Quiet on this device (`one-quiet-rule`): it ends at [untilWallMs] or by a breakthrough, which the
+ * core decides. There is no Undo and no duration choice. Kotlin keeps the core's word "pause".
  */
-data class PauseUi(
-    val untilWallMs: Long,
-    val quietMs: Long = 120_000L,
-    val undoUntilWallMs: Long? = null,
-    /** Loud sound was heard during the pause; shown by the noise indicator. */
-    val noiseSeen: Boolean = false,
-)
+data class PauseUi(val untilWallMs: Long)
 
 /** True while a pause is running at [wallNowMs]. */
 fun ParentMonitorState.pausedAt(wallNowMs: Long): Boolean = (pause?.untilWallMs ?: 0L) > wallNowMs
@@ -676,10 +670,6 @@ data class SettingsState(
      */
     val acknowledgedRiskyWarnings: Set<AlertSettingUi> = emptySet(),
     val alertGainPct: Int = 100,
-    /** Parent: the soft alert after a pause that ended through quiet (`parent-alerts`). */
-    val softAlertEnabled: Boolean = true,
-    /** Parent: how long the soft window lasts after that end: 5, 10, 20 or 30 minutes. */
-    val softAlertWindowMin: Int = 10,
     /**
      * Parent: "Adapt start volume to surroundings" (`parent-alerts`), off by default, stored on
      * this device only; the microphone permission is asked when it is turned on.
@@ -1161,19 +1151,13 @@ interface AppController {
     /** Parent: the test alert sheet closed; what it said about the start volume is dropped. */
     fun closeTestSheet()
 
-    /**
-     * Pauses noise alerts for [minutes]; the core owns the end, the undo window and the
-     * breakthrough. [undoExtended] is set while a screen reader is active (longer Undo window).
-     */
-    fun startPause(minutes: Int, undoExtended: Boolean)
+    /** Starts Quiet: 10 minutes, no Undo; the core owns the end and the breakthrough. */
+    fun startPause()
 
-    /** The banner picks a new duration, counted from now. */
-    fun changePause(minutes: Int)
+    /** "+10 min": the core moves the end 10 minutes later, at most 30 minutes from now. */
+    fun extendPause()
 
-    /** Undo a pause that started with no running event, within the core's undo window. */
-    fun undoPause()
-
-    /** Ends the pause at once. */
+    /** The Quiet chip: ends Quiet at once. */
     fun endPause()
 
     fun acknowledgeAlarm()

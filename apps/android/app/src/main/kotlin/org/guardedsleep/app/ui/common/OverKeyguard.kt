@@ -38,14 +38,14 @@ fun gated(action: () -> Unit): () -> Unit {
 }
 
 /**
- * The parent-monitor controls that work without an unlock (design D3): Pause, End pause, its Undo
+ * The parent-monitor controls that work without an unlock (design D3): Quiet, its chip, "+10 min"
  * and the talk button. Every other control passes the gate; a new control is gated by default.
  */
 private val WithoutUnlock =
     setOf(
         "alert_pause_button",
-        "pause_end_button",
-        "pause_undo_button",
+        "quiet_chip",
+        "quiet_extend_button",
         "parent_talk",
         "parent_talk_stop",
     )

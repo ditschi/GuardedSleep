@@ -71,7 +71,7 @@ class QuietMonitorTests : ShotBase() {
         val line = text(this, "status_line")
         assertTrue("Quiet until 3:40 (any locale format): $line", line.startsWith("Quiet until"))
         assertTrue(line.contains("3:40"))
-        val banner = text(this, "pause_banner")
+        val banner = text(this, "pause_rule")
         assertTrue(
             "the rule sentence: $banner",
             banner.contains("Only this device is quiet. Rings again when the child cries for 1 min."),
@@ -84,13 +84,13 @@ class QuietMonitorTests : ShotBase() {
         val c =
             connectedMonitor(
                 ParentMonitorState(
-                    pause = PauseUi(untilWallMs = at0340, undoUntilWallMs = WALL + 8_000L)
+                    pause = PauseUi(untilWallMs = at0340)
                 ),
                 settings,
             )
         show { ParentMonitorScreen(c, {}) }
         for (minutes in listOf(5, 10, 30)) assertEquals(0, count("pause_duration_$minutes"))
-        assertEquals("no Undo even if the model carried one", 0, count("pause_undo"))
+        assertEquals("no Undo", 0, count("pause_undo_button"))
         assertEquals("no quiet-so-far indicator", 0, count("pause_noise_indicator"))
     }
 

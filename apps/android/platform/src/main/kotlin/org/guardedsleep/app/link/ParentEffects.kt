@@ -15,7 +15,7 @@ interface ParentEffects {
      * The pause changed: its wall-clock end and whether loud noise was seen during it, for the
      * restart restore; null when it is over.
      */
-    fun pauseChanged(untilWallMs: Long?, noiseSeen: Boolean = false)
+    fun pauseChanged(untilWallMs: Long?)
 
     /** The core opened a soft alert window: its wall-clock end, for the restart restore. */
     fun softWindowOpened(untilWallMs: Long) = Unit

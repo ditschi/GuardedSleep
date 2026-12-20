@@ -53,7 +53,7 @@ class PauseTileService : TileService() {
     override fun onClick() {
         val controller = platformServices().controller
         val result =
-            tapTile(controller, wallNow(), ScreenReader.active(this)) { block ->
+            tapTile(controller, wallNow()) { block ->
                 // Android asks to unlock first and runs the block after (owner, 2026-12-05).
                 unlockAndRun(block)
             }

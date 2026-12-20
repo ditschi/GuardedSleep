@@ -349,12 +349,6 @@ class ParentMonitorShots : ShotBase() {
     @Test
     fun pauseAndOthers() {
         shoot("paused", base.copy(pause = PauseUi(untilWallMs = WALL + 8 * 60_000L)))
-        shoot(
-            "paused_undo",
-            base.copy(
-                pause = PauseUi(untilWallMs = WALL + 10 * 60_000L, undoUntilWallMs = WALL + 8_000L)
-            ),
-        )
         shoot("sheet_probe", base, sheet = ParentSheet.PROBE)
         shoot(
             "sheet_probe_offline",

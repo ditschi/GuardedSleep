@@ -68,28 +68,19 @@ class PauseMonitorTests : ShotBase() {
         show { ParentMonitorScreen(c, {}) }
         assertThere("parent_monitor")
         assertThere("pause_banner")
-        assertThere("pause_noise_indicator")
     }
 
     // spec: parent-alerts/banner-sentence-names-the-time
     @Test
-    fun theBannerNamesTheEndTimeAndTheQuietMinutes() = runComposeUiTest {
+    fun theStatusLineNamesTheEndTime() = runComposeUiTest {
         val c =
-            connectedMonitor(
-                ParentMonitorState(pause = PauseUi(untilWallMs = at0340, quietMs = 2 * minute)),
-                settings,
-            )
+            connectedMonitor(ParentMonitorState(pause = PauseUi(untilWallMs = at0340)), settings)
         show { ParentMonitorScreen(c, {}) }
         assertThere("pause_banner")
-        // The status line states the rule once; the banner keeps the noise line and the chips.
         val sentence = text(this, "status_line")
         assertTrue(
             "the status line names the end time 3:40 (any locale format): $sentence",
             sentence.contains("3:40"),
-        )
-        assertTrue(
-            "the status line names the 2 minutes of quiet: $sentence",
-            sentence.contains("2 min"),
         )
     }
 

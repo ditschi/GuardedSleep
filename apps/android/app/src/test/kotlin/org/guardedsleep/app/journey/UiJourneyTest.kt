@@ -164,9 +164,9 @@ class UiJourneyTest : JourneyHost() {
         step(0)
         assertNotNull(phones.parent.parent.value.pause)
         // Ending the pause from the monitor's banner.
-        // spec: parent-alerts/banner-ends-the-pause
-        awaitShown(Device.PARENT, "pause_end_button")
-        tap(Device.PARENT, "pause_end_button")
+        // spec: parent-alerts/a-tap-on-the-quiet-chip-ends-quiet
+        awaitShown(Device.PARENT, "quiet_chip")
+        tap(Device.PARENT, "quiet_chip")
         assertNull(phones.parent.parent.value.pause)
         // The noise stops: the event ends and the parent keeps the last sound.
         phones.stopNoise()

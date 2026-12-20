@@ -70,12 +70,12 @@ class OverKeyguardGateTest : ShotBase() {
     private val minute = 60_000L
     private val settings = SettingsState(talkCoachSeen = true)
 
-    /** The allowlist of design D3: Pause, End pause, Undo and the talk button. */
+    /** The allowlist of design D3: Quiet, its chip, "+10 min" and the talk button. */
     private val allowlist =
         setOf(
             "alert_pause_button",
-            "pause_end_button",
-            "pause_undo_button",
+            "quiet_chip",
+            "quiet_extend_button",
             "parent_talk",
             "parent_talk_stop",
         )
@@ -116,11 +116,7 @@ class OverKeyguardGateTest : ShotBase() {
                 {
                     monitor(
                         ParentMonitorState(
-                            pause =
-                                PauseUi(
-                                    untilWallMs = WALL + 10 * minute,
-                                    undoUntilWallMs = WALL + 5_000,
-                                )
+                            pause = PauseUi(untilWallMs = WALL + 10 * minute)
                         )
                     )
                 },

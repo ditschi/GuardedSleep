@@ -28,20 +28,10 @@ class QuickTileAcceptanceTest {
 
     // spec: parent-alerts/tap-starts-quiet-for-10-minutes
     @Test
-    fun aTapStartsQuietForTenMinutesWithNoUndo() {
+    fun aTapStartsQuietForTenMinutes() {
         world.parent.tapsQuickSettingsTile()
         world.passes(0.seconds)
         world.parent.seesQuietUntil(10.minutes)
-        world.parent.seesNoUndo()
-    }
-
-    // spec: parent-alerts/tap-starts-quiet-for-10-minutes
-    @Test
-    fun withAScreenReaderThereIsStillNoUndo() {
-        world.parent.tapsQuickSettingsTile(screenReader = true)
-        world.passes(0.seconds)
-        world.parent.seesQuietUntil(10.minutes)
-        world.parent.seesNoUndo()
     }
 
     // spec: parent-alerts/tap-during-quiet
@@ -76,7 +66,6 @@ class QuickTileAcceptanceTest {
         world.parent.unlocks()
         world.passes(0.seconds)
         world.parent.seesQuietUntil(10.minutes)
-        world.parent.seesNoUndo()
     }
 
     // spec: lock-screen-status/tile-still-asks-for-the-unlock
