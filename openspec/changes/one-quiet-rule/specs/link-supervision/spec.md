@@ -9,12 +9,12 @@ The baby hub SHALL hold at most one child state, `visit` or `stay`, keyed by the
 #### Scenario: Holder's connection lost during a visit (failure)
 
 - **WHEN** Anna is with the child, her device loses the connection at 03:08 and is not back by 03:09, more than 60 s, without an active ending
-- **THEN** Ben's device vibrates, shows "The other parent's phone is not connected. This phone is watching again." and alerts normally from then
+- **THEN** Ben's device vibrates, shows "Anna's phone is not connected. This phone is watching again." and alerts normally from then
 
 #### Scenario: Holder's connection lost while staying (failure)
 
 - **WHEN** Anna is staying with the child and her battery dies at 04:10, and there is no connection by 04:11, more than 60 s
-- **THEN** Ben's device vibrates, shows "The other parent's phone is not connected. This phone is watching again." and alerts normally
+- **THEN** Ben's device vibrates, shows "Anna's phone is not connected. This phone is watching again." and alerts normally
 
 #### Scenario: Active ending
 
@@ -57,7 +57,7 @@ The hub SHALL end a visit when 32 minutes have passed since the last confirmatio
 
 ### Requirement: Child state messages
 
-A child state SHALL travel only as `child_state`, `child_state_result`, `child_state_other` and `child_state_seen`, with no device name. Each message SHALL be at most 256 bytes, strictly parsed, and at most 1 per second per link; excess is dropped and counted. `child_state` is accepted only from a pinned parent link, the others only from the hub. A hub-only reason from a parent is rejected. An `id` is scoped to the link and hub run.
+A child state SHALL travel only as `child_state`, `child_state_result`, `child_state_other` and `child_state_seen`. Each message SHALL be at most 512 bytes, strictly parsed, and at most 1 per second per link; excess is dropped and counted. `child_state` is accepted only from a pinned parent link, the others only from the hub. A hub-only reason from a parent is rejected. An `id` is scoped to the link and hub run.
 
 #### Scenario: A parent sends a hub-only reason (failure)
 
@@ -66,8 +66,37 @@ A child state SHALL travel only as `child_state`, `child_state_result`, `child_s
 
 #### Scenario: An oversize or too frequent message is dropped (failure)
 
-- **WHEN** a parent link sends a message of more than 256 bytes, or more than 1 message in a second
+- **WHEN** a parent link sends a message of more than 512 bytes, or more than 1 message in a second
 - **THEN** the hub drops it and counts it, and no state changes
+
+### Requirement: The other parent's name comes from the hub
+
+A parent SHALL NOT send a name in `child_state`; the strict parser SHALL reject a name field. When the hub relays a state, it SHALL add the holder's stored device name (`name` in `child_state_other`) and SHALL add the other parent's stored name to its answer (`other_name` in `child_state_result`). Both come from the proven hello, cleaned and at most 64 characters. An empty name falls back to "The other parent". A device keeps a name in memory for the state only and never logs it.
+
+#### Scenario: The hub adds the holder's name
+
+- **WHEN** Anna's device named itself "Anna" in its proven hello and starts a visit
+- **THEN** Ben's device reads "Anna is with the child until 03:17" and Anna's own message carried no name
+
+#### Scenario: The hub answers with the other parent's name
+
+- **WHEN** Ben's device named itself "Ben" in its hello and Anna starts a state
+- **THEN** the answer to Anna carries "Ben", so her device can say "Ben's phone stays quiet." and "Ben's device not reached, it keeps alerting"
+
+#### Scenario: An empty name falls back
+
+- **WHEN** Anna's device sent no name and starts a visit
+- **THEN** Ben's device reads "The other parent is with the child until 03:17" and, for a lost holder, "The other parent's phone is not connected. This phone is watching again."
+
+#### Scenario: A long name is cut
+
+- **WHEN** the stored name has 80 characters and the hub relays a state
+- **THEN** the relayed name has 64 characters, and a name of 64 characters of 4 bytes each fits in a message of 512 bytes
+
+#### Scenario: A parent sends a name (failure)
+
+- **WHEN** a parent link sends `child_state` with a field `name`
+- **THEN** the hub rejects the message, changes no state, and the other parent device never shows that name
 
 ### Requirement: The hub reports delivery and never silences blind
 
@@ -76,9 +105,19 @@ The hub SHALL report `delivered` only when another parent answered `child_state_
 #### Scenario: Message does not reach the other device (failure)
 
 - **WHEN** Anna's message does not reach Ben's device at 03:02
-- **THEN** Anna's device shows "The other parent's device not reached, it keeps alerting", the hub sends an end to Ben's link, and Ben's device alerts on
+- **THEN** Anna's device shows "Ben's device not reached, it keeps alerting", the hub sends an end to Ben's link, and Ben's device alerts on
 - **WHEN** the message reaches Ben's device
 - **THEN** no line about the other device appears on Anna's device
+
+#### Scenario: A late answer is not delivered (failure)
+
+- **WHEN** Ben's device answers `child_state_seen` at 03:02:04.9, and in another run at 03:02:05.0, after Anna's start at 03:02:00
+- **THEN** the first is delivered, and in the second the hub sends an end to Ben's link and tells Anna's device "not reached"
+
+#### Scenario: An old noise acknowledgment is ignored (failure)
+
+- **WHEN** a captured old `noise_ack` arrives
+- **THEN** the hub ignores it and changes no state
 
 #### Scenario: Only one parent device connected
 

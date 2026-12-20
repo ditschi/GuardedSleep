@@ -26,6 +26,20 @@ Releasing the talk control SHALL end sending at once, whatever the hold length, 
 - **WHEN** the parent locks the phone 30 s into the Listen
 - **THEN** the Listen goes on until 60 s
 
+### Requirement: A release during a running Listen never shortens it
+
+If a Listen already runs at the release of the talk control, it SHALL end at the later of its current end and the release time plus 60 seconds. The buttons "+1 min" and "Stop" stay.
+
+#### Scenario: Release near the end of a Listen
+
+- **WHEN** Anna taps Listen at 21:00:00, holds Talk at 21:00:40 and releases at 21:00:50
+- **THEN** the Listen ends at 21:01:50, 60 s after the release, and not at 21:01:00
+
+#### Scenario: Release far from the end of a Listen
+
+- **WHEN** Anna taps Listen at 21:00:00, taps "+1 min" four times, holds Talk at 21:01:00 and releases at 21:01:20
+- **THEN** the Listen still ends at 21:05:00, because that is later than 21:02:20
+
 ## MODIFIED Requirements
 
 ### Requirement: Half duplex

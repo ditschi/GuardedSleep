@@ -100,7 +100,7 @@ When Quiet ends at its time, or a child state that silenced this device ends, an
 
 ### Requirement: Gentle start
 
-For 10 minutes after Quiet ended at its time, and after a child state ended with the reason `ended` or `unanswered`, an alert SHALL start with screen and vibration and no tone. Room audio SHALL follow after 20 seconds of loud time within 60 seconds. After any other ending, a breakthrough or a tap on the Quiet chip the alert SHALL be normal. The rule SHALL be fixed and not switchable.
+For 10 minutes after Quiet ended at its time, an alert SHALL start with screen and vibration and no tone. Room audio SHALL follow after 20 seconds of loud time within 60 seconds. After a breakthrough, a tap on the Quiet chip or the end of a child state, for any reason, the alert SHALL be normal. The rule SHALL be fixed and not switchable.
 
 #### Scenario: Gentle start after Quiet ended at its time
 
@@ -111,6 +111,11 @@ For 10 minutes after Quiet ended at its time, and after a child state ended with
 
 - **WHEN** Quiet ended at 03:12 and the child is loud at 03:23
 - **THEN** the normal alert runs with tone and audio from the start
+
+#### Scenario: No gentle start after a child state
+
+- **WHEN** a child state ended at 03:10 by "No longer with the child", or at 03:19 without an answer, and the child is loud two minutes later
+- **THEN** the normal alert starts with tone, vibration and audio from the start, on every device the state had silenced
 
 #### Scenario: Short noise in the gentle time (failure)
 
@@ -148,12 +153,17 @@ Listen SHALL NOT silence a noise alert, stop its chain or set an acknowledge, bu
 
 ### Requirement: Quiet is private
 
-Quiet SHALL stay on the device where it was tapped. It SHALL send nothing to the other parent device and SHALL show nothing about it there. When both parents tap Quiet, the breakthrough SHALL be the net on each device. A child state started on this device SHALL end its Quiet. Under the other parent's child state this device's Quiet SHALL run on and the status line SHALL show that state.
+Quiet SHALL stay on the device where it was tapped. It SHALL send nothing to the other parent device and SHALL show nothing about it there. When both parents tap Quiet, the breakthrough SHALL be the net on each device. A child state started on this device SHALL end its Quiet for good. Under the other parent's child state this device's Quiet SHALL run on and the status line SHALL show that state.
 
 #### Scenario: The other parent device is unchanged by Quiet
 
 - **WHEN** both devices alert at 03:02 and Anna taps Quiet
 - **THEN** Ben's device alerts on unchanged and shows nothing about Anna
+
+#### Scenario: A child state ends the own Quiet
+
+- **WHEN** Anna's Quiet runs until 03:12, she taps "I'm going to the child" at 03:05, and taps "No longer with the child" at 03:10
+- **THEN** her Quiet ends at 03:05 and the line reads "With the child until 03:20", and at 03:10 the line reads "Watching." and Quiet does not come back
 
 #### Scenario: Both parents tap Quiet
 
@@ -167,7 +177,7 @@ A parent SHALL be able to tap "I'm going to the child", also without a running a
 #### Scenario: The other parent goes to the child
 
 - **WHEN** both devices alert at 03:02 and Anna taps "I'm going to the child" ("Ich gehe zum Kind"), and the child cries for 5 minutes
-- **THEN** Anna's device reads "With the child until 03:17", Ben's device reads "The other parent is with the child until 03:17", neither device sounds or vibrates, the alert screen does not light up, and only the status line shows the noise
+- **THEN** Anna's device reads "With the child until 03:17", Ben's device reads "Anna is with the child until 03:17", neither device sounds or vibrates, the alert screen does not light up, and only the status line shows the noise
 
 #### Scenario: With the child while no alert runs
 
@@ -181,16 +191,31 @@ A parent SHALL be able to tap "I'm going to the child", also without a running a
 
 ### Requirement: The silenced device shows the state and offers Alerts on
 
-A parent device silenced by the other parent's child state SHALL show that state and SHALL offer "Alerts on" for a visit and for a stay. It SHALL NOT offer "I'm going to the child" or "I'm staying with the child". A web parent SHALL show the state and be silenced by it, but SHALL NOT offer to start one in this change.
+A parent device silenced by the other parent's child state SHALL show that state with the holder's device name from the baby hub and SHALL offer "Alerts on" for a visit and for a stay. It SHALL NOT offer "I'm going to the child" or "I'm staying with the child". A web parent SHALL show the state and be silenced by it, but SHALL NOT offer to start one in this change. A notification about the state SHALL use private lock-screen visibility and show no name on the lock screen.
 
 #### Scenario: Alerts on ends the silence on one device
 
 - **WHEN** Ben taps "Alerts on" at 04:00
 - **THEN** his device alerts normally again and Anna's device keeps its state and shows nothing new
 
+#### Scenario: Alerts on during a visit
+
+- **WHEN** Anna is "With the child" until 03:17 and Ben taps "Alerts on" at 03:04
+- **THEN** his device alerts normally again, and Anna's device keeps her state and shows nothing new
+
+#### Scenario: A web parent follows the state
+
+- **WHEN** Anna is with the child until 03:17 and a web parent is connected
+- **THEN** the web parent is silenced, its line reads "Anna is with the child until 03:17" with the button "Alerts on", and it offers neither "I'm going to the child" nor "I'm staying with the child"
+
+#### Scenario: The lock screen shows no name
+
+- **WHEN** Anna holds a visit and Ben's phone is locked
+- **THEN** the notification about the state reads "The other parent is with the child" without a name, and the name shows after unlock
+
 ### Requirement: With the child asks at intervals
 
-The device in the state SHALL ask "Still with the child?" ("Noch beim Kind?") 15 minutes after a start from an alert and 30 minutes after one without, then every 15 minutes. "Yes, still with the child" SHALL move the time on both devices. Without an answer it SHALL vibrate again after 1 minute, and after 2 minutes the state SHALL end on both devices (`unanswered`) with a gentle start. "No longer with the child" ("Nicht mehr beim Kind") SHALL end it at once.
+The device in the state SHALL ask "Still with the child?" ("Noch beim Kind?") 15 minutes after a start from an alert and 30 minutes after one without, then every 15 minutes. "Yes, still with the child" SHALL move the time on both devices. Without an answer it SHALL vibrate again after 1 minute, and after 2 minutes the state SHALL end on both devices (`unanswered`) with normal alerts. "No longer with the child" ("Nicht mehr beim Kind") SHALL end it at once.
 
 #### Scenario: Still with the child is confirmed
 
@@ -200,7 +225,7 @@ The device in the state SHALL ask "Still with the child?" ("Noch beim Kind?") 15
 #### Scenario: No answer ends With the child
 
 - **WHEN** Anna does not answer the question at 03:17
-- **THEN** her device vibrates again at 03:18, and at 03:19 the state ends on both devices and alerts work again with a gentle start until 03:29
+- **THEN** her device vibrates again at 03:18, and at 03:19 the state ends on both devices and alerts work again, normal and not gentle
 
 #### Scenario: No longer with the child ends the state
 
@@ -209,17 +234,17 @@ The device in the state SHALL ask "Still with the child?" ("Noch beim Kind?") 15
 
 ### Requirement: With the child fails toward alerting
 
-If the other parent device is not reached, if the device in the state is lost for more than 60 seconds, or if its refreshes stop for 90 seconds, the other parent device SHALL alert normally. A state ending with the reason `lost`, `stopped` or `unconfirmed`, or an unreached device, SHALL give normal alerts, not the gentle start. The device in the state SHALL say so only when the message did not arrive.
+If the other parent device is not reached, if the device in the state is lost for more than 60 seconds, or if its refreshes stop for 90 seconds, the other parent device SHALL alert normally. After any ending of a child state, including `lost`, `stopped`, `unconfirmed` and an unreached device, alerts SHALL be normal, never gentle. The device in the state SHALL say so only when the message did not arrive.
 
 #### Scenario: The other parent device is not reached (failure)
 
 - **WHEN** Anna's message does not reach Ben's device at 03:02
-- **THEN** Anna's device shows "The other parent's device not reached, it keeps alerting", and without that failure no line about the other device appears
+- **THEN** Anna's device shows "Ben's device not reached, it keeps alerting", and without that failure no line about the other device appears
 
 #### Scenario: The device with the child is lost (failure)
 
 - **WHEN** at 03:08 Anna's device loses the connection and is not back by 03:09, more than 60 s, without an active ending
-- **THEN** Ben's device vibrates, shows "The other parent's phone is not connected. This phone is watching again." and alerts normally from then
+- **THEN** Ben's device vibrates, shows "Anna's phone is not connected. This phone is watching again." and alerts normally from then
 
 ### Requirement: Staying with the child starts a state with a hold
 
@@ -228,7 +253,7 @@ A parent SHALL be able to hold "I'm staying with the child" ("Ich bleibe beim Ki
 #### Scenario: Staying from the state card
 
 - **WHEN** Anna is "With the child" at 03:10 and holds "I'm staying with the child" on the state card
-- **THEN** her device reads "Staying with the child. The other parent's phone stays quiet." and asks nothing at 03:17, and Ben's device reads "The other parent is staying with the child. Noise alerts off." with the button "Alerts on" and does not vibrate
+- **THEN** her device reads "Staying with the child. Ben's phone stays quiet." and asks nothing at 03:17, and Ben's device reads "Anna is staying with the child. Noise alerts off." with the button "Alerts on" and does not vibrate
 
 #### Scenario: Staying without a running state
 
@@ -244,6 +269,11 @@ A parent SHALL be able to hold "I'm staying with the child" ("Ich bleibe beim Ki
 
 - **WHEN** Anna is the only connected parent device and holds the button
 - **THEN** the button is there, and after the hold the card adds "No other device is connected. Nobody else is alerted."
+
+#### Scenario: Staying with a screen reader
+
+- **WHEN** Anna uses a screen reader, activates "I'm staying with the child" at 03:10:00 and activates it again at 03:10:04
+- **THEN** the first activation arms the control and says "Activate again within 5 s to stay", the second starts the state, and a second activation 6 s after the first only arms it again
 
 #### Scenario: A short tap does not start staying
 
@@ -267,12 +297,12 @@ Staying SHALL end on "No longer with the child" (plain tap), on "Alerts on" on t
 #### Scenario: The staying device dies (failure)
 
 - **WHEN** Anna's battery dies at 04:10 and it is 04:11 (more than 60 s without a connection)
-- **THEN** Ben's device vibrates, shows "The other parent's phone is not connected. This phone is watching again." and alerts normally
+- **THEN** Ben's device vibrates, shows "Anna's phone is not connected. This phone is watching again." and alerts normally
 
 #### Scenario: Monitoring stopped while staying (failure)
 
 - **WHEN** Anna stops the monitoring on her device while she stays and no noise runs
-- **THEN** the confirmation says "Ben's device alerts again", and afterwards Ben's device alerts normally for noise, without an alert at that moment
+- **THEN** the confirmation says "Ben's device alerts again" (the name comes from the hub's last answer), and afterwards Ben's device alerts normally for noise, without an alert at that moment
 
 ### Requirement: Loud child while staying
 
@@ -302,6 +332,16 @@ With a second parent device connected, the baby hub SHALL watch that link's nois
 
 - **WHEN** Anna tapped at 05:03 and taps each time she is asked, and the child is loud for 40 minutes without a break
 - **THEN** Ben's device stays silent the whole time and shows nothing new
+
+#### Scenario: The silenced parent's own gate counts
+
+- **WHEN** Anna stays with the child, a noise event starts on Anna's link at 05:00 and on Ben's link at 05:01 because his threshold is higher
+- **THEN** Anna's device vibrates and asks at 05:03, 2 minutes after 05:01 and not at 05:02, and Ben is alerted at 05:06 without a tap
+
+#### Scenario: No loud-child rule with one parent device
+
+- **WHEN** Anna is the only connected parent device, stays with the child and a noise event runs for 20 minutes
+- **THEN** her device is never asked and nobody is alerted
 
 #### Scenario: Short crying wakes nobody (failure)
 
@@ -419,6 +459,11 @@ At the start of the sound channel the parent unit SHALL play one warning tone of
 
 The status line SHALL show the first that applies: connection alarm, alert, child-state question, own child state, the other parent's state, Quiet, gentle start, Listen. Banners SHALL run in this order: security warning, microphone silent, readiness, baby battery low, silence status, weak connection, Quiet, gentle start. At most two SHALL show, the rest in one "+N more" row. Each new banner of warning level or higher SHALL be announced once.
 
+#### Scenario: Status line shows the first that applies
+
+- **WHEN** Quiet runs until 03:12 and Anna's Listen runs, and later Ben's Quiet runs until 03:10 while Anna is with the child until 03:17
+- **THEN** Anna's line reads "Quiet until 03:12" and Listen shows only its own buttons, and Ben's line reads "Anna is with the child until 03:17" while his Quiet runs underneath; a connection alarm shows before an alert
+
 #### Scenario: Four notices at once
 
 - **WHEN** the microphone is silent, the alarm volume is zero, the baby battery is low and Quiet runs
@@ -465,6 +510,11 @@ When an event ends without a reaction (Quiet, Listen, a talk press or a child st
 
 - **WHEN** an event started at 03:02 and ended through quiet with no Quiet, no Listen, no talk press and no child state
 - **THEN** a notification reads "Noise 03:02, no reaction"
+
+#### Scenario: Listen counts as a reaction
+
+- **WHEN** a noise alert starts at 03:02, Anna listens from 03:03 and the event ends at 03:05
+- **THEN** no notification "Noise 03:02, no reaction" is posted, and the alert did not stop at the start of the Listen
 
 #### Scenario: Reacted event leaves none
 
