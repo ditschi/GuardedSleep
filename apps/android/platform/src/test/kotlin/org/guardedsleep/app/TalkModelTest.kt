@@ -264,7 +264,8 @@ class TalkModelTest {
         model.onEvent(LinkEvent.AlertToneDue(1UL, 0u), clock.now)
         model.onEvent(LinkEvent.AlertVolumeStep(1UL, 0u), clock.now)
         assertEquals("the alert screen comes up again", 2, sink.fullNoiseAlerts)
-        assertEquals("tone:0", effects.alertPlayed.first())
+        // The Listen start reset the gain first ("ended"); the new chain plays from its tone.
+        assertEquals("tone:0", effects.alertPlayed.first { it.startsWith("tone") })
         assertEquals(ListenMode.OFF, ui.listen)
     }
 

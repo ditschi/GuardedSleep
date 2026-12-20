@@ -109,6 +109,17 @@ class MuteStateTest {
         }
     }
 
+    // spec: audio-monitoring/forgotten-open-microphone
+    @Test
+    fun aListenTheCoreStartsPlaysAtTheUsersGainNotAtAnAlertStep() {
+        connect()
+        startEvent()
+        startSound()
+        val before = effects.alertPlayed.size
+        event(LinkEvent.ListenChanged(true))
+        assertEquals(listOf("ended"), effects.alertPlayed.drop(before))
+    }
+
     @Test
     fun aResetWhileClaimedElsewhereLeavesTheEngineStateUnknown() {
         connect()

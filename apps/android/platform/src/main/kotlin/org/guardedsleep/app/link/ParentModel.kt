@@ -133,12 +133,14 @@ class ParentModel(
             on<LinkEvent.GateControl> { e, _ -> sensitivity.onGateControl(e.allowed) }
             // The Listen and its end are the core's (core milliseconds); the platform follows.
             on<LinkEvent.ListenChanged> { e, _ ->
+                val was = listen.listening
                 listen.onChanged(e.enabled)
-                events.applyMute()
+                onCoreListenMoved(was)
             }
             on<LinkEvent.ListenUntil> { e, _ ->
+                val was = listen.listening
                 listen.endsAt(e.untilMs)
-                events.applyMute()
+                onCoreListenMoved(was)
             }
             // The core does not know the parent's alert setting: with vibration off nothing at all
             // happens, the display shows the running event (`parent-alerts`, re-report).
@@ -470,6 +472,12 @@ class ParentModel(
     }
 
     // ---- user intents ------------------------------------------------------------------------
+
+    /** A Listen the core started plays at the user's own gain, like the parent's own tap. */
+    private fun onCoreListenMoved(wasListening: Boolean) {
+        if (!wasListening && listen.listening) effects.alertEnded()
+        events.applyMute()
+    }
 
     /** False when the request is ignored (not connected). */
     @Synchronized
