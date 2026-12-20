@@ -3,13 +3,13 @@
 Briefs for the `implementer` sub-agent. Each slice is vertical (core → platform → UI) and starts with a red test at the seam of the example map, marked `// spec: <capability>/<scenario-slug>`; the implementer stops after the red test and the planner confirms solid red before the green step.
 
 - **Layer rules:** status logic only in the Rust core (`hub`); the platform joins statuses with saved names; the UI renders `ui-contract` only; copy only in `locales/*.json` (no critical keys, no list separator as a UI literal); no new dependency.
-- **Stack:** on PR #369 (`fix/baby-screen-join-and-debug-lock`, contains the Parent devices entry), or `main` once it merged. Overlap check against open PRs before the start (AGENTS.md §10.3).
+- **Stack:** after PR #369 and after `one-quiet-rule` merged; first command in the worktree `git fetch && git merge origin/main` (once; no rebase once a PR exists). Overlap check against open PRs before the start (AGENTS.md §10.3).
 
 ## 1. Slice: status per parent device (link-supervision: both-parents-connected, dad-drops-past-his-grace-period, last-parent-away, probe-is-not-allowed-failure-guard)
 
 - [ ] 1.1 Red: Kotlin acceptance DSL (`AcceptanceLinkSupervision.kt`, two-device harness, host core): the row sentences at 20:00, 22:03, 22:05, during the probe, and for the last parent away; core unit tests for the precedence of design D2 (also: `PlacesFull` clears when a grace ends, M2 window with no parent trusted).
 - [ ] 1.2 Green: `emit_status(now)`, `HubLinkState::{Allowed, PlacesFull}` (unit variants); ffi/wasm mirrors and `apps/web/src/lib/contract/models.ts` (exhaustive switches); `ConnectionUi.status`; row sentence in `RoleList` rows; locale keys in all 20 locales (en master, others machine-translated).
-- [ ] 1.3 `just api-snapshot`; bless sim traces and insta snapshots that name `released`, review the diff by hand
+- [ ] 1.3 `just api-snapshot`; bless sim traces and insta snapshots that name `released`, review the diff by hand. No new conformance vector (sim traces and insta only); if one is unavoidable use a second vector file, the first has 492 bytes of room
 - [ ] 1.4 Commit with the tests green
 
 ## 2. Slice: Allow (link-supervision: dad-is-allowed-back, allowed-window-ends-unused, allow-opens-every-released-device, allow-on-the-baby-unit-is-not-a-parent-rejoin, nothing-to-tap-that-disconnects-failure-guard)
@@ -20,14 +20,14 @@ Briefs for the `implementer` sub-agent. Each slice is vertical (core → platfor
 
 ## 3. Slice: list rows (link-supervision: removed-and-pending-devices-stay-off-the-list)
 
-- [ ] 3.1 Guard test at `ConnectionBook` (the list's source): a tombstone and a pending invite link give no row.
+- [ ] 3.1 Guard test at `ConnectionBook` (the list's source): a tombstone (also a former child-state lease holder; do not assert the lease) and a pending invite link give no row.
 - [ ] 3.2 Commit
 
 ## 4. Slice: names and the join button (pairing: every-connected-name, nobody-connected, no-names-over-the-lock-screen-failure-guard, join-button-gone-from-the-baby-unit, someone-else-paired-first)
 
-- [ ] 4.1 Red: DSL for "Connected: Mum's phone, Dad's phone" and after Dad's release; Robolectric: no `baby_let_another_join`, the parent keeps `parent_let_another_join`, over the keyguard the count only (`Entry.kt:334`).
-- [ ] 4.2 Green: `connectedNames` (design D4, not in `toString`); remove the baby button (the `letAnotherJoin` key stays for the parent); entry label "Parent devices" (D5).
-- [ ] 4.3 Gate: AC-13g and `maestro/open-rejoin-window.yaml` open the rejoin from the parent (design D7); `LetAnotherJoinTests` parent case only plus a baby Allow case.
+- [ ] 4.1 Red: DSL for "Connected: Mum's phone, Dad's phone" and after Dad's release; Robolectric: no `baby_let_another_join`, the parent keeps `parent_let_another_join`, over the keyguard the count only (keyguard count in `Entry.kt`).
+- [ ] 4.2 Green: `connectedNames` (design D4, not in `toString`, not in logs and not in the debug inject receivers); remove the baby button (the `letAnotherJoin` key stays for the parent); entry label "Parent devices" (D5).
+- [ ] 4.3 Gate: AC-13g and `maestro/open-rejoin-window.yaml` open the rejoin from the parent (design D7); `LetAnotherJoinTests` parent case only plus a baby Allow case. `scripts/poc/gate.sh` is also edited by `one-quiet-rule`: resolve conflicts row by row, keep both sides.
 - [ ] 4.4 Roborazzi: re-record the monitor and Parent devices baselines in the pinned build image only
 - [ ] 4.5 Commit with the tests green
 

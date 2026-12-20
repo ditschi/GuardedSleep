@@ -36,3 +36,4 @@ None.
 - Android `app`: rows of the Parent devices list, the connected line, the join button removed.
 - `locales/*.json`: status sentences, "Allow", the connected line, the parent hint.
 - Tests: core unit tests and a simulation scenario for the statuses; Kotlin acceptance DSL for the list and Allow; Robolectric/Roborazzi for the screens.
+- Order and generated files: this change starts after PR #369 and after `one-quiet-rule`, then merges `origin/main` once; `just api-snapshot` regenerates `crates/guardedsleep-{ffi,wasm}/api.txt` and `packages/core-wasm/api/core.d.ts` (no hand merge). No conformance vector is added (the file has 492 bytes of room); if one is ever unavoidable it goes into a second vector file.
