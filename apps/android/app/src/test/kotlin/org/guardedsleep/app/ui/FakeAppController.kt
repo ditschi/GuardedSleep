@@ -375,6 +375,10 @@ class FakeAppController(
         calls += "trustSmartHomeCertificate:$target:$fingerprint"
     }
 
+    override fun extendListen() {
+        calls += "extendListen"
+    }
+
     override fun setListen(mode: ListenMode) {
         calls += "setListen:$mode"
         parentFlow.value = parentFlow.value.copy(listen = mode)

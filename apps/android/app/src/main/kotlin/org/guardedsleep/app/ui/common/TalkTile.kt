@@ -196,7 +196,7 @@ fun TalkTile(
     val talk = p.talk
     val enabled = talk !is TalkUi.Unavailable
     TalkHaptics(p, clocks)
-    val look = talkLook(talk, clocks, p.afterTalkListenUntilElapsedMs)
+    val look = talkLook(talk, clocks, p.listenUntilElapsedMs)
     val idleLabel = stringResource(R.string.native_ui_talk_idle)
     val startLabel = stringResource(R.string.native_ui_talk_start_action)
     val stopLabel = stringResource(R.string.native_ui_talk_stop_action)

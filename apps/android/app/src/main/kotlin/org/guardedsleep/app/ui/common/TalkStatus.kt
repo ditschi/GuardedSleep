@@ -92,6 +92,7 @@ class TalkStatusView(
 /** What the notices and the permission sheet can do. */
 class TalkStatusActions(
     val onKeepListening: () -> Unit,
+    val onExtendListen: () -> Unit,
     val onStopListening: () -> Unit,
     val onPermissionResult: (Boolean) -> Unit,
     val onPermissionDismiss: () -> Unit,
@@ -119,7 +120,7 @@ fun TalkStatus(
         TalkLeadNotices(view, actions.onCoachDismiss)
         TalkSideNotices(p)
         if (p.talk.budgetWaitUntil() != null) ListenOffer(actions.onKeepListening)
-        p.afterTalkListenUntilElapsedMs?.let {
+        p.listenUntilElapsedMs?.let {
             AfterTalkListen(it, view.clocks, actions.onKeepListening, actions.onStopListening)
         }
     }

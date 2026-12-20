@@ -657,7 +657,7 @@ class ParentModel(
                 talkUnconfirmed = talk.unconfirmed,
                 talkAudibleUncertain = peerStatus?.talkAudible == TalkAudible.UNCERTAIN,
                 talkMicSilent = talk.micSilent,
-                afterTalkListenUntilElapsedMs = talk.afterListenUntil?.value,
+                listenUntilElapsedMs = talk.afterListenUntil?.value,
             )
     }
 

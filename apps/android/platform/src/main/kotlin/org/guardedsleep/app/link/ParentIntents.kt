@@ -96,6 +96,10 @@ internal class ParentIntents(
         }
     }
 
+    fun extendListen() {
+        // Red step: not wired yet.
+    }
+
     /** The claim of a running alert (`multi-parent-pairings` 7.3): only while it is offered. */
     fun claimNoise() {
         val r = currentRun() ?: return
