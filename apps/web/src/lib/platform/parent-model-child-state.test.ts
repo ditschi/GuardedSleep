@@ -93,7 +93,7 @@ describe("a web parent follows the child state", () => {
     expect(t.state().otherChild).toEqual({ mode: "visit", name: "Anna" });
   });
 
-  // spec: parent-alerts/a-silenced-parent-stays-calm
+  // spec: parent-alerts/gentle-start-after-quiet-ended-at-its-time
   it("a screen_vibration link plays no chain tone but still vibrates for the urgent one", () => {
     const t = setup();
     t.h.model.onStatus(
@@ -107,7 +107,7 @@ describe("a web parent follows the child state", () => {
     expect(t.sink.log).toContain("vibrate");
   });
 
-  // spec: parent-alerts/a-silenced-parent-stays-calm
+  // spec: parent-alerts/gentle-start-after-quiet-ended-at-its-time
   it("a screen_vibration snapshot has no tone plan", () => {
     const plan = tonePlanForLink({
       phase: "reconnecting",

@@ -78,8 +78,8 @@ Scenarios: `parent-alerts/staying-from-the-state-card`, `parent-alerts/a-short-t
 
 Scenarios: `parent-alerts/a-web-parent-follows-the-state`, and the scenarios of slices 1 to 5 that the web parent shows, proven by Vitest on `parent-model.ts` and one Playwright journey by stable ids (Quiet, Listen, the other parent's state with "Alerts on"). The web parent follows a child state but offers neither "I'm going to the child" nor staying (design D8a).
 
-- [ ] 7.1 Red: Vitest for the model states and a Playwright spec by stable ids; the hold control has the arm-and-confirm alternative on the keyboard.
-- [ ] 7.2 Green: `parent-model.ts`, `alert-sink.ts` and the monitor components; screen-only questions where the browser cannot vibrate.
+- [x] 7.1 Red: Vitest for the model states and a Playwright spec by stable ids; the hold control has the arm-and-confirm alternative on the keyboard.
+- [x] 7.2 Green: `parent-model.ts`, `alert-sink.ts` and the monitor components; screen-only questions where the browser cannot vibrate.
 - [ ] 7.3 Commit with the tests green.
 
 ## 8. Slice: copy, glossary, DSL verbs
