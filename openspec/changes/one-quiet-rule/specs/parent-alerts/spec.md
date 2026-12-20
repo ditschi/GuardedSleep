@@ -19,7 +19,7 @@ The parent SHALL be able to silence noise alerts on this parent device with one 
 #### Scenario: Extending Quiet is capped at 30 minutes remaining
 
 - **WHEN** Quiet runs until 03:12 and Anna taps "+10 min" three times at 03:04, and later taps it once more at 03:20
-- **THEN** the end moves to 03:22, then 03:32, then 03:34 because at most 30 minutes may remain, and the tap at 03:20 gives 03:30
+- **THEN** the end moves to 03:22, then 03:32, then 03:34 because at most 30 minutes may remain, and the tap at 03:20 gives 03:44
 
 #### Scenario: A tap on the Quiet chip ends Quiet
 
@@ -81,7 +81,7 @@ Quiet SHALL be stored as an end time that survives reconnects and app restarts. 
 
 #### Scenario: An extreme value does not overflow Quiet
 
-- **WHEN** Quiet is started, extended or restored with the largest possible number of milliseconds
+- **WHEN** Quiet is started or restored with the largest possible number of milliseconds, or extended when its end is at the largest possible value
 - **THEN** Quiet ends 30 minutes after the input and nothing overflows
 
 ### Requirement: A running noise event alerts when a silence ends

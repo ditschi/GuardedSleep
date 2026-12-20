@@ -24,7 +24,7 @@ The acceptance glossary (`openspec/glossary/parent-alerts.md`) gets these rows t
 
 - confirmed: A noise alert runs at 03:02. Anna taps Quiet. Sound and vibration stop, the status line reads "Quiet until 03:12", with the line "Only this device is quiet. Rings again when the child cries for 1 min."
 - confirmed: No alert runs at 22:00. Anna taps Quiet: the same 10 min start, the line reads "Quiet until 22:10".
-- confirmed: Quiet runs until 03:12, it is 03:04. Anna taps "+10 min" three times: 03:22, 03:32, then 03:34, because at most 30 min may remain. At 03:20 a further tap gives 03:30.
+- confirmed: Quiet runs until 03:12, it is 03:04. Anna taps "+10 min" three times: 03:22, 03:32, then 03:34, because at most 30 min may remain. At 03:20 a further tap gives 03:44 (corrected 2026-12-20: 03:34 plus 10 min, and 24 min remain; the earlier "03:30" was an arithmetic slip).
 - confirmed: Quiet runs until 03:12. At 03:05 Anna taps the Quiet chip: Quiet ends at once, the line reads "Watching.", nothing vibrates.
 - confirmed: Quiet runs until 03:12. At 03:05 Anna taps "I'm going to the child": her Quiet ends, the line reads "With the child until 03:20". Anna taps "No longer with the child" at 03:10: the line reads "Watching." and Quiet does not come back. Owner, 2026-12-20.
 
