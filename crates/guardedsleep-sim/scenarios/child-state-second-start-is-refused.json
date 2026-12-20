@@ -1,8 +1,8 @@
 {
   "schema": "gs-scenario/1",
-  "id": "multi-parent-claim-listen-is-not-a-claim",
-  "description": "Parent A taps Listen during an alert: no claim is sent and B keeps ringing.",
-  "spec": "parent-alerts/listen-is-not-a-claim",
+  "id": "child-state-second-start-is-refused",
+  "description": "B starts while A holds the state: the hub refuses with held and A's name, and A keeps the state.",
+  "spec": "link-supervision/a-second-start-is-refused-failure",
   "seed": 1,
   "peers": [
     {
@@ -34,36 +34,21 @@
       "do": "start"
     },
     {
-      "at": 1000,
-      "do": "input",
-      "peer": "baby-a",
-      "input": {
-        "type": "set_noise_gate",
-        "threshold": 0.12,
-        "hold_ms": 1000
-      }
-    },
-    {
-      "at": 20000,
-      "do": "levels",
-      "peer": "baby-a",
-      "rms": 0.01,
-      "for_ms": 3000
-    },
-    {
-      "at": 23000,
-      "do": "levels",
-      "peer": "baby-a",
-      "rms": 0.6,
-      "for_ms": 30000
-    },
-    {
       "at": 26000,
       "do": "input",
       "peer": "parent-a",
       "input": {
-        "type": "set_listen",
-        "enabled": true
+        "type": "start_child_state",
+        "mode": "visit"
+      }
+    },
+    {
+      "at": 30000,
+      "do": "input",
+      "peer": "parent-b",
+      "input": {
+        "type": "start_child_state",
+        "mode": "visit"
       }
     },
     {
@@ -84,13 +69,16 @@
     },
     {
       "peer": "parent-b",
-      "never": "noise_claimed_elsewhere"
+      "event": "child_state_result",
+      "where": {
+        "held": true
+      },
+      "count": 1,
+      "within_ms": [30000, 32000]
     },
     {
-      "peer": "parent-b",
-      "event": "alert_tone_due",
-      "count_min": 1,
-      "within_ms": [27000, 60000]
+      "peer": "parent-a",
+      "never": "other_child_state"
     }
   ]
 }
