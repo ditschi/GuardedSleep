@@ -380,7 +380,7 @@ class ParentModelTest {
         // spec: noise-alerting (the core decides; a start without a following NoiseAlert is raised)
         connected()
         pauseFor600s()
-        model.onEvent(LinkEvent.PauseEnded(PauseEndReason.QUIET), clock.now)
+        model.onEvent(LinkEvent.PauseEnded(PauseEndReason.DURATION), clock.now)
         val raised = sink.noise.size
         model.onEvent(LinkEvent.NoiseAlertStarted(2UL, true, false), clock.now)
         assertEquals("the start raises the alert", raised + 1, sink.noise.size)

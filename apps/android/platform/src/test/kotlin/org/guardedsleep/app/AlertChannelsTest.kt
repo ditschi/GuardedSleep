@@ -164,7 +164,7 @@ class AlertChannelsTest {
     fun aPauseThatEndsInQuietLeavesTheAudioMuted() {
         connect()
         event(LinkEvent.PauseStarted((clock.now.value + 600_000L).toULong(), null))
-        event(LinkEvent.PauseEnded(PauseEndReason.QUIET))
+        event(LinkEvent.PauseEnded(PauseEndReason.DURATION))
         assertTrue(model.state.value.audioMuted)
         assertTrue("audible: ${effects.muted}", effects.muted.none { !it })
     }

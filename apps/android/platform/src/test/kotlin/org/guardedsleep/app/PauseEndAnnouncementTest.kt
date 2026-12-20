@@ -51,7 +51,7 @@ class PauseEndAnnouncementTest {
     // spec: parent-alerts/the-parent-s-own-end-is-not-announced
     @Test
     fun theParentsOwnTapGivesNeitherBuzzNorNote() {
-        for (reason in listOf(PauseEndReason.MANUAL, PauseEndReason.UNDO)) {
+        for (reason in listOf(PauseEndReason.MANUAL)) {
             connectAndPause()
             event(LinkEvent.PauseEnded(reason))
             model.onBatchEnd(clock.now)
@@ -80,7 +80,7 @@ class PauseEndAnnouncementTest {
             AlertSettingUi(ChannelPlanUi(on = false, delayMs = 0), ChannelPlanUi(true, 0))
         )
         connectAndPause()
-        event(LinkEvent.PauseEnded(PauseEndReason.QUIET))
+        event(LinkEvent.PauseEnded(PauseEndReason.DURATION))
         model.onBatchEnd(clock.now)
 
         assertEquals(0, sink.pulses)

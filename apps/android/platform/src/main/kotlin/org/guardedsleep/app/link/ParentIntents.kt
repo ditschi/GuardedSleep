@@ -163,9 +163,6 @@ internal class ParentIntents(
 
     /** The soft alert setting goes to the core at every parent link start and on every change. */
     private fun sendSoftAlert(runner: LinkRunner, s: SettingsState) {
-        runner.input(LinkInput.SetSoftAlert(s.softAlertEnabled, minutesMs(s.softAlertWindowMin)))
-        // Switching off closes the core's window; the stored end goes with it.
-        if (!s.softAlertEnabled) settingsRepo.update { it.copy(softWindowUntilWallMs = null) }
         parentModel.showStoredSoftWindow(settingsRepo.current.softWindowUntilWallMs)
     }
 

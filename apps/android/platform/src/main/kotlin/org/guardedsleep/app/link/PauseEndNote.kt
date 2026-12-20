@@ -17,11 +17,8 @@ internal class PauseEndNote {
     private var due = false
 
     fun onEnded(reason: PauseEndReason) {
-        // The parent's own tap needs no announcement; a lost link is announced by the link alarm.
-        due =
-            reason != PauseEndReason.MANUAL &&
-                reason != PauseEndReason.UNDO &&
-                reason != PauseEndReason.LINK_LOSS
+        // The parent's own tap needs no announcement.
+        due = reason != PauseEndReason.MANUAL
     }
 
     /** A real alert, or a new pause, makes the announcement moot. */

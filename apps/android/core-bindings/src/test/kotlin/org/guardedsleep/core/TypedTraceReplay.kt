@@ -131,10 +131,7 @@ private val inputs: Map<String, (JSONObject) -> LinkInput> =
             { i ->
                 LinkInput.RestorePause(i.getLong("until_ms").toULong(), i.getBoolean("noise_seen"))
             },
-        "set_soft_alert" to
-            { i ->
-                LinkInput.SetSoftAlert(i.getBoolean("enabled"), i.getLong("window_ms").toULong())
-            },
+        "extend_pause" to { _ -> LinkInput.ExtendPause },
         "restore_soft_window" to
             { i ->
                 LinkInput.RestoreSoftWindow(i.getLong("until_ms").toULong())
