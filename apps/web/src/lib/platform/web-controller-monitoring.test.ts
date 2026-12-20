@@ -250,7 +250,7 @@ describe("WebController: contract state from the core", () => {
     const t = setup();
     await pairedParent(t);
     t.controller.setListen("on");
-    t.controller.startPause(10, false);
+    t.controller.startPause();
     t.controller.endPause();
     t.controller.acknowledgeAlarm();
     t.controller.requestSilenceBaby();
@@ -265,7 +265,6 @@ describe("WebController: contract state from the core", () => {
     };
     expect(inputs).toEqual([
       setting,
-      { type: "set_soft_alert", enabled: true, window_ms: 600_000 },
       { type: "set_adapt_start_volume", enabled: false },
       { type: "set_microphone_allowed", allowed: false },
       { type: "set_listen", enabled: true },

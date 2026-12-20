@@ -841,14 +841,15 @@ describe("the gentle-alert window", () => {
   });
 });
 
-describe("a pause that ends by itself is announced", () => {
+describe("Quiet that ends is announced", () => {
   const pauseStarted: LinkEvent = {
     type: "pause_started",
     until_ms: 600_000,
     undo_until_ms: null,
   };
 
-  it("shows the note for 10 s after the step when the pause ran out", () => {
+  // spec: parent-alerts/quiet-ends-at-its-time-in-a-quiet-room
+  it("shows the note for 10 s after the step when Quiet ran out", () => {
     const t = setup();
     t.connect();
     t.event(pauseStarted);
@@ -856,20 +857,26 @@ describe("a pause that ends by itself is announced", () => {
     expect(t.state.pauseEndedNoteUntilWallMs).toBeNull();
     t.model.onBatchEnd(t.time.elapsedMs());
     expect(t.state.pauseEndedNoteUntilWallMs).toBe(t.time.wallMs() + 10_000);
+    expect(t.state.pauseEndedByTap).toBe(false);
   });
 
-  it("shows none after the parent's own tap, and none beside a starting alert", () => {
+  // spec: parent-alerts/a-tap-on-the-quiet-chip-ends-quiet
+  it("says so after the parent's own tap, with nothing vibrating", () => {
     const t = setup();
     t.connect();
     t.event(pauseStarted);
     t.event({ type: "pause_ended", reason: "manual" });
     t.model.onBatchEnd(t.time.elapsedMs());
-    expect(t.state.pauseEndedNoteUntilWallMs).toBeNull();
+    expect(t.state.pauseEndedNoteUntilWallMs).toBe(t.time.wallMs() + 10_000);
+    expect(t.state.pauseEndedByTap).toBe(true);
+  });
+
+  // spec: parent-alerts/tap-starts-quiet-for-10-minutes
+  it("carries only the end of Quiet", () => {
+    const t = setup();
+    t.connect();
     t.event(pauseStarted);
-    t.event({ type: "pause_ended", reason: "breakthrough" });
-    t.event({ type: "noise_alert_started", event_id: 2, soft: true, test: false });
-    t.model.onBatchEnd(t.time.elapsedMs());
-    expect(t.state.pauseEndedNoteUntilWallMs).toBeNull();
+    expect(t.state.pause).toEqual({ untilWallMs: t.time.wallMs() + 600_000 });
   });
 });
 
@@ -880,12 +887,15 @@ describe("the core decides when an alert is raised", () => {
     undo_until_ms: null,
   };
 
-  it("raises the alert on a soft start after a pause end, without any noise_alert", () => {
+  // spec: parent-alerts/sustained-crying-breaks-through-quiet
+  it("raises the alert on a start after a breakthrough, with no end-of-Quiet note beside it", () => {
     const t = setup();
     t.connect();
     t.event(pauseStarted);
-    t.event({ type: "pause_ended", reason: "quiet" });
+    t.event({ type: "pause_ended", reason: "breakthrough" });
     t.event({ type: "noise_alert_started", event_id: 2, soft: true, test: false });
+    t.model.onBatchEnd(t.time.elapsedMs());
+    expect(t.state.pauseEndedNoteUntilWallMs).toBeNull();
     expect(t.sink.log.filter((l) => l === "noiseAlert")).toHaveLength(1);
   });
 

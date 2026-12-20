@@ -135,9 +135,6 @@ describe("parentBanners", () => {
     parentBanners(p, now).map((x) => x.id);
   const pauseUntil = (untilWallMs: number): PauseUi => ({
     untilWallMs,
-    quietMs: 120_000,
-    undoUntilWallMs: null,
-    noiseSeen: false,
   });
 
   it("has no banner for a quiet connected monitor", () => {

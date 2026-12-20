@@ -378,53 +378,87 @@ describe("S09 parent monitor", () => {
     await waitFor(() => expect(screen.queryByTestId("sound_gate")).toBeNull());
   });
 
-  it("pauses with one tap on the tile, then the banner ends the pause", async () => {
-    // spec: parent-alerts/banner-ends-the-pause
+  // spec: parent-alerts/tap-starts-quiet-for-10-minutes
+  it("starts Quiet with one tap on the tile, then the chip ends it", async () => {
     open("/parent", c);
     const tile = await screen.findByTestId("alert_pause_button");
-    expect(tile).toHaveAccessibleName("Pause noise alerts No alerts for 10 min");
+    expect(tile).toHaveAccessibleName("Quiet");
     await fireEvent.click(tile);
-    expect(c.calls).toContainEqual(["startPause", 10, false]);
+    expect(c.calls).toContainEqual(["startPause"]);
     expect(await screen.findByTestId("pause_banner")).toBeTruthy();
-    expect(screen.getByTestId("status_line")).toHaveTextContent("Paused until");
-    expect(screen.getByTestId("alert_pause_button")).toHaveTextContent("Paused");
-    await fireEvent.click(screen.getByTestId("pause_end_button"));
+    expect(screen.getByTestId("pause_rule")).toHaveTextContent(
+      "Only this device is quiet. Rings again when the child cries for 1 min.",
+    );
+    await fireEvent.click(screen.getByTestId("quiet_chip"));
     expect(c.calls).toContainEqual(["endPause"]);
-    await waitFor(() => expect(screen.queryByTestId("pause_banner")).toBeNull());
+    expect(get(c.parent).pause).toBeNull();
   });
 
-  it("says what the phone does now and states the pause rule once", async () => {
+  // spec: parent-alerts/quiet-with-no-alert-running
+  it("says the end time once, in the status line", async () => {
     open("/parent", c);
     const tile = await screen.findByTestId("alert_pause_button");
-    expect(tile).toHaveTextContent("No alerts for 10 min");
     expect(await screen.findByTestId("status_line")).toHaveTextContent("Watching.");
     await fireEvent.click(tile);
     await waitFor(() =>
-      expect(screen.getByTestId("status_line")).toHaveTextContent(
-        /^Paused until .+, or after 2 min of quiet$/,
+      expect(screen.getByTestId("status_line")).toHaveTextContent(/^Quiet until .+$/),
+    );
+    expect(screen.getByTestId("pause_banner")).not.toHaveTextContent("Quiet until");
+  });
+
+  // spec: parent-alerts/extending-quiet-is-capped-at-30-minutes-remaining
+  it("extends Quiet from the banner with no duration to choose", async () => {
+    open("/parent", c);
+    await fireEvent.click(await screen.findByTestId("alert_pause_button"));
+    await fireEvent.click(await screen.findByTestId("quiet_extend_button"));
+    expect(c.calls).toContainEqual(["extendPause"]);
+    expect(screen.queryByTestId("pause_duration_30")).toBeNull();
+    expect(screen.queryByTestId("pause_end_button")).toBeNull();
+  });
+
+  // spec: parent-alerts/a-tap-on-the-quiet-chip-ends-quiet
+  it("reads Watching. after a tap on the chip", async () => {
+    open("/parent", c);
+    await fireEvent.click(await screen.findByTestId("alert_pause_button"));
+    await fireEvent.click(await screen.findByTestId("quiet_chip"));
+    await waitFor(() =>
+      expect(screen.getByTestId("pause_ended_note")).toHaveTextContent(/^Watching\.$/),
+    );
+  });
+
+  // spec: parent-alerts/quiet-ends-at-its-time-in-a-quiet-room
+  it("reads Watching. Gentle until the time while the gentle start runs", async () => {
+    open("/parent", c);
+    await screen.findByTestId("parent_headline");
+    c.parent.update((p) => ({ ...p, softWindowUntilWallMs: Date.now() + 600_000 }));
+    await waitFor(() =>
+      expect(screen.getByTestId("status_line")).toHaveTextContent(/^Watching\. Gentle until .+$/),
+    );
+  });
+
+  // spec: parent-alerts/sustained-crying-breaks-through-quiet
+  it("reads Loud for 1 min. Quiet ended after a breakthrough", async () => {
+    open("/parent", c);
+    await screen.findByTestId("parent_headline");
+    c.parent.update((p) => ({
+      ...p,
+      pauseEndedNoteUntilWallMs: Date.now() + 5_000,
+      pauseEndedByTap: false,
+    }));
+    await waitFor(() =>
+      expect(screen.getByTestId("pause_ended_note")).toHaveTextContent(
+        /^Loud for 1 min\. Quiet ended$/,
       ),
     );
-    // The rule is stated once: the tile, the chips and the banner carry no time.
-    expect(screen.getByTestId("alert_pause_button")).not.toHaveTextContent("No alerts for");
-    expect(screen.getByTestId("pause_banner")).not.toHaveTextContent("Paused until");
   });
 
-  it("changes the pause duration from the banner", async () => {
-    // spec: parent-alerts/banner-changes-the-duration
+  // spec: parent-alerts/tap-starts-quiet-for-10-minutes
+  it("offers no Undo and no gentle-start setting", async () => {
     open("/parent", c);
     await fireEvent.click(await screen.findByTestId("alert_pause_button"));
-    await fireEvent.click(await screen.findByTestId("pause_duration_30"));
-    expect(c.calls).toContainEqual(["changePause", 30]);
-  });
-
-  it("shows whether noise was heard while paused", async () => {
-    open("/parent", c);
-    await fireEvent.click(await screen.findByTestId("alert_pause_button"));
-    expect(await screen.findByTestId("pause_noise_indicator")).toHaveTextContent(/quiet/i);
-    c.parent.update((p) => (p.pause ? { ...p, pause: { ...p.pause, noiseSeen: true } } : p));
-    await waitFor(() =>
-      expect(screen.getByTestId("pause_noise_indicator")).not.toHaveTextContent(/quiet/i),
-    );
+    await screen.findByTestId("pause_banner");
+    expect(screen.queryByTestId("parent_pause_snackbar")).toBeNull();
+    expect(screen.queryByTestId("pause_undo_button")).toBeNull();
   });
 
   it("runs a test alert and asks whether it was heard", async () => {
@@ -586,53 +620,6 @@ describe("S09 parent monitor", () => {
     c.parent.update((p) => ({ ...p, readiness: ["never_tested"] }));
     await fireEvent.click(await screen.findByTestId("parent_banner_never_tested_action"));
     expect(await screen.findByTestId("sheet_probe")).toBeVisible();
-  });
-});
-
-describe("pause undo", () => {
-  let c: FakeController;
-  beforeEach(() => {
-    c = parentController();
-  });
-
-  async function pause(): Promise<void> {
-    await fireEvent.click(await screen.findByTestId("alert_pause_button"));
-  }
-
-  it("offers Undo while the core's window runs", async () => {
-    open("/parent", c);
-    await pause();
-    expect(screen.getByTestId("parent_pause_snackbar")).toHaveTextContent(
-      "Noise alerts paused for 10 min",
-    );
-  });
-
-  it("ends the pause when Undo is pressed", async () => {
-    open("/parent", c);
-    await pause();
-    await fireEvent.click(screen.getByTestId("pause_undo_button"));
-    expect(c.calls).toContainEqual(["undoPause"]);
-    expect(screen.queryByTestId("parent_pause_snackbar")).toBeNull();
-  });
-
-  it("goes when the window is over", async () => {
-    open("/parent", c);
-    await pause();
-    c.parent.update((p) =>
-      p.pause ? { ...p, pause: { ...p.pause, undoUntilWallMs: Date.now() - 1 } } : p,
-    );
-    await waitFor(() => expect(screen.queryByTestId("parent_pause_snackbar")).toBeNull());
-  });
-
-  it("is not offered when the pause starts from a running alert", async () => {
-    open("/parent", c);
-    await screen.findByTestId("parent_headline");
-    c.parent.update((p) => ({ ...p, noiseAlertActive: true, noiseSinceWallMs: Date.now() }));
-    await screen.findByTestId("parent_noise_alert");
-    await fireEvent.click(screen.getByTestId("alert_pause_button"));
-    await screen.findByTestId("parent_headline");
-    expect(screen.queryByTestId("parent_pause_snackbar")).toBeNull();
-    expect(screen.queryByTestId("pause_undo_button")).toBeNull();
   });
 });
 

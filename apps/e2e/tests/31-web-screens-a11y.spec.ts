@@ -136,11 +136,11 @@ async function walkPause(parent: Page): Promise<void> {
   // The banner may be folded behind "+N more" when other notices show; the tile always says it.
   await expect(parent.locator("[data-testid=alert_pause_button][data-paused]")).toBeVisible();
   await withBanner(parent, "paused", (card) =>
-    expect(card.getByTestId("pause_end_button")).toBeVisible(),
+    expect(card.getByTestId("quiet_chip")).toBeVisible(),
   );
   await checkScreen(parent, "parent monitoring while paused");
   // Folded behind "+N more" the end button is only reachable inside the list, which closes after.
-  await withBanner(parent, "paused", (card) => card.getByTestId("pause_end_button").click());
+  await withBanner(parent, "paused", (card) => card.getByTestId("quiet_chip").click());
   await expect(parent.getByTestId("pause_banner")).toHaveCount(0);
 }
 

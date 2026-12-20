@@ -397,7 +397,7 @@ describe("fake controller", () => {
     });
     c.setListen("on");
     expect(get(c.parent).listen).toBe("on");
-    c.startPause(10, false);
+    c.startPause();
     expect(get(c.parent).pause).not.toBeNull();
     c.endPause();
     expect(get(c.parent).pause).toBeNull();

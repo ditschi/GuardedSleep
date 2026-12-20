@@ -7,7 +7,6 @@ import {
   everythingVisible,
   flush,
   pairedParent,
-  restartMonitoring,
   setup,
 } from "../../test/controller-fixtures";
 
@@ -122,39 +121,38 @@ describe("the setting of a monitoring run", () => {
   });
 });
 
-describe("pause, undo and the banner", () => {
-  // spec: parent-alerts/one-tap-pauses-for-10-minutes
-  it("sends the core a pause with the length and the undo mode", async () => {
+describe("Quiet and the banner", () => {
+  // spec: parent-alerts/tap-starts-quiet-for-10-minutes
+  // spec: parent-alerts/extending-quiet-is-capped-at-30-minutes-remaining
+  it("sends the core Quiet, +10 min and the end, and nothing else", async () => {
     const t = setup();
     await pairedParent(t);
-    t.controller.startPause(10, false);
-    t.controller.startPause(10, true);
-    t.controller.changePause(30);
-    t.controller.undoPause();
+    t.controller.startPause();
+    t.controller.extendPause();
     t.controller.endPause();
     const sent = t.core.inputs.filter((i) => /pause/.test(i.type));
     expect(sent).toEqual([
       { type: "start_pause", duration_ms: 600_000, undo_extended: false },
-      { type: "start_pause", duration_ms: 600_000, undo_extended: true },
-      { type: "change_pause", duration_ms: 1_800_000 },
-      { type: "undo_pause" },
+      { type: "extend_pause" },
       { type: "end_pause" },
     ]);
   });
 
-  // spec: parent-alerts/monitor-view-during-a-pause
-  it("shows the pause only once the core confirms it, and not after it ends", async () => {
+  // spec: parent-alerts/quiet-with-no-alert-running
+  it("shows Quiet only once the core confirms it, and not after it ends", async () => {
     const t = setup();
     await pairedParent(t);
-    t.controller.startPause(10, false);
+    t.controller.startPause();
     expect(get(t.controller.parent).pause).toBeNull();
     const now = t.time.elapsedMs();
     t.core.script = () => [
-      emit({ type: "pause_started", until_ms: now + 600_000, undo_until_ms: now + 10_000 }),
+      emit({ type: "pause_started", until_ms: now + 600_000, undo_until_ms: null }),
     ];
     t.time.advance(250);
     await flush();
-    expect(get(t.controller.parent).pause?.undoUntilWallMs).not.toBeNull();
+    const pause = get(t.controller.parent).pause;
+    expect(Object.keys(pause ?? {})).toEqual(["untilWallMs"]);
+    expect(pause?.untilWallMs).toBeGreaterThan(t.time.wallMs());
     t.core.script = () => [emit({ type: "pause_ended", reason: "manual" })];
     t.time.advance(250);
     await flush();
@@ -167,37 +165,11 @@ describe("pause, undo and the banner", () => {
   });
 });
 
-describe("the soft alert setting", () => {
-  type SoftInput = Extract<LinkInput, { type: "set_soft_alert" }>;
-  const softInputs = (inputs: LinkInput[]): SoftInput[] =>
-    inputs.filter((i): i is SoftInput => i.type === "set_soft_alert");
-
-  it("is on with ten minutes and reaches the core at the link start", async () => {
+describe("the gentle start is not a setting", () => {
+  // spec: parent-alerts/quiet-ends-at-its-time-in-a-quiet-room
+  it("sends the core no soft alert input at the start or on a change", async () => {
     const t = setup();
     await pairedParent(t);
-    expect(softInputs(t.core.inputs)[0]).toEqual({
-      type: "set_soft_alert",
-      enabled: true,
-      window_ms: 600_000,
-    });
-  });
-
-  it("reaches the running core at once when it changes", async () => {
-    const t = setup();
-    await pairedParent(t);
-    t.controller.updateSettings((s) => ({ ...s, softAlertEnabled: false, softAlertWindowMin: 20 }));
-    expect(softInputs(t.core.inputs).at(-1)).toEqual({
-      type: "set_soft_alert",
-      enabled: false,
-      window_ms: 1_200_000,
-    });
-  });
-
-  it("uses the changed setting at the next start", async () => {
-    const t = setup();
-    await pairedParent(t);
-    t.controller.updateSettings((s) => ({ ...s, softAlertWindowMin: 30 }));
-    await restartMonitoring(t);
-    expect(softInputs(t.core.inputs).at(-1)?.window_ms).toBe(1_800_000);
+    expect(t.core.types()).not.toContain("set_soft_alert");
   });
 });

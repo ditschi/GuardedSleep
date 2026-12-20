@@ -72,22 +72,6 @@ describe("which preset a setting is", () => {
   });
 });
 
-describe("the pause banner", () => {
-  const pause: PauseUi = {
-    untilWallMs: 2_000_000,
-    quietMs: 120_000,
-    undoUntilWallMs: 1_010_000,
-    noiseSeen: false,
-  };
-
-  it("offers the Undo only inside the core's window", () => {
-    expect(undoOffered(pause, 1_000_000)).toBe(true);
-    expect(undoOffered(pause, 1_010_000)).toBe(false);
-    expect(undoOffered({ ...pause, undoUntilWallMs: null }, 1_000_000)).toBe(false);
-    expect(undoOffered(null, 1_000_000)).toBe(false);
-  });
-});
-
 describe("the picker rows and Custom choices", () => {
   const presets = corePresets();
 

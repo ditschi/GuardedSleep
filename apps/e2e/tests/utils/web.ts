@@ -144,6 +144,6 @@ export async function pauseThenEnd(
   await page.getByTestId("alert_pause_button").click();
   await withBanner(page, "paused", (card) => expect(card).toBeVisible());
   await whilePaused();
-  await withBanner(page, "paused", (card) => card.getByTestId("pause_end_button").click());
+  await withBanner(page, "paused", (card) => card.getByTestId("quiet_chip").click());
   await expect(page.getByTestId("pause_banner")).toHaveCount(0);
 }
