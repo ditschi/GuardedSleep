@@ -254,3 +254,7 @@ Not blocking. The owner agreed to a separate copy round before the strings land 
 | PO-7             | Web vibrate, background timers, lock screen         | Accepted. D8a: web follows only; lock-screen actions stay out of scope                                                             |
 | PO-8             | Copy length, term mixing, internal terms            | Not settled: Open Questions, no invented copy                                                                                      |
 | PO-9             | Scope: the staying family is large                  | Rejected for this change: owner confirmed every example on 2026-12-19; it stays                                                    |
+
+## Implementation notes
+
+- Slice 1 (2026-12-20): the Quiet start carries no length any more (`StartPause` uses `PAUSE_DEFAULT_MS`), so no request can be over-long. The scenario "An over-long Quiet request is capped" was dropped from the delta spec; the cap stays covered by "A restored Quiet end far in the future is capped", "An extreme value does not overflow Quiet" and "Extending Quiet is capped at 30 minutes remaining".

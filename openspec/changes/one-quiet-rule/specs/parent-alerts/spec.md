@@ -69,11 +69,6 @@ Quiet SHALL be stored as an end time that survives reconnects and app restarts. 
 - **WHEN** the phone clock is set back by 1 hour during a 10 minute Quiet
 - **THEN** Quiet still ends 10 minutes after it started
 
-#### Scenario: An over-long Quiet request is capped
-
-- **WHEN** an end 24 hours away is requested at 1 s
-- **THEN** Quiet ends at 30 minutes and 1 s
-
 #### Scenario: A restored Quiet end far in the future is capped
 
 - **WHEN** the stored Quiet end lies a year after the restart moment
