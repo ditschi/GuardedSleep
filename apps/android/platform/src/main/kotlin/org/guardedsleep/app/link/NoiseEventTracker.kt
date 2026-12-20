@@ -90,7 +90,7 @@ internal class NoiseEventTracker(
 
     /**
      * The one mute state: audible while the sound channel of the running event has started or the
-     * parent listens (also the core's 60 s listen after a talk). A loud report never changes it.
+     * parent listens (the one Listen, whoever started it). A loud report never changes it.
      */
     fun audible(): Boolean =
         (soundStep != null && near.claim.elsewhere == null) || near.listen.listening
