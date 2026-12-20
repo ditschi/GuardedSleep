@@ -98,10 +98,7 @@
         "soft": false
       },
       "count": 1,
-      "within_ms": [
-        80000,
-        82500
-      ]
+      "within_ms": [80000, 82500]
     },
     {
       "peer": "parent-b",

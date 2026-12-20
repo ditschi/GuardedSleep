@@ -95,10 +95,7 @@
       "peer": "parent-b",
       "event": "noise_alert_started",
       "count": 0,
-      "within_ms": [
-        26000,
-        79000
-      ]
+      "within_ms": [26000, 79000]
     },
     {
       "peer": "parent-b",
@@ -107,10 +104,7 @@
         "soft": false
       },
       "count": 1,
-      "within_ms": [
-        80000,
-        82500
-      ]
+      "within_ms": [80000, 82500]
     }
   ]
 }

@@ -6,7 +6,9 @@
 //! leaves them for the hub, which owns the lease (`crate::hub`).
 
 use super::LinkAction;
-use super::constants::{CHILD_STATE_RATE_MS, CHILD_STATE_REFRESH_MS, CHILD_STATE_STALE_MS};
+use super::constants::{
+    CHILD_STATE_LOST_MS, CHILD_STATE_RATE_MS, CHILD_STATE_REFRESH_MS, CHILD_STATE_STALE_MS,
+};
 use super::event::{LinkEvent, emit};
 use super::state::Link;
 use crate::protocol::{ChildStateMode, ChildStateReason, DataMessage};
@@ -35,18 +37,80 @@ pub(super) struct ChildIntake {
     dropped: u32,
 }
 
+/// The first question when an alert ran as the state started, and after each "yes" (D5).
+const QUESTION_AFTER_ALERT_MS: u64 = 15 * 60_000;
+/// The first question when no alert ran as the state started.
+const QUESTION_FIRST_MS: u64 = 30 * 60_000;
+/// The time between a "yes" and the next question.
+const QUESTION_NEXT_MS: u64 = 15 * 60_000;
+/// How long an unanswered question waits before it vibrates a second time.
+const SECOND_VIBRATION_MS: u64 = 60_000;
+/// How long an unanswered question waits before the state ends (`unanswered`).
+const UNANSWERED_MS: u64 = 2 * 60_000;
+
+/// "Still with the child?" and its timers.
+struct Question {
+    /// When the question is asked.
+    due: u64,
+    /// When it was asked (the base of the second vibration and the end), once it was.
+    asked_at: Option<u64>,
+    second_sent: bool,
+}
+
+impl Question {
+    fn new(due: u64) -> Self {
+        Question {
+            due,
+            asked_at: None,
+            second_sent: false,
+        }
+    }
+}
+
+/// What the holder's question timers do at one tick.
+enum QuestionStep {
+    Ask(u8),
+    Unanswered,
+    Wait,
+}
+
 /// The state this parent holds: what it sends again after a link-up and every 20 s.
 struct Holding {
     id: u64,
     mode: ChildStateMode,
     last_sent: u64,
+    /// The start, the base of the lost-link end while no sign of life ever came.
+    started: u64,
+    question: Question,
+}
+
+impl Holding {
+    fn question_step(&mut self, now: u64) -> QuestionStep {
+        match self.question.asked_at {
+            None if now >= self.question.due => {
+                self.question.asked_at = Some(self.question.due);
+                QuestionStep::Ask(1)
+            }
+            Some(at) if now.saturating_sub(at) >= UNANSWERED_MS => QuestionStep::Unanswered,
+            Some(at)
+                if !self.question.second_sent && now.saturating_sub(at) >= SECOND_VIBRATION_MS =>
+            {
+                self.question.second_sent = true;
+                QuestionStep::Ask(2)
+            }
+            _ => QuestionStep::Wait,
+        }
+    }
 }
 
 /// The state the other parent holds, as the hub told this parent.
 struct PeerChild {
+    id: u64,
     mode: ChildStateMode,
     name: String,
     last_at: u64,
+    /// "Alerts on" ended the silence for this state on this device.
+    released: bool,
 }
 
 /// The parent's side of the child state.
@@ -123,13 +187,25 @@ impl Link {
         if !matches!(mode, ChildStateMode::Visit | ChildStateMode::Stay) {
             return;
         }
+        // The first question comes sooner when an alert ran as the state started.
+        let alert_ran = self.watch.event.as_ref().is_some_and(|e| !e.is_test());
+        let first = if alert_ran {
+            QUESTION_AFTER_ALERT_MS
+        } else {
+            QUESTION_FIRST_MS
+        };
+        // The state replaces this device's own Quiet for good.
+        self.end_pause_for_child_state(out);
+        let now = self.now;
         let child = &mut self.watch.child;
         child.next_id = child.next_id.saturating_add(1);
         let id = child.next_id;
         child.holding = Some(Holding {
             id,
             mode,
-            last_sent: self.now,
+            last_sent: now,
+            started: now,
+            question: Question::new(now.saturating_add(first)),
         });
         if !self.send_holding(mode, out) {
             emit(
@@ -167,6 +243,59 @@ impl Link {
             },
             out,
         );
+        emit(out, LinkEvent::ChildStateEnded { reason });
+    }
+
+    /// Parent: "Yes, still with the child": a new visit goes to the hub and the next question is
+    /// 15 minutes away.
+    pub(super) fn on_confirm_child_state(&mut self, out: &mut Vec<LinkAction>) {
+        let now = self.now;
+        let Some(h) = self.watch.child.holding.as_mut() else {
+            return;
+        };
+        h.question = Question::new(now.saturating_add(QUESTION_NEXT_MS));
+        h.last_sent = now;
+        let mode = h.mode;
+        self.send_holding(mode, out);
+    }
+
+    /// Whether this device holds a child state (its connection alarm is then toneless).
+    pub(super) fn holds_child_state(&self) -> bool {
+        self.watch.child.holding.is_some()
+    }
+
+    /// Whether the other parent's state silences this device.
+    pub(super) fn silenced_by_peer(&self) -> bool {
+        self.watch.child.peer.as_ref().is_some_and(|p| !p.released)
+    }
+
+    /// Parent: "Alerts on" ends the silence on this device only; the other parent's state stays.
+    pub(super) fn on_alerts_on(&mut self, out: &mut Vec<LinkAction>) {
+        let Some(p) = self.watch.child.peer.as_mut().filter(|p| !p.released) else {
+            return;
+        };
+        p.released = true;
+        self.silence_ended(out);
+    }
+
+    /// The holder's state ends without its tap: the question went unanswered (the hub hears of
+    /// it) or its own link was down for a minute (nobody to tell).
+    fn end_holding(&mut self, reason: ChildStateReason, out: &mut Vec<LinkAction>) {
+        let Some(h) = self.watch.child.holding.take() else {
+            return;
+        };
+        if reason == ChildStateReason::Unanswered {
+            self.send_app(
+                &DataMessage::ChildState {
+                    id: h.id,
+                    mode: ChildStateMode::End,
+                    lease_ms: 0,
+                    reason: Some(reason),
+                },
+                out,
+            );
+        }
+        emit(out, LinkEvent::ChildStateEnded { reason });
     }
 
     fn send_holding(&mut self, mode: ChildStateMode, out: &mut Vec<LinkAction>) -> bool {
@@ -200,6 +329,7 @@ impl Link {
     /// a word from the hub.
     pub(super) fn child_state_housekeeping(&mut self, out: &mut Vec<LinkAction>) {
         let now = self.now;
+        self.holder_housekeeping(out);
         if let Some(h) = self.watch.child.holding.as_mut()
             && now.saturating_sub(h.last_sent) >= CHILD_STATE_REFRESH_MS
         {
@@ -226,6 +356,34 @@ impl Link {
         }
     }
 
+    /// The holder's own timers: its link down for a minute from the last sign of life ends the
+    /// state (`lost`), and the question asks, vibrates again and ends it (`unanswered`).
+    fn holder_housekeeping(&mut self, out: &mut Vec<LinkAction>) {
+        let now = self.now;
+        let Some(started) = self.watch.child.holding.as_ref().map(|h| h.started) else {
+            return;
+        };
+        let last_life = self.outage.last_alive.unwrap_or(started);
+        if !self.live_verified() && now.saturating_sub(last_life) >= CHILD_STATE_LOST_MS {
+            self.end_holding(ChildStateReason::Lost, out);
+            return;
+        }
+        let Some(step) = self
+            .watch
+            .child
+            .holding
+            .as_mut()
+            .map(|h| h.question_step(now))
+        else {
+            return;
+        };
+        match step {
+            QuestionStep::Ask(attempt) => emit(out, LinkEvent::ChildStateAsk { attempt }),
+            QuestionStep::Unanswered => self.end_holding(ChildStateReason::Unanswered, out),
+            QuestionStep::Wait => {}
+        }
+    }
+
     /// Parent: this phone's own link was lost; what the hub said of the other parent is not known
     /// to hold any more (the hub tells again when the link is open).
     pub(super) fn child_state_link_lost(&mut self, out: &mut Vec<LinkAction>) {
@@ -233,7 +391,7 @@ impl Link {
     }
 
     fn end_peer_child(&mut self, reason: Option<ChildStateReason>, out: &mut Vec<LinkAction>) {
-        if self.watch.child.peer.take().is_some() {
+        if let Some(p) = self.watch.child.peer.take() {
             emit(
                 out,
                 LinkEvent::OtherChildState {
@@ -242,6 +400,9 @@ impl Link {
                     reason,
                 },
             );
+            if !p.released {
+                self.silence_ended(out);
+            }
         }
     }
 
@@ -295,17 +456,21 @@ impl Link {
         match mode {
             ChildStateMode::Visit | ChildStateMode::Stay => {
                 self.send_app(&DataMessage::ChildStateSeen { id }, out);
-                let changed = self
-                    .watch
-                    .child
-                    .peer
-                    .as_ref()
-                    .is_none_or(|p| p.mode != mode || p.name != name);
+                let earlier = self.watch.child.peer.as_ref();
+                let changed = earlier.is_none_or(|p| p.mode != mode || p.name != name);
+                // A refresh of the same state keeps "Alerts on"; a new state silences again.
+                let same_state = earlier.is_some_and(|p| p.id == id);
+                let released = same_state && earlier.is_some_and(|p| p.released);
                 self.watch.child.peer = Some(PeerChild {
+                    id,
                     mode,
                     name: name.clone(),
                     last_at: now,
+                    released,
                 });
+                if !same_state {
+                    self.silence_running_event();
+                }
                 if changed {
                     emit(
                         out,

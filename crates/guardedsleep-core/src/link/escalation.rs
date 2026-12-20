@@ -205,8 +205,12 @@ impl Link {
     }
 
     /// Levels 2 and 3 on the device that holds a child state are screen and vibration only.
-    fn alert_mode(&self, _level: u8) -> AlertMode {
-        AlertMode::Tone
+    fn alert_mode(&self, level: u8) -> AlertMode {
+        if level >= 2 && self.holds_child_state() {
+            AlertMode::ScreenVibration
+        } else {
+            AlertMode::Tone
+        }
     }
 
     fn outage_state(&self) -> LinkState {

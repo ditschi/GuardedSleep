@@ -65,10 +65,7 @@
         "attempt": 1
       },
       "count": 1,
-      "within_ms": [
-        1826000,
-        1828000
-      ]
+      "within_ms": [1826000, 1828000]
     },
     {
       "peer": "parent-a",
@@ -77,10 +74,7 @@
         "attempt": 2
       },
       "count": 1,
-      "within_ms": [
-        1886000,
-        1888000
-      ]
+      "within_ms": [1886000, 1888000]
     },
     {
       "peer": "parent-a",
@@ -89,10 +83,7 @@
         "reason": "unanswered"
       },
       "count": 1,
-      "within_ms": [
-        1946000,
-        1948000
-      ]
+      "within_ms": [1946000, 1948000]
     },
     {
       "peer": "parent-b",
@@ -101,10 +92,7 @@
         "mode": "none"
       },
       "count": 1,
-      "within_ms": [
-        1946000,
-        1960000
-      ]
+      "within_ms": [1946000, 1960000]
     }
   ]
 }

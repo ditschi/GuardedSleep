@@ -28,6 +28,14 @@ pub enum AlertMode {
     ScreenVibration,
 }
 
+impl AlertMode {
+    /// Serde skips the default so the common status keeps its wire shape (and the vectors stay
+    /// small); readers treat a missing field as `tone`.
+    fn is_tone(&self) -> bool {
+        matches!(self, Self::Tone)
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
 pub struct LinkStatus {
@@ -55,6 +63,8 @@ pub struct LinkStatus {
     pub next_level_at_ms: Option<u64>,
     /// Parent: `screen_vibration` for levels 2 and 3 while this device holds a child state, else
     /// `tone`.
+    #[serde(default, skip_serializing_if = "AlertMode::is_tone")]
+    #[cfg_attr(feature = "tsify", tsify(optional))]
     pub alert_mode: AlertMode,
 }
 

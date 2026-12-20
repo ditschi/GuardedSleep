@@ -72,10 +72,7 @@
         "reason": "lost"
       },
       "count": 1,
-      "within_ms": [
-        30000,
-        40000
-      ]
+      "within_ms": [30000, 40000]
     },
     {
       "peer": "parent-a",
@@ -85,10 +82,7 @@
         "nobody_else": false
       },
       "count": 1,
-      "within_ms": [
-        30900,
-        31500
-      ]
+      "within_ms": [30900, 31500]
     }
   ]
 }

@@ -86,19 +86,13 @@
       "peer": "parent-b",
       "event": "noise_alert_started",
       "count": 0,
-      "within_ms": [
-        26000,
-        120000
-      ]
+      "within_ms": [26000, 120000]
     },
     {
       "peer": "parent-b",
       "event": "alert_channel_due",
       "count_max": 0,
-      "within_ms": [
-        26000,
-        120000
-      ]
+      "within_ms": [26000, 120000]
     }
   ]
 }

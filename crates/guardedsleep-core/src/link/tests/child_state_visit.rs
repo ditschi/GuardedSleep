@@ -220,7 +220,8 @@ fn the_breakthrough_count_starts_fresh_when_the_state_ends() {
 #[test]
 // spec: parent-alerts/other-parent-claimed
 fn a_running_event_alerts_at_once_and_normally_when_the_state_ends() {
-    let mut r = silenced();
+    let mut r = Run::quiet(&[(NOW, NOW)]);
+    peer_holds(&mut r, 1_000, 120_000, ChildStateMode::Visit);
     r.loud_until = u64::MAX;
     r.noise_alert_at(at(5_000));
     peer_ends(&mut r, 120_000);
@@ -237,8 +238,10 @@ fn a_running_event_alerts_at_once_and_normally_when_the_state_ends() {
 // spec: parent-alerts/alerts-on-ends-the-silence-on-one-device
 fn alerts_on_ends_the_silence_on_this_device_only() {
     let mut r = Run::quiet(&[(NOW, NOW)]);
-    peer_holds(&mut r, 1_000, 60_000, ChildStateMode::Stay);
+    from_hub(&mut r, 1_000, other(ChildStateMode::Stay));
+    r.loud_until = u64::MAX;
     r.noise_alert_at(at(5_000));
+    from_hub(&mut r, 21_000, other(ChildStateMode::Refresh));
     r.input_at(at(30_000), LinkInput::AlertsOn);
     r.advance_to(35_000);
     let started = alerts_started(&r);
@@ -271,7 +274,8 @@ fn alerts_on_during_a_visit_alerts_again_and_a_later_event_alerts_normally() {
 #[test]
 // spec: parent-alerts/no-gentle-start-after-a-child-state
 fn no_gentle_start_after_the_other_parents_state_ends() {
-    let mut r = silenced();
+    let mut r = Run::quiet(&[(NOW, NOW)]);
+    peer_holds(&mut r, 1_000, 100_000, ChildStateMode::Visit);
     r.loud_until = u64::MAX;
     r.noise_alert_at(at(50_000));
     peer_ends(&mut r, 100_000);

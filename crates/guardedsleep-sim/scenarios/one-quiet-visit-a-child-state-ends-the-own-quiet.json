@@ -92,10 +92,7 @@
       "peer": "parent-a",
       "event": "pause_ended",
       "count": 1,
-      "within_ms": [
-        40000,
-        42000
-      ]
+      "within_ms": [40000, 42000]
     }
   ]
 }

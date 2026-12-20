@@ -360,7 +360,8 @@ impl Link {
             LinkInput::AcknowledgeNoise => self.on_acknowledge_noise(),
             LinkInput::StartChildState { mode } => self.on_start_child_state(mode, out),
             LinkInput::EndChildState { reason } => self.on_end_child_state(reason, out),
-            LinkInput::ConfirmChildState | LinkInput::AlertsOn => {}
+            LinkInput::ConfirmChildState => self.on_confirm_child_state(out),
+            LinkInput::AlertsOn => self.on_alerts_on(out),
             _ => self.parent_ambient_input(input, out),
         }
     }
