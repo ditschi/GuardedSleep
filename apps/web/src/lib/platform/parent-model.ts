@@ -146,6 +146,8 @@ export class ParentModel {
   private softUntilWall: number | null = null;
   /** Quiet ended and its note waits for the end of the core step (an alert wins). */
   private pauseEndNoteDue = false;
+  /** The note belongs to a breakthrough: its alert does not replace it. */
+  private pauseEndedByBreakthrough = false;
   /** The parent's own chip tap ended Quiet: the note reads "Watching.". */
   private pauseEndedByTap = false;
   /** The wall-clock end of the note after Quiet; null when none shows. */
@@ -538,22 +540,25 @@ export class ParentModel {
 
   private cancelPauseEndNote(): void {
     this.pauseEndNoteDue = false;
+    this.pauseEndedByBreakthrough = false;
     this.pauseEndNoteUntil = null;
   }
 
   /**
    * The core step is over: the note of a pause that ended by itself starts now. The core emits
-   * `pause_ended` before a `noise_alert_started` of the same step, which cancels it.
+   * `pause_ended` before a `noise_alert_started` of the same step, which cancels the note of a time end
+   * (not of a breakthrough, whose note stands beside its alert).
    */
   onBatchEnd(now: ElapsedMs): void {
     if (!this.pauseEndNoteDue) return;
     this.pauseEndNoteDue = false;
+    this.pauseEndedByBreakthrough = false;
     this.pauseEndNoteUntil = this.clock.wallMs() + PAUSE_END_NOTE_MS;
     this.publish(now);
   }
 
   private onEventStarted(e: EventOf<"noise_alert_started">): void {
-    if (!e.test) this.cancelPauseEndNote();
+    if (!e.test && !this.pauseEndedByBreakthrough) this.cancelPauseEndNote();
     if (e.test) this.testEventId = e.event_id;
     else {
       const wall = this.clock.wallMs();
@@ -629,6 +634,7 @@ export class ParentModel {
     // Every end says so for 10 s; a breakthrough's note is dropped when its alert starts.
     this.pauseEndNoteDue = true;
     this.pauseEndedByTap = reason === "manual";
+    this.pauseEndedByBreakthrough = reason === "breakthrough";
     this.pause = null;
     this.effects.pauseChanged(null);
   }

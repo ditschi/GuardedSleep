@@ -885,16 +885,28 @@ describe("the core decides when an alert is raised", () => {
     until_ms: 600_000,
   };
 
-  // spec: parent-alerts/sustained-crying-breaks-through-quiet
-  it("raises the alert on a start after a breakthrough, with no end-of-Quiet note beside it", () => {
+  /** Quiet ends for `reason` and its alert starts in the same core step. */
+  function endAndAlert(reason: "duration" | "breakthrough") {
     const t = setup();
     t.connect();
     t.event(pauseStarted);
-    t.event({ type: "pause_ended", reason: "breakthrough" });
-    t.event({ type: "noise_alert_started", event_id: 2, soft: true, test: false });
+    t.event({ type: "pause_ended", reason });
+    t.event({ type: "noise_alert_started", event_id: 2, soft: reason === "duration", test: false });
     t.model.onBatchEnd(t.time.elapsedMs());
-    expect(t.state.pauseEndedNoteUntilWallMs).toBeNull();
+    return t;
+  }
+
+  // spec: parent-alerts/sustained-crying-breaks-through-quiet
+  it("raises the alert on a start after a breakthrough, with the breakthrough note beside it", () => {
+    const t = endAndAlert("breakthrough");
+    expect(t.state.pauseEndedNoteUntilWallMs).not.toBeNull();
+    expect(t.state.pauseEndedByTap).toBe(false);
     expect(t.sink.log.filter((l) => l === "noiseAlert")).toHaveLength(1);
+  });
+
+  // spec: parent-alerts/quiet-ends-at-its-time-in-a-quiet-room
+  it("drops the note of a time end when its alert starts in the same step", () => {
+    expect(endAndAlert("duration").state.pauseEndedNoteUntilWallMs).toBeNull();
   });
 
   it("raises nothing for a noise report during a pause (no start)", () => {

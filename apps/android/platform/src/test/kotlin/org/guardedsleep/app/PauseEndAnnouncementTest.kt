@@ -59,14 +59,27 @@ class PauseEndAnnouncementTest {
 
     // spec: parent-alerts/quiet-ends-at-its-time-in-a-quiet-room
     @Test
-    fun anAlertStartingWithTheEndAddsNoBuzzAndNoNote() {
+    fun anAlertStartingWithTheTimeEndAddsNoBuzzAndNoNote() {
         connectAndPause()
-        event(LinkEvent.PauseEnded(PauseEndReason.BREAKTHROUGH))
+        event(LinkEvent.PauseEnded(PauseEndReason.DURATION))
         event(LinkEvent.NoiseAlertStarted(2UL, true, false))
         model.onBatchEnd(clock.now)
 
         assertEquals(0, sink.pulses)
         assertNull(model.state.value.pauseEndedNoteUntilWallMs)
+        assertTrue(model.state.value.noiseAlertActive)
+    }
+
+    // spec: parent-alerts/sustained-crying-breaks-through-quiet
+    @Test
+    fun aBreakthroughKeepsItsNoteWhileItsAlertRuns() {
+        connectAndPause()
+        event(LinkEvent.PauseEnded(PauseEndReason.BREAKTHROUGH))
+        event(LinkEvent.NoiseAlertStarted(2UL, false, false))
+        model.onBatchEnd(clock.now)
+
+        assertNotNull("the note stands beside the alert", model.state.value.pauseEndedNoteUntilWallMs)
+        assertEquals(false, model.state.value.pauseEndedByTap)
         assertTrue(model.state.value.noiseAlertActive)
     }
 }

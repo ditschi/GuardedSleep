@@ -211,7 +211,7 @@ class ParentModel(
                 pauseEnd.onEnded(e.reason)
             }
             on<LinkEvent.NoiseAlertStarted> { e, _ ->
-                if (!e.test) pauseEnd.cancel()
+                if (!e.test) pauseEnd.onAlertStarted()
                 events.onEventStarted(e)
             }
             on<LinkEvent.StartVolumeTested> { e, _ -> setTestStartVolume(startVolumeUi(e.word)) }
