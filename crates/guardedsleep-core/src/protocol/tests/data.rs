@@ -228,10 +228,9 @@ fn heartbeat_active_is_encoded_only_when_true_and_absent_parses_as_false() {
 // Wire level only; the hub rules (lease, forward, expiry, rejoin) are in `hub`.
 #[test]
 fn multi_parent_messages_are_known_and_survive_a_round_trip() {
-    for raw in [r#"{"type":"reopen_join","v":3}"#] {
-        let m = parse(raw).unwrap_or_else(|| panic!("unknown message: {raw}"));
-        assert_eq!(parse_data_message(&encode_data_message(&m)), Some(m));
-    }
+    let raw = r#"{"type":"reopen_join","v":3}"#;
+    let m = parse(raw).unwrap_or_else(|| panic!("unknown message: {raw}"));
+    assert_eq!(parse_data_message(&encode_data_message(&m)), Some(m));
 }
 
 // spec: link-supervision/an-old-noise-acknowledgment-is-ignored-failure
