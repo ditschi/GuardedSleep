@@ -21,6 +21,10 @@ object WriterAllowlist {
     private const val SECURITY =
         "needs a peer that proves a different parent secret; covered at platform level by " +
             "LinkControllerTest (parent pinning)"
+    private const val CHILD_STATE_UI =
+        "no controller writes it since the child state messages replaced the noise claim " +
+            "(one-quiet-rule section 3); the field stays for the child state UI step and is " +
+            "written again then"
     private const val MULTI_PARENT =
         "needs a baby unit with two parent pairings; the journey host pairs one parent; covered at " +
             "platform level by OtherParentStatusTest and ClaimUiTest and in the UI by KioskTests and " +
@@ -88,9 +92,9 @@ object WriterAllowlist {
                     "level by RemovedDeviceTest, RemovedModelTest and ManageModelTest, by " +
                     "ManagePlacesUiTest and by the simulation scenario",
             "ParentMonitorState.claimOffered" to MULTI_PARENT,
-            "ParentMonitorState.claimResult" to MULTI_PARENT,
-            "ParentMonitorState.claimedElsewhere.sinceWallMs" to MULTI_PARENT,
-            "ParentMonitorState.claimedElsewhere.name" to MULTI_PARENT,
+            "ParentMonitorState.claimResult" to CHILD_STATE_UI,
+            "ParentMonitorState.claimedElsewhere.sinceWallMs" to CHILD_STATE_UI,
+            "ParentMonitorState.claimedElsewhere.name" to CHILD_STATE_UI,
             "BabyMonitorState.lastTalk.atWallMs" to TALK,
             "BabyMonitorState.lastTalk.durationMs" to TALK,
             "BabyMonitorState.lastTalk.name" to TALK,
