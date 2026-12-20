@@ -266,6 +266,11 @@ pub enum LinkEvent {
     ListenChanged {
         enabled: bool,
     },
+    /// Parent: a Listen runs until `until_ms` (core clock): at its start, at every "+1 min" and at
+    /// every talk release that moves its end (`one-quiet-rule` D3). Red stub: never emitted yet.
+    ListenUntil {
+        until_ms: u64,
+    },
     /// Parent: an after-talk listen runs until `until_ms` (core clock). Emitted at every release
     /// that starts or restarts it; never for a listen the parent chose (`talk-then-listen` D3).
     AfterTalkListenStarted {

@@ -303,6 +303,8 @@ pub enum LinkInput {
     SetListen {
         enabled: bool,
     },
+    /// Parent: "+1 min" of a running Listen (`one-quiet-rule` D3). Red stub: does nothing yet.
+    ExtendListen,
     /// Parent: ask the baby for one synthetic alert.
     RequestProbe,
     /// Parent: the alert setting (`rework-noise-alerting`, design "Core API sketch"). The display

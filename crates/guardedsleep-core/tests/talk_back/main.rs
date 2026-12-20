@@ -10,6 +10,7 @@ mod after_listen;
 mod budget;
 mod denials;
 mod grant;
+mod listen;
 mod noise_pause;
 mod playback_check;
 mod stale_level;

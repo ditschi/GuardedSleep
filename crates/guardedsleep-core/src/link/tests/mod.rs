@@ -31,6 +31,7 @@ mod lan_confirm;
 mod lan_listener;
 mod lan_rotation;
 mod lifecycle;
+mod listen;
 mod mailboxes;
 mod noise_event_end;
 mod noise_event_guards;

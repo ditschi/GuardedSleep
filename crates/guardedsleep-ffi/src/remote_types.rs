@@ -619,6 +619,8 @@ pub enum LinkInput {
     SetListen {
         enabled: bool,
     },
+    /// Parent: "+1 min" of a running Listen (`one-quiet-rule` D3). Red stub: does nothing yet.
+    ExtendListen,
     /// Parent: the alert setting (`rework-noise-alerting`, design "Core API sketch"). The display
     /// is always on and has no plan.
     SetAlertSetting {
@@ -1064,6 +1066,11 @@ pub enum LinkEvent {
     /// The listen intent was reset (outage of 60 s or more).
     ListenChanged {
         enabled: bool,
+    },
+    /// Parent: a Listen runs until `until_ms` (core clock): at its start, at every "+1 min" and at
+    /// every talk release that moves its end (`one-quiet-rule` D3). Red stub: never emitted yet.
+    ListenUntil {
+        until_ms: u64,
     },
     /// Parent: an after-talk listen runs until `until_ms` (core clock). Emitted at every release
     /// that starts or restarts it; never for a listen the parent chose (`talk-then-listen` D3).

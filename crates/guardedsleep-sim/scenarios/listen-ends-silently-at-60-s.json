@@ -1,0 +1,93 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "listen-ends-silently-at-60-s",
+  "description": "A Listen started at 20 s ends by itself 60 s later: the core sends listen off to the baby and the parent, no alert.",
+  "spec": "audio-monitoring/forgotten-open-microphone",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby",
+      "role": "baby"
+    },
+    {
+      "id": "parent",
+      "role": "parent"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 14000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.01,
+      "for_ms": 6000
+    },
+    {
+      "at": 20000,
+      "do": "input",
+      "peer": "parent",
+      "input": {
+        "type": "set_listen",
+        "enabled": true
+      }
+    },
+    {
+      "at": 26000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.01,
+      "for_ms": 100000
+    },
+    {
+      "at": 120000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "baby",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent",
+      "event": "listen_changed",
+      "where": {
+        "enabled": false
+      },
+      "count": 1,
+      "within_ms": [
+        80000,
+        81500
+      ]
+    },
+    {
+      "peer": "baby",
+      "event": "listen_changed",
+      "where": {
+        "enabled": false
+      },
+      "count": 1,
+      "within_ms": [
+        80000,
+        81500
+      ]
+    },
+    {
+      "peer": "parent",
+      "never": "noise_alert",
+      "where": {
+        "probe": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "listen-media-connection-fails-30-s",
+  "description": "The parent's network is gone for 30 s during a Listen: the connection alarm follows its own rules and the Listen still ends at its time.",
+  "spec": "parent-alerts/media-connection-fails-during-listen-failure",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby",
+      "role": "baby"
+    },
+    {
+      "id": "parent",
+      "role": "parent"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 14000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.01,
+      "for_ms": 6000
+    },
+    {
+      "at": 20000,
+      "do": "input",
+      "peer": "parent",
+      "input": {
+        "type": "set_listen",
+        "enabled": true
+      }
+    },
+    {
+      "at": 30000,
+      "do": "network_down",
+      "peer": "parent"
+    },
+    {
+      "at": 60000,
+      "do": "network_up",
+      "peer": "parent"
+    },
+    {
+      "at": 26000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.01,
+      "for_ms": 100000
+    },
+    {
+      "at": 130000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "baby",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent",
+      "event": "listen_changed",
+      "where": {
+        "enabled": false
+      },
+      "count_min": 1,
+      "within_ms": [
+        80000,
+        90000
+      ]
+    },
+    {
+      "peer": "parent",
+      "never": "link_lost"
+    }
+  ]
+}
