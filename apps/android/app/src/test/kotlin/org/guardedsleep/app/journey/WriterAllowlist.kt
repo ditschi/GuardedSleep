@@ -95,7 +95,6 @@ object WriterAllowlist {
             "BabyMonitorState.lastTalk.durationMs" to TALK,
             "BabyMonitorState.lastTalk.name" to TALK,
             "BabyMonitorState.parentTalking" to TALK,
-            "ParentMonitorState.listenUntilElapsedMs" to TALK,
             "ParentMonitorState.noisePause" to TALK,
             "ParentMonitorState.talkAudibleUncertain" to TALK,
             "ParentMonitorState.talkEnd" to TALK,

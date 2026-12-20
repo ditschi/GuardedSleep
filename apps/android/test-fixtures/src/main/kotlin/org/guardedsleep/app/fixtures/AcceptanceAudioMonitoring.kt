@@ -17,6 +17,10 @@ import org.guardedsleep.app.ui.model.noiseSettingsView
 interface AudioMonitoringVerbs : DeviceContext {
     fun listens() = me.setListen(ListenMode.ON)
 
+    fun extendsListen() = me.extendListen()
+
+    fun stopsListening() = me.setListen(ListenMode.OFF)
+
     fun talks() = driver.talk(role, pressed = true)
 
     fun seesRoomActivity() =

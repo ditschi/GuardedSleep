@@ -532,23 +532,20 @@ class ParentModelTest {
     }
 
     @Test
-    fun listenRulesAndLimit() {
+    fun listenOnlyStartsWhenConnected() {
         assertFalse(model.setListen(ListenMode.ON, clock.now))
         connected()
         assertTrue(model.setListen(ListenMode.ON, clock.now))
-        clock.advance(AlertPolicy.LISTEN_MAX_MS)
-        model.onTick(clock.now)
-        assertEquals(ListenMode.OFF, model.state.value.listen)
-        assertEquals(1, effects.listenStopped)
     }
 
     @Test
-    fun theListenLimitMutesTheRemoteAudioAtOnce() {
+    fun theCoresListenEndMutesTheRemoteAudioAtOnce() {
         connected()
         assertTrue(model.setListen(ListenMode.ON, clock.now))
         assertEquals(false, effects.muted.last())
-        clock.advance(AlertPolicy.LISTEN_MAX_MS)
-        model.onTick(clock.now)
+        model.onEvent(LinkEvent.ListenChanged(enabled = false), clock.now)
+        assertEquals(ListenMode.OFF, model.state.value.listen)
+        assertEquals(1, effects.listenStopped)
         assertEquals(true, effects.muted.last())
     }
 

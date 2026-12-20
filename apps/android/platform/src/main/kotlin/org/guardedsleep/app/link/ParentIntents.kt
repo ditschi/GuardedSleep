@@ -96,8 +96,11 @@ internal class ParentIntents(
         }
     }
 
+    /** "+1 min": the core moves its own end; only while a Listen runs. */
     fun extendListen() {
-        // Red step: not wired yet.
+        val r = currentRun() ?: return
+        if (parentModel.state.value.listen == ListenMode.OFF) return
+        r.runner.input(LinkInput.ExtendListen)
     }
 
     /** The claim of a running alert (`multi-parent-pairings` 7.3): only while it is offered. */

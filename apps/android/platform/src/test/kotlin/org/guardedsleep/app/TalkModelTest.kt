@@ -281,6 +281,20 @@ class TalkModelTest {
         assertEquals(2, sink.fullNoiseAlerts)
     }
 
+    // spec: parent-alerts/parent-talks-to-the-crying-child
+    @Test
+    fun theReleaseDuringARunningAlertStartsTheListenAndTheAlertGoesOn() {
+        connected()
+        model.onEvent(LinkEvent.NoiseAlertStarted(1UL, false, false), clock.now)
+        model.onEvent(LinkEvent.NoiseAlert(0.4, false, 1UL, false), clock.now)
+        talk(TalkState.Talking(untilMs = 12_000u))
+        model.onEvent(LinkEvent.ListenChanged(true), clock.now)
+        model.onEvent(LinkEvent.ListenUntil(untilMs = 72_000u), clock.now)
+        assertEquals(ListenMode.ON, ui.listen)
+        assertEquals(72_000L, ui.listenUntilElapsedMs)
+        assertTrue("the alert is not ended by the Listen", ui.noiseAlertActive)
+    }
+
     // spec: talk-back/release-near-the-end-of-a-listen
     @Test
     fun theReleaseOfARePressMovesTheEndTheCoreAnnounces() {
