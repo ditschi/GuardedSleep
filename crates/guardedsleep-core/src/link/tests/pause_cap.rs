@@ -27,7 +27,7 @@ fn start(duration_ms: u64) -> LinkInput {
 }
 
 #[test]
-// spec: parent-alerts/an-over-long-request-is-capped
+// spec: parent-alerts/an-over-long-quiet-request-is-capped
 fn a_pause_of_24_hours_ends_after_30_minutes() {
     let mut r = Run::quiet(&[(NOW, NOW)]);
     r.input_at(at(1_000), start(86_400_000));
@@ -48,7 +48,7 @@ fn the_banner_cannot_stretch_a_pause_past_30_minutes() {
 }
 
 #[test]
-// spec: parent-alerts/a-restored-end-time-far-in-the-future-is-capped
+// spec: parent-alerts/a-restored-quiet-end-far-in-the-future-is-capped
 fn a_restored_end_time_a_year_away_is_capped_from_the_restart_moment() {
     let mut r = Run::quiet(&[(NOW, NOW)]);
     r.input_at(
@@ -70,7 +70,7 @@ fn a_restored_end_time_a_year_away_is_capped_from_the_restart_moment() {
 }
 
 #[test]
-// spec: parent-alerts/an-extreme-value-does-not-overflow
+// spec: parent-alerts/an-extreme-value-does-not-overflow-quiet
 fn the_largest_numbers_do_not_overflow_and_end_after_30_minutes() {
     let mut r = Run::quiet(&[(NOW, NOW)]);
     r.input_at(at(2_000), start(u64::MAX));

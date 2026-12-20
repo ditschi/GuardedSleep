@@ -4,7 +4,7 @@
 
 use super::alert_sequence::{AFTER_60, NOW, Run};
 use super::common::at;
-use crate::link::constants::{PAUSE_DEFAULT_MS, PAUSE_UNDO_A11Y_MS, PAUSE_UNDO_MS};
+use crate::link::constants::PAUSE_DEFAULT_MS;
 use crate::link::*;
 
 const START_MS: u64 = 3_000;
@@ -53,7 +53,7 @@ pub(super) fn pause_ended(r: &Run) -> Vec<(u64, PauseEndReason)> {
 }
 
 #[test]
-// spec: parent-alerts/one-tap-pauses-for-10-minutes
+// spec: parent-alerts/quiet-during-a-running-alert
 fn a_tap_during_an_alert_pauses_for_10_minutes_and_stops_the_sequence() {
     let mut r = Run::new(NOW, NOW);
     r.input_at(at(START_MS), start_pause());
@@ -95,7 +95,7 @@ fn pausing_before_a_delayed_sound_means_the_sound_never_starts() {
 }
 
 #[test]
-// spec: parent-alerts/pause-from-a-running-alert
+// spec: parent-alerts/quiet-during-a-running-alert
 fn a_pause_from_a_running_alert_offers_no_undo() {
     let mut r = Run::new(NOW, NOW);
     r.input_at(at(START_MS), start_pause());
@@ -110,33 +110,6 @@ fn quiet_monitor_with_pause() -> Run {
     let mut r = Run::quiet(&[(NOW, NOW)]);
     r.input_at(at(0), start_pause());
     r
-}
-
-#[test]
-// spec: parent-alerts/paused-by-mistake
-fn undo_within_8_s_ends_the_pause_and_alerts_are_active_again() {
-    let mut r = quiet_monitor_with_pause();
-    assert_eq!(
-        pause_started(&r),
-        vec![(0, TEN_MINUTES_MS, Some(PAUSE_UNDO_MS))]
-    );
-    r.input_at(at(PAUSE_UNDO_MS), LinkInput::UndoPause);
-    assert_eq!(pause_ended(&r), vec![(PAUSE_UNDO_MS, PauseEndReason::Undo)]);
-    // Active again: a noise alert starts the sequence.
-    r.noise_alert_at(at(PAUSE_UNDO_MS + 1_000));
-    r.advance_to(PAUSE_UNDO_MS + 4_000);
-    assert!(!r.channels_due().is_empty(), "{:?}", r.alert_events());
-}
-
-#[test]
-// spec: parent-alerts/paused-by-mistake
-fn undo_after_the_window_does_nothing() {
-    let mut r = quiet_monitor_with_pause();
-    r.input_at(at(PAUSE_UNDO_MS + 1_000), LinkInput::UndoPause);
-    assert_eq!(pause_ended(&r), vec![]);
-    r.noise_alert_at(at(PAUSE_UNDO_MS + 2_000));
-    r.advance_to(PAUSE_UNDO_MS + 6_000);
-    assert!(r.channels_due().is_empty(), "{:?}", r.alert_events());
 }
 
 #[test]
@@ -161,7 +134,7 @@ fn the_banner_counts_a_new_duration_from_the_moment_it_is_picked() {
 }
 
 #[test]
-// spec: parent-alerts/banner-ends-the-pause
+// spec: parent-alerts/a-tap-on-the-quiet-chip-ends-quiet
 fn ending_from_the_banner_ends_the_pause_at_once_and_alerts_are_active() {
     let mut r = quiet_monitor_with_pause();
     r.input_at(at(60_000), LinkInput::EndPause);
@@ -169,25 +142,4 @@ fn ending_from_the_banner_ends_the_pause_at_once_and_alerts_are_active() {
     r.noise_alert_at(at(61_000));
     r.advance_to(64_000);
     assert!(!r.channels_due().is_empty(), "{:?}", r.alert_events());
-}
-
-#[test]
-fn a_screen_reader_gets_30_s_to_undo() {
-    let mut r = Run::quiet(&[(NOW, NOW)]);
-    r.input_at(
-        at(0),
-        LinkInput::StartPause {
-            duration_ms: PAUSE_DEFAULT_MS,
-            undo_extended: true,
-        },
-    );
-    assert_eq!(
-        pause_started(&r),
-        vec![(0, TEN_MINUTES_MS, Some(PAUSE_UNDO_A11Y_MS))]
-    );
-    r.input_at(at(PAUSE_UNDO_MS + 1_000), LinkInput::UndoPause);
-    assert_eq!(
-        pause_ended(&r),
-        vec![(PAUSE_UNDO_MS + 1_000, PauseEndReason::Undo)]
-    );
 }

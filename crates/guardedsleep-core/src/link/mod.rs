@@ -354,6 +354,11 @@ pub enum LinkInput {
     EndPause,
     /// Parent: undo a pause that started with no running event, within the undo window.
     UndoPause,
+    /// Parent: "+10 min" of Quiet (`one-quiet-rule` slice 1). RED STUB, compiled in unit tests only
+    /// and handled by nothing: the green step makes it a real input and removes this variant's
+    /// `cfg(test)`, so no binding surface changes before then.
+    #[cfg(test)]
+    ExtendPause,
     /// Parent: restore the pause of an earlier run after a restart: it ends at `until_ms` (the
     /// core's monotonic clock, converted by the platform from its stored wall time). A pause that
     /// is already over is not restored. `noise_seen` is the stored "noise occurred" flag.

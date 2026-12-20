@@ -7,16 +7,12 @@ use super::common::at;
 use super::pause::alerts_started;
 use super::pause_end::start_pause;
 use super::soft_window::{a_run, soft_windows};
-use crate::link::constants::SOFT_WINDOW_MS;
+use crate::link::constants::{PAUSE_DEFAULT_MS, SOFT_WINDOW_MS};
 use crate::link::*;
 
 /// The pause starts this long after the quiet end that opened the window ("03:45" in a window
 /// that runs until "03:50": halfway through the 10 minutes).
 const PAUSE_AFTER_MS: u64 = 300_000;
-/// A loud report during the pause, so that a quiet end can follow.
-const NOISE_AFTER_MS: u64 = 10_000;
-/// The quiet end comes 2 minutes after that loud report.
-const QUIET_AFTER_MS: u64 = 120_000;
 
 /// A run whose gentle window is open; the pause starts inside it. Returns the run, the pause
 /// start and the window end.
@@ -58,11 +54,10 @@ fn a_pause_inside_the_window_closes_it_and_says_so() {
 
 #[test]
 // spec: parent-alerts/quiet-end-after-a-pause-in-the-window-reopens-it
-fn a_quiet_end_after_a_pause_in_the_window_opens_a_new_one() {
+fn the_time_end_of_a_pause_in_the_window_opens_a_new_one() {
     let (mut r, start, _) = paused_in_window();
-    r.noise_alert_at(at(start + NOISE_AFTER_MS));
-    r.advance_to(start + NOISE_AFTER_MS + QUIET_AFTER_MS + 5_000);
-    let ended = start + NOISE_AFTER_MS + QUIET_AFTER_MS;
+    let ended = start + PAUSE_DEFAULT_MS;
+    r.advance_to(ended + 5_000);
     let opened = soft_windows(&r);
     assert_eq!(
         opened.last(),

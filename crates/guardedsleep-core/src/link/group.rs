@@ -82,6 +82,8 @@ pub(super) fn group_of(input: &I) -> Group {
         | I::RequestQuiet
         | I::RequestNoiseGate { .. }
         | I::UndoNoiseGate => G::Parent,
+        #[cfg(test)]
+        I::ExtendPause => G::Parent,
         I::SetTalk { .. } | I::TalkMicAttached | I::TalkMicFailed | I::AlertPreemptsTalk => {
             G::ParentTalk
         }
