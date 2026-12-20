@@ -80,6 +80,34 @@ fn bursts_of_20_s_add_up_to_60_s_within_2_minutes() {
 }
 
 #[test]
+// spec: parent-alerts/link-loss-ends-the-pause-failure
+fn a_lost_link_does_not_end_quiet_and_the_connection_alarm_follows_its_own_rules() {
+    // Quiet starts at 03:02 (0 s) and runs until 03:12 (600 s); the link is lost at 03:06 (240 s).
+    let mut r = paused_monitor();
+    r.advance_to(240_000);
+    r.connected = false;
+    r.advance_to(600_000 + 3_000);
+    let lost_at = r
+        .timeline
+        .iter()
+        .find_map(|(t, e)| matches!(e, LinkEvent::LinkLost { .. }).then_some(*t));
+    assert!(
+        lost_at.is_some_and(|t| (240_000..600_000).contains(&t)),
+        "the connection alarm follows its own rules: {lost_at:?}"
+    );
+    assert_eq!(
+        ended_within(&r, 0, 599_999),
+        vec![],
+        "the loss does not end Quiet"
+    );
+    assert_eq!(
+        ended_within(&r, 600_000, 603_000),
+        vec![PauseEndReason::Duration],
+        "Quiet still ends at 03:12"
+    );
+}
+
+#[test]
 // spec: parent-alerts/quiet-outlasts-a-short-noise-and-3-minutes-of-quiet
 fn forty_s_of_noise_keeps_the_pause_and_starts_no_alert() {
     let mut r = paused_monitor();
