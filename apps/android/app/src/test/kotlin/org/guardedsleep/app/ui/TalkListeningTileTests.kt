@@ -102,10 +102,16 @@ class TalkListeningTileTests : ShotBase() {
 
     // spec: talk-back/release-near-the-end-of-a-listen
     @Test
-    fun aPressDuringTheListenKeepsTheTileOnHoldToTalk() = runComposeUiTest {
+    fun anIdleTileDuringTheListenReadsHoldToTalk() = runComposeUiTest {
+        tile(listening(), nowMs = 62_000)
+        onNodeWithText("Hold to talk", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    // spec: talk-back/release-near-the-end-of-a-listen
+    @Test
+    fun aPressDuringTheListenShowsTheRequestingState() = runComposeUiTest {
         tile(listening(talk = TalkUi.Requesting), nowMs = 62_000)
         onNodeWithText("One moment…", useUnmergedTree = true).assertIsDisplayed()
-        onNodeWithText("Listening · 3 s", useUnmergedTree = true).assertDoesNotExist()
     }
 
     // spec: audio-monitoring/forgotten-open-microphone

@@ -42,6 +42,30 @@ impl LoudRule {
             ..Self::default()
         };
     }
+
+    /// Follows how long the silenced gate has been quiet and drops the cover when it ends.
+    fn track(&mut self, now: u64, loud: bool) {
+        if loud {
+            self.quiet_since = None;
+        } else {
+            self.quiet_since.get_or_insert(now);
+        }
+        let quiet_long = self
+            .quiet_since
+            .is_some_and(|q| now.saturating_sub(q) >= QUIET_ENDS_COVER_MS);
+        let expired = self.cover_until.is_some_and(|c| now >= c);
+        if quiet_long || expired {
+            self.cover_until = None;
+        }
+    }
+
+    /// Whether the noise has lasted long enough and the last ask is old enough to ask again.
+    fn ask_due(&self, now: u64, age: u64) -> bool {
+        age >= ASK_AFTER_MS
+            && self
+                .last_ask
+                .is_none_or(|t| now.saturating_sub(t) >= ASK_EVERY_MS)
+    }
 }
 
 impl BabyHub {
@@ -56,27 +80,9 @@ impl BabyHub {
             self.child.loud = LoudRule::default();
             return;
         };
-        let hearing = self
-            .child
-            .last_sample
-            .is_some_and(|t| now.saturating_sub(t) < SAMPLE_STALE_MS);
-        let loud = hearing && silenced.iter().any(|l| self.gate_is_loud(*l));
+        let loud = self.silenced_loud(now, &silenced);
+        self.child.loud.track(now, loud);
         let rule = &mut self.child.loud;
-        if loud {
-            rule.quiet_since = None;
-        } else {
-            rule.quiet_since.get_or_insert(now);
-        }
-        if rule.cover_until.is_some()
-            && rule
-                .quiet_since
-                .is_some_and(|q| now.saturating_sub(q) >= QUIET_ENDS_COVER_MS)
-        {
-            rule.cover_until = None;
-        }
-        if rule.cover_until.is_some_and(|c| now >= c) {
-            rule.cover_until = None;
-        }
         if rule.cover_until.is_some() || !loud {
             rule.count_start = None;
             rule.last_ask = None;
@@ -86,11 +92,7 @@ impl BabyHub {
         if age >= UNCONFIRMED_AFTER_MS {
             self.end_child_state(ChildStateReason::Unconfirmed, out);
             self.child.loud = LoudRule::default();
-        } else if age >= ASK_AFTER_MS
-            && rule
-                .last_ask
-                .is_none_or(|t| now.saturating_sub(t) >= ASK_EVERY_MS)
-        {
+        } else if rule.ask_due(now, age) {
             rule.last_ask = Some(now);
             let other_name = self.child_name(first);
             self.send_to(
@@ -106,6 +108,15 @@ impl BabyHub {
                 out,
             );
         }
+    }
+
+    /// Whether the baby hears a sample that is loud on one of the silenced parents' gates.
+    fn silenced_loud(&self, now: u64, silenced: &[LinkId]) -> bool {
+        let hearing = self
+            .child
+            .last_sample
+            .is_some_and(|t| now.saturating_sub(t) < SAMPLE_STALE_MS);
+        hearing && silenced.iter().any(|l| self.gate_is_loud(*l))
     }
 
     fn gate_is_loud(&self, id: LinkId) -> bool {

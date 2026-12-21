@@ -3,6 +3,7 @@
 
 mod audio_tail;
 mod child_state;
+mod child_state_removal;
 mod default_reset;
 mod gate_relation;
 mod invite;
