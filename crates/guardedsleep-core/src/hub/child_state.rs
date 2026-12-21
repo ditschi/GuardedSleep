@@ -226,29 +226,34 @@ impl BabyHub {
                 self.relay_start(from, frame, now, out);
             }
             ChildStateMode::Refresh if holder == Some(from) => {
-                if let Some(lease) = self.child.lease.as_mut() {
-                    lease.last_refresh = now;
-                    lease.id = id;
-                }
-                // Only a visit has a next question to announce.
-                let visit = self
-                    .child
-                    .lease
-                    .as_ref()
-                    .is_some_and(|l| l.mode == ChildStateMode::Visit);
-                let frame = Frame {
-                    ask_in_ms: frame.ask_in_ms.filter(|_| visit),
-                    ..frame
-                };
-                let msg = self.other_msg(from, frame);
-                for to in self.open_others(from) {
-                    self.send_to(to, &msg, out);
-                }
+                self.relay_refresh(from, frame, now, out)
             }
             ChildStateMode::End if holder == Some(from) => {
                 self.end_child_state(reason.unwrap_or(ChildStateReason::Ended), out);
             }
             _ => {}
+        }
+    }
+
+    /// The holder's refresh keeps the lease and goes to the other parents as it came.
+    fn relay_refresh(&mut self, from: LinkId, frame: Frame, now: u64, out: &mut Vec<HubAction>) {
+        if let Some(lease) = self.child.lease.as_mut() {
+            lease.last_refresh = now;
+            lease.id = frame.id;
+        }
+        // Only a visit has a next question to announce.
+        let visit = self
+            .child
+            .lease
+            .as_ref()
+            .is_some_and(|l| l.mode == ChildStateMode::Visit);
+        let frame = Frame {
+            ask_in_ms: frame.ask_in_ms.filter(|_| visit),
+            ..frame
+        };
+        let msg = self.other_msg(from, frame);
+        for to in self.open_others(from) {
+            self.send_to(to, &msg, out);
         }
     }
 

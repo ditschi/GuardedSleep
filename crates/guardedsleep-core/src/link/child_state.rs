@@ -121,6 +121,14 @@ impl Holding {
     }
 }
 
+/// The other parent's start or repeat as the hub relayed it.
+struct RelayedState {
+    id: u64,
+    mode: ChildStateMode,
+    name: String,
+    ask_in_ms: Option<u64>,
+}
+
 /// How far the announced time of the next question may drift between refreshes (rounding and
 /// the transit time) before the other parent's line is told again.
 const UNTIL_DRIFT_MS: u64 = 5_000;
@@ -431,22 +439,7 @@ impl Link {
             self.end_holding(ChildStateReason::Lost, out);
             return;
         }
-        if let Some(h) = self.watch.child.holding.as_mut()
-            && h.loud_ask
-                .is_some_and(|(_, last)| now.saturating_sub(last) >= LOUD_ASK_SHOWN_MS)
-        {
-            h.loud_ask = None;
-        }
-        // The hub ends the state itself at 5 min of noise without a tap; the holder hears nothing
-        // of that, so it ends its own side when its series of questions found no tap in 3 min.
-        if self
-            .watch
-            .child
-            .holding
-            .as_ref()
-            .and_then(|h| h.loud_ask)
-            .is_some_and(|(first, _)| now.saturating_sub(first) >= LOUD_ASK_UNCONFIRMED_MS)
-        {
+        if self.loud_ask_unconfirmed(now) {
             self.end_holding(ChildStateReason::Unconfirmed, out);
             return;
         }
@@ -464,6 +457,22 @@ impl Link {
             QuestionStep::Unanswered => self.end_holding(ChildStateReason::Unanswered, out),
             QuestionStep::Wait => {}
         }
+    }
+
+    /// Drops a loud-child question that was shown long enough. The hub ends the state itself at
+    /// 5 min of noise without a tap; the holder hears nothing of that, so it ends its own side
+    /// when its series of questions found no tap in 3 min (the `true` here).
+    fn loud_ask_unconfirmed(&mut self, now: u64) -> bool {
+        let Some(h) = self.watch.child.holding.as_mut() else {
+            return false;
+        };
+        if h.loud_ask
+            .is_some_and(|(_, last)| now.saturating_sub(last) >= LOUD_ASK_SHOWN_MS)
+        {
+            h.loud_ask = None;
+        }
+        h.loud_ask
+            .is_some_and(|(first, _)| now.saturating_sub(first) >= LOUD_ASK_UNCONFIRMED_MS)
     }
 
     /// Parent: this phone's own link was lost; what the hub said of the other parent is not known
@@ -548,61 +557,84 @@ impl Link {
         else {
             return;
         };
-        let now = self.now;
         match mode {
             ChildStateMode::Visit | ChildStateMode::Stay => {
-                self.send_app(&DataMessage::ChildStateSeen { id }, out);
-                let earlier = self.watch.child.peer.as_ref();
-                let until = ask_in_ms.map(|ms| now.saturating_add(ms));
-                let changed = earlier.is_none_or(|p| {
-                    p.mode != mode || p.name != name || until_moved(p.until, until)
-                });
-                // A refresh of the same state keeps "Alerts on"; a new state silences again.
-                let same_state = earlier.is_some_and(|p| p.id == id);
-                let released = same_state && earlier.is_some_and(|p| p.released);
-                self.watch.child.peer = Some(PeerChild {
+                let state = RelayedState {
                     id,
                     mode,
-                    name: name.clone(),
-                    last_at: now,
-                    until,
-                    released,
-                });
-                if !same_state {
-                    self.silence_running_event();
-                }
-                if changed {
-                    emit(
-                        out,
-                        LinkEvent::OtherChildState {
-                            mode,
-                            name,
-                            reason: None,
-                            until_in_ms: ask_in_ms,
-                        },
-                    );
-                }
+                    name,
+                    ask_in_ms,
+                };
+                self.peer_state_started(state, out);
             }
-            ChildStateMode::Refresh => {
-                let until = ask_in_ms.map(|ms| now.saturating_add(ms));
-                if let Some(p) = self.watch.child.peer.as_mut() {
-                    p.last_at = now;
-                    if until_moved(p.until, until) {
-                        p.until = until;
-                        let (mode, name) = (p.mode, p.name.clone());
-                        emit(
-                            out,
-                            LinkEvent::OtherChildState {
-                                mode,
-                                name,
-                                reason: None,
-                                until_in_ms: ask_in_ms,
-                            },
-                        );
-                    }
-                }
-            }
+            ChildStateMode::Refresh => self.peer_state_refreshed(ask_in_ms, out),
             ChildStateMode::End | ChildStateMode::None => self.end_peer_child(reason, out),
         }
+    }
+
+    /// A start or repeat of the other parent's state: confirm it, keep it and tell the UI when
+    /// the mode, the name or the time of the next question changed.
+    fn peer_state_started(&mut self, state: RelayedState, out: &mut Vec<LinkAction>) {
+        let RelayedState {
+            id,
+            mode,
+            name,
+            ask_in_ms,
+        } = state;
+        let now = self.now;
+        self.send_app(&DataMessage::ChildStateSeen { id }, out);
+        let earlier = self.watch.child.peer.as_ref();
+        let until = ask_in_ms.map(|ms| now.saturating_add(ms));
+        let changed =
+            earlier.is_none_or(|p| p.mode != mode || p.name != name || until_moved(p.until, until));
+        // A refresh of the same state keeps "Alerts on"; a new state silences again.
+        let same_state = earlier.is_some_and(|p| p.id == id);
+        let released = same_state && earlier.is_some_and(|p| p.released);
+        self.watch.child.peer = Some(PeerChild {
+            id,
+            mode,
+            name: name.clone(),
+            last_at: now,
+            until,
+            released,
+        });
+        if !same_state {
+            self.silence_running_event();
+        }
+        if changed {
+            emit(
+                out,
+                LinkEvent::OtherChildState {
+                    mode,
+                    name,
+                    reason: None,
+                    until_in_ms: ask_in_ms,
+                },
+            );
+        }
+    }
+
+    /// A refresh keeps the state alive and tells the UI only when the question moved.
+    fn peer_state_refreshed(&mut self, ask_in_ms: Option<u64>, out: &mut Vec<LinkAction>) {
+        let now = self.now;
+        let until = ask_in_ms.map(|ms| now.saturating_add(ms));
+        let Some(p) = self.watch.child.peer.as_mut() else {
+            return;
+        };
+        p.last_at = now;
+        if !until_moved(p.until, until) {
+            return;
+        }
+        p.until = until;
+        let (mode, name) = (p.mode, p.name.clone());
+        emit(
+            out,
+            LinkEvent::OtherChildState {
+                mode,
+                name,
+                reason: None,
+                until_in_ms: ask_in_ms,
+            },
+        );
     }
 }

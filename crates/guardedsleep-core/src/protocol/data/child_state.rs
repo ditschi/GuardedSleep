@@ -84,24 +84,41 @@ fn ask_in_ms(o: &Map<String, Value>, mode: ChildStateMode) -> Option<Option<u64>
         .then_some(Some(ms))
 }
 
+/// `child_state` (`relayed` false) and `child_state_other` (true, with the holder's name).
+fn parse_mode_message(o: &Map<String, Value>, relayed: bool) -> Option<DataMessage> {
+    let mut keys = vec!["type", "v", "id", "mode", "lease_ms", "reason", "ask_in_ms"];
+    if relayed {
+        keys.push("name");
+    }
+    if !only_keys(o, &keys) {
+        return None;
+    }
+    let (mode, lease_ms, reason) = mode_and_reason(o, !relayed)?;
+    let id = as_uint(o.get("id")?)?;
+    let ask_in_ms = ask_in_ms(o, mode)?;
+    Some(if relayed {
+        DataMessage::ChildStateOther {
+            id,
+            mode,
+            lease_ms,
+            reason,
+            ask_in_ms,
+            name: text(o, "name")?,
+        }
+    } else {
+        DataMessage::ChildState {
+            id,
+            mode,
+            lease_ms,
+            reason,
+            ask_in_ms,
+        }
+    })
+}
+
 pub(super) fn parse_child_state(kind: &str, o: &Map<String, Value>) -> Option<DataMessage> {
     match kind {
-        "child_state" => {
-            if !only_keys(
-                o,
-                &["type", "v", "id", "mode", "lease_ms", "reason", "ask_in_ms"],
-            ) {
-                return None;
-            }
-            let (mode, lease_ms, reason) = mode_and_reason(o, true)?;
-            Some(DataMessage::ChildState {
-                id: as_uint(o.get("id")?)?,
-                mode,
-                lease_ms,
-                reason,
-                ask_in_ms: ask_in_ms(o, mode)?,
-            })
-        }
+        "child_state" => parse_mode_message(o, false),
         "child_state_result" => {
             let keys = [
                 "type",
@@ -125,32 +142,7 @@ pub(super) fn parse_child_state(kind: &str, o: &Map<String, Value>) -> Option<Da
                 other_name: text(o, "other_name")?,
             })
         }
-        "child_state_other" => {
-            if !only_keys(
-                o,
-                &[
-                    "type",
-                    "v",
-                    "id",
-                    "mode",
-                    "lease_ms",
-                    "reason",
-                    "ask_in_ms",
-                    "name",
-                ],
-            ) {
-                return None;
-            }
-            let (mode, lease_ms, reason) = mode_and_reason(o, false)?;
-            Some(DataMessage::ChildStateOther {
-                id: as_uint(o.get("id")?)?,
-                mode,
-                lease_ms,
-                reason,
-                ask_in_ms: ask_in_ms(o, mode)?,
-                name: text(o, "name")?,
-            })
-        }
+        "child_state_other" => parse_mode_message(o, true),
         "child_state_seen" => {
             if !only_keys(o, &["type", "v", "id"]) {
                 return None;
