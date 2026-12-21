@@ -16,7 +16,7 @@ mod invite;
 mod manage;
 mod parse;
 
-pub(crate) use child_state::is_oversize_child_state;
+pub(crate) use child_state::{MAX_ASK_IN_MS, is_oversize_child_state};
 pub use encode::encode_data_message;
 #[cfg(test)]
 pub(crate) use parse::MAX_DATA_MESSAGE_BYTES;
@@ -80,6 +80,9 @@ pub enum DataMessage {
         mode: ChildStateMode,
         lease_ms: u64,
         reason: Option<ChildStateReason>,
+        /// A visit and its refreshes: the time to the holder's next question, in ms.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        ask_in_ms: Option<u64>,
     },
     /// Baby hub to the holder: what became of the start, and the other parent's stored name.
     ChildStateResult {
@@ -97,6 +100,9 @@ pub enum DataMessage {
         mode: ChildStateMode,
         lease_ms: u64,
         reason: Option<ChildStateReason>,
+        /// The holder's `ask_in_ms`, relayed unchanged.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        ask_in_ms: Option<u64>,
         name: String,
     },
     /// The other parent to the hub: the relayed state with this `id` arrived.

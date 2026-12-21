@@ -21,6 +21,7 @@ pub(crate) enum ChildInbound {
         mode: ChildStateMode,
         lease_ms: u64,
         reason: Option<ChildStateReason>,
+        ask_in_ms: Option<u64>,
     },
     Seen {
         id: u64,
@@ -120,12 +121,26 @@ impl Holding {
     }
 }
 
+/// How far the announced time of the next question may drift between refreshes (rounding and
+/// the transit time) before the other parent's line is told again.
+const UNTIL_DRIFT_MS: u64 = 5_000;
+
+/// Whether the holder's next question moved (a confirmation) or appeared or went.
+fn until_moved(before: Option<u64>, after: Option<u64>) -> bool {
+    match (before, after) {
+        (Some(a), Some(b)) => a.abs_diff(b) > UNTIL_DRIFT_MS,
+        (a, b) => a != b,
+    }
+}
+
 /// The state the other parent holds, as the hub told this parent.
 struct PeerChild {
     id: u64,
     mode: ChildStateMode,
     name: String,
     last_at: u64,
+    /// When the holder's next question falls due, on this device's clock.
+    until: Option<u64>,
     /// "Alerts on" ended the silence for this state on this device.
     released: bool,
 }
@@ -151,6 +166,7 @@ impl Link {
                 mode,
                 lease_ms,
                 reason,
+                ask_in_ms,
             } => {
                 if matches!(
                     reason,
@@ -172,6 +188,7 @@ impl Link {
                     mode,
                     lease_ms,
                     reason,
+                    ask_in_ms,
                 });
             }
             DataMessage::ChildStateSeen { id } => {
@@ -258,6 +275,7 @@ impl Link {
                 mode: ChildStateMode::End,
                 lease_ms: 0,
                 reason: Some(reason),
+                ask_in_ms: None,
             },
             out,
         );
@@ -320,6 +338,7 @@ impl Link {
                     mode: ChildStateMode::End,
                     lease_ms: 0,
                     reason: Some(reason),
+                    ask_in_ms: None,
                 },
                 out,
             );
@@ -327,16 +346,29 @@ impl Link {
         emit(out, LinkEvent::ChildStateEnded { reason });
     }
 
+    /// A visit's time to its next question, for the other parent's line; a stay names none.
+    fn ask_in_ms(&self) -> Option<u64> {
+        let h = self.watch.child.holding.as_ref()?;
+        (h.mode == ChildStateMode::Visit).then(|| {
+            h.question
+                .due
+                .saturating_sub(self.now)
+                .min(crate::protocol::MAX_ASK_IN_MS)
+        })
+    }
+
     fn send_holding(&mut self, mode: ChildStateMode, out: &mut Vec<LinkAction>) -> bool {
         let Some(id) = self.watch.child.holding.as_ref().map(|h| h.id) else {
             return false;
         };
+        let ask_in_ms = self.ask_in_ms();
         self.send_app(
             &DataMessage::ChildState {
                 id,
                 mode,
                 lease_ms: CHILD_STATE_STALE_MS,
                 reason: None,
+                ask_in_ms,
             },
             out,
         )
@@ -364,12 +396,14 @@ impl Link {
         {
             h.last_sent = now;
             let id = h.id;
+            let ask_in_ms = self.ask_in_ms();
             self.send_app(
                 &DataMessage::ChildState {
                     id,
                     mode: ChildStateMode::Refresh,
                     lease_ms: CHILD_STATE_STALE_MS,
                     reason: None,
+                    ask_in_ms,
                 },
                 out,
             );
@@ -446,6 +480,7 @@ impl Link {
                     mode: ChildStateMode::None,
                     name: String::new(),
                     reason,
+                    until_in_ms: None,
                 },
             );
             if !p.released {
@@ -506,6 +541,7 @@ impl Link {
             id,
             mode,
             reason,
+            ask_in_ms,
             name,
             ..
         } = msg
@@ -517,7 +553,10 @@ impl Link {
             ChildStateMode::Visit | ChildStateMode::Stay => {
                 self.send_app(&DataMessage::ChildStateSeen { id }, out);
                 let earlier = self.watch.child.peer.as_ref();
-                let changed = earlier.is_none_or(|p| p.mode != mode || p.name != name);
+                let until = ask_in_ms.map(|ms| now.saturating_add(ms));
+                let changed = earlier.is_none_or(|p| {
+                    p.mode != mode || p.name != name || until_moved(p.until, until)
+                });
                 // A refresh of the same state keeps "Alerts on"; a new state silences again.
                 let same_state = earlier.is_some_and(|p| p.id == id);
                 let released = same_state && earlier.is_some_and(|p| p.released);
@@ -526,6 +565,7 @@ impl Link {
                     mode,
                     name: name.clone(),
                     last_at: now,
+                    until,
                     released,
                 });
                 if !same_state {
@@ -538,13 +578,28 @@ impl Link {
                             mode,
                             name,
                             reason: None,
+                            until_in_ms: ask_in_ms,
                         },
                     );
                 }
             }
             ChildStateMode::Refresh => {
+                let until = ask_in_ms.map(|ms| now.saturating_add(ms));
                 if let Some(p) = self.watch.child.peer.as_mut() {
                     p.last_at = now;
+                    if until_moved(p.until, until) {
+                        p.until = until;
+                        let (mode, name) = (p.mode, p.name.clone());
+                        emit(
+                            out,
+                            LinkEvent::OtherChildState {
+                                mode,
+                                name,
+                                reason: None,
+                                until_in_ms: ask_in_ms,
+                            },
+                        );
+                    }
                 }
             }
             ChildStateMode::End | ChildStateMode::None => self.end_peer_child(reason, out),

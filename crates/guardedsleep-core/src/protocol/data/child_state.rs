@@ -70,10 +70,27 @@ fn mode_and_reason(
     (closing || lease_ms > 0).then_some((mode, lease_ms, reason))
 }
 
+/// The longest time to the next question a holder may announce (the 30 min of a first visit).
+pub(crate) const MAX_ASK_IN_MS: u64 = 30 * 60_000;
+
+/// The optional `ask_in_ms`: only a visit or a refresh may carry it, at most [`MAX_ASK_IN_MS`].
+/// `None` is a refusal, `Some(None)` is the key left out.
+fn ask_in_ms(o: &Map<String, Value>, mode: ChildStateMode) -> Option<Option<u64>> {
+    let Some(v) = o.get("ask_in_ms") else {
+        return Some(None);
+    };
+    let ms = as_uint(v)?;
+    (matches!(mode, ChildStateMode::Visit | ChildStateMode::Refresh) && ms <= MAX_ASK_IN_MS)
+        .then_some(Some(ms))
+}
+
 pub(super) fn parse_child_state(kind: &str, o: &Map<String, Value>) -> Option<DataMessage> {
     match kind {
         "child_state" => {
-            if !only_keys(o, &["type", "v", "id", "mode", "lease_ms", "reason"]) {
+            if !only_keys(
+                o,
+                &["type", "v", "id", "mode", "lease_ms", "reason", "ask_in_ms"],
+            ) {
                 return None;
             }
             let (mode, lease_ms, reason) = mode_and_reason(o, true)?;
@@ -82,6 +99,7 @@ pub(super) fn parse_child_state(kind: &str, o: &Map<String, Value>) -> Option<Da
                 mode,
                 lease_ms,
                 reason,
+                ask_in_ms: ask_in_ms(o, mode)?,
             })
         }
         "child_state_result" => {
@@ -110,7 +128,16 @@ pub(super) fn parse_child_state(kind: &str, o: &Map<String, Value>) -> Option<Da
         "child_state_other" => {
             if !only_keys(
                 o,
-                &["type", "v", "id", "mode", "lease_ms", "reason", "name"],
+                &[
+                    "type",
+                    "v",
+                    "id",
+                    "mode",
+                    "lease_ms",
+                    "reason",
+                    "ask_in_ms",
+                    "name",
+                ],
             ) {
                 return None;
             }
@@ -120,6 +147,7 @@ pub(super) fn parse_child_state(kind: &str, o: &Map<String, Value>) -> Option<Da
                 mode,
                 lease_ms,
                 reason,
+                ask_in_ms: ask_in_ms(o, mode)?,
                 name: text(o, "name")?,
             })
         }
@@ -178,29 +206,41 @@ pub(super) fn child_state_fields(m: &DataMessage) -> Option<Map<String, Value>> 
 
 /// `child_state` and `child_state_other`: the same fields, the relay adds the holder's name.
 fn mode_message(m: &DataMessage) -> Option<Map<String, Value>> {
-    let (kind, id, parts, name) = match m {
+    let (kind, id, parts, name, ask) = match m {
         DataMessage::ChildState {
             id,
             mode,
             lease_ms,
             reason,
-        } => ("child_state", id, (*mode, *lease_ms, *reason), None),
+            ask_in_ms,
+        } => (
+            "child_state",
+            id,
+            (*mode, *lease_ms, *reason),
+            None,
+            *ask_in_ms,
+        ),
         DataMessage::ChildStateOther {
             id,
             mode,
             lease_ms,
             reason,
+            ask_in_ms,
             name,
         } => (
             "child_state_other",
             id,
             (*mode, *lease_ms, *reason),
             Some(name),
+            *ask_in_ms,
         ),
         _ => return None,
     };
     let [mode, lease, reason] = mode_fields(parts.0, parts.1, parts.2);
     let mut o = message_with(kind, [("id", Some((*id).into())), mode, lease, reason]);
+    if let Some(ms) = ask {
+        o.insert("ask_in_ms".into(), ms.into());
+    }
     if let Some(name) = name {
         o.insert("name".into(), name.as_str().into());
     }

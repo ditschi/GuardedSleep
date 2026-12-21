@@ -67,11 +67,11 @@ pub use admission::{encode_challenge, parse_challenge, valid_nonce};
 pub use child_state_wire::{ChildStateMode, ChildStateReason};
 pub use client_encode::{encode_admit, encode_hello, encode_ping, encode_signal, valid_room_id};
 pub use client_message::{ClientMessage, parse_client_message};
-pub(crate) use data::is_oversize_child_state;
 pub use data::{
     DataMessage, NoiseEventRef, encode_data_message, parse_data_message,
     parse_data_message_v2_legacy,
 };
+pub(crate) use data::{MAX_ASK_IN_MS, is_oversize_child_state};
 pub use device_name::{DeviceName, MAX_DEVICE_NAME_CHARS, clean_device_name};
 pub use device_status::{
     CandidateType, DeviceStatus, Dnd, MAX_NEXT_ALARM_MIN, MAX_UNIT_WARNINGS, NEXT_ALARM_STEP_MIN,

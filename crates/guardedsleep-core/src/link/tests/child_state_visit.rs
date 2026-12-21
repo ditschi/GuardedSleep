@@ -19,6 +19,7 @@ pub(super) fn other(mode: ChildStateMode) -> DataMessage {
         mode,
         lease_ms: 90_000,
         reason: None,
+        ask_in_ms: None,
         name: "Anna".to_owned(),
     }
 }

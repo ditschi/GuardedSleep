@@ -50,6 +50,7 @@ fn other(id: u64, mode: ChildStateMode) -> DataMessage {
         mode,
         lease_ms: 90_000,
         reason: None,
+        ask_in_ms: None,
         name: "Anna".to_owned(),
     }
 }
@@ -196,4 +197,56 @@ fn an_end_from_the_hub_clears_the_other_parents_state() {
     from_hub(&mut l, 1_000, other(4, ChildStateMode::Visit));
     let end = from_hub(&mut l, 2_000, other(4, ChildStateMode::None));
     assert_eq!(other_states(end), vec![(ChildStateMode::None, None)]);
+}
+
+#[test]
+// spec: link-supervision/the-other-parent-reads-the-time-of-the-next-question
+fn the_holder_names_the_time_to_its_next_question_on_a_visit_and_never_on_a_stay() {
+    let mut l = connected_parent();
+    let first = sent(&start(&mut l, 1_000, ChildStateMode::Visit));
+    assert!(first[0].contains("\"ask_in_ms\":1800000"), "{first:?}");
+    let refresh = sent(&tick(&mut l, 21_000));
+    assert!(refresh[0].contains("\"ask_in_ms\":1780000"), "{refresh:?}");
+    let mut l = connected_parent();
+    let stay = sent(&start(&mut l, 1_000, ChildStateMode::Stay));
+    assert!(!stay[0].contains("ask_in_ms"), "{stay:?}");
+    assert!(!sent(&tick(&mut l, 21_000))[0].contains("ask_in_ms"));
+}
+
+#[test]
+// spec: link-supervision/the-other-parent-reads-the-time-of-the-next-question
+fn the_other_parents_event_carries_the_time_left_and_speaks_again_only_when_it_moves() {
+    let until = |actions: Vec<LinkAction>| -> Vec<Option<u64>> {
+        events(actions)
+            .into_iter()
+            .filter_map(|e| match e {
+                LinkEvent::OtherChildState { until_in_ms, .. } => Some(until_in_ms),
+                _ => None,
+            })
+            .collect()
+    };
+    let msg = |id: u64, mode: ChildStateMode, ask: Option<u64>| DataMessage::ChildStateOther {
+        id,
+        mode,
+        lease_ms: 90_000,
+        reason: None,
+        ask_in_ms: ask,
+        name: "Anna".to_owned(),
+    };
+    let mut l = connected_parent();
+    let first = from_hub(&mut l, 1_000, msg(1, ChildStateMode::Visit, Some(600_000)));
+    assert_eq!(until(first), vec![Some(600_000)]);
+    // 20 s later the holder says 580 s: the same moment, no new event.
+    let same = from_hub(
+        &mut l,
+        21_000,
+        msg(1, ChildStateMode::Refresh, Some(580_000)),
+    );
+    assert!(until(same).is_empty());
+    // A repeat that moved the question by 15 min is told.
+    let moved = from_hub(&mut l, 41_000, msg(1, ChildStateMode::Visit, Some(900_000)));
+    assert_eq!(until(moved), vec![Some(900_000)]);
+    let mut l = connected_parent();
+    let none = from_hub(&mut l, 1_000, msg(2, ChildStateMode::Stay, None));
+    assert_eq!(until(none), vec![None]);
 }

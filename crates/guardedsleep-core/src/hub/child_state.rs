@@ -36,6 +36,8 @@ struct Frame {
     mode: ChildStateMode,
     lease_ms: u64,
     reason: Option<ChildStateReason>,
+    /// The holder's time to its next question (a visit), relayed unchanged.
+    ask_in_ms: Option<u64>,
 }
 
 /// What the hub tells the holder of a start; the wire flags are exclusive.
@@ -155,6 +157,7 @@ impl BabyHub {
             mode: frame.mode,
             lease_ms: frame.lease_ms.min(CHILD_STATE_STALE_MS),
             reason: frame.reason,
+            ask_in_ms: frame.ask_in_ms,
             name: self.child_name(holder),
         }
     }
@@ -173,12 +176,14 @@ impl BabyHub {
                 mode,
                 lease_ms,
                 reason,
+                ask_in_ms,
             } => {
                 let frame = Frame {
                     id,
                     mode,
                     lease_ms,
                     reason,
+                    ask_in_ms,
                 };
                 self.on_child_state(from, frame, now, out);
             }
@@ -225,6 +230,16 @@ impl BabyHub {
                     lease.last_refresh = now;
                     lease.id = id;
                 }
+                // Only a visit has a next question to announce.
+                let visit = self
+                    .child
+                    .lease
+                    .as_ref()
+                    .is_some_and(|l| l.mode == ChildStateMode::Visit);
+                let frame = Frame {
+                    ask_in_ms: frame.ask_in_ms.filter(|_| visit),
+                    ..frame
+                };
                 let msg = self.other_msg(from, frame);
                 for to in self.open_others(from) {
                     self.send_to(to, &msg, out);
@@ -295,6 +310,7 @@ impl BabyHub {
             mode: ChildStateMode::End,
             lease_ms: 0,
             reason: Some(reason),
+            ask_in_ms: None,
         };
         let msg = self.other_msg(lease.holder, end);
         for to in self.open_others(lease.holder) {
@@ -332,6 +348,7 @@ impl BabyHub {
             mode: ChildStateMode::End,
             lease_ms: 0,
             reason: Some(ChildStateReason::Lost),
+            ask_in_ms: None,
         };
         let end = self.other_msg(holder, end);
         for to in &delivery.awaiting {
@@ -412,6 +429,7 @@ impl BabyHub {
                         mode: l.mode,
                         lease_ms: CHILD_STATE_STALE_MS,
                         reason: None,
+                        ask_in_ms: None,
                     };
                     self.other_msg(l.holder, frame)
                 }
@@ -420,6 +438,7 @@ impl BabyHub {
                     mode: ChildStateMode::None,
                     lease_ms: 0,
                     reason: None,
+                    ask_in_ms: None,
                     name: String::new(),
                 },
             };

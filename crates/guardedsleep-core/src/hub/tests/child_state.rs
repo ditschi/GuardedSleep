@@ -458,3 +458,36 @@ fn an_old_noise_ack_changes_neither_the_state_nor_the_other_parent() {
     assert_eq!(hub.child_state_holder(), Some(id(0)));
     assert!(sent(&out, id(1)).is_empty(), "{:?}", sent(&out, id(1)));
 }
+
+// spec: link-supervision/the-other-parent-reads-the-time-of-the-next-question
+#[test]
+fn the_hub_relays_ask_in_ms_unchanged_and_never_on_a_stay() {
+    let mut hub = named_hub();
+    let visit =
+        r#"{"type":"child_state","v":3,"id":1,"mode":"visit","lease_ms":90000,"ask_in_ms":123456}"#;
+    let out = deliver(&mut hub, id(0), T0, visit);
+    assert!(
+        matches!(
+            &others(&out, 1)[..],
+            [DataMessage::ChildStateOther {
+                ask_in_ms: Some(123_456),
+                ..
+            }]
+        ),
+        "{:?}",
+        others(&out, 1)
+    );
+    let mut hub = named_hub();
+    let out = deliver(&mut hub, id(0), T0, &start(1, "stay"));
+    assert!(
+        matches!(
+            &others(&out, 1)[..],
+            [DataMessage::ChildStateOther {
+                ask_in_ms: None,
+                ..
+            }]
+        ),
+        "{:?}",
+        others(&out, 1)
+    );
+}
