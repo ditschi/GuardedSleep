@@ -94,7 +94,9 @@
       "promptText": "Babyenheten är inte ansluten än. Fortsätta försöka eller avsluta övervakningen?",
       "actionKeepTrying": "Fortsätt försöka",
       "actionStopMonitoring": "Avsluta övervakningen",
-      "actionClaim": "Jag går"
+      "actionGoToChild": "Jag går till barnet",
+      "otherChildPublic": "Den andra föräldern är hos barnet",
+      "otherChildNamed": "{name} är hos barnet"
     },
     "ui": {
       "common": {
@@ -377,7 +379,7 @@
       "listen": {
         "idle": "Lyssna",
         "disabled": "Lyssna när du är ansluten",
-        "idleSub": "Hör rummet i 1 min",
+        "idleSub": "Lyssna i 1 min",
         "line": "Lyssnar, {seconds} s",
         "extend": "+1 min",
         "stop": "Stopp",
@@ -393,8 +395,8 @@
         "rule": "Bara den här enheten. Larm igen efter 1 min gråt.",
         "chip": "Tyst",
         "extend": "+10 min",
-        "gentleNote": "Bevakar igen. Mjukt larm till {time}",
-        "watchingNote": "Bevakar.",
+        "gentleNote": "Larmen är på igen. Mjuka till {time}",
+        "watchingNote": "Larm på.",
         "breakthroughNote": "Högt i 1 min. Tystnaden slut"
       },
       "probe": {
@@ -926,12 +928,35 @@
         "counterA11y": "{duration}, sedan {time}",
         "sentenceSound": "Rummets ljud spelas upp på den här enheten.",
         "testHeadline": "Testlarm mottaget",
-        "testSilent": "Barnenheten förblev tyst.",
-        "claimAction": "Jag går till bebisen",
-        "claimDelivered": "Den andra föräldraenheten vet att du går.",
-        "claimNotDelivered": "Den andra föräldraenheten kunde inte nås. Båda enheterna fortsätter larma.",
-        "otherGoingToBaby": "{name} går till bebisen · {time}",
-        "otherParentDefaultName": "Den andra föräldraenheten"
+        "testSilent": "Barnenheten förblev tyst."
+      },
+      "child": {
+        "go": "Jag går till barnet",
+        "stay": "Jag stannar hos barnet",
+        "stayHint": "Håll in för att stanna hos barnet",
+        "stayArmed": "Aktivera igen inom 5 s för att stanna",
+        "leave": "Inte längre hos barnet",
+        "yes": "Ja, fortfarande hos barnet",
+        "question": "Fortfarande hos barnet?",
+        "visitUntil": "Hos barnet till {time}",
+        "quietNamed": "Enheten för {name} förblir tyst.",
+        "quietAnon": "Den andra förälderns enhet förblir tyst.",
+        "stayQuietNamed": "Stannar hos barnet. Enheten för {name} förblir tyst.",
+        "stayQuietAnon": "Stannar hos barnet. Den andra förälderns enhet förblir tyst.",
+        "staying": "Stannar hos barnet",
+        "notReachedNamed": "Enheten för {name} nåddes inte, den larmar vidare",
+        "notReachedAnon": "Den andra förälderns enhet nåddes inte, den larmar vidare",
+        "nobodyElse": "Ingen annan enhet är ansluten. Ingen annan larmas.",
+        "notConfirmed": "Inte bekräftat. Larmen är på igen.",
+        "otherVisitUntil": "{name} är hos barnet till {time}",
+        "otherVisit": "{name} är hos barnet",
+        "otherStay": "{name} stannar hos barnet. Ljudlarm av.",
+        "alertsOn": "Larm på",
+        "otherEnded": "{name} är inte längre hos barnet. Larmen är på igen.",
+        "otherUnconfirmed": "{name} bekräftade inte. Larmen är på igen.",
+        "otherLostNamed": "Enheten för {name} är inte ansluten. Larmen är på igen.",
+        "otherLostAnon": "Den andra förälderns enhet är inte ansluten. Larmen är på igen.",
+        "otherParent": "Den andra föräldern"
       },
       "batteryAlert": {
         "label": "Babyenhetens batteri",

@@ -71,13 +71,13 @@ class ForgetAllAcceptanceTest {
         val away = givenAway(Role.PARENT)
         away.parent.hasSavedConnectionsNamed("Nursery", "Grandma's", "Cabin")
         away.parent.connectsWithoutScan("Nursery")
-        away.parent.pauses()
+        away.parent.startsQuiet()
         away.parent.stops()
 
         away.parent.forgetsAllConnections()
 
         away.parent.seesForgetAllSucceeded()
-        away.parent.seesNoPause()
+        away.parent.seesNoQuiet()
         away.parent.seesNoPairingFilesLeft()
     }
 

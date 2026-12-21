@@ -94,7 +94,9 @@
       "promptText": "Urządzenie dziecka nie jest jeszcze połączone. Próbować dalej czy zatrzymać monitorowanie?",
       "actionKeepTrying": "Próbuj dalej",
       "actionStopMonitoring": "Zatrzymaj monitorowanie",
-      "actionClaim": "Idę"
+      "actionGoToChild": "Idę do dziecka",
+      "otherChildPublic": "Drugi rodzic jest przy dziecku",
+      "otherChildNamed": "{name} jest przy dziecku"
     },
     "ui": {
       "common": {
@@ -377,7 +379,7 @@
       "listen": {
         "idle": "Słuchaj",
         "disabled": "Słuchaj po połączeniu",
-        "idleSub": "Słuchaj pokoju przez 1 min",
+        "idleSub": "Posłuchaj 1 min",
         "line": "Słucham, {seconds} s",
         "extend": "+1 min",
         "stop": "Stop",
@@ -393,8 +395,8 @@
         "rule": "Tylko to urządzenie. Alarm znowu po 1 min płaczu.",
         "chip": "Cisza",
         "extend": "+10 min",
-        "gentleNote": "Znów czuwam. Łagodny alarm do {time}",
-        "watchingNote": "Czuwanie.",
+        "gentleNote": "Alarmy znów włączone. Łagodne do {time}",
+        "watchingNote": "Alarmy włączone.",
         "breakthroughNote": "Głośno przez 1 min. Cisza zakończona"
       },
       "probe": {
@@ -926,12 +928,35 @@
         "counterA11y": "{duration}, od {time}",
         "sentenceSound": "Dźwięk z pokoju jest odtwarzany na tym urządzeniu.",
         "testHeadline": "Otrzymano alert testowy",
-        "testSilent": "Urządzenie dziecka milczało.",
-        "claimAction": "Idę do dziecka",
-        "claimDelivered": "Drugie urządzenie rodzica wie, że idziesz.",
-        "claimNotDelivered": "Nie udało się połączyć z drugim urządzeniem rodzica. Oba nadal alarmują.",
-        "otherGoingToBaby": "{name} idzie do dziecka · {time}",
-        "otherParentDefaultName": "Drugie urządzenie rodzica"
+        "testSilent": "Urządzenie dziecka milczało."
+      },
+      "child": {
+        "go": "Idę do dziecka",
+        "stay": "Zostaję przy dziecku",
+        "stayHint": "Przytrzymaj, aby zostać przy dziecku",
+        "stayArmed": "Aktywuj ponownie w ciągu 5 s, aby zostać",
+        "leave": "Już nie przy dziecku",
+        "yes": "Tak, nadal przy dziecku",
+        "question": "Nadal przy dziecku?",
+        "visitUntil": "Przy dziecku do {time}",
+        "quietNamed": "Urządzenie osoby {name} pozostaje ciche.",
+        "quietAnon": "Urządzenie drugiego rodzica pozostaje ciche.",
+        "stayQuietNamed": "Zostaje przy dziecku. Urządzenie osoby {name} pozostaje ciche.",
+        "stayQuietAnon": "Zostaje przy dziecku. Urządzenie drugiego rodzica pozostaje ciche.",
+        "staying": "Zostaje przy dziecku",
+        "notReachedNamed": "Urządzenie osoby {name} nie osiągnięte, nadal alarmuje",
+        "notReachedAnon": "Urządzenie drugiego rodzica nie osiągnięte, nadal alarmuje",
+        "nobodyElse": "Brak innego połączonego urządzenia. Nikt inny nie jest alarmowany.",
+        "notConfirmed": "Niepotwierdzone. Alarmy są znów włączone.",
+        "otherVisitUntil": "{name} jest przy dziecku do {time}",
+        "otherVisit": "{name} jest przy dziecku",
+        "otherStay": "{name} zostaje przy dziecku. Alarmy hałasu wyłączone.",
+        "alertsOn": "Włącz alarmy",
+        "otherEnded": "{name} nie jest już przy dziecku. Alarmy znów włączone.",
+        "otherUnconfirmed": "{name} nie potwierdził(a). Alarmy znów włączone.",
+        "otherLostNamed": "Urządzenie osoby {name} nie jest połączone. Alarmy znów włączone.",
+        "otherLostAnon": "Urządzenie drugiego rodzica nie jest połączone. Alarmy znów włączone.",
+        "otherParent": "Drugi rodzic"
       },
       "batteryAlert": {
         "label": "Bateria urządzenia dziecka",

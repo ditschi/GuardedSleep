@@ -77,10 +77,9 @@ class AlertController(
         AlertNotifications({ context }, entryPoints, nm, role, alertWearables)
     private val flash = FlashDriver(screenFlash, flashEnabled, handler)
 
-    // The running alert's notification and the claim state (`multi-parent-pairings` 7.3).
+    // The running alert's notification and whether it offers "I'm going to the child".
     private var noiseNotice: NoiseNotice? = null
-    private var claimOffer = false
-    private var claimSilenced = false
+    private var goOffer = false
 
     // The connection alarm's notification, re-posted with alerting at level 3 (D1).
     private val linkLostNotice =
@@ -165,6 +164,7 @@ class AlertController(
                     snapshot.level,
                     snapshot.acknowledged,
                     snapshot.wasConnected,
+                    snapshot.screenVibration,
                 )
         if (fgsLost && plan.silent) return FeedbackPlans.forLink(LinkPhase.RECONNECTING, 2, false)
         return plan
@@ -303,7 +303,7 @@ class AlertController(
         val text =
             if (probe) R.string.native_notif_noise_test_text else R.string.native_notif_noise_text
         val notice =
-            NoiseNotice(title, text, fullScreen = kind == NoiseKind.NEW, claim = claimOffer)
+            NoiseNotice(title, text, fullScreen = kind == NoiseKind.NEW, goToChild = goOffer)
         noiseNotice = notice
         nm.notify(NotificationIds.NOISE, notifications.noise(notice))
         flash.noise = true
@@ -318,34 +318,28 @@ class AlertController(
         nm.notify(NotificationIds.NOISE, notifications.noise(notice, realert = true))
     }
 
-    /** The claim action shows on a running alert's notification while it is offered. */
-    override fun claimOffered(offered: Boolean) = onMain {
-        claimOffer = offered
+    /** The go-to-the-child action shows on a running alert's notification while it is offered. */
+    override fun childGoOffered(offered: Boolean) = onMain {
+        goOffer = offered
         noiseNotice
-            ?.takeIf { it.claim != offered }
+            ?.takeIf { it.goToChild != offered }
             ?.let {
-                val notice = it.copy(claim = offered, fullScreen = false)
+                val notice = it.copy(goToChild = offered, fullScreen = false)
                 noiseNotice = notice
                 nm.notify(NotificationIds.NOISE, notifications.noise(notice))
             }
     }
 
-    /** Another parent device is going to the baby: this phone's own tone and haptics stop. */
-    override fun claimedElsewhere(active: Boolean) = onMain {
-        claimSilenced = active
-        if (active) {
-            stopNoiseHaptics()
-            tones.stop()
-        } else if (flash.noise) {
-            startNoiseHaptics()
-        }
+    /** The other parent device's state: one silent notice, no name on the lock screen. */
+    override fun otherChildState(active: Boolean, name: String?) = onMain {
+        if (active) nm.notify(NotificationIds.OTHER_CHILD, notifications.otherChild(name))
+        else nm.cancel(NotificationIds.OTHER_CHILD)
     }
 
-    override fun warningTone() = onMain { if (!claimSilenced) tones.playWarning(tone()) }
+    override fun warningTone() = onMain { tones.playWarning(tone()) }
 
     override fun noiseEnded() = onMain {
         noiseNotice = null
-        claimSilenced = false
         wakeLock.release()
         stopNoiseHaptics()
         flash.noise = false
@@ -355,7 +349,7 @@ class AlertController(
 
     override fun pulseOnce() = onMain { haptics.play(HapticPattern.SHORT) }
 
-    override fun vibrate() = onMain { if (!claimSilenced) startNoiseHaptics() }
+    override fun vibrate() = onMain { startNoiseHaptics() }
 
     override fun notice(notice: Notice) = onMain {
         when (notice) {

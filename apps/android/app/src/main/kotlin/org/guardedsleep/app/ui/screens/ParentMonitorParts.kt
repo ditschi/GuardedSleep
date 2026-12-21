@@ -104,6 +104,7 @@ private fun ColumnScope.MiddleCards(frame: MonitorFrame, controller: AppControll
         onMore = { ui.sheet = ParentSheet.BANNERS },
     )
     LinkLines(frame)
+    ChildStateCards(p, controller)
     AlertSettingRisk(controller, frame.runningAlertSetting)
 }
 

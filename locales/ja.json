@@ -94,7 +94,9 @@
       "promptText": "赤ちゃん用端末がまだ接続されていません。接続を試し続けますか、それとも見守りを停止しますか？",
       "actionKeepTrying": "試し続ける",
       "actionStopMonitoring": "見守りを停止",
-      "actionClaim": "私が行く"
+      "actionGoToChild": "子どものところへ行く",
+      "otherChildPublic": "もう一人の保護者が子どものそばにいます",
+      "otherChildNamed": "{name}さんが子どものそばにいます"
     },
     "ui": {
       "common": {
@@ -377,7 +379,7 @@
       "listen": {
         "idle": "聞く",
         "disabled": "接続すると聞けます",
-        "idleSub": "部屋の音を1分聞く",
+        "idleSub": "1 分聞く",
         "line": "聞いています、{seconds} 秒",
         "extend": "+1 分",
         "stop": "停止",
@@ -393,8 +395,8 @@
         "rule": "この端末のみ。1分泣き続けると再び通知します。",
         "chip": "ミュート",
         "extend": "+10分",
-        "gentleNote": "見守り再開。やさしい通知は {time} まで",
-        "watchingNote": "見守り中。",
+        "gentleNote": "通知が再びオン。やさしい通知は {time} まで",
+        "watchingNote": "通知オン。",
         "breakthroughNote": "1分間大きな音。ミュート終了"
       },
       "probe": {
@@ -926,12 +928,35 @@
         "counterA11y": "{duration}、{time}から",
         "sentenceSound": "部屋の音をこの端末で再生しています。",
         "testHeadline": "テスト通知を受信しました",
-        "testSilent": "赤ちゃん側の端末は無音のままでした。",
-        "claimAction": "赤ちゃんの所へ行く",
-        "claimDelivered": "もう一方の保護者の端末に伝わりました。",
-        "claimNotDelivered": "もう一方の保護者の端末に届きませんでした。どちらの端末も通知を続けます。",
-        "otherGoingToBaby": "{name}が赤ちゃんの所へ向かっています · {time}",
-        "otherParentDefaultName": "もう一方の保護者の端末"
+        "testSilent": "赤ちゃん側の端末は無音のままでした。"
+      },
+      "child": {
+        "go": "子どものところへ行く",
+        "stay": "子どものそばに残る",
+        "stayHint": "長押しで子どものそばに残る",
+        "stayArmed": "5 秒以内にもう一度操作して残る",
+        "leave": "もう子どものそばにいない",
+        "yes": "はい、まだそばにいます",
+        "question": "まだ子どものそばですか？",
+        "visitUntil": "{time} まで子どものそば",
+        "quietNamed": "{name}さんの端末は静かなままです。",
+        "quietAnon": "もう一人の保護者の端末は静かなままです。",
+        "stayQuietNamed": "子どものそばに残ります。{name}さんの端末は静かなままです。",
+        "stayQuietAnon": "子どものそばに残ります。もう一人の保護者の端末は静かなままです。",
+        "staying": "子どものそばに残ります",
+        "notReachedNamed": "{name}さんの端末に届きませんでした。通知は続きます",
+        "notReachedAnon": "もう一人の保護者の端末に届きませんでした。通知は続きます",
+        "nobodyElse": "他の端末は接続されていません。他の人には通知されません。",
+        "notConfirmed": "未確認です。通知が再びオンになりました。",
+        "otherVisitUntil": "{name}さんは {time} まで子どものそば",
+        "otherVisit": "{name}さんが子どものそばにいます",
+        "otherStay": "{name}さんが子どものそばに残ります。音の通知はオフです。",
+        "alertsOn": "通知をオン",
+        "otherEnded": "{name}さんは子どものそばを離れました。通知が再びオンになりました。",
+        "otherUnconfirmed": "{name}さんから確認がありません。通知が再びオンになりました。",
+        "otherLostNamed": "{name}さんの端末が接続されていません。通知が再びオンになりました。",
+        "otherLostAnon": "もう一人の保護者の端末が接続されていません。通知が再びオンになりました。",
+        "otherParent": "もう一人の保護者"
       },
       "batteryAlert": {
         "label": "赤ちゃん用端末のバッテリー",

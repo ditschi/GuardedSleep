@@ -75,10 +75,10 @@ class QuickTileAcceptanceTest {
         world.parent.showsMonitorOverKeyguard()
         world.parent.tapsQuickSettingsTile()
         world.passes(0.seconds)
-        world.parent.seesNoPause()
+        world.parent.seesNoQuiet()
         world.parent.cancelsTheUnlock()
         world.passes(0.seconds)
-        world.parent.seesNoPause()
+        world.parent.seesNoQuiet()
     }
 
     // spec: parent-alerts/tap-without-a-parent-session-starts-nothing
@@ -88,7 +88,7 @@ class QuickTileAcceptanceTest {
         world.passes(0.seconds)
         world.parent.tapsQuickSettingsTile()
         world.passes(0.seconds)
-        world.parent.seesNoPause()
+        world.parent.seesNoQuiet()
         world.parent.seesAppOpened()
     }
 }

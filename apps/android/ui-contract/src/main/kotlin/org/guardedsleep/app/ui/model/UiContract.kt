@@ -322,20 +322,6 @@ enum class OtherParentUi {
 /** Parent devices connected right now, of those paired (touch-wake status of the baby unit). */
 data class ParentDevicesUi(val connected: Int, val total: Int)
 
-/**
- * The claimer's view of its own claim (`parent-alerts` "Claim delivered", "Claim not delivered").
- */
-enum class ClaimResultUi {
-    DELIVERED,
-    NOT_DELIVERED,
-}
-
-/**
- * The other parent claimed the running event: "<name or default> is going to the baby · hh:mm".
- * [name] is null when the baby unit holds no pairing name (the UI shows the default copy).
- */
-data class ClaimedElsewhereUi(val sinceWallMs: Long, val name: String? = null)
-
 /** The two child states (`parent-alerts` "With the child"): going for a visit, or staying. */
 enum class ChildModeUi {
     VISIT,
@@ -395,7 +381,17 @@ data class OtherChildEndUiNote(val end: OtherChildEndUi, val name: String? = nul
  */
 class StayArming {
     /** True when this activation confirms; false when it only arms. */
-    fun activate(nowMs: Long): Boolean = false
+    fun activate(nowMs: Long): Boolean {
+        val armed = armedAtMs
+        if (armed != null && nowMs - armed <= WINDOW_MS) {
+            armedAtMs = null
+            return true
+        }
+        armedAtMs = nowMs
+        return false
+    }
+
+    private var armedAtMs: Long? = null
 
     companion object {
         const val WINDOW_MS = 5_000L
@@ -450,15 +446,6 @@ data class ParentMonitorState(
      */
     val quietSinceWallMs: Long? = null,
     val noiseAlertActive: Boolean = false,
-    /**
-     * The "I'm going to the baby" claim is offered: a real noise alert runs, a second parent device
-     * is connected and no claim waits for its answer (`parent-alerts` "Going-to-the-baby claim").
-     */
-    val claimOffered: Boolean = false,
-    /** The answer to this phone's claim; null before a claim and after the event ends. */
-    val claimResult: ClaimResultUi? = null,
-    /** Set while another parent's claim silences this phone's tone and vibration. */
-    val claimedElsewhere: ClaimedElsewhereUi? = null,
     /**
      * "I'm going to the child" is offered: a real noise alert runs (also without a second parent).
      */
@@ -1246,9 +1233,6 @@ interface AppController {
     fun endPause()
 
     fun acknowledgeAlarm()
-
-    /** "I'm going to the baby": claim the running noise event (screen button and notification). */
-    fun claimNoise()
 
     /** "I'm going to the child": starts a visit (alert screen, notification and state card). */
     fun goToTheChild()

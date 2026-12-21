@@ -11,7 +11,7 @@ import uniffi.guardedsleep_core.LinkEvent
 /** What the tracker reads of the model's other parts to decide what is audible. */
 internal class NoiseNeighbours(
     val quiet: QuietState,
-    val claim: ClaimTracker,
+    val child: ChildStateTracker,
     val talk: TalkTracker,
     val listen: ListenState,
 )
@@ -67,7 +67,7 @@ internal class NoiseEventTracker(
     /** What the engine was last told, so a tick does not repeat it; null after a reset. */
     private var appliedMuted: Boolean? = null
 
-    /** A real event runs and no test does: another parent device may claim it. */
+    /** A real event runs and no test does: "I'm going to the child" is offered for it. */
     val claimable: Boolean
         get() = active && testEventId == null
 
@@ -92,8 +92,7 @@ internal class NoiseEventTracker(
      * The one mute state: audible while the sound channel of the running event has started or the
      * parent listens (also the core's 60 s listen after a talk). A loud report never changes it.
      */
-    fun audible(): Boolean =
-        (soundStep != null && near.claim.elsewhere == null) || near.listen.listening
+    fun audible(): Boolean = soundStep != null || near.listen.listening
 
     fun applyMute() {
         val muted = !audible()
@@ -146,7 +145,7 @@ internal class NoiseEventTracker(
         lastWall = clock.wallMs()
         near.quiet.sinceWall = null
         applyMute()
-        near.claim.sync()
+        near.child.syncOffer()
         sink.noiseAlert(NoiseKind.NEW, false)
     }
 
@@ -163,7 +162,7 @@ internal class NoiseEventTracker(
         // Only an event the core started raises; a report without a start (a pause) is display
         // only.
         if (e.eventId == raisedEventId) {
-            near.claim.sync()
+            near.child.syncOffer()
             if (startRaised) startRaised = false else sink.noiseAlert(kind, e.probe)
         }
     }
@@ -184,7 +183,7 @@ internal class NoiseEventTracker(
     fun onNoiseEnded(e: LinkEvent.NoiseEnded, connected: Boolean) {
         if (e.eventId == testEventId) return onTestEnded()
         active = false
-        near.claim.clear()
+        near.child.syncOffer()
         raisedEventId = null
         startRaised = false
         soundStep = null

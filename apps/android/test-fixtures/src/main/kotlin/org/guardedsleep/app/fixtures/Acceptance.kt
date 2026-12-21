@@ -263,7 +263,7 @@ interface AcceptanceDriver {
 
     fun advance(ms: Long)
 
-    fun wallMs(): Long = unsupported("seesPauseFor")
+    fun wallMs(): Long = unsupported("seesQuietUntil")
 
     fun advanceUntil(what: String, timeoutMs: Long, cond: () -> Boolean)
 

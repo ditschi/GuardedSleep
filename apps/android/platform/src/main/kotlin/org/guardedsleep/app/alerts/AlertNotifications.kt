@@ -31,6 +31,7 @@ internal object NotificationIds {
     const val PLACES_FULL = 2014
     const val REMOVED = 2015
     const val REMOVAL_NOTICE = 2016
+    const val OTHER_CHILD = 2017
 }
 
 /** A noise alert: its texts and whether it may take the screen. */
@@ -38,8 +39,8 @@ internal data class NoiseNotice(
     @StringRes val title: Int,
     @StringRes val text: Int,
     val fullScreen: Boolean,
-    /** Offers "I'm going" (the claim, `multi-parent-pairings` 7.3), also on the lock screen. */
-    val claim: Boolean = false,
+    /** Offers "I'm going to the child" (`one-quiet-rule` D9), also on the lock screen. */
+    val goToChild: Boolean = false,
 )
 
 /** The string resources of a plain notice's title and body. */
@@ -86,7 +87,7 @@ internal class AlertNotifications(
         setOnlyAlertOnce(!realert).setLocalOnly(!alertWearables())
 
     fun noise(n: NoiseNotice, realert: Boolean = false): Notification {
-        val (title, text, fullScreen, claim) = n
+        val (title, text, fullScreen, goToChild) = n
         val builder =
             NotificationCompat.Builder(context, AlertChannels.ALARM_NOISE)
                 .setSmallIcon(NotificationIcons.forRole(role()))
@@ -109,11 +110,11 @@ internal class AlertNotifications(
             context.getString(R.string.native_notif_action_listen),
             receiver(AlertIntents.ACTION_LISTEN),
         )
-        if (claim) {
+        if (goToChild) {
             builder.addAction(
                 0,
-                context.getString(R.string.native_notif_action_claim),
-                receiver(AlertIntents.ACTION_CLAIM),
+                context.getString(R.string.native_notif_action_go_to_child),
+                receiver(AlertIntents.ACTION_GO_TO_CHILD),
             )
         }
         // Without the permission (Android 14+) the notification still appears as a heads-up.
@@ -238,6 +239,32 @@ internal class AlertNotifications(
                 }
                 timeoutMs?.let(::setTimeoutAfter)
             }
+            .build()
+    }
+
+    /**
+     * The other parent device holds a child state (`one-quiet-rule` D5): the unlocked version may
+     * name the parent, the lock screen never does. Silent, local only.
+     */
+    fun otherChild(name: String?): Notification {
+        val public =
+            NotificationCompat.Builder(context, AlertChannels.INFO)
+                .setSmallIcon(NotificationIcons.forRole(role()))
+                .setContentTitle(context.getString(R.string.native_notif_other_child_public))
+                .build()
+        val title =
+            if (name == null) context.getString(R.string.native_notif_other_child_public)
+            else context.getString(R.string.native_notif_other_child_named, name)
+        return NotificationCompat.Builder(context, AlertChannels.INFO)
+            .setSmallIcon(NotificationIcons.forRole(role()))
+            .setContentTitle(title)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setSilent(true)
+            .setLocalOnly(true)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(public)
+            .setContentIntent(mainIntent())
             .build()
     }
 

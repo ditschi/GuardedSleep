@@ -5,6 +5,7 @@ import org.guardedsleep.app.alerts.NoiseKind
 import org.guardedsleep.app.settings.SettingsRepository
 import org.guardedsleep.app.ui.model.AlertOutput
 import org.guardedsleep.app.ui.model.AlertSettingUi
+import org.guardedsleep.app.ui.model.ChildModeUi
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.ListenMode
 import org.guardedsleep.app.ui.model.ManageEntryUi
@@ -12,6 +13,7 @@ import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.model.SettingsState
 import org.guardedsleep.app.ui.model.TalkPermission
 import uniffi.guardedsleep_core.ChildStateMode
+import uniffi.guardedsleep_core.ChildStateReason
 import uniffi.guardedsleep_core.LinkInput
 
 /** The parent's actions on the current run: each one asks the core or updates the parent model. */
@@ -104,24 +106,38 @@ internal class ParentIntents(
         r.runner.input(LinkInput.ExtendListen)
     }
 
-    /** The claim of a running alert (`multi-parent-pairings` 7.3): only while it is offered. */
-    fun claimNoise() {
+    /** "I'm going to the child": a visit; the core asks the hub to silence the other device. */
+    fun goToTheChild() = startChild(ChildModeUi.VISIT, ChildStateMode.VISIT)
+
+    /** "Stay with the child": no end time, the core asks only once after 8 h. */
+    fun stayWithTheChild() = startChild(ChildModeUi.STAY, ChildStateMode.STAY)
+
+    private fun startChild(ui: ChildModeUi, mode: ChildStateMode) {
         val r = currentRun() ?: return
-        if (parentModel.claimSent(ElapsedMs(clock.elapsedMs())))
-            // stub for the child state UI step: the claim becomes a started visit.
-            r.runner.input(LinkInput.StartChildState(ChildStateMode.VISIT))
+        if (parentModel.childStarted(ui, ElapsedMs(clock.elapsedMs())))
+            r.runner.input(LinkInput.StartChildState(mode))
     }
 
-    // Red stubs of the child state UI slice: the green step maps them to the core's inputs.
-    fun goToTheChild() {}
+    /** "Yes" to "Still with the child?" (and the loud-child question). */
+    fun confirmStillWithTheChild() {
+        val r = currentRun() ?: return
+        if (parentModel.childConfirmed(ElapsedMs(clock.elapsedMs())))
+            r.runner.input(LinkInput.ConfirmChildState)
+    }
 
-    fun stayWithTheChild() {}
+    /** "No longer with the child". */
+    fun leaveTheChild() {
+        val r = currentRun() ?: return
+        if (parentModel.childLeft(ElapsedMs(clock.elapsedMs())))
+            r.runner.input(LinkInput.EndChildState(ChildStateReason.ENDED))
+    }
 
-    fun confirmStillWithTheChild() {}
-
-    fun leaveTheChild() {}
-
-    fun alertsOn() {}
+    /** "Alerts on" on the other device's line: the core ends the hub's lease. */
+    fun alertsOn() {
+        val r = currentRun() ?: return
+        if (parentModel.otherChildEnded(ElapsedMs(clock.elapsedMs())))
+            r.runner.input(LinkInput.AlertsOn)
+    }
 
     fun requestTestAlert() {
         val r = currentRun()

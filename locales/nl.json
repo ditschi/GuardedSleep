@@ -94,7 +94,9 @@
       "promptText": "Het babyapparaat is nog niet verbonden. Blijven proberen of de bewaking stoppen?",
       "actionKeepTrying": "Blijf proberen",
       "actionStopMonitoring": "Bewaking stoppen",
-      "actionClaim": "Ik ga"
+      "actionGoToChild": "Ik ga naar het kind",
+      "otherChildPublic": "De andere ouder is bij het kind",
+      "otherChildNamed": "{name} is bij het kind"
     },
     "ui": {
       "common": {
@@ -377,7 +379,7 @@
       "listen": {
         "idle": "Luister",
         "disabled": "Luister zodra er verbinding is",
-        "idleSub": "Luister 1 min mee in de kamer",
+        "idleSub": "1 min meeluisteren",
         "line": "Luistert, {seconds} s",
         "extend": "+1 min",
         "stop": "Stop",
@@ -393,8 +395,8 @@
         "rule": "Alleen dit apparaat. Weer alarm na 1 min huilen.",
         "chip": "Stil",
         "extend": "+10 min",
-        "gentleNote": "Let weer op. Zacht alarm tot {time}",
-        "watchingNote": "Waakt.",
+        "gentleNote": "Alarmen weer aan. Zacht tot {time}",
+        "watchingNote": "Alarmen aan.",
         "breakthroughNote": "1 min luid. Stilte voorbij"
       },
       "probe": {
@@ -926,12 +928,35 @@
         "counterA11y": "{duration}, sinds {time}",
         "sentenceSound": "Het kamergeluid wordt op dit apparaat afgespeeld.",
         "testHeadline": "Testmelding ontvangen",
-        "testSilent": "Het babyapparaat bleef stil.",
-        "claimAction": "Ik ga naar de baby",
-        "claimDelivered": "Het andere ouderapparaat weet dat je gaat.",
-        "claimNotDelivered": "Het andere ouderapparaat was niet bereikbaar. Beide apparaten blijven waarschuwen.",
-        "otherGoingToBaby": "{name} gaat naar de baby · {time}",
-        "otherParentDefaultName": "Het andere ouderapparaat"
+        "testSilent": "Het babyapparaat bleef stil."
+      },
+      "child": {
+        "go": "Ik ga naar het kind",
+        "stay": "Ik blijf bij het kind",
+        "stayHint": "Houd ingedrukt om bij het kind te blijven",
+        "stayArmed": "Binnen 5 s opnieuw activeren om te blijven",
+        "leave": "Niet meer bij het kind",
+        "yes": "Ja, nog bij het kind",
+        "question": "Nog bij het kind?",
+        "visitUntil": "Bij het kind tot {time}",
+        "quietNamed": "Het apparaat van {name} blijft stil.",
+        "quietAnon": "Het apparaat van de andere ouder blijft stil.",
+        "stayQuietNamed": "Blijft bij het kind. Het apparaat van {name} blijft stil.",
+        "stayQuietAnon": "Blijft bij het kind. Het apparaat van de andere ouder blijft stil.",
+        "staying": "Blijft bij het kind",
+        "notReachedNamed": "Het apparaat van {name} niet bereikt, het blijft alarmeren",
+        "notReachedAnon": "Het apparaat van de andere ouder niet bereikt, het blijft alarmeren",
+        "nobodyElse": "Geen ander apparaat verbonden. Niemand anders wordt gealarmeerd.",
+        "notConfirmed": "Niet bevestigd. Alarmen staan weer aan.",
+        "otherVisitUntil": "{name} is bij het kind tot {time}",
+        "otherVisit": "{name} is bij het kind",
+        "otherStay": "{name} blijft bij het kind. Geluidsalarmen uit.",
+        "alertsOn": "Alarmen aan",
+        "otherEnded": "{name} is niet meer bij het kind. Alarmen weer aan.",
+        "otherUnconfirmed": "{name} heeft niet bevestigd. Alarmen weer aan.",
+        "otherLostNamed": "Het apparaat van {name} is niet verbonden. Alarmen weer aan.",
+        "otherLostAnon": "Het apparaat van de andere ouder is niet verbonden. Alarmen weer aan.",
+        "otherParent": "De andere ouder"
       },
       "batteryAlert": {
         "label": "Batterij babyapparaat",

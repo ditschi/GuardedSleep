@@ -12,10 +12,13 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** The claim button of the alert notification makes the same call as the alert screen's button. */
+/**
+ * The "I'm going to the child" button of the alert notification makes the same call as the alert
+ * screen's button.
+ */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
-class AlertActionReceiverClaimTest {
+class AlertActionReceiverGoToChildTest {
     private val controller = FakeAppController()
 
     @After
@@ -23,14 +26,14 @@ class AlertActionReceiverClaimTest {
         AlertActionReceiver.controllerProvider = { it.graph().controller }
     }
 
-    // spec: parent-alerts/claim-from-the-lock-screen
+    // spec: parent-alerts/the-other-parent-goes-to-the-child
     @Test
-    fun theNotificationClaimActionCallsClaimNoiseWithoutUnlocking() {
+    fun theNotificationGoActionCallsGoToTheChildWithoutUnlocking() {
         AlertActionReceiver.controllerProvider = { controller }
         val context = ApplicationProvider.getApplicationContext<Application>()
 
-        AlertActionReceiver().onReceive(context, Intent(AlertIntents.ACTION_CLAIM))
+        AlertActionReceiver().onReceive(context, Intent(AlertIntents.ACTION_GO_TO_CHILD))
 
-        assertEquals(listOf("claimNoise"), controller.calls)
+        assertEquals(listOf("goToTheChild"), controller.calls)
     }
 }

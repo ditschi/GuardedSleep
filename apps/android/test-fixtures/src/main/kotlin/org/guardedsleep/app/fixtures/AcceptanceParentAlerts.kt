@@ -51,9 +51,6 @@ interface ParentAlertsVerbs : DeviceContext {
     /** The parent taps Quiet: noise alerts on this device are silent for 10 minutes. */
     fun startsQuiet() = me.startPause()
 
-    /** Older name of [startsQuiet] for scenarios that only need a running pause. */
-    fun pauses() = startsQuiet()
-
     /** The parent taps "+10 min": the end moves 10 minutes later, at most 30 minutes from now. */
     fun extendsQuiet() = me.extendPause()
 
@@ -201,18 +198,16 @@ interface ParentAlertsVerbs : DeviceContext {
     private val pauseUi
         get() = me.parent.value.pause
 
-    fun seesPauseFor(duration: Duration) {
+    /** Quiet runs on this device and ends at [duration] from now unless a breakthrough comes. */
+    fun seesQuietUntil(duration: Duration) {
         val remaining = pauseUi?.let { it.untilWallMs - driver.wallMs() }
         check(remaining == duration.inWholeMilliseconds) {
-            "$role sees a pause with $remaining ms left, not $duration"
+            "$role sees Quiet with $remaining ms left, not $duration"
         }
     }
 
-    /** Quiet runs on this device and ends at [duration] from now unless a breakthrough comes. */
-    fun seesQuietUntil(duration: Duration) = seesPauseFor(duration)
-
     /** No Quiet runs on this device. */
-    fun seesNoQuiet() = seesNoPause()
+    fun seesNoQuiet() = check(pauseUi == null) { "$role sees Quiet: $pauseUi" }
 
     /** This device holds "With the child"; the next question comes [duration] from now. */
     fun seesWithTheChildUntil(duration: Duration) {
@@ -265,8 +260,6 @@ interface ParentAlertsVerbs : DeviceContext {
         check(pauseUi == null && me.parent.value.noiseSinceWallMs != null) {
             "$role sees no breakthrough: pause $pauseUi, noise ${me.parent.value.noiseSinceWallMs}"
         }
-
-    fun seesNoPause() = check(pauseUi == null) { "$role sees a pause: $pauseUi" }
 
     fun seesAppOpened() = check(appOpened) { "$role did not open the app" }
 

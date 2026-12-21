@@ -134,7 +134,7 @@ class SilenceController(
             noisePaused = null,
             talkRetryInMs = null,
             talkAudible = null,
-            // The hub fills other_parent itself; the UI comes with the claim slice.
+            // The hub fills other_parent itself; the child state UI shows it.
             otherParent = null,
             otherParentGate = null,
             // The core fills the link-quality fields itself.

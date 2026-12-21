@@ -94,7 +94,9 @@
       "promptText": "Bebek cihazı henüz bağlanmadı. Denemeye devam edilsin mi, yoksa izleme durdurulsun mu?",
       "actionKeepTrying": "Denemeye devam et",
       "actionStopMonitoring": "İzlemeyi durdur",
-      "actionClaim": "Ben gidiyorum"
+      "actionGoToChild": "Çocuğun yanına gidiyorum",
+      "otherChildPublic": "Diğer ebeveyn çocuğun yanında",
+      "otherChildNamed": "{name} çocuğun yanında"
     },
     "ui": {
       "common": {
@@ -377,7 +379,7 @@
       "listen": {
         "idle": "Dinle",
         "disabled": "Bağlanınca dinleyin",
-        "idleSub": "Odayı 1 dk dinle",
+        "idleSub": "1 dk dinle",
         "line": "Dinleniyor, {seconds} sn",
         "extend": "+1 dk",
         "stop": "Durdur",
@@ -393,8 +395,8 @@
         "rule": "Yalnızca bu cihaz. 1 dk ağlamadan sonra yine uyarır.",
         "chip": "Sessiz",
         "extend": "+10 dk",
-        "gentleNote": "Yine izliyor. Yumuşak uyarı {time} saatine kadar",
-        "watchingNote": "İzleniyor.",
+        "gentleNote": "Uyarılar yeniden açık. {time} saatine kadar yumuşak",
+        "watchingNote": "Uyarılar açık.",
         "breakthroughNote": "1 dk yüksek ses. Sessizlik bitti"
       },
       "probe": {
@@ -926,12 +928,35 @@
         "counterA11y": "{duration}, {time} saatinden beri",
         "sentenceSound": "Oda sesi bu cihazda çalınıyor.",
         "testHeadline": "Test uyarısı alındı",
-        "testSilent": "Bebek cihazı sessiz kaldı.",
-        "claimAction": "Bebeğin yanına gidiyorum",
-        "claimDelivered": "Diğer ebeveyn cihazı gittiğinizi biliyor.",
-        "claimNotDelivered": "Diğer ebeveyn cihazına ulaşılamadı. İki cihaz da uyarmaya devam ediyor.",
-        "otherGoingToBaby": "{name} bebeğin yanına gidiyor · {time}",
-        "otherParentDefaultName": "Diğer ebeveyn cihazı"
+        "testSilent": "Bebek cihazı sessiz kaldı."
+      },
+      "child": {
+        "go": "Çocuğun yanına gidiyorum",
+        "stay": "Çocuğun yanında kalıyorum",
+        "stayHint": "Çocuğun yanında kalmak için basılı tut",
+        "stayArmed": "Kalmak için 5 sn içinde yeniden etkinleştir",
+        "leave": "Artık çocuğun yanında değil",
+        "yes": "Evet, hâlâ çocuğun yanında",
+        "question": "Hâlâ çocuğun yanında mı?",
+        "visitUntil": "{time} saatine kadar çocuğun yanında",
+        "quietNamed": "{name} kişisinin cihazı sessiz kalır.",
+        "quietAnon": "Diğer ebeveynin cihazı sessiz kalır.",
+        "stayQuietNamed": "Çocuğun yanında kalıyor. {name} kişisinin cihazı sessiz kalır.",
+        "stayQuietAnon": "Çocuğun yanında kalıyor. Diğer ebeveynin cihazı sessiz kalır.",
+        "staying": "Çocuğun yanında kalıyor",
+        "notReachedNamed": "{name} kişisinin cihazı ulaşılamadı, uyarmaya devam ediyor",
+        "notReachedAnon": "Diğer ebeveynin cihazı ulaşılamadı, uyarmaya devam ediyor",
+        "nobodyElse": "Bağlı başka cihaz yok. Kimse uyarılmaz.",
+        "notConfirmed": "Onaylanmadı. Uyarılar yeniden açık.",
+        "otherVisitUntil": "{name} {time} saatine kadar çocuğun yanında",
+        "otherVisit": "{name} çocuğun yanında",
+        "otherStay": "{name} çocuğun yanında kalıyor. Gürültü uyarıları kapalı.",
+        "alertsOn": "Uyarıları aç",
+        "otherEnded": "{name} artık çocuğun yanında değil. Uyarılar yeniden açık.",
+        "otherUnconfirmed": "{name} onaylamadı. Uyarılar yeniden açık.",
+        "otherLostNamed": "{name} kişisinin cihazı bağlı değil. Uyarılar yeniden açık.",
+        "otherLostAnon": "Diğer ebeveynin cihazı bağlı değil. Uyarılar yeniden açık.",
+        "otherParent": "Diğer ebeveyn"
       },
       "batteryAlert": {
         "label": "Bebek cihazı pili",

@@ -43,6 +43,11 @@ data class LinkSnapshot(
     val causeHint: CauseHint?,
     /** The link had verified before; a terminal failure then still alarms (defence in depth). */
     val wasConnected: Boolean = false,
+    /**
+     * The core chose vibration and screen without a tone (`alert_mode`, while this parent holds a
+     * child state): levels 2 and 3 then never play a tone.
+     */
+    val screenVibration: Boolean = false,
 )
 
 /**
@@ -64,7 +69,7 @@ interface AlertSink {
     /** The core's warning tone of the alert sequence is due (the first one and every step). */
     fun warningTone() {}
 
-    /** One short vibration, apart from the noise haptics and not silenced by a claim. */
+    /** One short vibration, apart from the noise haptics and not silenced by anything. */
     fun pulseOnce() {}
 
     /**
@@ -87,11 +92,10 @@ interface AlertSink {
      */
     fun otherChildState(active: Boolean, name: String?) {}
 
-    /** The claim is offered (or not) on the alert notification (`multi-parent-pairings` 7.3). */
-    fun claimOffered(offered: Boolean) {}
-
-    /** Another parent claimed the event: tone and vibration stop (`true`) or resume (`false`). */
-    fun claimedElsewhere(active: Boolean) {}
+    /**
+     * "I'm going to the child" is offered (or not) on the alert notification (`one-quiet-rule`).
+     */
+    fun childGoOffered(offered: Boolean) {}
 
     fun notice(notice: Notice)
 

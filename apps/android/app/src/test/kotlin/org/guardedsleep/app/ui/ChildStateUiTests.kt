@@ -69,6 +69,7 @@ class ChildStateUiTests : ShotBase() {
         onNodeWithTag("child_state_stay").performTouchInput { down(center) }
         mainClock.advanceTimeBy(400)
         onNodeWithTag("child_state_stay").performTouchInput { up() }
+        mainClock.autoAdvance = true
         waitForIdle()
         assertTrue("nothing starts: ${c.calls}", "stayWithTheChild" !in c.calls)
         assertEquals("Hold to stay with the child", text("child_state_stay_hint"))
