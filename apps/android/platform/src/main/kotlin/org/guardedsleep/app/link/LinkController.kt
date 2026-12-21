@@ -157,8 +157,7 @@ class LinkController(
     private val babyModel =
         BabyModel(clock) { pairings.list(Role.BABY).associate { it.id to (it.name ?: "") } }
     private val runForgetter = RunForgetter({ run }, clock)
-    private val connections =
-        ConnectionBook(settingsRepo, pairings, lastUsed::today, runForgetter::connectedNow)
+    private val connections = ConnectionBook(settingsRepo, pairings, lastUsed::today, runForgetter)
 
     private val appStates =
         AppStateFactory(settingsRepo, pairings, connections, talkGate, deviceCheck)
@@ -371,13 +370,7 @@ class LinkController(
     }
 
     override fun renameConnection(role: Role, id: ConnectionId, name: String): Boolean =
-        connections.rename(role, id, name).also {
-            if (it) {
-                // A rename on the baby unit takes effect on the running hub link at once.
-                if (role == Role.BABY) runForgetter.setSavedName(id, name)
-                refreshApp()
-            }
-        }
+        connections.rename(role, id, name).also { if (it) refreshApp() }
 
     override fun setDefaultConnection(role: Role, id: ConnectionId) {
         if (pairings.setDefault(role, id)) refreshApp()
