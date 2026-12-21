@@ -552,7 +552,9 @@ data class BabyMonitorState(
     val parentChip: ParentChipUi = ParentChipUi.WAITING,
     /** Connected of paired parent devices; null unless two parent pairings exist. */
     val parentDevices: ParentDevicesUi? = null,
-    /** Every connected parent device by its saved name; the unlocked monitor line (never the kiosk). */
+    /**
+     * Every connected parent device by its saved name; the unlocked monitor line (never the kiosk).
+     */
     val connectedNames: ConnectedNames = ConnectedNames(),
     /**
      * Manage changes tonight a manager made, until the kiosk acknowledges them; null when none

@@ -311,7 +311,10 @@ class MonitorTests : ShotBase() {
             FakeAppController(
                 app = monitoring,
                 parent =
-                    ParentMonitorState(link = link(LinkPhase.CONNECTING, 1), connectionPrompt = true),
+                    ParentMonitorState(
+                        link = link(LinkPhase.CONNECTING, 1),
+                        connectionPrompt = true,
+                    ),
             )
         show { ParentMonitorScreen(c, {}) }
         onNodeWithTag("parent_prompt_baby_hint")

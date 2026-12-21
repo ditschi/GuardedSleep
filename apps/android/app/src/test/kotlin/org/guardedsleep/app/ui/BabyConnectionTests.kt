@@ -6,16 +6,18 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.runComposeUiTest
+import org.guardedsleep.app.ui.common.LocalOverKeyguard
 import org.guardedsleep.app.ui.common.LocalUiEnv
 import org.guardedsleep.app.ui.model.BabyMonitorState
 import org.guardedsleep.app.ui.model.CauseHint
+import org.guardedsleep.app.ui.model.ConnectedNames
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.LinkUi
 import org.guardedsleep.app.ui.model.Theme
@@ -23,8 +25,6 @@ import org.guardedsleep.app.ui.screens.BabyMonitorScreen
 import org.guardedsleep.app.ui.screens.HomeScreen
 import org.guardedsleep.app.ui.theme.GuardedSleepTheme
 import org.junit.Assert.assertEquals
-import org.guardedsleep.app.ui.common.LocalOverKeyguard
-import org.guardedsleep.app.ui.model.ConnectedNames
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -90,7 +90,10 @@ class BabyConnectionTests : ShotBase() {
             .performScrollTo()
             .assertTextEquals("Connected: Mum's phone, Dad's phone")
         c.babyFlow.value =
-            BabyMonitorState(link = Connected, connectedNames = ConnectedNames(listOf("Mum's phone")))
+            BabyMonitorState(
+                link = Connected,
+                connectedNames = ConnectedNames(listOf("Mum's phone")),
+            )
         onNodeWithTag("baby_connected_to").assertTextEquals("Connected: Mum's phone")
     }
 
@@ -114,9 +117,7 @@ class BabyConnectionTests : ShotBase() {
                 }
             }
         }
-        onNodeWithTag("baby_connected_to")
-            .performScrollTo()
-            .assertTextEquals("2 parents connected")
+        onNodeWithTag("baby_connected_to").performScrollTo().assertTextEquals("2 parents connected")
     }
 
     // spec: pairing/refused-parent

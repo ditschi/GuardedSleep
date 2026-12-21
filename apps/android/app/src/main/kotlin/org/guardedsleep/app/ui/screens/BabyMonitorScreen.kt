@@ -168,9 +168,9 @@ fun BabyMonitorScreen(
 }
 
 /**
- * Who the baby is connected to: every connected parent device by its saved name, or that nobody
- * is. Over the lock screen only the count shows. "Not my device" is the way out when a connected
- * device is not the owner's.
+ * Who the baby is connected to: every connected parent device by its saved name, or that nobody is.
+ * Over the lock screen only the count shows. "Not my device" is the way out when a connected device
+ * is not the owner's.
  */
 @Composable
 private fun BabyConnectedTo(b: BabyMonitorState, onNotMine: () -> Unit) {

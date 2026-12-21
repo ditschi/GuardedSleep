@@ -28,8 +28,8 @@ Briefs for the `implementer` sub-agent. Each slice is vertical (core → platfor
 - [x] 4.1 Red: DSL for "Connected: Mum's phone, Dad's phone" and after Dad's release; Robolectric: no `baby_let_another_join`, the parent keeps `parent_let_another_join`, over the keyguard the count only (keyguard count in `Entry.kt`).
 - [x] 4.2 Green: `connectedNames` (design D4, not in `toString`, not in logs and not in the debug inject receivers); remove the baby button (the `letAnotherJoin` key stays for the parent); entry label "Parent devices" (D5).
 - [x] 4.3 Gate: AC-13g and `maestro/open-rejoin-window.yaml` open the rejoin from the parent (design D7); `LetAnotherJoinTests` parent case only plus a baby Allow case. `scripts/poc/gate.sh` is also edited by `one-quiet-rule`: resolve conflicts row by row, keep both sides.
-- [ ] 4.4 Roborazzi: re-record the monitor and Parent devices baselines in the pinned build image only
-- [ ] 4.5 Commit with the tests green
+- [x] 4.4 Roborazzi: re-record the monitor and Parent devices baselines in the pinned build image only
+- [x] 4.5 Commit with the tests green
 
 ## 5. Slice: parent hint (connection-status: hint-with-the-prompt, no-hint-before-the-prompt)
 
