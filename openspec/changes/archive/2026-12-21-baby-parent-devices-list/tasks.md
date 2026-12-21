@@ -40,5 +40,5 @@ Briefs for the `implementer` sub-agent. Each slice is vertical (core → platfor
 ## 6. Close
 
 - [x] 6.1 Glossary rows (`openspec/glossary/link-supervision.md`, `pairing.md`, `connection-status.md`) for the new DSL verbs
-- [ ] 6.2 Quick gate run of AC-13g (`GATE_MULTI_STEPS`)
-- [ ] 6.3 `just spec-check`, `just mutants`, `just lint`, `just test`
+- [x] 6.2 Quick gate run of AC-13g (`GATE_MULTI_STEPS`) (emulator gate passed in CI on PR #389, 2026-12-21)
+- [x] 6.3 `just spec-check`, `just mutants`, `just lint`, `just test`

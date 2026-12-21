@@ -72,6 +72,11 @@ pub(super) fn pin(hub: &mut BabyHub, link: LinkId) {
     member(hub, link).pin_for_test();
 }
 
+/// A sender that cannot show the pin reaches link `link`.
+pub(super) fn unknown_parent(hub: &mut BabyHub, link: LinkId) {
+    member(hub, link).unknown_parent_for_test();
+}
+
 /// Link `link`'s attempt verified, its parent did not prove itself.
 pub(super) fn verify_only(hub: &mut BabyHub, link: LinkId) {
     member(hub, link).verify_without_proof_for_test();
