@@ -120,9 +120,6 @@ fun BabyMonitorScreen(
             ScrollColumn(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 BabyHeader(b, onSettings)
                 BabyConnectedTo(b) { confirmForget = true }
-                // The one Stop entry, up with the status instead of last of the list; the unlock
-                // swipe that opens this screen and the confirmation are the accidental-touch guard.
-                BabyButtons { confirmStop = true }
                 BabySecurityWarning(b)
                 if (!app.backgroundProtection) FgsMissing(controller)
                 if (b.link.phase == LinkPhase.FAILED_NEEDS_USER) {
@@ -137,6 +134,9 @@ fun BabyMonitorScreen(
                 b.removalNotice?.let { RemovalNoticeCard(it, controller::acknowledgeRemovalNotice) }
                 b.quietSendMegabytes?.let { QuietSendNotice(it) { controller.dismissQuietSend() } }
                 LockControls(controller, left)
+                // The one Stop entry, right below the primary Lock action and above the facts; the
+                // unlock swipe that opens this screen and the confirmation guard accidental touch.
+                BabyButtons { confirmStop = true }
                 BabyFacts(b, app)
                 SilenceNotes(b, controller)
                 MicSection(b)
