@@ -112,6 +112,5 @@
       "within_ms": [87500, 120000],
       "count_min": 1
     }
-  ],
-  "spec": "talk-back/parent-fell-asleep-after-talking-failure"
+  ]
 }

@@ -83,7 +83,7 @@ When a link to the parent becomes trusted (the first link or a recovery) while t
 
 #### Scenario: Paused parent
 
-- **WHEN** the parent has paused noise alerts for 10 minutes, the room turns loud on a trusted link, and the pause is still active (under 2 minutes since the last loud report, inside the 10 minutes, the connection never down)
+- **WHEN** Quiet runs on the parent device, the room turns loud on a trusted link, and Quiet has neither reached its shown time nor ended by a breakthrough
 - **THEN** the parent receives the noise event and starts no alert channel for it (no display alert, vibration or sound)
 
 #### Scenario: Loud room on a trusted link
@@ -166,17 +166,27 @@ The baby unit SHALL send audio only while the noise gate is loud, the audio tail
 
 ### Requirement: Listen mode
 
-The parent SHALL start listening with one tap on Listen and stop it with another tap; while listening, the Listen control SHALL fill and say "Listening · tap to stop". Listening SHALL stop by itself after 60 minutes and SHALL be unavailable while not connected. The baby unit SHALL show "Parent is listening" only when someone wakes its screen.
+The parent SHALL start Listen with one tap. It is a check of 60 seconds, reads "Listening, 60 s" with the buttons "+1 min" and "Stop", and each "+1 min" adds 60 seconds without an upper limit. The core SHALL own the timer and send listen-off to the baby at the end; a resume after a reconnect uses the remaining time. Listen ends without a vibration, counts as a reaction (`parent-alerts` "Listen does not silence alerts") and is unavailable while not connected.
 
 #### Scenario: Forgotten open microphone
 
-- **WHEN** the parent starts listening and forgets it
-- **THEN** listening stops after 60 minutes
+- **WHEN** Anna taps Listen at 21:00:00 and forgets it
+- **THEN** the room audio plays, the line reads "Listening, 60 s" with the buttons "+1 min" and "Stop", and at 21:01:00 the audio stops by itself and nothing vibrates, and the core has sent listen-off to the baby
 
 #### Scenario: One tap at 3 AM
 
 - **WHEN** the parent taps Listen once while connected
-- **THEN** the child's audio plays, the control reads "Listening · tap to stop", and a second tap stops it
+- **THEN** the child's audio plays and the line reads "Listening, 60 s" with the buttons "+1 min" and "Stop"
+
+#### Scenario: Extending Listen
+
+- **WHEN** Anna taps "+1 min" four times while listening from 21:00:00
+- **THEN** the room audio runs until 21:05:00, and there is no upper limit, because every minute needs a tap
+
+#### Scenario: Listen does not hide the connection alarm (failure)
+
+- **WHEN** the media connection fails for 30 s while Anna listens
+- **THEN** the connection alarm follows its own rules and Listen does not hide it
 
 ### Requirement: Parent monitoring screen
 
@@ -485,7 +495,7 @@ During a talk's noise pause the baby unit SHALL send heartbeats without a level 
 #### Scenario: Talk does not keep a noise event alive (failure)
 
 - **WHEN** a noise event is running, the baby falls quiet and a parent then talks loudly for 30 seconds
-- **THEN** the levels during the talk neither extend the event nor restart its alert after a snooze ends
+- **THEN** the levels during the talk neither extend the event nor start an alert when Quiet ends
 
 ### Requirement: Noise pause is bounded and shown
 
@@ -785,7 +795,7 @@ The audio tail SHALL end at the latest 3 minutes after the gate turned quiet, ho
 #### Scenario: Listening goes on past the tail (failure guard)
 
 - **WHEN** the parent taps Listen during the tail and the tail ends or the cap is reached
-- **THEN** audio keeps flowing until the parent stops listening or 60 minutes pass
+- **THEN** audio keeps flowing until Listen ends
 
 ### Requirement: Audio tail follows pause, talk and setting changes
 
@@ -873,50 +883,6 @@ The hold time SHALL set only when a link's alert comes (how long a sound must la
 
 - **WHEN** A's gate has been quiet for 3 minutes while B's gate is loud
 - **THEN** A's tail ends and B's audio is not cut
-
-### Requirement: Event numbers per link, correlated by the claim
-
-Each link's gate SHALL give that link a new event number for every loud episode. Parents SHALL be correlated only through the claim: an acknowledgement ends the other links' open alerts and is kept by the hub for 180 seconds while the claimed sound goes on, and replayed to a link whose gate opens meanwhile. It SHALL NOT apply to the claimer's own later episodes, and its result SHALL say whether another parent was alerted.
-
-#### Scenario: Acknowledging ends the other's open alert
-
-- **WHEN** both gates opened for the same sound and parent A acknowledges
-- **THEN** B's open alert ends and A is told the other parent was alerted
-
-#### Scenario: Event numbers are per link
-
-- **WHEN** A's gate opens and B's opens 4 s later in the same sound
-- **THEN** each alert carries its own link's event number
-
-#### Scenario: A gate opens after the acknowledgement
-
-- **WHEN** A acknowledged and B's gate opens for the same continuing sound within 180 seconds
-- **THEN** B's alert is followed in the same step by the claim, so it arrives marked acknowledged elsewhere ("wird schon versorgt") and does not ring
-
-#### Scenario: Claim ended before the gate opens
-
-- **WHEN** B's gate opens more than 180 seconds after A's acknowledgement
-- **THEN** B is not told and its alert rings
-
-#### Scenario: A reopens after its own quiet
-
-- **WHEN** A claimed, A's gate was quiet for 3 s while B stayed loud, and A's gate opens again
-- **THEN** A gets a new alert that its earlier claim does not silence
-
-#### Scenario: A new sound after silence rings
-
-- **WHEN** every gate turned quiet after the claim and a gate opens again within 180 seconds
-- **THEN** that is a new sound, the claim does not apply and the alert rings
-
-#### Scenario: Only one parent's gate opened
-
-- **WHEN** A acknowledges an event that only A's gate opened
-- **THEN** A is told that nobody else was alerted, B sees nothing, and a gate of B that opens later in the same sound is silenced by the stored claim
-
-#### Scenario: Missed-events log per link
-
-- **WHEN** a released parent B returns after A's gate raised events that B's own gate never opened
-- **THEN** B is told only of events its own gate raised, each with its own time and level, and its gate kept running while it was released or offline
 
 ### Requirement: Remote sensitivity change
 
@@ -1251,7 +1217,7 @@ The loud time SHALL add up over pauses: pauses of any length inside the window S
 
 ### Requirement: The count restarts only when the gate turns quiet
 
-The gate SHALL turn quiet as before, 2 seconds after the last sample at or above the threshold, and the audio tail, the loud flag in the heartbeat and the claim span SHALL end at the same moments as before. The count SHALL restart when the gate turns quiet and after a talk-back restart, and SHALL NOT restart when the noisy stretch expires without the gate being loud.
+The gate SHALL turn quiet as before, 2 seconds after the last sample at or above the threshold, and the audio tail and the loud flag in the heartbeat SHALL end at the same moments as before. The count SHALL restart when the gate turns quiet and after a talk-back restart, and SHALL NOT restart when the noisy stretch expires without the gate being loud.
 
 #### Scenario: Loud time is not counted again after the gate turns quiet
 
@@ -1380,14 +1346,23 @@ While a link's event window is open, its gate SHALL turn loud again when the lou
 - **WHEN** a sound of 1.2 seconds comes every 20 seconds for 2 minutes inside an event window of 120 seconds
 - **THEN** the parent receives at most one re-report per 30 seconds, so at most 4 in the event window
 
-### Requirement: A re-report continues the event
+### Requirement: Event numbers per link
+
+Each link's gate SHALL give that link a new event number for every loud episode. Parents SHALL NOT be correlated through an acknowledgement of a noise event; a parent device is silenced by another parent only through a child state (`link-supervision` "Child state lease in the baby hub").
+
+#### Scenario: Event numbers are per link
+
+- **WHEN** A's gate opens and B's opens 4 s later in the same sound
+- **THEN** each alert carries its own link's event number
+
+#### Scenario: Missed-events log per link
+
+- **WHEN** a released parent B returns after A's gate raised events that B's own gate never opened
+- **THEN** B is told only of events its own gate raised, each with its own time and level, and its gate kept running while it was released or offline
+
+### Requirement: A re-report continues the event of its link
 
 A re-report SHALL carry the event number of the link's latest full alarm, start no new missed-events entry on a trusted link and send a `noise_alert` with the re-report marker. A re-report on a link that is not trusted SHALL count as a missed sound in the missed-events report (count, maximum level, offset).
-
-#### Scenario: Re-report keeps the claim calm
-
-- **WHEN** parent A acknowledged an event at 8 s, parent B was silenced by A's claim, and a short sound returns at 50.9 s so that both gates re-report
-- **THEN** A receives its re-report with its own event number and B receives no tone and no vibration
 
 #### Scenario: Re-report during an outage is a missed sound
 
@@ -1396,9 +1371,9 @@ A re-report SHALL carry the event number of the link's latest full alarm, start 
 - **WHEN** the link comes up while the gate is loud from that re-report
 - **THEN** the baby sends a normal noise event, and a missed-events report first
 
-### Requirement: A sustained sound after an alert is a full alarm
+### Requirement: A sustained sound after an alert gives a full alarm
 
-The loud time and the noisy stretch SHALL keep counting through the re-report. The baby SHALL send a normal `noise_alert` without the marker, a full alarm that rings every parent (also one silenced by another parent's claim), when either the old rule holds (stretch lasted the hold, loud samples cover half of the last hold) or the loud time since the gate turned quiet reaches the hold, whichever comes first. The 30-second limit SHALL NOT hold it back.
+The loud time and the noisy stretch SHALL keep counting through the re-report. The baby SHALL send a normal `noise_alert` without the marker, a full alarm, when either the old rule holds (stretch lasted the hold, loud samples cover half of the last hold) or the loud time since the gate turned quiet reaches the hold, whichever comes first. The 30-second limit SHALL NOT hold it back.
 
 #### Scenario: Sustained cry after an alert gives a re-report and then a full alarm
 
@@ -1412,11 +1387,6 @@ The loud time and the noisy stretch SHALL keep counting through the re-report. T
 - **WHEN** the hold time is 5 seconds, the window is 30 seconds, an alert happened, the gate has turned quiet, and a sound of 2 seconds on and 1.5 seconds off starts at t0 (loud samples t0+0.0 to t0+1.9, t0+3.5 to t0+5.4)
 - **THEN** the parent receives the re-report at t0+0.9 s, and a normal `noise_alert` without the marker at t0+5.0 s, where the old rule holds (the stretch lasted the hold and loud samples cover at least half of the last hold), the same offset as in "Dense sound opens as today (union)"
 - **THEN** the loud time alone would reach the hold only at t0+7.9 s, so the upgrade does not wait for it
-
-#### Scenario: Sustained cry after an alert rings the silenced parent
-
-- **WHEN** parent A acknowledged the first event at 8 s, parent B was silenced by A's claim, and a cry of 6 seconds starts at 50 s
-- **THEN** the re-report at 50.9 s gives B no tone and no vibration, and the full alarm at 54.9 s rings B, while A, whose event is still running under the parent's 120-second rule, gets a continuation as today
 
 #### Scenario: A cry of minutes inside the event window always reaches a full alarm (failure guard)
 

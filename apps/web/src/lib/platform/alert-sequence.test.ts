@@ -114,7 +114,7 @@ describe("the alert sequence follows the core's events", () => {
       expect(t.muted).toBe(true);
     });
 
-    // spec: parent-alerts/listening-while-paused
+    // spec: parent-alerts/quiet-parent-gets-nothing-and-no-breakthrough
     it("mutes when a pause starts and a loud report does not unmute it", () => {
       const t = setup();
       soundRuns(t);
@@ -126,7 +126,7 @@ describe("the alert sequence follows the core's events", () => {
       expect(t.muted).toBe(true);
     });
 
-    // spec: parent-alerts/listen-before-the-delayed-sound
+    // spec: parent-alerts/noise-during-listen-alerts-at-once
     it("stays audible while Listen is on and returns to muted when it is off", () => {
       const t = setup();
       t.model.setListen("on", t.time.elapsedMs());

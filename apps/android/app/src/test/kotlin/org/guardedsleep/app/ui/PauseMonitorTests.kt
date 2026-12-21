@@ -57,7 +57,7 @@ class PauseMonitorTests : ShotBase() {
     private fun ComposeUiTest.onAllNodesWithTagCount(tag: String) =
         onAllNodes(androidx.compose.ui.test.hasTestTag(tag)).fetchSemanticsNodes().size
 
-    // spec: parent-alerts/monitor-view-during-a-pause
+    // spec: parent-alerts/quiet-with-no-alert-running
     @Test
     fun theMonitorShowsStatusAQuietIndicatorAndThePauseBanner() = runComposeUiTest {
         val c =
@@ -70,7 +70,7 @@ class PauseMonitorTests : ShotBase() {
         assertThere("pause_banner")
     }
 
-    // spec: parent-alerts/banner-sentence-names-the-time
+    // spec: parent-alerts/quiet-with-no-alert-running
     @Test
     fun theStatusLineNamesTheEndTime() = runComposeUiTest {
         val c =
@@ -128,7 +128,7 @@ class PauseMonitorTests : ShotBase() {
         assertEquals(0, onAllNodesWithTagCount("pause_banner"))
     }
 
-    // spec: parent-alerts/listening-while-paused
+    // spec: parent-alerts/quiet-with-no-alert-running
     @Test
     fun listenDuringAPauseKeepsThePauseBanner() = runComposeUiTest {
         val c =

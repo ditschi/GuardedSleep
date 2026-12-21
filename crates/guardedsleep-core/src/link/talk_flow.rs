@@ -345,6 +345,12 @@ impl Link {
         });
     }
 
+    /// The held talk of `hold_talk_for_test` ends, without the release handshake.
+    #[cfg(test)]
+    pub(super) fn release_talk_for_test(&mut self) {
+        self.talk.parent = None;
+    }
+
     /// Whether a parent talk runs (a test alert is unavailable meanwhile).
     pub(super) fn parent_talking(&self) -> bool {
         self.talk.parent.is_some()

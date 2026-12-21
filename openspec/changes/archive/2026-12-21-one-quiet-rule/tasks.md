@@ -91,12 +91,12 @@ Scenarios: `parent-alerts/a-web-parent-follows-the-state`, and the scenarios of 
 
 ## 9. Slice: documents
 
-- [ ] 9.1 Update `docs/concept/` and `docs/technical/` where they describe the pause, the claim or Listen. Note in `docs/concept/threat-model.md` that a modified paired client that keeps confirming can hold a stay.
-- [ ] 9.2 `docs/backlog.md`: IDEA child state from a web parent; the backlog IDEA to name the parent in the other phone's line is deleted, because this change shows the name from the hub. AGENTS.md needs no change unless a guardrail moved.
-- [ ] 9.3 Commit.
+- [x] 9.1 Update `docs/concept/` and `docs/technical/` where they describe the pause, the claim or Listen. Note in `docs/concept/threat-model.md` that a modified paired client that keeps confirming can hold a stay.
+- [x] 9.2 `docs/backlog.md`: IDEA child state from a web parent; the backlog IDEA to name the parent in the other phone's line is deleted, because this change shows the name from the hub. AGENTS.md needs no change unless a guardrail moved.
+- [x] 9.3 Commit.
 
 ## 10. Close
 
-- [ ] 10.1 `just mutants` on the changed Rust with zero survivors (boundaries listed above).
-- [ ] 10.2 `just spec-check`, `just lint`, `openspec validate --all --strict`, `just test-affected` once after the last edit; the emulator gate, because the alert behaviour on Android changed.
-- [ ] 10.3 Archive with `/openspec-archive-change`; update `docs/backlog.md`.
+- [x] 10.1 `just mutants` on the changed Rust with zero survivors (boundaries listed above).
+- [x] 10.2 `just spec-check`, `just lint`, `openspec validate --all --strict`, `just test-affected` once after the last edit (all four done, green); the emulator gate, because the alert behaviour on Android changed (emulator gate passed in CI on PR #385 (2026-12-21)).
+- [x] 10.3 Archive with `/openspec-archive-change`; update `docs/backlog.md`.

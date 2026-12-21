@@ -486,3 +486,14 @@ fn the_hub_relays_ask_in_ms_unchanged_and_never_on_a_stay() {
         others(&out, 1)
     );
 }
+
+// spec: link-supervision/the-hub-adds-the-holder-s-name
+#[test]
+fn a_stop_of_the_hub_drops_the_state_and_a_start_does_not_bring_it_back() {
+    let mut hub = held_state("visit");
+    assert_eq!(hub.child_state_holder(), Some(id(0)));
+    hub.handle(T0 + 1_000, HubInput::Stop);
+    assert_eq!(hub.child_state_holder(), None);
+    hub.handle(T0 + 2_000, HubInput::Start { entropy: 9 });
+    assert_eq!(hub.child_state_holder(), None);
+}

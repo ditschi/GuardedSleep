@@ -2,7 +2,9 @@
 //! parsing and the 512 byte limit (`link-supervision`, "Child state messages").
 
 use super::common::parse;
-use crate::protocol::{ChildStateMode, ChildStateReason, DataMessage, encode_data_message};
+use crate::protocol::{
+    ChildStateMode, ChildStateReason, DataMessage, encode_data_message, is_oversize_child_state,
+};
 
 fn samples() -> Vec<DataMessage> {
     vec![
@@ -151,4 +153,34 @@ fn ask_in_ms_above_30_minutes_or_on_a_stay_or_end_or_not_a_number_is_rejected() 
     ] {
         assert_eq!(parse(text), None, "{text}");
     }
+}
+
+#[test]
+fn only_a_child_state_message_over_512_bytes_counts_as_oversize() {
+    let base = r#"{"type":"child_state","v":3,"id":1,"mode":"visit","lease_ms":90000}"#;
+    let pad = |n: usize| format!("{base}{}", " ".repeat(n - base.len()));
+    assert!(!is_oversize_child_state(&pad(512)), "512 bytes still fit");
+    assert!(is_oversize_child_state(&pad(513)), "513 bytes are dropped");
+    // The size alone is no reason: another message of any length is not counted here.
+    let other = format!(r#"{{"type":"ping","pad":"{}"}}"#, "x".repeat(600));
+    assert!(!is_oversize_child_state(&other));
+}
+
+#[test]
+fn a_start_or_refresh_needs_a_lease_and_only_an_end_or_none_may_have_none() {
+    for mode in ["visit", "stay", "refresh"] {
+        let zero = format!(r#"{{"type":"child_state","v":3,"id":1,"mode":"{mode}","lease_ms":0}}"#);
+        assert_eq!(parse(&zero), None, "{zero}");
+        let one = format!(r#"{{"type":"child_state","v":3,"id":1,"mode":"{mode}","lease_ms":1}}"#);
+        assert!(parse(&one).is_some(), "{one}");
+        let none = format!(r#"{{"type":"child_state","v":3,"id":1,"mode":"{mode}"}}"#);
+        assert_eq!(parse(&none), None, "a missing lease is refused: {none}");
+    }
+    let end = r#"{"type":"child_state","v":3,"id":1,"mode":"end","lease_ms":0}"#;
+    assert!(parse(end).is_some());
+    let end_without = r#"{"type":"child_state","v":3,"id":1,"mode":"end"}"#;
+    assert!(
+        parse(end_without).is_some(),
+        "an end may leave the lease out"
+    );
 }

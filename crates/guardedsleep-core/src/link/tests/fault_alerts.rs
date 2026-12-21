@@ -78,6 +78,24 @@ fn level_3_during_a_pause_gives_the_same_connection_alarm_as_without_one() {
 }
 
 #[test]
+// spec: audio-monitoring/listen-does-not-hide-the-connection-alarm-failure
+fn level_3_during_a_listen_gives_the_same_connection_alarm_as_without_one() {
+    // A Listen of 60 s runs when the contact stops at 130 s; "+1 min" keeps it open across the
+    // levels. The alarm must match the run without a Listen.
+    let mut r = Run::quiet(&[(NOW, NOW)]);
+    r.quiet_reports_every_10_s();
+    r.advance_to(LAST_CONTACT_MS - 10_000);
+    r.input_at(
+        at(LAST_CONTACT_MS - 10_000),
+        LinkInput::SetListen { enabled: true },
+    );
+    r.advance_to(LAST_CONTACT_MS);
+    r.connected = false;
+    r.advance_to(LAST_CONTACT_MS + OUTAGE_MS);
+    assert_eq!(connection_events(&r), unpaused_default());
+}
+
+#[test]
 // spec: parent-alerts/connection-lost-with-a-screen-only-setting-failure
 fn level_3_with_a_screen_only_setting_gives_the_same_connection_alarm_as_the_default() {
     assert_eq!(
@@ -140,4 +158,18 @@ fn a_critical_battery_during_a_pause_is_reported_as_without_one() {
     assert_eq!(battery_report(&mut free, 3, 5_000), expected);
     let mut paused = paused_monitor();
     assert_eq!(battery_report(&mut paused, 3, 5_000), expected);
+}
+
+#[test]
+// spec: talk-back/battery-warning-during-the-after-talk-listen
+fn a_critical_battery_during_a_listen_is_reported_as_without_one() {
+    // The Listen that follows a talk is the same Listen: it neither delays nor holds back the
+    // battery warning.
+    let expected = vec![LinkEvent::LowBattery {
+        pct: 3,
+        critical: true,
+    }];
+    let mut listening = Run::quiet(&[(NOW, NOW)]);
+    listening.input_at(at(1_000), LinkInput::SetListen { enabled: true });
+    assert_eq!(battery_report(&mut listening, 3, 5_000), expected);
 }

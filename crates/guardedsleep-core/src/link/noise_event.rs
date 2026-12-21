@@ -100,13 +100,11 @@ impl Link {
         emit(out, LinkEvent::ShortVibration { event_id: e.id });
     }
 
-    /// The parent is on the event already, or another parent holds it.
+    /// The parent is on the event already, or the other parent is with the child. A Quiet that
+    /// is running has marked the event as reacted to, so `responded` covers it.
     fn re_report_is_calm(&self, e: &NoiseEvent) -> bool {
-        let busy = self.watch.listen_intent
-            || self.parent_talking()
-            || self.pause_active()
-            || self.silenced_by_peer();
-        busy || e.responded() || e.alert.is_silenced()
+        let busy = self.watch.listen_intent || self.parent_talking() || self.silenced_by_peer();
+        busy || e.responded()
     }
 
     /// A test alert of the baby (`probe`): a real event with the active setting and every interval
@@ -376,9 +374,10 @@ impl Link {
     /// The other parent's state ended, or "Alerts on" ended its silence here: a running event
     /// alerts at once and normally, never gently; a running Quiet counts fresh.
     pub(super) fn silence_ended(&mut self, out: &mut Vec<LinkAction>) {
-        match self.watch.pause.as_mut().filter(|p| self.now < p.until) {
-            Some(p) => p.loud = Pause::new(p.until).loud,
-            None => self.restart_paused_noise_event(false, out),
+        if !self.pause_active() {
+            self.restart_paused_noise_event(false, out);
+        } else if let Some(p) = self.watch.pause.as_mut() {
+            p.loud = Pause::new(p.until).loud;
         }
     }
 

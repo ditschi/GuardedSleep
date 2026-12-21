@@ -847,7 +847,7 @@ describe("events", () => {
 });
 
 describe("the gentle-alert window", () => {
-  // spec: parent-alerts/gentle-alerts-banner
+  // spec: parent-alerts/gentle-start-after-quiet-ended-at-its-time
   it("reaches the contract as a wall-clock end when the core opens it", () => {
     const t = setup();
     t.connect();
@@ -856,7 +856,6 @@ describe("the gentle-alert window", () => {
     expect(t.state.softWindowUntilWallMs).toBe(t.time.wallMs() + 300_000);
   });
 
-  // spec: parent-alerts/pause-during-the-gentle-window-shows-one-banner
   it("is gone when the core closes it for a pause", () => {
     const t = setup();
     t.connect();

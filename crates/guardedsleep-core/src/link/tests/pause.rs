@@ -72,7 +72,7 @@ fn a_tap_during_an_alert_pauses_for_10_minutes_and_stops_the_sequence() {
 }
 
 #[test]
-// spec: parent-alerts/pause-counts-as-a-reaction
+// spec: parent-alerts/quiet-during-a-running-alert
 fn pausing_before_a_delayed_sound_means_the_sound_never_starts() {
     let mut r = Run::after_settings(&[(NOW, AFTER_60)]);
     r.input_at(at(20_000), start_pause());

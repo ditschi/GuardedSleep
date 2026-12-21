@@ -24,7 +24,7 @@ class PauseJourneyTest : JourneyHost() {
         AlertActionReceiver.controllerProvider = { it.graph().controller }
     }
 
-    // spec: parent-alerts/one-tap-pauses-for-10-minutes
+    // spec: parent-alerts/tap-starts-quiet-for-10-minutes
     @Test
     fun theNotificationPauseButtonPausesForTenMinutesAndStopsTheAlert() {
         firstRunAndPair()
@@ -46,7 +46,7 @@ class PauseJourneyTest : JourneyHost() {
         assertFalse("the alert stops", state.noiseAlertActive && state.pause == null)
     }
 
-    // spec: parent-alerts/gentle-alerts-banner
+    // spec: parent-alerts/gentle-start-after-quiet-ended-at-its-time
     @Test
     fun theBannerSaysGentleAlertsAfterAPauseEndedInQuiet() {
         firstRunAndPair()
@@ -60,7 +60,7 @@ class PauseJourneyTest : JourneyHost() {
         assertNotShown(Device.PARENT, "gentle_alerts_banner")
     }
 
-    // spec: parent-alerts/pause-a-soft-alert
+    // spec: parent-alerts/quiet-during-a-running-alert
     @Test
     fun quietFromARunningGentleStartOnTheScreenStopsItAndRunsTenMinutes() {
         firstRunAndPair()
@@ -72,7 +72,7 @@ class PauseJourneyTest : JourneyHost() {
         assertPausedForTenMinutesWithoutTone()
     }
 
-    // spec: parent-alerts/pause-a-soft-alert-from-the-notification
+    // spec: parent-alerts/quiet-during-a-running-alert
     @Test
     fun quietFromARunningGentleStartFromTheNotificationStopsItWithoutUnlocking() {
         firstRunAndPair()

@@ -61,11 +61,11 @@ fn mode_and_reason(
         return None;
     }
     let closing = matches!(mode, ChildStateMode::End | ChildStateMode::None);
-    // An end or a none may leave the lease out; a start or refresh must name it.
+    // An end or a none may leave the lease out; a start or refresh that does has a lease of 0,
+    // which the check below refuses.
     let lease_ms = match o.get("lease_ms") {
         Some(v) => as_uint(v)?,
-        None if closing => 0,
-        None => return None,
+        None => 0,
     };
     (closing || lease_ms > 0).then_some((mode, lease_ms, reason))
 }

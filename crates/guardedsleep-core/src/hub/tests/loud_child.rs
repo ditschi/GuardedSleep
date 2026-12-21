@@ -299,3 +299,62 @@ fn a_visit_has_no_loud_child_rule() {
     assert!(log.asks.is_empty());
     assert!(log.ends.is_empty());
 }
+
+// spec: parent-alerts/no-answer-alerts-the-other-parent
+#[test]
+fn a_visit_that_turns_into_a_stay_is_not_a_tap_and_noise_ends_it_after_5_minutes() {
+    let mut hub = hub_with(0.12);
+    deliver(&mut hub, id(0), T0, &start(1, "visit"));
+    deliver(&mut hub, id(1), T0 + 100, &seen(1));
+    deliver(&mut hub, id(0), T0 + 1_000, &start(1, "stay"));
+    deliver(&mut hub, id(1), T0 + 1_100, &seen(1));
+    let l0 = quiet_lead(&mut hub);
+    let log = drive(&mut hub, (l0, l0 + 6 * MIN), LOUD, &[]);
+    assert!(
+        matches!(&log.ends[..], [(_, ChildStateReason::Unconfirmed)]),
+        "no tap covered the noise: {:?}",
+        log.ends
+    );
+}
+
+// spec: parent-alerts/quiet-ends-the-cover-early
+#[test]
+fn under_3_minutes_of_quiet_leave_the_cover_in_place() {
+    let mut hub = staying(0.12);
+    let l0 = quiet_lead(&mut hub);
+    let tap = l0 + 10 * SEC;
+    drive(&mut hub, (l0, tap + 3 * SEC), LOUD, &[tap]);
+    let quiet_to = tap + 3 * SEC + 170 * SEC;
+    let quiet = drive(&mut hub, (tap + 3 * SEC, quiet_to), QUIET, &[]);
+    assert!(quiet.asks.is_empty());
+    let again = drive(&mut hub, (quiet_to, quiet_to + 7 * MIN), LOUD, &[]);
+    assert!(
+        again.asks.is_empty(),
+        "the tap still covers: {:?}",
+        again.asks
+    );
+    assert!(again.ends.is_empty(), "{:?}", again.ends);
+}
+
+// spec: parent-alerts/the-staying-device-asks-during-long-noise
+#[test]
+fn a_sample_older_than_3_seconds_no_longer_counts_as_the_baby_hearing_noise() {
+    // The last loud sample is at S; the 2 minute mark of the noise passes after it, so only a
+    // fresh sample can still let the hub ask.
+    let asked_after = |gap: u64| {
+        let mut hub = staying(0.12);
+        let l0 = quiet_lead(&mut hub);
+        let first = drive(&mut hub, (l0, l0 + 30 * SEC), LOUD, &[]);
+        let event = *first.ben_alarms.first().expect("Ben's gate opened");
+        let last = event + 2 * MIN - 1_000;
+        let more = drive(&mut hub, (l0 + 30 * SEC, last), LOUD, &[]);
+        assert!(first.asks.is_empty() && more.asks.is_empty(), "too early");
+        let mut log = Log::default();
+        let now = last + gap;
+        let actions = tick(&mut hub, now);
+        log.take(now, &actions);
+        !log.asks.is_empty()
+    };
+    assert!(asked_after(2_999), "a 2.999 s old sample is fresh");
+    assert!(!asked_after(3_000), "a 3 s old sample is stale");
+}

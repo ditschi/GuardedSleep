@@ -60,7 +60,7 @@ In code: Android `SafetyColors` (a `CompositionLocal` independent of the scheme)
 Home (both roles, saved connections with pencil, trash and ⋮; a tap on a row starts it) ──▶ Parent monitor │ Baby kiosk
  └ Settings: one flat list (Connection block, then the rows of the device role)
 Monitor: status bar · tool row [Alert chip][night][gear] · hero line · sound strip · meta line
-         dock: Listen (tap) · Hold to talk · Pause noise alerts · More (sheet; Stop monitoring apart)
+         dock: Listen (tap) · Hold to talk · Quiet · With the child · More (sheet; Stop monitoring apart)
 ```
 
 - **One Home with both roles** ("Parent device", "Baby device"), each with its saved connections. Starting a connection chooses the role. The first start shows two large choices without "Use as default".
@@ -115,11 +115,11 @@ The body scrolls; the action stays pinned at 200 % text. Sound and vibration are
 
 > `STATUS: BUILT`
 
-One global order: **security warning › microphone silent › readiness (worst item, with "Fix") › baby battery low or unplugged › baby device may ring › weak connection › noise alerts paused › Vibrate only**. Browser banners (sound gate, keep this page open, back from the background) rank below readiness.
+One global order: **security warning › microphone silent › readiness (worst item, with "Fix") › baby battery low or unplugged › baby device may ring › weak connection › Quiet › Vibrate only**. Browser banners (sound gate, keep this page open, back from the background) rank below readiness.
 
 At most **two banners show; the rest fold into "+N more"** (a 48 dp text link; spoken "2 more notices: …"). When the Vibrate-only banner is folded, the alert chip shows its label again. Each new warning banner is announced once. The ranking is one pure function per client (Kotlin in `ui-contract`, TypeScript in `apps/web`) with a mirror test. The talk-back noise pause is the talk panel's status line, not a banner.
 
-Renames: "Discreet" → **"Vibrate only"** (one reminder line on Home while it is set); "Snooze" → **"Pause noise alerts"** (10 or 30 min) with an 8 s Undo, offered only when no noise event is running.
+Renames: "Discreet" → **"Vibrate only"** (one reminder line on Home while it is set); "Snooze" → **"Quiet"** (`one-quiet-rule`: 10 min, "+10 min" with at most 30 min ahead, no Undo, ends at its time or when the child cries loudly for 60 s within 120 s; only an end at its time is followed by a fixed 10 min gentle start, never an end by a tap, "Alerts on", a breakthrough or any child state). It is private to the device. **Listen** is a check of 60 s with "+1 min" and "Stop"; it also starts after a talk release. "I'm going to the child" is **"With the child"**, and a hold on the third answer gives **"Staying with the child"**. Both are one state on the baby hub with a lease, the other parent device shows "{name} is with the child until {time}" and stays silent for noise, and "Still with the child?" asks at intervals (a confirmed 8 h question repeats after 8 h); with a second parent connected, a stay also asks during long noise (the loud-child rule). Names come from the name each parent device announces; without one the line says "The other parent". The copy says "device", never "phone". A web parent follows the state and offers "Alerts on", but not going or staying with the child.
 
 ## 8. Baby kiosk
 
