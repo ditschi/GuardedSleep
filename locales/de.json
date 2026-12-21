@@ -301,6 +301,9 @@
         "touchHint": "Für Details berühren",
         "connectedTo": "Verbunden mit: {name}",
         "connectedToDefault": "Mit dem Elterngerät verbunden",
+        "connectedNames": "Verbunden: {names}",
+        "connectedNone": "Kein Elterngerät ist verbunden",
+        "namesSeparator": ", ",
         "dimsIn": "Dieser Bildschirm wird in {seconds} s gedimmt. Berühre ihn jederzeit, um dies erneut zu sehen.",
         "lostBody": "Seit {duration} keine Verbindung. Dieses Gerät bleibt stumm und verbindet sich selbst wieder.",
         "rowConnection": "Verbindung",
@@ -601,7 +604,7 @@
         "managerLabel": "Verwalter",
         "managerSwitch": "Darf dieses Babygerät verwalten",
         "managerHint": "Dieses Gerät kann Elterngeräte entfernen, die nicht verbunden sind.",
-        "manageParents": "Elterngeräte verwalten"
+        "manageParents": "Elterngeräte"
       },
       "missed": {
         "some": "Währenddessen: {count, plural, one {1 Geräusch} other {# Geräusche}} zwischen {start} und {end}. Am lautesten: {level}.",

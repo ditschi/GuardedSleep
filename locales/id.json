@@ -289,6 +289,9 @@
         "touchHint": "Sentuh untuk detail",
         "connectedTo": "Terhubung ke: {name}",
         "connectedToDefault": "Terhubung ke perangkat orang tua",
+        "connectedNames": "Terhubung: {names}",
+        "connectedNone": "Tidak ada perangkat orang tua yang terhubung",
+        "namesSeparator": ", ",
         "dimsIn": "Layar ini meredup dalam {seconds} dtk. Sentuh kapan saja untuk melihat ini lagi.",
         "lostBody": "Tidak ada koneksi selama {duration}. Perangkat ini tetap senyap dan menyambung kembali sendiri.",
         "rowConnection": "Koneksi",
@@ -527,7 +530,7 @@
         "statusStopped": "Pemantauan di perangkat ini telah berhenti.",
         "statusNeedsPairAgain": "Tidak terhubung. Pasangkan perangkat ini lagi.",
         "allowParent": "Izinkan",
-        "manageParents": "Kelola perangkat orang tua"
+        "manageParents": "Perangkat orang tua"
       },
       "missed": {
         "some": "Saat terputus: {count, plural, other {# suara}} antara {start} dan {end}. Terkeras: {level}.",

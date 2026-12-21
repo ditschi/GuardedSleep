@@ -289,6 +289,9 @@
         "touchHint": "Toque para ver detalhes",
         "connectedTo": "Ligado a: {name}",
         "connectedToDefault": "Ligado ao dispositivo dos pais",
+        "connectedNames": "Ligados: {names}",
+        "connectedNone": "Nenhum dispositivo dos pais está ligado",
+        "namesSeparator": ", ",
         "dimsIn": "Este ecrã escurece em {seconds} s. Toque nele a qualquer momento para ver isto de novo.",
         "lostBody": "Sem ligação há {duration}. Este dispositivo fica em silêncio e volta a ligar-se sozinho.",
         "rowConnection": "Ligação",
@@ -527,7 +530,7 @@
         "statusStopped": "A monitorização parou neste dispositivo.",
         "statusNeedsPairAgain": "Não ligado. Emparelhe este dispositivo novamente.",
         "allowParent": "Permitir",
-        "manageParents": "Gerir dispositivos dos pais"
+        "manageParents": "Dispositivos dos pais"
       },
       "missed": {
         "some": "Durante a desconexão: {count, plural, one {1 som} many {# de sons} other {# sons}} entre {start} e {end}. Mais alto: {level}.",

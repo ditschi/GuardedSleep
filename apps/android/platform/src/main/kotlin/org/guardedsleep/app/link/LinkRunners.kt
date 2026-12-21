@@ -157,7 +157,7 @@ internal class RunnerAssembly(
             onStatus = { s ->
                 if (host.isCurrent(primary)) {
                     applyRowStatuses(s, seatRuns)
-                    host.babyModel.onParentDevices(s)
+                    host.babyModel.onParentDevices(s) { seatRuns[it]?.slot }
                     host.connectionsChanged()
                 }
             },

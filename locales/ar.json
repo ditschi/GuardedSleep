@@ -289,6 +289,9 @@
         "touchHint": "المس للاطّلاع على التفاصيل",
         "connectedTo": "متصل بـ: {name}",
         "connectedToDefault": "متصل بجهاز الوالدين",
+        "connectedNames": "المتصلة: {names}",
+        "connectedNone": "لا يوجد جهاز للوالدين متصل",
+        "namesSeparator": "، ",
         "dimsIn": "ستخفت هذه الشاشة بعد {seconds} ث. المسها في أي وقت لرؤية هذا مرة أخرى.",
         "lostBody": "لا يوجد اتصال منذ {duration}. يبقى هذا الجهاز صامتًا ويعيد الاتصال من تلقاء نفسه.",
         "rowConnection": "الاتصال",
@@ -527,7 +530,7 @@
         "statusStopped": "توقفت المراقبة على هذا الجهاز.",
         "statusNeedsPairAgain": "غير متصل. اقرن هذا الجهاز مرة أخرى.",
         "allowParent": "سماح",
-        "manageParents": "إدارة أجهزة الوالدين"
+        "manageParents": "أجهزة الوالدين"
       },
       "missed": {
         "some": "أثناء انقطاع الاتصال: {count, plural, zero {لا أصوات} one {صوت واحد} two {صوتان} few {# أصوات} many {# صوتًا} other {# صوت}} بين {start} و{end}. الأعلى: {level}.",

@@ -289,6 +289,9 @@
         "touchHint": "Tik voor details",
         "connectedTo": "Verbonden met: {name}",
         "connectedToDefault": "Verbonden met het oudertoestel",
+        "connectedNames": "Verbonden: {names}",
+        "connectedNone": "Geen ouderapparaat is verbonden",
+        "namesSeparator": ", ",
         "dimsIn": "Dit scherm dimt over {seconds} s. Tik er op elk moment op om dit opnieuw te zien.",
         "lostBody": "Al {duration} geen verbinding. Dit toestel blijft stil en maakt zelf opnieuw verbinding.",
         "rowConnection": "Verbinding",
@@ -527,7 +530,7 @@
         "statusStopped": "Het luisteren is op dit apparaat gestopt.",
         "statusNeedsPairAgain": "Niet verbonden. Koppel dit apparaat opnieuw.",
         "allowParent": "Toestaan",
-        "manageParents": "Ouderapparaten beheren"
+        "manageParents": "Ouderapparaten"
       },
       "missed": {
         "some": "Tijdens de onderbreking: {count, plural, one {1 geluid} other {# geluiden}} tussen {start} en {end}. Luidst: {level}.",

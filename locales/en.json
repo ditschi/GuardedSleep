@@ -332,6 +332,9 @@
         "touchHint": "Touch for details",
         "connectedTo": "Connected to {name}",
         "connectedToDefault": "Connected to the parent device",
+        "connectedNames": "Connected: {names}",
+        "connectedNone": "No parent device is connected",
+        "namesSeparator": ", ",
         "dimsIn": "This screen dims in {seconds} s. Touch it any time to see this again.",
         "lostBody": "No connection for {duration}. This device stays silent and reconnects by itself.",
         "rowConnection": "Connection",
@@ -629,7 +632,7 @@
         "statusStopped": "Monitoring has stopped on this device.",
         "statusNeedsPairAgain": "Not connected. Pair this device again.",
         "allowParent": "Allow",
-        "manageParents": "Manage parent devices",
+        "manageParents": "Parent devices",
         "managerLabel": "Manager",
         "managerSwitch": "May manage this baby device",
         "managerHint": "This device can remove parent devices that are not connected."

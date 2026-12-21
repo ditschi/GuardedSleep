@@ -289,6 +289,9 @@
         "touchHint": "विवरण के लिए छुएँ",
         "connectedTo": "{name} से जुड़ा है",
         "connectedToDefault": "अभिभावक डिवाइस से जुड़ा है",
+        "connectedNames": "जुड़े हैं: {names}",
+        "connectedNone": "कोई अभिभावक डिवाइस जुड़ा नहीं है",
+        "namesSeparator": ", ",
         "dimsIn": "यह स्क्रीन {seconds} सेकंड में मंद हो जाएगी। इसे दोबारा देखने के लिए कभी भी छुएँ।",
         "lostBody": "{duration} से कोई कनेक्शन नहीं है। यह डिवाइस शांत रहता है और अपने-आप दोबारा जुड़ जाएगा।",
         "rowConnection": "कनेक्शन",
@@ -527,7 +530,7 @@
         "statusStopped": "इस डिवाइस पर निगरानी रुक गई है।",
         "statusNeedsPairAgain": "जुड़ा नहीं है। इस डिवाइस को फिर से पेयर करें।",
         "allowParent": "अनुमति दें",
-        "manageParents": "अभिभावक डिवाइस प्रबंधित करें"
+        "manageParents": "अभिभावक डिवाइस"
       },
       "missed": {
         "some": "कनेक्शन टूटने के दौरान: {start} और {end} के बीच {count, plural, one {# आवाज़} other {# आवाज़ें}}। सबसे तेज़: {level}।",

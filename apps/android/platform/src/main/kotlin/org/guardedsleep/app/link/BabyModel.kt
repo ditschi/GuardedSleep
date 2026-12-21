@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.guardedsleep.app.pairing.StoredOwnGate
 import org.guardedsleep.app.ui.model.BabyMonitorState
+import org.guardedsleep.app.ui.model.ConnectedNames
 import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.GateValuesUi
 import org.guardedsleep.app.ui.model.LastTalkUi
@@ -15,6 +16,7 @@ import org.guardedsleep.app.ui.model.ParentDevicesUi
 import org.guardedsleep.app.ui.model.ParentGateUi
 import uniffi.guardedsleep_core.GateSource
 import uniffi.guardedsleep_core.GateWarning
+import uniffi.guardedsleep_core.HubLinkState
 import uniffi.guardedsleep_core.HubStatus
 import uniffi.guardedsleep_core.LinkEvent
 import uniffi.guardedsleep_core.LinkState
@@ -39,6 +41,9 @@ class BabyModel(
     private var hints: Set<LinkHint> = emptySet()
     private val notes = LinkNotes()
     private var parentName: String? = null
+
+    /** The pairings of the connected parent devices, in the order they connected in this run. */
+    private var connectedOrder: List<ConnectionId> = emptyList()
     private var security = false
     private var firstContact: ElapsedMs? = null
 
@@ -59,6 +64,7 @@ class BabyModel(
         hints = emptySet()
         notes.reset()
         parentName = null
+        connectedOrder = emptyList()
         security = false
         firstContact = null
         manageChanges = 0
@@ -162,6 +168,16 @@ class BabyModel(
     fun refreshParentGates() {
         val saved = savedParents()
         if (gates.keys.retainAll(saved.keys)) publishGates()
+        publishConnectedNames()
+    }
+
+    /** The names are the baby unit's saved ones (the list's source), so a rename shows at once. */
+    private fun publishConnectedNames() {
+        val saved = savedParents()
+        val names = ConnectedNames(connectedOrder.map { saved[it].orEmpty() })
+        if (_state.value.connectedNames != names) {
+            _state.value = _state.value.copy(connectedNames = names)
+        }
     }
 
     private fun publishGates() {
@@ -197,8 +213,14 @@ class BabyModel(
      * count is out of the 2 places, not the saved parents, and shows while two or more exist.
      */
     @Synchronized
-    fun onParentDevices(status: HubStatus) {
+    fun onParentDevices(status: HubStatus, slotOf: (Int) -> ConnectionId? = { null }) {
         trustedSeats = status.connected.toInt()
+        val now =
+            status.links
+                .filter { it.state == HubLinkState.CONNECTED }
+                .mapNotNull { slotOf(it.link.toInt()) }
+        connectedOrder = connectedOrder.filter { it in now } + now.filter { it !in connectedOrder }
+        publishConnectedNames()
         val devices =
             if (status.total >= 2u) ParentDevicesUi(status.connected.toInt(), PLACES) else null
         _state.value = _state.value.copy(parentDevices = devices)

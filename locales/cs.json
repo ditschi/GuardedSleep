@@ -289,6 +289,9 @@
         "touchHint": "Dotkněte se pro podrobnosti",
         "connectedTo": "Připojeno k: {name}",
         "connectedToDefault": "Připojeno k rodičovskému zařízení",
+        "connectedNames": "Připojeno: {names}",
+        "connectedNone": "Není připojeno žádné rodičovské zařízení",
+        "namesSeparator": ", ",
         "dimsIn": "Tato obrazovka za {seconds} s ztmavne. Kdykoli se jí dotkněte, uvidíte to znovu.",
         "lostBody": "Žádné připojení už {duration}. Toto zařízení zůstává tiché a samo se znovu připojí.",
         "rowConnection": "Připojení",
@@ -527,7 +530,7 @@
         "statusStopped": "Sledování na tomto zařízení bylo zastaveno.",
         "statusNeedsPairAgain": "Nepřipojeno. Spárujte toto zařízení znovu.",
         "allowParent": "Povolit",
-        "manageParents": "Spravovat zařízení rodičů"
+        "manageParents": "Zařízení rodičů"
       },
       "missed": {
         "some": "Během výpadku: {count, plural, one {1 zvuk} few {# zvuky} many {# zvuku} other {# zvuků}} mezi {start} a {end}. Nejhlasitější: {level}.",

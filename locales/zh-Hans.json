@@ -289,6 +289,9 @@
         "touchHint": "轻触查看详情",
         "connectedTo": "已连接到：{name}",
         "connectedToDefault": "已连接到家长设备",
+        "connectedNames": "已连接：{names}",
+        "connectedNone": "没有已连接的家长设备",
+        "namesSeparator": "、",
         "dimsIn": "此屏幕将在 {seconds} 秒后变暗。随时轻触屏幕即可再次查看。",
         "lostBody": "已断开连接 {duration}。此设备保持静音，并会自动重新连接。",
         "rowConnection": "连接",
@@ -527,7 +530,7 @@
         "statusStopped": "此设备上的监听已停止。",
         "statusNeedsPairAgain": "未连接。请重新配对此设备。",
         "allowParent": "允许",
-        "manageParents": "管理家长设备"
+        "manageParents": "家长设备"
       },
       "missed": {
         "some": "断开期间：{start} 至 {end} 之间有 {count, plural, other {# 次声音}}。最响：{level}。",

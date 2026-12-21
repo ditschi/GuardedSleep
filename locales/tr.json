@@ -289,6 +289,9 @@
         "touchHint": "Ayrıntılar için dokunun",
         "connectedTo": "Bağlandı: {name}",
         "connectedToDefault": "Ebeveyn cihazına bağlandı",
+        "connectedNames": "Bağlı: {names}",
+        "connectedNone": "Bağlı bir ebeveyn cihazı yok",
+        "namesSeparator": ", ",
         "dimsIn": "Bu ekran {seconds} sn içinde kararacak. Bunu yeniden görmek için istediğiniz zaman dokunun.",
         "lostBody": "{duration} süredir bağlantı yok. Bu cihaz sessiz kalır ve kendiliğinden yeniden bağlanır.",
         "rowConnection": "Bağlantı",
@@ -527,7 +530,7 @@
         "statusStopped": "Bu cihazda izleme durdu.",
         "statusNeedsPairAgain": "Bağlı değil. Bu cihazı yeniden eşleştirin.",
         "allowParent": "İzin ver",
-        "manageParents": "Ebeveyn cihazlarını yönet"
+        "manageParents": "Ebeveyn cihazları"
       },
       "missed": {
         "some": "Bağlantı yokken: {start} ile {end} arasında {count, plural, one {1 ses} other {# ses}}. En yüksek: {level}.",

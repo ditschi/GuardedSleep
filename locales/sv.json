@@ -289,6 +289,9 @@
         "touchHint": "Tryck för detaljer",
         "connectedTo": "Ansluten till: {name}",
         "connectedToDefault": "Ansluten till föräldraenheten",
+        "connectedNames": "Anslutna: {names}",
+        "connectedNone": "Ingen föräldraenhet är ansluten",
+        "namesSeparator": ", ",
         "dimsIn": "Den här skärmen dämpas om {seconds} s. Tryck på den när som helst för att se detta igen.",
         "lostBody": "Ingen anslutning på {duration}. Den här enheten är tyst och ansluter igen av sig själv.",
         "rowConnection": "Anslutning",
@@ -527,7 +530,7 @@
         "statusStopped": "Övervakningen har stoppats på den här enheten.",
         "statusNeedsPairAgain": "Inte ansluten. Para ihop den här enheten igen.",
         "allowParent": "Tillåt",
-        "manageParents": "Hantera föräldraenheter"
+        "manageParents": "Föräldraenheter"
       },
       "missed": {
         "some": "Under avbrottet: {count, plural, one {1 ljud} other {# ljud}} mellan {start} och {end}. Högst: {level}.",

@@ -289,6 +289,9 @@
         "touchHint": "Touchez pour les détails",
         "connectedTo": "Connecté à : {name}",
         "connectedToDefault": "Connecté à l'appareil parent",
+        "connectedNames": "Connectés : {names}",
+        "connectedNone": "Aucun appareil parent n'est connecté",
+        "namesSeparator": ", ",
         "dimsIn": "Cet écran s'assombrit dans {seconds} s. Touchez-le à tout moment pour le revoir.",
         "lostBody": "Pas de connexion depuis {duration}. Cet appareil reste silencieux et se reconnecte tout seul.",
         "rowConnection": "Connexion",
@@ -527,7 +530,7 @@
         "statusStopped": "La surveillance s'est arrêtée sur cet appareil.",
         "statusNeedsPairAgain": "Non connecté. Associez à nouveau cet appareil.",
         "allowParent": "Autoriser",
-        "manageParents": "Gérer les appareils des parents"
+        "manageParents": "Appareils parents"
       },
       "missed": {
         "some": "Pendant la déconnexion : {count, plural, one {1 son} many {# de sons} other {# sons}} entre {start} et {end}. Le plus fort : {level}.",

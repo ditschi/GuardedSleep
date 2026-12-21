@@ -289,6 +289,9 @@
         "touchHint": "Tocca per i dettagli",
         "connectedTo": "Connesso a: {name}",
         "connectedToDefault": "Connesso al dispositivo genitore",
+        "connectedNames": "Collegati: {names}",
+        "connectedNone": "Nessun dispositivo genitore è collegato",
+        "namesSeparator": ", ",
         "dimsIn": "Questo schermo si oscura tra {seconds} s. Toccalo in qualsiasi momento per rivederlo.",
         "lostBody": "Nessuna connessione da {duration}. Questo dispositivo resta in silenzio e si riconnette da solo.",
         "rowConnection": "Connessione",
@@ -527,7 +530,7 @@
         "statusStopped": "Il monitoraggio si è fermato su questo dispositivo.",
         "statusNeedsPairAgain": "Non connesso. Associa di nuovo questo dispositivo.",
         "allowParent": "Consenti",
-        "manageParents": "Gestisci i dispositivi dei genitori"
+        "manageParents": "Dispositivi dei genitori"
       },
       "missed": {
         "some": "Durante la disconnessione: {count, plural, one {1 suono} many {# di suoni} other {# suoni}} tra le {start} e le {end}. Il più forte: {level}.",

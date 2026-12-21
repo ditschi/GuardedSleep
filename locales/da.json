@@ -289,6 +289,9 @@
         "touchHint": "Tryk for detaljer",
         "connectedTo": "Forbundet til: {name}",
         "connectedToDefault": "Forbundet til forældreenheden",
+        "connectedNames": "Forbundet: {names}",
+        "connectedNone": "Ingen forælderenhed er forbundet",
+        "namesSeparator": ", ",
         "dimsIn": "Denne skærm dæmpes om {seconds} s. Tryk på den når som helst for at se dette igen.",
         "lostBody": "Ingen forbindelse i {duration}. Denne enhed er tavs og opretter selv forbindelsen igen.",
         "rowConnection": "Forbindelse",
@@ -527,7 +530,7 @@
         "statusStopped": "Overvågningen er stoppet på denne enhed.",
         "statusNeedsPairAgain": "Ikke forbundet. Par denne enhed igen.",
         "allowParent": "Tillad",
-        "manageParents": "Administrer forældreenheder"
+        "manageParents": "Forældreenheder"
       },
       "missed": {
         "some": "Under afbrydelsen: {count, plural, one {1 lyd} other {# lyde}} mellem {start} og {end}. Højeste: {level}.",

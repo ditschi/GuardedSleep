@@ -289,6 +289,9 @@
         "touchHint": "Atingeți pentru detalii",
         "connectedTo": "Conectat la: {name}",
         "connectedToDefault": "Conectat la dispozitivul părintelui",
+        "connectedNames": "Conectate: {names}",
+        "connectedNone": "Niciun dispozitiv al părinților nu este conectat",
+        "namesSeparator": ", ",
         "dimsIn": "Acest ecran se întunecă în {seconds} s. Atingeți-l oricând pentru a vedea din nou.",
         "lostBody": "Nicio conexiune de {duration}. Acest dispozitiv rămâne tăcut și se reconectează singur.",
         "rowConnection": "Conexiune",
@@ -527,7 +530,7 @@
         "statusStopped": "Monitorizarea s-a oprit pe acest dispozitiv.",
         "statusNeedsPairAgain": "Neconectat. Asociază din nou acest dispozitiv.",
         "allowParent": "Permite",
-        "manageParents": "Gestionează dispozitivele părinților"
+        "manageParents": "Dispozitivele părinților"
       },
       "missed": {
         "some": "În timpul deconectării: {count, plural, one {1 sunet} few {# sunete} other {# de sunete}} între {start} și {end}. Cel mai puternic: {level}.",
