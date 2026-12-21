@@ -138,7 +138,14 @@ impl Link {
             }
             Mode::Running => {
                 let status = self.running_status(hint, out);
+                // Levels 2 and 3 on the device that holds a child state are screen and vibration only.
+                let screen_only = status.level >= 2 && self.holds_child_state();
                 LinkStatus {
+                    alert_mode: if screen_only {
+                        AlertMode::ScreenVibration
+                    } else {
+                        AlertMode::Tone
+                    },
                     ask_loud_child: self.loud_child_asked(),
                     ..status
                 }
@@ -206,17 +213,8 @@ impl Link {
             } else {
                 self.with_chain_slot(self.next_level_at(natural, down_since))
             },
-            alert_mode: self.alert_mode(level),
+            alert_mode: AlertMode::Tone,
             ask_loud_child: false,
-        }
-    }
-
-    /// Levels 2 and 3 on the device that holds a child state are screen and vibration only.
-    fn alert_mode(&self, level: u8) -> AlertMode {
-        if level >= 2 && self.holds_child_state() {
-            AlertMode::ScreenVibration
-        } else {
-            AlertMode::Tone
         }
     }
 

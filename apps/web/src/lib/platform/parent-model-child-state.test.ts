@@ -17,33 +17,60 @@ function setup() {
     h,
     event,
     state: () => h.state,
-    other: (mode: "visit" | "stay", name = "Anna"): void =>
-      event({ type: "other_child_state", mode, name, reason: null }),
+    other: (mode: "visit" | "stay", name = "Anna", untilInMs: number | null = null): void =>
+      event({ type: "other_child_state", mode, name, reason: null, until_in_ms: untilInMs }),
     none: (reason: "ended" | "unanswered" | "unconfirmed" | "stopped" | "lost"): void =>
-      event({ type: "other_child_state", mode: "none", name: "", reason }),
+      event({
+        type: "other_child_state",
+        mode: "none",
+        name: "",
+        reason,
+        until_in_ms: null,
+      }),
   };
 }
 
 describe("a web parent follows the child state", () => {
   // spec: parent-alerts/a-web-parent-follows-the-state
+  it("turns the remaining time of a visit into a wall-clock end", () => {
+    const t = setup();
+    const wall = t.h.time.wallMs();
+    t.other("visit", "Anna", 600_000);
+    expect(t.state().otherChild).toEqual({
+      mode: "visit",
+      name: "Anna",
+      untilWallMs: wall + 600_000,
+    });
+  });
+
+  // spec: parent-alerts/a-web-parent-follows-the-state
+  it("moves the end when a later event carries a new time", () => {
+    const t = setup();
+    const wall = t.h.time.wallMs();
+    t.other("visit", "Anna", 600_000);
+    t.other("visit", "Anna", 1_500_000);
+    expect(t.state().otherChild?.untilWallMs).toBe(wall + 1_500_000);
+  });
+
+  // spec: parent-alerts/a-web-parent-follows-the-state
   it("shows the other parent's visit with its name", () => {
     const t = setup();
     t.other("visit");
-    expect(t.state().otherChild).toEqual({ mode: "visit", name: "Anna" });
+    expect(t.state().otherChild).toEqual({ mode: "visit", name: "Anna", untilWallMs: null });
   });
 
   // spec: parent-alerts/a-web-parent-follows-the-state
   it("shows the other parent's stay", () => {
     const t = setup();
     t.other("stay", "Ben");
-    expect(t.state().otherChild).toEqual({ mode: "stay", name: "Ben" });
+    expect(t.state().otherChild).toEqual({ mode: "stay", name: "Ben", untilWallMs: null });
   });
 
   // spec: parent-alerts/a-web-parent-follows-the-state
   it("an empty name stays empty for the screen to fill in", () => {
     const t = setup();
     t.other("visit", "");
-    expect(t.state().otherChild).toEqual({ mode: "visit", name: null });
+    expect(t.state().otherChild).toEqual({ mode: "visit", name: null, untilWallMs: null });
   });
 
   // spec: parent-alerts/a-web-parent-follows-the-state
@@ -86,11 +113,11 @@ describe("a web parent follows the child state", () => {
     t.other("visit");
     t.h.model.alertsOn();
     expect(t.state().otherChild).toBeNull();
-    t.event({ type: "other_child_state", mode: "visit", name: "Anna", reason: null });
+    t.other("visit");
     expect(t.state().otherChild).toBeNull();
     t.none("ended");
     t.other("visit");
-    expect(t.state().otherChild).toEqual({ mode: "visit", name: "Anna" });
+    expect(t.state().otherChild).toEqual({ mode: "visit", name: "Anna", untilWallMs: null });
   });
 
   // spec: parent-alerts/gentle-start-after-quiet-ended-at-its-time

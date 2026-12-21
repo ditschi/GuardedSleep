@@ -228,6 +228,7 @@ function manageActions(log: Log) {
   } satisfies Partial<AppController>;
 }
 
+/** The Quiet pause of the fake parent: start, extend, end. */
 function pauseActions(parent: Stores["parent"], log: Log) {
   return {
     startPause() {

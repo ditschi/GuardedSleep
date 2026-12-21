@@ -240,7 +240,7 @@ private fun ListenCountdown(
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             stringResource(R.string.native_ui_listen_line, secondsLeft(untilElapsedMs, clocks)),
-            Modifier.testTag("parent_listen_line"),
+            Modifier.testTag("listen_line"),
             style = MaterialTheme.typography.bodyLarge,
         )
         TextButton(onClick = gated(onExtend), Modifier.testTag("listen_extend_button")) {

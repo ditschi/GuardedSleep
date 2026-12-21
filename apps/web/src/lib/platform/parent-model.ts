@@ -686,8 +686,11 @@ export class ParentModel {
   /** False when the request is ignored (not connected). */
   setListen(mode: ListenMode, now: ElapsedMs): boolean {
     if (this.phase !== "connected" && mode !== "off") return false;
-    if (mode === "off") this.listen.turnOff();
-    else this.onListenStarted(now);
+    if (mode !== "off") {
+      this.onListenStarted(now);
+      return true;
+    }
+    this.listen.turnOff();
     this.applyMute();
     this.publish(now);
     return true;
@@ -766,7 +769,11 @@ export class ParentModel {
       this.childEndUntil = null;
       this.otherChild = this.otherChildReleased
         ? null
-        : { mode: e.mode, name: this.otherChildName };
+        : {
+            mode: e.mode,
+            name: this.otherChildName,
+            untilWallMs: e.until_in_ms === null ? null : this.clock.wallMs() + e.until_in_ms,
+          };
       return;
     }
     const released = this.otherChildReleased;

@@ -220,6 +220,8 @@ export type OtherParentUi = "connected" | "absent";
 export interface OtherChildUi {
   mode: "visit" | "stay";
   name: string | null;
+  /** Wall-clock end of the visit (receipt time + the core's remaining time); null when unknown. */
+  untilWallMs: number | null;
 }
 
 /** How the other parent's state ended: normally, without an answer, or with its device lost. */

@@ -1185,6 +1185,8 @@ pub enum LinkEvent {
         mode: ChildStateMode,
         name: String,
         reason: Option<ChildStateReason>,
+        /// A visit: the time left to the holder's next question, in ms at this event.
+        until_in_ms: Option<u64>,
     },
     /// Holder: "still with the child?" (`attempt` 1) or the second vibration (`attempt` 2).
     ChildStateAsk {

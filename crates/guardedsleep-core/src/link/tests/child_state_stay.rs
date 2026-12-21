@@ -5,7 +5,8 @@
 
 use super::alert_sequence::{NOW, Run};
 use super::child_state_visit::{
-    MIN, asks, from_hub, holder_ends, other, peer_ends, peer_holds, vibrations,
+    MIN, asks, assert_lost_end_when_the_link_drops, assert_sent_new_state, assert_unanswered_after,
+    from_hub, holder_ends, other, peer_ends, peer_holds, vibrations,
 };
 use super::common::*;
 use super::pause::alerts_started;
@@ -68,12 +69,7 @@ fn a_stay_asks_nothing_at_30_minutes_and_once_after_8_hours() {
 fn an_unanswered_8_hour_question_vibrates_again_after_1_min_and_ends_after_2_min() {
     let mut r = staying();
     let q = 1_000 + 8 * HOUR;
-    r.advance_to(q + 3 * MIN);
-    assert_eq!(asks(&r), vec![(q, 1), (q + MIN, 2)]);
-    assert_eq!(
-        holder_ends(&r),
-        vec![(q + 2 * MIN, ChildStateReason::Unanswered)]
-    );
+    assert_unanswered_after(&mut r, q);
     assert_eq!(soft_windows(&r), vec![], "no gentle start after any end");
 }
 
@@ -120,11 +116,7 @@ fn a_tap_on_the_loud_child_question_sends_a_new_stay_and_keeps_the_state() {
     r.l.trust_for_test();
     from_hub(&mut r, 150_000, loud_child_ask());
     let sent = r.l.handle(160_000, LinkInput::ConfirmChildState);
-    assert!(
-        sent.iter().any(|a| matches!(a,
-            LinkAction::SendData { text, .. } if text.contains("\"child_state\"") && text.contains("\"stay\""))),
-        "a new stay goes to the hub: {sent:?}"
-    );
+    assert_sent_new_state(&sent, "\"stay\"");
     assert_eq!(holder_ends(&r), vec![]);
 }
 
@@ -156,15 +148,7 @@ fn stopping_the_monitoring_while_staying_sends_an_end_with_stopped() {
 #[test]
 // spec: parent-alerts/the-staying-device-dies-failure
 fn the_staying_holder_ends_its_state_when_its_own_link_is_down_for_60_s() {
-    let mut r = staying();
-    r.advance_to(10_000);
-    r.connected = false;
-    r.advance_to(150_000);
-    let ends = holder_ends(&r);
-    assert!(
-        matches!(ends.as_slice(), [(t, ChildStateReason::Lost)] if (70_000..=100_000).contains(t)),
-        "{ends:?}"
-    );
+    assert_lost_end_when_the_link_drops(staying());
 }
 
 #[test]

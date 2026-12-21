@@ -11,7 +11,7 @@ export type StatusLine =
   | { kind: "custom"; setting: AlertSettingUi }
   | { kind: "paused"; untilWallMs: number }
   | { kind: "gentle"; untilWallMs: number }
-  | { kind: "other_child"; mode: "visit" | "stay"; name: string | null }
+  | { kind: "other_child"; mode: "visit" | "stay"; name: string | null; untilWallMs: number | null }
   | { kind: "child_end"; end: ChildEndKind; name: string | null }
   | { kind: "listening" }
   | { kind: "noise_now" };
@@ -39,7 +39,12 @@ export function pauseEndedNoteShows(p: ParentMonitorState, wallMs: number): bool
 function otherParentLine(p: ParentMonitorState): StatusLine | null {
   if (p.link.phase !== "connected" || p.noiseAlertActive) return null;
   if (p.otherChild !== null) {
-    return { kind: "other_child", mode: p.otherChild.mode, name: p.otherChild.name };
+    return {
+      kind: "other_child",
+      mode: p.otherChild.mode,
+      name: p.otherChild.name,
+      untilWallMs: p.otherChild.untilWallMs,
+    };
   }
   if (p.childEnd !== null)
     return { kind: "child_end", end: p.childEnd.kind, name: p.childEnd.name };

@@ -11,12 +11,14 @@ fn samples() -> Vec<DataMessage> {
             mode: ChildStateMode::Visit,
             lease_ms: 90_000,
             reason: None,
+            ask_in_ms: None,
         },
         DataMessage::ChildState {
             id: 3,
             mode: ChildStateMode::End,
             lease_ms: 0,
             reason: Some(ChildStateReason::Stopped),
+            ask_in_ms: None,
         },
         DataMessage::ChildStateResult {
             id: 3,
@@ -31,6 +33,7 @@ fn samples() -> Vec<DataMessage> {
             mode: ChildStateMode::End,
             lease_ms: 0,
             reason: Some(ChildStateReason::Lost),
+            ask_in_ms: None,
             name: "Anna".into(),
         },
         DataMessage::ChildStateOther {
@@ -38,6 +41,7 @@ fn samples() -> Vec<DataMessage> {
             mode: ChildStateMode::None,
             lease_ms: 0,
             reason: None,
+            ask_in_ms: None,
             name: String::new(),
         },
         DataMessage::ChildStateSeen { id: 3 },
@@ -86,9 +90,65 @@ fn a_64_character_name_of_four_byte_characters_fits_in_512_bytes() {
         mode: ChildStateMode::End,
         lease_ms: 0,
         reason: Some(ChildStateReason::Unconfirmed),
+        ask_in_ms: None,
         name: "😀".repeat(64),
     };
     let text = encode_data_message(&m);
     assert!(text.len() <= 512, "{} bytes", text.len());
     assert_eq!(parse(&text), Some(m));
+}
+
+// spec: link-supervision/the-other-parent-reads-the-time-of-the-next-question
+#[test]
+fn ask_in_ms_round_trips_on_a_visit_and_a_refresh_and_is_optional() {
+    for mode in [ChildStateMode::Visit, ChildStateMode::Refresh] {
+        let m = DataMessage::ChildState {
+            id: 5,
+            mode,
+            lease_ms: 90_000,
+            reason: None,
+            ask_in_ms: Some(1_800_000),
+        };
+        assert_eq!(parse(&encode_data_message(&m)), Some(m));
+        let o = DataMessage::ChildStateOther {
+            id: 5,
+            mode,
+            lease_ms: 90_000,
+            reason: None,
+            ask_in_ms: Some(0),
+            name: "Anna".into(),
+        };
+        assert_eq!(parse(&encode_data_message(&o)), Some(o));
+    }
+    let plain = r#"{"type":"child_state","v":3,"id":1,"mode":"visit","lease_ms":90000}"#;
+    assert!(matches!(
+        parse(plain),
+        Some(DataMessage::ChildState {
+            ask_in_ms: None,
+            ..
+        })
+    ));
+    let m = DataMessage::ChildState {
+        id: 5,
+        mode: ChildStateMode::Visit,
+        lease_ms: 90_000,
+        reason: None,
+        ask_in_ms: None,
+    };
+    assert!(!encode_data_message(&m).contains("ask_in_ms"));
+}
+
+// spec: link-supervision/the-other-parent-reads-the-time-of-the-next-question
+#[test]
+fn ask_in_ms_above_30_minutes_or_on_a_stay_or_end_or_not_a_number_is_rejected() {
+    for text in [
+        r#"{"type":"child_state","v":3,"id":1,"mode":"visit","lease_ms":90000,"ask_in_ms":1800001}"#,
+        r#"{"type":"child_state","v":3,"id":1,"mode":"stay","lease_ms":90000,"ask_in_ms":1000}"#,
+        r#"{"type":"child_state","v":3,"id":1,"mode":"end","lease_ms":0,"reason":"ended","ask_in_ms":0}"#,
+        r#"{"type":"child_state","v":3,"id":1,"mode":"visit","lease_ms":90000,"ask_in_ms":-1}"#,
+        r#"{"type":"child_state","v":3,"id":1,"mode":"visit","lease_ms":90000,"ask_in_ms":"5"}"#,
+        r#"{"type":"child_state_other","v":3,"id":1,"mode":"stay","lease_ms":90000,"ask_in_ms":5,"name":"A"}"#,
+    ] {
+        assert_eq!(parse(text), None, "{text}");
+    }
 }

@@ -105,6 +105,7 @@
     { "pattern": "webScreens.parent.keepOpenBody", "budget": 100 },
     { "pattern": "webScreens.parent.rereportCue", "budget": 50 },
     { "pattern": "webScreens.parent.otherVisit", "budget": 60 },
+    { "pattern": "webScreens.parent.otherVisitUntil", "budget": 90 },
     { "pattern": "webScreens.parent.otherStay", "budget": 100 },
     { "pattern": "webScreens.parent.alertsOn", "budget": 30 },
     { "pattern": "webScreens.parent.childEnded", "budget": 100 },

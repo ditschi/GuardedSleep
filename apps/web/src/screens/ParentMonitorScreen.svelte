@@ -175,11 +175,13 @@
         return $t("native.ui.pause.quietUntil", { time: clock(line.untilWallMs) });
       case "gentle":
         return $t("native.ui.pause.gentleNote", { time: clock(line.untilWallMs) });
-      case "other_child":
-        return $t(
-          line.mode === "visit" ? "webScreens.parent.otherVisit" : "webScreens.parent.otherStay",
-          { name: line.name ?? $t("webScreens.parent.otherParent") },
-        );
+      case "other_child": {
+        const name = line.name ?? $t("webScreens.parent.otherParent");
+        if (line.mode === "stay") return $t("webScreens.parent.otherStay", { name });
+        return line.untilWallMs === null
+          ? $t("webScreens.parent.otherVisit", { name })
+          : $t("webScreens.parent.otherVisitUntil", { name, time: clock(line.untilWallMs) });
+      }
       case "child_end":
         return childEndText(line.end, line.name);
       case "listening":

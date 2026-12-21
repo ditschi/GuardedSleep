@@ -184,6 +184,9 @@ pub enum LinkEvent {
         mode: ChildStateMode,
         name: String,
         reason: Option<ChildStateReason>,
+        /// A visit: the time left to the holder's next question, in ms at this event (the
+        /// platform turns it into a clock time). `None` for a stay and for a state without one.
+        until_in_ms: Option<u64>,
     },
     /// Holder: the core asks "still with the child?" (`attempt` 1) or vibrates again after 1 min
     /// without an answer (`attempt` 2; `one-quiet-rule` D5).
