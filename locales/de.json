@@ -301,6 +301,9 @@
         "touchHint": "Für Details berühren",
         "connectedTo": "Verbunden mit: {name}",
         "connectedToDefault": "Mit dem Elterngerät verbunden",
+        "connectedNames": "Verbunden: {names}",
+        "connectedNone": "Kein Elterngerät ist verbunden",
+        "namesSeparator": ", ",
         "dimsIn": "Dieser Bildschirm wird in {seconds} s gedimmt. Berühre ihn jederzeit, um dies erneut zu sehen.",
         "lostBody": "Seit {duration} keine Verbindung. Dieses Gerät bleibt stumm und verbindet sich selbst wieder.",
         "rowConnection": "Verbindung",
@@ -590,10 +593,18 @@
         "forgotten": "{name} vergessen",
         "connectedLocked": "Gerade verbunden. Vergessen geht erst nach dem Trennen.",
         "letAnotherJoin": "Weiteres Elterngerät beitreten lassen",
+        "statusPlacesFull": "Nicht verbunden. Zwei Geräte sind verbunden; mehr als zwei gehen nicht gleichzeitig.",
+        "statusAllowed": "Kann 2 Minuten lang verbinden. Öffne GuardedSleep auf {name}.",
+        "statusNotConnected": "Nicht verbunden.",
+        "statusReconnecting": "Verbindet sich selbst wieder.",
+        "statusWaiting": "Wartet auf dieses Gerät.",
+        "statusStopped": "Auf diesem Gerät wurde das Überwachen beendet.",
+        "statusNeedsPairAgain": "Nicht verbunden. Koppele dieses Gerät erneut.",
+        "allowParent": "Zulassen",
         "managerLabel": "Verwalter",
         "managerSwitch": "Darf dieses Babygerät verwalten",
         "managerHint": "Dieses Gerät kann Elterngeräte entfernen, die nicht verbunden sind.",
-        "manageParents": "Elterngeräte verwalten"
+        "manageParents": "Elterngeräte"
       },
       "missed": {
         "some": "Währenddessen: {count, plural, one {1 Geräusch} other {# Geräusche}} zwischen {start} und {end}. Am lautesten: {level}.",
@@ -1164,7 +1175,8 @@
         "notMyDevice": "Nicht mein Gerät"
       },
       "troubleshoot": {
-        "askToJoin": "Wenn das Babygerät an ist und andere Elterngeräte verbunden sind, bitte eines davon oder das Babygerät, dich beitreten zu lassen."
+        "askToJoin": "Wenn das Babygerät an ist und andere Elterngeräte verbunden sind, bitte eines davon oder das Babygerät, dich beitreten zu lassen.",
+        "babyDeviceHint": "Es versucht es von selbst weiter. Bleibt es getrennt: Öffne am Babygerät „Elterngeräte“ und tippe dort auf „Erlauben“, falls dieses Gerät dort steht."
       },
       "sensitivity": {
         "button": "Empfindlichkeit",

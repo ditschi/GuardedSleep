@@ -132,4 +132,14 @@ class InviteBabyTest : LinkHarness() {
         await("dad paired", 8_000) { dad.controller.pairing.value?.phase == PairingPhase.PAIRED }
         assertEquals(2, s.baby.pairings.savedIds(Role.BABY).size)
     }
+
+    // spec: link-supervision/removed-and-pending-devices-stay-off-the-list
+    @Test
+    fun aPendingInviteLinkGivesNoRowOnTheBabyList() {
+        val s = scene()
+        joinerArrives(s)
+        await("mum is asked") { s.mum.controller.parent.value.invite is InviteUi.Joined }
+        await("the hub holds the pending link") { s.lan.open.size == 3 }
+        assertEquals(listOf("1", "2"), s.baby.controller.app.value.connections.map { it.id.value })
+    }
 }

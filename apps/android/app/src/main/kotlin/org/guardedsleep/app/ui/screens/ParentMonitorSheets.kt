@@ -84,7 +84,7 @@ private fun InfoSheet(
                 onProbe = { ui.sheet = ParentSheet.PROBE },
                 onDismiss = dismiss,
             )
-        ParentSheet.HELP -> HelpSheet(dismiss)
+        ParentSheet.HELP -> HelpSheet(showBabyHint = frame.p.connectionPrompt, onDismiss = dismiss)
         ParentSheet.BANNERS -> BannerListSheet(frame.banners.folded, dismiss)
         ParentSheet.ALERT_SETTING ->
             AlertSettingSheet(controller, frame.runningAlertSetting, dismiss)
@@ -585,7 +585,7 @@ private fun ReadinessCard(issue: ReadinessIssue, action: (() -> Unit)?) {
 }
 
 @Composable
-internal fun HelpSheet(onDismiss: () -> Unit) {
+internal fun HelpSheet(showBabyHint: Boolean = false, onDismiss: () -> Unit) {
     SheetOverlay(
         "sheet_help_reconnect",
         stringResource(R.string.native_ui_help_reconnect_title),
@@ -602,6 +602,13 @@ internal fun HelpSheet(onDismiss: () -> Unit) {
             tag = "help_ask_to_join",
             color = MaterialTheme.colorScheme.onSurface,
         )
+        if (showBabyHint) {
+            Body(
+                stringResource(R.string.native_ui_troubleshoot_baby_device_hint),
+                tag = "help_baby_hint",
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
         QuietButton(
             ControlLabel(stringResource(R.string.native_ui_common_ok), "sheet_help_ok"),
             onDismiss,

@@ -537,12 +537,25 @@ enum class ParentChipUi {
     NOT_MONITORING,
 }
 
+/**
+ * The saved names of the connected parent devices in the order they connected in this run
+ * (`pairing` "Parent device shown on the baby unit"). Local and private: the names never reach
+ * [toString], so no log or crash report holds them.
+ */
+data class ConnectedNames(val names: List<String> = emptyList()) {
+    override fun toString(): String = "ConnectedNames(count=${names.size})"
+}
+
 data class BabyMonitorState(
     val link: LinkUi = LinkUi(),
     /** The parent chip of the kiosk, set by the platform from the core link states. */
     val parentChip: ParentChipUi = ParentChipUi.WAITING,
     /** Connected of paired parent devices; null unless two parent pairings exist. */
     val parentDevices: ParentDevicesUi? = null,
+    /**
+     * Every connected parent device by its saved name; the unlocked monitor line (never the kiosk).
+     */
+    val connectedNames: ConnectedNames = ConnectedNames(),
     /**
      * Manage changes tonight a manager made, until the kiosk acknowledges them; null when none
      * (`parent-manager-role` "Notices after a removal stay until seen").
@@ -836,6 +849,33 @@ data class RoleCaps(val parent: ConnectionCap, val baby: ConnectionCap) {
 @JvmInline value class ConnectionCap(val count: Int)
 
 /**
+ * The status of one saved parent device on the baby unit, as its row says it. The core hub decides
+ * (`HubLinkState`); the platform only maps it.
+ */
+enum class ParentDeviceStatus {
+    CONNECTED,
+    /** Not connected, and both places are held by other parent devices. */
+    PLACES_FULL,
+    /** Released and inside a rejoin window: the device may connect now. */
+    ALLOWED,
+    /** Released; the row offers "Allow". */
+    NOT_CONNECTED,
+    /** A trusted parent that is down inside its grace period, or the last parent. */
+    RECONNECTING,
+    /** Not connected yet in this run. */
+    WAITING,
+    /** The parent stopped monitoring on purpose. */
+    STOPPED_ON_PARENT,
+    NEEDS_PAIR_AGAIN,
+    /** A lasting failure that needs the user. */
+    FAILED;
+
+    /** "Allow" acts only on a released row; no other row offers it. */
+    val offersAllow: Boolean
+        get() = this == NOT_CONNECTED
+}
+
+/**
  * One saved connection (pairing) of the session role. The name is local and private: it is not part
  * of [toString], so it never reaches a log.
  */
@@ -862,9 +902,14 @@ data class ConnectionUi(
      * (`parent-manager-role`). False on the parent side.
      */
     val manager: Boolean = false,
+    /**
+     * Baby side, while monitoring: what the hub says about this parent device (the core decides,
+     * `baby-parent-devices-list`). Null outside a baby session and on the parent side.
+     */
+    val status: ParentDeviceStatus? = null,
 ) {
     override fun toString(): String =
-        "ConnectionUi(id=$id, isDefault=$isDefault, selected=$selected)"
+        "ConnectionUi(id=$id, isDefault=$isDefault, selected=$selected, status=$status)"
 
     companion object {
         /** The longest connection name, counted in code points (`pairing` spec: 1 to 30). */

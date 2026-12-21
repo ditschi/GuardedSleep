@@ -289,6 +289,9 @@
         "touchHint": "Tryck för detaljer",
         "connectedTo": "Ansluten till: {name}",
         "connectedToDefault": "Ansluten till föräldraenheten",
+        "connectedNames": "Anslutna: {names}",
+        "connectedNone": "Ingen föräldraenhet är ansluten",
+        "namesSeparator": ", ",
         "dimsIn": "Den här skärmen dämpas om {seconds} s. Tryck på den när som helst för att se detta igen.",
         "lostBody": "Ingen anslutning på {duration}. Den här enheten är tyst och ansluter igen av sig själv.",
         "rowConnection": "Anslutning",
@@ -519,7 +522,15 @@
         "usedDaysAgo": "{count, plural, one {Senast använd för # dag sedan} other {Senast använd för # dagar sedan}}",
         "forgotten": "{name} glömd",
         "letAnotherJoin": "Låt en annan föräldraenhet ansluta",
-        "manageParents": "Hantera föräldraenheter"
+        "statusPlacesFull": "Inte ansluten. Två enheter är anslutna; bara två kan vara det samtidigt.",
+        "statusAllowed": "Kan ansluta i 2 minuter. Öppna GuardedSleep på {name}.",
+        "statusNotConnected": "Inte ansluten.",
+        "statusReconnecting": "Ansluter igen av sig själv.",
+        "statusWaiting": "Väntar på den här enheten.",
+        "statusStopped": "Övervakningen har stoppats på den här enheten.",
+        "statusNeedsPairAgain": "Inte ansluten. Para ihop den här enheten igen.",
+        "allowParent": "Tillåt",
+        "manageParents": "Föräldraenheter"
       },
       "missed": {
         "some": "Under avbrottet: {count, plural, one {1 ljud} other {# ljud}} mellan {start} och {end}. Högst: {level}.",
@@ -1082,7 +1093,8 @@
         "notMyDevice": "Inte min enhet"
       },
       "troubleshoot": {
-        "askToJoin": "Om barnenheten är på och andra föräldraenheter är anslutna, be en av dem, eller barnenheten, att låta dig ansluta."
+        "askToJoin": "Om barnenheten är på och andra föräldraenheter är anslutna, be en av dem, eller barnenheten, att låta dig ansluta.",
+        "babyDeviceHint": "Den försöker själv igen. Om den förblir bruten: öppna Föräldraenheter på barnenheten; visar den här enheten Tillåt där, tryck på den."
       },
       "sensitivity": {
         "windowLabel": "Gråt med pauser: inom hur många sekunder"

@@ -80,4 +80,12 @@ class RemovedDeviceTest : LinkHarness() {
         restarted.controller.acknowledgeRemoved()
         assertFalse(restarted.pairings.removedMarker.isSet())
     }
+
+    // spec: link-supervision/removed-and-pending-devices-stay-off-the-list
+    @Test
+    fun aRemovedDeviceWithATombstoneGivesNoRowOnTheBabyList() {
+        val (baby, _, _) = removeMum()
+        assertEquals(1, baby.pairings.tombstones.list().size)
+        assertEquals(listOf("1"), baby.controller.app.value.connections.map { it.id.value })
+    }
 }

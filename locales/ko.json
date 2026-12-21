@@ -289,6 +289,9 @@
         "touchHint": "탭하여 자세히 보기",
         "connectedTo": "연결됨: {name}",
         "connectedToDefault": "부모 기기에 연결됨",
+        "connectedNames": "연결됨: {names}",
+        "connectedNone": "연결된 부모 기기가 없습니다",
+        "namesSeparator": ", ",
         "dimsIn": "이 화면은 {seconds}초 후에 어두워집니다. 언제든지 화면을 터치하면 다시 볼 수 있습니다.",
         "lostBody": "{duration} 동안 연결되지 않았습니다. 이 기기는 소리를 내지 않고 스스로 다시 연결합니다.",
         "rowConnection": "연결",
@@ -519,7 +522,15 @@
         "usedDaysAgo": "{count, plural, other {마지막 사용: #일 전}}",
         "forgotten": "{name} 삭제됨",
         "letAnotherJoin": "다른 부모 기기의 참여 허용",
-        "manageParents": "부모 기기 관리"
+        "statusPlacesFull": "연결되지 않았어요. 기기 두 대가 연결되어 있고, 동시에 두 대까지만 연결할 수 있어요.",
+        "statusAllowed": "2분 동안 연결할 수 있어요. {name}에서 GuardedSleep을 여세요.",
+        "statusNotConnected": "연결되지 않았어요.",
+        "statusReconnecting": "스스로 다시 연결하는 중이에요.",
+        "statusWaiting": "이 기기를 기다리는 중이에요.",
+        "statusStopped": "이 기기에서 모니터링이 중지되었어요.",
+        "statusNeedsPairAgain": "연결되지 않았어요. 이 기기를 다시 페어링하세요.",
+        "allowParent": "허용",
+        "manageParents": "부모 기기"
       },
       "missed": {
         "some": "연결이 끊긴 동안: {start}~{end} 사이에 소리 {count, plural, other {#번}}. 가장 큰 소리: {level}.",
@@ -1082,7 +1093,8 @@
         "notMyDevice": "내 기기가 아님"
       },
       "troubleshoot": {
-        "askToJoin": "아기 기기가 켜져 있고 다른 부모 기기가 연결되어 있으면, 그중 한 기기나 아기 기기에서 참여를 허용해 달라고 하세요."
+        "askToJoin": "아기 기기가 켜져 있고 다른 부모 기기가 연결되어 있으면, 그중 한 기기나 아기 기기에서 참여를 허용해 달라고 하세요.",
+        "babyDeviceHint": "자동으로 계속 시도합니다. 계속 연결되지 않으면 아기 기기에서 '부모 기기'를 열고, 이 기기에 '허용'이 보이면 누르세요."
       },
       "sensitivity": {
         "windowLabel": "끊기는 울음: 몇 초 안에"

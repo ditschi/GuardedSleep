@@ -332,6 +332,9 @@
         "touchHint": "Touch for details",
         "connectedTo": "Connected to {name}",
         "connectedToDefault": "Connected to the parent device",
+        "connectedNames": "Connected: {names}",
+        "connectedNone": "No parent device is connected",
+        "namesSeparator": ", ",
         "dimsIn": "This screen dims in {seconds} s. Touch it any time to see this again.",
         "lostBody": "No connection for {duration}. This device stays silent and reconnects by itself.",
         "rowConnection": "Connection",
@@ -621,7 +624,15 @@
         "forgotten": "{name} forgotten",
         "connectedLocked": "Connected now. You can forget it when it is not connected.",
         "letAnotherJoin": "Let another parent device join",
-        "manageParents": "Manage parent devices",
+        "statusPlacesFull": "Not connected. Two devices are connected; only two can be at once.",
+        "statusAllowed": "Can connect for 2 minutes. Open GuardedSleep on {name}.",
+        "statusNotConnected": "Not connected.",
+        "statusReconnecting": "Reconnecting by itself.",
+        "statusWaiting": "Waiting for this device.",
+        "statusStopped": "Monitoring has stopped on this device.",
+        "statusNeedsPairAgain": "Not connected. Pair this device again.",
+        "allowParent": "Allow",
+        "manageParents": "Parent devices",
         "managerLabel": "Manager",
         "managerSwitch": "May manage this baby device",
         "managerHint": "This device can remove parent devices that are not connected."
@@ -1215,7 +1226,8 @@
         "notMyDevice": "Not my device"
       },
       "troubleshoot": {
-        "askToJoin": "If the baby device is on and other parent devices are connected, ask one of them, or the baby device, to let you join."
+        "askToJoin": "If the baby device is on and other parent devices are connected, ask one of them, or the baby device, to let you join.",
+        "babyDeviceHint": "It keeps trying by itself. If it stays disconnected: on the baby device, open Parent devices; if this device shows Allow there, tap it."
       }
     }
   },

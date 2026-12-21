@@ -289,6 +289,9 @@
         "touchHint": "タッチして詳細を表示",
         "connectedTo": "接続先：{name}",
         "connectedToDefault": "保護者の端末に接続しました",
+        "connectedNames": "接続中：{names}",
+        "connectedNone": "接続中の保護者端末はありません",
+        "namesSeparator": "、",
         "dimsIn": "この画面は {seconds} 秒後に暗くなります。いつでもタッチすると、もう一度表示されます。",
         "lostBody": "{duration}前から接続できていません。この端末は音を出さず、自動で再接続します。",
         "rowConnection": "接続",
@@ -519,7 +522,15 @@
         "usedDaysAgo": "{count, plural, other {最後の使用は#日前}}",
         "forgotten": "{name}を削除しました",
         "letAnotherJoin": "ほかの親機の参加を許可する",
-        "manageParents": "保護者のデバイスを管理"
+        "statusPlacesFull": "未接続です。2台が接続中です。同時に接続できるのは2台までです。",
+        "statusAllowed": "2分間接続できます。{name} で GuardedSleep を開いてください。",
+        "statusNotConnected": "未接続です。",
+        "statusReconnecting": "自動で再接続しています。",
+        "statusWaiting": "この端末を待っています。",
+        "statusStopped": "この端末での見守りは停止しました。",
+        "statusNeedsPairAgain": "未接続です。この端末をもう一度ペアリングしてください。",
+        "allowParent": "許可",
+        "manageParents": "保護者端末"
       },
       "missed": {
         "some": "接続が切れていた間：{start}から{end}の間に{count, plural, other {#回の音}}。最も大きい音：{level}。",
@@ -1082,7 +1093,8 @@
         "notMyDevice": "自分の端末ではない"
       },
       "troubleshoot": {
-        "askToJoin": "赤ちゃん機の電源が入っていて、ほかの親機が接続されている場合は、そのうち1台か赤ちゃん機で参加を許可してもらってください。"
+        "askToJoin": "赤ちゃん機の電源が入っていて、ほかの親機が接続されている場合は、そのうち1台か赤ちゃん機で参加を許可してもらってください。",
+        "babyDeviceHint": "自動で再接続を試み続けます。つながらないままの場合は、赤ちゃん側の端末で「保護者端末」を開き、この端末に「許可」が表示されていればタップしてください。"
       },
       "sensitivity": {
         "windowLabel": "途切れる泣き声：何秒以内か"

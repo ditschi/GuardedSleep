@@ -30,6 +30,21 @@ interface PairingVerbs : DeviceContext {
     /** The user set the name of this device in Settings to [name] (empty = none). */
     fun hasDeviceNameSetTo(name: String) = me.updateSettings { it.copy(deviceName = name) }
 
+    /**
+     * The unlocked baby unit says "Connected: " with exactly these saved names, in the order the
+     * parent devices connected.
+     */
+    fun seesConnectedParentNames(vararg names: String) =
+        check(me.baby.value.connectedNames.names == names.toList()) {
+            "$role names ${me.baby.value.connectedNames.names.size} parent devices, not ${names.size}"
+        }
+
+    /** The unlocked baby unit says "No parent device is connected". */
+    fun seesNoConnectedParentDevice() =
+        check(me.baby.value.connectedNames.names.isEmpty()) {
+            "$role still names ${me.baby.value.connectedNames.names.size} connected parent devices"
+        }
+
     /** The baby and the parent device both show the link as connected (the first verification). */
     fun seesConnected() =
         check(link.phase == LinkPhase.CONNECTED) { "$role shows ${link.phase}, not Connected" }

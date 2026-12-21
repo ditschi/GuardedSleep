@@ -508,6 +508,7 @@
         <Card tone="variant" testid="parent_connection_prompt">
           <h2 class="gs-card__title">{$t("native.notif.promptTitle")}</h2>
           <p>{$t("native.notif.promptText")}</p>
+          <p data-testid="parent_prompt_baby_hint">{$t("native.ui.troubleshoot.babyDeviceHint")}</p>
           <Button
             variant="text"
             testid="parent_prompt_keep_trying"
@@ -752,6 +753,9 @@
   {/if}
   {#if $parent.link.causeHint === "peer_absent" || $parent.link.placesTaken}
     <p data-testid="help_ask_to_join">{$t("native.ui.troubleshoot.askToJoin")}</p>
+  {/if}
+  {#if $parent.connectionPrompt}
+    <p data-testid="help_baby_hint">{$t("native.ui.troubleshoot.babyDeviceHint")}</p>
   {/if}
   <ol>
     {#each steps as step (step)}

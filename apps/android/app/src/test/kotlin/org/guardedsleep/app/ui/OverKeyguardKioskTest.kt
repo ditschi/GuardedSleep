@@ -28,6 +28,7 @@ import org.guardedsleep.app.ui.common.UnlockGate
 import org.guardedsleep.app.ui.common.findActivity
 import org.guardedsleep.app.ui.model.AppState
 import org.guardedsleep.app.ui.model.BabyMonitorState
+import org.guardedsleep.app.ui.model.ConnectedNames
 import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.ConnectionUi
 import org.guardedsleep.app.ui.model.ParentDevicesUi
@@ -86,6 +87,7 @@ class OverKeyguardKioskTest : ShotBase() {
             link = Connected,
             kioskLocked = true,
             parentName = "Mom's Pixel",
+            connectedNames = ConnectedNames(names),
             parentDevices = parents,
             ownBatteryPct = 64,
             ownPlugged = true,
@@ -186,6 +188,7 @@ class OverKeyguardKioskTest : ShotBase() {
     }
 
     // spec: lock-screen-status/named-pairings-stay-hidden-while-locked-failure
+    // spec: pairing/no-names-over-the-lock-screen-failure-guard
     // spec: pairing/names-stay-off-the-monitor-over-the-lock-screen-failure-guard
     @Test
     fun noTextOfTheTouchedKioskHoldsAName() = runComposeUiTest {

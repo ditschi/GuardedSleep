@@ -289,6 +289,9 @@
         "touchHint": "Sentuh untuk detail",
         "connectedTo": "Terhubung ke: {name}",
         "connectedToDefault": "Terhubung ke perangkat orang tua",
+        "connectedNames": "Terhubung: {names}",
+        "connectedNone": "Tidak ada perangkat orang tua yang terhubung",
+        "namesSeparator": ", ",
         "dimsIn": "Layar ini meredup dalam {seconds} dtk. Sentuh kapan saja untuk melihat ini lagi.",
         "lostBody": "Tidak ada koneksi selama {duration}. Perangkat ini tetap senyap dan menyambung kembali sendiri.",
         "rowConnection": "Koneksi",
@@ -519,7 +522,15 @@
         "usedDaysAgo": "{count, plural, other {Terakhir digunakan # hari lalu}}",
         "forgotten": "{name} dilupakan",
         "letAnotherJoin": "Izinkan perangkat orang tua lain bergabung",
-        "manageParents": "Kelola perangkat orang tua"
+        "statusPlacesFull": "Tidak terhubung. Dua perangkat sedang terhubung; hanya dua yang bisa terhubung sekaligus.",
+        "statusAllowed": "Bisa terhubung selama 2 menit. Buka GuardedSleep di {name}.",
+        "statusNotConnected": "Tidak terhubung.",
+        "statusReconnecting": "Menyambung ulang sendiri.",
+        "statusWaiting": "Menunggu perangkat ini.",
+        "statusStopped": "Pemantauan di perangkat ini telah berhenti.",
+        "statusNeedsPairAgain": "Tidak terhubung. Pasangkan perangkat ini lagi.",
+        "allowParent": "Izinkan",
+        "manageParents": "Perangkat orang tua"
       },
       "missed": {
         "some": "Saat terputus: {count, plural, other {# suara}} antara {start} dan {end}. Terkeras: {level}.",
@@ -1082,7 +1093,8 @@
         "notMyDevice": "Bukan perangkat saya"
       },
       "troubleshoot": {
-        "askToJoin": "Jika perangkat bayi menyala dan perangkat orang tua lain terhubung, minta salah satunya, atau perangkat bayi, untuk mengizinkan Anda bergabung."
+        "askToJoin": "Jika perangkat bayi menyala dan perangkat orang tua lain terhubung, minta salah satunya, atau perangkat bayi, untuk mengizinkan Anda bergabung.",
+        "babyDeviceHint": "Perangkat terus mencoba sendiri. Jika tetap terputus: di perangkat bayi, buka Perangkat orang tua; jika perangkat ini menampilkan Izinkan di sana, ketuk itu."
       },
       "sensitivity": {
         "windowLabel": "Tangisan terputus: dalam berapa detik"

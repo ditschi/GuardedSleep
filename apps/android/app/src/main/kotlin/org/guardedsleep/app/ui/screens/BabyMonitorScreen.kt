@@ -27,6 +27,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -44,6 +45,7 @@ import org.guardedsleep.app.ui.common.Glyph
 import org.guardedsleep.app.ui.common.GlyphButton
 import org.guardedsleep.app.ui.common.GlyphIcon
 import org.guardedsleep.app.ui.common.GlyphLabel
+import org.guardedsleep.app.ui.common.LocalOverKeyguard
 import org.guardedsleep.app.ui.common.LocalUiEnv
 import org.guardedsleep.app.ui.common.PrimaryButton
 import org.guardedsleep.app.ui.common.QuietButton
@@ -135,7 +137,7 @@ fun BabyMonitorScreen(
                 BabyFacts(b, app)
                 SilenceNotes(b, controller)
                 MicSection(b)
-                ParentDeviceButtons(controller, onManageParents)
+                ParentDeviceButtons(onManageParents)
                 BabyButtons { confirmStop = true }
                 Body(
                     stringResource(R.string.native_ui_kiosk_unlocked_hint),
@@ -165,15 +167,34 @@ fun BabyMonitorScreen(
     }
 }
 
-/** Who the baby is connected to, with the way out when it is not the owner's device. */
+/**
+ * Who the baby is connected to: every connected parent device by its saved name, or that nobody is.
+ * Over the lock screen only the count shows. "Not my device" is the way out when a connected device
+ * is not the owner's.
+ */
 @Composable
 private fun BabyConnectedTo(b: BabyMonitorState, onNotMine: () -> Unit) {
-    val name = b.parentName?.takeIf { it.isNotEmpty() } ?: return
-    Body(
-        stringResource(R.string.native_ui_kiosk_connected_to, name),
-        tag = "baby_connected_to",
-        color = MaterialTheme.colorScheme.onSurface,
-    )
+    val names = b.connectedNames.names
+    val unnamed = stringResource(R.string.native_ui_common_parent_unit_default)
+    val text =
+        when {
+            names.isEmpty() -> stringResource(R.string.native_ui_kiosk_connected_none)
+            LocalOverKeyguard.current ->
+                pluralStringResource(
+                    R.plurals.native_ui_kiosk_parents_connected,
+                    names.size,
+                    names.size,
+                )
+            else ->
+                stringResource(
+                    R.string.native_ui_kiosk_connected_names,
+                    names.joinToString(stringResource(R.string.native_ui_kiosk_names_separator)) {
+                        it.ifBlank { unnamed }
+                    },
+                )
+        }
+    Body(text, tag = "baby_connected_to", color = MaterialTheme.colorScheme.onSurface)
+    if (names.isEmpty()) return
     QuietButton(
         ControlLabel(
             stringResource(R.string.native_ui_connection_not_my_device),
@@ -354,16 +375,9 @@ private fun MicSection(b: BabyMonitorState) {
     Spacer(Modifier.height(8.dp))
 }
 
-/** The two ways to change who may watch: let another parent device join, or manage the list. */
+/** The one way to change who may watch: the Parent devices list, with "Allow" on its rows. */
 @Composable
-private fun ParentDeviceButtons(controller: AppController, onManageParents: () -> Unit) {
-    SecondaryButton(
-        ControlLabel(
-            stringResource(R.string.native_ui_connections_let_another_join),
-            "baby_let_another_join",
-        ),
-        { controller.letAnotherParentJoin() },
-    )
+private fun ParentDeviceButtons(onManageParents: () -> Unit) {
     SecondaryButton(
         ControlLabel(
             stringResource(R.string.native_ui_connections_manage_parents),

@@ -311,7 +311,7 @@ export type SilenceStatus = "silent" | "screen_may_light" | "may_buzz" | "may_ri
 /**
  * The state of one parent link as the baby unit shows it.
  */
-export type HubLinkState = "stopped" | "waiting" | "connected" | "recovering" | "peer_stopped" | "failed" | "released" | "needs_pair_again";
+export type HubLinkState = "stopped" | "waiting" | "connected" | "recovering" | "peer_stopped" | "failed" | "released" | "allowed" | "places_full" | "needs_pair_again";
 
 /**
  * The talk state a parent UI shows (`LinkEvent::TalkChanged`).

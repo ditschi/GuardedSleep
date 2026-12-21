@@ -118,6 +118,10 @@ private fun ConnectionPromptCard(controller: AppController) {
             fontWeight = FontWeight.SemiBold,
         )
         Body(stringResource(R.string.native_notif_prompt_text))
+        Body(
+            stringResource(R.string.native_ui_troubleshoot_baby_device_hint),
+            tag = "parent_prompt_baby_hint",
+        )
         AdaptiveButtonRow {
             PrimaryButton(
                 ControlLabel(

@@ -1151,7 +1151,7 @@ ac13_connected_measure() {
 }
 # AC-13g: both places are held (A connected, B force-stopped without a goodbye, so B keeps its place for
 # the 300 s grace). A third parent (the PSK of saved pairing C, on B's emulator) asks to join in a rejoin
-# window that the baby parent opens by tapping baby_let_another_join, and must get the places-full notice
+# window that parent A opens from its More sheet (parent_let_another_join), and must get the places-full notice
 # over a real DataChannel. The platform logs no places_full event, so the UI id is the evidence.
 ac13_places_full() {
 	local t_stop t_tap
@@ -1164,13 +1164,8 @@ ac13_places_full() {
 	adb -s "$PARENT_B" shell am force-stop "$PKG"
 	launch "$PARENT_B" parent "$GATE_PSK_C"
 	sleep 5
-	adb -s "$BABY" shell input keyevent KEYCODE_WAKEUP
-	# The button sits on the unlocked baby screen; since simplify-navigation the baby starts in the locked kiosk,
-	# which unlocks on hold (500 ms) and slide up (140 dp). Maestro cannot hold before a swipe, so adb draws it.
-	adb -s "$BABY" shell "input motionevent DOWN 540 2100; sleep 1; input motionevent MOVE 540 1900; input motionevent MOVE 540 1600; input motionevent MOVE 540 1400; input motionevent UP 540 1400" ||
-		fail AC-13g "could not draw the kiosk unlock gesture on the baby"
 	t_tap="$(date +%s%3N)"
-	maestro_run "$BABY" open-rejoin-window.yaml || fail AC-13g "the baby's let-another-join button (baby_let_another_join) could not be tapped"
+	maestro_run "$PARENT" open-rejoin-window.yaml || fail AC-13g "parent A's let-another-join item (parent_let_another_join) could not be tapped"
 	maestro_assert "$PARENT_B" assert-places-full.yaml || fail AC-13g "parent B did not show the places-full notice (parent_places_full_screen) within 30 s of the tap"
 	log "AC-13g places-full notice on screen $(($(date +%s%3N) - t_tap)) ms after the tap (includes Maestro start)"
 	if [[ -n "$(event_after "$PARENT" 'alert .*kind=link_lost' "$t_stop")" ]]; then

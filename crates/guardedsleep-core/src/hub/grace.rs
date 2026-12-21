@@ -266,6 +266,11 @@ impl Grace {
         self.join_until = Some(self.join_until.map_or(end, |u| u.max(end)));
     }
 
+    /// Whether a rejoin window (not a probe, not the join window) is open at `now`.
+    pub fn rejoin_open(&self, now: At) -> bool {
+        now < self.rejoin_until
+    }
+
     /// Whether `reopen_join` would open a window now (none open, something released).
     pub fn can_rejoin(&self, now: At) -> bool {
         now >= self.rejoin_until && self.slots.iter().any(|s| s.released)

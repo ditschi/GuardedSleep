@@ -289,6 +289,9 @@
         "touchHint": "Tik voor details",
         "connectedTo": "Verbonden met: {name}",
         "connectedToDefault": "Verbonden met het oudertoestel",
+        "connectedNames": "Verbonden: {names}",
+        "connectedNone": "Geen ouderapparaat is verbonden",
+        "namesSeparator": ", ",
         "dimsIn": "Dit scherm dimt over {seconds} s. Tik er op elk moment op om dit opnieuw te zien.",
         "lostBody": "Al {duration} geen verbinding. Dit toestel blijft stil en maakt zelf opnieuw verbinding.",
         "rowConnection": "Verbinding",
@@ -519,7 +522,15 @@
         "usedDaysAgo": "{count, plural, one {Laatst # dag geleden gebruikt} other {Laatst # dagen geleden gebruikt}}",
         "forgotten": "{name} vergeten",
         "letAnotherJoin": "Een ander ouderapparaat laten meedoen",
-        "manageParents": "Ouderapparaten beheren"
+        "statusPlacesFull": "Niet verbonden. Twee apparaten zijn verbonden; er kunnen er maar twee tegelijk zijn.",
+        "statusAllowed": "Kan 2 minuten verbinden. Open GuardedSleep op {name}.",
+        "statusNotConnected": "Niet verbonden.",
+        "statusReconnecting": "Verbindt zichzelf weer.",
+        "statusWaiting": "Wacht op dit apparaat.",
+        "statusStopped": "Het luisteren is op dit apparaat gestopt.",
+        "statusNeedsPairAgain": "Niet verbonden. Koppel dit apparaat opnieuw.",
+        "allowParent": "Toestaan",
+        "manageParents": "Ouderapparaten"
       },
       "missed": {
         "some": "Tijdens de onderbreking: {count, plural, one {1 geluid} other {# geluiden}} tussen {start} en {end}. Luidst: {level}.",
@@ -1082,7 +1093,8 @@
         "notMyDevice": "Niet mijn apparaat"
       },
       "troubleshoot": {
-        "askToJoin": "Als het babyapparaat aan staat en andere ouderapparaten verbonden zijn, vraag er dan een van, of het babyapparaat, om je te laten meedoen."
+        "askToJoin": "Als het babyapparaat aan staat en andere ouderapparaten verbonden zijn, vraag er dan een van, of het babyapparaat, om je te laten meedoen.",
+        "babyDeviceHint": "Het blijft zelf proberen. Blijft de verbinding weg: open op het babyapparaat Ouderapparaten; staat dit apparaat daar met Toestaan, tik erop."
       },
       "sensitivity": {
         "windowLabel": "Huilen met pauzes: binnen hoeveel seconden"

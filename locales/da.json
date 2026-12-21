@@ -289,6 +289,9 @@
         "touchHint": "Tryk for detaljer",
         "connectedTo": "Forbundet til: {name}",
         "connectedToDefault": "Forbundet til forældreenheden",
+        "connectedNames": "Forbundet: {names}",
+        "connectedNone": "Ingen forælderenhed er forbundet",
+        "namesSeparator": ", ",
         "dimsIn": "Denne skærm dæmpes om {seconds} s. Tryk på den når som helst for at se dette igen.",
         "lostBody": "Ingen forbindelse i {duration}. Denne enhed er tavs og opretter selv forbindelsen igen.",
         "rowConnection": "Forbindelse",
@@ -519,7 +522,15 @@
         "usedDaysAgo": "{count, plural, one {Sidst brugt for # dag siden} other {Sidst brugt for # dage siden}}",
         "forgotten": "{name} glemt",
         "letAnotherJoin": "Lad en anden forældreenhed deltage",
-        "manageParents": "Administrer forældreenheder"
+        "statusPlacesFull": "Ikke forbundet. To enheder er forbundet; der kan kun være to ad gangen.",
+        "statusAllowed": "Kan forbinde i 2 minutter. Åbn GuardedSleep på {name}.",
+        "statusNotConnected": "Ikke forbundet.",
+        "statusReconnecting": "Forbinder igen af sig selv.",
+        "statusWaiting": "Venter på denne enhed.",
+        "statusStopped": "Overvågningen er stoppet på denne enhed.",
+        "statusNeedsPairAgain": "Ikke forbundet. Par denne enhed igen.",
+        "allowParent": "Tillad",
+        "manageParents": "Forældreenheder"
       },
       "missed": {
         "some": "Under afbrydelsen: {count, plural, one {1 lyd} other {# lyde}} mellem {start} og {end}. Højeste: {level}.",
@@ -1082,7 +1093,8 @@
         "notMyDevice": "Ikke min enhed"
       },
       "troubleshoot": {
-        "askToJoin": "Hvis babyenheden er tændt, og andre forældreenheder er forbundet, så bed en af dem, eller babyenheden, om at lade dig deltage."
+        "askToJoin": "Hvis babyenheden er tændt, og andre forældreenheder er forbundet, så bed en af dem, eller babyenheden, om at lade dig deltage.",
+        "babyDeviceHint": "Den prøver selv igen. Hvis forbindelsen udebliver: åbn Forældreenheder på babyenheden; viser denne enhed Tillad der, så tryk på den."
       },
       "sensitivity": {
         "windowLabel": "Gråd med pauser: inden for hvor mange sekunder"

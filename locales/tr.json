@@ -289,6 +289,9 @@
         "touchHint": "Ayrıntılar için dokunun",
         "connectedTo": "Bağlandı: {name}",
         "connectedToDefault": "Ebeveyn cihazına bağlandı",
+        "connectedNames": "Bağlı: {names}",
+        "connectedNone": "Bağlı bir ebeveyn cihazı yok",
+        "namesSeparator": ", ",
         "dimsIn": "Bu ekran {seconds} sn içinde kararacak. Bunu yeniden görmek için istediğiniz zaman dokunun.",
         "lostBody": "{duration} süredir bağlantı yok. Bu cihaz sessiz kalır ve kendiliğinden yeniden bağlanır.",
         "rowConnection": "Bağlantı",
@@ -519,7 +522,15 @@
         "usedDaysAgo": "{count, plural, one {Son kullanım # gün önce} other {Son kullanım # gün önce}}",
         "forgotten": "{name} unutuldu",
         "letAnotherJoin": "Başka bir ebeveyn cihazının katılmasına izin ver",
-        "manageParents": "Ebeveyn cihazlarını yönet"
+        "statusPlacesFull": "Bağlı değil. İki cihaz bağlı; aynı anda en fazla iki cihaz bağlanabilir.",
+        "statusAllowed": "2 dakika boyunca bağlanabilir. {name} cihazında GuardedSleep'i açın.",
+        "statusNotConnected": "Bağlı değil.",
+        "statusReconnecting": "Kendiliğinden yeniden bağlanıyor.",
+        "statusWaiting": "Bu cihaz bekleniyor.",
+        "statusStopped": "Bu cihazda izleme durdu.",
+        "statusNeedsPairAgain": "Bağlı değil. Bu cihazı yeniden eşleştirin.",
+        "allowParent": "İzin ver",
+        "manageParents": "Ebeveyn cihazları"
       },
       "missed": {
         "some": "Bağlantı yokken: {start} ile {end} arasında {count, plural, one {1 ses} other {# ses}}. En yüksek: {level}.",
@@ -1082,7 +1093,8 @@
         "notMyDevice": "Benim cihazım değil"
       },
       "troubleshoot": {
-        "askToJoin": "Bebek cihazı açıksa ve başka ebeveyn cihazları bağlıysa, bunlardan birinden veya bebek cihazından katılmanıza izin vermesini isteyin."
+        "askToJoin": "Bebek cihazı açıksa ve başka ebeveyn cihazları bağlıysa, bunlardan birinden veya bebek cihazından katılmanıza izin vermesini isteyin.",
+        "babyDeviceHint": "Kendiliğinden denemeyi sürdürür. Bağlantı kopuk kalırsa: bebek cihazında Ebeveyn cihazları'nı açın; bu cihaz orada İzin ver gösteriyorsa ona dokunun."
       },
       "sensitivity": {
         "windowLabel": "Aralıklı ağlama: kaç saniye içinde"

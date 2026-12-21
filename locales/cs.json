@@ -289,6 +289,9 @@
         "touchHint": "Dotkněte se pro podrobnosti",
         "connectedTo": "Připojeno k: {name}",
         "connectedToDefault": "Připojeno k rodičovskému zařízení",
+        "connectedNames": "Připojeno: {names}",
+        "connectedNone": "Není připojeno žádné rodičovské zařízení",
+        "namesSeparator": ", ",
         "dimsIn": "Tato obrazovka za {seconds} s ztmavne. Kdykoli se jí dotkněte, uvidíte to znovu.",
         "lostBody": "Žádné připojení už {duration}. Toto zařízení zůstává tiché a samo se znovu připojí.",
         "rowConnection": "Připojení",
@@ -519,7 +522,15 @@
         "usedDaysAgo": "{count, plural, one {Naposledy použito před # dnem} few {Naposledy použito před # dny} many {Naposledy použito před # dne} other {Naposledy použito před # dny}}",
         "forgotten": "{name} zapomenuto",
         "letAnotherJoin": "Nechat připojit další rodičovské zařízení",
-        "manageParents": "Spravovat zařízení rodičů"
+        "statusPlacesFull": "Nepřipojeno. Připojena jsou dvě zařízení; víc než dvě najednou nejde.",
+        "statusAllowed": "Může se připojit po dobu 2 minut. Otevřete GuardedSleep na zařízení {name}.",
+        "statusNotConnected": "Nepřipojeno.",
+        "statusReconnecting": "Připojuje se znovu samo.",
+        "statusWaiting": "Čeká na toto zařízení.",
+        "statusStopped": "Sledování na tomto zařízení bylo zastaveno.",
+        "statusNeedsPairAgain": "Nepřipojeno. Spárujte toto zařízení znovu.",
+        "allowParent": "Povolit",
+        "manageParents": "Zařízení rodičů"
       },
       "missed": {
         "some": "Během výpadku: {count, plural, one {1 zvuk} few {# zvuky} many {# zvuku} other {# zvuků}} mezi {start} a {end}. Nejhlasitější: {level}.",
@@ -1082,7 +1093,8 @@
         "notMyDevice": "Není to moje zařízení"
       },
       "troubleshoot": {
-        "askToJoin": "Pokud je dětské zařízení zapnuté a jsou připojena další rodičovská zařízení, požádejte jedno z nich nebo dětské zařízení, aby vás nechalo připojit."
+        "askToJoin": "Pokud je dětské zařízení zapnuté a jsou připojena další rodičovská zařízení, požádejte jedno z nich nebo dětské zařízení, aby vás nechalo připojit.",
+        "babyDeviceHint": "Zkouší to samo dál. Pokud zůstane odpojeno: na dětském zařízení otevřete Zařízení rodičů; pokud tam toto zařízení nabízí Povolit, klepněte na to."
       },
       "sensitivity": {
         "windowLabel": "Pláč s pauzami: během kolika sekund"

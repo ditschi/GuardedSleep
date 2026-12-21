@@ -289,6 +289,9 @@
         "touchHint": "Dotknij, aby zobaczyć szczegóły",
         "connectedTo": "Połączono z: {name}",
         "connectedToDefault": "Połączono z urządzeniem rodzica",
+        "connectedNames": "Połączone: {names}",
+        "connectedNone": "Żadne urządzenie rodzica nie jest połączone",
+        "namesSeparator": ", ",
         "dimsIn": "Ten ekran przygaśnie za {seconds} s. Dotknij go w dowolnej chwili, aby zobaczyć to ponownie.",
         "lostBody": "Brak połączenia od {duration}. To urządzenie milczy i samo połączy się ponownie.",
         "rowConnection": "Połączenie",
@@ -519,7 +522,15 @@
         "usedDaysAgo": "{count, plural, one {Ostatnio używano # dzień temu} few {Ostatnio używano # dni temu} many {Ostatnio używano # dni temu} other {Ostatnio używano # dnia temu}}",
         "forgotten": "Zapomniano: {name}",
         "letAnotherJoin": "Pozwól dołączyć innemu urządzeniu rodzica",
-        "manageParents": "Zarządzaj urządzeniami rodziców"
+        "statusPlacesFull": "Brak połączenia. Połączone są dwa urządzenia; naraz mogą być tylko dwa.",
+        "statusAllowed": "Może się połączyć przez 2 minuty. Otwórz GuardedSleep na urządzeniu {name}.",
+        "statusNotConnected": "Brak połączenia.",
+        "statusReconnecting": "Łączy się ponownie samo.",
+        "statusWaiting": "Czeka na to urządzenie.",
+        "statusStopped": "Monitorowanie na tym urządzeniu zostało zatrzymane.",
+        "statusNeedsPairAgain": "Brak połączenia. Sparuj to urządzenie ponownie.",
+        "allowParent": "Zezwól",
+        "manageParents": "Urządzenia rodziców"
       },
       "missed": {
         "some": "W czasie braku połączenia: {count, plural, one {1 dźwięk} few {# dźwięki} many {# dźwięków} other {# dźwięku}} między {start} a {end}. Najgłośniej: {level}.",
@@ -1082,7 +1093,8 @@
         "notMyDevice": "To nie moje urządzenie"
       },
       "troubleshoot": {
-        "askToJoin": "Jeśli urządzenie dziecka jest włączone, a inne urządzenia rodzica są połączone, poproś jedno z nich lub urządzenie dziecka o dołączenie."
+        "askToJoin": "Jeśli urządzenie dziecka jest włączone, a inne urządzenia rodzica są połączone, poproś jedno z nich lub urządzenie dziecka o dołączenie.",
+        "babyDeviceHint": "Urządzenie próbuje samo. Jeśli nadal brak połączenia: na urządzeniu dziecka otwórz Urządzenia rodziców; jeśli to urządzenie ma tam przycisk Zezwól, dotknij go."
       },
       "sensitivity": {
         "windowLabel": "Płacz z przerwami: w ciągu ilu sekund"

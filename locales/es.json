@@ -289,6 +289,9 @@
         "touchHint": "Toque para ver detalles",
         "connectedTo": "Conectado a: {name}",
         "connectedToDefault": "Conectado al dispositivo de los padres",
+        "connectedNames": "Conectados: {names}",
+        "connectedNone": "Ningún dispositivo de los padres está conectado",
+        "namesSeparator": ", ",
         "dimsIn": "Esta pantalla se atenúa en {seconds} s. Tóquela cuando quiera para verlo de nuevo.",
         "lostBody": "Sin conexión desde hace {duration}. Este dispositivo permanece en silencio y vuelve a conectarse solo.",
         "rowConnection": "Conexión",
@@ -519,7 +522,15 @@
         "usedDaysAgo": "{count, plural, one {Último uso hace # día} many {Último uso hace # de días} other {Último uso hace # días}}",
         "forgotten": "{name} olvidado",
         "letAnotherJoin": "Dejar que otro dispositivo de padres se una",
-        "manageParents": "Gestionar dispositivos de los padres"
+        "statusPlacesFull": "No conectado. Hay dos dispositivos conectados; solo caben dos a la vez.",
+        "statusAllowed": "Puede conectarse durante 2 minutos. Abre GuardedSleep en {name}.",
+        "statusNotConnected": "No conectado.",
+        "statusReconnecting": "Vuelve a conectarse solo.",
+        "statusWaiting": "Esperando a este dispositivo.",
+        "statusStopped": "La supervisión se ha detenido en este dispositivo.",
+        "statusNeedsPairAgain": "No conectado. Vincula este dispositivo de nuevo.",
+        "allowParent": "Permitir",
+        "manageParents": "Dispositivos de los padres"
       },
       "missed": {
         "some": "Durante la desconexión: {count, plural, one {1 sonido} many {# de sonidos} other {# sonidos}} entre las {start} y las {end}. El más fuerte: {level}.",
@@ -1086,7 +1097,8 @@
         "notMyDevice": "No es mi dispositivo"
       },
       "troubleshoot": {
-        "askToJoin": "Si el dispositivo del bebé está encendido y hay otros dispositivos de padres conectados, pide a uno de ellos, o al dispositivo del bebé, que te deje unirte."
+        "askToJoin": "Si el dispositivo del bebé está encendido y hay otros dispositivos de padres conectados, pide a uno de ellos, o al dispositivo del bebé, que te deje unirte.",
+        "babyDeviceHint": "Sigue intentándolo solo. Si sigue desconectado: en el dispositivo del bebé, abre Dispositivos de los padres; si este dispositivo muestra Permitir allí, tócalo."
       },
       "sensitivity": {
         "windowLabel": "Llanto con pausas: en cuántos segundos"

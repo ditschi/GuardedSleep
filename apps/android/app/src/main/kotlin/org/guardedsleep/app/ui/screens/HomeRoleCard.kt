@@ -241,6 +241,7 @@ internal fun RoleList(controller: AppController, spec: HomeRoleSpec, dialogs: Ro
                         else controller.clearDefaultConnection(role)
                     },
                     onManager = { on -> controller.setConnectionManager(role, c.id, on) },
+                    onAllow = { controller.letAnotherParentJoin() },
                 ),
             )
         }

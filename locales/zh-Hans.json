@@ -289,6 +289,9 @@
         "touchHint": "轻触查看详情",
         "connectedTo": "已连接到：{name}",
         "connectedToDefault": "已连接到家长设备",
+        "connectedNames": "已连接：{names}",
+        "connectedNone": "没有已连接的家长设备",
+        "namesSeparator": "、",
         "dimsIn": "此屏幕将在 {seconds} 秒后变暗。随时轻触屏幕即可再次查看。",
         "lostBody": "已断开连接 {duration}。此设备保持静音，并会自动重新连接。",
         "rowConnection": "连接",
@@ -519,7 +522,15 @@
         "usedDaysAgo": "{count, plural, other {上次使用于 # 天前}}",
         "forgotten": "已忘记{name}",
         "letAnotherJoin": "允许另一台家长设备加入",
-        "manageParents": "管理家长设备"
+        "statusPlacesFull": "未连接。已有两台设备连接；同时最多只能有两台。",
+        "statusAllowed": "可连接 2 分钟。请在 {name} 上打开 GuardedSleep。",
+        "statusNotConnected": "未连接。",
+        "statusReconnecting": "正在自动重新连接。",
+        "statusWaiting": "正在等待此设备。",
+        "statusStopped": "此设备上的监听已停止。",
+        "statusNeedsPairAgain": "未连接。请重新配对此设备。",
+        "allowParent": "允许",
+        "manageParents": "家长设备"
       },
       "missed": {
         "some": "断开期间：{start} 至 {end} 之间有 {count, plural, other {# 次声音}}。最响：{level}。",
@@ -1082,7 +1093,8 @@
         "notMyDevice": "不是我的设备"
       },
       "troubleshoot": {
-        "askToJoin": "如果宝宝设备已开机且其他家长设备已连接，请让其中一台或宝宝设备允许你加入。"
+        "askToJoin": "如果宝宝设备已开机且其他家长设备已连接，请让其中一台或宝宝设备允许你加入。",
+        "babyDeviceHint": "它会自动继续尝试。如果仍未连接：在宝宝设备上打开“家长设备”；如果那里显示本设备的“允许”，请点按它。"
       },
       "sensitivity": {
         "windowLabel": "断断续续的哭声：在多少秒内"

@@ -289,6 +289,9 @@
         "touchHint": "Atingeți pentru detalii",
         "connectedTo": "Conectat la: {name}",
         "connectedToDefault": "Conectat la dispozitivul părintelui",
+        "connectedNames": "Conectate: {names}",
+        "connectedNone": "Niciun dispozitiv al părinților nu este conectat",
+        "namesSeparator": ", ",
         "dimsIn": "Acest ecran se întunecă în {seconds} s. Atingeți-l oricând pentru a vedea din nou.",
         "lostBody": "Nicio conexiune de {duration}. Acest dispozitiv rămâne tăcut și se reconectează singur.",
         "rowConnection": "Conexiune",
@@ -519,7 +522,15 @@
         "usedDaysAgo": "{count, plural, one {Folosit ultima dată acum # zi} few {Folosit ultima dată acum # zile} other {Folosit ultima dată acum # de zile}}",
         "forgotten": "{name} uitat",
         "letAnotherJoin": "Lasă un alt dispozitiv de părinte să se alăture",
-        "manageParents": "Gestionează dispozitivele părinților"
+        "statusPlacesFull": "Neconectat. Două dispozitive sunt conectate; pot fi doar două în același timp.",
+        "statusAllowed": "Se poate conecta 2 minute. Deschide GuardedSleep pe {name}.",
+        "statusNotConnected": "Neconectat.",
+        "statusReconnecting": "Se reconectează singur.",
+        "statusWaiting": "Așteaptă acest dispozitiv.",
+        "statusStopped": "Monitorizarea s-a oprit pe acest dispozitiv.",
+        "statusNeedsPairAgain": "Neconectat. Asociază din nou acest dispozitiv.",
+        "allowParent": "Permite",
+        "manageParents": "Dispozitivele părinților"
       },
       "missed": {
         "some": "În timpul deconectării: {count, plural, one {1 sunet} few {# sunete} other {# de sunete}} între {start} și {end}. Cel mai puternic: {level}.",
@@ -1082,7 +1093,8 @@
         "notMyDevice": "Nu este dispozitivul meu"
       },
       "troubleshoot": {
-        "askToJoin": "Dacă dispozitivul bebelușului este pornit și alte dispozitive de părinte sunt conectate, cere unuia dintre ele, sau dispozitivului bebelușului, să te lase să te alături."
+        "askToJoin": "Dacă dispozitivul bebelușului este pornit și alte dispozitive de părinte sunt conectate, cere unuia dintre ele, sau dispozitivului bebelușului, să te lase să te alături.",
+        "babyDeviceHint": "Încearcă singur în continuare. Dacă rămâne deconectat: pe dispozitivul bebelușului deschideți Dispozitivele părinților; dacă acest dispozitiv arată acolo Permite, atingeți-l."
       },
       "sensitivity": {
         "windowLabel": "Plâns cu pauze: în câte secunde"

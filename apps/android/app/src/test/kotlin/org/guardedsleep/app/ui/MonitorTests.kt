@@ -13,6 +13,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionContains
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
@@ -302,4 +303,36 @@ class MonitorTests : ShotBase() {
             assertTrue(c.calls.contains("stopMonitoring"))
             onNodeWithTag("dialog_stop_confirm").assertDoesNotExist()
         }
+
+    // spec: connection-status/hint-with-the-prompt
+    @Test
+    fun thePromptCardAlsoSendsTheParentToTheBabyDevice() = runComposeUiTest {
+        val c =
+            FakeAppController(
+                app = monitoring,
+                parent =
+                    ParentMonitorState(
+                        link = link(LinkPhase.CONNECTING, 1),
+                        connectionPrompt = true,
+                    ),
+            )
+        show { ParentMonitorScreen(c, {}) }
+        onNodeWithTag("parent_prompt_baby_hint")
+            .assertTextEquals(
+                "It keeps trying by itself. If it stays disconnected: on the baby device, open " +
+                    "Parent devices; if this device shows Allow there, tap it."
+            )
+    }
+
+    // spec: connection-status/no-hint-before-the-prompt
+    @Test
+    fun beforeThePromptThereIsNoHintToTheBabyDevice() = runComposeUiTest {
+        val c =
+            FakeAppController(
+                app = monitoring,
+                parent = ParentMonitorState(link = link(LinkPhase.CONNECTING, 1)),
+            )
+        show { ParentMonitorScreen(c, {}) }
+        onNodeWithTag("parent_prompt_baby_hint").assertDoesNotExist()
+    }
 }
