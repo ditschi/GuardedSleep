@@ -117,6 +117,69 @@ pub(super) fn visiting() -> Run {
     r
 }
 
+/// One loud report a second from `from` to `to` (ms).
+fn loud_seconds(r: &mut Run, from: u64, to: u64) {
+    for t in (from..=to).step_by(1_000) {
+        r.noise_alert_at(at(t));
+    }
+}
+
+/// A paused monitor while the other parent holds a visit until `until`, with 100 s of loud
+/// reports (100 s to 200 s) in the meantime.
+fn paused_under_a_visit(until: u64) -> Run {
+    let mut r = paused_monitor();
+    peer_holds(&mut r, 1_000, until, ChildStateMode::Visit);
+    loud_seconds(&mut r, 100_000, 200_000);
+    r
+}
+
+/// A parent with a running loud event at 5 s (or `event_at`) under the other parent's state.
+fn loud_event_under(r: &mut Run, event_at: u64) {
+    r.loud_until = u64::MAX;
+    r.noise_alert_at(at(event_at));
+}
+
+/// A loud event starts at `event_at` while the other parent's visit runs; the visit ends at `end`.
+fn event_under_a_visit_that_ends(event_at: u64, end: u64) -> Run {
+    let mut r = Run::quiet(&[(NOW, NOW)]);
+    peer_holds(&mut r, 1_000, end, ChildStateMode::Visit);
+    loud_event_under(&mut r, event_at);
+    peer_ends(&mut r, end);
+    r
+}
+
+/// The holder's own link drops at 10 s and stays down until 200 s.
+fn lost_holder() -> Run {
+    let mut r = visiting();
+    r.advance_to(10_000);
+    r.connected = false;
+    r.advance_to(200_000);
+    r
+}
+
+fn reached_level_3(r: &Run) -> bool {
+    r.timeline
+        .iter()
+        .any(|(_, e)| matches!(e, LinkEvent::Status { status } if status.level == 3))
+}
+
+/// Exactly one normal (not gentle) alert has started, and within `from..=to` ms.
+fn assert_one_normal_alert_within(r: &Run, from: u64, to: u64, what: &str) {
+    let started = alerts_started(r);
+    assert!(
+        matches!(started.as_slice(), [(t, _, false)] if (from..=to).contains(t)),
+        "{what}: {started:?}"
+    );
+}
+
+/// A visit that starts at `from` asks nothing before `wait` and exactly once at it.
+fn assert_first_question_after(r: &mut Run, from: u64, wait: u64) {
+    r.advance_to(from + wait - 1_000);
+    assert_eq!(asks(r), vec![], "not before the wait");
+    r.advance_to(from + wait + 1_000);
+    assert_eq!(asks(r), vec![(from + wait, 1)]);
+}
+
 #[test]
 // spec: parent-alerts/silenced-parent-stays-calm
 fn a_new_event_while_the_other_parent_is_with_the_child_starts_no_alert() {
@@ -173,11 +236,7 @@ fn a_full_alarm_while_the_other_parent_is_with_the_child_does_not_ring() {
 // spec: parent-alerts/quiet-parent-gets-nothing-and-no-breakthrough
 fn sustained_crying_does_not_break_through_quiet_while_the_other_parent_is_with_the_child() {
     // Quiet runs 0 to 10 min; the other parent is with the child from 1 s to 5 min.
-    let mut r = paused_monitor();
-    peer_holds(&mut r, 1_000, 300_000, ChildStateMode::Visit);
-    for t in (100_000..=200_000).step_by(1_000) {
-        r.noise_alert_at(at(t));
-    }
+    let mut r = paused_under_a_visit(300_000);
     r.advance_to(210_000);
     assert_eq!(ended_within(&r, 0, u64::MAX), vec![], "no breakthrough");
     assert_eq!(alerts_started(&r), vec![]);
@@ -186,11 +245,7 @@ fn sustained_crying_does_not_break_through_quiet_while_the_other_parent_is_with_
 #[test]
 // spec: parent-alerts/the-state-suspends-the-other-parent-s-quiet
 fn quiet_keeps_its_end_time_under_the_other_parents_state() {
-    let mut r = paused_monitor();
-    peer_holds(&mut r, 1_000, 700_000, ChildStateMode::Visit);
-    for t in (100_000..=200_000).step_by(1_000) {
-        r.noise_alert_at(at(t));
-    }
+    let mut r = paused_under_a_visit(700_000);
     r.advance_to(610_000);
     assert_eq!(
         ended_within(&r, 0, u64::MAX),
@@ -203,17 +258,11 @@ fn quiet_keeps_its_end_time_under_the_other_parents_state() {
 #[test]
 // spec: parent-alerts/the-state-suspends-the-other-parent-s-quiet
 fn the_breakthrough_count_starts_fresh_when_the_state_ends() {
-    let mut r = paused_monitor();
-    peer_holds(&mut r, 1_000, 250_000, ChildStateMode::Visit);
-    for t in (100_000..=200_000).step_by(1_000) {
-        r.noise_alert_at(at(t));
-    }
+    let mut r = paused_under_a_visit(250_000);
     peer_ends(&mut r, 250_000);
     // 45 s of loud time after the end: with the 100 s from before carried over it would break
     // through at once; fresh, it stays short of 60 s.
-    for t in (251_000..=295_000).step_by(1_000) {
-        r.noise_alert_at(at(t));
-    }
+    loud_seconds(&mut r, 251_000, 295_000);
     r.advance_to(300_000);
     assert_eq!(ended_within(&r, 0, u64::MAX), vec![], "{:?}", r.timeline);
 }
@@ -221,16 +270,13 @@ fn the_breakthrough_count_starts_fresh_when_the_state_ends() {
 #[test]
 // spec: parent-alerts/other-parent-claimed
 fn a_running_event_alerts_at_once_and_normally_when_the_state_ends() {
-    let mut r = Run::quiet(&[(NOW, NOW)]);
-    peer_holds(&mut r, 1_000, 120_000, ChildStateMode::Visit);
-    r.loud_until = u64::MAX;
-    r.noise_alert_at(at(5_000));
-    peer_ends(&mut r, 120_000);
+    let mut r = event_under_a_visit_that_ends(5_000, 120_000);
     r.advance_to(125_000);
-    let started = alerts_started(&r);
-    assert!(
-        matches!(started.as_slice(), [(t, _, false)] if (120_000..=121_000).contains(t)),
-        "one normal alert at the end, none before: {started:?}"
+    assert_one_normal_alert_within(
+        &r,
+        120_000,
+        121_000,
+        "one normal alert at the end, none before",
     );
     assert_eq!(soft_windows(&r), vec![], "no gentle start after a state");
 }
@@ -240,16 +286,11 @@ fn a_running_event_alerts_at_once_and_normally_when_the_state_ends() {
 fn alerts_on_ends_the_silence_on_this_device_only() {
     let mut r = Run::quiet(&[(NOW, NOW)]);
     from_hub(&mut r, 1_000, other(ChildStateMode::Stay));
-    r.loud_until = u64::MAX;
-    r.noise_alert_at(at(5_000));
+    loud_event_under(&mut r, 5_000);
     from_hub(&mut r, 21_000, other(ChildStateMode::Refresh));
     r.input_at(at(30_000), LinkInput::AlertsOn);
     r.advance_to(35_000);
-    let started = alerts_started(&r);
-    assert!(
-        matches!(started.as_slice(), [(t, _, false)] if (30_000..=31_000).contains(t)),
-        "the running event alerts at once: {started:?}"
-    );
+    assert_one_normal_alert_within(&r, 30_000, 31_000, "the running event alerts at once");
     assert!(!peer_cleared(&r), "the other parent's state is unchanged");
 }
 
@@ -257,15 +298,10 @@ fn alerts_on_ends_the_silence_on_this_device_only() {
 // spec: parent-alerts/alerts-on-during-a-visit
 fn alerts_on_during_a_visit_alerts_again_and_a_later_event_alerts_normally() {
     let mut r = silenced();
-    r.loud_until = u64::MAX;
-    r.noise_alert_at(at(5_000));
+    loud_event_under(&mut r, 5_000);
     r.input_at(at(30_000), LinkInput::AlertsOn);
     r.advance_to(35_000);
-    assert!(
-        matches!(alerts_started(&r).as_slice(), [(t, _, false)] if (30_000..=31_000).contains(t)),
-        "{:?}",
-        alerts_started(&r)
-    );
+    assert_one_normal_alert_within(&r, 30_000, 31_000, "alerts again");
     // A refresh of the same state does not silence this device again.
     from_hub(&mut r, 40_000, other(ChildStateMode::Refresh));
     assert!(!peer_cleared(&r));
@@ -275,17 +311,14 @@ fn alerts_on_during_a_visit_alerts_again_and_a_later_event_alerts_normally() {
 #[test]
 // spec: parent-alerts/no-gentle-start-after-a-child-state
 fn no_gentle_start_after_the_other_parents_state_ends() {
-    let mut r = Run::quiet(&[(NOW, NOW)]);
-    peer_holds(&mut r, 1_000, 100_000, ChildStateMode::Visit);
-    r.loud_until = u64::MAX;
-    r.noise_alert_at(at(50_000));
-    peer_ends(&mut r, 100_000);
+    let mut r = event_under_a_visit_that_ends(50_000, 100_000);
     r.advance_to(120_000);
     assert_eq!(soft_windows(&r), vec![]);
-    assert!(
-        matches!(alerts_started(&r).as_slice(), [(t, _, false)] if *t >= 100_000),
-        "silent until the end, then one normal alert: {:?}",
-        alerts_started(&r)
+    assert_one_normal_alert_within(
+        &r,
+        100_000,
+        u64::MAX,
+        "silent until the end, then one normal",
     );
 }
 
@@ -322,10 +355,7 @@ fn starting_a_child_state_ends_the_own_quiet_for_good() {
 // spec: parent-alerts/with-the-child-while-no-alert-runs
 fn the_question_comes_after_30_min_without_an_alert() {
     let mut r = visiting();
-    r.advance_to(1_000 + 30 * MIN - 1_000);
-    assert_eq!(asks(&r), vec![], "not before 30 min");
-    r.advance_to(1_000 + 30 * MIN + 1_000);
-    assert_eq!(asks(&r), vec![(1_000 + 30 * MIN, 1)]);
+    assert_first_question_after(&mut r, 1_000, 30 * MIN);
 }
 
 #[test]
@@ -338,10 +368,7 @@ fn the_question_comes_after_15_min_when_an_alert_runs() {
             mode: ChildStateMode::Visit,
         },
     );
-    r.advance_to(100_000 + 15 * MIN - 1_000);
-    assert_eq!(asks(&r), vec![], "not before 15 min");
-    r.advance_to(100_000 + 15 * MIN + 1_000);
-    assert_eq!(asks(&r), vec![(100_000 + 15 * MIN, 1)]);
+    assert_first_question_after(&mut r, 100_000, 15 * MIN);
 }
 
 #[test]
@@ -419,25 +446,15 @@ fn the_holder_ends_its_state_when_its_own_link_is_down_for_60_s() {
 #[test]
 // spec: parent-alerts/connection-lost-while-with-the-child-failure
 fn the_connection_alarm_runs_on_while_the_holder_is_with_the_child_and_ends_the_state() {
-    let mut r = visiting();
-    r.advance_to(10_000);
-    r.connected = false;
-    r.advance_to(200_000);
-    let level_3 = r
-        .timeline
-        .iter()
-        .any(|(_, e)| matches!(e, LinkEvent::Status { status } if status.level == 3));
-    assert!(level_3, "the connection levels climb as usual");
+    let r = lost_holder();
+    assert!(reached_level_3(&r), "the connection levels climb as usual");
     assert_eq!(holder_ends(&r).len(), 1, "and the state is over by then");
 }
 
 #[test]
 // spec: parent-alerts/the-holder-s-own-connection-stays-lost-failure
 fn the_holder_stays_lost_after_the_state_ended_and_alerts_are_normal() {
-    let mut r = visiting();
-    r.advance_to(10_000);
-    r.connected = false;
-    r.advance_to(200_000);
+    let mut r = lost_holder();
     assert_eq!(holder_ends(&r).len(), 1);
     r.noise_alert_at(at(210_000));
     assert!(
@@ -453,11 +470,7 @@ fn the_silenced_device_never_loses_its_connection_alarm() {
     let mut r = silenced();
     r.connected = false;
     r.advance_to(200_000);
-    let level_3 = r
-        .timeline
-        .iter()
-        .any(|(_, e)| matches!(e, LinkEvent::Status { status } if status.level == 3));
-    assert!(level_3, "the connection alarm is not silenced");
+    assert!(reached_level_3(&r), "the connection alarm is not silenced");
     assert!(
         r.timeline.iter().any(|(_, e)| matches!(
             e,

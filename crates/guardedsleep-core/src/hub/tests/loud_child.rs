@@ -61,11 +61,20 @@ struct Log {
 
 impl Log {
     fn take(&mut self, now: u64, actions: &[HubAction]) {
+        self.take_asks(now, actions);
+        self.take_ends(now, actions);
+        self.take_alarms(now, actions);
+    }
+
+    fn take_asks(&mut self, now: u64, actions: &[HubAction]) {
         for m in results(actions, 0) {
             if matches!(m, DataMessage::ChildStateResult { ask: true, .. }) {
                 self.asks.push(now);
             }
         }
+    }
+
+    fn take_ends(&mut self, now: u64, actions: &[HubAction]) {
         for m in others(actions, 1) {
             if let DataMessage::ChildStateOther {
                 mode: crate::protocol::ChildStateMode::End,
@@ -76,6 +85,9 @@ impl Log {
                 self.ends.push((now, r));
             }
         }
+    }
+
+    fn take_alarms(&mut self, now: u64, actions: &[HubAction]) {
         for m in sent(actions, id(1)) {
             if matches!(
                 m,
@@ -123,13 +135,20 @@ fn quiet_lead(hub: &mut BabyHub) -> u64 {
     lead
 }
 
+/// A staying hub with loud noise from the quiet lead-in for `span` ms and no tap: the hub, what it
+/// did, and when Ben's gate opened.
+fn untapped_loud_run(span: u64) -> (BabyHub, Log, u64) {
+    let mut hub = staying(0.12);
+    let l0 = quiet_lead(&mut hub);
+    let log = drive(&mut hub, (l0, l0 + span), LOUD, &[]);
+    let event = *log.ben_alarms.first().expect("Ben's gate opened");
+    (hub, log, event)
+}
+
 #[test]
 // spec: parent-alerts/the-staying-device-asks-during-long-noise
 fn long_noise_asks_the_holder_2_minutes_after_the_event_starts_and_every_30_seconds() {
-    let mut hub = staying(0.12);
-    let l0 = quiet_lead(&mut hub);
-    let log = drive(&mut hub, (l0, l0 + 4 * MIN), LOUD, &[]);
-    let event = *log.ben_alarms.first().expect("Ben's gate opened");
+    let (_hub, log, event) = untapped_loud_run(4 * MIN);
     assert!(
         matches!(log.asks.first(), Some(t) if (event + 2 * MIN..=event + 2 * MIN + 500).contains(t)),
         "first ask 2 min after Ben's event at {event}: {:?}",
@@ -146,10 +165,7 @@ fn long_noise_asks_the_holder_2_minutes_after_the_event_starts_and_every_30_seco
 #[test]
 // spec: parent-alerts/no-answer-alerts-the-other-parent
 fn no_tap_for_5_minutes_ends_the_state_as_unconfirmed_and_ben_alerts_at_once() {
-    let mut hub = staying(0.12);
-    let l0 = quiet_lead(&mut hub);
-    let log = drive(&mut hub, (l0, l0 + 6 * MIN), LOUD, &[]);
-    let event = *log.ben_alarms.first().expect("Ben's gate opened");
+    let (hub, log, event) = untapped_loud_run(6 * MIN);
     assert!(
         matches!(&log.ends[..], [(t, ChildStateReason::Unconfirmed)]
             if (event + 5 * MIN..=event + 5 * MIN + 500).contains(t)),
