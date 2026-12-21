@@ -14,8 +14,10 @@ internal class ConnectionBook(
     private val pairings: RolePairings,
     /** Today as a local epoch day. */
     val today: () -> Int = { 0 },
-    /** The hub of the running session has a verified link to this parent right now. */
-    private val connectedNow: (Role, ConnectionId) -> Boolean = { _, _ -> false },
+    /**
+     * The running session's hub: who is connected right now, and a rename that takes effect live.
+     */
+    private val live: RunForgetter,
 ) {
     /**
      * The pairing this session uses: the user's choice while it still exists, else the default
@@ -97,7 +99,7 @@ internal class ConnectionBook(
                 it.isDefault,
                 it.id == active,
                 LastUsedDay.clamped(it.lastUsedDay, today),
-                connected = connectedNow(role, it.id),
+                connected = live.connectedNow(role, it.id),
                 manager = it.manager,
             )
         }
@@ -107,7 +109,10 @@ internal class ConnectionBook(
 
     /** Renames a saved connection; false when it is not saved or the name is refused. */
     fun rename(role: Role, id: ConnectionId, name: String): Boolean =
-        isSaved(role, id) && pairings.rename(role, id, name)
+        (isSaved(role, id) && pairings.rename(role, id, name)).also {
+            // A rename on the baby unit reaches the running hub link at once (`one-quiet-rule`).
+            if (it && role == Role.BABY) live.setSavedName(id, name)
+        }
 
     /** Cold start: the pre-roles pairing migrates, a stopped session forgets its choices. */
     fun startFresh() {

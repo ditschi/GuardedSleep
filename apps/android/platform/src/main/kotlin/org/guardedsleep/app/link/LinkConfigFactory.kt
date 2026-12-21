@@ -67,6 +67,7 @@ internal fun buildLinkConfig(
         allowDevLoopback = BuildConfig.DEBUG,
         manager = pending.manager,
         parentName = if (role == CoreRole.BABY) pending.parentName else "",
+        savedName = if (role == CoreRole.BABY) pending.savedName else "",
         // A tombstone seat of the baby hub: the core answers `places_removed` only, in its windows.
         removedAtS = pending.removedAtS?.toULong(),
         pairedBefore = spec.pairedBefore,

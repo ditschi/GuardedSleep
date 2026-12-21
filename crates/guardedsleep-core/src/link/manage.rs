@@ -81,6 +81,24 @@ impl Link {
         self.cfg.removed_at_s = Some(unix_s);
         self.cfg.manager = false;
         self.cfg.parent_name.clear();
+        self.cfg.saved_name.clear();
+    }
+
+    /// Hub: the baby unit's saved name for this parent device replaces the one in force; an
+    /// empty or unusable name clears it. Only the unlocked baby unit sends it.
+    pub(crate) fn set_saved_name(&mut self, name: &str) {
+        self.cfg.saved_name = clean_device_name(name);
+    }
+
+    /// Hub: the name the child-state lines use: the one saved on the baby unit, else the one the
+    /// parent device announced, else empty (`one-quiet-rule`, owner 2026-12-21).
+    pub(crate) fn child_state_name(&self) -> String {
+        let saved = clean_device_name(&self.cfg.saved_name);
+        if saved.is_empty() {
+            clean_device_name(&self.cfg.parent_name)
+        } else {
+            saved
+        }
     }
 
     /// Hub: the name the parent sent, or empty.

@@ -123,6 +123,13 @@ data class StoredPairing(
      * and deleted with it; never sent, never logged.
      */
     val ownGate: StoredOwnGate? = null,
+    /**
+     * Baby: the user renamed this parent device on the baby unit (`connectionName` is then the
+     * user's, not a copy of the announced name). Only then the core uses it in the child-state
+     * lines, so a parent that renames its own device still updates an untouched row. Sealed with
+     * the record; never sent, never logged.
+     */
+    val nameByUser: Boolean = false,
 ) {
     /** Something that only a user start, a user stop or forgetting ends. */
     val hasSessionState: Boolean
@@ -250,6 +257,7 @@ class PairingStore(file: File, cipher: PairingCipher) {
                                 it.optLong("w", StoredOwnGate.DEFAULT_WINDOW_MS),
                             )
                         },
+                        o.optBoolean("nu", false),
                     )
                 )
             }
@@ -277,6 +285,7 @@ class PairingStore(file: File, cipher: PairingCipher) {
         pairing.pairingId?.let { o.put("pi", it.value) }
         if (pairing.manager) o.put("mg", true)
         pairing.removedAtS?.let { o.put("ra", it) }
+        if (pairing.nameByUser) o.put("nu", true)
         pairing.ownGate?.let {
             o.put(
                 "g",
@@ -559,11 +568,16 @@ class RolePairings(
         return true
     }
 
-    /** Renames a connection; false when [name] breaks [ConnectionName] or the pairing is gone. */
+    /**
+     * Renames a connection; false when [name] breaks [ConnectionName] or the pairing is gone.
+     * [byUser] false is the automatic name from the peer, which never marks the name as the user's.
+     */
     @Synchronized
-    fun rename(role: Role, id: ConnectionId, name: String): Boolean {
+    fun rename(role: Role, id: ConnectionId, name: String, byUser: Boolean = true): Boolean {
         val normalized = ConnectionName.normalize(name) ?: return false
-        return store(role, id).update { it.copy(connectionName = normalized) }
+        return store(role, id).update {
+            it.copy(connectionName = normalized, nameByUser = it.nameByUser || byUser)
+        }
     }
 
     /** Sets the manager permission of a saved baby-side pairing; false when it is gone. */

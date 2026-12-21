@@ -51,6 +51,11 @@ internal class PendingPairing(
     val manager: Boolean = false,
     /** The stored name of the parent device, the core's first value for the manage list. */
     val parentName: String = "",
+    /**
+     * Baby: the name the user gave this parent device on the baby unit, empty when none; the core
+     * prefers it to the announced name (`one-quiet-rule`). Never logged.
+     */
+    val savedName: String = "",
     /** Baby tombstone: the Unix second the parent device was removed; null for a live pairing. */
     val removedAtS: Long? = null,
     /** Baby: the gate values this parent set for its own link; restored after the start. */
@@ -69,6 +74,7 @@ internal class PendingPairing(
                 pinUntilS = stored.pinUntilS,
                 manager = stored.manager,
                 parentName = stored.connectionName.orEmpty(),
+                savedName = stored.connectionName.takeIf { stored.nameByUser }.orEmpty(),
                 removedAtS = stored.removedAtS,
                 ownGate = stored.ownGate,
             )

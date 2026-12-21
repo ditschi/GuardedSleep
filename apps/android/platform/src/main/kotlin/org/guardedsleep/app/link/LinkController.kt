@@ -157,8 +157,7 @@ class LinkController(
     private val babyModel =
         BabyModel(clock) { pairings.list(Role.BABY).associate { it.id to (it.name ?: "") } }
     private val runForgetter = RunForgetter({ run }, clock)
-    private val connections =
-        ConnectionBook(settingsRepo, pairings, lastUsed::today, runForgetter::connectedNow)
+    private val connections = ConnectionBook(settingsRepo, pairings, lastUsed::today, runForgetter)
 
     private val appStates =
         AppStateFactory(settingsRepo, pairings, connections, talkGate, deviceCheck)

@@ -156,6 +156,18 @@ internal class BabyHubHost(
     }
 
     /**
+     * Hands the baby unit's saved name of [seat]'s parent device to the core, which prefers it to
+     * the announced one in the child-state lines. The core cleans it; nothing a parent sends can
+     * reach this input.
+     */
+    fun setSavedName(seat: HubSeat, name: String, now: ElapsedMs) {
+        if (seats[seat.link] !== seat) return
+        val link = seat.link.toUByte()
+        val actions = hub.handle(now.value.toULong(), HubInput.SetSavedName(link, name))
+        route(now.value.toULong(), link, actions)
+    }
+
+    /**
      * The hub's actions for the runner of [origin] come back; the others go to their runners. Hub
      * events are handled here, [seen] sees them too.
      */
