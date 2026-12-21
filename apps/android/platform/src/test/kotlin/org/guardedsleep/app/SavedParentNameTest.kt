@@ -20,9 +20,9 @@ import org.junit.rules.TemporaryFolder
 
 /**
  * The baby unit's own name for a parent device reaches the core at every start, and only when the
- * user set it (`one-quiet-rule`, "The baby unit's saved name wins"): a name that is merely a copy of
- * the announced one stays out, so a parent that renames its own device still updates an untouched
- * row.
+ * user set it (`one-quiet-rule`, "The baby unit's saved name wins"): a name that is merely a copy
+ * of the announced one stays out, so a parent that renames its own device still updates an
+ * untouched row.
  */
 class SavedParentNameTest {
     @get:Rule val tmp = TemporaryFolder()
