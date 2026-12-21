@@ -2,7 +2,6 @@ package org.guardedsleep.app
 
 import android.content.Context
 import android.os.Bundle
-import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
@@ -21,9 +20,9 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.guardedsleep.app.ui.GuardedSleepRoot
-import org.guardedsleep.app.ui.common.LocalManageGate
 import org.guardedsleep.app.ui.common.LocalOverKeyguard
 import org.guardedsleep.app.ui.common.LocalUnlockGate
+import org.guardedsleep.app.ui.common.SecureWindow
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.Role
 
@@ -54,8 +53,7 @@ class MainActivity : ComponentActivity() {
                 }
                 .distinctUntilChanged()
                 .collect { shown ->
-                    if (shown) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                    else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                    SecureWindow.set(window, "main-secrets", shown)
                 }
         }
     }

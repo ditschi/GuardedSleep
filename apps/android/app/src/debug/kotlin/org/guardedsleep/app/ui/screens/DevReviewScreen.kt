@@ -1,6 +1,5 @@
 package org.guardedsleep.app.ui.screens
 
-import android.view.WindowManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,6 +14,7 @@ import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.ui.common.Body
 import org.guardedsleep.app.ui.common.ControlLabel
 import org.guardedsleep.app.ui.common.SecondaryButton
+import org.guardedsleep.app.ui.common.SecureWindow
 import org.guardedsleep.app.ui.common.findActivity
 import org.guardedsleep.app.ui.model.DevSettings
 import org.guardedsleep.app.ui.model.ReviewItem
@@ -60,19 +60,16 @@ internal fun DevReviewScreen(settings: DevSettings, onBack: () -> Unit) {
     }
 }
 
-/** FLAG_SECURE on the window while the review is composed; a flag set by others stays. */
+/** The secure window reason "dev-review" while the review is composed. */
 @Composable
 private fun SecureWindowWhileShown() {
     val ctx = LocalContext.current
     DisposableEffect(ctx) {
         val window = ctx.findActivity()?.window
-        val had = window != null && window.attributes.flags and SECURE != 0
-        window?.addFlags(SECURE)
-        onDispose { if (!had) window?.clearFlags(SECURE) }
+        window?.let { SecureWindow.hold(it, "dev-review") }
+        onDispose { window?.let { SecureWindow.release(it, "dev-review") } }
     }
 }
-
-private const val SECURE = WindowManager.LayoutParams.FLAG_SECURE
 
 @Composable
 private fun blockText(block: ReviewPlayBlock): String =
