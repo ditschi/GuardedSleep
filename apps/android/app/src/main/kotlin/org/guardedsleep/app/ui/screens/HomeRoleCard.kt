@@ -213,7 +213,7 @@ private fun FavouriteStar(controller: AppController, spec: HomeRoleSpec) {
 
 /** The list label ("Paired parent devices") and the rows, divided by hairlines. */
 @Composable
-private fun RoleList(controller: AppController, spec: HomeRoleSpec, dialogs: RowDialogs) {
+internal fun RoleList(controller: AppController, spec: HomeRoleSpec, dialogs: RowDialogs) {
     val role = spec.role
     val key = role.tagKey()
     val connections = spec.connections

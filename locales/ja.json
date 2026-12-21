@@ -518,7 +518,8 @@
         "usedYesterday": "昨日使用",
         "usedDaysAgo": "{count, plural, other {最後の使用は#日前}}",
         "forgotten": "{name}を削除しました",
-        "letAnotherJoin": "ほかの親機の参加を許可する"
+        "letAnotherJoin": "ほかの親機の参加を許可する",
+        "manageParents": "保護者のデバイスを管理"
       },
       "missed": {
         "some": "接続が切れていた間：{start}から{end}の間に{count, plural, other {#回の音}}。最も大きい音：{level}。",

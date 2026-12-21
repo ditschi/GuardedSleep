@@ -518,7 +518,8 @@
         "usedYesterday": "Usado ontem",
         "usedDaysAgo": "{count, plural, one {Último uso há # dia} many {Último uso há # de dias} other {Último uso há # dias}}",
         "forgotten": "{name} esquecido",
-        "letAnotherJoin": "Deixar outro dispositivo dos pais entrar"
+        "letAnotherJoin": "Deixar outro dispositivo dos pais entrar",
+        "manageParents": "Gerir dispositivos dos pais"
       },
       "missed": {
         "some": "Durante a desconexão: {count, plural, one {1 som} many {# de sons} other {# sons}} entre {start} e {end}. Mais alto: {level}.",

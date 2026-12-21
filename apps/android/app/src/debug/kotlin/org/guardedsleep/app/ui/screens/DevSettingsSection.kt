@@ -39,6 +39,11 @@ internal fun DevSettingsSection(settings: DevSettings?) {
                 )
             }
             SwitchRow(
+                ControlLabel(stringResource(R.string.native_dev_keep_awake), "dev_keep_awake"),
+                s.keepAwake,
+                settings::setKeepAwake,
+            )
+            SwitchRow(
                 ControlLabel(stringResource(R.string.native_dev_classify), "dev_sound_classify"),
                 s.classify,
             ) { on ->

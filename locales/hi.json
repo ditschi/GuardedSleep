@@ -518,7 +518,8 @@
         "usedYesterday": "कल इस्तेमाल किया",
         "usedDaysAgo": "{count, plural, one {आखिरी बार # दिन पहले इस्तेमाल किया} other {आखिरी बार # दिन पहले इस्तेमाल किया}}",
         "forgotten": "{name} को भुला दिया गया",
-        "letAnotherJoin": "किसी अन्य अभिभावक डिवाइस को जुड़ने दें"
+        "letAnotherJoin": "किसी अन्य अभिभावक डिवाइस को जुड़ने दें",
+        "manageParents": "अभिभावक डिवाइस प्रबंधित करें"
       },
       "missed": {
         "some": "कनेक्शन टूटने के दौरान: {start} और {end} के बीच {count, plural, one {# आवाज़} other {# आवाज़ें}}। सबसे तेज़: {level}।",

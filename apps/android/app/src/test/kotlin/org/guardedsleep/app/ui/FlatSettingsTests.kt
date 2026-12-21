@@ -294,6 +294,8 @@ private class FakeDevSettings : DevSettings {
 
     override fun setKeepAudio(on: Boolean) = Unit
 
+    override fun setKeepAwake(on: Boolean) = Unit
+
     override fun export() = Unit
 
     override fun deleteAll() = Unit

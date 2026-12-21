@@ -141,6 +141,10 @@ class DevSound(
         }
     }
 
+    override fun setKeepAwake(on: Boolean) {
+        _state.value = _state.value.copy(keepAwake = on)
+    }
+
     override fun export() {
         launchTracked {
             exportedAtMs = exporter.export()
@@ -472,6 +476,7 @@ class DevSound(
                 entryCount = entryCount,
                 snippetCount = snippetCount,
                 exported = exporter.exists(),
+                keepAwake = _state.value.keepAwake,
             )
         _reminder.value = classify || keepAudio
     }

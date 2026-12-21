@@ -1,7 +1,7 @@
 {
   "$meta": {
     "default": "machineTranslated",
-    "reviewed": ["native.ui.kiosk.unlockZone"]
+    "reviewed": ["native.ui.kiosk.unlockZone", "native.ui.connections.manageParents"]
   },
   "meta": {
     "appTitle": "GuardedSleep"
@@ -592,7 +592,8 @@
         "letAnotherJoin": "Weiteres Elterngerät beitreten lassen",
         "managerLabel": "Verwalter",
         "managerSwitch": "Darf dieses Babygerät verwalten",
-        "managerHint": "Dieses Gerät kann Elterngeräte entfernen, die nicht verbunden sind."
+        "managerHint": "Dieses Gerät kann Elterngeräte entfernen, die nicht verbunden sind.",
+        "manageParents": "Elterngeräte verwalten"
       },
       "missed": {
         "some": "Währenddessen: {count, plural, one {1 Geräusch} other {# Geräusche}} zwischen {start} und {end}. Am lautesten: {level}.",

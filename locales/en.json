@@ -57,7 +57,8 @@
       "reviewPercent": "{percent} %",
       "reviewFewLabels": "Fewer than 30 labels: counts only, no percentage.",
       "reviewItemAlert": "Loud period {seconds} s, alert sent",
-      "reviewItemNoAlert": "Loud period {seconds} s, no alert"
+      "reviewItemNoAlert": "Loud period {seconds} s, no alert",
+      "keepAwake": "Keep baby device screen awake (debug)"
     },
     "notif": {
       "appTitle": "GuardedSleep",
@@ -620,6 +621,7 @@
         "forgotten": "{name} forgotten",
         "connectedLocked": "Connected now. You can forget it when it is not connected.",
         "letAnotherJoin": "Let another parent device join",
+        "manageParents": "Manage parent devices",
         "managerLabel": "Manager",
         "managerSwitch": "May manage this baby device",
         "managerHint": "This device can remove parent devices that are not connected."
