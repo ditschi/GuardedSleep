@@ -6,7 +6,7 @@ use super::super::test_support::*;
 use super::super::*;
 use super::child_state::{T0, held_state, named_hub, others, refresh, results, seen, start};
 use super::remote_gate::deliver;
-use crate::protocol::{ChildStateMode, DataMessage};
+use crate::protocol::DataMessage;
 
 fn ask_in_ms_of(out: &[HubAction]) -> Option<Option<u64>> {
     match others(out, 1).as_slice() {

@@ -335,3 +335,26 @@ fn under_3_minutes_of_quiet_leave_the_cover_in_place() {
     );
     assert!(again.ends.is_empty(), "{:?}", again.ends);
 }
+
+// spec: parent-alerts/the-staying-device-asks-during-long-noise
+#[test]
+fn a_sample_older_than_3_seconds_no_longer_counts_as_the_baby_hearing_noise() {
+    // The last loud sample is at S; the 2 minute mark of the noise passes after it, so only a
+    // fresh sample can still let the hub ask.
+    let asked_after = |gap: u64| {
+        let mut hub = staying(0.12);
+        let l0 = quiet_lead(&mut hub);
+        let first = drive(&mut hub, (l0, l0 + 30 * SEC), LOUD, &[]);
+        let event = *first.ben_alarms.first().expect("Ben's gate opened");
+        let last = event + 2 * MIN - 1_000;
+        let more = drive(&mut hub, (l0 + 30 * SEC, last), LOUD, &[]);
+        assert!(first.asks.is_empty() && more.asks.is_empty(), "too early");
+        let mut log = Log::default();
+        let now = last + gap;
+        let actions = tick(&mut hub, now);
+        log.take(now, &actions);
+        !log.asks.is_empty()
+    };
+    assert!(asked_after(2_999), "a 2.999 s old sample is fresh");
+    assert!(!asked_after(3_000), "a 3 s old sample is stale");
+}
