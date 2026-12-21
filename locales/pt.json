@@ -1093,7 +1093,8 @@
         "notMyDevice": "Não é o meu dispositivo"
       },
       "troubleshoot": {
-        "askToJoin": "Se o dispositivo do bebé estiver ligado e houver outros dispositivos dos pais ligados, peça a um deles, ou ao dispositivo do bebé, que o deixe entrar."
+        "askToJoin": "Se o dispositivo do bebé estiver ligado e houver outros dispositivos dos pais ligados, peça a um deles, ou ao dispositivo do bebé, que o deixe entrar.",
+        "babyDeviceHint": "Continua a tentar sozinho. Se ficar desligado: no dispositivo do bebé, abra Dispositivos dos pais; se este dispositivo mostrar Permitir aí, toque nele."
       },
       "sensitivity": {
         "windowLabel": "Choro com pausas: em quantos segundos"

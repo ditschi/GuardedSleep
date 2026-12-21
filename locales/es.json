@@ -1097,7 +1097,8 @@
         "notMyDevice": "No es mi dispositivo"
       },
       "troubleshoot": {
-        "askToJoin": "Si el dispositivo del bebé está encendido y hay otros dispositivos de padres conectados, pide a uno de ellos, o al dispositivo del bebé, que te deje unirte."
+        "askToJoin": "Si el dispositivo del bebé está encendido y hay otros dispositivos de padres conectados, pide a uno de ellos, o al dispositivo del bebé, que te deje unirte.",
+        "babyDeviceHint": "Sigue intentándolo solo. Si sigue desconectado: en el dispositivo del bebé, abre Dispositivos de los padres; si este dispositivo muestra Permitir allí, tócalo."
       },
       "sensitivity": {
         "windowLabel": "Llanto con pausas: en cuántos segundos"

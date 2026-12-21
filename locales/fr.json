@@ -1097,7 +1097,8 @@
         "notMyDevice": "Ce n’est pas mon appareil"
       },
       "troubleshoot": {
-        "askToJoin": "Si l'appareil bébé est allumé et que d'autres appareils parents sont connectés, demandez à l'un d'eux, ou à l'appareil bébé, de vous laisser rejoindre."
+        "askToJoin": "Si l'appareil bébé est allumé et que d'autres appareils parents sont connectés, demandez à l'un d'eux, ou à l'appareil bébé, de vous laisser rejoindre.",
+        "babyDeviceHint": "L'appareil continue d'essayer seul. S'il reste déconnecté : sur l'appareil bébé, ouvrez Appareils parents ; si cet appareil y affiche Autoriser, touchez-le."
       },
       "sensitivity": {
         "windowLabel": "Pleurs avec pauses : en combien de secondes"

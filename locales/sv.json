@@ -1093,7 +1093,8 @@
         "notMyDevice": "Inte min enhet"
       },
       "troubleshoot": {
-        "askToJoin": "Om barnenheten är på och andra föräldraenheter är anslutna, be en av dem, eller barnenheten, att låta dig ansluta."
+        "askToJoin": "Om barnenheten är på och andra föräldraenheter är anslutna, be en av dem, eller barnenheten, att låta dig ansluta.",
+        "babyDeviceHint": "Den försöker själv igen. Om den förblir bruten: öppna Föräldraenheter på barnenheten; visar den här enheten Tillåt där, tryck på den."
       },
       "sensitivity": {
         "windowLabel": "Gråt med pauser: inom hur många sekunder"

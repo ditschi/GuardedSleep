@@ -1093,7 +1093,8 @@
         "notMyDevice": "Ikke min enhed"
       },
       "troubleshoot": {
-        "askToJoin": "Hvis babyenheden er tændt, og andre forældreenheder er forbundet, så bed en af dem, eller babyenheden, om at lade dig deltage."
+        "askToJoin": "Hvis babyenheden er tændt, og andre forældreenheder er forbundet, så bed en af dem, eller babyenheden, om at lade dig deltage.",
+        "babyDeviceHint": "Den prøver selv igen. Hvis forbindelsen udebliver: åbn Forældreenheder på babyenheden; viser denne enhed Tillad der, så tryk på den."
       },
       "sensitivity": {
         "windowLabel": "Gråd med pauser: inden for hvor mange sekunder"

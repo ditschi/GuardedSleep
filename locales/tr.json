@@ -1093,7 +1093,8 @@
         "notMyDevice": "Benim cihazım değil"
       },
       "troubleshoot": {
-        "askToJoin": "Bebek cihazı açıksa ve başka ebeveyn cihazları bağlıysa, bunlardan birinden veya bebek cihazından katılmanıza izin vermesini isteyin."
+        "askToJoin": "Bebek cihazı açıksa ve başka ebeveyn cihazları bağlıysa, bunlardan birinden veya bebek cihazından katılmanıza izin vermesini isteyin.",
+        "babyDeviceHint": "Kendiliğinden denemeyi sürdürür. Bağlantı kopuk kalırsa: bebek cihazında Ebeveyn cihazları'nı açın; bu cihaz orada İzin ver gösteriyorsa ona dokunun."
       },
       "sensitivity": {
         "windowLabel": "Aralıklı ağlama: kaç saniye içinde"

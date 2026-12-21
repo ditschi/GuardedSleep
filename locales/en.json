@@ -1226,7 +1226,8 @@
         "notMyDevice": "Not my device"
       },
       "troubleshoot": {
-        "askToJoin": "If the baby device is on and other parent devices are connected, ask one of them, or the baby device, to let you join."
+        "askToJoin": "If the baby device is on and other parent devices are connected, ask one of them, or the baby device, to let you join.",
+        "babyDeviceHint": "It keeps trying by itself. If it stays disconnected: on the baby device, open Parent devices; if this device shows Allow there, tap it."
       }
     }
   },

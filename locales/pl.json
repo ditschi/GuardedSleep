@@ -1093,7 +1093,8 @@
         "notMyDevice": "To nie moje urządzenie"
       },
       "troubleshoot": {
-        "askToJoin": "Jeśli urządzenie dziecka jest włączone, a inne urządzenia rodzica są połączone, poproś jedno z nich lub urządzenie dziecka o dołączenie."
+        "askToJoin": "Jeśli urządzenie dziecka jest włączone, a inne urządzenia rodzica są połączone, poproś jedno z nich lub urządzenie dziecka o dołączenie.",
+        "babyDeviceHint": "Urządzenie próbuje samo. Jeśli nadal brak połączenia: na urządzeniu dziecka otwórz Urządzenia rodziców; jeśli to urządzenie ma tam przycisk Zezwól, dotknij go."
       },
       "sensitivity": {
         "windowLabel": "Płacz z przerwami: w ciągu ilu sekund"

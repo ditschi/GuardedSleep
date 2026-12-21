@@ -1093,7 +1093,8 @@
         "notMyDevice": "Bukan perangkat saya"
       },
       "troubleshoot": {
-        "askToJoin": "Jika perangkat bayi menyala dan perangkat orang tua lain terhubung, minta salah satunya, atau perangkat bayi, untuk mengizinkan Anda bergabung."
+        "askToJoin": "Jika perangkat bayi menyala dan perangkat orang tua lain terhubung, minta salah satunya, atau perangkat bayi, untuk mengizinkan Anda bergabung.",
+        "babyDeviceHint": "Perangkat terus mencoba sendiri. Jika tetap terputus: di perangkat bayi, buka Perangkat orang tua; jika perangkat ini menampilkan Izinkan di sana, ketuk itu."
       },
       "sensitivity": {
         "windowLabel": "Tangisan terputus: dalam berapa detik"

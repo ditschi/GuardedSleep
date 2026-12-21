@@ -25,20 +25,20 @@ Briefs for the `implementer` sub-agent. Each slice is vertical (core → platfor
 
 ## 4. Slice: names and the join button (pairing: every-connected-name, nobody-connected, no-names-over-the-lock-screen-failure-guard, join-button-gone-from-the-baby-unit, someone-else-paired-first)
 
-- [ ] 4.1 Red: DSL for "Connected: Mum's phone, Dad's phone" and after Dad's release; Robolectric: no `baby_let_another_join`, the parent keeps `parent_let_another_join`, over the keyguard the count only (keyguard count in `Entry.kt`).
-- [ ] 4.2 Green: `connectedNames` (design D4, not in `toString`, not in logs and not in the debug inject receivers); remove the baby button (the `letAnotherJoin` key stays for the parent); entry label "Parent devices" (D5).
-- [ ] 4.3 Gate: AC-13g and `maestro/open-rejoin-window.yaml` open the rejoin from the parent (design D7); `LetAnotherJoinTests` parent case only plus a baby Allow case. `scripts/poc/gate.sh` is also edited by `one-quiet-rule`: resolve conflicts row by row, keep both sides.
+- [x] 4.1 Red: DSL for "Connected: Mum's phone, Dad's phone" and after Dad's release; Robolectric: no `baby_let_another_join`, the parent keeps `parent_let_another_join`, over the keyguard the count only (keyguard count in `Entry.kt`).
+- [x] 4.2 Green: `connectedNames` (design D4, not in `toString`, not in logs and not in the debug inject receivers); remove the baby button (the `letAnotherJoin` key stays for the parent); entry label "Parent devices" (D5).
+- [x] 4.3 Gate: AC-13g and `maestro/open-rejoin-window.yaml` open the rejoin from the parent (design D7); `LetAnotherJoinTests` parent case only plus a baby Allow case. `scripts/poc/gate.sh` is also edited by `one-quiet-rule`: resolve conflicts row by row, keep both sides.
 - [ ] 4.4 Roborazzi: re-record the monitor and Parent devices baselines in the pinned build image only
 - [ ] 4.5 Commit with the tests green
 
 ## 5. Slice: parent hint (connection-status: hint-with-the-prompt, no-hint-before-the-prompt)
 
-- [ ] 5.1 Red: DSL, parent offline from 22:00, hint absent at 22:04, present at 22:05.
-- [ ] 5.2 Green: line in the prompt card and troubleshooter (Android and web parent), non-critical key (design D6).
-- [ ] 5.3 Commit with the tests green
+- [x] 5.1 Red: DSL, parent offline from 22:00, hint absent at 22:04, present at 22:05.
+- [x] 5.2 Green: line in the prompt card and troubleshooter (Android and web parent), non-critical key (design D6).
+- [x] 5.3 Commit with the tests green
 
 ## 6. Close
 
-- [ ] 6.1 Glossary rows (`openspec/glossary/link-supervision.md`, `pairing.md`, `connection-status.md`) for the new DSL verbs
+- [x] 6.1 Glossary rows (`openspec/glossary/link-supervision.md`, `pairing.md`, `connection-status.md`) for the new DSL verbs
 - [ ] 6.2 Quick gate run of AC-13g (`GATE_MULTI_STEPS`)
 - [ ] 6.3 `just spec-check`, `just mutants`, `just lint`, `just test`

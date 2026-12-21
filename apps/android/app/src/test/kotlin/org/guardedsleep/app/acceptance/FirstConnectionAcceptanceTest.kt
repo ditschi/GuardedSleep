@@ -1,6 +1,7 @@
 package org.guardedsleep.app.acceptance
 
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import org.guardedsleep.app.fixtures.Acceptance
 import org.guardedsleep.app.ui.model.CauseHint
@@ -67,6 +68,17 @@ class FirstConnectionAcceptanceTest {
         world.parent.seesNoPrompt()
         world.passes(20.seconds)
         world.parent.hasRaisedThePrompt(1)
+        world.parent.seesPrompt()
+    }
+
+    // spec: connection-status/hint-with-the-prompt
+    // spec: connection-status/no-hint-before-the-prompt
+    @Test
+    fun theHintToTheBabyDeviceRidesWithThePromptAtFiveMinutes() {
+        dadStartsWithoutTheBabyDevice()
+        world.passes(4.minutes)
+        world.parent.seesNoPrompt()
+        world.passes(1.minutes)
         world.parent.seesPrompt()
     }
 

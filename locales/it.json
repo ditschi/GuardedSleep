@@ -1093,7 +1093,8 @@
         "notMyDevice": "Non è il mio dispositivo"
       },
       "troubleshoot": {
-        "askToJoin": "Se il dispositivo del bambino è acceso e altri dispositivi dei genitori sono collegati, chiedi a uno di essi, o al dispositivo del bambino, di farti unire."
+        "askToJoin": "Se il dispositivo del bambino è acceso e altri dispositivi dei genitori sono collegati, chiedi a uno di essi, o al dispositivo del bambino, di farti unire.",
+        "babyDeviceHint": "Continua a riprovare da solo. Se resta scollegato: sul dispositivo del bambino apri Dispositivi dei genitori; se questo dispositivo mostra Consenti, toccalo."
       },
       "sensitivity": {
         "windowLabel": "Pianto con pause: entro quanti secondi"

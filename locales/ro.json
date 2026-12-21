@@ -1093,7 +1093,8 @@
         "notMyDevice": "Nu este dispozitivul meu"
       },
       "troubleshoot": {
-        "askToJoin": "Dacă dispozitivul bebelușului este pornit și alte dispozitive de părinte sunt conectate, cere unuia dintre ele, sau dispozitivului bebelușului, să te lase să te alături."
+        "askToJoin": "Dacă dispozitivul bebelușului este pornit și alte dispozitive de părinte sunt conectate, cere unuia dintre ele, sau dispozitivului bebelușului, să te lase să te alături.",
+        "babyDeviceHint": "Încearcă singur în continuare. Dacă rămâne deconectat: pe dispozitivul bebelușului deschideți Dispozitivele părinților; dacă acest dispozitiv arată acolo Permite, atingeți-l."
       },
       "sensitivity": {
         "windowLabel": "Plâns cu pauze: în câte secunde"

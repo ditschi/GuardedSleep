@@ -115,6 +115,7 @@ describe("S09 parent monitor", () => {
   it("shows the connection question as a card with both actions while the baby device is absent", async () => {
     // spec: connection-status/prompt-as-heads-up-and-card
     // spec: connection-status/keep-trying-restarts-the-chain
+    // spec: connection-status/hint-with-the-prompt
     // spec: connection-status/stop-monitoring-from-the-prompt
     c.parent.update((p) => ({
       ...p,
@@ -124,6 +125,9 @@ describe("S09 parent monitor", () => {
     open("/parent", c);
     const card = await screen.findByTestId("parent_connection_prompt");
     expect(card).toHaveTextContent(get(t)("native.notif.promptTitle"));
+    expect(within(card).getByTestId("parent_prompt_baby_hint")).toHaveTextContent(
+      get(t)("native.ui.troubleshoot.babyDeviceHint"),
+    );
     expect(screen.getByTestId("parent_bar")).toHaveAttribute("data-tone", "orange");
     await clickExpectingCall(c, "parent_prompt_keep_trying", ["keepTrying"]);
     await clickExpectingCall(c, "parent_prompt_stop", ["stopMonitoring"]);
@@ -149,10 +153,12 @@ describe("S09 parent monitor", () => {
   });
 
   it("shows no connection question before the core asks for it", async () => {
+    // spec: connection-status/no-hint-before-the-prompt
     c.parent.update((p) => ({ ...p, link: link({ phase: "connecting", level: 1 }) }));
     open("/parent", c);
     await screen.findByTestId("parent_bar");
     expect(screen.queryByTestId("parent_connection_prompt")).toBeNull();
+    expect(screen.queryByTestId("parent_prompt_baby_hint")).toBeNull();
   });
 
   it("shows the status bar, the headline and the quiet meter", async () => {

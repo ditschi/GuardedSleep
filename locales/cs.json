@@ -1093,7 +1093,8 @@
         "notMyDevice": "Není to moje zařízení"
       },
       "troubleshoot": {
-        "askToJoin": "Pokud je dětské zařízení zapnuté a jsou připojena další rodičovská zařízení, požádejte jedno z nich nebo dětské zařízení, aby vás nechalo připojit."
+        "askToJoin": "Pokud je dětské zařízení zapnuté a jsou připojena další rodičovská zařízení, požádejte jedno z nich nebo dětské zařízení, aby vás nechalo připojit.",
+        "babyDeviceHint": "Zkouší to samo dál. Pokud zůstane odpojeno: na dětském zařízení otevřete Zařízení rodičů; pokud tam toto zařízení nabízí Povolit, klepněte na to."
       },
       "sensitivity": {
         "windowLabel": "Pláč s pauzami: během kolika sekund"

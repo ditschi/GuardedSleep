@@ -1093,7 +1093,8 @@
         "notMyDevice": "Niet mijn apparaat"
       },
       "troubleshoot": {
-        "askToJoin": "Als het babyapparaat aan staat en andere ouderapparaten verbonden zijn, vraag er dan een van, of het babyapparaat, om je te laten meedoen."
+        "askToJoin": "Als het babyapparaat aan staat en andere ouderapparaten verbonden zijn, vraag er dan een van, of het babyapparaat, om je te laten meedoen.",
+        "babyDeviceHint": "Het blijft zelf proberen. Blijft de verbinding weg: open op het babyapparaat Ouderapparaten; staat dit apparaat daar met Toestaan, tik erop."
       },
       "sensitivity": {
         "windowLabel": "Huilen met pauzes: binnen hoeveel seconden"
