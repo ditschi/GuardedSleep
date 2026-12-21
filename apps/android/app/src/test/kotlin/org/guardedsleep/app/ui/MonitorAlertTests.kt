@@ -7,11 +7,12 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionContains
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
-import androidx.compose.ui.unit.dp
 import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.ListenMode
@@ -166,7 +167,7 @@ class MonitorAlertTests : ShotBase() {
     // ---- More sheet (4.3) -----------------------------------------------------------------
 
     @Test
-    fun theMoreSheetHasCloseNoConnectionSwitchAndStopApartWithConfirmation() = runComposeUiTest {
+    fun theMoreSheetHasCloseNoConnectionSwitchAndNoStopOrTestAlert() = runComposeUiTest {
         val c = connectedParent()
         showDark { ParentMonitorScreen(c, {}) }
         onNodeWithTag("parent_overflow").performClick()
@@ -175,13 +176,15 @@ class MonitorAlertTests : ShotBase() {
         // No way to switch the connection while monitoring (`device-setup` "Switching mode").
         onNodeWithTag("menu_choose_other_connection").assertDoesNotExist()
         onNodeWithTag("connection_row_parent_1").assertDoesNotExist()
-        val probe = onNodeWithTag("parent_probe").getUnclippedBoundsInRoot()
-        val stop = onNodeWithTag("parent_stop").getUnclippedBoundsInRoot()
-        assertTrue("Stop sits below a gap", stop.top - probe.bottom >= 32.dp)
+        // Stop is on the monitor (one entry) and the test alert is in Settings: neither is here.
+        onNodeWithTag("parent_probe").assertDoesNotExist()
+        onNode(hasTestTag("parent_stop") and hasAnyAncestor(hasTestTag("sheet_more")))
+            .assertDoesNotExist()
+        onNodeWithTag("sheet_close").performClick()
+        onNodeWithTag("sheet_more").assertDoesNotExist()
         onNodeWithTag("parent_stop").performClick()
         onNodeWithTag("dialog_stop").assertIsDisplayed()
         assertTrue(c.calls.none { it == "stopMonitoring" })
         onNodeWithTag("dialog_stop_cancel").performClick()
-        onNodeWithTag("sheet_more").assertDoesNotExist()
     }
 }

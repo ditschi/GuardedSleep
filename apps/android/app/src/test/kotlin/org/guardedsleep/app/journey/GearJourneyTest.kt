@@ -34,7 +34,7 @@ class GearJourneyTest : JourneyHost() {
     }
 
     // spec: device-setup/more-sheet-without-settings
-    // spec: ui-appearance/more-sheet-without-the-choice
+    // spec: ui-appearance/monitor-without-the-choice
     @Test
     fun theRunningMoreSheetListsSessionActionsAndNoSettingsOrNightChoice() {
         val id = homeWithSavedConnections(Role.PARENT, 1).first()
@@ -43,8 +43,9 @@ class GearJourneyTest : JourneyHost() {
         tap(Device.PARENT, "parent_overflow")
         awaitShown(Device.PARENT, "sheet_more")
 
+        // Stop stays on the monitor behind the sheet; the test alert is in Settings only.
         assertShown(Device.PARENT, "parent_stop")
-        assertShown(Device.PARENT, "parent_probe")
+        assertNotShown(Device.PARENT, "parent_probe")
         assertShown(Device.PARENT, "monitor_more_rename")
         val tags = tagsOn(Device.PARENT)
         assert(tags.none { it == "parent_settings" || it.startsWith("more_night") }) {

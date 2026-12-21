@@ -14,6 +14,8 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.center
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -161,16 +163,18 @@ class InteractionTests : ShotBase() {
     }
 
     @Test
-    fun stopMonitoringNeedsOverflowAndConfirmation() = runComposeUiTest {
+    fun stopMonitoringIsOnTheMonitorAndNeedsConfirmation() = runComposeUiTest {
         val c = connectedController()
         show { ParentMonitorScreen(c, {}) }
-        onNodeWithTag("parent_stop").assertDoesNotExist()
+        // One entry: on the monitor, none in the More sheet.
         onNodeWithTag("parent_overflow").performClick()
+        onNode(hasTestTag("parent_stop") and hasAnyAncestor(hasTestTag("sheet_more")))
+            .assertDoesNotExist()
+        onNodeWithTag("sheet_close").performClick()
         onNodeWithTag("parent_stop").performClick()
         assertFalse(c.calls.contains("stopMonitoring"))
         onNodeWithTag("dialog_stop_cancel").performClick()
         assertFalse(c.calls.contains("stopMonitoring"))
-        onNodeWithTag("parent_overflow").performClick()
         onNodeWithTag("parent_stop").performClick()
         onNodeWithTag("dialog_stop_confirm").performClick()
         assertTrue(c.calls.contains("stopMonitoring"))

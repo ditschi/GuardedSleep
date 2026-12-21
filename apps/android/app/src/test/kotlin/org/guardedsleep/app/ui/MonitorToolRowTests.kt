@@ -14,11 +14,9 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
-import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.ui.common.AlertChipSpec
 import org.guardedsleep.app.ui.common.LocalUiEnv
 import org.guardedsleep.app.ui.common.ToolRow
-import org.guardedsleep.app.ui.model.NightMode
 import org.guardedsleep.app.ui.model.ParentMonitorState
 import org.guardedsleep.app.ui.model.SettingsState
 import org.guardedsleep.app.ui.model.Theme
@@ -27,7 +25,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.RuntimeEnvironment
 
-/** The monitor's tool row: the gear, the night control and the alert chip. */
+/** The monitor's tool row: the alert chip and the gear (night mode lives in Settings only). */
 class MonitorToolRowTests : ShotBase() {
     private val monitoring = monitoringNursery
 
@@ -44,11 +42,10 @@ class MonitorToolRowTests : ShotBase() {
 
     // ---- tool row (3.3) -------------------------------------------------------------------
 
-    private fun toolRow(night: NightMode?, label: String = "Alerts: screen, vibration, sound") =
+    private fun toolRow(label: String = "Alerts: screen, vibration, sound") =
         @Composable {
             ToolRow(
                 alert = AlertChipSpec(label, "$label. Change alert setting", {}),
-                night = night?.let { it to {} },
                 onSettings = {},
             )
         }
@@ -69,25 +66,19 @@ class MonitorToolRowTests : ShotBase() {
             for (scale in listOf(1.0f, 1.3f, 2.0f)) {
                 runComposeUiTest {
                     try {
-                        rowAt(scale, locale, toolRow(NightMode.ON))
+                        rowAt(scale, locale, toolRow())
                         val chip =
                             onNodeWithTag("alert_setting_chip")
                                 .assertIsDisplayed()
                                 .getUnclippedBoundsInRoot()
-                        val night =
-                            onNodeWithTag("tool_night")
-                                .assertIsDisplayed()
-                                .getUnclippedBoundsInRoot()
+                        onNodeWithTag("tool_night").assertDoesNotExist()
                         val gear =
                             onNodeWithTag("settings_gear")
                                 .assertIsDisplayed()
                                 .getUnclippedBoundsInRoot()
                         val msg = "$locale at $scale"
-                        // Reading order is the traversal order: chip, night, settings.
-                        assertTrue(msg, night.left < gear.left)
                         if (scale >= 1.5f) {
-                            assertTrue("$msg: chip on row 1", chip.bottom <= night.top)
-                            assertTrue("$msg: night and gear share row 2", night.top == gear.top)
+                            assertTrue("$msg: chip on row 1", chip.bottom <= gear.top)
                         } else {
                             assertTrue(
                                 "$msg: one row",
@@ -95,7 +86,7 @@ class MonitorToolRowTests : ShotBase() {
                                 (chip.top + chip.bottom) / 2 - (gear.top + gear.bottom) / 2 in
                                     (-8).dp..8.dp,
                             )
-                            assertTrue(msg, chip.left < night.left)
+                            assertTrue(msg, chip.left < gear.left)
                         }
                         assertTrue("$msg: gear is 48 dp", gear.right - gear.left >= 48.dp)
                     } finally {
@@ -107,41 +98,18 @@ class MonitorToolRowTests : ShotBase() {
         }
     }
 
+    // spec: ui-appearance/monitor-without-the-choice
     @Test
-    fun theNightControlIsIconOnlyWhenOffAndAboveOnePointOneFive() = runComposeUiTest {
-        show(toolRow(NightMode.OFF))
-        onNodeWithTag("tool_night")
-            .assertContentDescriptionContains(str(R.string.native_ui_tool_night_a11y_off))
-        onNodeWithTag("tool_night").assert(hasText(str(R.string.native_ui_tool_night_on)).not())
-    }
-
-    @Test
-    fun theNightControlShowsOnAndAutoAtNormalTextSize() {
-        for ((state, label) in
-            listOf(
-                NightMode.ON to R.string.native_ui_tool_night_on,
-                NightMode.AUTO to R.string.native_ui_tool_night_auto,
-            )) {
-            runComposeUiTest {
-                show(toolRow(state))
-                onNodeWithTag("tool_night").assert(hasText(str(label)))
-            }
-        }
-        runComposeUiTest {
-            try {
-                rowAt(1.3f, "en", toolRow(NightMode.ON))
-                onNodeWithTag("tool_night")
-                    .assert(hasText(str(R.string.native_ui_tool_night_on)).not())
-            } finally {
-                RuntimeEnvironment.setFontScale(1f)
-            }
-        }
+    fun theToolRowHasNoNightControl() = runComposeUiTest {
+        show(toolRow())
+        onNodeWithTag("tool_night").assertDoesNotExist()
+        onNodeWithTag("settings_gear").assertIsDisplayed()
     }
 
     @Test
     fun theAlertChipShowsTheWholeSentenceAndSpeaksItWithTheAction() = runComposeUiTest {
         val label = "Alerts: screen, vibration, sound after 1 minute, and a long tail to wrap"
-        show(toolRow(null, label))
+        show(toolRow(label))
         onNodeWithTag("alert_state_line").assert(hasText(label))
         onNodeWithTag("alert_setting_chip")
             .assertContentDescriptionContains("Change alert setting", substring = true)

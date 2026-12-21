@@ -120,6 +120,9 @@ fun BabyMonitorScreen(
             ScrollColumn(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 BabyHeader(b, onSettings)
                 BabyConnectedTo(b) { confirmForget = true }
+                // The one Stop entry, up with the status instead of last of the list; the unlock
+                // swipe that opens this screen and the confirmation are the accidental-touch guard.
+                BabyButtons { confirmStop = true }
                 BabySecurityWarning(b)
                 if (!app.backgroundProtection) FgsMissing(controller)
                 if (b.link.phase == LinkPhase.FAILED_NEEDS_USER) {
@@ -138,7 +141,6 @@ fun BabyMonitorScreen(
                 SilenceNotes(b, controller)
                 MicSection(b)
                 ParentDeviceButtons(onManageParents)
-                BabyButtons { confirmStop = true }
                 Body(
                     stringResource(R.string.native_ui_kiosk_unlocked_hint),
                     tag = "baby_unlocked_hint",

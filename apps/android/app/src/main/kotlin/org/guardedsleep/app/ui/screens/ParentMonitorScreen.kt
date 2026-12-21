@@ -34,7 +34,6 @@ import org.guardedsleep.app.ui.common.AlertChipSpec
 import org.guardedsleep.app.ui.common.BannerSpec
 import org.guardedsleep.app.ui.common.BatteryReading
 import org.guardedsleep.app.ui.common.Clocks
-import org.guardedsleep.app.ui.common.LocalUiEnv
 import org.guardedsleep.app.ui.common.OnOverKeyguard
 import org.guardedsleep.app.ui.common.ScreenRoot
 import org.guardedsleep.app.ui.common.StatusBar
@@ -48,9 +47,6 @@ import org.guardedsleep.app.ui.model.AppState
 import org.guardedsleep.app.ui.model.Banner
 import org.guardedsleep.app.ui.model.LevelHistory
 import org.guardedsleep.app.ui.model.LinkPhase
-import org.guardedsleep.app.ui.model.LocalInstant
-import org.guardedsleep.app.ui.model.NightMode
-import org.guardedsleep.app.ui.model.NightSchedule
 import org.guardedsleep.app.ui.model.ParentMonitorState
 import org.guardedsleep.app.ui.model.SettingsState
 import org.guardedsleep.app.ui.model.parentBanners
@@ -200,29 +196,9 @@ private fun MonitorTopBars(
                 a11y = stringResource(R.string.native_ui_alert_setting_chip_a11y, line, change),
                 onClick = { ui.sheet = ParentSheet.ALERT_SETTING },
             ),
-        night = nightControl(frame, controller),
         onSettings = onSettings,
     )
     StatusLineView(frame)
-}
-
-/** The night control of the tool row: the current mode and what a tap does. */
-@Composable
-private fun nightControl(
-    frame: MonitorFrame,
-    controller: AppController,
-): Pair<NightMode, () -> Unit> {
-    val env = LocalUiEnv.current
-    return frame.settings.nightMode to
-        {
-            val nowWall = env.wallNow()
-            controller.updateSettings {
-                NightSchedule.toggled(
-                    it,
-                    LocalInstant(nowWall, env.zone.getOffset(nowWall).toLong()),
-                )
-            }
-        }
 }
 
 @Composable

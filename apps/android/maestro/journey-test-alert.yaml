@@ -12,10 +12,13 @@ appId: org.guardedsleep.app.dev
     commands:
       - tapOn:
           id: "pairing_name_done"
+# The test alert lives in Settings > Alerts (the More sheet no longer offers it).
 - tapOn:
-    id: "parent_overflow"
+    id: "settings_gear"
 - tapOn:
-    id: "parent_probe"
+    id: "settings_row_alerts"
+- tapOn:
+    id: "settings_test_alert"
 - tapOn:
     id: "sheet_probe_run"
 - extendedWaitUntil:

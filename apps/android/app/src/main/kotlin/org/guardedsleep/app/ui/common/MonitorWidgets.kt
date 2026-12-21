@@ -46,7 +46,6 @@ import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.ui.model.Banner
 import org.guardedsleep.app.ui.model.BannerKind
 import org.guardedsleep.app.ui.model.BannerLevel
-import org.guardedsleep.app.ui.model.NightMode
 import org.guardedsleep.app.ui.model.bannerLevel
 import org.guardedsleep.app.ui.theme.LocalSafetyColors
 
@@ -226,15 +225,13 @@ data class AlertChipSpec(
 
 /**
  * The tool row under the status bar (frames 45 and 47): the alert chip (it ellipsizes before
- * anything else is cut), the night control (icon only when off or above 1.15x text, icon plus "On"
- * or "Auto" otherwise) and the settings gear, which is laid out first among the fixed controls and
- * never shrinks. From 1.5x text the chip takes row 1 and night plus gear sit right-aligned on
- * row 2. Traversal order: alert chip, night, settings (the status bar comes before this row).
+ * anything else is cut) and the settings gear, which never shrinks. Night mode lives in Settings
+ * only. From 1.5x text the chip takes row 1 and the gear sits right-aligned on row 2. Traversal
+ * order: alert chip, settings (the status bar comes before this row).
  */
 @Composable
 fun ToolRow(
     alert: AlertChipSpec?,
-    night: Pair<NightMode, () -> Unit>?,
     onSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -244,7 +241,6 @@ fun ToolRow(
         if (alert != null) AlertChip(alert, m)
     }
     val controls: @Composable () -> Unit = {
-        if (night != null) NightButton(night.first, night.second, labelled = fontScale <= 1.15f)
         ToolIconButton(
             Glyph.GEAR,
             stringResource(R.string.native_ui_common_settings),
@@ -331,61 +327,5 @@ private fun ToolIconButton(glyph: Glyph, label: String, tag: String, onClick: ()
         contentAlignment = Alignment.Center,
     ) {
         GlyphIcon(glyph, scheme.onSurfaceVariant, size = 24.dp)
-    }
-}
-
-@Composable
-private fun NightButton(state: NightMode, onClick: () -> Unit, labelled: Boolean) {
-    val click = gated(onClick)
-    val scheme = MaterialTheme.colorScheme
-    val a11y =
-        stringResource(
-            when (state) {
-                NightMode.OFF -> R.string.native_ui_tool_night_a11y_off
-                NightMode.ON -> R.string.native_ui_tool_night_a11y_on
-                NightMode.AUTO -> R.string.native_ui_tool_night_a11y_auto
-            }
-        )
-    if (state == NightMode.OFF || !labelled) {
-        // Icon only: the state travels in the description, and a tint marks "on".
-        val tint =
-            if (state == NightMode.OFF) scheme.onSurfaceVariant else scheme.onPrimaryContainer
-        Box(
-            Modifier.size(MinTouch)
-                .background(
-                    if (state == NightMode.OFF) scheme.surfaceContainer
-                    else scheme.primaryContainer,
-                    CircleShape,
-                )
-                .clickable(role = Role.Button, onClick = click)
-                .semantics { contentDescription = a11y }
-                .testTag("tool_night"),
-            contentAlignment = Alignment.Center,
-        ) {
-            GlyphIcon(Glyph.MOON, tint, size = 24.dp)
-        }
-    } else {
-        Row(
-            Modifier.heightIn(min = MinTouch)
-                .background(scheme.primaryContainer, RoundedCornerShape(24.dp))
-                .clickable(role = Role.Button, onClick = click)
-                .semantics { contentDescription = a11y }
-                .padding(horizontal = 14.dp)
-                .testTag("tool_night"),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            GlyphIcon(Glyph.MOON, scheme.onPrimaryContainer, size = 20.dp)
-            Text(
-                stringResource(
-                    if (state == NightMode.ON) R.string.native_ui_tool_night_on
-                    else R.string.native_ui_tool_night_auto
-                ),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = scheme.onPrimaryContainer,
-                maxLines = 1,
-            )
-        }
     }
 }

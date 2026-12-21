@@ -18,6 +18,7 @@ import org.guardedsleep.app.ui.model.ParentMonitorState
 import org.guardedsleep.app.ui.model.SettingsState
 import org.guardedsleep.app.ui.model.Theme
 import org.guardedsleep.app.ui.screens.ParentMonitorScreen
+import org.guardedsleep.app.ui.screens.ParentSheet
 import org.guardedsleep.app.ui.theme.GuardedSleepTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -38,9 +39,7 @@ class ProbeSheetWatchQuestionTests : ShotBase() {
 
     /** Runs the test alert and answers the first question with "Yes". */
     private fun ComposeUiTest.runTestAndAnswerFirstQuestion(c: FakeAppController) {
-        show { ParentMonitorScreen(c, {}) }
-        onNodeWithTag("parent_overflow").performClick()
-        onNodeWithTag("parent_probe").performClick()
+        show { ParentMonitorScreen(c, {}, initialSheet = ParentSheet.PROBE) }
         onNodeWithTag("sheet_probe_run").performClick()
         mainClock.advanceTimeBy(5_500)
         waitForIdle()
