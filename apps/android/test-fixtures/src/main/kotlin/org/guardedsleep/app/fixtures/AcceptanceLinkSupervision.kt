@@ -3,6 +3,7 @@ package org.guardedsleep.app.fixtures
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import org.guardedsleep.app.ui.model.LinkPhase
+import org.guardedsleep.app.ui.model.ParentDeviceStatus
 
 /**
  * Acceptance verbs of the `link-supervision` capability (Link phase, escalation, alarms, network
@@ -14,6 +15,41 @@ interface LinkSupervisionVerbs : DeviceContext {
 
     /** A connected parent, or the unlocked baby device, opens the places for a rejoin window. */
     fun letsAnotherParentJoin() = me.letAnotherParentJoin()
+
+    /**
+     * The baby unit's Parent devices list shows [status] for the parent device at [place] (1 is
+     * the first paired).
+     */
+    fun seesParentDevice(place: Int, status: ParentDeviceStatus?) {
+        val row = parentRow(place)
+        check(row.status == status) { "$role lists place $place as ${row.status}, not $status" }
+    }
+
+    /** The list offers "Allow" on the parent device at [place] (only a released row does). */
+    fun offersAllowOn(place: Int) =
+        check(parentRow(place).status?.offersAllow == true) {
+            "$role offers no Allow on place $place (${parentRow(place).status})"
+        }
+
+    /** The list offers no "Allow" on the parent device at [place]. */
+    fun offersNoAllowOn(place: Int) =
+        check(parentRow(place).status?.offersAllow != true) { "$role offers Allow on place $place" }
+
+    /** The unlocked baby unit taps "Allow" on the row at [place]. */
+    fun allowsParentDevice(place: Int) {
+        offersAllowOn(place)
+        me.letAnotherParentJoin()
+    }
+
+    /** The list shows no status line on any row (the baby unit is not monitoring). */
+    fun seesNoParentDeviceStatus() =
+        check(me.app.value.connections.all { it.status == null }) {
+            "$role still shows a parent device status"
+        }
+
+    private fun parentRow(place: Int) =
+        me.app.value.connections.getOrNull(place - 1)
+            ?: error("$role lists no parent device at place $place")
 
     fun networkDown() = driver.networkDown(role)
 

@@ -50,6 +50,7 @@ mod loud_child;
 mod manage;
 mod places;
 mod probe;
+mod status_rows;
 #[cfg(test)]
 mod test_support;
 #[cfg(test)]
@@ -66,6 +67,7 @@ pub use grace::{
 use log::AlertLog;
 use places::{Decision, SlotView, places};
 use probe::ProbeWindow;
+use status_rows::link_state;
 pub use tombstone::{MAX_TOMBSTONES, TOMBSTONE_TTL_S, TombstoneEnd};
 
 /// The nonce of the event ids of one run, drawn from the run's entropy.
@@ -276,6 +278,11 @@ pub enum HubLinkState {
     Failed,
     /// The hub released the link; its parent sees an outage.
     Released,
+    /// Released, and inside a rejoin window a person opened on the baby unit: the parent device
+    /// may connect now. A probe of a released link is not this state.
+    Allowed,
+    /// Not connected, and both places are held by other parent devices.
+    PlacesFull,
     /// A device on this pairing could not show the pin: only pairing again helps. Not a
     /// connected parent and not an outage that is retried.
     NeedsPairAgain,
@@ -531,7 +538,7 @@ impl BabyHub {
         }
         self.settle(now_ms, &mut out);
         self.lapse_tombstones(now_ms, &mut out);
-        self.emit_status(&mut out);
+        self.emit_status(now_ms, &mut out);
         self.emit_resume(&mut out);
         out
     }
@@ -1196,67 +1203,5 @@ impl BabyHub {
                 event: HubEvent::Resume { links },
             });
         }
-    }
-
-    /// Tells the platform when the number of connected parents or a link's state changed.
-    fn emit_status(&mut self, out: &mut Vec<HubAction>) {
-        let links: Vec<HubLinkStatus> = self
-            .links
-            .iter()
-            .enumerate()
-            .filter_map(|(i, l)| l.as_ref().map(|l| (i, l)))
-            .filter(|(_, l)| !l.is_tombstone())
-            .map(|(i, l)| HubLinkStatus {
-                link: LinkId(u8::try_from(i).unwrap_or(u8::MAX)),
-                state: if self
-                    .grace
-                    .is_released(LinkId(u8::try_from(i).unwrap_or(u8::MAX)))
-                {
-                    HubLinkState::Released
-                } else {
-                    link_state(l)
-                },
-                manager: l.is_manager(),
-            })
-            .collect();
-        let connected = links
-            .iter()
-            .filter(|l| l.state == HubLinkState::Connected)
-            .count();
-        let status = HubStatus {
-            connected: u8::try_from(connected).unwrap_or(u8::MAX),
-            total: u8::try_from(links.len()).unwrap_or(u8::MAX),
-            links,
-        };
-        if self.last_status.as_ref() != Some(&status) {
-            self.last_status = Some(status.clone());
-            out.push(HubAction::Emit {
-                event: HubEvent::Status { status },
-            });
-        }
-    }
-}
-
-/// A link that is not connected and met a device without its pin needs the pairing again.
-fn link_state(link: &Link) -> HubLinkState {
-    let mut state = link.status().map(|s| s.state);
-    // A verified attempt whose parent is not proven yet holds no place and is not connected.
-    if state == Some(LinkState::Connected) && !link.peer_open() {
-        state = Some(LinkState::Connecting);
-    }
-    if link.pin_mismatch() && state != Some(LinkState::Connected) {
-        return HubLinkState::NeedsPairAgain;
-    }
-    state_of(state)
-}
-
-fn state_of(state: Option<LinkState>) -> HubLinkState {
-    match state {
-        None | Some(LinkState::Stopped) => HubLinkState::Stopped,
-        Some(LinkState::Connecting) => HubLinkState::Waiting,
-        Some(LinkState::Connected) => HubLinkState::Connected,
-        Some(LinkState::Reconnecting) => HubLinkState::Recovering,
-        Some(LinkState::PeerStopped) => HubLinkState::PeerStopped,
-        Some(LinkState::FailedNeedsUser) => HubLinkState::Failed,
     }
 }

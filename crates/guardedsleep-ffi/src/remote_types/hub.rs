@@ -130,6 +130,8 @@ pub enum HubLinkState {
     PeerStopped,
     Failed,
     Released,
+    Allowed,
+    PlacesFull,
     NeedsPairAgain,
 }
 
