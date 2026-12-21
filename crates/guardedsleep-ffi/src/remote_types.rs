@@ -6,9 +6,9 @@
 use guardedsleep_core::ice::IceServer;
 use guardedsleep_core::invite::InviteMailbox;
 use guardedsleep_core::link::{
-    AlertChannel, AlertPreset, AlertSetting, ChainToneKind, ChannelPlan, GateRequestState,
-    GateSource, IceStats, LinkAction, LinkConfig, LinkEvent, LinkInput, LinkQuality, LinkState,
-    LinkStatus, PauseEndReason, QualityCause, StartVolumeWord,
+    AlertChannel, AlertMode, AlertPreset, AlertSetting, ChainToneKind, ChannelPlan,
+    GateRequestState, GateSource, IceStats, LinkAction, LinkConfig, LinkEvent, LinkInput,
+    LinkQuality, LinkState, LinkStatus, PauseEndReason, QualityCause, StartVolumeWord,
 };
 use guardedsleep_core::mailbox::MailboxKind;
 use guardedsleep_core::noise::GateWarning;
@@ -512,6 +512,17 @@ pub struct LinkStatus {
     /// at level 3, while acknowledged, and outside `connecting` / `reconnecting`. Constant within
     /// a level, like `down_since_ms`.
     pub next_level_at_ms: Option<u64>,
+    /// Parent: `screen_vibration` for levels 2 and 3 while this device holds a child state, else
+    /// `tone`.
+    pub alert_mode: AlertMode,
+    /// Holder: the hub's loud-child question is open (`one-quiet-rule` D6).
+    pub ask_loud_child: bool,
+}
+
+#[uniffi::remote(Enum)]
+pub enum AlertMode {
+    Tone,
+    ScreenVibration,
 }
 
 #[uniffi::remote(Enum)]
@@ -674,6 +685,10 @@ pub enum LinkInput {
     EndChildState {
         reason: ChildStateReason,
     },
+    /// Parent: "yes, still with the child".
+    ConfirmChildState,
+    /// Parent: "Alerts on" ends the silence on this device only.
+    AlertsOn,
     RequestRejoin,
     /// Parent manager: ask the baby unit for its list of saved parent devices.
     RequestManageList,
@@ -1170,6 +1185,20 @@ pub enum LinkEvent {
         mode: ChildStateMode,
         name: String,
         reason: Option<ChildStateReason>,
+        /// A visit: the time left to the holder's next question, in ms at this event.
+        until_in_ms: Option<u64>,
+    },
+    /// Holder: "still with the child?" (`attempt` 1) or the second vibration (`attempt` 2).
+    ChildStateAsk {
+        attempt: u8,
+    },
+    /// Holder: the hub's loud-child question (`one-quiet-rule` D6).
+    AskLoudChild {
+        other_name: String,
+    },
+    /// Holder: the own child state ended.
+    ChildStateEnded {
+        reason: ChildStateReason,
     },
 }
 

@@ -9,7 +9,7 @@ use super::super::*;
 use super::remote_gate::deliver;
 use crate::protocol::{ChildStateMode, ChildStateReason, DataMessage};
 
-const T0: u64 = 10_000;
+pub(super) const T0: u64 = 10_000;
 
 /// Two trusted, pinned parents with the given stored names, ticked once.
 fn hub_with_names(names: [&str; 2]) -> BabyHub {
@@ -21,17 +21,12 @@ fn hub_with_names(names: [&str; 2]) -> BabyHub {
             c
         })
         .collect();
-    let mut hub = BabyHub::new(HubConfig { links }).expect("a valid hub");
-    hub.handle(0, HubInput::Start { entropy: 7 });
-    for i in [0, 1] {
-        pin(&mut hub, id(i));
-        trust(&mut hub, id(i));
-    }
+    let mut hub = trusted_pair(links, 7);
     tick(&mut hub, 1_000);
     hub
 }
 
-fn named_hub() -> BabyHub {
+pub(super) fn named_hub() -> BabyHub {
     hub_with_names(["Anna", "Ben"])
 }
 
@@ -71,40 +66,40 @@ fn assert_down_holder_is_lost_at_60_seconds(mode: &str) {
     assert_holder_lapses_at(&mut hub, T0 + 79_900, T0 + 80_000);
 }
 
-fn start(id: u64, mode: &str) -> String {
+pub(super) fn start(id: u64, mode: &str) -> String {
     format!(r#"{{"type":"child_state","v":3,"id":{id},"mode":"{mode}","lease_ms":90000}}"#)
 }
 
-fn refresh(id: u64) -> String {
+pub(super) fn refresh(id: u64) -> String {
     start(id, "refresh")
 }
 
-fn seen(id: u64) -> String {
+pub(super) fn seen(id: u64) -> String {
     format!(r#"{{"type":"child_state_seen","v":3,"id":{id}}}"#)
 }
 
-fn others(actions: &[HubAction], link: u8) -> Vec<DataMessage> {
+pub(super) fn others(actions: &[HubAction], link: u8) -> Vec<DataMessage> {
     sent(actions, id(link))
         .into_iter()
         .filter(|m| matches!(m, DataMessage::ChildStateOther { .. }))
         .collect()
 }
 
-fn results(actions: &[HubAction], link: u8) -> Vec<DataMessage> {
+pub(super) fn results(actions: &[HubAction], link: u8) -> Vec<DataMessage> {
     sent(actions, id(link))
         .into_iter()
         .filter(|m| matches!(m, DataMessage::ChildStateResult { .. }))
         .collect()
 }
 
-fn ended_with(actions: &[HubAction], link: u8, why: ChildStateReason) -> bool {
+pub(super) fn ended_with(actions: &[HubAction], link: u8, why: ChildStateReason) -> bool {
     others(actions, link).iter().any(|m| {
         matches!(m, DataMessage::ChildStateOther { mode: ChildStateMode::End, reason: Some(r), .. } if *r == why)
     })
 }
 
 /// Anna starts `mode` at `T0`, Ben sees it 100 ms later: the state is held and delivered.
-fn held_state(mode: &str) -> BabyHub {
+pub(super) fn held_state(mode: &str) -> BabyHub {
     let mut hub = named_hub();
     deliver(&mut hub, id(0), T0, &start(1, mode));
     deliver(&mut hub, id(1), T0 + 100, &seen(1));
@@ -457,4 +452,37 @@ fn an_old_noise_ack_changes_neither_the_state_nor_the_other_parent() {
     let out = deliver(&mut hub, id(0), T0 + 2_000, ack);
     assert_eq!(hub.child_state_holder(), Some(id(0)));
     assert!(sent(&out, id(1)).is_empty(), "{:?}", sent(&out, id(1)));
+}
+
+// spec: link-supervision/the-other-parent-reads-the-time-of-the-next-question
+#[test]
+fn the_hub_relays_ask_in_ms_unchanged_and_never_on_a_stay() {
+    let mut hub = named_hub();
+    let visit =
+        r#"{"type":"child_state","v":3,"id":1,"mode":"visit","lease_ms":90000,"ask_in_ms":123456}"#;
+    let out = deliver(&mut hub, id(0), T0, visit);
+    assert!(
+        matches!(
+            &others(&out, 1)[..],
+            [DataMessage::ChildStateOther {
+                ask_in_ms: Some(123_456),
+                ..
+            }]
+        ),
+        "{:?}",
+        others(&out, 1)
+    );
+    let mut hub = named_hub();
+    let out = deliver(&mut hub, id(0), T0, &start(1, "stay"));
+    assert!(
+        matches!(
+            &others(&out, 1)[..],
+            [DataMessage::ChildStateOther {
+                ask_in_ms: None,
+                ..
+            }]
+        ),
+        "{:?}",
+        others(&out, 1)
+    );
 }

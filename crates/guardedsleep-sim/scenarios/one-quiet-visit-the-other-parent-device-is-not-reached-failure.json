@@ -1,0 +1,88 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "one-quiet-visit-the-other-parent-device-is-not-reached-failure",
+  "description": "The other parent's device does not answer: A's screen shows 'not reached' 5 s after the start, and A's state stays held.",
+  "spec": "parent-alerts/the-other-parent-device-is-not-reached-failure",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 25000,
+      "do": "drop_data",
+      "from": "parent-b",
+      "message": "child_state_seen"
+    },
+    {
+      "at": 26000,
+      "do": "input",
+      "peer": "parent-a",
+      "input": {
+        "type": "start_child_state",
+        "mode": "visit"
+      }
+    },
+    {
+      "at": 60000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent-b",
+      "event": "other_child_state",
+      "where": {
+        "mode": "none",
+        "reason": "lost"
+      },
+      "count": 1,
+      "within_ms": [30000, 40000]
+    },
+    {
+      "peer": "parent-a",
+      "event": "child_state_result",
+      "where": {
+        "delivered": false,
+        "nobody_else": false
+      },
+      "count": 1,
+      "within_ms": [30900, 32000]
+    }
+  ]
+}

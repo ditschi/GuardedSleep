@@ -4,6 +4,7 @@
 //! holder's stored name. A restart forgets it; the holder sends it again after the link-up.
 // aihealth: disable=primitive_obsession -- the lease keeps a link number, an event id and clock readings in ms, the same plain values the hub clock and the wire use
 
+use super::loud_child::LoudRule;
 use super::{BabyHub, HubAction, LinkId};
 use crate::link::{
     CHILD_STATE_LOST_MS, CHILD_STATE_SEEN_MS, CHILD_STATE_STALE_MS, CHILD_STATE_STAY_CEILING_MS,
@@ -35,6 +36,8 @@ struct Frame {
     mode: ChildStateMode,
     lease_ms: u64,
     reason: Option<ChildStateReason>,
+    /// The holder's time to its next question (a visit), relayed unchanged.
+    ask_in_ms: Option<u64>,
 }
 
 /// What the hub tells the holder of a start; the wire flags are exclusive.
@@ -59,7 +62,7 @@ fn result(id: u64, outcome: Outcome, other_name: String) -> DataMessage {
 
 /// Everything the hub keeps about the child state.
 #[derive(Default)]
-pub(super) struct ChildHub {
+pub(in crate::hub) struct ChildHub {
     lease: Option<Lease>,
     delivery: Option<Delivery>,
     /// Since when the holder's link has not been open.
@@ -67,6 +70,11 @@ pub(super) struct ChildHub {
     /// Per link: whether the current state (or `none`) was told since it last opened.
     synced: Vec<bool>,
     pub(super) dropped: u32,
+    /// The loud-child rule's memory (`loud_child.rs`).
+    pub(super) loud: LoudRule,
+    /// When the hub's gates last took a microphone sample; a gate that stopped hearing counts as
+    /// quiet for the loud-child rule.
+    pub(super) last_sample: Option<u64>,
 }
 
 impl ChildHub {
@@ -75,6 +83,11 @@ impl ChildHub {
             synced: vec![false; links],
             ..Self::default()
         }
+    }
+
+    /// The holder, the id and the mode of the state, if any.
+    pub(super) fn lease_ref(&self) -> Option<(LinkId, u64, ChildStateMode)> {
+        self.lease.as_ref().map(|l| (l.holder, l.id, l.mode))
     }
 
     /// A start of the hub: no state (the holder sends it again).
@@ -132,7 +145,7 @@ impl BabyHub {
     }
 
     /// The holder's stored name, cleaned, empty when none was given.
-    fn child_name(&self, id: LinkId) -> String {
+    pub(super) fn child_name(&self, id: LinkId) -> String {
         self.link(id)
             .map(|l| clean_device_name(l.parent_name()))
             .unwrap_or_default()
@@ -144,6 +157,7 @@ impl BabyHub {
             mode: frame.mode,
             lease_ms: frame.lease_ms.min(CHILD_STATE_STALE_MS),
             reason: frame.reason,
+            ask_in_ms: frame.ask_in_ms,
             name: self.child_name(holder),
         }
     }
@@ -162,12 +176,14 @@ impl BabyHub {
                 mode,
                 lease_ms,
                 reason,
+                ask_in_ms,
             } => {
                 let frame = Frame {
                     id,
                     mode,
                     lease_ms,
                     reason,
+                    ask_in_ms,
                 };
                 self.on_child_state(from, frame, now, out);
             }
@@ -187,6 +203,18 @@ impl BabyHub {
                     self.send_to(from, &result(id, Outcome::Held, other_name), out);
                     return;
                 }
+                // A repeated `stay` of the holder is its tap on the loud-child question.
+                let tap = mode == ChildStateMode::Stay
+                    && self
+                        .child
+                        .lease
+                        .as_ref()
+                        .is_some_and(|l| l.holder == from && l.mode == ChildStateMode::Stay);
+                if tap {
+                    self.child.loud.tapped(now);
+                } else {
+                    self.child.loud = LoudRule::default();
+                }
                 self.child.lease = Some(Lease {
                     holder: from,
                     id,
@@ -198,19 +226,34 @@ impl BabyHub {
                 self.relay_start(from, frame, now, out);
             }
             ChildStateMode::Refresh if holder == Some(from) => {
-                if let Some(lease) = self.child.lease.as_mut() {
-                    lease.last_refresh = now;
-                    lease.id = id;
-                }
-                let msg = self.other_msg(from, frame);
-                for to in self.open_others(from) {
-                    self.send_to(to, &msg, out);
-                }
+                self.relay_refresh(from, frame, now, out)
             }
             ChildStateMode::End if holder == Some(from) => {
                 self.end_child_state(reason.unwrap_or(ChildStateReason::Ended), out);
             }
             _ => {}
+        }
+    }
+
+    /// The holder's refresh keeps the lease and goes to the other parents as it came.
+    fn relay_refresh(&mut self, from: LinkId, frame: Frame, now: u64, out: &mut Vec<HubAction>) {
+        if let Some(lease) = self.child.lease.as_mut() {
+            lease.last_refresh = now;
+            lease.id = frame.id;
+        }
+        // Only a visit has a next question to announce.
+        let visit = self
+            .child
+            .lease
+            .as_ref()
+            .is_some_and(|l| l.mode == ChildStateMode::Visit);
+        let frame = Frame {
+            ask_in_ms: frame.ask_in_ms.filter(|_| visit),
+            ..frame
+        };
+        let msg = self.other_msg(from, frame);
+        for to in self.open_others(from) {
+            self.send_to(to, &msg, out);
         }
     }
 
@@ -261,7 +304,7 @@ impl BabyHub {
     }
 
     /// The lease is over: the other parents hear the end, the holder's pending start is moot.
-    fn end_child_state(&mut self, reason: ChildStateReason, out: &mut Vec<HubAction>) {
+    pub(super) fn end_child_state(&mut self, reason: ChildStateReason, out: &mut Vec<HubAction>) {
         let Some(lease) = self.child.lease.take() else {
             return;
         };
@@ -272,6 +315,7 @@ impl BabyHub {
             mode: ChildStateMode::End,
             lease_ms: 0,
             reason: Some(reason),
+            ask_in_ms: None,
         };
         let msg = self.other_msg(lease.holder, end);
         for to in self.open_others(lease.holder) {
@@ -283,6 +327,7 @@ impl BabyHub {
     pub(super) fn settle_child_state(&mut self, now: u64, out: &mut Vec<HubAction>) {
         self.lapse_delivery(now, out);
         self.lapse_lease(now, out);
+        self.run_loud_rule(now, out);
         self.replay_child_state(out);
     }
 
@@ -308,6 +353,7 @@ impl BabyHub {
             mode: ChildStateMode::End,
             lease_ms: 0,
             reason: Some(ChildStateReason::Lost),
+            ask_in_ms: None,
         };
         let end = self.other_msg(holder, end);
         for to in &delivery.awaiting {
@@ -388,6 +434,7 @@ impl BabyHub {
                         mode: l.mode,
                         lease_ms: CHILD_STATE_STALE_MS,
                         reason: None,
+                        ask_in_ms: None,
                     };
                     self.other_msg(l.holder, frame)
                 }
@@ -396,6 +443,7 @@ impl BabyHub {
                     mode: ChildStateMode::None,
                     lease_ms: 0,
                     reason: None,
+                    ask_in_ms: None,
                     name: String::new(),
                 },
             };

@@ -78,6 +78,11 @@ A parent SHALL NOT send a name in `child_state`; the strict parser SHALL reject 
 - **WHEN** Anna's device named itself "Anna" in its proven hello and starts a visit
 - **THEN** Ben's device reads "Anna is with the child until 03:17" and Anna's own message carried no name
 
+#### Scenario: The other parent reads the time of the next question
+
+- **WHEN** Anna's core starts or refreshes a visit, it adds `ask_in_ms` (the time to its next question, at most 30 min) to `child_state`; a stay, an end and a repeat without a visit carry none, and the strict parser rejects the field there and above 30 min
+- **THEN** the hub relays it unchanged in `child_state_other`, Ben's core raises `OtherChildState` with `until_in_ms` (the time left when it arrives, so the platform can show "until 03:17"), and an absent field shows no time
+
 #### Scenario: The hub answers with the other parent's name
 
 - **WHEN** Ben's device named itself "Ben" in its hello and Anna starts a state

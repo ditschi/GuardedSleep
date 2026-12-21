@@ -11,6 +11,7 @@ import org.guardedsleep.app.pairing.PairingCipher
 import org.guardedsleep.app.wiring.EntryPoints
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import uniffi.guardedsleep_core.AlertMode
 import uniffi.guardedsleep_core.LinkState
 import uniffi.guardedsleep_core.LinkStatus
 import uniffi.guardedsleep_core.TalkLevel
@@ -158,6 +159,9 @@ fun status(
         times.lastAlive?.toULong(),
         times.downSince?.toULong(),
         times.nextLevelAt?.toULong(),
+        AlertMode.TONE,
+        // stub for the child state UI step
+        false,
     )
 
 class FakeStream(override val max: Int = 15, var value: Int = 3) : StreamVolume {

@@ -16,6 +16,26 @@ pub enum LinkState {
     Stopped,
 }
 
+/// How the connection alarm of levels 2 and 3 reaches the user on this device
+/// (`one-quiet-rule` D7): the device that holds a child state is with the child, so its alarm is
+/// screen and vibration without a tone; every other device rings.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
+pub enum AlertMode {
+    #[default]
+    Tone,
+    ScreenVibration,
+}
+
+impl AlertMode {
+    /// Serde skips the default so the common status keeps its wire shape (and the vectors stay
+    /// small); readers treat a missing field as `tone`.
+    fn is_tone(&self) -> bool {
+        matches!(self, Self::Tone)
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
 pub struct LinkStatus {
@@ -41,6 +61,16 @@ pub struct LinkStatus {
     /// at level 3, while acknowledged, and outside `connecting` / `reconnecting`. Constant within
     /// a level, like `down_since_ms`.
     pub next_level_at_ms: Option<u64>,
+    /// Parent: `screen_vibration` for levels 2 and 3 while this device holds a child state, else
+    /// `tone`.
+    #[serde(default, skip_serializing_if = "AlertMode::is_tone")]
+    #[cfg_attr(feature = "tsify", tsify(optional))]
+    pub alert_mode: AlertMode,
+    /// Holder: the hub's loud-child question is open (`one-quiet-rule` D6), from its first ask
+    /// until a tap, the end of the state or 45 s without another ask. A missing field means false.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(feature = "tsify", tsify(optional))]
+    pub ask_loud_child: bool,
 }
 
 impl LinkStatus {
@@ -55,6 +85,8 @@ impl LinkStatus {
             last_alive_ms: None,
             down_since_ms: None,
             next_level_at_ms: None,
+            alert_mode: AlertMode::Tone,
+            ask_loud_child: false,
         }
     }
 }

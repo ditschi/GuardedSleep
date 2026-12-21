@@ -154,6 +154,9 @@ class ParentModel(
             on<LinkEvent.PeerStatus> { e, now -> onPeerStatus(e.status, now) }
             // stub for the child state UI step: the answer and the other parent's state show later.
             on<LinkEvent.ChildStateResult> { _, _ -> }
+            on<LinkEvent.AskLoudChild> { _, _ -> }
+            on<LinkEvent.ChildStateAsk> { _, _ -> }
+            on<LinkEvent.ChildStateEnded> { _, _ -> }
             on<LinkEvent.OtherChildState> { _, _ -> }
             on<LinkEvent.LowBattery> { e, _ ->
                 sink.notice(Notice.LowBattery(e.pct.toInt(), e.critical))

@@ -184,6 +184,23 @@ pub enum LinkEvent {
         mode: ChildStateMode,
         name: String,
         reason: Option<ChildStateReason>,
+        /// A visit: the time left to the holder's next question, in ms at this event (the
+        /// platform turns it into a clock time). `None` for a stay and for a state without one.
+        until_in_ms: Option<u64>,
+    },
+    /// Holder: the core asks "still with the child?" (`attempt` 1) or vibrates again after 1 min
+    /// without an answer (`attempt` 2; `one-quiet-rule` D5).
+    ChildStateAsk {
+        attempt: u8,
+    },
+    /// Holder: the hub's loud-child question (`one-quiet-rule` D6): the other parent's noise runs
+    /// and nobody tapped. The holder vibrates and asks again every time; a tap is a new `stay`.
+    AskLoudChild {
+        other_name: String,
+    },
+    /// Holder: the own child state ended (`Unanswered`, `Lost`, `Ended`, ...).
+    ChildStateEnded {
+        reason: ChildStateReason,
     },
     /// Parent: Quiet runs until `until_ms`.
     PauseStarted {

@@ -319,6 +319,9 @@ export class ParentModel {
     talk_playback: () => {},
     // stub for the child state UI step: the answer and the other parent's state show later.
     child_state_result: () => {},
+    ask_loud_child: () => {},
+    child_state_ask: () => {},
+    child_state_ended: () => {},
     other_child_state: () => {},
   };
 

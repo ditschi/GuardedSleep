@@ -102,7 +102,10 @@ impl Link {
 
     /// The parent is on the event already, or another parent holds it.
     fn re_report_is_calm(&self, e: &NoiseEvent) -> bool {
-        let busy = self.watch.listen_intent || self.parent_talking() || self.pause_active();
+        let busy = self.watch.listen_intent
+            || self.parent_talking()
+            || self.pause_active()
+            || self.silenced_by_peer();
         busy || e.responded() || e.alert.is_silenced()
     }
 
@@ -238,6 +241,10 @@ impl Link {
 
     /// A loud report during Quiet counts for its breakthrough.
     fn note_pause_loud(&mut self, out: &mut Vec<LinkAction>) {
+        // The other parent's state freezes the count (`one-quiet-rule` D5).
+        if self.silenced_by_peer() {
+            return;
+        }
         let now = self.now;
         let Some(p) = self.watch.pause.as_mut() else {
             return;
@@ -329,11 +336,50 @@ impl Link {
             return;
         }
         emit(out, LinkEvent::PauseEnded { reason });
+        // Under the other parent's state the event stays silent; it alerts when the state ends.
+        if self.silenced_by_peer() {
+            return;
+        }
         let at_its_time = reason == PauseEndReason::Duration;
         if at_its_time {
             self.open_soft_window(out);
         }
         self.restart_paused_noise_event(at_its_time, out);
+    }
+
+    /// Starting a child state ends this device's own Quiet for good: no gentle start, and a
+    /// running event stays acknowledged.
+    pub(super) fn end_pause_for_child_state(&mut self, out: &mut Vec<LinkAction>) {
+        if self.watch.pause.take().is_some() {
+            emit(
+                out,
+                LinkEvent::PauseEnded {
+                    reason: PauseEndReason::Manual,
+                },
+            );
+        }
+    }
+
+    /// The other parent's state began: a running alert that nobody reacted to stops here and
+    /// comes back when the state ends.
+    pub(super) fn silence_running_event(&mut self) {
+        if let Some(e) = self
+            .watch
+            .event
+            .as_mut()
+            .filter(|e| !e.is_test() && !e.reacted())
+        {
+            e.pause_acked = true;
+        }
+    }
+
+    /// The other parent's state ended, or "Alerts on" ended its silence here: a running event
+    /// alerts at once and normally, never gently; a running Quiet counts fresh.
+    pub(super) fn silence_ended(&mut self, out: &mut Vec<LinkAction>) {
+        match self.watch.pause.as_mut().filter(|p| self.now < p.until) {
+            Some(p) => p.loud = Pause::new(p.until).loud,
+            None => self.restart_paused_noise_event(false, out),
+        }
     }
 
     /// Parent: the user reacted to the current noise event.

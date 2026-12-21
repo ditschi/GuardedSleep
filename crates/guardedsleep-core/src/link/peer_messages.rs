@@ -287,7 +287,8 @@ impl Link {
         if !probe {
             self.note_peer_event_ref(event);
         }
-        let paused = !probe && self.pause_active();
+        // The other parent's state silences this device like a Quiet that never breaks through.
+        let paused = !probe && (self.pause_active() || self.silenced_by_peer());
         let (event_id, continued) = if probe {
             self.on_test_alert(out)
         } else {

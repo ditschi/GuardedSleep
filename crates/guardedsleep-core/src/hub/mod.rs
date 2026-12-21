@@ -46,6 +46,7 @@ mod gate;
 mod grace;
 mod invite;
 mod log;
+mod loud_child;
 mod manage;
 mod places;
 mod probe;
@@ -565,6 +566,7 @@ impl BabyHub {
         match input {
             HubInput::AudioLevel { rms } => {
                 self.alerts.sample(now_ms);
+                self.child.last_sample = Some(now_ms);
                 self.drive_all(now_ms, &LinkInput::AudioLevel { rms }, out);
                 self.run_gate(now_ms, out);
             }

@@ -13,5 +13,6 @@ export const linkStatus = (
   last_alive_ms: null,
   down_since_ms: null,
   next_level_at_ms: null,
+  alert_mode: "tone",
   ...over,
 });
