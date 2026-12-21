@@ -61,7 +61,7 @@ Settings › Open at start SHALL set the default role, _Baby unit_ or _Parent un
 
 ### Requirement: Setup checklist per role
 
-Each role SHALL have one checklist screen, reachable from Settings, whose rows show a state and open the matching system setting. On both roles it, and the permission step of the first start, SHALL also offer the field "Name of this device", the same setting as in Settings; the field is optional, empty by default, never prefilled with the phone model and never blocks Continue.
+Each role SHALL have one checklist screen, reachable from Settings, whose rows show a state and open the matching system setting. Neither it nor the permission step of the first start SHALL repeat the field "Name of this device"; its one entry is the row in Settings.
 
 #### Scenario: Battery optimisation still on
 
@@ -73,15 +73,10 @@ Each role SHALL have one checklist screen, reachable from Settings, whose rows s
 - **WHEN** an adult opens the baby unit's checklist
 - **THEN** the talk-back row shows whether parent devices can speak through this device and lets the adult change it
 
-#### Scenario: Name of this device in the checklist
+#### Scenario: Name of this device has one entry
 
-- **WHEN** an adult types "Nursery phone" into the field "Name of this device" on the checklist of either role
-- **THEN** Settings shows "Nursery phone" in its row "Name of this device", and the next first verification sends it to the other device as before
-
-#### Scenario: Name of this device at the first start
-
-- **WHEN** an adult types "Nursery phone" into the field "Name of this device" on the permission step of the first start and continues
-- **THEN** Settings shows "Nursery phone" in its row "Name of this device", and the field was empty and optional before
+- **WHEN** an adult opens the checklist of either role and the permission step of the first start
+- **THEN** neither shows the field "Name of this device", and Settings shows it in its row "Name of this device"
 
 #### Scenario: Role chosen after first start
 
@@ -166,12 +161,17 @@ The everyday settings SHALL sit in the flat Settings list ("Settings structure")
 
 ### Requirement: Stopping monitoring on the parent
 
-On the parent unit, "Stop monitoring" SHALL be reachable from the monitor's More sheet, set apart from the other actions, and as a quiet text button at the end of the full-screen connection alerts, and SHALL always ask for confirmation. Opening or cancelling the confirmation SHALL NOT silence or acknowledge any alert.
+On the parent unit, "Stop monitoring" SHALL be one visible, outlined button on the monitor itself (not inside the More sheet, and secondary in weight to Listen and the dock tiles), and also a quiet text button at the end of the full-screen connection alerts, and SHALL always ask for confirmation. The baby unit's monitor SHALL show its Stop button near the top, with the status, and not at the end of its list. Opening or cancelling the confirmation SHALL NOT silence or acknowledge any alert.
 
 #### Scenario: Accidental tap at night
 
-- **WHEN** the parent opens the More sheet and taps "Stop monitoring"
+- **WHEN** the parent taps "Stop monitoring" on the monitor
 - **THEN** monitoring stops only after the confirmation
+
+#### Scenario: One Stop entry on each monitor
+
+- **WHEN** the parent opens the monitor and then its More sheet, and the baby opens its awake monitor
+- **THEN** each monitor shows exactly one "Stop monitoring" button without scrolling or opening a sheet, and the More sheet holds none
 
 #### Scenario: Confirmation over a running alarm (failure)
 
@@ -588,7 +588,7 @@ The end of the Home page, once after the last role card and only when a connecti
 
 ### Requirement: Name of this device
 
-The Settings of both roles SHALL have a row "Name of this device" that holds the device name sent to the peer, empty by default. The app SHALL NOT read the phone model for a name. It MAY offer the name the user gave the phone in the system settings as a suggestion, stored and sent only after the user taps it. With an empty name nothing SHALL be sent. The setting SHALL say that the name is shown on the other device when a new connection is set up.
+The Settings of both roles SHALL have the one row "Name of this device" that holds the device name sent to the peer, empty by default. The app SHALL NOT read the phone model for a name. It MAY offer the name the user gave the phone in the system settings as a suggestion, stored and sent only after the user taps it. With an empty name nothing SHALL be sent. The setting SHALL say that the name is shown on the other device when a new connection is set up.
 
 #### Scenario: Phone model is never sent
 
@@ -804,7 +804,7 @@ When exactly one role is paired, Home SHALL show the other role as one line unde
 
 ### Requirement: Settings gear is the only route
 
-Home and both monitors SHALL show a gear button at the top right that opens Settings, and it SHALL be the only route into Settings. The parent More sheet SHALL list session actions only (end monitoring, test alarm, rename this connection) and SHALL NOT contain a Settings row; Home SHALL NOT contain a text link to Settings.
+Home and both monitors SHALL show a gear button at the top right that opens Settings, and it SHALL be the only route into Settings. The parent More sheet SHALL list session actions only (rename this connection, let another parent device join and, on the web client, the test alarm; the Android test alarm button is in Settings › Alerts) and SHALL NOT contain a Settings row; Home SHALL NOT contain a text link to Settings.
 
 #### Scenario: Gear on the monitor
 
@@ -814,7 +814,7 @@ Home and both monitors SHALL show a gear button at the top right that opens Sett
 #### Scenario: More sheet without Settings
 
 - **WHEN** the parent opens the More sheet while monitoring
-- **THEN** it holds the session actions end monitoring, test alarm and rename this connection, and no Settings row
+- **THEN** it holds the session actions rename this connection and let another parent device join (and, on the web client, the test alarm), no Stop monitoring and no Settings row
 
 ### Requirement: Advanced warning once
 
