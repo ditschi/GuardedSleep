@@ -71,3 +71,26 @@ fn a_released_link_keeps_its_row_while_no_parent_is_trusted() {
     assert_eq!(state_of_link(&hub, id(0)), Some(HubLinkState::Recovering));
     assert_eq!(state_of_link(&hub, id(1)), Some(HubLinkState::Released));
 }
+
+#[test]
+fn a_pinned_link_that_met_a_device_without_its_pin_shows_needs_pairing_again() {
+    let mut hub = started_hub(2);
+    pin(&mut hub, id(1));
+    unknown_parent(&mut hub, id(1));
+    tick(&mut hub, 1_000);
+    assert_eq!(
+        state_of_link(&hub, id(1)),
+        Some(HubLinkState::NeedsPairAgain)
+    );
+}
+
+#[test]
+fn a_connected_proven_link_stays_connected_when_a_stranger_knocks() {
+    let mut hub = started_hub(2);
+    pin(&mut hub, id(0));
+    trust(&mut hub, id(0));
+    tick(&mut hub, 1_000);
+    unknown_parent(&mut hub, id(0));
+    tick(&mut hub, 2_000);
+    assert_eq!(state_of_link(&hub, id(0)), Some(HubLinkState::Connected));
+}
