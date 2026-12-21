@@ -522,7 +522,7 @@
         "statusPlacesFull": "No conectado. Hay dos dispositivos conectados; solo caben dos a la vez.",
         "statusAllowed": "Puede conectarse durante 2 minutos. Abre GuardedSleep en {name}.",
         "statusNotConnected": "No conectado.",
-        "statusReconnecting": "Se reconecta solo.",
+        "statusReconnecting": "Vuelve a conectarse solo.",
         "statusWaiting": "Esperando a este dispositivo.",
         "statusStopped": "La supervisión se ha detenido en este dispositivo.",
         "statusNeedsPairAgain": "No conectado. Vincula este dispositivo de nuevo.",
