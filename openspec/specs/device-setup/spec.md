@@ -161,7 +161,7 @@ The everyday settings SHALL sit in the flat Settings list ("Settings structure")
 
 ### Requirement: Stopping monitoring on the parent
 
-On the parent unit, "Stop monitoring" SHALL be one visible, outlined button on the monitor itself (not inside the More sheet, and secondary in weight to Listen and the dock tiles), and also a quiet text button at the end of the full-screen connection alerts, and SHALL always ask for confirmation. The baby unit's monitor SHALL show its Stop button directly below its primary Lock action, above the facts, and not at the end of its list. Opening or cancelling the confirmation SHALL NOT silence or acknowledge any alert.
+On the parent unit, "Stop monitoring" SHALL be one visible, outlined button on the monitor itself (not inside the More sheet, and secondary in weight to Listen and the dock tiles), and also a quiet text button at the end of the full-screen connection alerts, and SHALL always ask for confirmation. The baby unit's monitor SHALL show its Stop button directly below its primary Lock action,. Opening or cancelling the confirmation SHALL NOT silence or acknowledge any alert.
 
 #### Scenario: Accidental tap at night
 
