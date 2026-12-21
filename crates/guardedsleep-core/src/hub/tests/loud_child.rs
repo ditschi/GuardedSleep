@@ -316,3 +316,22 @@ fn a_visit_that_turns_into_a_stay_is_not_a_tap_and_noise_ends_it_after_5_minutes
         log.ends
     );
 }
+
+// spec: parent-alerts/quiet-ends-the-cover-early
+#[test]
+fn under_3_minutes_of_quiet_leave_the_cover_in_place() {
+    let mut hub = staying(0.12);
+    let l0 = quiet_lead(&mut hub);
+    let tap = l0 + 10 * SEC;
+    drive(&mut hub, (l0, tap + 3 * SEC), LOUD, &[tap]);
+    let quiet_to = tap + 3 * SEC + 170 * SEC;
+    let quiet = drive(&mut hub, (tap + 3 * SEC, quiet_to), QUIET, &[]);
+    assert!(quiet.asks.is_empty());
+    let again = drive(&mut hub, (quiet_to, quiet_to + 7 * MIN), LOUD, &[]);
+    assert!(
+        again.asks.is_empty(),
+        "the tap still covers: {:?}",
+        again.asks
+    );
+    assert!(again.ends.is_empty(), "{:?}", again.ends);
+}

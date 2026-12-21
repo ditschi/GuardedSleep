@@ -97,3 +97,14 @@ fn only_the_awaited_parent_with_the_matching_id_delivers_the_start() {
     assert!(!delivered(1, 2), "the other parent, another id");
     assert!(!delivered(0, 1), "the holder is not awaited");
 }
+
+// spec: link-supervision/a-parent-joins-during-a-state
+#[test]
+fn the_holder_whose_link_opens_again_is_not_told_its_own_state() {
+    let mut hub = held_state("visit");
+    lose(&mut hub, id(0));
+    tick(&mut hub, T0 + 2_000);
+    trust(&mut hub, id(0));
+    let out = tick(&mut hub, T0 + 3_000);
+    assert!(others(&out, 0).is_empty(), "{:?}", others(&out, 0));
+}
