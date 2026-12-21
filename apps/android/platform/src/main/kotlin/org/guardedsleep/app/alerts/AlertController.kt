@@ -15,6 +15,7 @@ import org.guardedsleep.app.ui.model.AlarmToneId
 import org.guardedsleep.app.ui.model.AlarmTonePlayback
 import org.guardedsleep.app.ui.model.AlarmTones
 import org.guardedsleep.app.ui.model.LinkPhase
+import org.guardedsleep.app.ui.model.OtherChildStateUi
 import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.model.durationStrings
 import org.guardedsleep.app.ui.model.durationWords
@@ -331,8 +332,9 @@ class AlertController(
     }
 
     /** The other parent device's state: one silent notice, no name on the lock screen. */
-    override fun otherChildState(active: Boolean, name: String?) = onMain {
-        if (active) nm.notify(NotificationIds.OTHER_CHILD, notifications.otherChild(name))
+    override fun otherChild(state: OtherChildStateUi?) = onMain {
+        if (state != null)
+            nm.notify(NotificationIds.OTHER_CHILD, notifications.otherChild(state.name))
         else nm.cancel(NotificationIds.OTHER_CHILD)
     }
 

@@ -84,7 +84,7 @@ internal class ChildStateTracker(
     fun alertsOn() {
         other = null
         otherEnd = null
-        sink.otherChildState(false, null)
+        sink.otherChild(null)
     }
 
     fun onResult(e: LinkEvent.ChildStateResult) {
@@ -98,6 +98,11 @@ internal class ChildStateTracker(
         val state = own ?: return
         if (e.nobodyElse) own = state.copy(nobodyElse = true)
         else if (!e.delivered) note = ChildNoteUi.NotReached(e.otherName.ifEmpty { null })
+    }
+
+    /** The question to show; the loud-child one only while the link status still asks it. */
+    fun shownQuestion(loudAsked: Boolean): ChildQuestionUi? = question?.takeIf {
+        !it.loudChild || loudAsked
     }
 
     fun onAsk() {
@@ -126,32 +131,40 @@ internal class ChildStateTracker(
         val name = e.name.ifEmpty { null }
         val mode = e.mode
         if (mode == ChildStateMode.VISIT || mode == ChildStateMode.STAY) {
-            val ui = if (mode == ChildStateMode.STAY) ChildModeUi.STAY else ChildModeUi.VISIT
-            val before = other
-            val since = before?.takeIf { it.mode == ui }?.sinceWallMs ?: clock.wallMs()
-            // No time until the core event carries one: filled when the core field lands.
-            other = OtherChildStateUi(ui, name, since, untilWallMs = null)
-            otherEnd = null
-            lastOtherName = name
-            sink.otherChildState(true, name)
-            syncOffer()
-            return
-        }
-        val had = other != null
-        other = null
-        sink.otherChildState(false, null)
-        if (had) {
-            val end =
-                when (e.reason) {
-                    ChildStateReason.UNCONFIRMED,
-                    ChildStateReason.UNANSWERED -> OtherChildEndUi.UNCONFIRMED
-                    ChildStateReason.LOST -> OtherChildEndUi.LOST
-                    else -> OtherChildEndUi.ENDED
-                }
-            otherEnd = OtherChildEndUiNote(end, name ?: lastOtherName)
-            if (end != OtherChildEndUi.ENDED && vibrationOn()) sink.pulseOnce()
+            otherHolds(
+                if (mode == ChildStateMode.STAY) ChildModeUi.STAY else ChildModeUi.VISIT,
+                name,
+            )
+        } else {
+            otherLetsGo(e.reason, name)
         }
         syncOffer()
+    }
+
+    private fun otherHolds(ui: ChildModeUi, name: String?) {
+        val since = other?.takeIf { it.mode == ui }?.sinceWallMs ?: clock.wallMs()
+        // No time until the core event carries one: filled when the core field lands.
+        val state = OtherChildStateUi(ui, name, since, untilWallMs = null)
+        other = state
+        otherEnd = null
+        lastOtherName = name
+        sink.otherChild(state)
+    }
+
+    private fun otherLetsGo(reason: ChildStateReason?, name: String?) {
+        val had = other != null
+        other = null
+        sink.otherChild(null)
+        if (!had) return
+        val end =
+            when (reason) {
+                ChildStateReason.UNCONFIRMED,
+                ChildStateReason.UNANSWERED -> OtherChildEndUi.UNCONFIRMED
+                ChildStateReason.LOST -> OtherChildEndUi.LOST
+                else -> OtherChildEndUi.ENDED
+            }
+        otherEnd = OtherChildEndUiNote(end, name ?: lastOtherName)
+        if (end != OtherChildEndUi.ENDED && vibrationOn()) sink.pulseOnce()
     }
 
     /** The end of the event or a reset: no state belongs to a link that is gone. */
@@ -159,7 +172,7 @@ internal class ChildStateTracker(
         own = null
         question = null
         note = null
-        if (other != null) sink.otherChildState(false, null)
+        if (other != null) sink.otherChild(null)
         other = null
         otherEnd = null
         offeredToSink = false

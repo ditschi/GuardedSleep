@@ -61,24 +61,36 @@ private fun watching(setting: AlertSettingUi): StatusLine {
  * The line for [p], or null while there is nothing to promise (no link). [sessionDefault] is the
  * stored default setting, used until the platform has sent the session's own.
  */
-fun statusLineOf(p: ParentMonitorState, sessionDefault: AlertSettingUi, wallMs: Long): StatusLine? {
-    val own = p.childState
-    val other = p.otherChildState
-    return when {
+fun statusLineOf(p: ParentMonitorState, sessionDefault: AlertSettingUi, wallMs: Long): StatusLine? =
+    when {
         // A connection alarm outranks everything; Quiet still shows while the link is down.
         p.link.phase != LinkPhase.CONNECTED ->
             if (p.pausedAt(wallMs)) StatusLine.Paused(p.pause?.untilWallMs ?: wallMs) else null
         p.noiseAlertActive -> StatusLine.NoiseNow
+        else -> childLineOf(p) ?: calmLineOf(p, sessionDefault, wallMs)
+    }
+
+/** The question, then the own state, then the other parent's state; null when none holds. */
+private fun childLineOf(p: ParentMonitorState): StatusLine? {
+    val own = p.childState
+    val other = p.otherChildState
+    return when {
         p.childQuestion != null -> StatusLine.ChildQuestion
         own != null -> StatusLine.OwnChild(own)
         other != null -> StatusLine.OtherChild(other)
+        else -> null
+    }
+}
+
+/** Quiet, Listen, the gentle start, else what the alert setting promises. */
+private fun calmLineOf(p: ParentMonitorState, sessionDefault: AlertSettingUi, wallMs: Long) =
+    when {
         p.pausedAt(wallMs) -> StatusLine.Paused(p.pause?.untilWallMs ?: wallMs)
         p.listen == ListenMode.ON -> StatusLine.Listening
         (p.softWindowUntilWallMs ?: Long.MIN_VALUE) > wallMs ->
             StatusLine.Gentle(p.softWindowUntilWallMs ?: wallMs)
         else -> watching(p.alertSetting ?: sessionDefault)
     }
-}
 
 /**
  * True while the end note ("Watching.", "Watching again. Gentle alert until …" or "Loud for 1 min.

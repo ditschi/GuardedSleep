@@ -70,9 +70,9 @@ Scenarios: `parent-alerts/staying-without-a-running-state`, `parent-alerts/stayi
 
 Scenarios: `parent-alerts/staying-from-the-state-card`, `parent-alerts/a-short-tap-does-not-start-staying`, `parent-alerts/four-notices-at-once`, `parent-alerts/status-line-shows-the-first-that-applies`, `parent-alerts/staying-with-a-screen-reader`, `parent-alerts/the-lock-screen-shows-no-name`
 
-- [ ] 6.1 Red: acceptance tests with the new verbs (`goesToTheChild`, `staysWithTheChild`, `confirmsStillWithTheChild`, `leavesTheChild`, `turnsAlertsOn`, `armsStaying` and the observations of the glossary): the state card with the hold of 1 s and its screen-reader alternative (a first activation arms, a second within 5 s confirms), the question, the other parent's line with "Alerts on", the status line priority (connection alarm, alert, question, own state, other parent's state, Quiet, gentle start, Listen), the notification actions with private lock-screen visibility, the tile.
-- [ ] 6.2 Green: `ui-contract` models for the child state; `platform` maps the core events and sends none of its own timers; `app` screens (`MonitorWidgets.kt`, `DockWidgets.kt`, `AlertScreens.kt`), `AlertActionReceiver.kt`; `holdToTalk` generalised with a duration. Remove `pauses`, `seesPauseFor`, `seesUndoFor`, `seesNoPause` and their glossary rows. Record Roborazzi baselines in the build image.
-- [ ] 6.3 Commit with the tests green.
+- [x] 6.1 Red: acceptance tests with the new verbs (`goesToTheChild`, `staysWithTheChild`, `confirmsStillWithTheChild`, `leavesTheChild`, `turnsAlertsOn`, `armsStaying` and the observations of the glossary): the state card with the hold of 1 s and its screen-reader alternative (a first activation arms, a second within 5 s confirms), the question, the other parent's line with "Alerts on", the status line priority (connection alarm, alert, question, own state, other parent's state, Quiet, gentle start, Listen), the notification actions with private lock-screen visibility, the tile.
+- [x] 6.2 Green: `ui-contract` models for the child state; `platform` maps the core events and sends none of its own timers; `app` screens (`MonitorWidgets.kt`, `DockWidgets.kt`, `AlertScreens.kt`), `AlertActionReceiver.kt`; `holdToTalk` generalised with a duration. Remove `pauses`, `seesPauseFor`, `seesUndoFor`, `seesNoPause` and their glossary rows. Record Roborazzi baselines in the build image.
+- [x] 6.3 Commit with the tests green.
 
 ## 7. Slice: web
 

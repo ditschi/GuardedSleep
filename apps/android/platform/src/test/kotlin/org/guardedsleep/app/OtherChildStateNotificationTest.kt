@@ -5,6 +5,8 @@ import android.app.Notification
 import android.app.NotificationManager
 import androidx.test.core.app.ApplicationProvider
 import org.guardedsleep.app.alerts.AlertController
+import org.guardedsleep.app.ui.model.ChildModeUi
+import org.guardedsleep.app.ui.model.OtherChildStateUi
 import org.guardedsleep.app.ui.model.Role
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -34,7 +36,7 @@ class OtherChildStateNotificationTest {
     fun theLockScreenVersionSaysTheOtherParentAndNeverTheName() {
         manager.cancelAll()
         val alerts = AlertController(app, FakeEntryPoints, role = { Role.PARENT })
-        alerts.otherChildState(active = true, name = "Anna")
+        alerts.otherChild(OtherChildStateUi(ChildModeUi.VISIT, "Anna"))
         val posted = shadowOf(manager).allNotifications.single()
 
         assertEquals(Notification.VISIBILITY_PRIVATE, posted.visibility)
@@ -48,8 +50,8 @@ class OtherChildStateNotificationTest {
     @Test
     fun theNoticeGoesWhenTheStateEnds() {
         val alerts = AlertController(app, FakeEntryPoints, role = { Role.PARENT })
-        alerts.otherChildState(active = true, name = "Anna")
-        alerts.otherChildState(active = false, name = null)
+        alerts.otherChild(OtherChildStateUi(ChildModeUi.VISIT, "Anna"))
+        alerts.otherChild(null)
         assertTrue(shadowOf(manager).allNotifications.isEmpty())
     }
 }

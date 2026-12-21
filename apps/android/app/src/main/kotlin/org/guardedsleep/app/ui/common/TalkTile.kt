@@ -216,7 +216,7 @@ fun TalkTile(
                 }
                 .pointerInput(Unit) {
                     awaitEachGesture {
-                        holdToTalk(HOLD_MS, enabledState, handlersState, holding) {
+                        holdToTalk(enabledState, handlersState, holding) {
                             haptic.value.performHapticFeedback(HapticFeedbackType.SegmentTick)
                         }
                     }
@@ -283,10 +283,9 @@ private fun TalkTileText(look: TalkLook) {
 }
 
 /**
- * One press: a tap only shows the hint, a hold of [holdMs] starts the talk until the touch ends.
+ * One press: a tap only shows the hint, a hold of [HOLD_MS] starts the talk until the touch ends.
  */
 private suspend fun AwaitPointerEventScope.holdToTalk(
-    holdMs: Long,
     enabled: State<Boolean>,
     handlers: State<TalkHandlers>,
     holding: MutableState<Boolean>,
@@ -301,7 +300,7 @@ private suspend fun AwaitPointerEventScope.holdToTalk(
     holding.value = true
     val early =
         try {
-            withTimeoutOrNull(holdMs) { waitForUpOrCancellation() }
+            withTimeoutOrNull(HOLD_MS) { waitForUpOrCancellation() }
         } finally {
             holding.value = false
         }

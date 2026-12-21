@@ -41,6 +41,19 @@ class ChildStateAcceptanceTest {
             it.passes(1.seconds)
         }
 
+    // spec: parent-alerts/the-other-parent-device-is-unchanged-by-quiet
+    @Test
+    fun theOtherParentDeviceIsUnchangedByQuiet() {
+        val world = annaAndBen()
+        val (anna, ben) = world.parents
+
+        anna.startsQuiet()
+        world.passes(1.seconds)
+        anna.seesQuietUntil(10.minutes - 1.seconds)
+        ben.seesNoQuiet()
+        ben.seesNoChildState()
+    }
+
     // spec: parent-alerts/staying-from-the-state-card
     @Test
     fun stayingFromTheStateCardSilencesTheOtherParentAndAsksNothingAt17Minutes() {

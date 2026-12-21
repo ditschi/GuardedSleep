@@ -645,8 +645,7 @@ class ParentModel(
                 noiseAlertActive = events.active,
                 childGoOffered = child.goOffered(),
                 childState = child.own,
-                childQuestion =
-                    child.question?.takeIf { !it.loudChild || last?.askLoudChild == true },
+                childQuestion = child.shownQuestion(loudAsked = last?.askLoudChild == true),
                 childNote = child.note,
                 otherChildState = child.other,
                 otherChildEnd = child.otherEnd,

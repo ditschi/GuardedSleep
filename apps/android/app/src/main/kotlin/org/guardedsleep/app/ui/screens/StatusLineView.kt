@@ -64,9 +64,17 @@ internal fun statusLineText(line: StatusLine): String =
             stringResource(R.string.native_ui_pause_gentle_note, formatTime(line.untilWallMs))
         StatusLine.Listening -> stringResource(R.string.native_ui_status_line_listening)
         StatusLine.NoiseNow -> stringResource(R.string.native_ui_status_line_noise_now)
-        StatusLine.ChildQuestion -> stringResource(R.string.native_ui_child_question)
+        StatusLine.ChildQuestion,
+        is StatusLine.OwnChild,
+        is StatusLine.OtherChild -> childLineText(line)
+    }
+
+@Composable
+private fun childLineText(line: StatusLine): String =
+    when (line) {
         is StatusLine.OwnChild -> ownChildLine(line.state)
         is StatusLine.OtherChild -> otherChildLine(line.state)
+        else -> stringResource(R.string.native_ui_child_question)
     }
 
 /**

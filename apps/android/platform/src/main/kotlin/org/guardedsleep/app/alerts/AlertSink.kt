@@ -6,6 +6,7 @@ import org.guardedsleep.app.ui.model.AlarmToneId
 import org.guardedsleep.app.ui.model.AlarmTonePlayback
 import org.guardedsleep.app.ui.model.CauseHint
 import org.guardedsleep.app.ui.model.LinkPhase
+import org.guardedsleep.app.ui.model.OtherChildStateUi
 
 enum class NoiseKind {
     /** Full alert: notification and full-screen (the channels start from the core's events). */
@@ -90,7 +91,8 @@ interface AlertSink {
      * screen notice says "The other parent is with the child" and never a name; [name] only fills
      * the unlocked version. Silent, never a sound.
      */
-    fun otherChildState(active: Boolean, name: String?) {}
+    /** The other parent device's state, or null when it ends. */
+    fun otherChild(state: OtherChildStateUi?) {}
 
     /**
      * "I'm going to the child" is offered (or not) on the alert notification (`one-quiet-rule`).
