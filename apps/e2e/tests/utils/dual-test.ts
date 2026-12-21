@@ -73,9 +73,8 @@ export async function addStubs(dual: DualContexts, stubs: readonly InitScript[])
   }
 }
 
-/** Parent: Stop inside More, confirmed in the dialog. */
+/** Parent: the Stop button on the monitor, confirmed in the dialog. */
 export async function stopParent(page: Page): Promise<void> {
-  await page.getByTestId("parent_overflow").click();
   await page.getByTestId("parent_stop").click();
   await page.getByTestId("dialog_stop_confirm").click();
 }

@@ -144,7 +144,6 @@ test("the connection row starts monitoring with a tap", async () => {
   await withDual({ timeoutMs: 150_000 }, async (dual) => {
     await pairWeb(dual);
     const page = dual.parentPage;
-    await page.getByTestId("parent_overflow").click();
     await page.getByTestId("parent_stop").click();
     await page.getByTestId("dialog_stop_confirm").click();
     const row = page.getByTestId("connection_row_parent_web");

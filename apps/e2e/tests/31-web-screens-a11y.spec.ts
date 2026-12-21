@@ -170,7 +170,6 @@ async function walkParentMonitoring(parent: Page): Promise<void> {
 
 /** The stop dialog of the parent. */
 async function walkParentStopDialog(parent: Page): Promise<void> {
-  await parent.getByTestId("parent_overflow").click();
   await parent.getByTestId("parent_stop").click();
   await expect(parent.getByTestId("dialog_stop")).toBeVisible();
   // The status bar stays visible at the top of the sheet while the page behind is inert.

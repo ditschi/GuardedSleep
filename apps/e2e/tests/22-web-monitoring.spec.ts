@@ -28,6 +28,7 @@ test("monitoring screens with fake media: content, a11y, listen, stop", async ()
     // The plain note, or its warning variant when the browser gives no screen wake lock.
     await expect(parent.locator('[data-kind="browser_keep_open"]')).toBeVisible();
     await expect(parent.getByTestId("parent_overflow")).toBeVisible();
+    await expect(parent.getByTestId("parent_stop")).toBeVisible();
     // The browser baby device reports its silence as unknown and cannot be silenced.
     await expect(parent.getByTestId("parent_silence_state")).toContainText(
       "turn it on at the baby device",
@@ -68,8 +69,7 @@ test("monitoring screens with fake media: content, a11y, listen, stop", async ()
       await expectNoAxeViolations(parent);
     });
 
-    // Stop is inside More and asks first.
-    await parent.getByTestId("parent_overflow").click();
+    // Stop is on the monitor and asks first.
     await parent.getByTestId("parent_stop").click();
     await parent.getByTestId("dialog_stop_confirm").click();
     await expect(parent.getByTestId("role_title")).toBeVisible();

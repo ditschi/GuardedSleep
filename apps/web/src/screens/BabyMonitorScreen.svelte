@@ -195,6 +195,11 @@
     {/if}
   </section>
 
+  <!-- The one Stop entry, up with the status; the confirmation is the accidental-tap guard. -->
+  <Button variant="outline-danger" block testid="baby_stop" onclick={() => (stopOpen = true)}>
+    {$t("native.ui.baby.stop")}
+  </Button>
+
   {#if $baby.parentTalking}
     <p class="gs-muted" role="status" data-testid="baby_talking">
       <Glyph name="mic" />
@@ -302,10 +307,6 @@
   <Button variant="tonal" block size="large" testid="baby_black_open" onclick={openBlack}>
     <Glyph name="cover" />
     {$t("webScreens.blackScreen.open")}
-  </Button>
-
-  <Button variant="outline" block testid="baby_stop" onclick={() => (stopOpen = true)}>
-    {$t("native.ui.baby.stop")}
   </Button>
 </div>
 

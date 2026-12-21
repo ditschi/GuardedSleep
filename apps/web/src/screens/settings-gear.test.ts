@@ -44,16 +44,17 @@ describe("the gear is the only route into Settings (simplify-navigation)", () =>
     expect(screen.queryByTestId("baby_settings")).toBeNull();
   });
 
-  // spec: ui-appearance/more-sheet-without-the-choice
-  it("keeps session actions in the More sheet and no night-mode choice", async () => {
+  // spec: ui-appearance/monitor-without-the-choice
+  it("keeps session actions in the More sheet, no Stop and no night-mode choice", async () => {
     open("/parent", parentController());
     await fireEvent.click(await screen.findByTestId("parent_overflow"));
     const sheet = await screen.findByTestId("sheet_more");
     expect(within(sheet).getByTestId("parent_probe")).toBeInTheDocument();
-    expect(within(sheet).getByTestId("parent_stop")).toBeInTheDocument();
+    // Stop is one visible button on the monitor itself, not in the sheet.
+    expect(within(sheet).queryByTestId("parent_stop")).toBeNull();
     expect(within(sheet).queryByTestId("more_night")).toBeNull();
     expect(within(sheet).queryByTestId("more_night_on")).toBeNull();
-    // The tool row still offers the night mode.
-    expect(screen.getByTestId("tool_night")).toBeInTheDocument();
+    // Night mode is in Settings only.
+    expect(screen.queryByTestId("tool_night")).toBeNull();
   });
 });

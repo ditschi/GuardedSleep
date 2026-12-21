@@ -516,11 +516,13 @@ describe("S09 parent monitor", () => {
     expect(c.calls).toContainEqual(["reportTestResult", false]);
   });
 
-  it("keeps Stop monitoring inside More and asks before it stops", async () => {
+  // spec: device-setup/one-stop-entry-on-each-monitor
+  it("shows Stop monitoring on the monitor, none in More, and asks before it stops", async () => {
     open("/parent", c);
-    await screen.findByTestId("parent_overflow");
-    expect(screen.getByTestId("parent_stop")).not.toBeVisible();
-    await fireEvent.click(screen.getByTestId("parent_overflow"));
+    await fireEvent.click(await screen.findByTestId("parent_overflow"));
+    const sheet = await screen.findByTestId("sheet_more");
+    expect(within(sheet).queryByTestId("parent_stop")).toBeNull();
+    await fireEvent.click(within(sheet).getByTestId("sheet_close"));
     await fireEvent.click(screen.getByTestId("parent_stop"));
     const dialog = screen.getByTestId("dialog_stop");
     await fireEvent.click(within(dialog).getByTestId("dialog_stop_confirm"));

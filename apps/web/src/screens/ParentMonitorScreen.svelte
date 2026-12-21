@@ -24,8 +24,6 @@
   import ListenButton from "../lib/ui/ListenButton.svelte";
   import ListenLine from "../lib/ui/ListenLine.svelte";
   import RestoredCard from "../lib/ui/RestoredCard.svelte";
-  import { toggledNight, type NightMode } from "../lib/night-mode";
-  import { localMoment } from "../lib/night-window";
   import { CONNECTION_PATH_KEY, MB_PER_NIGHT_PER_KBPS } from "../lib/ui/night-choices";
   import SensitivityControl from "../lib/ui/SensitivityControl.svelte";
   import SoundGate from "../lib/ui/SoundGate.svelte";
@@ -291,19 +289,6 @@
     if (!$soundUnlocked) controller.unlockSound();
   }
 
-  const NIGHT_A11Y = {
-    off: "native.ui.tool.nightA11yOff",
-    on: "native.ui.tool.nightA11yOn",
-    auto: "native.ui.tool.nightA11yAuto",
-  } as const satisfies Record<NightMode, MessageKey>;
-
-  // The night icon turns night mode off while on and on while off; under Automatic it becomes an
-  // override until the next window boundary. App.svelte stores the result.
-  function toggleNight(): void {
-    const at = localMoment(Date.now());
-    controller.updateSettings((st) => toggledNight(st, at));
-  }
-
   function unlockSound(): void {
     controller.unlockSound();
     // The same tap is the moment to ask for notifications; nothing changes if the user declines.
@@ -389,26 +374,9 @@
     onpointerdowncapture={unlockOnFirstTap}
     onkeydowncapture={unlockOnFirstTap}
   >
-    <!-- Tool row: the DOM order is the tab order (night, black screen, then settings); the gear is
+    <!-- Tool row: the DOM order is the tab order (black screen, then settings); the gear is
          laid out first and stays fixed. The alert setting chip sits under it. -->
     <div class="gs-tools" data-testid="parent_tools">
-      <button
-        type="button"
-        class="gs-chip-btn"
-        data-on={$settings.nightMode !== "off" || undefined}
-        data-testid="tool_night"
-        aria-label={$t(NIGHT_A11Y[$settings.nightMode])}
-        onclick={toggleNight}
-      >
-        <Glyph name="night" />
-        {#if $settings.nightMode !== "off"}
-          <span
-            >{$t(
-              $settings.nightMode === "on" ? "native.ui.tool.nightOn" : "native.ui.tool.nightAuto",
-            )}</span
-          >
-        {/if}
-      </button>
       <button
         type="button"
         class="gs-chip-btn"
@@ -672,6 +640,11 @@
           </span>
         </button>
       </div>
+      <!-- The one Stop entry: always in view and outlined, so it is secondary to Listen and the
+           tiles; it only opens the confirmation. -->
+      <Button variant="outline-danger" block testid="parent_stop" onclick={() => (stopOpen = true)}>
+        {$t("native.ui.parent.stop")}
+      </Button>
     </div>
     <BlackScreen bind:open={blackOpen} statusText={headlineText} />
   </div>
@@ -824,17 +797,6 @@
         {$t("native.ui.monitor.renameThis")}
       </Button>
     {/if}
-    <Button
-      variant="danger"
-      block
-      testid="parent_stop"
-      onclick={() => {
-        moreOpen = false;
-        stopOpen = true;
-      }}
-    >
-      {$t("native.ui.parent.stop")}
-    </Button>
   </div>
   {#snippet actions()}
     <Button variant="text" onclick={() => (moreOpen = false)}
