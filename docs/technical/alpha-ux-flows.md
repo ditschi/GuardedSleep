@@ -1,6 +1,6 @@
 # Alpha UX flows, screens and copy
 
-> **Reference only (2026-10-22):** built behaviour from this document is normative in [`openspec/specs/`](../../openspec/specs/) (`parent-alerts`, `audio-monitoring`, `connection-status`, `device-setup`); where they differ, the spec wins. Screens and layouts here remain a design reference for the planned UX reviews in the [backlog](../backlog.md).
+> **Reference only (2026-10-22):** built behaviour from this document is normative in [`openspec/specs/`](../../openspec/specs/) (`parent-alerts`, `audio-monitoring`, `connection-status`, `device-setup`); where they differ, the spec wins. The pause (snooze), the claim and the Listen rules in §3 are replaced by Quiet, Listen and the child state (`one-quiet-rule`, see [ui-design](ui-design.md) §7). Screens and layouts here remain a design reference for the planned UX reviews in the [backlog](../backlog.md).
 
 > `STATUS: UNDER DISCUSSION` — UX/Usability proposal (2026-10-19) for the alpha defined in [ADR-018](../../openspec/changes/archive/2026-10-20-adr-018-alpha-milestone-scope-and-trust-features/design.md). It renders the link model of [ADR-017](../../openspec/changes/archive/2026-10-20-adr-017-link-recovery-and-connection-supervision/design.md) and the observability rules of [ADR-013](../../openspec/changes/archive/2026-10-21-adr-013-connection-status-observability-and-copy/design.md). Where this document deviates from an ADR, the deviation is listed in [§0](#0-proposed-amendments-to-adrs) and stays a proposal until the ADR is amended.
 >
