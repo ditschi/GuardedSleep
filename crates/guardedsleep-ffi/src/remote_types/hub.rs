@@ -43,6 +43,10 @@ pub enum HubInput {
         link: LinkId,
         manager: bool,
     },
+    SetSavedName {
+        link: LinkId,
+        name: String,
+    },
     AudioLevel {
         rms: f64,
     },

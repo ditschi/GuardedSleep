@@ -108,7 +108,10 @@ internal class ConnectionBook(
 
     /** Renames a saved connection; false when it is not saved or the name is refused. */
     fun rename(role: Role, id: ConnectionId, name: String): Boolean =
-        isSaved(role, id) && pairings.rename(role, id, name)
+        (isSaved(role, id) && pairings.rename(role, id, name)).also {
+            // A rename on the baby unit reaches the running hub link at once (`one-quiet-rule`).
+            if (it && role == Role.BABY) runs?.setSavedName(id, name)
+        }
 
     /** Cold start: the pre-roles pairing migrates, a stopped session forgets its choices. */
     fun startFresh() {

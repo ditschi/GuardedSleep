@@ -56,6 +56,7 @@ internal fun linkConfig(c: JSONObject) =
         connectedSinceStart = c.optBoolean("connected_since_start", false),
         manager = c.optBoolean("manager", false),
         parentName = c.optString("parent_name", ""),
+        savedName = c.optString("saved_name", ""),
         removedAtS = if (c.isNull("removed_at_s")) null else c.getLong("removed_at_s").toULong(),
     )
 

@@ -95,7 +95,12 @@ internal class PairingRecorder(
         }
         val current = pairings.store(r.role, r.slot).load()?.connectionName
         if (current != null && defaultAssigned.remove(r.slot) == current) {
-            pairings.rename(r.role, r.slot, pairings.chooseName(r.role, r.slot, name, defaultNames))
+            pairings.rename(
+                r.role,
+                r.slot,
+                pairings.chooseName(r.role, r.slot, name, defaultNames),
+                byUser = false,
+            )
         } else {
             pairings.nameIfUnset(r.role, r.slot, name)
         }

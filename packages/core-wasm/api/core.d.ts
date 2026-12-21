@@ -261,7 +261,7 @@ export type HubAction = { type: "link"; link: LinkId; action: LinkAction } | { t
 /**
  * The hub's inputs. Link-local ids (mailbox, attempt) only travel inside [`HubInput::Link`].
  */
-export type HubInput = { type: "start"; entropy: number } | { type: "stop" } | { type: "tick" } | { type: "reopen_join" } | { type: "reset_all_parents" } | { type: "audio_level"; rms: number } | { type: "shared"; input: LinkInput } | { type: "forget_link"; link: LinkId } | { type: "open_invite"; by: LinkId; config: LinkConfig; invite: InviteText } | { type: "set_manager"; link: LinkId; manager: boolean } | { type: "link"; link: LinkId; input: LinkInput };
+export type HubInput = { type: "start"; entropy: number } | { type: "stop" } | { type: "tick" } | { type: "reopen_join" } | { type: "reset_all_parents" } | { type: "audio_level"; rms: number } | { type: "shared"; input: LinkInput } | { type: "forget_link"; link: LinkId } | { type: "open_invite"; by: LinkId; config: LinkConfig; invite: InviteText } | { type: "set_manager"; link: LinkId; manager: boolean } | { type: "set_saved_name"; link: LinkId; name: string } | { type: "link"; link: LinkId; input: LinkInput };
 
 /**
  * The kind of the baby's local ICE candidate of the selected pair (`quiet-link-no-rtp`): never
@@ -587,6 +587,13 @@ export interface LinkConfig {
      * name; only shown to a manager, never logged and not part of `Debug`.
      */
     parent_name?: string;
+    /**
+     * Baby: the name the baby unit's user saved or renamed for this parent device, empty when
+     * the user set none. It wins over `parent_name` in the child-state lines and is never
+     * overwritten by an announcement; changed on a running link by `HubInput::SetSavedName`.
+     * Stays on the baby device, not part of `Debug`.
+     */
+    saved_name?: string;
     /**
      * Baby: this pairing was removed by a manager at this wall-clock second (Unix seconds); the
      * link is a tombstone that only answers its parent with `places_removed` until it is

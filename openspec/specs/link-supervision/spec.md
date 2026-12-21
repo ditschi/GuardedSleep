@@ -1448,7 +1448,7 @@ A child state SHALL travel only as `child_state`, `child_state_result`, `child_s
 
 ### Requirement: The other parent's name comes from the hub
 
-A parent SHALL NOT send a name in `child_state`; the strict parser SHALL reject a name field. When the hub relays a state, it SHALL add the holder's stored device name (`name` in `child_state_other`) and SHALL add the other parent's stored name to its answer (`other_name` in `child_state_result`). Both come from the proven hello, cleaned and at most 64 characters. An empty name falls back to "The other parent". A device keeps a name in memory for the state only and never logs it.
+A parent SHALL NOT send a name in `child_state`; the strict parser SHALL reject a name field. When the hub relays a state, it SHALL add the holder's stored device name (`name` in `child_state_other`) and SHALL add the other parent's stored name to its answer (`other_name` in `child_state_result`). A name saved on the baby unit wins (names: cleaned, 64 characters at most). An empty name falls back to "The other parent". A device keeps a name in memory for the state only and never logs it.
 
 #### Scenario: The hub adds the holder's name
 
@@ -1459,6 +1459,21 @@ A parent SHALL NOT send a name in `child_state`; the strict parser SHALL reject 
 
 - **WHEN** Anna's core starts or refreshes a visit, it adds `ask_in_ms` (the time to its next question, at most 30 min) to `child_state`; a stay, an end and a repeat without a visit carry none, and the strict parser rejects the field there and above 30 min
 - **THEN** the hub relays it unchanged in `child_state_other`, Ben's core raises `OtherChildState` with `until_in_ms` (the time left when it arrives, so the platform can show "until 03:17"), and an absent field shows no time
+
+#### Scenario: The baby unit's saved name wins
+
+- **WHEN** the baby unit's user saved "Mum" for Anna's device, which announced "Anna", and Anna starts a visit
+- **THEN** Ben's device reads "Mum is with the child until 03:17", the answer to Ben's own start carries "Mum", and a rename during the visit shows in the next message
+
+#### Scenario: An announcement never replaces the saved name
+
+- **WHEN** Anna's device announces another name after the baby unit saved "Mum"
+- **THEN** the hub keeps using "Mum"
+
+#### Scenario: An empty saved name falls back
+
+- **WHEN** the saved name is cleared
+- **THEN** the hub uses the announced name again
 
 #### Scenario: The hub answers with the other parent's name
 

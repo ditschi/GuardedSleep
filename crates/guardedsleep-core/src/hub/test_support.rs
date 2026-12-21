@@ -57,6 +57,11 @@ pub(super) fn trust(hub: &mut BabyHub, link: LinkId) {
     member(hub, link).trust_for_test();
 }
 
+/// Link `link`'s parent announces `name` in a proven hello.
+pub(super) fn announce(hub: &mut BabyHub, link: LinkId, name: &str) {
+    member(hub, link).announce_name_for_test(name);
+}
+
 /// Link `link`'s trusted attempt dies.
 pub(super) fn lose(hub: &mut BabyHub, link: LinkId) {
     member(hub, link).lose_for_test();

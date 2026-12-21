@@ -150,6 +150,13 @@ pub enum HubInput {
         link: LinkId,
         manager: bool,
     },
+    /// The baby unit's user saved or renamed the parent device of `link`: the name wins over the
+    /// announced one in the child-state lines from the next message on. Empty clears it. Only the
+    /// unlocked baby unit sends it; no parent message maps to it.
+    SetSavedName {
+        link: LinkId,
+        name: String,
+    },
     /// An input of one parent link: mailbox events, attempt events, the parent's data.
     Link {
         link: LinkId,
@@ -527,7 +534,8 @@ impl BabyHub {
             input @ (HubInput::AudioLevel { .. }
             | HubInput::ResetAllParents
             | HubInput::Shared { .. }
-            | HubInput::SetManager { .. }) => {
+            | HubInput::SetManager { .. }
+            | HubInput::SetSavedName { .. }) => {
                 self.on_hub_wide(now_ms, input, &mut out);
             }
             HubInput::Link { link, input } => self.drive(link, now_ms, input, &mut out),
@@ -568,6 +576,17 @@ impl BabyHub {
         }
     }
 
+    /// Changes the saved name of a live member; a forgotten or unknown link is ignored.
+    fn set_saved_name(&mut self, link: LinkId, name: &str) {
+        if let Some(member) = self
+            .links
+            .get_mut(usize::from(link.0))
+            .and_then(Option::as_mut)
+        {
+            member.set_saved_name(name);
+        }
+    }
+
     /// The audio level and the phone-wide inputs reach every link.
     fn on_hub_wide(&mut self, now_ms: u64, input: HubInput, out: &mut Vec<HubAction>) {
         match input {
@@ -602,6 +621,7 @@ impl BabyHub {
                 self.follow_gate_settings(&input);
             }
             HubInput::SetManager { link, manager } => self.set_manager(link, manager),
+            HubInput::SetSavedName { link, name } => self.set_saved_name(link, &name),
             HubInput::ResetAllParents => self.reset_all_parents(now_ms, out),
             _ => {}
         }

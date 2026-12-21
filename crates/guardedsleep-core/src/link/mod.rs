@@ -689,6 +689,12 @@ pub struct LinkConfig {
     /// name; only shown to a manager, never logged and not part of `Debug`.
     #[serde(default)]
     pub parent_name: String,
+    /// Baby: the name the baby unit's user saved or renamed for this parent device, empty when
+    /// the user set none. It wins over `parent_name` in the child-state lines and is never
+    /// overwritten by an announcement; changed on a running link by `HubInput::SetSavedName`.
+    /// Stays on the baby device, not part of `Debug`.
+    #[serde(default)]
+    pub saved_name: String,
     /// Baby: this pairing was removed by a manager at this wall-clock second (Unix seconds); the
     /// link is a tombstone that only answers its parent with `places_removed` until it is
     /// delivered or older than 30 days (`parent-manager-role` D6). `None` for a saved pairing.

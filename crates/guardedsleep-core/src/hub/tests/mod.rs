@@ -29,6 +29,7 @@ mod remote_gate_window;
 mod remove;
 mod restart_seed;
 mod row_status;
+mod saved_name;
 mod status;
 mod tombstone;
 mod waves;

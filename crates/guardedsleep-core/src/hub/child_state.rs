@@ -8,9 +8,9 @@ use super::loud_child::LoudRule;
 use super::{BabyHub, HubAction, LinkId};
 use crate::link::{
     CHILD_STATE_LOST_MS, CHILD_STATE_SEEN_MS, CHILD_STATE_STALE_MS, CHILD_STATE_STAY_CEILING_MS,
-    CHILD_STATE_VISIT_CEILING_MS, ChildInbound,
+    CHILD_STATE_VISIT_CEILING_MS, ChildInbound, Link,
 };
-use crate::protocol::{ChildStateMode, ChildStateReason, DataMessage, clean_device_name};
+use crate::protocol::{ChildStateMode, ChildStateReason, DataMessage};
 
 /// The state one parent holds.
 struct Lease {
@@ -147,7 +147,7 @@ impl BabyHub {
     /// The holder's stored name, cleaned, empty when none was given.
     pub(super) fn child_name(&self, id: LinkId) -> String {
         self.link(id)
-            .map(|l| clean_device_name(l.parent_name()))
+            .map(Link::child_state_name)
             .unwrap_or_default()
     }
 
