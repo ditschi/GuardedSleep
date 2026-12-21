@@ -20,11 +20,10 @@ import org.guardedsleep.app.ui.model.ParentMonitorState
 import org.guardedsleep.app.ui.model.PeerStatusUi
 import org.guardedsleep.app.ui.model.ReadinessIssue
 import org.guardedsleep.app.ui.screens.ParentMonitorScreen
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The monitor's banner stack, readiness hints and the pause with its Undo. */
+/** The monitor's banner stack, readiness hints and Quiet with its "+10 min" button and chip. */
 class MonitorBannerTests : ShotBase() {
     private val monitoring = monitoringNursery
 
@@ -64,7 +63,7 @@ class MonitorBannerTests : ShotBase() {
         onNodeWithTag("parent_banner_baby_battery_low").assertExists()
     }
 
-    // spec: parent-alerts/gentle-alerts-banner
+    // spec: parent-alerts/gentle-start-after-quiet-ended-at-its-time
     @Test
     fun theOpenSoftWindowShowsTheGentleAlertsBanner() = runComposeUiTest {
         val c = connectedParent(ParentMonitorState(softWindowUntilWallMs = WALL + 10 * 60_000L))
@@ -124,27 +123,11 @@ class MonitorBannerTests : ShotBase() {
         onNodeWithTag("parent_banner_alarm_volume_low_action").assertIsDisplayed()
     }
 
-    // ---- pause (3.6) ----------------------------------------------------------------------
+    // ---- Quiet (one-quiet-rule)
+    // ----------------------------------------------------------------------
 
     @Test
-    fun pausedByMistakeUndoEndsThePause() = runComposeUiTest {
-        val c = connectedParent()
-        showDark { ParentMonitorScreen(c, {}) }
-        onNodeWithTag("alert_pause_button").performClick()
-        onNodeWithTag("parent_pause_snackbar").assertIsDisplayed()
-        onNodeWithTag("pause_banner").assertIsDisplayed()
-        onNodeWithTag("pause_undo_button").performClick()
-        waitForIdle()
-        assertEquals(
-            listOf("startPause:10:false", "undoPause"),
-            c.calls.filter { it.contains("Pause") },
-        )
-        onNodeWithTag("parent_pause_snackbar").assertDoesNotExist()
-        onNodeWithTag("pause_banner").assertDoesNotExist()
-    }
-
-    @Test
-    fun aPauseWhileANoiseEventRunsOffersNoUndo() = runComposeUiTest {
+    fun aQuietTapWhileANoiseEventRunsStartsQuiet() = runComposeUiTest {
         val c =
             connectedParent(
                 ParentMonitorState(
@@ -156,17 +139,15 @@ class MonitorBannerTests : ShotBase() {
         showDark { ParentMonitorScreen(c, {}) }
         onNodeWithTag("alert_pause_button").performClick()
         waitForIdle()
-        onNodeWithTag("parent_pause_snackbar").assertDoesNotExist()
-        assertTrue(c.calls.contains("startPause:10:false"))
+        assertTrue(c.calls.contains("startPause"))
     }
 
     @Test
-    fun aPauseFromARunningAlertOffersNoUndoAndClosesTheAlert() = runComposeUiTest {
+    fun aQuietTapFromARunningAlertClosesTheAlert() = runComposeUiTest {
         var closed = false
         val c = connectedParent(ParentMonitorState(noiseAlertActive = true, level = 0.8f))
         showDark { NoiseAlertScreen(c) { closed = true } }
         onNodeWithTag("alert_pause_button").performClick()
         assertTrue(closed)
-        onNodeWithTag("parent_pause_snackbar").assertDoesNotExist()
     }
 }

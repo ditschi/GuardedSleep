@@ -605,14 +605,6 @@
     font-weight: 500;
     color: var(--gs-on-surface-variant);
   }
-  .gs-listen[data-listen="on"] {
-    border-color: var(--gs-primary);
-    background: var(--gs-primary);
-    color: var(--gs-on-primary);
-  }
-  .gs-listen[data-listen="on"] .gs-listen__sub {
-    color: var(--gs-on-primary);
-  }
   .gs-listen:disabled {
     border-color: var(--gs-border);
     background: var(--gs-surface-low);
@@ -632,10 +624,28 @@
   .gs-listen[data-variant="alert"] .gs-listen__title {
     font-size: 1rem;
   }
-  .gs-listen[data-variant="alert"][data-listen="on"] {
-    background: var(--alert-on, currentColor);
-    color: var(--alert-bg, inherit);
-    border-color: var(--alert-on, currentColor);
+  .gs-listen-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--gs-space-2);
+    min-height: 72px;
+    padding: var(--gs-space-2) var(--gs-space-4);
+    border: 0.125rem solid var(--gs-primary);
+    border-radius: var(--gs-radius-l);
+    background: var(--gs-surface-variant);
+    color: var(--gs-on-bg);
+  }
+  .gs-listen-line__text {
+    flex: 1 1 auto;
+    font-size: 1.125rem;
+    font-weight: 700;
+  }
+  .gs-listen-line[data-variant="alert"] {
+    min-height: var(--gs-target);
+    border-color: var(--alert-on-variant, currentColor);
+    background: transparent;
+    color: var(--alert-on, inherit);
   }
 
   /* The dock: Listen, then three tiles; it stays at the bottom while the middle scrolls. */
@@ -967,22 +977,6 @@
     text-align: start;
     text-decoration: underline;
     cursor: pointer;
-  }
-
-  /* Pause snackbar: above the dock for a few seconds, one 48 dp Undo target. */
-  .gs-snackbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--gs-space-3);
-    padding: var(--gs-space-1) var(--gs-space-2) var(--gs-space-1) var(--gs-space-4);
-    border-radius: var(--gs-radius-m);
-    background: var(--gs-on-bg);
-    color: var(--gs-bg);
-  }
-  .gs-snackbar .gs-btn {
-    color: var(--gs-bg);
-    text-decoration: underline;
   }
 
   .gs-action-row {
@@ -1539,7 +1533,8 @@
   .gs-alert__row > .gs-btn {
     flex: 1 1 6rem;
   }
-  .gs-alert__row > .gs-listen {
+  .gs-alert__row > .gs-listen,
+  .gs-alert__row > .gs-listen-line {
     flex: 1 1 100%;
     width: auto;
   }

@@ -1,14 +1,14 @@
-# AC-13: the parent that goes to the baby taps the claim button of the running noise alert and sees the
-# answer. Ids only (claim_action, claim_result), never copy text.
+# AC-13: the parent that goes to the child taps "I'm going to the child" on the running noise alert
+# and sees its state card. Ids only (child_go_action, child_state_card), never copy text.
 appId: org.guardedsleep.app.dev
 ---
 - extendedWaitUntil:
     visible:
-      id: "claim_action"
+      id: "child_go_action"
     timeout: 20000
 - tapOn:
-    id: "claim_action"
+    id: "child_go_action"
 - extendedWaitUntil:
     visible:
-      id: "claim_result"
+      id: "child_state_card"
     timeout: 20000

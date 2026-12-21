@@ -140,16 +140,17 @@ export interface AppController {
   trustSmartHomeCertificate(target: SmartHomeTarget, fingerprint: string): void;
 
   // Parent
+  /** Starts the one Listen ("on") or stops it ("off"); the core owns its time. */
   setListen(mode: ListenMode): void;
+  /** "+1 min": the core adds 60 s to the end of the running Listen, without a cap. */
+  extendListen(): void;
   requestTestAlert(): void;
   /** The test sheet closed. The web sheet shows no start-volume word, so there is nothing to drop. */
   closeTestSheet(): void;
-  /** Pauses noise alerts; the core owns the end, the undo window and the breakthrough. */
-  startPause(minutes: number, undoExtended: boolean): void;
-  /** The banner picks a new duration, counted from now. */
-  changePause(minutes: number): void;
-  /** Undo a pause that started with no running event, within the core's undo window. */
-  undoPause(): void;
+  /** Starts Quiet for the core's default 10 minutes; the core owns the end and the breakthrough. */
+  startPause(): void;
+  /** "+10 min": the core adds ten minutes, at most 30 minutes remaining. */
+  extendPause(): void;
   endPause(): void;
   /** The core's setting for a preset (the UI never rebuilds presets). */
   alertPreset(preset: AlertPresetUi): AlertSettingUi;
@@ -184,8 +185,8 @@ export interface AppController {
   /** Baby: forgets every parent's own gate. */
   resetAllParents(): void;
   acknowledgeAlarm(): void;
-  /** "I'm going to the baby": claim the running noise event (button and notification). */
-  claimNoise(): void;
+  /** "Alerts on" for the other parent's child state: ends the silence on this device only. */
+  alertsOn(): void;
   requestSilenceBaby(): void;
   tryReconnectNow(): void;
   dismissMissedEvents(): void;

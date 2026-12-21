@@ -179,11 +179,6 @@ pub(super) struct AlertProgress {
     /// Tones and steps emitted so far (the next index to emit).
     tones: u8,
     steps: u8,
-    /// Another parent claimed the event: tone and vibration wait for the claim's end
-    /// (`multi-parent-pairings`). What came due meanwhile is held, newest only.
-    silenced: bool,
-    held_tone: Option<u8>,
-    held_step: Option<u8>,
     /// Notification re-alerts emitted so far (the next index to emit).
     realerts: u8,
 }
@@ -192,21 +187,6 @@ impl AlertProgress {
     /// A restarted alert of the same event keeps the re-alerts already used.
     pub(super) fn carry_realerts(&mut self, earlier: &AlertProgress) {
         self.realerts = earlier.realerts;
-    }
-
-    /// Another parent device claimed the event.
-    pub(super) fn silence(&mut self) {
-        self.silenced = true;
-    }
-
-    /// Whether another parent's claim holds this alert back.
-    pub(super) fn is_silenced(&self) -> bool {
-        self.silenced
-    }
-
-    /// The claim ended. Returns whether the alert was silenced.
-    pub(super) fn resume(&mut self) -> bool {
-        std::mem::take(&mut self.silenced)
     }
 }
 
@@ -270,8 +250,16 @@ impl SequenceClock {
 }
 
 impl NoiseEvent {
+    /// The parent acknowledged or paused: the alert chain stops. A Listen or a talk does not stop
+    /// it (`one-quiet-rule` D3); see [`Self::responded`].
     pub(super) fn reacted(&self) -> bool {
-        self.acked || self.pause_acked || self.talk_covered
+        self.acked || self.pause_acked
+    }
+
+    /// The parent reacted in any way: acknowledged, paused, listened or talked. This is what the
+    /// missed-alert decision, the outputs and `NoiseEnded` use.
+    pub(super) fn responded(&self) -> bool {
+        self.reacted() || self.listened || self.talked
     }
 }
 
@@ -287,6 +275,9 @@ struct Poll {
     fixed: u8,
     /// Headphones or Bluetooth: the audio starts at the minimum step.
     off_speaker: bool,
+    /// A Listen runs or a talk holds the microphone: no tone is emitted (the room audio is the
+    /// sound), but the clock goes on so the tones resume at their step afterwards.
+    mute: bool,
 }
 
 impl AlertProgress {
@@ -334,9 +325,6 @@ impl NoiseEvent {
     /// Starts the channels whose delay is over; only while the noise is still loud.
     fn start_due_channels(&mut self, poll: Poll, out: &mut Vec<LinkAction>) {
         let Poll { now, .. } = poll;
-        if self.alert.silenced {
-            return;
-        }
         // Soft: vibration at once, whatever the setting says; the sound keeps its own delay.
         let setting = if self.alert.soft.is_soft() {
             AlertSetting {
@@ -424,15 +412,12 @@ impl NoiseEvent {
         };
         clock.advance(poll);
         let elapsed = clock.elapsed;
-        self.advance_tones(elapsed, out);
+        self.advance_tones(elapsed, poll.mute, out);
         self.advance_steps(elapsed, out);
-        if !self.alert.silenced {
-            self.emit_held(poll, out);
-        }
     }
 
     /// The notification re-alerts that came due, from the event start and whatever the preset:
-    /// each once, none while a claim silences the alert or the noise is no longer loud (a step
+    /// each once, none when the noise is no longer loud (a step
     /// that came due then is skipped, not replayed; `add-watch-and-assistive-alerts` D0).
     fn advance_realerts(&mut self, now: u64, last_loud: u64, out: &mut Vec<LinkAction>) {
         let age = now.saturating_sub(self.started);
@@ -442,22 +427,20 @@ impl NoiseEvent {
         {
             let index = self.alert.realerts;
             self.alert.realerts += 1;
-            if loud && !self.alert.silenced {
+            if loud {
                 let event_id = self.id;
                 emit(out, LinkEvent::NotificationRealertDue { event_id, index });
             }
         }
     }
 
-    /// The tones that came due: emitted, or held while a claim silences the alert.
-    fn advance_tones(&mut self, elapsed: u64, out: &mut Vec<LinkAction>) {
+    /// The tones that came due.
+    fn advance_tones(&mut self, elapsed: u64, mute: bool, out: &mut Vec<LinkAction>) {
         let (event_id, test) = (self.id, self.is_test());
         while self.alert.tones < VOLUME_STEPS && elapsed >= self.alert.next_tone_offset(test) {
             let index = self.alert.tones;
             self.alert.tones += 1;
-            if self.alert.silenced {
-                self.alert.held_tone = Some(index);
-            } else {
+            if !mute {
                 emit(out, LinkEvent::AlertToneDue { event_id, index });
             }
         }
@@ -469,26 +452,6 @@ impl NoiseEvent {
         while self.alert.steps < VOLUME_STEPS && elapsed >= self.alert.next_step_offset(test) {
             let index = self.alert.steps;
             self.alert.steps += 1;
-            if self.alert.silenced {
-                self.alert.held_step = Some(index);
-            } else {
-                emit(out, LinkEvent::AlertVolumeStep { event_id, index });
-            }
-        }
-    }
-
-    /// After a claim: the newest tone and step that came due meanwhile resume the alert, if the
-    /// noise is still loud (a missed tone is not replayed).
-    fn emit_held(&mut self, poll: Poll, out: &mut Vec<LinkAction>) {
-        let (tone, step) = (self.alert.held_tone.take(), self.alert.held_step.take());
-        if poll.now.saturating_sub(poll.last_loud) > STILL_LOUD_MS {
-            return;
-        }
-        let event_id = self.id;
-        if let Some(index) = tone {
-            emit(out, LinkEvent::AlertToneDue { event_id, index });
-        }
-        if let Some(index) = step {
             emit(out, LinkEvent::AlertVolumeStep { event_id, index });
         }
     }
@@ -505,9 +468,9 @@ impl Link {
     /// Channels start only while the noise is still loud; tones and steps go on until a reaction,
     /// on a clock that counts only still-loud time.
     pub(super) fn alert_housekeeping(&mut self, out: &mut Vec<LinkAction>) {
-        self.announce_pending_start(out);
         let (now, setting, policy) = (self.now, self.watch.setting, self.watch.ambient);
         let talking = self.parent_talking();
+        let mute = talking || self.watch.listen_intent;
         let Some(e) = self.watch.event.as_mut().filter(|e| !e.reacted()) else {
             return;
         };
@@ -517,14 +480,17 @@ impl Link {
             now,
             last_loud,
             setting,
-            // Never while talk-back holds the microphone.
-            ask: policy.may_ask(now) && !talking,
+            // Never while talk-back holds the microphone or a Listen runs (the room is the sound).
+            ask: policy.may_ask(now) && !mute,
             fixed: policy.fixed,
             off_speaker: policy.off_speaker,
+            mute,
         };
         e.advance_realerts(now, last_loud, out);
         let before = e.alert.ambient;
-        e.start_due_channels(poll, out);
+        if !talking {
+            e.start_due_channels(poll, out);
+        }
         e.advance_sequence(poll, out);
         let asked = matches!(
             (before, e.alert.ambient),
@@ -551,6 +517,7 @@ mod tests {
             ask: false,
             fixed: 0,
             off_speaker: false,
+            mute: false,
         }
     }
 

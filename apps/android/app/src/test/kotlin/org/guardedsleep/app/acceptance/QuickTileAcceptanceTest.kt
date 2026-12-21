@@ -12,7 +12,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** The Quick Settings tap on a real parent core (`parent-alerts` "Pause from the tile"). */
+/** The Quick Settings tap on a real parent core (`parent-alerts` "Quiet from the tile"). */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class QuickTileAcceptanceTest {
@@ -26,45 +26,46 @@ class QuickTileAcceptanceTest {
 
     @After fun tearDown() = world.close()
 
-    // spec: parent-alerts/tap-pauses-for-10-minutes
+    // spec: parent-alerts/tap-starts-quiet-for-10-minutes
     @Test
-    fun aTapPausesForTenMinutesWithAnEightSecondUndo() {
+    fun aTapStartsQuietForTenMinutes() {
         world.parent.tapsQuickSettingsTile()
         world.passes(0.seconds)
-        world.parent.seesPauseFor(10.minutes)
-        world.parent.seesUndoFor(8.seconds)
+        world.parent.seesQuietUntil(10.minutes)
     }
 
-    // spec: parent-alerts/tap-pauses-for-10-minutes
+    // spec: parent-alerts/tap-during-quiet
     @Test
-    fun withAScreenReaderTheUndoStaysThirtySeconds() {
-        world.parent.tapsQuickSettingsTile(screenReader = true)
-        world.passes(0.seconds)
-        world.parent.seesUndoFor(30.seconds)
-    }
-
-    // spec: parent-alerts/tap-during-a-pause
-    @Test
-    fun aTapDuringAPauseOpensTheAppAndKeepsThePause() {
+    fun aTapDuringQuietOpensTheAppAndKeepsQuiet() {
         world.parent.tapsQuickSettingsTile()
         world.passes(0.seconds)
-        world.parent.seesPauseFor(10.minutes)
+        world.parent.seesQuietUntil(10.minutes)
         world.parent.tapsQuickSettingsTile()
         world.passes(0.seconds)
         world.parent.seesAppOpened()
-        world.parent.seesPauseFor(10.minutes)
+        world.parent.seesQuietUntil(10.minutes)
     }
 
-    // spec: parent-alerts/tap-on-the-lock-screen
+    // spec: parent-alerts/a-tap-on-the-quiet-chip-ends-quiet
     @Test
-    fun aTapOnTheLockScreenPausesOnlyAfterTheUnlock() {
+    fun theQuietChipEndsAQuietThatTheTileStartedAndNothingFollows() {
+        world.parent.tapsQuickSettingsTile()
+        world.passes(0.seconds)
+        world.parent.endsQuiet()
+        world.passes(0.seconds)
+        world.parent.seesNoQuiet()
+    }
+
+    // spec: parent-alerts/tap-on-the-lock-screen-starts-nothing
+    @Test
+    fun aTapOnTheLockScreenStartsQuietOnlyAfterTheUnlock() {
         world.parent.locksScreen()
         world.parent.tapsQuickSettingsTile()
         world.passes(0.seconds)
-        world.parent.seesNoPause()
+        world.parent.seesNoQuiet()
         world.parent.unlocks()
         world.passes(0.seconds)
-        world.parent.seesPauseFor(10.minutes)
+        world.parent.seesQuietUntil(10.minutes)
     }
 
     // spec: lock-screen-status/tile-still-asks-for-the-unlock
@@ -74,20 +75,20 @@ class QuickTileAcceptanceTest {
         world.parent.showsMonitorOverKeyguard()
         world.parent.tapsQuickSettingsTile()
         world.passes(0.seconds)
-        world.parent.seesNoPause()
+        world.parent.seesNoQuiet()
         world.parent.cancelsTheUnlock()
         world.passes(0.seconds)
-        world.parent.seesNoPause()
+        world.parent.seesNoQuiet()
     }
 
-    // spec: parent-alerts/tap-without-a-parent-session
+    // spec: parent-alerts/tap-without-a-parent-session-starts-nothing
     @Test
     fun aTapWithoutAParentSessionStartsNothingAndOpensTheApp() {
         world.parent.stops()
         world.passes(0.seconds)
         world.parent.tapsQuickSettingsTile()
         world.passes(0.seconds)
-        world.parent.seesNoPause()
+        world.parent.seesNoQuiet()
         world.parent.seesAppOpened()
     }
 }

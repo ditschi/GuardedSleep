@@ -46,7 +46,7 @@ class StatusLineTest {
     @Test
     fun aPauseNamesItsEndTime() {
         val p = up(ParentMonitorState(pause = org.guardedsleep.app.ui.model.PauseUi(now + 600_000)))
-        assertEquals(StatusLine.Paused(now + 600_000, 2), line(p))
+        assertEquals(StatusLine.Paused(now + 600_000), line(p))
     }
 
     @Test
@@ -60,11 +60,11 @@ class StatusLineTest {
         assertEquals(StatusLine.Listening, line(up(ParentMonitorState(listen = ListenMode.ON))))
     }
 
+    // spec: parent-alerts/quiet-ends-at-its-time-in-a-quiet-room
     @Test
-    fun theGentleWindowStaysWatching() {
-        // The gentle banner owns that window; the line keeps the watching case.
+    fun theGentleStartNamesItsEnd() {
         val p = up(ParentMonitorState(softWindowUntilWallMs = now + 300_000))
-        assertEquals(StatusLine.AtOnce, line(p))
+        assertEquals(StatusLine.Gentle(now + 300_000), line(p))
     }
 
     @Test
@@ -80,6 +80,6 @@ class StatusLineTest {
     @Test
     fun aPauseStillShowsWhileTheLinkIsDown() {
         val p = ParentMonitorState(pause = org.guardedsleep.app.ui.model.PauseUi(now + 60_000))
-        assertEquals(StatusLine.Paused(now + 60_000, 2), line(p))
+        assertEquals(StatusLine.Paused(now + 60_000), line(p))
     }
 }

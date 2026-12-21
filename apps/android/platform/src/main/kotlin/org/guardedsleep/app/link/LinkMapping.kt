@@ -7,6 +7,7 @@ import org.guardedsleep.app.ui.model.LinkQuality
 import org.guardedsleep.app.ui.model.LinkUi
 import org.guardedsleep.app.ui.model.OtherParentUi
 import org.guardedsleep.app.ui.model.SlowCause
+import uniffi.guardedsleep_core.AlertMode
 import uniffi.guardedsleep_core.LinkQuality as CoreQuality
 import uniffi.guardedsleep_core.LinkState
 import uniffi.guardedsleep_core.LinkStatus
@@ -15,7 +16,19 @@ import uniffi.guardedsleep_core.QualityCause
 
 object LinkMapping {
     /** What a run reports when it ends on an unexpected exception: a failure without a copy key. */
-    val RUN_FAILED = LinkStatus(LinkState.FAILED_NEEDS_USER, 0u, null, null, null, null, null, null)
+    val RUN_FAILED =
+        LinkStatus(
+            LinkState.FAILED_NEEDS_USER,
+            0u,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            AlertMode.TONE,
+            false,
+        )
 
     /** The line's value; null for a single pairing and for a baby that does not tell. */
     fun otherParent(state: OtherParent?): OtherParentUi? =

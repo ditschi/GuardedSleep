@@ -31,17 +31,27 @@ object FeedbackPlans {
         level: Int,
         acknowledged: Boolean,
         wasConnected: Boolean = false,
+        screenVibration: Boolean = false,
     ): LinkFeedbackPlan {
         // A terminal failure of a link that worked before must never be silent, whatever the core
         // says.
         if (phase == LinkPhase.FAILED_NEEDS_USER && wasConnected)
-            return forLink(LinkPhase.RECONNECTING, 2, acknowledged)
+            return forLink(
+                LinkPhase.RECONNECTING,
+                2,
+                acknowledged,
+                screenVibration = screenVibration,
+            )
         if (phase != LinkPhase.CONNECTING && phase != LinkPhase.RECONNECTING)
             return LinkFeedbackPlan()
-        return outagePlan(level, acknowledged)
+        return outagePlan(level, acknowledged, screenVibration)
     }
 
-    private fun outagePlan(level: Int, acknowledged: Boolean): LinkFeedbackPlan {
+    private fun outagePlan(
+        level: Int,
+        acknowledged: Boolean,
+        screenVibration: Boolean,
+    ): LinkFeedbackPlan {
         return when {
             level <= 0 -> LinkFeedbackPlan()
             level == 1 ->
@@ -55,7 +65,10 @@ object FeedbackPlans {
                     fullScreen = true,
                     hapticEveryMs =
                         AlertPolicy.LEVEL2_HAPTIC_INTERVAL_MS.takeUnless { acknowledged },
-                    toneEveryMs = AlertPolicy.LEVEL2_TONE_INTERVAL_MS.takeUnless { acknowledged },
+                    toneEveryMs =
+                        AlertPolicy.LEVEL2_TONE_INTERVAL_MS.takeUnless {
+                            acknowledged || screenVibration
+                        },
                 )
             else ->
                 LinkFeedbackPlan(
@@ -63,7 +76,8 @@ object FeedbackPlans {
                     fullScreen = true,
                     hapticEveryMs =
                         AlertPolicy.LEVEL2_HAPTIC_INTERVAL_MS.takeUnless { acknowledged },
-                    continuousAlarm = AlertPolicy.LEVEL3_CONTINUOUS && !acknowledged,
+                    continuousAlarm =
+                        AlertPolicy.LEVEL3_CONTINUOUS && !acknowledged && !screenVibration,
                 )
         }
     }

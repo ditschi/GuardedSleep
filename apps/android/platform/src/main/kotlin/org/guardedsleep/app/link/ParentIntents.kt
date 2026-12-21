@@ -5,12 +5,15 @@ import org.guardedsleep.app.alerts.NoiseKind
 import org.guardedsleep.app.settings.SettingsRepository
 import org.guardedsleep.app.ui.model.AlertOutput
 import org.guardedsleep.app.ui.model.AlertSettingUi
+import org.guardedsleep.app.ui.model.ChildModeUi
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.ListenMode
 import org.guardedsleep.app.ui.model.ManageEntryUi
 import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.model.SettingsState
 import org.guardedsleep.app.ui.model.TalkPermission
+import uniffi.guardedsleep_core.ChildStateMode
+import uniffi.guardedsleep_core.ChildStateReason
 import uniffi.guardedsleep_core.LinkInput
 
 /** The parent's actions on the current run: each one asks the core or updates the parent model. */
@@ -40,7 +43,7 @@ internal class ParentIntents(
         }
         restorePause(runner)
         sendAlertSetting(s.defaultAlertSetting, runner)
-        startSoftAlert(runner, s)
+        restoreGentleStart(runner)
     }
 
     fun manageInput(input: LinkInput) {
@@ -96,11 +99,44 @@ internal class ParentIntents(
         }
     }
 
-    /** The claim of a running alert (`multi-parent-pairings` 7.3): only while it is offered. */
-    fun claimNoise() {
+    /** "+1 min": the core moves its own end; only while a Listen runs. */
+    fun extendListen() {
         val r = currentRun() ?: return
-        if (parentModel.claimSent(ElapsedMs(clock.elapsedMs())))
-            r.runner.input(LinkInput.ClaimNoise)
+        if (parentModel.state.value.listen == ListenMode.OFF) return
+        r.runner.input(LinkInput.ExtendListen)
+    }
+
+    /** "I'm going to the child": a visit; the core asks the hub to silence the other device. */
+    fun goToTheChild() = startChild(ChildModeUi.VISIT, ChildStateMode.VISIT)
+
+    /** "Stay with the child": no end time, the core asks only once after 8 h. */
+    fun stayWithTheChild() = startChild(ChildModeUi.STAY, ChildStateMode.STAY)
+
+    private fun startChild(ui: ChildModeUi, mode: ChildStateMode) {
+        val r = currentRun() ?: return
+        if (parentModel.childStarted(ui, ElapsedMs(clock.elapsedMs())))
+            r.runner.input(LinkInput.StartChildState(mode))
+    }
+
+    /** "Yes" to "Still with the child?" (and the loud-child question). */
+    fun confirmStillWithTheChild() {
+        val r = currentRun() ?: return
+        if (parentModel.childConfirmed(ElapsedMs(clock.elapsedMs())))
+            r.runner.input(LinkInput.ConfirmChildState)
+    }
+
+    /** "No longer with the child". */
+    fun leaveTheChild() {
+        val r = currentRun() ?: return
+        if (parentModel.childLeft(ElapsedMs(clock.elapsedMs())))
+            r.runner.input(LinkInput.EndChildState(ChildStateReason.ENDED))
+    }
+
+    /** "Alerts on" on the other device's line: the core ends the hub's lease. */
+    fun alertsOn() {
+        val r = currentRun() ?: return
+        if (parentModel.otherChildEnded(ElapsedMs(clock.elapsedMs())))
+            r.runner.input(LinkInput.AlertsOn)
     }
 
     fun requestTestAlert() {
@@ -114,17 +150,13 @@ internal class ParentIntents(
         }
     }
 
-    /** The core owns the end, the undo window and the breakthrough; this only asks. */
-    fun startPause(minutes: Int, undoExtended: Boolean) {
-        currentRun()?.runner?.input(LinkInput.StartPause(minutesMs(minutes), undoExtended))
+    /** The core owns the length (10 minutes), the cap and the breakthrough; this only asks. */
+    fun startPause() {
+        currentRun()?.runner?.input(LinkInput.StartPause)
     }
 
-    fun changePause(minutes: Int) {
-        currentRun()?.runner?.input(LinkInput.ChangePause(minutesMs(minutes)))
-    }
-
-    fun undoPause() {
-        currentRun()?.runner?.input(LinkInput.UndoPause)
+    fun extendPause() {
+        currentRun()?.runner?.input(LinkInput.ExtendPause)
     }
 
     fun endPause() {
@@ -139,33 +171,12 @@ internal class ParentIntents(
         val untilWall = settingsRepo.current.pauseUntilWallMs ?: return
         val remainingMs = untilWall - clock.wallMs()
         if (remainingMs <= 0) return
-        runner.input(
-            LinkInput.RestorePause(
-                clock.elapsedMs().toULong() + remainingMs.toULong(),
-                settingsRepo.current.pauseNoiseSeen,
-            )
-        )
+        runner.input(LinkInput.RestorePause(clock.elapsedMs().toULong() + remainingMs.toULong()))
     }
 
-    /** A new parent run: the setting first, then a stored open window, if any. */
-    fun startSoftAlert(runner: LinkRunner, s: SettingsState) {
-        sendSoftAlert(runner, s)
+    /** A new parent run: a stored open gentle start continues, if any. */
+    private fun restoreGentleStart(runner: LinkRunner) {
         restoreSoftWindow(runner)
-        parentModel.showStoredSoftWindow(settingsRepo.current.softWindowUntilWallMs)
-    }
-
-    /** The core is told again as soon as the setting changes (parent runs only). */
-    fun softAlertChanged(r: Run, before: SettingsState, after: SettingsState) {
-        if (r.role == Role.PARENT && after.softAlertChangedFrom(before)) {
-            sendSoftAlert(r.runner, after)
-        }
-    }
-
-    /** The soft alert setting goes to the core at every parent link start and on every change. */
-    private fun sendSoftAlert(runner: LinkRunner, s: SettingsState) {
-        runner.input(LinkInput.SetSoftAlert(s.softAlertEnabled, minutesMs(s.softAlertWindowMin)))
-        // Switching off closes the core's window; the stored end goes with it.
-        if (!s.softAlertEnabled) settingsRepo.update { it.copy(softWindowUntilWallMs = null) }
         parentModel.showStoredSoftWindow(settingsRepo.current.softWindowUntilWallMs)
     }
 
@@ -184,8 +195,6 @@ internal class ParentIntents(
             LinkInput.RestoreSoftWindow(clock.elapsedMs().toULong() + remainingMs.toULong())
         )
     }
-
-    private fun minutesMs(minutes: Int): ULong = (minutes * 60_000L).toULong()
 
     fun acknowledgeAlarm() {
         currentRun()?.runner?.input(LinkInput.AcknowledgeAlarm)

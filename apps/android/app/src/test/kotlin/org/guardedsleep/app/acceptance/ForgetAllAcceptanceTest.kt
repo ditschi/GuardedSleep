@@ -1,6 +1,5 @@
 package org.guardedsleep.app.acceptance
 
-import kotlin.time.Duration.Companion.minutes
 import org.guardedsleep.app.fixtures.Acceptance
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.Role
@@ -72,13 +71,13 @@ class ForgetAllAcceptanceTest {
         val away = givenAway(Role.PARENT)
         away.parent.hasSavedConnectionsNamed("Nursery", "Grandma's", "Cabin")
         away.parent.connectsWithoutScan("Nursery")
-        away.parent.pauses(10.minutes)
+        away.parent.startsQuiet()
         away.parent.stops()
 
         away.parent.forgetsAllConnections()
 
         away.parent.seesForgetAllSucceeded()
-        away.parent.seesNoPause()
+        away.parent.seesNoQuiet()
         away.parent.seesNoPairingFilesLeft()
     }
 

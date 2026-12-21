@@ -9,18 +9,19 @@ import org.guardedsleep.app.alerts.Notice
 import org.guardedsleep.app.media.InboundAudioStats
 import org.guardedsleep.app.silence.SilenceMapping
 import org.guardedsleep.app.ui.model.AlertSettingUi
+import org.guardedsleep.app.ui.model.ChildModeUi
 import org.guardedsleep.app.ui.model.LinkHint
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.ListenMode
 import org.guardedsleep.app.ui.model.MissedEventsUi
 import org.guardedsleep.app.ui.model.NoisePause
-import org.guardedsleep.app.ui.model.OtherParentUi
 import org.guardedsleep.app.ui.model.OutputUi
 import org.guardedsleep.app.ui.model.ParentMonitorState
 import org.guardedsleep.app.ui.model.ReadinessIssue
 import org.guardedsleep.app.ui.model.StartVolumeUi
 import org.guardedsleep.app.ui.model.TalkPermission
 import org.guardedsleep.app.ui.model.TalkUi
+import uniffi.guardedsleep_core.AlertMode
 import uniffi.guardedsleep_core.ChainToneKind
 import uniffi.guardedsleep_core.DeviceStatus
 import uniffi.guardedsleep_core.LinkEvent
@@ -55,27 +56,25 @@ class ParentModel(
     /** Start of the baby room's current activity, from the heartbeat flag; null when not active. */
     private var roomActiveSinceWall: Long? = null
     private val pauseView = PauseView(clock, effects)
+    private val pauseEnd = PauseEndNote()
 
     private val talk = TalkTracker()
     private val silenceRequest = SilenceRequestState(silenceWindowMs)
 
     private val listen = ListenState(effects)
 
-    private val claim: ClaimTracker =
-        ClaimTracker(
+    private val child: ChildStateTracker =
+        ChildStateTracker(
             sink,
             clock,
-            eligible = {
-                events.claimable &&
-                    phase == LinkPhase.CONNECTED &&
-                    LinkMapping.otherParent(peerStatus?.otherParent) == OtherParentUi.CONNECTED
-            },
-            onAudibleChanged = { events.applyMute() },
+            alertRunning = { events.claimable },
+            connected = { phase == LinkPhase.CONNECTED },
+            vibrationOn = { alertSetting?.vibration?.on != false },
         )
 
     private val room = RoomLevel()
     private val events: NoiseEventTracker =
-        NoiseEventTracker(clock, sink, effects, NoiseNeighbours(quiet, claim, talk, listen))
+        NoiseEventTracker(clock, sink, effects, NoiseNeighbours(quiet, child, talk, listen))
     private var monitoringSince: ElapsedMs? = null
 
     private var peerStatus: DeviceStatus? = null
@@ -130,31 +129,34 @@ class ParentModel(
             on<LinkEvent.NoiseGateRequestTooSoon> { _, _ -> sensitivity.onTooSoon() }
             on<LinkEvent.NoiseGateUndo> { e, _ -> sensitivity.onUndo(e.available) }
             on<LinkEvent.GateControl> { e, _ -> sensitivity.onGateControl(e.allowed) }
+            // The Listen and its end are the core's (core milliseconds); the platform follows.
             on<LinkEvent.ListenChanged> { e, _ ->
+                val was = listen.listening
                 listen.onChanged(e.enabled)
-                events.applyMute()
+                onCoreListenMoved(was)
             }
-            // The window and its end are the core's (core milliseconds); the platform follows.
-            on<LinkEvent.AfterTalkListenStarted> { e, _ -> talk.windowEndsAt(e.untilMs) }
+            on<LinkEvent.ListenUntil> { e, _ ->
+                val was = listen.listening
+                listen.endsAt(e.untilMs)
+                onCoreListenMoved(was)
+            }
             // The core does not know the parent's alert setting: with vibration off nothing at all
             // happens, the display shows the running event (`parent-alerts`, re-report).
             on<LinkEvent.ShortVibration> { _, _ ->
                 if (alertSetting?.vibration?.on != false) sink.pulseOnce()
-            }
-            on<LinkEvent.AfterTalkListenEnded> { _, _ ->
-                talk.closeWindow()
-                sink.pulseOnce()
             }
             on<LinkEvent.NoisePaused> { e, _ -> talk.noisePaused = e.paused }
             on<LinkEvent.QualityChanged> { e, _ -> rating.onQuality(e) }
             // The baby's own notice; nothing for the parent to show.
             on<LinkEvent.QuietSendLeak> { _, _ -> }
             on<LinkEvent.PeerStatus> { e, now -> onPeerStatus(e.status, now) }
-            on<LinkEvent.NoiseClaimResult> { e, _ -> claim.onResult(e, events.raisedEventId) }
-            on<LinkEvent.NoiseClaimedElsewhere> { e, _ ->
-                claim.onClaimedElsewhere(e, events.raisedEventId)
-            }
-            on<LinkEvent.NoiseClaimEnded> { e, _ -> claim.onEnded(e) }
+            // The child state (`one-quiet-rule`): the core decides, the model only shows.
+            on<LinkEvent.ChildStateResult> { e, _ -> child.onResult(e) }
+            on<LinkEvent.OtherChildState> { e, _ -> child.onOther(e) }
+            on<LinkEvent.OwnChildStateTime> { e, _ -> child.onOwnTime(e) }
+            on<LinkEvent.ChildStateAsk> { _, _ -> child.onAsk() }
+            on<LinkEvent.AskLoudChild> { e, _ -> child.onAskLoud(e) }
+            on<LinkEvent.ChildStateEnded> { e, _ -> child.onEnded(e) }
             on<LinkEvent.LowBattery> { e, _ ->
                 sink.notice(Notice.LowBattery(e.pct.toInt(), e.critical))
             }
@@ -205,8 +207,14 @@ class ParentModel(
             on<LinkEvent.AlertVolumeStep> { e, _ -> events.onVolumeStep(e.index.toInt()) }
             on<LinkEvent.PauseStarted> { e, now -> onPauseStarted(e, now) }
             on<LinkEvent.PauseChanged> { e, now -> onPauseChanged(e, now) }
-            on<LinkEvent.PauseEnded> { _, _ -> pauseView.ended() }
-            on<LinkEvent.NoiseAlertStarted> { e, _ -> events.onEventStarted(e) }
+            on<LinkEvent.PauseEnded> { e, _ ->
+                pauseView.ended()
+                pauseEnd.onEnded(e.reason)
+            }
+            on<LinkEvent.NoiseAlertStarted> { e, _ ->
+                if (!e.test) pauseEnd.onAlertStarted()
+                events.onEventStarted(e)
+            }
             on<LinkEvent.StartVolumeTested> { e, _ -> setTestStartVolume(startVolumeUi(e.word)) }
             on<LinkEvent.SoftWindowOpened> { e, now ->
                 pauseView.softOpened(wallOf(e.untilMs.toLong(), now))
@@ -248,8 +256,7 @@ class ParentModel(
         manage.clear()
         invite.clear()
         sensitivity.reset()
-        // Claim first: its end runs applyMute on the old state; the events reset then forgets it.
-        claim.clear()
+        child.clear()
         events.reset()
         room.reset()
         listen.reset()
@@ -310,8 +317,8 @@ class ParentModel(
      * `RestorePause`); an expired one is dropped.
      */
     @Synchronized
-    fun showStoredPause(untilWallMs: Long?, noiseSeen: Boolean = false) = change {
-        pauseView.showStored(untilWallMs, noiseSeen)
+    fun showStoredPause(untilWallMs: Long?) = change {
+        pauseView.showStored(untilWallMs)
     }
 
     /**
@@ -334,10 +341,8 @@ class ParentModel(
 
     private fun onPauseStarted(e: LinkEvent.PauseStarted, now: ElapsedMs) {
         events.onPauseStarted()
-        pauseView.started(
-            wallOf(e.untilMs.toLong(), now),
-            e.undoUntilMs?.let { wallOf(it.toLong(), now) },
-        )
+        pauseEnd.cancel()
+        pauseView.started(wallOf(e.untilMs.toLong(), now))
     }
 
     private fun onPauseChanged(e: LinkEvent.PauseChanged, now: ElapsedMs) =
@@ -381,6 +386,17 @@ class ParentModel(
         publish(now)
     }
 
+    /**
+     * The runner handled every event of one core step: the announcement of a pause that ended waits
+     * for this point, so an alert that starts in the same step wins.
+     */
+    @Synchronized
+    fun onBatchEnd(now: ElapsedMs) {
+        // Nothing vibrates when Quiet ends; only the note shows.
+        if (!pauseEnd.flush(clock.wallMs())) return
+        publish(now)
+    }
+
     /** OK on the notice: it and its notification end; the controller returns to Home. */
     @Synchronized fun acknowledgePlacesFull() = publishIf(cards.acknowledgePlacesFull())
 
@@ -420,8 +436,6 @@ class ParentModel(
         room.onRemote(rms, now)
         if (rms >= threshold()) {
             events.loudReport()
-            // Display only: the core decides what a loud report means for the pause.
-            pauseView.markNoiseSeen()
         }
         publish(now)
     }
@@ -452,20 +466,23 @@ class ParentModel(
         room.tick(now)
         quiet.endAwaitingIfDue(now)
         talk.tick(now)
-        // The limit ends the listen without a core event, so the mute follows here.
-        if (listen.endAtLimit(now)) events.applyMute()
         silenceRequest.tick(now)
         publish(now)
     }
 
     // ---- user intents ------------------------------------------------------------------------
 
+    /** A Listen the core started plays at the user's own gain, like the parent's own tap. */
+    private fun onCoreListenMoved(wasListening: Boolean) {
+        if (!wasListening && listen.listening) effects.alertEnded()
+        events.applyMute()
+    }
+
     /** False when the request is ignored (not connected). */
     @Synchronized
     fun setListen(mode: ListenMode, now: ElapsedMs): Boolean {
         if (phase != LinkPhase.CONNECTED && mode != ListenMode.OFF) return false
-        listen.set(mode, now)
-        talk.closeWindow()
+        listen.set(mode)
         if (mode != ListenMode.OFF) {
             // Listen plays at the user's own gain, never at a step of the alert.
             effects.alertEnded()
@@ -511,9 +528,41 @@ class ParentModel(
 
     // ---- internals ---------------------------------------------------------------------------
 
-    /** False when nothing is offered (the platform sends the claim to the core only then). */
+    /** False when no state may start now (the platform sends the start to the core only then). */
     @Synchronized
-    fun claimSent(now: ElapsedMs): Boolean = claim.send().also { if (it) publish(now) }
+    fun childStarted(mode: ChildModeUi, now: ElapsedMs): Boolean {
+        if (!child.canStart()) return false
+        child.started(mode)
+        publish(now)
+        return true
+    }
+
+    /** "Yes, still here" while a state question waits. */
+    @Synchronized
+    fun childConfirmed(now: ElapsedMs): Boolean {
+        if (child.own == null) return false
+        child.confirmed()
+        publish(now)
+        return true
+    }
+
+    /** "No longer with the child". */
+    @Synchronized
+    fun childLeft(now: ElapsedMs): Boolean {
+        if (child.own == null) return false
+        child.left()
+        publish(now)
+        return true
+    }
+
+    /** "Alerts on" for the other device's state. */
+    @Synchronized
+    fun otherChildEnded(now: ElapsedMs): Boolean {
+        if (child.other == null) return false
+        child.alertsOn()
+        publish(now)
+        return true
+    }
 
     private fun onTalkChanged(state: TalkState, now: ElapsedMs) {
         if (!talk.onChanged(state, now)) return
@@ -538,7 +587,7 @@ class ParentModel(
         peerStatus = s
         peerStatusAt = now
         silenceRequest.onPeerStatus(s.quietActive, now)
-        claim.sync()
+        child.syncOffer()
     }
 
     private fun onMissed(e: LinkEvent.MissedEvents) {
@@ -557,6 +606,7 @@ class ParentModel(
                 acknowledged = s.acknowledgedUntil?.let { now < ElapsedMs(it.toLong()) } == true,
                 causeHint = LinkMapping.causeHint(s.cause),
                 wasConnected = everConnected,
+                screenVibration = s.alertMode == AlertMode.SCREEN_VIBRATION,
             )
         if (snapshot != lastSnapshot) {
             lastSnapshot = snapshot
@@ -602,9 +652,12 @@ class ParentModel(
                 quietSinceWallMs = quiet.sinceWall,
                 roomActiveSinceWallMs = roomActiveSinceWall,
                 noiseAlertActive = events.active,
-                claimOffered = claim.offered(),
-                claimResult = claim.result,
-                claimedElsewhere = claim.elsewhere,
+                childGoOffered = child.goOffered(),
+                childState = child.own,
+                childQuestion = child.shownQuestion(loudAsked = last?.askLoudChild == true),
+                childNote = child.note,
+                otherChildState = child.other,
+                otherChildEnd = child.otherEnd,
                 alertSetting = alertSetting,
                 connectionPrompt = chain.prompt,
                 placesFull = cards.placesFull,
@@ -619,6 +672,8 @@ class ParentModel(
                 monitoringSinceElapsedMs = monitoringSince?.value,
                 pause = pauseView.pause,
                 softWindowUntilWallMs = pauseView.softUntilWall?.takeIf { it > clock.wallMs() },
+                pauseEndedNoteUntilWallMs = pauseEnd.untilWall,
+                pauseEndedByTap = pauseEnd.byTap,
                 readiness = readiness,
                 output = output,
                 testStartVolume = testStartVolume,
@@ -639,7 +694,7 @@ class ParentModel(
                 talkUnconfirmed = talk.unconfirmed,
                 talkAudibleUncertain = peerStatus?.talkAudible == TalkAudible.UNCERTAIN,
                 talkMicSilent = talk.micSilent,
-                afterTalkListenUntilElapsedMs = talk.afterListenUntil?.value,
+                listenUntilElapsedMs = listen.until?.value,
             )
     }
 

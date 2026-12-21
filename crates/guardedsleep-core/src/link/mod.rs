@@ -39,7 +39,7 @@ mod audio;
 mod audio_tail;
 mod build;
 mod chain;
-mod claim;
+mod child_state;
 mod clock;
 mod config;
 mod constants;
@@ -52,6 +52,7 @@ mod handle;
 mod hints;
 mod housekeeping;
 mod hub_gate;
+mod hub_view;
 mod ice_batch;
 mod inbound;
 mod input;
@@ -60,6 +61,7 @@ mod lan_candidates;
 mod lan_listener;
 mod levels;
 mod lifecycle;
+mod listen;
 mod loud_accumulator;
 mod mailbox_update;
 mod manage;
@@ -68,6 +70,7 @@ mod missed_events;
 mod negotiation;
 mod noise_event;
 mod outbound;
+mod peer_event;
 mod peer_messages;
 mod peers;
 mod pin;
@@ -94,13 +97,14 @@ mod verified;
 
 pub use alert_sequence::{AlertPreset, AlertSetting, AlertSettingError};
 pub use ambient::StartVolumeWord;
-pub(crate) use claim::ClaimAck;
+pub(crate) use child_state::ChildInbound;
 pub use config::SEED_LEN;
 pub use constants::{
-    ALERT_DELAYS_MS, ALERT_TONE_MS, CLAIM_RESULT_TIMEOUT_MS, CLAIM_TTL_MS, DEFAULT_AUDIO_TAIL_MS,
-    MAX_AUDIO_TAIL_MS, MAX_HEARTBEAT_MS, MIN_AUDIO_TAIL_MS, MIN_HEARTBEAT_MS, PAUSE_DEFAULT_MS,
-    PAUSE_UNDO_A11Y_MS, PAUSE_UNDO_MS, PROBE_TAIL_MS, PROBE_TONE_HZ, PROBE_TONE_MS, PROBE_TONE_RMS,
-    SILENCE_REQUEST_WINDOW_MS,
+    ALERT_DELAYS_MS, ALERT_TONE_MS, CHILD_STATE_LOST_MS, CHILD_STATE_RATE_MS,
+    CHILD_STATE_REFRESH_MS, CHILD_STATE_SEEN_MS, CHILD_STATE_STALE_MS, CHILD_STATE_STAY_CEILING_MS,
+    CHILD_STATE_VISIT_CEILING_MS, DEFAULT_AUDIO_TAIL_MS, MAX_AUDIO_TAIL_MS, MAX_HEARTBEAT_MS,
+    MIN_AUDIO_TAIL_MS, MIN_HEARTBEAT_MS, PAUSE_DEFAULT_MS, PAUSE_EXTEND_MS, PROBE_TAIL_MS,
+    PROBE_TONE_HZ, PROBE_TONE_MS, PROBE_TONE_RMS, SILENCE_REQUEST_WINDOW_MS,
 };
 pub(crate) use constants::{ALERT_LOG_CAP, MAX_AUDIO_GAP_MS};
 pub use event::{GateRequestState, GateSource, LinkEvent};
@@ -117,7 +121,7 @@ pub use message_keys::message_keys;
 pub use quality::{IceStats, LinkQuality, QualityCause, QualityModel, QualityRating};
 pub use redact::{PARENT_PIN_REDACTED, carries_parent_pin};
 pub use state::Link;
-pub use status::{LinkState, LinkStatus};
+pub use status::{AlertMode, LinkState, LinkStatus};
 
 pub use crate::noise::{MAX_NOISE_THRESHOLD, MIN_NOISE_THRESHOLD};
 
@@ -129,7 +133,7 @@ use crate::ice::IceServer;
 use crate::invite::InviteMailbox;
 use crate::mailbox::{MailboxId, MailboxKind};
 use crate::pairing::ParentSecret;
-use crate::protocol::{DeviceStatus, IceCandidate, Role};
+use crate::protocol::{ChildStateMode, ChildStateReason, DeviceStatus, IceCandidate, Role};
 use crate::talk::TalkLevel;
 
 /// When one alert channel (vibration or sound) starts: `on` and the delay after the event start.
@@ -149,17 +153,14 @@ pub enum AlertChannel {
     Sound,
 }
 
-/// Why a pause ended (`rework-noise-alerting`, design D5).
+/// Why Quiet ended (`one-quiet-rule`, design D1): its time, the user's tap, or the breakthrough.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 #[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
 pub enum PauseEndReason {
-    Quiet,
     Duration,
     Manual,
-    Undo,
     Breakthrough,
-    LinkLoss,
 }
 
 // What the platform feeds into the link.
@@ -306,6 +307,8 @@ pub enum LinkInput {
     SetListen {
         enabled: bool,
     },
+    /// Parent: "+1 min" of a running Listen (`one-quiet-rule` D3). Red stub: does nothing yet.
+    ExtendListen,
     /// Parent: ask the baby for one synthetic alert.
     RequestProbe,
     /// Parent: the alert setting (`rework-noise-alerting`, design "Core API sketch"). The display
@@ -339,33 +342,19 @@ pub enum LinkInput {
     },
     /// Parent: the measurement failed (capture error, route changed).
     AmbientUnavailable,
-    /// Parent: pause noise alerts for `duration_ms` from now (the alert or the monitor). It
-    /// acknowledges a running event. `undo_extended` asks for the longer Undo window (screen
-    /// reader); the core picks the length.
-    StartPause {
-        duration_ms: u64,
-        undo_extended: bool,
-    },
-    /// Parent: the banner picks a new duration, counted from now.
-    ChangePause {
-        duration_ms: u64,
-    },
+    /// Parent: Quiet (the pause) for [`PAUSE_DEFAULT_MS`] from now (the alert or the monitor).
+    /// It acknowledges a running event.
+    StartPause,
     /// Parent: end the pause at once (banner "End").
     EndPause,
-    /// Parent: undo a pause that started with no running event, within the undo window.
-    UndoPause,
+    /// Parent: "+10 min" of Quiet: the end becomes `min(end + 10 min, now + 30 min)`. Does
+    /// nothing while no Quiet runs.
+    ExtendPause,
     /// Parent: restore the pause of an earlier run after a restart: it ends at `until_ms` (the
     /// core's monotonic clock, converted by the platform from its stored wall time). A pause that
-    /// is already over is not restored. `noise_seen` is the stored "noise occurred" flag.
+    /// is already over is not restored.
     RestorePause {
         until_ms: u64,
-        noise_seen: bool,
-    },
-    /// Parent: the soft alert after a pause that ended through quiet (`rework-noise-alerting`,
-    /// "Soft alert window"): whether it is on and how long the window lasts after that end.
-    SetSoftAlert {
-        enabled: bool,
-        window_ms: u64,
     },
     /// Parent: restore the soft window of an earlier run after a restart: it ends at `until_ms`
     /// (the core's monotonic clock, converted by the platform from its stored wall time).
@@ -375,10 +364,21 @@ pub enum LinkInput {
     /// Parent: the user reacted to the current noise event (Stop sound, Stop vibration). Listen
     /// and pause acknowledge through their own inputs.
     AcknowledgeNoise,
-    /// Parent: "I'm going to the baby" for the running noise event (`multi-parent-pairings`,
-    /// parent-alerts "Going-to-the-baby claim"). Only offered while the baby reports a second
-    /// parent device; it acknowledges the event like a reaction and sends `noise_ack`.
-    ClaimNoise,
+    /// Parent: "I'm with the child" (`Visit` or `Stay`; `one-quiet-rule` D5). A repeat is a
+    /// confirmation. The core refreshes it every 20 s and sends it again after a link-up.
+    StartChildState {
+        mode: ChildStateMode,
+    },
+    /// Parent: the holder ends its state (`Ended`, or `Stopped` when the monitoring stops).
+    EndChildState {
+        reason: ChildStateReason,
+    },
+    /// Parent: the holder answers the question "still with the child?" with yes
+    /// (`one-quiet-rule` D5). The core sends a new `visit` and restarts the question timer.
+    ConfirmChildState,
+    /// Parent: "Alerts on" on the silenced device (`one-quiet-rule` D5): ends the silence on this
+    /// device only; the other parent's state is unchanged.
+    AlertsOn,
     /// Parent: ask the baby unit to let the other parent device join again (`reopen_join` over
     /// the DataChannel; `multi-parent-pairings`, "Rejoin limits"). The baby unit decides.
     RequestRejoin,

@@ -23,9 +23,6 @@ object AlertPolicy {
     /** Noise alert: repeating vibration while the event is not stopped. */
     const val NOISE_HAPTIC_INTERVAL_MS = 4_000L
 
-    /** Locked listening stops by itself (alpha-ux-flows §3.8). */
-    const val LISTEN_MAX_MS = 60L * 60_000L
-
     /**
      * The "Connected again" notification goes away after this long; the in-app card stays until OK.
      */

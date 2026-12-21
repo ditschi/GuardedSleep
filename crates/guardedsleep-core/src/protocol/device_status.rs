@@ -176,14 +176,11 @@ fn sort_dedup_warnings(w: &mut Vec<UnitWarning>) {
 }
 
 impl DeviceStatus {
-    /// Coarsens the battery to steps of 5 and the alarm horizon to steps of 15 (capped), as sent
-    /// on the wire.
+    /// Clamps the battery to 0..=100 and coarsens the alarm horizon to steps of 15 (capped), as
+    /// sent on the wire.
     pub fn normalized(&self) -> DeviceStatus {
         let mut s = self.clone();
-        s.battery_pct = s.battery_pct.map(|p| {
-            let p = u32::from(p.min(100));
-            ((p + 2) / 5 * 5) as u8
-        });
+        s.battery_pct = s.battery_pct.map(|p| p.min(100));
         s.next_alarm_min = s.next_alarm_min.map(coarsen_next_alarm);
         sort_dedup_warnings(&mut s.unit_warnings);
         s

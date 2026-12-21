@@ -20,8 +20,6 @@ pub const TALK_BUDGET_WINDOW_MS: u64 = 600_000;
 /// A grant is clamped to what is left of the budget after the chime and the tail; with less than
 /// this left, the request is denied as `budget` instead.
 pub const TALK_MIN_GRANT_MS: u64 = 5_000;
-/// A parent that was not listening listens this long after releasing the talk button.
-pub const TALK_AFTER_LISTEN_MS: u64 = 60_000;
 /// The voice fades in over this long on the baby unit.
 pub const TALK_FADE_IN_MS: u64 = 800;
 

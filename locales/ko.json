@@ -58,12 +58,12 @@
       "noiseText": "아기 기기가 소리를 감지했어요.",
       "noiseTestTitle": "테스트 알림",
       "noiseTestText": "테스트예요. 아기 기기는 조용히 있어요.",
-      "actionPause": "10분 일시 중지",
+      "actionPause": "조용히",
       "actionChecking": "확인하고 있어요",
       "tileConnected": "연결됨",
       "tileConnecting": "연결 중",
       "tileNoConnection": "연결 없음",
-      "tilePausedUntil": "{time}까지 일시중지",
+      "tilePausedUntil": "{time}까지 조용히",
       "tileNotMonitoring": "모니터링 안 함",
       "linkLostTitle": "연결이 끊겼어요",
       "linkLostText": "아기 기기와 연결되지 않아요. 지금 바로 아이를 살펴보세요.",
@@ -94,7 +94,9 @@
       "promptText": "아기 기기가 아직 연결되지 않았습니다. 계속 시도할까요, 아니면 모니터링을 중지할까요?",
       "actionKeepTrying": "계속 시도",
       "actionStopMonitoring": "모니터링 중지",
-      "actionClaim": "제가 갈게요"
+      "actionGoToChild": "아이에게 갑니다",
+      "otherChildPublic": "다른 보호자가 아이 곁에 있습니다",
+      "otherChildNamed": "{name}님이 아이 곁에 있습니다"
     },
     "ui": {
       "common": {
@@ -377,7 +379,10 @@
       "listen": {
         "idle": "듣기",
         "disabled": "연결되면 들을 수 있어요",
-        "idleSub": "탭하면 방 소리를 들어요",
+        "idleSub": "1분 듣기",
+        "line": "듣는 중, {seconds}초",
+        "extend": "+1분",
+        "stop": "중지",
         "on": "듣는 중 · 탭하면 멈춰요",
         "onSub": "방 소리가 스피커로 나와요",
         "disabledSub": "지금은 연결되어 있지 않아요",
@@ -385,17 +390,14 @@
         "stateOff": "듣지 않는 중"
       },
       "pause": {
-        "button": "소리 알림 일시 중지",
-        "minutes": "{minutes}분",
-        "end": "일시 중지 끝내기",
-        "tile": "소리 알림 일시 중지",
-        "tilePaused": "일시 중지됨",
-        "snackbar": "소리 알림을 {minutes}분 동안 일시 중지했어요",
-        "undo": "실행 취소",
-        "bannerUntil": "{time}까지 또는 {minutes}분간 조용하면 끝나는 일시정지 중",
         "bannerGentle": "{time}까지 부드러운 알림",
-        "noiseIndicatorQuiet": "지금까지 조용함",
-        "noiseIndicatorNoise": "일시정지 중에 소리가 들렸습니다"
+        "quietUntil": "{time}까지 조용히",
+        "rule": "이 기기에서만 적용됩니다. 1분간 울면 다시 알립니다.",
+        "chip": "조용히",
+        "extend": "+10분",
+        "gentleNote": "알림이 다시 켜졌습니다. {time}까지 부드럽게",
+        "watchingNote": "알림 켜짐.",
+        "breakthroughNote": "1분간 큰 소리. 조용히 종료"
       },
       "probe": {
         "button": "테스트 알림",
@@ -739,7 +741,6 @@
         "stopAction": "말하기 중지",
         "stopButton": "중지",
         "lockHint": "말하기는 잠글 수 없습니다",
-        "afterListen": "{seconds}초 동안 듣는 중 · 눌러서 계속 듣기",
         "coach": "길게 눌러 아이에게 말해 보세요.",
         "permBody": "아이에게 말하려면 버튼을 누르는 동안 GuardedSleep이 마이크를 사용해야 합니다.",
         "permAllow": "마이크 허용",
@@ -927,12 +928,35 @@
         "counterA11y": "{duration}, {time}부터",
         "sentenceSound": "방 소리가 이 기기에서 재생되고 있어요.",
         "testHeadline": "테스트 알림을 받았습니다",
-        "testSilent": "아기 기기는 조용했습니다.",
-        "claimAction": "아기에게 갈게요",
-        "claimDelivered": "다른 보호자 기기가 가는 것을 알고 있어요.",
-        "claimNotDelivered": "다른 보호자 기기에 닿지 않았어요. 두 기기 모두 계속 알려요.",
-        "otherGoingToBaby": "{name}이(가) 아기에게 가고 있어요 · {time}",
-        "otherParentDefaultName": "다른 보호자 기기"
+        "testSilent": "아기 기기는 조용했습니다."
+      },
+      "child": {
+        "go": "아이에게 갑니다",
+        "stay": "아이 곁에 머뭅니다",
+        "stayHint": "길게 눌러 아이 곁에 머물기",
+        "stayArmed": "5초 안에 다시 눌러 머물기",
+        "leave": "더 이상 아이 곁에 없음",
+        "yes": "예, 아직 아이 곁에 있어요",
+        "question": "아직 아이 곁에 있나요?",
+        "visitUntil": "{time}까지 아이 곁에",
+        "quietNamed": "{name}님의 기기는 조용히 유지됩니다.",
+        "quietAnon": "다른 보호자의 기기는 조용히 유지됩니다.",
+        "stayQuietNamed": "아이 곁에 머뭅니다.{name}님의 기기는 조용히 유지됩니다.",
+        "stayQuietAnon": "아이 곁에 머뭅니다.다른 보호자의 기기는 조용히 유지됩니다.",
+        "staying": "아이 곁에 머뭅니다",
+        "notReachedNamed": "{name}님의 기기에 연결되지 않았습니다. 계속 알립니다",
+        "notReachedAnon": "다른 보호자의 기기에 연결되지 않았습니다. 계속 알립니다",
+        "nobodyElse": "연결된 다른 기기가 없습니다. 다른 사람에게는 알리지 않습니다.",
+        "notConfirmed": "확인되지 않았습니다. 알림이 다시 켜졌습니다.",
+        "otherVisitUntil": "{name}님이 {time}까지 아이 곁에 있습니다",
+        "otherVisit": "{name}님이 아이 곁에 있습니다",
+        "otherStay": "{name}님이 아이 곁에 머뭅니다. 소리 알림이 꺼져 있습니다.",
+        "alertsOn": "알림 켜기",
+        "otherEnded": "{name}님이 더 이상 아이 곁에 없습니다. 알림이 다시 켜졌습니다.",
+        "otherUnconfirmed": "{name}님이 확인하지 않았습니다. 알림이 다시 켜졌습니다.",
+        "otherLostNamed": "{name}님의 기기가 연결되어 있지 않습니다. 알림이 다시 켜졌습니다.",
+        "otherLostAnon": "다른 보호자의 기기가 연결되어 있지 않습니다. 알림이 다시 켜졌습니다.",
+        "otherParent": "다른 보호자"
       },
       "batteryAlert": {
         "label": "아기 기기 배터리",
@@ -1012,11 +1036,6 @@
         "fallbackHeadphones": "헤드폰 연결이 끊겼습니다. 이제 알림이 휴대전화 스피커로 재생됩니다",
         "fallbackBluetooth": "블루투스 연결이 끊겼습니다. 이제 알림이 휴대전화 스피커로 재생됩니다",
         "bluetoothDevice": "Bluetooth 기기"
-      },
-      "softAlert": {
-        "description": "방이 조용해서 일시 중지가 끝나면, 다음 소음 알림은 한동안 부드럽게 시작됩니다. 먼저 화면과 진동으로 알리고, 소음이 계속될 때만 알림음과 오디오가 이어집니다. 끄면 즉시 모든 방식으로 알립니다.",
-        "switch": "일시 중지 후 부드러운 알림",
-        "window": "부드러운 알림 지속 시간"
       },
       "adaptVolume": {
         "description": "알림이 시작되면 기기가 1초 동안 방의 소리를 듣고, 조용한 방에서는 더 작게, 시끄러운 방에서는 더 크게 시작합니다. 소리는 녹음되거나 저장되지 않습니다.",
@@ -1107,6 +1126,15 @@
     "parent": {
       "quietUnknownWeb": "조용 모드 알 수 없음 · 아기 기기에서 켜세요",
       "rereportCue": "아기가 다시 소리를 냈어요",
+      "otherVisit": "{name}님이 아이 곁에 있습니다",
+      "otherVisitUntil": "{name}님이 {time}까지 아이 곁에 있습니다",
+      "otherStay": "{name}님이 아이 곁에 머뭅니다. 소리 알림이 꺼져 있습니다.",
+      "alertsOn": "알림 켜기",
+      "childEnded": "{name}님이 더 이상 아이 곁에 없습니다. 알림이 다시 켜졌습니다.",
+      "childUnconfirmed": "{name}님이 확인하지 않았습니다. 알림이 다시 켜졌습니다.",
+      "childLost": "{name}님의 기기가 연결되어 있지 않습니다. 알림이 다시 켜졌습니다.",
+      "childLostNoName": "다른 보호자의 기기가 연결되어 있지 않습니다. 알림이 다시 켜졌습니다.",
+      "otherParent": "다른 보호자",
       "soundGate": "탭해서 알림음 켜기",
       "soundGateTitle": "알림 소리가 꺼져 있어요",
       "soundGateBody": "GuardedSleep이 알림을 재생하려면 브라우저에서 한 번 탭해야 해요.",
@@ -1189,7 +1217,6 @@
       "coach": "길게 눌러 아이에게 말해 보세요.",
       "unconfirmed": "아기 기기에서 목소리가 들리지 않을 수 있습니다.",
       "audibleUncertain": "최근 메시지가 아기 기기에서 들리지 않았을 수 있습니다. 음량을 확인하세요.",
-      "afterListen": "{seconds}초간 듣는 중 · 계속 들으려면 탭하세요",
       "permissionTitle": "말하기용 마이크",
       "permissionBody": "아이에게 말하려면 버튼을 누르는 동안 GuardedSleep이 마이크를 사용해야 합니다.",
       "permissionAllow": "마이크 허용",

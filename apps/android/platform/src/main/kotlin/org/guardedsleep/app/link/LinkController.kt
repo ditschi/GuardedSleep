@@ -314,7 +314,6 @@ class LinkController(
         val r = run ?: return
         if (after.onlyLocal != before.onlyLocal) restartForOnlyLocal(r)
         settingsSync.apply(r, before, after)
-        parentIntents.softAlertChanged(r, before, after)
         adapt.settingChanged(r.takeIf { it.role == Role.PARENT }?.runner, before, after)
     }
 
@@ -728,20 +727,27 @@ class LinkController(
 
     override fun setListen(mode: ListenMode) = parentIntents.setListen(mode)
 
+    override fun extendListen() = parentIntents.extendListen()
+
     override fun requestTestAlert() = parentIntents.requestTestAlert()
 
-    override fun startPause(minutes: Int, undoExtended: Boolean) =
-        parentIntents.startPause(minutes, undoExtended)
+    override fun startPause() = parentIntents.startPause()
 
-    override fun changePause(minutes: Int) = parentIntents.changePause(minutes)
-
-    override fun undoPause() = parentIntents.undoPause()
+    override fun extendPause() = parentIntents.extendPause()
 
     override fun endPause() = parentIntents.endPause()
 
     override fun acknowledgeAlarm() = parentIntents.acknowledgeAlarm()
 
-    override fun claimNoise() = parentIntents.claimNoise()
+    override fun goToTheChild() = parentIntents.goToTheChild()
+
+    override fun stayWithTheChild() = parentIntents.stayWithTheChild()
+
+    override fun confirmStillWithTheChild() = parentIntents.confirmStillWithTheChild()
+
+    override fun leaveTheChild() = parentIntents.leaveTheChild()
+
+    override fun alertsOn() = parentIntents.alertsOn()
 
     override fun requestSilenceBaby() = parentIntents.requestSilenceBaby()
 

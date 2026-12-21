@@ -362,10 +362,7 @@ class ParentModelTest {
         assertEquals(eventStart, model.state.value.noiseSinceWallMs)
 
         model.onEvent(
-            LinkEvent.PauseStarted(
-                untilMs = (clock.now.value + 600_000L).toULong(),
-                undoUntilMs = null,
-            ),
+            LinkEvent.PauseStarted(untilMs = (clock.now.value + 600_000L).toULong()),
             clock.now,
         )
         assertNotNull(model.state.value.pause)
@@ -380,7 +377,7 @@ class ParentModelTest {
         // spec: noise-alerting (the core decides; a start without a following NoiseAlert is raised)
         connected()
         pauseFor600s()
-        model.onEvent(LinkEvent.PauseEnded(PauseEndReason.QUIET), clock.now)
+        model.onEvent(LinkEvent.PauseEnded(PauseEndReason.DURATION), clock.now)
         val raised = sink.noise.size
         model.onEvent(LinkEvent.NoiseAlertStarted(2UL, true, false), clock.now)
         assertEquals("the start raises the alert", raised + 1, sink.noise.size)
@@ -394,7 +391,7 @@ class ParentModelTest {
         assertTrue("no start, no alert", sink.noise.isEmpty())
     }
 
-    // spec: parent-alerts/gentle-alerts-banner
+    // spec: parent-alerts/gentle-start-after-quiet-ended-at-its-time
     @Test
     fun theOpenSoftWindowReachesTheContractAsAWallClockEnd() {
         connected()
@@ -403,7 +400,6 @@ class ParentModelTest {
         assertEquals(clock.wall + 300_000L, model.state.value.softWindowUntilWallMs)
     }
 
-    // spec: parent-alerts/pause-during-the-gentle-window-shows-one-banner
     @Test
     fun aPauseInsideTheGentleWindowLeavesOnlyThePauseBanner() {
         // The core closes the window with its own event; the model follows, no platform rule.
@@ -418,10 +414,7 @@ class ParentModelTest {
 
     private fun pauseFor600s() =
         model.onEvent(
-            LinkEvent.PauseStarted(
-                untilMs = (clock.now.value + 600_000L).toULong(),
-                undoUntilMs = null,
-            ),
+            LinkEvent.PauseStarted(untilMs = (clock.now.value + 600_000L).toULong()),
             clock.now,
         )
 
@@ -538,23 +531,20 @@ class ParentModelTest {
     }
 
     @Test
-    fun listenRulesAndLimit() {
+    fun listenOnlyStartsWhenConnected() {
         assertFalse(model.setListen(ListenMode.ON, clock.now))
         connected()
         assertTrue(model.setListen(ListenMode.ON, clock.now))
-        clock.advance(AlertPolicy.LISTEN_MAX_MS)
-        model.onTick(clock.now)
-        assertEquals(ListenMode.OFF, model.state.value.listen)
-        assertEquals(1, effects.listenStopped)
     }
 
     @Test
-    fun theListenLimitMutesTheRemoteAudioAtOnce() {
+    fun theCoresListenEndMutesTheRemoteAudioAtOnce() {
         connected()
         assertTrue(model.setListen(ListenMode.ON, clock.now))
         assertEquals(false, effects.muted.last())
-        clock.advance(AlertPolicy.LISTEN_MAX_MS)
-        model.onTick(clock.now)
+        model.onEvent(LinkEvent.ListenChanged(enabled = false), clock.now)
+        assertEquals(ListenMode.OFF, model.state.value.listen)
+        assertEquals(1, effects.listenStopped)
         assertEquals(true, effects.muted.last())
     }
 

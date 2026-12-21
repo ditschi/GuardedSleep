@@ -8,7 +8,7 @@ use super::status::LinkStatus;
 use super::{AlertChannel, ChainToneKind, LinkAction, PauseEndReason};
 use crate::invite::InviteMailbox;
 use crate::pairing::ParentSecret;
-use crate::protocol::{DeviceName, DeviceStatus, PlaybackResult};
+use crate::protocol::{ChildStateMode, ChildStateReason, DeviceName, DeviceStatus, PlaybackResult};
 use crate::talk::TalkState;
 
 /// Where a parent's request for its own gate stands (`parent-adjusts-sensitivity` D6).
@@ -165,29 +165,51 @@ pub enum LinkEvent {
         event_id: u64,
         word: StartVolumeWord,
     },
-    /// Parent (claimer): the answer to `claim_noise`. `delivered` is false when the baby unit
-    /// did not answer in time, or when no other link had the event open; `nobody_else` is true in
-    /// the second case (the claim is stored and reaches a parent whose gate opens later).
-    NoiseClaimResult {
-        event_id: u64,
+    /// Parent (holder): the hub's answer to a start of the child state. `delivered` means the
+    /// other parent device answered in time, `nobody_else` that none was connected, `held` that
+    /// the other parent holds the state already (this start holds nothing) and `ask` that the
+    /// hub wants the holder to ask. `other_name` is the other parent's stored name (empty if none;
+    /// the UI picks the fallback).
+    ChildStateResult {
+        id: u64,
         delivered: bool,
         nobody_else: bool,
+        held: bool,
+        ask: bool,
+        other_name: String,
     },
-    /// Parent (other phone): the other parent claimed the event at `since_ms` on the hub clock;
-    /// tone and vibration stop until the next step or the claim's end.
-    NoiseClaimedElsewhere {
-        event_id: u64,
-        since_ms: u64,
+    /// Parent: the other parent's child state changed. `mode` is `Visit`, `Stay` or `None` (the
+    /// state ended; `reason` says why, and is `Lost` when the hub fell silent).
+    OtherChildState {
+        mode: ChildStateMode,
+        name: String,
+        reason: Option<ChildStateReason>,
+        /// A visit: the time left to the holder's next question, in ms at this event (the
+        /// platform turns it into a clock time). `None` for a stay and for a state without one.
+        until_in_ms: Option<u64>,
     },
-    /// Parent (other phone): the claim expired or lapsed; the alert resumes as its next step.
-    NoiseClaimEnded {
-        event_id: u64,
+    /// Holder: the core asks "still with the child?" (`attempt` 1) or vibrates again after 1 min
+    /// without an answer (`attempt` 2; `one-quiet-rule` D5).
+    ChildStateAsk {
+        attempt: u8,
     },
-    /// Parent: noise alerts are paused until `until_ms`; `undo_until_ms` is set only when no
-    /// event was running (a pause from an alert has acknowledged it, so no Undo).
+    /// Holder: the hub's loud-child question (`one-quiet-rule` D6): the other parent's noise runs
+    /// and nobody tapped. The holder vibrates and asks again every time; a tap is a new `stay`.
+    AskLoudChild {
+        other_name: String,
+    },
+    /// Holder: the own state started or was confirmed; a visit's time left to the next question,
+    /// in ms at this event (the platform turns it into a clock time). `None` for a stay.
+    OwnChildStateTime {
+        next_ask_in_ms: Option<u64>,
+    },
+    /// Holder: the own child state ended (`Unanswered`, `Lost`, `Ended`, ...).
+    ChildStateEnded {
+        reason: ChildStateReason,
+    },
+    /// Parent: Quiet runs until `until_ms`.
     PauseStarted {
         until_ms: u64,
-        undo_until_ms: Option<u64>,
     },
     /// Parent: the banner changed the duration; the pause now ends at `until_ms`.
     PauseChanged {
@@ -264,17 +286,16 @@ pub enum LinkEvent {
         window_ms: u64,
         source: GateSource,
     },
-    /// The listen intent was reset (outage of 60 s or more).
+    /// The Listen started or ended (Stop, its time ran out, or a talk release started it).
     ListenChanged {
         enabled: bool,
     },
-    /// Parent: an after-talk listen runs until `until_ms` (core clock). Emitted at every release
-    /// that starts or restarts it; never for a listen the parent chose (`talk-then-listen` D3).
-    AfterTalkListenStarted {
+    /// Parent: a Listen runs until `until_ms` (core clock): emitted at its start, at every
+    /// "+1 min" and at every talk release that moves the end (`one-quiet-rule` D3). The platforms
+    /// only show this end and never compute it.
+    ListenUntil {
         until_ms: u64,
     },
-    /// Parent: the after-talk listen ran out. Not emitted for Stop or a deliberate listen.
-    AfterTalkListenEnded,
     /// Parent, never connected since its start: a verified `places_full` ended the session.
     PlacesFull,
     /// Baby: this link was refused with `places_full`.

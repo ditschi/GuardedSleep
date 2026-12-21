@@ -18,9 +18,9 @@ use crate::protocol::{
     PlaybackResult, TalkAudible, TalkDenyReason, TalkEndWire, TalkStatus, Talker,
 };
 use crate::talk::{
-    CheckStart, PlaybackCheck, RateLimit, TALK_AFTER_LISTEN_MS, TALK_ANSWER_TIMEOUT_MS,
-    TALK_BASELINE_MS, TALK_CHIME_TIMEOUT_MS, TALK_DRAIN_MS, TALK_FADE_IN_MS, TALK_MAX_MS,
-    TALK_RATE_MS, TALK_UNCONFIRMED_STREAK, TalkArbiter, TalkEndReason, TalkLevel, TalkState,
+    CheckStart, PlaybackCheck, RateLimit, TALK_ANSWER_TIMEOUT_MS, TALK_BASELINE_MS,
+    TALK_CHIME_TIMEOUT_MS, TALK_DRAIN_MS, TALK_FADE_IN_MS, TALK_MAX_MS, TALK_RATE_MS,
+    TALK_UNCONFIRMED_STREAK, TalkArbiter, TalkEndReason, TalkLevel, TalkState,
 };
 use crate::time::{DurationMs, MonoMs};
 
@@ -146,16 +146,9 @@ pub(super) struct TalkCore {
     next_id: u64,
     last_id: Option<u64>,
     rate_retried: bool,
-    /// The after-talk listen of the parent ends at this time.
-    listen_until: Option<u64>,
 }
 
 impl TalkCore {
-    /// The after-talk listen of the parent is on (it is not a deliberate listen).
-    pub(super) fn after_listen_running(&self) -> bool {
-        self.listen_until.is_some()
-    }
-
     /// What survives a `stop` and `start` of the link: settings and the arbitration. Anything that
     /// belongs to an attempt is gone with it.
     pub(super) fn carry_over(&self) -> TalkCore {
@@ -295,11 +288,6 @@ impl Link {
         let Some(attempt) = self.live_handle() else {
             return;
         };
-        // A press covers the running noise event while the talk and the listen after it last.
-        if let Some(e) = self.watch.event.as_mut() {
-            e.talk_covered = true;
-            e.talked = true;
-        }
         self.talk.next_id += 1;
         let id = self.talk.next_id;
         self.talk.rate_retried = false;
@@ -357,21 +345,15 @@ impl Link {
         });
     }
 
-    /// An after-talk listen that ends at `until_ms`, without a talk before it (tests of what ends
-    /// it besides the clock).
+    /// The held talk of `hold_talk_for_test` ends, without the release handshake.
     #[cfg(test)]
-    pub(super) fn arm_after_listen_for_test(&mut self, until_ms: u64) {
-        self.talk.listen_until = Some(until_ms);
+    pub(super) fn release_talk_for_test(&mut self) {
+        self.talk.parent = None;
     }
 
     /// Whether a parent talk runs (a test alert is unavailable meanwhile).
     pub(super) fn parent_talking(&self) -> bool {
         self.talk.parent.is_some()
-    }
-
-    /// Parent: the user took over listening, so the after-talk timer must not end it.
-    pub(super) fn talk_listen_taken_over(&mut self) {
-        self.talk.listen_until = None;
     }
 
     /// Baby: the chime ended.
@@ -464,6 +446,11 @@ impl Link {
         }
         let until = now + max_ms.clamp(1, TALK_MAX_MS);
         t.phase = ParentPhase::Granted { until };
+        // A granted talk is a reaction for the missed alert, the outputs and `NoiseEnded`; it does
+        // not acknowledge, so the alert chain goes on (`one-quiet-rule` D3).
+        if let Some(e) = self.watch.event.as_mut() {
+            e.talked = true;
+        }
         out.push(LinkAction::SetTalkMic {
             attempt,
             enabled: true,
@@ -555,7 +542,6 @@ impl Link {
         };
         self.talk.last_id = Some(t.id);
         let Some(attempt) = self.live_handle() else {
-            self.drop_talk_cover(out);
             return;
         };
         if send_end {
@@ -582,46 +568,14 @@ impl Link {
             attempt,
             ducked: false,
         });
-        self.after_talk(listen, out);
+        if listen {
+            self.listen_after_talk(out);
+        }
         let state = match outcome {
             Outcome::Ended(reason) => TalkState::Ended { reason },
             Outcome::Denied(reason) => TalkState::Denied { reason },
         };
         emit(out, LinkEvent::TalkChanged { state });
-    }
-
-    /// The talk is over: the after-talk listen starts, or, when none follows (a deliberate listen,
-    /// a denied talk), the cover of the noise event ends now.
-    fn after_talk(&mut self, listen: bool, out: &mut Vec<LinkAction>) {
-        if listen {
-            self.start_after_listen(out);
-        }
-        if !self.talk.after_listen_running() {
-            self.drop_talk_cover(out);
-        }
-    }
-
-    /// A parent that was not listening listens for [`TALK_AFTER_LISTEN_MS`] after a talk, as a
-    /// normal listen intent that the user can keep or end.
-    fn start_after_listen(&mut self, out: &mut Vec<LinkAction>) {
-        let now = self.now;
-        if !self.live_verified() {
-            return;
-        }
-        let ours = self.talk.listen_until.is_some();
-        if self.watch.listen_intent && !ours {
-            // The parent listens on purpose: the previous state simply resumes.
-            return;
-        }
-        if !self.watch.listen_intent {
-            self.watch.listen_intent = true;
-            self.send_app(&DataMessage::Listen { enabled: true }, out);
-            emit(out, LinkEvent::ListenChanged { enabled: true });
-        }
-        let until_ms = now + TALK_AFTER_LISTEN_MS;
-        self.talk.listen_until = Some(until_ms);
-        // The one clock of the countdown: the platforms only show this end and never compute it.
-        emit(out, LinkEvent::AfterTalkListenStarted { until_ms });
     }
 
     // ---- baby: requests --------------------------------------------------------------------
@@ -874,25 +828,7 @@ impl Link {
 
     fn parent_talk_housekeeping(&mut self, out: &mut Vec<LinkAction>) {
         self.parent_talk_timers(out);
-        let now = self.now;
-        // A running talk holds the listen: its release re-arms the full length.
-        let expired = self.talk.listen_until.is_some_and(|u| now >= u) && !self.parent_talking();
-        if expired {
-            self.end_after_listen(out);
-        }
-    }
-
-    /// The after-talk listen is over (its time ran out, or a long outage dropped the listen): the
-    /// listen goes off, the end is announced once and the noise event is no longer covered.
-    pub(super) fn end_after_listen(&mut self, out: &mut Vec<LinkAction>) {
-        self.talk.listen_until = None;
-        if self.watch.listen_intent {
-            self.watch.listen_intent = false;
-            self.send_app(&DataMessage::Listen { enabled: false }, out);
-            emit(out, LinkEvent::ListenChanged { enabled: false });
-            emit(out, LinkEvent::AfterTalkListenEnded);
-        }
-        self.drop_talk_cover(out);
+        self.listen_housekeeping(out);
     }
 
     /// The answer timeout, the limit and the silent `rate` retry of the parent's talk.

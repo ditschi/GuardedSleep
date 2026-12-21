@@ -1,0 +1,128 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "one-quiet-stay-confirmations-have-no-upper-limit",
+  "description": "A taps at every question through 40 min of crying: the state stays and B never alerts.",
+  "spec": "parent-alerts/confirmations-have-no-upper-limit",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H",
+      "noise_threshold": 0.12,
+      "noise_hold_ms": 1000
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H",
+      "noise_threshold": 0.12,
+      "noise_hold_ms": 1000
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 26000,
+      "do": "input",
+      "peer": "parent-a",
+      "input": {
+        "type": "start_child_state",
+        "mode": "stay"
+      }
+    },
+    {
+      "at": 27000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.001,
+      "for_ms": 3000
+    },
+    {
+      "at": 30000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.6,
+      "for_ms": 2470000
+    },
+    {
+      "at": 155000,
+      "do": "input",
+      "peer": "parent-a",
+      "input": {
+        "type": "start_child_state",
+        "mode": "stay"
+      }
+    },
+    {
+      "at": 1185000,
+      "do": "input",
+      "peer": "parent-a",
+      "input": {
+        "type": "start_child_state",
+        "mode": "stay"
+      }
+    },
+    {
+      "at": 2215000,
+      "do": "input",
+      "peer": "parent-a",
+      "input": {
+        "type": "start_child_state",
+        "mode": "stay"
+      }
+    },
+    {
+      "at": 2600000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent-a",
+      "event": "ask_loud_child",
+      "within_ms": [0, 2500000],
+      "count_min": 3
+    },
+    {
+      "peer": "parent-a",
+      "event": "child_state_ended",
+      "where": {
+        "reason": "unconfirmed"
+      },
+      "within_ms": [0, 2600000],
+      "count_max": 0
+    },
+    {
+      "peer": "parent-b",
+      "event": "alert_tone_due",
+      "count_max": 0,
+      "within_ms": [31000, 2500000]
+    }
+  ]
+}

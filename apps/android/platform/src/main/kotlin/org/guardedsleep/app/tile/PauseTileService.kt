@@ -18,7 +18,6 @@ import kotlinx.coroutines.launch
 import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.locale.localizedContext
 import org.guardedsleep.app.platform.R as PlatformR
-import org.guardedsleep.app.wiring.ScreenReader
 import org.guardedsleep.app.wiring.platformServices
 
 /**
@@ -53,7 +52,7 @@ class PauseTileService : TileService() {
     override fun onClick() {
         val controller = platformServices().controller
         val result =
-            tapTile(controller, wallNow(), ScreenReader.active(this)) { block ->
+            tapTile(controller, wallNow()) { block ->
                 // Android asks to unlock first and runs the block after (owner, 2026-12-05).
                 unlockAndRun(block)
             }

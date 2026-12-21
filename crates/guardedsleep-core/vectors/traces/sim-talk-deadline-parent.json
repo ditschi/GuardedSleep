@@ -1034,13 +1034,13 @@
     [
       { "type": "set_talk_mic", "attempt": 1, "enabled": false },
       { "type": "set_playback_ducked", "attempt": 1, "ducked": false },
+      { "type": "emit", "event": { "type": "listen_until", "until_ms": 110699 } },
+      { "type": "emit", "event": { "type": "listen_changed", "enabled": true } },
       {
         "type": "send_data",
         "attempt": 1,
         "text": "{\"type\":\"listen\",\"v\":3,\"enabled\":true}"
       },
-      { "type": "emit", "event": { "type": "listen_changed", "enabled": true } },
-      { "type": "emit", "event": { "type": "after_talk_listen_started", "until_ms": 110699 } },
       {
         "type": "emit",
         "event": { "type": "talk_changed", "state": { "state": "ended", "reason": "limit" } }

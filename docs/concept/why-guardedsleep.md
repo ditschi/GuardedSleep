@@ -89,7 +89,7 @@ The most important safety argument.
 ### A6. Your phone stays your phone
 
 - **Call:** the line is busy all evening; incoming calls interrupt or end the "monitor"; the parent phone decodes audio for hours.
-- **GuardedSleep:** no phone line is used. Audio is sent only while there is noise or while you listen; otherwise only small heartbeats flow, which saves mobile data and battery (**built**; a measured data estimate is an **idea**). Hold-to-listen on demand, which stops by itself after 60 minutes, and snooze for 10 or 30 minutes that never silences connection warnings (**built**).
+- **GuardedSleep:** no phone line is used. Audio is sent only while there is noise or while you listen; otherwise only small heartbeats flow, which saves mobile data and battery (**built**; a measured data estimate is an **idea**). Listen on demand, a check of 60 seconds ("+1 min" to go on, Stop to end it), and Quiet for this device, 10 minutes with "+10 min" up to 30 minutes ahead, which never silences connection warnings and ends by its time or when the child cries loudly for a minute (**decided**, `one-quiet-rule`).
 
 ### A7. Network changes do not end monitoring
 

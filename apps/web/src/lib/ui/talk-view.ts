@@ -13,7 +13,6 @@ export type TalkView = Pick<
   | "talkUnconfirmed"
   | "talkAudibleUncertain"
   | "talkMicSilent"
-  | "afterTalkListenUntilElapsedMs"
 >;
 
 /** What a short tap or a slide teaches (the lines under the dock show it). */
@@ -126,21 +125,6 @@ export function stateLine(view: TalkView, nowMs: ElapsedMs): TalkLine | null {
     case "unavailable":
       return endLine(view);
   }
-}
-
-/** Whole seconds left of the after-talk listen (0 once it ran out); null when none runs. */
-export function afterListenSeconds(view: TalkView, nowMs: ElapsedMs): number | null {
-  const until = view.afterTalkListenUntilElapsedMs;
-  if (until === null) return null;
-  const left = until - nowMs;
-  return left > 0 ? seconds(left) : 0;
-}
-
-/** The tile's label while the after-talk listen runs (idle only); null otherwise. */
-export function listeningLine(view: TalkView, nowMs: ElapsedMs): TalkLine | null {
-  const left = afterListenSeconds(view, nowMs);
-  if (view.talk.kind !== "idle" || !left) return null;
-  return { key: "native.ui.talk.tileListening", args: { seconds: left } };
 }
 
 /** The noise-pause line for the talking parent and for any other parent. */

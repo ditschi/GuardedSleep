@@ -42,11 +42,8 @@ internal fun SettingsState.noiseGateChangedFrom(before: SettingsState): Boolean 
 internal fun SettingsState.audioTailChangedFrom(before: SettingsState): Boolean =
     audioTailSeconds != before.audioTailSeconds
 
-internal fun SettingsState.softAlertChangedFrom(before: SettingsState): Boolean =
-    softAlertEnabled != before.softAlertEnabled || softAlertWindowMin != before.softAlertWindowMin
-
 /** The session's pairing-bound state cleared after its pairing was forgotten. */
 internal fun PersistedState.withoutPairingState(clearPause: Boolean = true): PersistedState =
     copy(peerName = null, pairingId = null).let {
-        if (clearPause) it.copy(pauseUntilWallMs = null, pauseNoiseSeen = false) else it
+        if (clearPause) it.copy(pauseUntilWallMs = null) else it
     }

@@ -4,7 +4,6 @@
   import Button from "./Button.svelte";
   import {
     budgetWaitUntil,
-    afterListenSeconds,
     mayAnnounce,
     noiseLine,
     stateLine,
@@ -16,10 +15,10 @@
 
   /**
    * The status lines of talk-back above the dock: the state line, why talk is unavailable, noise
-   * alerts paused, a silent microphone, "may not be audible" and the after-talk listen. While a
-   * talk is requested or running, "Listening is paused while you talk" shows as plain text. While
-   * the microphone is open nothing here is a live region (no speech into the open microphone); the
-   * result is announced after the release.
+   * alerts paused, a silent microphone, "may not be audible" and the way to Listen while the talk
+   * budget waits. While a talk is requested or running, "Listening is paused while you talk" shows
+   * as plain text. While the microphone is open nothing here is a live region (no speech into the
+   * open microphone); the result is announced after the release.
    */
   type Props = {
     talk: TalkView;
@@ -27,14 +26,12 @@
     nowMs: ElapsedMs;
     hint: TalkHint | null;
     onkeeplisten: () => void;
-    onstoplisten: () => void;
   };
 
-  let { talk, web, nowMs, hint, onkeeplisten, onstoplisten }: Props = $props();
+  let { talk, web, nowMs, hint, onkeeplisten }: Props = $props();
 
   const unavailable = $derived(unavailableLine(talk, web, nowMs));
   const stateText = $derived(stateLine(talk, nowMs));
-  const afterSeconds = $derived(afterListenSeconds(talk, nowMs));
   const noise = $derived(noiseLine(talk));
   const busy = $derived(talk.talk.kind === "requesting" || talk.talk.kind === "talking");
   // A line the user must read after the talk; never while the microphone is open.
@@ -93,15 +90,6 @@
   {#if budgetWaitUntil(talk) !== null}
     <Button variant="text" testid="parent_talk_listen_offer" onclick={onkeeplisten}>
       {$t("native.ui.listen.idle")}
-    </Button>
-  {/if}
-
-  {#if afterSeconds !== null && !busy}
-    <Button variant="text" testid="parent_talk_after_listen" onclick={onkeeplisten}>
-      {$t("webScreens.talk.afterListen", { seconds: afterSeconds })}
-    </Button>
-    <Button variant="text" testid="talk_after_listen_stop" onclick={onstoplisten}>
-      {$t("native.ui.talk.stopButton")}
     </Button>
   {/if}
 </div>

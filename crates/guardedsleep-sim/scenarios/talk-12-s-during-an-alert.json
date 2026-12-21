@@ -1,0 +1,134 @@
+{
+  "schema": "gs-scenario/1",
+  "description": "A cry alerts at once; the parent holds the talk button for 12 s in the alert: the alert is silent only while held, the Listen starts at the release and no tone sounds in it, and the tones resume at the clock's step when it ends at 102 s.",
+  "timeline": [
+    {
+      "at": 0,
+      "do": "input",
+      "peer": "baby",
+      "input": {
+        "type": "set_raw_capture",
+        "raw": true
+      }
+    },
+    {
+      "at": 1000,
+      "do": "input",
+      "peer": "baby",
+      "input": {
+        "type": "set_noise_gate",
+        "threshold": 0.12,
+        "hold_ms": 1000
+      }
+    },
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 14000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.01,
+      "for_ms": 6000
+    },
+    {
+      "at": 21800,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.6,
+      "for_ms": 100000
+    },
+    {
+      "at": 30000,
+      "do": "input",
+      "peer": "parent",
+      "input": {
+        "type": "set_talk",
+        "pressed": true
+      }
+    },
+    {
+      "at": 30650,
+      "do": "talk_levels",
+      "peer": "baby",
+      "rms": 0.3,
+      "for_ms": 11500
+    },
+    {
+      "at": 42000,
+      "do": "input",
+      "peer": "parent",
+      "input": {
+        "type": "set_talk",
+        "pressed": false
+      }
+    },
+    {
+      "at": 130000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "baby",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent",
+      "event": "noise_alert",
+      "where": {
+        "probe": false
+      },
+      "within_ms": [22000, 27000],
+      "count_min": 1
+    },
+    {
+      "peer": "parent",
+      "event": "talk_changed",
+      "where": {
+        "state": {
+          "state": "talking"
+        }
+      },
+      "count": 1
+    },
+    {
+      "peer": "parent",
+      "never": "alert_tone_due",
+      "within_ms": [30000, 101000]
+    },
+    {
+      "peer": "parent",
+      "event": "listen_changed",
+      "where": {
+        "enabled": true
+      },
+      "count": 1
+    },
+    {
+      "peer": "parent",
+      "event": "alert_tone_due",
+      "within_ms": [102000, 130000],
+      "count_min": 1
+    }
+  ],
+  "id": "talk-12-s-during-an-alert",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby",
+      "role": "baby"
+    },
+    {
+      "id": "parent",
+      "role": "parent"
+    }
+  ]
+}

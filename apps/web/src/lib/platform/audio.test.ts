@@ -707,7 +707,6 @@ describe("AlertPlayer end pulse (talk-then-listen D3)", () => {
     });
   };
 
-  // spec: talk-back/end-of-the-listen-is-felt
   it("pulses once through navigator.vibrate", () => {
     const calls: number[][] = [];
     player((p) => {

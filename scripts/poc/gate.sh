@@ -254,7 +254,7 @@ maestro_once() { # serial flow [-e KEY=VALUE...]
 }
 
 # Every emulator's screen and view tree right after a failed flow: Maestro's report names only the missing id,
-# not what was on the screen instead (AC-13d: claim_action missing on A, alert screen or not unknown).
+# not what was on the screen instead (AC-13d: child_go_action missing on A, alert screen or not unknown).
 save_screens() {
 	local tag=$1 dev
 	for dev in "${DEVICES[@]}"; do
@@ -936,8 +936,8 @@ fi
 # estimate go to $OUT/multi-measure.txt (the emulator's battery model is an approximation). AC-13f then
 # measures A and B both connected for MULTI_CONNECTED_MINUTES against byte bounds, and AC-13g fills the
 # places (the baby holds 5 saved pairings) and shows a third parent the places-full notice.
-# The claim and the claimed-elsewhere answer are asserted in the UI by id (claim_action, claim_result,
-# claim_elsewhere): the platform logs no claim events.
+# The claim and the claimed-elsewhere answer are asserted in the UI by id (child_go_action, child_state_card,
+# other_child_state): the platform logs no claim events.
 MEASURE="$OUT/multi-measure.txt"
 net_bytes() { # serial: "rx tx" of all interfaces but lo (device wide: the apps are the only traffic)
 	adb -s "$1" shell cat /proc/net/dev | tr -d '\r' | awk -F'[: ]+' 'NR > 2 && $2 != "lo" { rx += $3; tx += $11 } END { print rx + 0, tx + 0 }'
@@ -1069,8 +1069,8 @@ ac13_claim() {
 	wait_event_after "$PARENT" 'alert .*kind=noise' "${t_a:-0}" 30 || fail AC-13 "no noise alert on parent A"
 	wait_event_after "$PARENT_B" 'alert .*kind=noise' "${t_b:-0}" 30 || fail AC-13 "no noise alert on parent B"
 	if [[ "$HAVE_MAESTRO" == 1 ]]; then
-		maestro_run "$PARENT" claim-noise.yaml || fail AC-13 "A could not claim or never saw the answer (claim_action, claim_result)"
-		maestro_assert "$PARENT_B" assert-claimed-elsewhere.yaml || fail AC-13 "B did not show the other parent on the way (claim_elsewhere)"
+		maestro_run "$PARENT" claim-noise.yaml || fail AC-13 "A could not claim or never saw the answer (child_go_action, child_state_card)"
+		maestro_assert "$PARENT_B" assert-claimed-elsewhere.yaml || fail AC-13 "B did not show the other parent on the way (other_child_state)"
 		pass AC-13d "one cry alerted both parents; A claimed and saw the answer, B showed the other parent on the way"
 	else
 		log "AC-13 claim skipped: no maestro"

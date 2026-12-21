@@ -152,13 +152,7 @@ fn hub_with_windows(windows: [u64; 2]) -> BabyHub {
             c
         })
         .collect();
-    let mut hub = BabyHub::new(HubConfig { links }).expect("a valid hub");
-    hub.handle(0, HubInput::Start { entropy: 1 });
-    for i in [0, 1] {
-        pin(&mut hub, id(i));
-        trust(&mut hub, id(i));
-    }
-    hub
+    trusted_pair(links, 1)
 }
 
 // spec: audio-monitoring/two-parents-with-different-windows

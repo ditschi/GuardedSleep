@@ -58,11 +58,9 @@ type Stores = Pick<
   | "lanAddress"
 >;
 
-/** The undo window of a pause and its quiet rule, as the core's defaults give them. */
-// The core's windows (`PAUSE_UNDO_MS`, `PAUSE_UNDO_A11Y_MS`), only so the Undo can be seen in tests.
-const FAKE_UNDO_MS = 8_000;
-const FAKE_UNDO_A11Y_MS = 30_000;
-const FAKE_PAUSE_QUIET_MS = 120_000;
+/** The core's default Quiet and its "+10 min", only so the banner can be seen in tests. */
+const FAKE_QUIET_MS = 600_000;
+const FAKE_QUIET_CAP_MS = 1_800_000;
 
 let core: CoreApi | null = null;
 /** The real core for the pure questions (presets, delays, risk); loaded once, tests only. */
@@ -230,46 +228,68 @@ function manageActions(log: Log) {
   } satisfies Partial<AppController>;
 }
 
+/** The Quiet pause of the fake parent: start, extend, end. */
+function pauseActions(parent: Stores["parent"], log: Log) {
+  return {
+    startPause() {
+      log("startPause");
+      parent.update((s) =>
+        s.pause
+          ? s
+          : { ...s, pause: { untilWallMs: Date.now() + FAKE_QUIET_MS }, pauseEndedByTap: false },
+      );
+    },
+    extendPause() {
+      log("extendPause");
+      const now = Date.now();
+      parent.update((s) =>
+        s.pause
+          ? {
+              ...s,
+              pause: {
+                untilWallMs: Math.min(s.pause.untilWallMs + FAKE_QUIET_MS, now + FAKE_QUIET_CAP_MS),
+              },
+            }
+          : s,
+      );
+    },
+    endPause() {
+      log("endPause");
+      parent.update((s) => ({
+        ...s,
+        pause: null,
+        pauseEndedNoteUntilWallMs: Date.now() + 10_000,
+        pauseEndedByTap: true,
+      }));
+    },
+  } satisfies Partial<AppController>;
+}
+
+function parentStubs(log: Log) {
+  return {
+    acknowledgeAlarm: stub(log, "acknowledgeAlarm"),
+    alertsOn: stub(log, "alertsOn"),
+    requestSilenceBaby: stub(log, "requestSilenceBaby"),
+    tryReconnectNow: stub(log, "tryReconnectNow"),
+  };
+}
+
 /** The parent monitor: listen, pause, alerts, restored and missed notices, the page guard. */
 function parentActions({ parent, pageGuard }: Stores, log: Log) {
   return {
     ...alertPresetActions(),
     setListen(mode) {
       log("setListen", mode);
-      parent.update((s) => ({ ...s, listen: mode }));
-    },
-    requestTestAlert: stub(log, "requestTestAlert"),
-    closeTestSheet: stub(log, "closeTestSheet"),
-    startPause(minutes, undoExtended) {
-      log("startPause", minutes, undoExtended);
-      const at = Date.now();
       parent.update((s) => ({
         ...s,
-        pause: {
-          untilWallMs: at + minutes * 60_000,
-          quietMs: FAKE_PAUSE_QUIET_MS,
-          // Like the core: none when the pause starts from a running noise event.
-          undoUntilWallMs: s.noiseAlertActive
-            ? null
-            : at + (undoExtended ? FAKE_UNDO_A11Y_MS : FAKE_UNDO_MS),
-          noiseSeen: false,
-        },
+        listen: mode,
+        listenUntilElapsedMs: mode === "off" ? null : s.listenUntilElapsedMs,
       }));
     },
-    changePause(minutes) {
-      log("changePause", minutes);
-      parent.update((s) =>
-        s.pause ? { ...s, pause: { ...s.pause, untilWallMs: Date.now() + minutes * 60_000 } } : s,
-      );
-    },
-    undoPause() {
-      log("undoPause");
-      parent.update((s) => ({ ...s, pause: null }));
-    },
-    endPause() {
-      log("endPause");
-      parent.update((s) => ({ ...s, pause: null }));
-    },
+    extendListen: stub(log, "extendListen"),
+    requestTestAlert: stub(log, "requestTestAlert"),
+    closeTestSheet: stub(log, "closeTestSheet"),
+    ...pauseActions(parent, log),
     switchSessionAlertSetting(setting) {
       log("switchSessionAlertSetting", setting);
       parent.update((s) => ({ ...s, alertSetting: setting }));
@@ -278,10 +298,7 @@ function parentActions({ parent, pageGuard }: Stores, log: Log) {
       log("dismissRiskyChip");
       parent.update((s) => ({ ...s, riskyChipDismissed: true }));
     },
-    acknowledgeAlarm: stub(log, "acknowledgeAlarm"),
-    claimNoise: stub(log, "claimNoise"),
-    requestSilenceBaby: stub(log, "requestSilenceBaby"),
-    tryReconnectNow: stub(log, "tryReconnectNow"),
+    ...parentStubs(log),
     dismissMissedEvents() {
       log("dismissMissedEvents");
       parent.update((s) => ({ ...s, missed: null }));

@@ -27,13 +27,8 @@ internal class ParentRunEffects(
         settingsRepo.update { it.copy(lastTestWallMs = wallMs) }
     }
 
-    override fun pauseChanged(untilWallMs: Long?, noiseSeen: Boolean) {
-        settingsRepo.update {
-            it.copy(
-                pauseUntilWallMs = untilWallMs,
-                pauseNoiseSeen = untilWallMs != null && noiseSeen,
-            )
-        }
+    override fun pauseChanged(untilWallMs: Long?) {
+        settingsRepo.update { it.copy(pauseUntilWallMs = untilWallMs) }
     }
 
     override fun softWindowOpened(untilWallMs: Long) {

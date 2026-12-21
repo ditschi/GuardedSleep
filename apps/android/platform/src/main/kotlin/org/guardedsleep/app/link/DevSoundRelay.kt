@@ -26,6 +26,11 @@ internal class DevSoundRelay(private val hook: DevSoundHook?) {
         }
     }
 
+    /** Any run ended (a stop before a restart too): the hook only cares about the baby role. */
+    fun runStopped(role: Role) {
+        if (role == Role.BABY) call { it.onMonitoringStop() }
+    }
+
     fun micLevel(rms: Double, at: ElapsedMs) = call { it.onMicLevel(rms, at) }
 
     fun event(event: LinkEvent, at: ElapsedMs) {

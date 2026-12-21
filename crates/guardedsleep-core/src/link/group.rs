@@ -56,6 +56,7 @@ pub(super) fn group_of(input: &I) -> Group {
         | I::RestoreOwnGate { .. }
         | I::SetAudioTail { .. } => G::Baby,
         I::SetListen { .. }
+        | I::ExtendListen
         | I::RequestProbe
         | I::SetAlertSetting { .. }
         | I::SetAdaptStartVolume { .. }
@@ -64,15 +65,16 @@ pub(super) fn group_of(input: &I) -> Group {
         | I::SetSpeakerRoute { .. }
         | I::AmbientFrames { .. }
         | I::AmbientUnavailable
-        | I::StartPause { .. }
-        | I::ChangePause { .. }
+        | I::StartPause
         | I::EndPause
-        | I::UndoPause
         | I::RestorePause { .. }
-        | I::SetSoftAlert { .. }
+        | I::ExtendPause
         | I::RestoreSoftWindow { .. }
         | I::AcknowledgeNoise
-        | I::ClaimNoise
+        | I::StartChildState { .. }
+        | I::EndChildState { .. }
+        | I::ConfirmChildState
+        | I::AlertsOn
         | I::RequestRejoin
         | I::RequestManageList
         | I::RemoveParentDevice { .. }

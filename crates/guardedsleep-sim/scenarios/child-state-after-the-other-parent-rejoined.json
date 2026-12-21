@@ -1,0 +1,81 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "child-state-after-the-other-parent-rejoined",
+  "description": "B is away past the grace period and rejoins at a probe: it is told the current state of A, and a new start by A reaches it.",
+  "spec": "link-supervision/a-parent-joins-during-a-state",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 60000,
+      "do": "network_down",
+      "peer": "parent-b"
+    },
+    {
+      "at": 100000,
+      "do": "input",
+      "peer": "parent-a",
+      "input": {
+        "type": "start_child_state",
+        "mode": "stay"
+      }
+    },
+    {
+      "at": 420000,
+      "do": "network_up",
+      "peer": "parent-b"
+    },
+    {
+      "at": 1560000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 1400000
+    },
+    {
+      "peer": "parent-b",
+      "event": "other_child_state",
+      "where": {
+        "mode": "stay"
+      },
+      "count_min": 1,
+      "within_ms": [420000, 1400000]
+    }
+  ]
+}

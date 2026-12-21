@@ -1,0 +1,74 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "one-quiet-stay-one-parent-device",
+  "description": "With one parent device a stay asks nothing at 30 min and no loud-child rule runs.",
+  "spec": "parent-alerts/staying-with-one-parent-device",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H",
+      "noise_threshold": 0.12,
+      "noise_hold_ms": 1000
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 26000,
+      "do": "input",
+      "peer": "parent-a",
+      "input": {
+        "type": "start_child_state",
+        "mode": "stay"
+      }
+    },
+    {
+      "at": 37000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.001,
+      "for_ms": 3000
+    },
+    {
+      "at": 40000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.6,
+      "for_ms": 400000
+    },
+    {
+      "at": 2000000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent-a",
+      "event": "child_state_ask",
+      "count_max": 0,
+      "within_ms": [27000, 2000000]
+    },
+    {
+      "peer": "parent-a",
+      "event": "ask_loud_child",
+      "within_ms": [27000, 2000000],
+      "count_max": 0
+    }
+  ]
+}

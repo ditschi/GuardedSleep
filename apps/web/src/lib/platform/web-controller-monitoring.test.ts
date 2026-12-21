@@ -250,7 +250,7 @@ describe("WebController: contract state from the core", () => {
     const t = setup();
     await pairedParent(t);
     t.controller.setListen("on");
-    t.controller.startPause(10, false);
+    t.controller.startPause();
     t.controller.endPause();
     t.controller.acknowledgeAlarm();
     t.controller.requestSilenceBaby();
@@ -265,11 +265,10 @@ describe("WebController: contract state from the core", () => {
     };
     expect(inputs).toEqual([
       setting,
-      { type: "set_soft_alert", enabled: true, window_ms: 600_000 },
       { type: "set_adapt_start_volume", enabled: false },
       { type: "set_microphone_allowed", allowed: false },
       { type: "set_listen", enabled: true },
-      { type: "start_pause", duration_ms: 600_000, undo_extended: false },
+      { type: "start_pause" },
       { type: "end_pause" },
       { type: "acknowledge_alarm" },
       { type: "request_quiet" },
@@ -482,17 +481,15 @@ describe("WebController: contract state from the core", () => {
   });
 });
 
-describe("going-to-the-baby claim (multi-parent-pairings slice g)", () => {
-  // spec: parent-alerts/claim-during-an-alert
-  it("claimNoise becomes the core input claim_noise, listen does not", async () => {
+describe("following the other parent's child state (one-quiet-rule)", () => {
+  // spec: parent-alerts/alerts-on-ends-the-silence-on-one-device
+  it("alertsOn becomes the core input alerts_on and starts no state", async () => {
     const t = setup();
     await pairedParent(t);
 
-    t.controller.setListen("on");
-    expect(t.core.types()).not.toContain("claim_noise");
+    t.controller.alertsOn();
 
-    t.controller.claimNoise();
-
-    expect(t.core.types()).toContain("claim_noise");
+    expect(t.core.types()).toContain("alerts_on");
+    expect(t.core.types()).not.toContain("start_child_state");
   });
 });

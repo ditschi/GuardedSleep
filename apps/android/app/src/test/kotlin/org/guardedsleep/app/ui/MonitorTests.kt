@@ -263,15 +263,15 @@ class MonitorTests : ShotBase() {
         RuntimeEnvironment.setQualifiers("+de")
         try {
             show { ParentMonitorScreen(c, {}) }
-            // The German tile says "Pausieren"; the full label stays the accessibility label.
+            // The German tile says "Ruhe"; the full label stays the accessibility label.
             onNode(
-                    hasText("Pausieren") and hasAnyAncestor(hasTestTag("alert_pause_button")),
+                    hasText("Ruhe") and hasAnyAncestor(hasTestTag("alert_pause_button")),
                     useUnmergedTree = true,
                 )
                 .assertExists()
             onNodeWithTag("alert_pause_button").assertIsDisplayed()
             onNodeWithTag("alert_pause_button")
-                .assertContentDescriptionContains("pausieren", substring = true, ignoreCase = true)
+                .assertContentDescriptionContains("Ruhe", substring = true, ignoreCase = true)
         } finally {
             RuntimeEnvironment.setQualifiers("+en")
         }

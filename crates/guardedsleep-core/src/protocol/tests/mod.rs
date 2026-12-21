@@ -1,5 +1,6 @@
 //! Unit tests of the wire protocol, one module per message family.
 
+mod child_state;
 mod common;
 mod data;
 mod device_name;

@@ -196,7 +196,7 @@ A missed alarm is the worst failure, and many attackers above can cause one by s
 - **Compromised operating system, rooted or bootloader-unlocked device, malicious firmware.** If the OS is hostile it has the microphone.
 - **An attacker holding an unlocked phone.** No in-app lock is built (unbuilt, DEFERRED Phase 2).
 - **Hardware attacks** on the Keystore or StrongBox.
-- **A malicious parent or baby device that is paired by the user.** The paired peer is trusted by definition. A paired parent may blind its own link through the Sensitivity setting; it cannot affect another parent's link (section 6).
+- **A malicious parent or baby device that is paired by the user.** The paired peer is trusted by definition. A paired parent may blind its own link through the Sensitivity setting; it cannot affect another parent's link (section 6). A modified paired client that keeps confirming "Still with the child?" can hold "Staying with the child" and so keep the other parent device silent for noise. The hub ceilings, the question during long noise with an alert on the other parent device after 5 min without an answer, the question after 8 h (it repeats every 8 h) and "Alerts on" on the other device bound it (`one-quiet-rule`).
 - **Traffic analysis** by a global network observer: call existence, duration and rough volume are visible.
 - **Anonymity from the project server operator.** IP addresses and usage times reach it; users who object use "Only same Wi-Fi or my own server".
 - **Third-party alert outputs.** An MQTT broker or webhook the parent configures is a third party by the parent's own decision. The payload carries no audio, names or pairing ids, but event types and times (`alert-outputs` "Payload identifies no one").

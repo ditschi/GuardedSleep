@@ -38,8 +38,7 @@ class MuteStateTest {
         event(LinkEvent.AlertVolumeStep(1UL, 0u))
     }
 
-    private fun pause() =
-        event(LinkEvent.PauseStarted((clock.now.value + 600_000L).toULong(), null))
+    private fun pause() = event(LinkEvent.PauseStarted((clock.now.value + 600_000L).toULong()))
 
     @Test
     fun aNewLoudReportDoesNotUnmuteAfterPause() {
@@ -108,20 +107,5 @@ class MuteStateTest {
             step()
             assertEquals("after $name", engine(), model.state.value.audioMuted)
         }
-    }
-
-    @Test
-    fun aResetWhileClaimedElsewhereLeavesTheEngineStateUnknown() {
-        connect()
-        startEvent()
-        startSound()
-        event(LinkEvent.NoiseClaimedElsewhere(1UL, 5_000UL))
-        assertEquals(true, effects.muted.last())
-        model.reset()
-        val told = effects.muted.size
-        // After a reset nothing was told to the engine yet: the next mute state always reaches it.
-        event(LinkEvent.ListenChanged(false))
-        assertEquals(told + 1, effects.muted.size)
-        assertEquals(true, effects.muted.last())
     }
 }

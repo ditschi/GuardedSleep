@@ -1,0 +1,174 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "listen-release-far-from-the-end",
+  "description": "A Listen from 20 s extended four times (end 320 s), a talk released at 76.7 s: the end stays 320 s.",
+  "spec": "talk-back/release-far-from-the-end-of-a-listen",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby",
+      "role": "baby"
+    },
+    {
+      "id": "parent",
+      "role": "parent"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "input",
+      "peer": "baby",
+      "input": {
+        "type": "set_raw_capture",
+        "raw": true
+      }
+    },
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 14000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.01,
+      "for_ms": 6000
+    },
+    {
+      "at": 20000,
+      "do": "input",
+      "peer": "parent",
+      "input": {
+        "type": "set_listen",
+        "enabled": true
+      }
+    },
+    {
+      "at": 21000,
+      "do": "input",
+      "peer": "parent",
+      "input": {
+        "type": "extend_listen"
+      }
+    },
+    {
+      "at": 22000,
+      "do": "input",
+      "peer": "parent",
+      "input": {
+        "type": "extend_listen"
+      }
+    },
+    {
+      "at": 23000,
+      "do": "input",
+      "peer": "parent",
+      "input": {
+        "type": "extend_listen"
+      }
+    },
+    {
+      "at": 24000,
+      "do": "input",
+      "peer": "parent",
+      "input": {
+        "type": "extend_listen"
+      }
+    },
+    {
+      "at": 26000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.01,
+      "for_ms": 44000
+    },
+    {
+      "at": 70000,
+      "do": "input",
+      "peer": "parent",
+      "input": {
+        "type": "set_talk",
+        "pressed": true
+      }
+    },
+    {
+      "at": 70000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.01,
+      "for_ms": 150
+    },
+    {
+      "at": 70150,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.05,
+      "for_ms": 450
+    },
+    {
+      "at": 70600,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.05,
+      "for_ms": 6000
+    },
+    {
+      "at": 70650,
+      "do": "talk_levels",
+      "peer": "baby",
+      "rms": 0.3,
+      "for_ms": 6000
+    },
+    {
+      "at": 76700,
+      "do": "input",
+      "peer": "parent",
+      "input": {
+        "type": "set_talk",
+        "pressed": false
+      }
+    },
+    {
+      "at": 77000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.01,
+      "for_ms": 400000
+    },
+    {
+      "at": 477000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "baby",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent",
+      "event": "listen_changed",
+      "where": {
+        "enabled": false
+      },
+      "count": 1,
+      "within_ms": [320000, 322000]
+    },
+    {
+      "peer": "parent",
+      "event": "listen_changed",
+      "where": {
+        "enabled": false
+      },
+      "count": 0,
+      "within_ms": [0, 319000]
+    }
+  ]
+}

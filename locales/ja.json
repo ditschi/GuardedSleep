@@ -58,12 +58,12 @@
       "noiseText": "赤ちゃん用端末が音を検知しました。",
       "noiseTestTitle": "テストアラート",
       "noiseTestText": "これはテストです。赤ちゃん用端末は鳴りません。",
-      "actionPause": "10分一時停止",
+      "actionPause": "ミュート",
       "actionChecking": "確認中です",
       "tileConnected": "接続済み",
       "tileConnecting": "接続中",
       "tileNoConnection": "接続なし",
-      "tilePausedUntil": "{time} まで一時停止中",
+      "tilePausedUntil": "{time}までミュート",
       "tileNotMonitoring": "監視していません",
       "linkLostTitle": "接続が切れました",
       "linkLostText": "赤ちゃん用端末に接続できません。今すぐお子さんの様子を見てください。",
@@ -94,7 +94,9 @@
       "promptText": "赤ちゃん用端末がまだ接続されていません。接続を試し続けますか、それとも見守りを停止しますか？",
       "actionKeepTrying": "試し続ける",
       "actionStopMonitoring": "見守りを停止",
-      "actionClaim": "私が行く"
+      "actionGoToChild": "子どものところへ行く",
+      "otherChildPublic": "もう一人の保護者が子どものそばにいます",
+      "otherChildNamed": "{name}さんが子どものそばにいます"
     },
     "ui": {
       "common": {
@@ -377,7 +379,10 @@
       "listen": {
         "idle": "聞く",
         "disabled": "接続すると聞けます",
-        "idleSub": "タップして部屋の音を聞く",
+        "idleSub": "1 分聞く",
+        "line": "聞いています、{seconds} 秒",
+        "extend": "+1 分",
+        "stop": "停止",
         "on": "聞いています · タップで停止",
         "onSub": "部屋の音をスピーカーで再生中",
         "disabledSub": "現在は接続されていません",
@@ -385,17 +390,14 @@
         "stateOff": "聞いていません"
       },
       "pause": {
-        "button": "音のアラートを一時停止",
-        "minutes": "{minutes}分",
-        "end": "一時停止を終了",
-        "tile": "音のアラートを一時停止",
-        "tilePaused": "一時停止中",
-        "snackbar": "音のアラートを{minutes}分一時停止しました",
-        "undo": "元に戻す",
-        "bannerUntil": "{time} まで、または {minutes} 分静かな状態が続くまで一時停止中",
         "bannerGentle": "{time} までやさしい通知",
-        "noiseIndicatorQuiet": "ここまで静かです",
-        "noiseIndicatorNoise": "一時停止中に物音がしました"
+        "quietUntil": "{time}までミュート",
+        "rule": "この端末のみ。1分泣き続けると再び通知します。",
+        "chip": "ミュート",
+        "extend": "+10分",
+        "gentleNote": "通知が再びオン。やさしい通知は {time} まで",
+        "watchingNote": "通知オン。",
+        "breakthroughNote": "1分間大きな音。ミュート終了"
       },
       "probe": {
         "button": "テストアラート",
@@ -739,7 +741,6 @@
         "stopAction": "話すのをやめる",
         "stopButton": "停止",
         "lockHint": "トークはロックできません",
-        "afterListen": "あと {seconds} 秒聞いています · タップで継続",
         "coach": "長押ししてお子さんに話しかけます。",
         "permBody": "お子さんに話しかけるには、ボタンを押している間、GuardedSleep がマイクを使う必要があります。",
         "permAllow": "マイクを許可",
@@ -927,12 +928,35 @@
         "counterA11y": "{duration}、{time}から",
         "sentenceSound": "部屋の音をこの端末で再生しています。",
         "testHeadline": "テスト通知を受信しました",
-        "testSilent": "赤ちゃん側の端末は無音のままでした。",
-        "claimAction": "赤ちゃんの所へ行く",
-        "claimDelivered": "もう一方の保護者の端末に伝わりました。",
-        "claimNotDelivered": "もう一方の保護者の端末に届きませんでした。どちらの端末も通知を続けます。",
-        "otherGoingToBaby": "{name}が赤ちゃんの所へ向かっています · {time}",
-        "otherParentDefaultName": "もう一方の保護者の端末"
+        "testSilent": "赤ちゃん側の端末は無音のままでした。"
+      },
+      "child": {
+        "go": "子どものところへ行く",
+        "stay": "子どものそばに残る",
+        "stayHint": "長押しで子どものそばに残る",
+        "stayArmed": "5 秒以内にもう一度操作して残る",
+        "leave": "もう子どものそばにいない",
+        "yes": "はい、まだそばにいます",
+        "question": "まだ子どものそばですか？",
+        "visitUntil": "{time} まで子どものそば",
+        "quietNamed": "{name}さんの端末は静かなままです。",
+        "quietAnon": "もう一人の保護者の端末は静かなままです。",
+        "stayQuietNamed": "子どものそばに残ります。{name}さんの端末は静かなままです。",
+        "stayQuietAnon": "子どものそばに残ります。もう一人の保護者の端末は静かなままです。",
+        "staying": "子どものそばに残ります",
+        "notReachedNamed": "{name}さんの端末に届きませんでした。通知は続きます",
+        "notReachedAnon": "もう一人の保護者の端末に届きませんでした。通知は続きます",
+        "nobodyElse": "他の端末は接続されていません。他の人には通知されません。",
+        "notConfirmed": "未確認です。通知が再びオンになりました。",
+        "otherVisitUntil": "{name}さんは {time} まで子どものそば",
+        "otherVisit": "{name}さんが子どものそばにいます",
+        "otherStay": "{name}さんが子どものそばに残ります。音の通知はオフです。",
+        "alertsOn": "通知をオン",
+        "otherEnded": "{name}さんは子どものそばを離れました。通知が再びオンになりました。",
+        "otherUnconfirmed": "{name}さんから確認がありません。通知が再びオンになりました。",
+        "otherLostNamed": "{name}さんの端末が接続されていません。通知が再びオンになりました。",
+        "otherLostAnon": "もう一人の保護者の端末が接続されていません。通知が再びオンになりました。",
+        "otherParent": "もう一人の保護者"
       },
       "batteryAlert": {
         "label": "赤ちゃん用端末のバッテリー",
@@ -1012,11 +1036,6 @@
         "fallbackHeadphones": "ヘッドホンが切断されました。アラートは本体スピーカーで再生します",
         "fallbackBluetooth": "Bluetooth が切断されました。アラートは本体スピーカーで再生します",
         "bluetoothDevice": "Bluetoothデバイス"
-      },
-      "softAlert": {
-        "description": "部屋が静かになって一時停止が終わると、次の物音の通知はしばらくやさしく始まります。まず画面と振動で知らせ、音が続く場合にだけ通知音と音声が加わります。オフにすると、すぐにすべての方法で通知します。",
-        "switch": "一時停止後のやさしい通知",
-        "window": "やさしい通知の継続時間"
       },
       "adaptVolume": {
         "description": "アラートが始まると、端末は1秒間部屋の音を聞き、静かな部屋では小さめに、騒がしい部屋では大きめに鳴り始めます。音が録音されたり保存されたりすることはありません。",
@@ -1107,6 +1126,15 @@
     "parent": {
       "quietUnknownWeb": "静音モードは不明 · 赤ちゃん用端末でオンにしてください",
       "rereportCue": "赤ちゃんがまた音を立てました",
+      "otherVisit": "{name}さんが子どものそばにいます",
+      "otherVisitUntil": "{name}さんが {time} まで子どものそばにいます",
+      "otherStay": "{name}さんが子どものそばに残ります。音の通知はオフです。",
+      "alertsOn": "通知をオン",
+      "childEnded": "{name}さんは子どものそばを離れました。通知が再びオンになりました。",
+      "childUnconfirmed": "{name}さんから確認がありません。通知が再びオンになりました。",
+      "childLost": "{name}さんの端末が接続されていません。通知が再びオンになりました。",
+      "childLostNoName": "もう一人の保護者の端末が接続されていません。通知が再びオンになりました。",
+      "otherParent": "もう一人の保護者",
       "soundGate": "タップしてアラート音をオン",
       "soundGateTitle": "警告音がオフです",
       "soundGateBody": "GuardedSleep が警告音を鳴らせるようにするには、ブラウザで一度タップする必要があります。",
@@ -1189,7 +1217,6 @@
       "coach": "長押ししてお子さんに話しかけます。",
       "unconfirmed": "あなたの声がベビー端末で聞こえていない可能性があります。",
       "audibleUncertain": "直前のメッセージがベビー端末で聞こえていなかった可能性があります。音量を確認してください。",
-      "afterListen": "{seconds} 秒間聞いています · タップで聞き続ける",
       "permissionTitle": "会話用のマイク",
       "permissionBody": "お子さんと話すには、ボタンを押している間 GuardedSleep がマイクを使います。",
       "permissionAllow": "マイクを許可",

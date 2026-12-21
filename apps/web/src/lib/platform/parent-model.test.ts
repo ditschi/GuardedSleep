@@ -685,16 +685,41 @@ describe("events", () => {
       t.model.setListen("on", elapsedAt(t.time.now));
       t.event({ type: "listen_changed", enabled: false });
       expect(t.state.listen).toBe("off");
-      expect(t.effects.log).toContain("listenStopped");
+      expect(t.effects.log).toContain("mute:true");
     });
 
-    it("listening stops by itself after 60 minutes", () => {
+    // spec: audio-monitoring/forgotten-open-microphone
+    it("keeps the end of the core's Listen and counts no time of its own", () => {
       t.model.setListen("on", elapsedAt(t.time.now));
-      t.advance(59 * 60_000);
+      t.event({ type: "listen_until", until_ms: t.time.now + 60_000 });
+      expect(t.state.listenUntilElapsedMs).toBe(elapsedAt(t.time.now + 60_000));
+      t.advance(2 * 60 * 60_000);
       expect(t.state.listen).toBe("on");
-      t.advance(61_000);
+    });
+
+    // spec: audio-monitoring/extending-listen
+    it("follows a later end after +1 min", () => {
+      t.model.setListen("on", elapsedAt(t.time.now));
+      t.event({ type: "listen_until", until_ms: t.time.now + 60_000 });
+      t.event({ type: "listen_until", until_ms: t.time.now + 120_000 });
+      expect(t.state.listenUntilElapsedMs).toBe(elapsedAt(t.time.now + 120_000));
+    });
+
+    // spec: talk-back/parent-was-listening
+    it("a Listen the core started after a talk release turns the mode on and unmutes", () => {
+      t.event({ type: "listen_changed", enabled: true });
+      t.event({ type: "listen_until", until_ms: t.time.now + 60_000 });
+      expect(t.state.listen).toBe("on");
+      expect(t.effects.log).toContain("mute:false");
+    });
+
+    // spec: audio-monitoring/forgotten-open-microphone
+    it("the end of the Listen clears the end time", () => {
+      t.model.setListen("on", elapsedAt(t.time.now));
+      t.event({ type: "listen_until", until_ms: t.time.now + 60_000 });
+      t.event({ type: "listen_changed", enabled: false });
       expect(t.state.listen).toBe("off");
-      expect(t.effects.log).toContain("listenStopped");
+      expect(t.state.listenUntilElapsedMs).toBeNull();
     });
   });
 
@@ -822,7 +847,7 @@ describe("events", () => {
 });
 
 describe("the gentle-alert window", () => {
-  // spec: parent-alerts/gentle-alerts-banner
+  // spec: parent-alerts/gentle-start-after-quiet-ended-at-its-time
   it("reaches the contract as a wall-clock end when the core opens it", () => {
     const t = setup();
     t.connect();
@@ -831,7 +856,6 @@ describe("the gentle-alert window", () => {
     expect(t.state.softWindowUntilWallMs).toBe(t.time.wallMs() + 300_000);
   });
 
-  // spec: parent-alerts/pause-during-the-gentle-window-shows-one-banner
   it("is gone when the core closes it for a pause", () => {
     const t = setup();
     t.connect();
@@ -841,20 +865,72 @@ describe("the gentle-alert window", () => {
   });
 });
 
+describe("Quiet that ends is announced", () => {
+  const pauseStarted: LinkEvent = {
+    type: "pause_started",
+    until_ms: 600_000,
+  };
+
+  // spec: parent-alerts/quiet-ends-at-its-time-in-a-quiet-room
+  it("shows the note for 10 s after the step when Quiet ran out", () => {
+    const t = setup();
+    t.connect();
+    t.event(pauseStarted);
+    t.event({ type: "pause_ended", reason: "duration" });
+    expect(t.state.pauseEndedNoteUntilWallMs).toBeNull();
+    t.model.onBatchEnd(t.time.elapsedMs());
+    expect(t.state.pauseEndedNoteUntilWallMs).toBe(t.time.wallMs() + 10_000);
+    expect(t.state.pauseEndedByTap).toBe(false);
+  });
+
+  // spec: parent-alerts/a-tap-on-the-quiet-chip-ends-quiet
+  it("says so after the parent's own tap, with nothing vibrating", () => {
+    const t = setup();
+    t.connect();
+    t.event(pauseStarted);
+    t.event({ type: "pause_ended", reason: "manual" });
+    t.model.onBatchEnd(t.time.elapsedMs());
+    expect(t.state.pauseEndedNoteUntilWallMs).toBe(t.time.wallMs() + 10_000);
+    expect(t.state.pauseEndedByTap).toBe(true);
+  });
+
+  // spec: parent-alerts/tap-starts-quiet-for-10-minutes
+  it("carries only the end of Quiet", () => {
+    const t = setup();
+    t.connect();
+    t.event(pauseStarted);
+    expect(t.state.pause).toEqual({ untilWallMs: t.time.wallMs() + 600_000 });
+  });
+});
+
 describe("the core decides when an alert is raised", () => {
   const pauseStarted: LinkEvent = {
     type: "pause_started",
     until_ms: 600_000,
-    undo_until_ms: null,
   };
 
-  it("raises the alert on a soft start after a pause end, without any noise_alert", () => {
+  /** Quiet ends for `reason` and its alert starts in the same core step. */
+  function endAndAlert(reason: "duration" | "breakthrough") {
     const t = setup();
     t.connect();
     t.event(pauseStarted);
-    t.event({ type: "pause_ended", reason: "quiet" });
-    t.event({ type: "noise_alert_started", event_id: 2, soft: true, test: false });
+    t.event({ type: "pause_ended", reason });
+    t.event({ type: "noise_alert_started", event_id: 2, soft: reason === "duration", test: false });
+    t.model.onBatchEnd(t.time.elapsedMs());
+    return t;
+  }
+
+  // spec: parent-alerts/sustained-crying-breaks-through-quiet
+  it("raises the alert on a start after a breakthrough, with the breakthrough note beside it", () => {
+    const t = endAndAlert("breakthrough");
+    expect(t.state.pauseEndedNoteUntilWallMs).not.toBeNull();
+    expect(t.state.pauseEndedByTap).toBe(false);
     expect(t.sink.log.filter((l) => l === "noiseAlert")).toHaveLength(1);
+  });
+
+  // spec: parent-alerts/quiet-ends-at-its-time-in-a-quiet-room
+  it("drops the note of a time end when its alert starts in the same step", () => {
+    expect(endAndAlert("duration").state.pauseEndedNoteUntilWallMs).toBeNull();
   });
 
   it("raises nothing for a noise report during a pause (no start)", () => {

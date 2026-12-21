@@ -1,0 +1,80 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "child-state-delivered",
+  "description": "Parent A goes to the child and parent B's core answers: A's screen shows delivered and B hears A's state.",
+  "spec": "link-supervision/the-hub-adds-the-holder-s-name",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 26000,
+      "do": "input",
+      "peer": "parent-a",
+      "input": {
+        "type": "start_child_state",
+        "mode": "visit"
+      }
+    },
+    {
+      "at": 60000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent-a",
+      "event": "child_state_result",
+      "where": {
+        "delivered": true
+      },
+      "count": 1,
+      "within_ms": [26000, 28000]
+    },
+    {
+      "peer": "parent-b",
+      "event": "other_child_state",
+      "where": {
+        "mode": "visit"
+      },
+      "count": 1,
+      "within_ms": [26000, 28000]
+    }
+  ]
+}

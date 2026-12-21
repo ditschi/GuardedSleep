@@ -1,0 +1,77 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "child-state-holder-link-drops",
+  "description": "A holds the state and its process dies: the hub ends it when A's link has been down for 60 s, and B is told it ended as lost.",
+  "spec": "link-supervision/holder-s-connection-lost-during-a-visit-failure",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 26000,
+      "do": "input",
+      "peer": "parent-a",
+      "input": {
+        "type": "start_child_state",
+        "mode": "visit"
+      }
+    },
+    {
+      "at": 86000,
+      "do": "kill_process",
+      "peer": "parent-a"
+    },
+    {
+      "at": 200000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent-b",
+      "event": "other_child_state",
+      "where": {
+        "mode": "none",
+        "reason": "lost"
+      },
+      "count": 1,
+      "within_ms": [86000, 200000]
+    }
+  ]
+}

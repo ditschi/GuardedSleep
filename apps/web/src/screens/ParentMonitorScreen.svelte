@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { alertStateLine, undoOffered } from "../lib/ui/alert-setting-view";
-  import { statusLineOf } from "../lib/ui/status-line";
+  import { alertStateLine } from "../lib/ui/alert-setting-view";
+  import { pauseEndedNoteShows, statusLineOf } from "../lib/ui/status-line";
   import { onDestroy, untrack } from "svelte";
-  import { useController } from "../lib/contract";
+  import { useController, type ChildEndKind } from "../lib/contract";
   import type { MessageKey } from "../lib/i18n/keys";
   import { locale, t } from "../lib/i18n/store";
   import { useRouter } from "../lib/router-context";
@@ -22,6 +22,7 @@
   import LaptopParentGate from "../lib/ui/LaptopParentGate.svelte";
   import { laptopGateStage } from "../lib/ui/laptop-gate";
   import ListenButton from "../lib/ui/ListenButton.svelte";
+  import ListenLine from "../lib/ui/ListenLine.svelte";
   import RestoredCard from "../lib/ui/RestoredCard.svelte";
   import { toggledNight, type NightMode } from "../lib/night-mode";
   import { localMoment } from "../lib/night-window";
@@ -171,17 +172,33 @@
       case "custom":
         return $t("native.ui.statusLine.custom", { alerts: alertStateLine(line.setting, $t) });
       case "paused":
-        // The full rule, once: the pause banner keeps only the noise line and the chips.
-        return $t("native.ui.pause.bannerUntil", {
-          time: clock(line.untilWallMs),
-          minutes: line.quietMinutes,
-        });
+        return $t("native.ui.pause.quietUntil", { time: clock(line.untilWallMs) });
+      case "gentle":
+        return $t("native.ui.pause.gentleNote", { time: clock(line.untilWallMs) });
+      case "other_child": {
+        const name = line.name ?? $t("webScreens.parent.otherParent");
+        if (line.mode === "stay") return $t("webScreens.parent.otherStay", { name });
+        return line.untilWallMs === null
+          ? $t("webScreens.parent.otherVisit", { name })
+          : $t("webScreens.parent.otherVisitUntil", { name, time: clock(line.untilWallMs) });
+      }
+      case "child_end":
+        return childEndText(line.end, line.name);
       case "listening":
         return $t("native.ui.statusLine.listening");
       case "noise_now":
         return $t("native.ui.statusLine.noiseNow");
     }
   });
+  const CHILD_END_KEY = {
+    ended: "webScreens.parent.childEnded",
+    unconfirmed: "webScreens.parent.childUnconfirmed",
+    lost: "webScreens.parent.childLost",
+  } as const satisfies Record<ChildEndKind, MessageKey>;
+  function childEndText(end: ChildEndKind, name: string | null): string {
+    if (end === "lost" && name === null) return $t("webScreens.parent.childLostNoName");
+    return $t(CHILD_END_KEY[end], { name: name ?? $t("webScreens.parent.otherParent") });
+  }
   const headlineText = $derived.by(() => {
     const clock = (ms: number): string => formatClock(ms, $locale);
     switch (headline.kind) {
@@ -235,13 +252,16 @@
   const pauseActive = $derived(
     $parent.pause !== null && $parent.pause.untilWallMs > $everySecond.wallMs,
   );
-  // The Undo window is the core's (`undoUntilWallMs`); a pause from a running alert has none.
-  const undoShown = $derived(undoOffered($parent.pause, $everySecond.wallMs));
-  const pausedMinutes = $derived(
-    $parent.pause === null
-      ? 0
-      : Math.max(1, Math.round(($parent.pause.untilWallMs - $everySecond.wallMs) / 60_000)),
-  );
+
+  // A tap says "Watching."; otherwise the open gentle start or the breakthrough names itself.
+  const pauseEndedNoteText = $derived.by((): string => {
+    const gentleUntil = $parent.softWindowUntilWallMs;
+    if ($parent.pauseEndedByTap) return $t("native.ui.pause.watchingNote");
+    if (gentleUntil !== null && gentleUntil > $everySecond.wallMs) {
+      return $t("native.ui.pause.gentleNote", { time: formatClock(gentleUntil, $locale) });
+    }
+    return $t("native.ui.pause.breakthroughNote");
+  });
 
   const missedText = $derived.by(() => {
     const m = $parent.missed;
@@ -309,13 +329,6 @@
   let questionOpen = $state(false);
   let localOnly = $state(false);
   let awaitingTest = $state(false);
-
-  /** One tap pauses for the default time; the banner then changes the duration. */
-  const PAUSE_TAP_MINUTES = 10;
-  // While paused the tile says so by label only; the status line has the time.
-  const pauseTileSub = $derived(
-    pauseActive ? null : $t("native.ui.pause.consequenceTile", { minutes: PAUSE_TAP_MINUTES }),
-  );
 
   let talkHint = $state<TalkHint | null>(null);
 
@@ -416,7 +429,20 @@
       </button>
     </div>
 
-    {#if statusLineText !== null}
+    {#if statusLine?.kind === "other_child"}
+      <div class="gs-status-line" role="status" data-testid="other_child_state">
+        <p>{statusLineText}</p>
+        <Button variant="text" testid="other_child_alerts_on" onclick={() => controller.alertsOn()}>
+          {$t("webScreens.parent.alertsOn")}
+        </Button>
+      </div>
+    {:else if statusLine?.kind === "child_end"}
+      <p class="gs-status-line" role="status" data-testid="other_child_note">{statusLineText}</p>
+    {:else if pauseEndedNoteShows($parent, $everySecond.wallMs)}
+      <p class="gs-status-line" data-testid="pause_ended_note">
+        {pauseEndedNoteText}
+      </p>
+    {:else if statusLineText !== null}
       <p class="gs-status-line" data-testid="status_line">{statusLineText}</p>
     {/if}
 
@@ -583,31 +609,29 @@
       </Card>
     {/if}
 
-    {#if undoShown}
-      <div class="gs-snackbar" role="status" data-testid="parent_pause_snackbar">
-        <span>{$t("native.ui.pause.snackbar", { minutes: pausedMinutes })}</span>
-        <Button variant="text" testid="pause_undo_button" onclick={() => controller.undoPause()}>
-          {$t("native.ui.pause.undo")}
-        </Button>
-      </div>
-    {/if}
-
     <TalkStatus
       talk={$parent}
       web={$webTalk}
       nowMs={$everySecond.elapsedMs}
       hint={talkHint}
       onkeeplisten={() => controller.setListen("on")}
-      onstoplisten={() => controller.setListen("off")}
     />
 
     <div class="gs-dock">
-      <ListenButton
-        mode={$parent.listen}
-        enabled={connected}
-        onchange={(mode) => controller.setListen(mode)}
-        testid="parent_listen"
-      />
+      {#if $parent.listen === "on" && $parent.listenUntilElapsedMs !== null}
+        <ListenLine
+          untilElapsedMs={$parent.listenUntilElapsedMs}
+          nowMs={$everySecond.elapsedMs}
+          onextend={() => controller.extendListen()}
+          onstop={() => controller.setListen("off")}
+        />
+      {:else}
+        <ListenButton
+          enabled={connected}
+          onstart={() => controller.setListen("on")}
+          testid="parent_listen"
+        />
+      {/if}
       <div class="gs-dock__tiles">
         <TalkButton
           talk={$parent}
@@ -624,17 +648,14 @@
           data-kind="pause"
           data-paused={pauseActive || undefined}
           data-testid="alert_pause_button"
-          aria-label={pauseActive
-            ? `${$t("native.ui.pause.button")}, ${$t("native.ui.pause.tilePaused")}`
-            : undefined}
-          onclick={() => controller.startPause(PAUSE_TAP_MINUTES, false)}
+          aria-pressed={pauseActive}
+          onclick={() => {
+            if (!pauseActive) controller.startPause();
+          }}
         >
           <Glyph name="pauseZ" />
           <span class="gs-tile__text">
-            <span class="gs-tile__label">
-              {$t(pauseActive ? "native.ui.pause.tilePaused" : "native.ui.pause.tile")}
-            </span>
-            {#if pauseTileSub !== null}<span class="gs-tile__sub">{pauseTileSub}</span>{/if}
+            <span class="gs-tile__label">{$t("native.ui.pause.chip")}</span>
           </span>
         </button>
         <button

@@ -235,40 +235,40 @@ class TalkModelTest {
     }
 
     @Test
-    fun theListenAfterATalkStartsAndEndsWithTheCoresEvents() {
+    fun theListenStartsAndEndsWithTheCoresEvents() {
         connected()
         model.onEvent(LinkEvent.ListenChanged(true), clock.now)
-        model.onEvent(LinkEvent.AfterTalkListenStarted(untilMs = 90_000u), clock.now)
+        model.onEvent(LinkEvent.ListenUntil(untilMs = 90_000u), clock.now)
         // The end is the core's own clock; the platform adds nothing.
-        assertEquals(90_000L, ui.afterTalkListenUntilElapsedMs)
-        model.onEvent(LinkEvent.ListenChanged(false), clock.now)
-        model.onEvent(LinkEvent.AfterTalkListenEnded, clock.now)
-        assertNull(ui.afterTalkListenUntilElapsedMs)
+        assertEquals(ListenMode.ON, ui.listen)
+        assertEquals(90_000L, ui.listenUntilElapsedMs)
+        model.onEvent(LinkEvent.ListenChanged(enabled = false), clock.now)
+        assertEquals(ListenMode.OFF, ui.listen)
+        assertNull(ui.listenUntilElapsedMs)
     }
 
-    // spec: talk-back/parent-fell-asleep-after-talking-failure
+    // spec: parent-alerts/noise-during-listen-alerts-at-once
     @Test
     fun theCoresAlertChainAtTheEndOfTheListenRaisesTheAlertAgainAndPlaysFromStepZero() {
         connected()
         model.onEvent(LinkEvent.NoiseAlertStarted(1UL, false, false), clock.now)
         model.onEvent(LinkEvent.NoiseAlert(0.4, false, 1UL, false), clock.now)
         model.onEvent(LinkEvent.ListenChanged(true), clock.now)
-        model.onEvent(LinkEvent.AfterTalkListenStarted(untilMs = 90_000u), clock.now)
+        model.onEvent(LinkEvent.ListenUntil(untilMs = 90_000u), clock.now)
         assertEquals(1, sink.fullNoiseAlerts)
         // The listen ends while the child still cries: the core starts the chain again.
-        model.onEvent(LinkEvent.ListenChanged(false), clock.now)
-        model.onEvent(LinkEvent.AfterTalkListenEnded, clock.now)
+        model.onEvent(LinkEvent.ListenChanged(enabled = false), clock.now)
         model.onEvent(LinkEvent.NoiseAlertStarted(1UL, false, false), clock.now)
         model.onEvent(LinkEvent.NoiseAlert(0.4, false, 1UL, true), clock.now)
         model.onEvent(LinkEvent.AlertChannelDue(1UL, AlertChannel.SOUND), clock.now)
         model.onEvent(LinkEvent.AlertToneDue(1UL, 0u), clock.now)
         model.onEvent(LinkEvent.AlertVolumeStep(1UL, 0u), clock.now)
         assertEquals("the alert screen comes up again", 2, sink.fullNoiseAlerts)
-        assertEquals("tone:0", effects.alertPlayed.first())
+        // The Listen start reset the gain first ("ended"); the new chain plays from its tone.
+        assertEquals("tone:0", effects.alertPlayed.first { it.startsWith("tone") })
         assertEquals(ListenMode.OFF, ui.listen)
     }
 
-    // spec: talk-back/parent-fell-asleep-after-talking-failure
     @Test
     fun aRepeatedStartOfOneEventRaisesOneMoreAlertAndTheFollowingNoiseRaisesNone() {
         connected()
@@ -281,79 +281,63 @@ class TalkModelTest {
         assertEquals(2, sink.fullNoiseAlerts)
     }
 
-    // spec: talk-back/talk-again-while-listening
+    // spec: parent-alerts/parent-talks-to-the-crying-child
     @Test
-    fun theReleaseOfARePressRestartsTheSixtySeconds() {
+    fun theReleaseDuringARunningAlertStartsTheListenAndTheAlertGoesOn() {
         connected()
-        model.onEvent(LinkEvent.AfterTalkListenStarted(untilMs = 90_000u), clock.now)
-        model.talkPressed()
-        talk(TalkState.Talking(untilMs = 100_000u))
-        assertNull(ui.afterTalkListenUntilElapsedMs)
-        model.onEvent(LinkEvent.AfterTalkListenStarted(untilMs = 170_000u), clock.now)
-        assertEquals(170_000L, ui.afterTalkListenUntilElapsedMs)
+        model.onEvent(LinkEvent.NoiseAlertStarted(1UL, false, false), clock.now)
+        model.onEvent(LinkEvent.NoiseAlert(0.4, false, 1UL, false), clock.now)
+        talk(TalkState.Talking(untilMs = 12_000u))
+        model.onEvent(LinkEvent.ListenChanged(true), clock.now)
+        model.onEvent(LinkEvent.ListenUntil(untilMs = 72_000u), clock.now)
+        assertEquals(ListenMode.ON, ui.listen)
+        assertEquals(72_000L, ui.listenUntilElapsedMs)
+        assertTrue("the alert is not ended by the Listen", ui.noiseAlertActive)
     }
 
-    // spec: talk-back/end-of-the-listen-is-felt
+    // spec: talk-back/release-near-the-end-of-a-listen
     @Test
-    fun theCoresEndEventClosesTheWindowAndPulsesOnce() {
+    fun theReleaseOfARePressMovesTheEndTheCoreAnnounces() {
         connected()
-        model.onEvent(LinkEvent.AfterTalkListenStarted(untilMs = 90_000u), clock.now)
-        model.onEvent(LinkEvent.ListenChanged(false), clock.now)
-        model.onEvent(LinkEvent.AfterTalkListenEnded, clock.now)
-        assertNull(ui.afterTalkListenUntilElapsedMs)
-        assertEquals(1, sink.pulses)
-        assertEquals(0, sink.vibrations)
+        model.onEvent(LinkEvent.ListenUntil(untilMs = 90_000u), clock.now)
+        model.talkPressed()
+        talk(TalkState.Talking(untilMs = 100_000u))
+        // The Listen goes on while she talks; the core moves its end at the release.
+        assertEquals(ListenMode.ON, ui.listen)
+        model.onEvent(LinkEvent.ListenUntil(untilMs = 170_000u), clock.now)
+        assertEquals(170_000L, ui.listenUntilElapsedMs)
     }
 
     // spec: talk-back/locked-phone-keeps-listening
-    // The platform has no screen-lock hook for the listen: the only lifecycle path (the screen's
-    // interrupt effect) ends a talk in progress, never the listen, and the window is the core's.
+    // The platform has no screen-lock hook for the Listen and no timer of its own: only the core's
+    // `ListenChanged(false)` ends it, however long the phone stays locked.
     @Test
-    fun aLockedPhoneKeepsTheAfterTalkListenUntilTheCoresEnd() {
+    fun aLockedPhoneKeepsTheListenUntilTheCoresEnd() {
         connected()
         model.onEvent(LinkEvent.ListenChanged(true), clock.now)
-        model.onEvent(LinkEvent.AfterTalkListenStarted(untilMs = 61_000u), clock.now)
+        model.onEvent(LinkEvent.ListenUntil(untilMs = 61_000u), clock.now)
         clock.advance(30_000)
-        // The lock only stops a talk that is going on; none is.
         assertFalse(model.talkActive())
         model.onStatus(status(LinkState.CONNECTED), clock.now)
-        assertEquals(61_000L, ui.afterTalkListenUntilElapsedMs)
+        model.onTick(clock.now)
+        assertEquals(ListenMode.ON, ui.listen)
+        assertEquals(61_000L, ui.listenUntilElapsedMs)
         assertEquals(0, effects.listenStopped)
-        clock.advance(30_000)
-        model.onEvent(LinkEvent.ListenChanged(false), clock.now)
-        model.onEvent(LinkEvent.AfterTalkListenEnded, clock.now)
-        assertNull(ui.afterTalkListenUntilElapsedMs)
-        assertEquals(1, sink.pulses)
-    }
-
-    // spec: talk-back/stop-the-after-talk-listen
-    @Test
-    fun stopClosesTheWindowAtOnceWithoutAPulse() {
-        connected()
-        model.onEvent(LinkEvent.AfterTalkListenStarted(untilMs = 90_000u), clock.now)
-        model.setListen(ListenMode.OFF, clock.now)
-        assertNull(ui.afterTalkListenUntilElapsedMs)
+        clock.advance(70 * 60_000L)
+        model.onTick(clock.now)
+        assertEquals("no platform limit", ListenMode.ON, ui.listen)
+        model.onEvent(LinkEvent.ListenChanged(enabled = false), clock.now)
+        assertEquals(ListenMode.OFF, ui.listen)
         assertEquals(0, sink.pulses)
     }
 
-    // spec: talk-back/parent-was-already-listening
     @Test
-    fun noAfterTalkWindowOpensWhileTheParentIsAlreadyListening() {
+    fun stopEndsTheListenAtOnce() {
         connected()
-        model.setListen(ListenMode.ON, clock.now)
-        model.onEvent(LinkEvent.ListenChanged(true), clock.now)
-        assertNull(ui.afterTalkListenUntilElapsedMs)
-    }
-
-    // spec: talk-back/keep-listening
-    @Test
-    fun keepListeningClosesTheAfterTalkWindowAndTurnsListenOn() {
-        connected()
-        model.onEvent(LinkEvent.ListenChanged(true), clock.now)
-        model.onEvent(LinkEvent.AfterTalkListenStarted(untilMs = 90_000u), clock.now)
-        model.setListen(ListenMode.ON, clock.now)
-        assertNull(ui.afterTalkListenUntilElapsedMs)
-        assertEquals(ListenMode.ON, ui.listen)
+        model.onEvent(LinkEvent.ListenUntil(untilMs = 90_000u), clock.now)
+        model.setListen(ListenMode.OFF, clock.now)
+        assertNull(ui.listenUntilElapsedMs)
+        assertEquals(ListenMode.OFF, ui.listen)
     }
 
     @Test

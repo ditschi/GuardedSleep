@@ -6,6 +6,7 @@ import org.guardedsleep.app.ui.model.AlarmToneId
 import org.guardedsleep.app.ui.model.AlarmTonePlayback
 import org.guardedsleep.app.ui.model.CauseHint
 import org.guardedsleep.app.ui.model.LinkPhase
+import org.guardedsleep.app.ui.model.OtherChildStateUi
 
 enum class NoiseKind {
     /** Full alert: notification and full-screen (the channels start from the core's events). */
@@ -43,6 +44,11 @@ data class LinkSnapshot(
     val causeHint: CauseHint?,
     /** The link had verified before; a terminal failure then still alarms (defence in depth). */
     val wasConnected: Boolean = false,
+    /**
+     * The core chose vibration and screen without a tone (`alert_mode`, while this parent holds a
+     * child state): levels 2 and 3 then never play a tone.
+     */
+    val screenVibration: Boolean = false,
 )
 
 /**
@@ -64,7 +70,7 @@ interface AlertSink {
     /** The core's warning tone of the alert sequence is due (the first one and every step). */
     fun warningTone() {}
 
-    /** One short vibration, apart from the noise haptics and not silenced by a claim. */
+    /** One short vibration, apart from the noise haptics and not silenced by anything. */
     fun pulseOnce() {}
 
     /**
@@ -80,11 +86,18 @@ interface AlertSink {
      */
     fun vibrate()
 
-    /** The claim is offered (or not) on the alert notification (`multi-parent-pairings` 7.3). */
-    fun claimOffered(offered: Boolean) {}
+    /**
+     * The other parent device holds a child state (`true`) or no longer does (`false`): the lock
+     * screen notice says "The other parent is with the child" and never a name; [name] only fills
+     * the unlocked version. Silent, never a sound.
+     */
+    /** The other parent device's state, or null when it ends. */
+    fun otherChild(state: OtherChildStateUi?) {}
 
-    /** Another parent claimed the event: tone and vibration stop (`true`) or resume (`false`). */
-    fun claimedElsewhere(active: Boolean) {}
+    /**
+     * "I'm going to the child" is offered (or not) on the alert notification (`one-quiet-rule`).
+     */
+    fun childGoOffered(offered: Boolean) {}
 
     fun notice(notice: Notice)
 

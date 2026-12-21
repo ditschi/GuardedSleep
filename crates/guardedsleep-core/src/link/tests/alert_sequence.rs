@@ -306,43 +306,44 @@ fn assert_no_tone_and_no_audio(r: &Run) {
     assert!(r.steps().is_empty(), "{:?}", r.alert_events());
 }
 
-/// The parent taps Listen at 30 s; the run goes on to 130 s.
+/// The parent taps Listen at 30 s (it runs to 90 s); the run goes on to 130 s.
 fn listen_at_30_s(r: &mut Run) {
     r.advance_to(30_000);
     r.l.handle(30_000, LinkInput::SetListen { enabled: true });
     r.advance_to(130_000);
 }
 
-#[test]
-// spec: parent-alerts/listen-before-the-delayed-sound
-fn listening_before_the_delayed_sound_starts_no_sound_and_no_tone() {
-    let mut r = Run::after_settings(&[(NOW, AFTER_60)]);
-    listen_at_30_s(&mut r);
-    assert!(
-        !r.channels_due().contains(&(60_000, AlertChannel::Sound)),
-        "{:?}",
-        r.alert_events()
-    );
-    assert_no_tone_and_no_audio(&r);
+fn tones_while_listening(r: &Run) -> Vec<(u64, u64)> {
+    r.tones()
+        .into_iter()
+        .filter(|(t, _)| (30_000..90_000).contains(t))
+        .collect()
 }
 
 #[test]
-// spec: parent-alerts/listen-before-the-delayed-sound
-fn listening_during_the_ramp_stops_the_tones_and_the_steps() {
+// spec: parent-alerts/noise-during-listen-alerts-at-once
+fn listening_before_the_delayed_sound_plays_no_tone_during_the_listen() {
+    let mut r = Run::after_settings(&[(NOW, AFTER_60)]);
+    listen_at_30_s(&mut r);
+    assert!(
+        tones_while_listening(&r).is_empty(),
+        "{:?}",
+        r.alert_events()
+    );
+}
+
+#[test]
+// spec: parent-alerts/noise-during-listen-alerts-at-once
+fn listening_during_the_ramp_plays_no_tone_and_the_alert_goes_on_after_it() {
     let mut r = Run::new(NOW, NOW);
     listen_at_30_s(&mut r);
-    assert_eq!(
-        r.tones(),
-        vec![(0, 0), (20_000, 1)],
+    assert!(
+        tones_while_listening(&r).is_empty(),
         "{:?}",
         r.alert_events()
     );
-    assert_eq!(
-        r.steps(),
-        vec![(2_000, 0), (20_000, 1)],
-        "{:?}",
-        r.alert_events()
-    );
+    let before: Vec<_> = r.tones().into_iter().filter(|(t, _)| *t < 30_000).collect();
+    assert_eq!(before, vec![(0, 0), (20_000, 1)], "{:?}", r.alert_events());
 }
 
 fn noise_alert(r: &Run) -> Option<(u64, bool)> {

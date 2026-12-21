@@ -2306,93 +2306,127 @@
     "expect": null
   },
   {
-    "name": "data v3: noise_ack",
+    "name": "data v3: child_state visit",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"child_state\",\"v\":3,\"id\":1,\"mode\":\"visit\",\"lease_ms\":90000}",
+    "expect": {
+      "type": "child_state",
+      "id": 1,
+      "mode": "visit",
+      "lease_ms": 90000,
+      "reason": null
+    }
+  },
+  {
+    "name": "data v3: child_state end with an allowed reason",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"child_state\",\"v\":3,\"id\":1,\"mode\":\"end\",\"reason\":\"ended\"}",
+    "expect": {
+      "type": "child_state",
+      "id": 1,
+      "mode": "end",
+      "lease_ms": 0,
+      "reason": "ended"
+    }
+  },
+  {
+    "name": "data v3: child_state with a hub-only reason end",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"child_state\",\"v\":3,\"id\":1,\"mode\":\"end\",\"reason\":\"lost\"}",
+    "expect": {
+      "type": "child_state",
+      "id": 1,
+      "mode": "end",
+      "lease_ms": 0,
+      "reason": "lost"
+    }
+  },
+  {
+    "name": "data v3: child_state with a name",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"child_state\",\"v\":3,\"id\":1,\"mode\":\"visit\",\"lease_ms\":90000,\"name\":\"Anna\"}",
+    "expect": null
+  },
+  {
+    "name": "data v3: child_state visit without lease_ms",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"child_state\",\"v\":3,\"id\":1,\"mode\":\"visit\"}",
+    "expect": null
+  },
+  {
+    "name": "data v3: child_state_result delivered",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"child_state_result\",\"v\":3,\"id\":1,\"delivered\":true,\"nobody_else\":false,\"held\":false,\"ask\":false,\"other_name\":\"Ben\"}",
+    "expect": {
+      "type": "child_state_result",
+      "id": 1,
+      "delivered": true,
+      "nobody_else": false,
+      "held": false,
+      "ask": false,
+      "other_name": "Ben"
+    }
+  },
+  {
+    "name": "data v3: child_state_result held",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"child_state_result\",\"v\":3,\"id\":1,\"delivered\":false,\"nobody_else\":false,\"held\":true,\"ask\":false,\"other_name\":\"Anna\"}",
+    "expect": {
+      "type": "child_state_result",
+      "id": 1,
+      "delivered": false,
+      "nobody_else": false,
+      "held": true,
+      "ask": false,
+      "other_name": "Anna"
+    }
+  },
+  {
+    "name": "data v3: child_state_other stay",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"child_state_other\",\"v\":3,\"id\":1,\"mode\":\"stay\",\"lease_ms\":90000,\"name\":\"Anna\"}",
+    "expect": {
+      "type": "child_state_other",
+      "id": 1,
+      "mode": "stay",
+      "lease_ms": 90000,
+      "reason": null,
+      "name": "Anna"
+    }
+  },
+  {
+    "name": "data v3: child_state_other none",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"child_state_other\",\"v\":3,\"id\":0,\"mode\":\"none\",\"name\":\"\"}",
+    "expect": {
+      "type": "child_state_other",
+      "id": 0,
+      "mode": "none",
+      "lease_ms": 0,
+      "reason": null,
+      "name": ""
+    }
+  },
+  {
+    "name": "data v3: child_state_seen",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"child_state_seen\",\"v\":3,\"id\":1}",
+    "expect": {
+      "type": "child_state_seen",
+      "id": 1
+    }
+  },
+  {
+    "name": "data v3: child_state_seen with an extra field",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"child_state_seen\",\"v\":3,\"id\":1,\"name\":\"x\"}",
+    "expect": null
+  },
+  {
+    "name": "data v3: noise_ack of the old model is unknown",
     "kind": "parse_data_v3",
     "raw": "{\"type\":\"noise_ack\",\"v\":3,\"event\":{\"nonce\":7,\"seq\":2}}",
-    "expect": {
-      "type": "noise_ack",
-      "event": {
-        "nonce": 7,
-        "seq": 2
-      }
-    }
-  },
-  {
-    "name": "data v3: noise_ack without event",
-    "kind": "parse_data_v3",
-    "raw": "{\"type\":\"noise_ack\",\"v\":3}",
     "expect": null
-  },
-  {
-    "name": "data v3: noise_acked_elsewhere",
-    "kind": "parse_data_v3",
-    "raw": "{\"type\":\"noise_acked_elsewhere\",\"v\":3,\"event\":{\"nonce\":7,\"seq\":2},\"since\":61000}",
-    "expect": {
-      "type": "noise_acked_elsewhere",
-      "event": {
-        "nonce": 7,
-        "seq": 2
-      },
-      "since": 61000
-    }
-  },
-  {
-    "name": "data v3: noise_acked_elsewhere without since",
-    "kind": "parse_data_v3",
-    "raw": "{\"type\":\"noise_acked_elsewhere\",\"v\":3,\"event\":{\"nonce\":7,\"seq\":2}}",
-    "expect": null
-  },
-  {
-    "name": "data v3: noise_ack_result from an older baby without nobody_else reads false",
-    "kind": "parse_data_v3",
-    "raw": "{\"type\":\"noise_ack_result\",\"v\":3,\"event\":{\"nonce\":7,\"seq\":2},\"delivered\":false}",
-    "expect": {
-      "type": "noise_ack_result",
-      "event": {
-        "nonce": 7,
-        "seq": 2
-      },
-      "delivered": false,
-      "nobody_else": false
-    }
-  },
-  {
-    "name": "data v3: noise_ack_result nobody else alerted",
-    "kind": "parse_data_v3",
-    "raw": "{\"type\":\"noise_ack_result\",\"v\":3,\"event\":{\"nonce\":7,\"seq\":2},\"delivered\":false,\"nobody_else\":true}",
-    "expect": {
-      "type": "noise_ack_result",
-      "event": {
-        "nonce": 7,
-        "seq": 2
-      },
-      "delivered": false,
-      "nobody_else": true
-    }
-  },
-  {
-    "name": "data v3: noise_ack_result with a non-boolean nobody_else",
-    "kind": "parse_data_v3",
-    "raw": "{\"type\":\"noise_ack_result\",\"v\":3,\"event\":{\"nonce\":7,\"seq\":2},\"delivered\":false,\"nobody_else\":\"yes\"}",
-    "expect": null
-  },
-  {
-    "name": "data v3: noise_ack_result without delivered",
-    "kind": "parse_data_v3",
-    "raw": "{\"type\":\"noise_ack_result\",\"v\":3,\"event\":{\"nonce\":7,\"seq\":2}}",
-    "expect": null
-  },
-  {
-    "name": "data v3: noise_claim_ended",
-    "kind": "parse_data_v3",
-    "raw": "{\"type\":\"noise_claim_ended\",\"v\":3,\"event\":{\"nonce\":7,\"seq\":2}}",
-    "expect": {
-      "type": "noise_claim_ended",
-      "event": {
-        "nonce": 7,
-        "seq": 2
-      }
-    }
   },
   {
     "name": "data v3: reopen_join",
@@ -8608,87 +8642,6 @@
     }
   },
   {
-    "name": "link: set_soft_alert ignores a window that is not one of the offered choices",
-    "kind": "link",
-    "config": {
-      "role": "parent",
-      "psk_b64url": "q83vEjRWeJCrze8SNFZ4kKvN7xI0VniQq83vEjRWeJA",
-      "seed": "0707070707070707070707070707070707070707070707070707070707070707",
-      "paired_before": false,
-      "connected_since_start": true,
-      "heartbeat_interval_ms": 10000,
-      "alarm_after_ms": 60000,
-      "noise_threshold": 0.2,
-      "noise_hold_ms": 1000,
-      "mailboxes": [
-        {
-          "kind": "relay",
-          "url": "wss://relay.test"
-        }
-      ]
-    },
-    "steps": [
-      {
-        "now": 0,
-        "input": {
-          "type": "start",
-          "entropy": 7
-        }
-      },
-      {
-        "now": 1000,
-        "input": {
-          "type": "set_soft_alert",
-          "enabled": true,
-          "window_ms": 123456
-        }
-      },
-      {
-        "now": 1001,
-        "input": {
-          "type": "set_soft_alert",
-          "enabled": true,
-          "window_ms": 0
-        }
-      }
-    ],
-    "expect": [
-      [
-        {
-          "type": "emit",
-          "event": {
-            "type": "check_code",
-            "code": "6819"
-          }
-        },
-        {
-          "type": "open_mailbox",
-          "id": 0,
-          "kind": "relay",
-          "url": "wss://relay.test"
-        },
-        {
-          "type": "emit",
-          "event": {
-            "type": "status",
-            "status": {
-              "state": "connecting",
-              "level": 0,
-              "key": null,
-              "cause": null,
-              "acknowledged_until": null,
-              "last_alive_ms": null,
-              "down_since_ms": 0,
-              "next_level_at_ms": 20000
-            }
-          }
-        }
-      ],
-      [],
-      []
-    ]
-  },
-  {
     "name": "link: a restored pause whose end time has passed and a restored window that is over change nothing",
     "kind": "link",
     "config": {
@@ -8720,16 +8673,14 @@
         "now": 5000,
         "input": {
           "type": "restore_pause",
-          "until_ms": 4000,
-          "noise_seen": true
+          "until_ms": 4000
         }
       },
       {
         "now": 5001,
         "input": {
           "type": "restore_pause",
-          "until_ms": 5001,
-          "noise_seen": false
+          "until_ms": 5001
         }
       },
       {
@@ -8778,7 +8729,7 @@
     ]
   },
   {
-    "name": "link: a pause that is asked for longer than 30 minutes ends after 30 minutes",
+    "name": "link: three taps on plus 10 minutes add 10, 10 and then stop at 30 minutes from now, and a restored far end is capped",
     "kind": "link",
     "config": {
       "role": "parent",
@@ -8808,24 +8759,32 @@
       {
         "now": 1000,
         "input": {
-          "type": "start_pause",
-          "duration_ms": 86400000,
-          "undo_extended": false
+          "type": "start_pause"
         }
       },
       {
         "now": 2000,
         "input": {
-          "type": "change_pause",
-          "duration_ms": 9007199254740991
+          "type": "extend_pause"
         }
       },
       {
         "now": 3000,
         "input": {
+          "type": "extend_pause"
+        }
+      },
+      {
+        "now": 4000,
+        "input": {
+          "type": "extend_pause"
+        }
+      },
+      {
+        "now": 5000,
+        "input": {
           "type": "restore_pause",
-          "until_ms": 9007199254740991,
-          "noise_seen": false
+          "until_ms": 9007199254740991
         }
       }
     ],
@@ -8866,15 +8825,14 @@
           "type": "emit",
           "event": {
             "type": "pause_started",
-            "until_ms": 1801000,
-            "undo_until_ms": 9000
+            "until_ms": 601000
           }
         },
         {
           "type": "output",
           "event": {
             "type": "pause_started",
-            "in_ms": 1800000
+            "in_ms": 600000
           }
         }
       ],
@@ -8883,7 +8841,25 @@
           "type": "emit",
           "event": {
             "type": "pause_changed",
-            "until_ms": 1802000
+            "until_ms": 1201000
+          }
+        }
+      ],
+      [
+        {
+          "type": "emit",
+          "event": {
+            "type": "pause_changed",
+            "until_ms": 1801000
+          }
+        }
+      ],
+      [
+        {
+          "type": "emit",
+          "event": {
+            "type": "pause_changed",
+            "until_ms": 1804000
           }
         }
       ],
@@ -8892,8 +8868,7 @@
           "type": "emit",
           "event": {
             "type": "pause_started",
-            "until_ms": 1803000,
-            "undo_until_ms": null
+            "until_ms": 1805000
           }
         },
         {

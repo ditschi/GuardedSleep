@@ -58,12 +58,12 @@
       "noiseText": "Het babyapparaat hoort een geluid.",
       "noiseTestTitle": "Testmelding",
       "noiseTestText": "Dit is een test. Het babyapparaat blijft stil.",
-      "actionPause": "10 min pauzeren",
+      "actionPause": "Stil",
       "actionChecking": "Ik kijk",
       "tileConnected": "Verbonden",
       "tileConnecting": "Verbinden",
       "tileNoConnection": "Geen verbinding",
-      "tilePausedUntil": "Gepauzeerd tot {time}",
+      "tilePausedUntil": "Stil tot {time}",
       "tileNotMonitoring": "Niet aan het bewaken",
       "linkLostTitle": "Verbinding verbroken",
       "linkLostText": "Geen verbinding met het babyapparaat. Ga nu bij het kind kijken.",
@@ -94,7 +94,9 @@
       "promptText": "Het babyapparaat is nog niet verbonden. Blijven proberen of de bewaking stoppen?",
       "actionKeepTrying": "Blijf proberen",
       "actionStopMonitoring": "Bewaking stoppen",
-      "actionClaim": "Ik ga"
+      "actionGoToChild": "Ik ga naar het kind",
+      "otherChildPublic": "De andere ouder is bij het kind",
+      "otherChildNamed": "{name} is bij het kind"
     },
     "ui": {
       "common": {
@@ -377,7 +379,10 @@
       "listen": {
         "idle": "Luister",
         "disabled": "Luister zodra er verbinding is",
-        "idleSub": "Tik om de kamer te horen",
+        "idleSub": "1 min meeluisteren",
+        "line": "Luistert, {seconds} s",
+        "extend": "+1 min",
+        "stop": "Stop",
         "on": "Aan het luisteren · tik om te stoppen",
         "onSub": "Kamergeluid via de luidspreker",
         "disabledSub": "Nu niet verbonden",
@@ -385,17 +390,14 @@
         "stateOff": "Luistert niet"
       },
       "pause": {
-        "button": "Geluidsmeldingen pauzeren",
-        "minutes": "{minutes} min",
-        "end": "Pauze beëindigen",
-        "tile": "Geluidsmeldingen pauzeren",
-        "tilePaused": "Gepauzeerd",
-        "snackbar": "Geluidsmeldingen {minutes} min gepauzeerd",
-        "undo": "Ongedaan maken",
-        "bannerUntil": "Gepauzeerd tot {time}, of na {minutes} min stilte",
         "bannerGentle": "Zachte meldingen tot {time}",
-        "noiseIndicatorQuiet": "Tot nu toe stil",
-        "noiseIndicatorNoise": "Geluid gehoord tijdens de pauze"
+        "quietUntil": "Stil tot {time}",
+        "rule": "Alleen dit apparaat. Weer alarm na 1 min huilen.",
+        "chip": "Stil",
+        "extend": "+10 min",
+        "gentleNote": "Alarmen weer aan. Zacht tot {time}",
+        "watchingNote": "Alarmen aan.",
+        "breakthroughNote": "1 min luid. Stilte voorbij"
       },
       "probe": {
         "button": "Testmelding",
@@ -739,7 +741,6 @@
         "stopAction": "Stoppen met praten",
         "stopButton": "Stop",
         "lockHint": "Praten kan niet worden vergrendeld",
-        "afterListen": "Luistert nog {seconds} s · tik om te blijven luisteren",
         "coach": "Houd ingedrukt om met je kind te praten.",
         "permBody": "Om met het kind te praten heeft GuardedSleep de microfoon nodig zolang je de knop ingedrukt houdt.",
         "permAllow": "Microfoon toestaan",
@@ -927,12 +928,35 @@
         "counterA11y": "{duration}, sinds {time}",
         "sentenceSound": "Het kamergeluid wordt op dit apparaat afgespeeld.",
         "testHeadline": "Testmelding ontvangen",
-        "testSilent": "Het babyapparaat bleef stil.",
-        "claimAction": "Ik ga naar de baby",
-        "claimDelivered": "Het andere ouderapparaat weet dat je gaat.",
-        "claimNotDelivered": "Het andere ouderapparaat was niet bereikbaar. Beide apparaten blijven waarschuwen.",
-        "otherGoingToBaby": "{name} gaat naar de baby · {time}",
-        "otherParentDefaultName": "Het andere ouderapparaat"
+        "testSilent": "Het babyapparaat bleef stil."
+      },
+      "child": {
+        "go": "Ik ga naar het kind",
+        "stay": "Ik blijf bij het kind",
+        "stayHint": "Houd ingedrukt om bij het kind te blijven",
+        "stayArmed": "Binnen 5 s opnieuw activeren om te blijven",
+        "leave": "Niet meer bij het kind",
+        "yes": "Ja, nog bij het kind",
+        "question": "Nog bij het kind?",
+        "visitUntil": "Bij het kind tot {time}",
+        "quietNamed": "Het apparaat van {name} blijft stil.",
+        "quietAnon": "Het apparaat van de andere ouder blijft stil.",
+        "stayQuietNamed": "Blijft bij het kind. Het apparaat van {name} blijft stil.",
+        "stayQuietAnon": "Blijft bij het kind. Het apparaat van de andere ouder blijft stil.",
+        "staying": "Blijft bij het kind",
+        "notReachedNamed": "Het apparaat van {name} niet bereikt, het blijft alarmeren",
+        "notReachedAnon": "Het apparaat van de andere ouder niet bereikt, het blijft alarmeren",
+        "nobodyElse": "Geen ander apparaat verbonden. Niemand anders wordt gealarmeerd.",
+        "notConfirmed": "Niet bevestigd. Alarmen staan weer aan.",
+        "otherVisitUntil": "{name} is bij het kind tot {time}",
+        "otherVisit": "{name} is bij het kind",
+        "otherStay": "{name} blijft bij het kind. Geluidsalarmen uit.",
+        "alertsOn": "Alarmen aan",
+        "otherEnded": "{name} is niet meer bij het kind. Alarmen weer aan.",
+        "otherUnconfirmed": "{name} heeft niet bevestigd. Alarmen weer aan.",
+        "otherLostNamed": "Het apparaat van {name} is niet verbonden. Alarmen weer aan.",
+        "otherLostAnon": "Het apparaat van de andere ouder is niet verbonden. Alarmen weer aan.",
+        "otherParent": "De andere ouder"
       },
       "batteryAlert": {
         "label": "Batterij babyapparaat",
@@ -1012,11 +1036,6 @@
         "fallbackHeadphones": "Koptelefoon losgekoppeld, meldingen nu via de telefoonluidspreker",
         "fallbackBluetooth": "Bluetooth losgekoppeld, meldingen nu via de telefoonluidspreker",
         "bluetoothDevice": "Bluetooth-apparaat"
-      },
-      "softAlert": {
-        "description": "Als een pauze eindigt doordat het stil was in de kamer, begint de volgende geluidsmelding een tijdje zacht: eerst scherm en trillen, toon en audio alleen als het geluid doorgaat. Zet het uit om meteen volledig gewaarschuwd te worden.",
-        "switch": "Zachte melding na een pauze",
-        "window": "Zachte melding duurt"
       },
       "adaptVolume": {
         "description": "Als een alarm begint, luistert het apparaat een seconde naar de kamer en start zachter in een stille kamer en luider in een rumoerige. Het geluid wordt nooit opgenomen of bewaard.",
@@ -1107,6 +1126,15 @@
     "parent": {
       "quietUnknownWeb": "Stille modus onbekend · zet hem aan op het babyapparaat",
       "rereportCue": "De baby maakt weer geluid",
+      "otherVisit": "{name} is bij het kind",
+      "otherVisitUntil": "{name} is bij het kind tot {time}",
+      "otherStay": "{name} blijft bij het kind. Geluidsalarmen uit.",
+      "alertsOn": "Alarmen aan",
+      "childEnded": "{name} is niet meer bij het kind. Alarmen weer aan.",
+      "childUnconfirmed": "{name} heeft niet bevestigd. Alarmen weer aan.",
+      "childLost": "Het apparaat van {name} is niet verbonden. Alarmen weer aan.",
+      "childLostNoName": "Het apparaat van de andere ouder is niet verbonden. Alarmen weer aan.",
+      "otherParent": "De andere ouder",
       "soundGate": "Tik om het meldingsgeluid aan te zetten",
       "soundGateTitle": "Het meldingsgeluid staat uit",
       "soundGateBody": "Uw browser heeft één tik nodig voordat GuardedSleep meldingen mag afspelen.",
@@ -1189,7 +1217,6 @@
       "coach": "Houd ingedrukt om met je kind te praten.",
       "unconfirmed": "Je stem is op het babyapparaat mogelijk niet hoorbaar.",
       "audibleUncertain": "De laatste berichten waren op het babyapparaat mogelijk niet hoorbaar. Controleer het volume.",
-      "afterListen": "{seconds} s meeluisteren · tik om te blijven luisteren",
       "permissionTitle": "Microfoon om te praten",
       "permissionBody": "Om met het kind te praten heeft GuardedSleep de microfoon nodig zolang je de knop ingedrukt houdt.",
       "permissionAllow": "Microfoon toestaan",

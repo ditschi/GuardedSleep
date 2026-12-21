@@ -596,7 +596,7 @@ class LinkConnectionsTest : LinkHarness() {
             u.pairings.store(Role.BABY, it).save(pairing("p${it.value}"))
         }
         u.controller.chooseRole(Role.BABY)
-        u.settings.update { it.copy(pauseUntilWallMs = 42L, pauseNoiseSeen = true) }
+        u.settings.update { it.copy(pauseUntilWallMs = 42L) }
         return u
     }
 
@@ -608,7 +608,6 @@ class LinkConnectionsTest : LinkHarness() {
         u.controller.forgetConnection(Role.BABY, ONE)
 
         assertNull(u.settings.current.pauseUntilWallMs)
-        assertFalse(u.settings.current.pauseNoiseSeen)
     }
 
     // spec: pairing/forget-one-parent-device
@@ -619,7 +618,6 @@ class LinkConnectionsTest : LinkHarness() {
         u.controller.forgetConnection(Role.BABY, ONE)
 
         assertEquals(42L, u.settings.current.pauseUntilWallMs)
-        assertTrue(u.settings.current.pauseNoiseSeen)
     }
 
     // spec: device-setup/dialog-outdated-at-confirm-failure
