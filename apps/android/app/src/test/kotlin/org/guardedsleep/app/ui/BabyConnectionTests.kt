@@ -6,6 +6,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -22,6 +23,8 @@ import org.guardedsleep.app.ui.screens.BabyMonitorScreen
 import org.guardedsleep.app.ui.screens.HomeScreen
 import org.guardedsleep.app.ui.theme.GuardedSleepTheme
 import org.junit.Assert.assertEquals
+import org.guardedsleep.app.ui.common.LocalOverKeyguard
+import org.guardedsleep.app.ui.model.ConnectedNames
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -39,12 +42,18 @@ class BabyConnectionTests : ShotBase() {
     }
 
     // spec: parent-invite/removed-at-the-cot
+    // spec: pairing/someone-else-paired-first
     @Test
     fun theBabyNamesTheParentAndNotMyDeviceForgetsThePairingAfterConfirmation() = runComposeUiTest {
         val c =
             FakeAppController(
                 app = BabyApp,
-                baby = BabyMonitorState(link = Connected, parentName = "Lena"),
+                baby =
+                    BabyMonitorState(
+                        link = Connected,
+                        parentName = "Lena",
+                        connectedNames = ConnectedNames(listOf("Lena")),
+                    ),
             )
         show(c)
         onNodeWithTag("baby_connected_to").performScrollTo().assertIsDisplayed()
@@ -57,13 +66,60 @@ class BabyConnectionTests : ShotBase() {
         assertEquals("forgetPairing", c.calls.last())
     }
 
+    // spec: pairing/nobody-connected
     @Test
-    fun noConnectedLineWithoutAParent() = runComposeUiTest {
+    fun theLineSaysNobodyIsConnectedWithoutAParent() = runComposeUiTest {
         show(FakeAppController(app = BabyApp, baby = BabyMonitorState(link = Connected)))
-        onNodeWithTag("baby_connected_to").assertDoesNotExist()
+        onNodeWithTag("baby_connected_to")
+            .performScrollTo()
+            .assertTextEquals("No parent device is connected")
         onNodeWithTag("baby_not_my_device").assertDoesNotExist()
     }
 
+    // spec: pairing/every-connected-name
+    @Test
+    fun theLineNamesEveryConnectedParentDeviceInOrder() = runComposeUiTest {
+        val names = ConnectedNames(listOf("Mum's phone", "Dad's phone"))
+        val c =
+            FakeAppController(
+                app = BabyApp,
+                baby = BabyMonitorState(link = Connected, connectedNames = names),
+            )
+        show(c)
+        onNodeWithTag("baby_connected_to")
+            .performScrollTo()
+            .assertTextEquals("Connected: Mum's phone, Dad's phone")
+        c.babyFlow.value =
+            BabyMonitorState(link = Connected, connectedNames = ConnectedNames(listOf("Mum's phone")))
+        onNodeWithTag("baby_connected_to").assertTextEquals("Connected: Mum's phone")
+    }
+
+    // spec: pairing/no-names-over-the-lock-screen-failure-guard
+    @Test
+    fun overTheLockScreenTheLineIsTheCountOnly() = runComposeUiTest {
+        val names = ConnectedNames(listOf("Mum's phone", "Dad's phone"))
+        setContent {
+            CompositionLocalProvider(
+                LocalUiEnv provides TestEnv,
+                LocalOverKeyguard provides true,
+            ) {
+                GuardedSleepTheme(Theme.DARK, forceDark = true) {
+                    BabyMonitorScreen(
+                        FakeAppController(
+                            app = BabyApp,
+                            baby = BabyMonitorState(link = Connected, connectedNames = names),
+                        ),
+                        onSettings = {},
+                    )
+                }
+            }
+        }
+        onNodeWithTag("baby_connected_to")
+            .performScrollTo()
+            .assertTextEquals("2 parents connected")
+    }
+
+    // spec: pairing/refused-parent
     @Test
     fun theSecurityWarningShowsForARefusedParentOnly() = runComposeUiTest {
         val c = FakeAppController(app = BabyApp, baby = BabyMonitorState(link = Connected))

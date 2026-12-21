@@ -537,12 +537,23 @@ enum class ParentChipUi {
     NOT_MONITORING,
 }
 
+/**
+ * The saved names of the connected parent devices in the order they connected in this run
+ * (`pairing` "Parent device shown on the baby unit"). Local and private: the names never reach
+ * [toString], so no log or crash report holds them.
+ */
+data class ConnectedNames(val names: List<String> = emptyList()) {
+    override fun toString(): String = "ConnectedNames(count=${names.size})"
+}
+
 data class BabyMonitorState(
     val link: LinkUi = LinkUi(),
     /** The parent chip of the kiosk, set by the platform from the core link states. */
     val parentChip: ParentChipUi = ParentChipUi.WAITING,
     /** Connected of paired parent devices; null unless two parent pairings exist. */
     val parentDevices: ParentDevicesUi? = null,
+    /** Every connected parent device by its saved name; the unlocked monitor line (never the kiosk). */
+    val connectedNames: ConnectedNames = ConnectedNames(),
     /**
      * Manage changes tonight a manager made, until the kiosk acknowledges them; null when none
      * (`parent-manager-role` "Notices after a removal stay until seen").

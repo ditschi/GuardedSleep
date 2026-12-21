@@ -7,6 +7,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -24,8 +25,9 @@ import org.junit.Test
 
 /**
  * "Let another parent device join" (`baby-hub-five-parents`, link-supervision "Mum lets grandma
- * join" and "Join from the baby device"): the item sits in the parent's More sheet while connected
- * and on the unlocked baby screen, and each asks the controller; the core decides the rest.
+ * join"): the item sits in the parent's More sheet while connected and asks the controller; the
+ * core decides the rest. The baby unit has no such button: it offers "Allow" in its Parent devices
+ * list (`baby-parent-devices-list`).
  */
 class LetAnotherJoinTests : ShotBase() {
     private fun ComposeUiTest.show(content: @Composable () -> Unit) = setContent {
@@ -61,12 +63,16 @@ class LetAnotherJoinTests : ShotBase() {
         onNodeWithTag("parent_let_another_join").assertDoesNotExist()
     }
 
+    // spec: pairing/join-button-gone-from-the-baby-unit
     @Test
-    fun theUnlockedBabyScreenOffersItAndTheTapAsksTheController() = runComposeUiTest {
+    fun theUnlockedBabyScreenHasNoJoinButtonButTheParentDevicesEntry() = runComposeUiTest {
         val c = FakeAppController(app = BabyApp, baby = BabyMonitorState(link = Connected))
         show { BabyMonitorScreen(c, {}) }
-        onNodeWithTag("baby_let_another_join").performScrollTo().assertIsDisplayed()
-        onNodeWithTag("baby_let_another_join").performClick()
-        assertEquals(1, c.joinCalls())
+        onNodeWithTag("baby_manage_parents")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .assertTextEquals("Parent devices")
+        onNodeWithTag("baby_let_another_join").assertDoesNotExist()
+        assertEquals(0, c.joinCalls())
     }
 }

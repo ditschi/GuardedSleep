@@ -26,6 +26,8 @@ Rows of the acceptance vocabulary for this capability (see [`openspec/glossary.m
 
 | Term                 | DSL                                                      | Meaning                                                                                               |
 | -------------------- | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| connected names      | `seesConnectedParentNames`                               | The unlocked baby unit names every connected parent device, in the order they connected.              |
+| nobody connected     | `seesNoConnectedParentDevice`                            | The unlocked baby unit names no parent device ("No parent device is connected").                      |
 | saved connections    | `seesSavedConnections`                                   | The device lists exactly this many saved connections.                                                 |
 | saved pairings kept  | `seesSavedPairingsKept`                                  | Each saved connection of before still has its PSK and pin.                                            |
 | invite shown         | `seesInvite`                                             | The device shows an invite for another device.                                                        |
