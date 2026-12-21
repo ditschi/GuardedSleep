@@ -98,6 +98,26 @@ class MemorySwitches(var saved: PersistedSwitches = PersistedSwitches()) : Switc
 val testKey = SecretKeySpec(ByteArray(32) { (it * 7 + 1).toByte() }, "AES")
 
 /** A fully wired [DevSound] over temp folders and a virtual clock. */
+/** Records what the review would play; never touches an audio device. */
+class FakePcmPlayer : PcmPlayer {
+    val played = mutableListOf<ShortArray>()
+    var stops = 0
+    private var done: (() -> Unit)? = null
+
+    override fun play(pcm: ShortArray, rateHz: Int, onDone: () -> Unit): Boolean {
+        played += pcm
+        done = onDone
+        return true
+    }
+
+    override fun stop() {
+        stops++
+        done = null
+    }
+
+    fun finish() = done?.invoke()
+}
+
 class DevSoundRig(
     root: File,
     val clock: FakeClock = FakeClock(elapsed = 1_000_000, wall = 1_700_000_000_000),
@@ -106,6 +126,7 @@ class DevSoundRig(
     engineAvailable: Boolean = true,
     val worker: Worker = InlineWorker,
     capBytes: Long = DevSoundStore.CAP_BYTES,
+    val player: FakePcmPlayer = FakePcmPlayer(),
 ) {
     val storeDir = File(root, "devsound")
     val exportDir = File(root, "ext/sound-export")
@@ -122,6 +143,7 @@ class DevSoundRig(
             clock = clock,
             device = DeviceInfo("TestPhone", "14", "0.0.1-test"),
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
+            player = player,
         )
 
     private var sampleIndex = 0L

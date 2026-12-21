@@ -37,6 +37,9 @@ interface DevSoundHook {
 
     fun onMonitoringStart()
 
+    /** The baby run ended: the review may play snippets again. */
+    fun onMonitoringStop()
+
     /** Retention, cap and export-expiry sweep; best effort, called now and then. */
     fun sweep()
 }

@@ -136,6 +136,12 @@ class DevSoundNeverDelaysAlertTest {
                 clock = clock,
                 device = DeviceInfo("TestPhone", "14", "0"),
                 scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
+                player =
+                    object : PcmPlayer {
+                        override fun play(pcm: ShortArray, rateHz: Int, onDone: () -> Unit) = false
+
+                        override fun stop() = Unit
+                    },
             )
         runBlocking { dev.awaitSettled() }
         return dev
@@ -202,6 +208,8 @@ class DevSoundNeverDelaysAlertTest {
         override fun onNoiseEventSent(at: ElapsedMs) = error("sent")
 
         override fun onMonitoringStart() = error("start")
+
+        override fun onMonitoringStop() = error("stop")
 
         override fun sweep() = error("sweep")
     }
