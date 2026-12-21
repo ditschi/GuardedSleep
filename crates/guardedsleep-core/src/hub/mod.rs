@@ -780,6 +780,12 @@ impl BabyHub {
         });
     }
 
+    /// A seed for a link started again: one per restart of this run, so no two attempt ids repeat.
+    fn next_restart_seed(&mut self) -> u64 {
+        self.restarts += 1;
+        self.entropy ^ self.restarts.wrapping_mul(0xD1B5_4A32_D192_ED03)
+    }
+
     fn run_step(&mut self, step: Step, now: u64, out: &mut Vec<HubAction>) {
         match step {
             Step::Release(id) => self.release_link(id, None, now, out),
@@ -789,8 +795,7 @@ impl BabyHub {
             Step::Close(id) => self.close_link(id, now, out),
             Step::Reopen(id) | Step::Open(id) => {
                 self.waves.remove(id.0);
-                self.restarts += 1;
-                let seed = self.entropy ^ self.restarts.wrapping_mul(0xD1B5_4A32_D192_ED03);
+                let seed = self.next_restart_seed();
                 self.drive(id, now, LinkInput::Start { entropy: seed }, out);
                 self.seed_missed(id, now);
                 self.join_gate(id, out);
