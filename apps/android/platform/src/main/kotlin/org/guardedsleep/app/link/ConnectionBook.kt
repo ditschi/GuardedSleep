@@ -14,8 +14,8 @@ internal class ConnectionBook(
     private val pairings: RolePairings,
     /** Today as a local epoch day. */
     val today: () -> Int = { 0 },
-    /** The hub of the running session has a verified link to this parent right now. */
-    private val connectedNow: (Role, ConnectionId) -> Boolean = { _, _ -> false },
+    /** The running session: whether a parent is connected and its status line (baby unit). */
+    private val runs: RunForgetter? = null,
 ) {
     /**
      * The pairing this session uses: the user's choice while it still exists, else the default
@@ -97,8 +97,9 @@ internal class ConnectionBook(
                 it.isDefault,
                 it.id == active,
                 LastUsedDay.clamped(it.lastUsedDay, today),
-                connected = connectedNow(role, it.id),
+                connected = runs?.connectedNow(role, it.id) ?: false,
                 manager = it.manager,
+                status = if (role == Role.BABY) runs?.rowStatusOf(role, it.id) else null,
             )
         }
     }

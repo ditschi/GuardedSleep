@@ -519,6 +519,14 @@
         "usedDaysAgo": "{count, plural, one {Folosit ultima dată acum # zi} few {Folosit ultima dată acum # zile} other {Folosit ultima dată acum # de zile}}",
         "forgotten": "{name} uitat",
         "letAnotherJoin": "Lasă un alt dispozitiv de părinte să se alăture",
+        "statusPlacesFull": "Neconectat. Două dispozitive sunt conectate; pot fi doar două în același timp.",
+        "statusAllowed": "Se poate conecta 2 minute. Deschide GuardedSleep pe {name}.",
+        "statusNotConnected": "Neconectat.",
+        "statusReconnecting": "Se reconectează singur.",
+        "statusWaiting": "Așteaptă acest dispozitiv.",
+        "statusStopped": "Monitorizarea s-a oprit pe acest dispozitiv.",
+        "statusNeedsPairAgain": "Neconectat. Asociază din nou acest dispozitiv.",
+        "allowParent": "Permite",
         "manageParents": "Gestionează dispozitivele părinților"
       },
       "missed": {

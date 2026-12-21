@@ -519,6 +519,14 @@
         "usedDaysAgo": "{count, plural, other {最後の使用は#日前}}",
         "forgotten": "{name}を削除しました",
         "letAnotherJoin": "ほかの親機の参加を許可する",
+        "statusPlacesFull": "未接続です。2台が接続中です。同時に接続できるのは2台までです。",
+        "statusAllowed": "2分間接続できます。{name} で GuardedSleep を開いてください。",
+        "statusNotConnected": "未接続です。",
+        "statusReconnecting": "自動で再接続しています。",
+        "statusWaiting": "この端末を待っています。",
+        "statusStopped": "この端末での見守りは停止しました。",
+        "statusNeedsPairAgain": "未接続です。この端末をもう一度ペアリングしてください。",
+        "allowParent": "許可",
         "manageParents": "保護者のデバイスを管理"
       },
       "missed": {

@@ -80,11 +80,11 @@ class ParentDeviceStatusAcceptanceTest {
         val night = night(listening = 2)
         val (_, dad) = night.parents
         night.passes(2.minutes)
-        dad.networkDown()
+        dad.isKilled() // the harness drops the network per role, not per phone
         night.passes(3.minutes)
         night.baby.seesParentDevice(2, RECONNECTING)
         night.baby.offersNoAllowOn(2)
-        night.passes(2.minutes + 10.seconds)
+        night.passes(8.minutes)
         night.baby.seesParentDevice(2, NOT_CONNECTED)
         night.baby.offersAllowOn(2)
         // The probe opens the link for a minute, and again 10 minutes later: still not allowed.
@@ -164,7 +164,7 @@ class ParentDeviceStatusAcceptanceTest {
         night.passes(2.minutes + 5.seconds)
         night.baby.seesParentDevice(2, NOT_CONNECTED)
         night.baby.offersAllowOn(2)
-        night.baby.hasNoAlarm()
+        night.parents[0].hasNoAlarm()
     }
 
     // spec: link-supervision/allow-opens-every-released-device

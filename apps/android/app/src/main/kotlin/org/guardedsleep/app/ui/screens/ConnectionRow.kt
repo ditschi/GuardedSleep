@@ -44,12 +44,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.ui.common.Body
+import org.guardedsleep.app.ui.common.ControlLabel
 import org.guardedsleep.app.ui.common.Glyph
 import org.guardedsleep.app.ui.common.GlyphButton
 import org.guardedsleep.app.ui.common.GlyphLabel
+import org.guardedsleep.app.ui.common.QuietButton
 import org.guardedsleep.app.ui.common.lastUsedText
 import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.ConnectionUi
+import org.guardedsleep.app.ui.model.ParentDeviceStatus
 import org.guardedsleep.app.ui.model.Role
 
 /** One saved connection together with the role it belongs to (its rows act on that role). */
@@ -129,6 +132,8 @@ internal class ConnectionRowActions(
     val onAutoConnect: (Boolean) -> Unit,
     /** Baby: lets this parent device manage the baby device, or not (`parent-manager-role`). */
     val onManager: (Boolean) -> Unit = {},
+    /** Baby: "Allow" on a row that is not connected (`baby-parent-devices-list`). */
+    val onAllow: () -> Unit = {},
 )
 
 /**
@@ -182,7 +187,18 @@ internal fun ConnectionRow(spec: ConnectionRowSpec, actions: ConnectionRowAction
         ) {
             ConnectionTexts(spec, key)
         }
-        if (spec.role == Role.BABY) ManagerSwitch(key, spec.connection.manager, actions.onManager)
+        if (spec.role == Role.BABY) {
+            if (spec.connection.status?.offersAllow == true) {
+                QuietButton(
+                    ControlLabel(
+                        stringResource(R.string.native_ui_connections_allow_parent),
+                        "connection_allow_button_$key",
+                    ),
+                    actions.onAllow,
+                )
+            }
+            ManagerSwitch(key, spec.connection.manager, actions.onManager)
+        }
         ConnectionButtons(
             RowButtonsSpec(key, spec, renameLabel, forgetLabel, moreLabel),
             RowButtonsActions(rename, forget, pencilFocus, menu, actions.onAutoConnect),
@@ -216,6 +232,14 @@ private fun ConnectionTexts(spec: ConnectionRowSpec, key: String) {
             Modifier.semantics(mergeDescendants = true) {}.testTag("connection_manager_label_$key"),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.primary,
+        )
+    }
+    val status = spec.connection.status
+    if (status != null && status != ParentDeviceStatus.CONNECTED) {
+        Body(
+            parentStatusText(status, spec.label),
+            Modifier.semantics(mergeDescendants = true) {},
+            tag = "connection_status_$key",
         )
     }
     if (spec.connection.connected) {
@@ -340,3 +364,28 @@ private fun ManagerSwitch(key: String, on: Boolean, onChange: (Boolean) -> Unit)
         )
     }
 }
+
+/**
+ * The one sentence under a parent device row (`baby-parent-devices-list`). "Connected" keeps its
+ * own note, which also says why the row cannot be forgotten; the row shows that note instead.
+ */
+@Composable
+internal fun parentStatusText(status: ParentDeviceStatus, name: String): String =
+    when (status) {
+        ParentDeviceStatus.CONNECTED ->
+            stringResource(R.string.native_ui_connections_connected_locked)
+        ParentDeviceStatus.PLACES_FULL ->
+            stringResource(R.string.native_ui_connections_status_places_full)
+        ParentDeviceStatus.ALLOWED ->
+            stringResource(R.string.native_ui_connections_status_allowed, name)
+        ParentDeviceStatus.NOT_CONNECTED,
+        ParentDeviceStatus.FAILED ->
+            stringResource(R.string.native_ui_connections_status_not_connected)
+        ParentDeviceStatus.RECONNECTING ->
+            stringResource(R.string.native_ui_connections_status_reconnecting)
+        ParentDeviceStatus.WAITING -> stringResource(R.string.native_ui_connections_status_waiting)
+        ParentDeviceStatus.STOPPED_ON_PARENT ->
+            stringResource(R.string.native_ui_connections_status_stopped)
+        ParentDeviceStatus.NEEDS_PAIR_AGAIN ->
+            stringResource(R.string.native_ui_connections_status_needs_pair_again)
+    }

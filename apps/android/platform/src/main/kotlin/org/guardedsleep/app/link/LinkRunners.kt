@@ -154,7 +154,13 @@ internal class RunnerAssembly(
                 connectedFlag.persistResume(owned, owned.map { bits[it.seatIndex] })
                 if (host.isCurrent(primary)) host.connectionsChanged()
             },
-            onStatus = { s -> if (host.isCurrent(primary)) host.babyModel.onParentDevices(s) },
+            onStatus = { s ->
+                if (host.isCurrent(primary)) {
+                    applyRowStatuses(s, seatRuns)
+                    host.babyModel.onParentDevices(s)
+                    host.connectionsChanged()
+                }
+            },
             onParentRemoved = { seat ->
                 val run = seatRuns[seat.link]
                 if (run != null && host.isCurrent(primary)) host.parentRemoved(run)

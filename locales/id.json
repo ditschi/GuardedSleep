@@ -519,6 +519,14 @@
         "usedDaysAgo": "{count, plural, other {Terakhir digunakan # hari lalu}}",
         "forgotten": "{name} dilupakan",
         "letAnotherJoin": "Izinkan perangkat orang tua lain bergabung",
+        "statusPlacesFull": "Tidak terhubung. Dua perangkat sedang terhubung; hanya dua yang bisa terhubung sekaligus.",
+        "statusAllowed": "Bisa terhubung selama 2 menit. Buka GuardedSleep di {name}.",
+        "statusNotConnected": "Tidak terhubung.",
+        "statusReconnecting": "Menyambung ulang sendiri.",
+        "statusWaiting": "Menunggu perangkat ini.",
+        "statusStopped": "Pemantauan di perangkat ini telah berhenti.",
+        "statusNeedsPairAgain": "Tidak terhubung. Pasangkan perangkat ini lagi.",
+        "allowParent": "Izinkan",
         "manageParents": "Kelola perangkat orang tua"
       },
       "missed": {

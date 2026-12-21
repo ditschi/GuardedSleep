@@ -17,8 +17,8 @@ interface LinkSupervisionVerbs : DeviceContext {
     fun letsAnotherParentJoin() = me.letAnotherParentJoin()
 
     /**
-     * The baby unit's Parent devices list shows [status] for the parent device at [place] (1 is
-     * the first paired).
+     * The baby unit's Parent devices list shows [status] for the parent device at [place] (1 is the
+     * first paired).
      */
     fun seesParentDevice(place: Int, status: ParentDeviceStatus?) {
         val row = parentRow(place)
@@ -39,6 +39,7 @@ interface LinkSupervisionVerbs : DeviceContext {
     fun allowsParentDevice(place: Int) {
         offersAllowOn(place)
         me.letAnotherParentJoin()
+        driver.advance(1_000) // the runner thread handles the tap
     }
 
     /** The list shows no status line on any row (the baby unit is not monitoring). */

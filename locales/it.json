@@ -519,6 +519,14 @@
         "usedDaysAgo": "{count, plural, one {Ultimo uso # giorno fa} many {Ultimo uso # di giorni fa} other {Ultimo uso # giorni fa}}",
         "forgotten": "{name} dimenticato",
         "letAnotherJoin": "Lascia unire un altro dispositivo dei genitori",
+        "statusPlacesFull": "Non connesso. Due dispositivi sono connessi; al massimo due alla volta.",
+        "statusAllowed": "Può connettersi per 2 minuti. Apri GuardedSleep su {name}.",
+        "statusNotConnected": "Non connesso.",
+        "statusReconnecting": "Si riconnette da solo.",
+        "statusWaiting": "In attesa di questo dispositivo.",
+        "statusStopped": "Il monitoraggio si è fermato su questo dispositivo.",
+        "statusNeedsPairAgain": "Non connesso. Associa di nuovo questo dispositivo.",
+        "allowParent": "Consenti",
         "manageParents": "Gestisci i dispositivi dei genitori"
       },
       "missed": {

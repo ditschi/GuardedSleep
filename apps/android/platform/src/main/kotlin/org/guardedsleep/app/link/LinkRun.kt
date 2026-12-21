@@ -11,6 +11,7 @@ import org.guardedsleep.app.pairing.StoredPairing
 import org.guardedsleep.app.pairing.TurnCredentials
 import org.guardedsleep.app.pairing.storedMailboxesFor
 import org.guardedsleep.app.ui.model.ConnectionId
+import org.guardedsleep.app.ui.model.ParentDeviceStatus
 import org.guardedsleep.app.ui.model.Role
 import uniffi.guardedsleep_core.LinkResume
 
@@ -150,6 +151,9 @@ internal class Run(
     var hub: BabyHubHost? = null
     /** The core's link id of this run in the hub (the index of a saved link; ids can skip). */
     var seatIndex = 0
+
+    /** The hub's row state of this parent in the baby unit's list; null outside monitoring. */
+    @Volatile var rowStatus: ParentDeviceStatus? = null
 
     /**
      * The [TombstoneStore] slot of a tombstone seat (it answers `places_removed` only), else null.

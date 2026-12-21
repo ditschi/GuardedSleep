@@ -519,6 +519,14 @@
         "usedDaysAgo": "{count, plural, zero {آخر استخدام قبل # يوم} one {آخر استخدام قبل يوم واحد} two {آخر استخدام قبل يومين} few {آخر استخدام قبل # أيام} many {آخر استخدام قبل # يومًا} other {آخر استخدام قبل # يوم}}",
         "forgotten": "تم نسيان {name}",
         "letAnotherJoin": "السماح لجهاز آخر للوالدين بالانضمام",
+        "statusPlacesFull": "غير متصل. هناك جهازان متصلان؛ لا يمكن أن يتصل أكثر من جهازين في الوقت نفسه.",
+        "statusAllowed": "يمكنه الاتصال لمدة دقيقتين. افتح GuardedSleep على {name}.",
+        "statusNotConnected": "غير متصل.",
+        "statusReconnecting": "يعيد الاتصال تلقائيًا.",
+        "statusWaiting": "في انتظار هذا الجهاز.",
+        "statusStopped": "توقفت المراقبة على هذا الجهاز.",
+        "statusNeedsPairAgain": "غير متصل. اقرن هذا الجهاز مرة أخرى.",
+        "allowParent": "سماح",
         "manageParents": "إدارة أجهزة الوالدين"
       },
       "missed": {

@@ -519,6 +519,14 @@
         "usedDaysAgo": "{count, plural, one {Senast använd för # dag sedan} other {Senast använd för # dagar sedan}}",
         "forgotten": "{name} glömd",
         "letAnotherJoin": "Låt en annan föräldraenhet ansluta",
+        "statusPlacesFull": "Inte ansluten. Två enheter är anslutna; bara två kan vara det samtidigt.",
+        "statusAllowed": "Kan ansluta i 2 minuter. Öppna GuardedSleep på {name}.",
+        "statusNotConnected": "Inte ansluten.",
+        "statusReconnecting": "Ansluter igen av sig själv.",
+        "statusWaiting": "Väntar på den här enheten.",
+        "statusStopped": "Övervakningen har stoppats på den här enheten.",
+        "statusNeedsPairAgain": "Inte ansluten. Para ihop den här enheten igen.",
+        "allowParent": "Tillåt",
         "manageParents": "Hantera föräldraenheter"
       },
       "missed": {

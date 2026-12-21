@@ -519,6 +519,14 @@
         "usedDaysAgo": "{count, plural, one {Sidst brugt for # dag siden} other {Sidst brugt for # dage siden}}",
         "forgotten": "{name} glemt",
         "letAnotherJoin": "Lad en anden forældreenhed deltage",
+        "statusPlacesFull": "Ikke forbundet. To enheder er forbundet; der kan kun være to ad gangen.",
+        "statusAllowed": "Kan forbinde i 2 minutter. Åbn GuardedSleep på {name}.",
+        "statusNotConnected": "Ikke forbundet.",
+        "statusReconnecting": "Forbinder igen af sig selv.",
+        "statusWaiting": "Venter på denne enhed.",
+        "statusStopped": "Overvågningen er stoppet på denne enhed.",
+        "statusNeedsPairAgain": "Ikke forbundet. Par denne enhed igen.",
+        "allowParent": "Tillad",
         "manageParents": "Administrer forældreenheder"
       },
       "missed": {

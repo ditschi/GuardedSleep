@@ -519,6 +519,14 @@
         "usedDaysAgo": "{count, plural, one {Son kullanım # gün önce} other {Son kullanım # gün önce}}",
         "forgotten": "{name} unutuldu",
         "letAnotherJoin": "Başka bir ebeveyn cihazının katılmasına izin ver",
+        "statusPlacesFull": "Bağlı değil. İki cihaz bağlı; aynı anda en fazla iki cihaz bağlanabilir.",
+        "statusAllowed": "2 dakika boyunca bağlanabilir. {name} cihazında GuardedSleep'i açın.",
+        "statusNotConnected": "Bağlı değil.",
+        "statusReconnecting": "Kendiliğinden yeniden bağlanıyor.",
+        "statusWaiting": "Bu cihaz bekleniyor.",
+        "statusStopped": "Bu cihazda izleme durdu.",
+        "statusNeedsPairAgain": "Bağlı değil. Bu cihazı yeniden eşleştirin.",
+        "allowParent": "İzin ver",
         "manageParents": "Ebeveyn cihazlarını yönet"
       },
       "missed": {

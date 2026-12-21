@@ -519,6 +519,14 @@
         "usedDaysAgo": "{count, plural, other {마지막 사용: #일 전}}",
         "forgotten": "{name} 삭제됨",
         "letAnotherJoin": "다른 부모 기기의 참여 허용",
+        "statusPlacesFull": "연결되지 않았어요. 기기 두 대가 연결되어 있고, 동시에 두 대까지만 연결할 수 있어요.",
+        "statusAllowed": "2분 동안 연결할 수 있어요. {name}에서 GuardedSleep을 여세요.",
+        "statusNotConnected": "연결되지 않았어요.",
+        "statusReconnecting": "스스로 다시 연결하는 중이에요.",
+        "statusWaiting": "이 기기를 기다리는 중이에요.",
+        "statusStopped": "이 기기에서 모니터링이 중지되었어요.",
+        "statusNeedsPairAgain": "연결되지 않았어요. 이 기기를 다시 페어링하세요.",
+        "allowParent": "허용",
         "manageParents": "부모 기기 관리"
       },
       "missed": {

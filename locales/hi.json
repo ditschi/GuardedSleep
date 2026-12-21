@@ -519,6 +519,14 @@
         "usedDaysAgo": "{count, plural, one {आखिरी बार # दिन पहले इस्तेमाल किया} other {आखिरी बार # दिन पहले इस्तेमाल किया}}",
         "forgotten": "{name} को भुला दिया गया",
         "letAnotherJoin": "किसी अन्य अभिभावक डिवाइस को जुड़ने दें",
+        "statusPlacesFull": "जुड़ा नहीं है। दो डिवाइस जुड़े हैं; एक समय में केवल दो ही जुड़ सकते हैं।",
+        "statusAllowed": "2 मिनट के लिए जुड़ सकता है। {name} पर GuardedSleep खोलें।",
+        "statusNotConnected": "जुड़ा नहीं है।",
+        "statusReconnecting": "अपने आप फिर से जुड़ रहा है।",
+        "statusWaiting": "इस डिवाइस का इंतज़ार है।",
+        "statusStopped": "इस डिवाइस पर निगरानी रुक गई है।",
+        "statusNeedsPairAgain": "जुड़ा नहीं है। इस डिवाइस को फिर से पेयर करें।",
+        "allowParent": "अनुमति दें",
         "manageParents": "अभिभावक डिवाइस प्रबंधित करें"
       },
       "missed": {

@@ -1,6 +1,7 @@
 package org.guardedsleep.app.link
 
 import org.guardedsleep.app.ui.model.ConnectionId
+import org.guardedsleep.app.ui.model.ParentDeviceStatus
 import org.guardedsleep.app.ui.model.Role
 
 /**
@@ -18,6 +19,10 @@ internal class RunForgetter(
         val r = babyRun(role) ?: return false
         return r.allLinks.any { it.slot == slot && it.verified }
     }
+
+    /** The hub's row status of the parent of [slot]; null when no baby session runs. */
+    fun rowStatusOf(role: Role, slot: ConnectionId): ParentDeviceStatus? =
+        babyRun(role)?.allLinks?.firstOrNull { it.slot == slot }?.rowStatus
 
     /** Forgets the link of [slot] in the running baby session's hub (the hub refuses a trusted). */
     fun forget(slot: ConnectionId): RunForget {

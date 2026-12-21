@@ -519,6 +519,14 @@
         "usedDaysAgo": "{count, plural, one {Ostatnio używano # dzień temu} few {Ostatnio używano # dni temu} many {Ostatnio używano # dni temu} other {Ostatnio używano # dnia temu}}",
         "forgotten": "Zapomniano: {name}",
         "letAnotherJoin": "Pozwól dołączyć innemu urządzeniu rodzica",
+        "statusPlacesFull": "Brak połączenia. Połączone są dwa urządzenia; naraz mogą być tylko dwa.",
+        "statusAllowed": "Może się połączyć przez 2 minuty. Otwórz GuardedSleep na urządzeniu {name}.",
+        "statusNotConnected": "Brak połączenia.",
+        "statusReconnecting": "Łączy się ponownie samo.",
+        "statusWaiting": "Czeka na to urządzenie.",
+        "statusStopped": "Monitorowanie na tym urządzeniu zostało zatrzymane.",
+        "statusNeedsPairAgain": "Brak połączenia. Sparuj to urządzenie ponownie.",
+        "allowParent": "Zezwól",
         "manageParents": "Zarządzaj urządzeniami rodziców"
       },
       "missed": {

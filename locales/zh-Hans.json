@@ -519,6 +519,14 @@
         "usedDaysAgo": "{count, plural, other {上次使用于 # 天前}}",
         "forgotten": "已忘记{name}",
         "letAnotherJoin": "允许另一台家长设备加入",
+        "statusPlacesFull": "未连接。已有两台设备连接；同时最多只能有两台。",
+        "statusAllowed": "可连接 2 分钟。请在 {name} 上打开 GuardedSleep。",
+        "statusNotConnected": "未连接。",
+        "statusReconnecting": "正在自动重新连接。",
+        "statusWaiting": "正在等待此设备。",
+        "statusStopped": "此设备上的监听已停止。",
+        "statusNeedsPairAgain": "未连接。请重新配对此设备。",
+        "allowParent": "允许",
         "manageParents": "管理家长设备"
       },
       "missed": {
