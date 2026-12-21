@@ -307,6 +307,7 @@ interface TonePlan {
 export function tonePlanForLink(snapshot: LinkSnapshot): TonePlan {
   const none: TonePlan = { toneEveryMs: null, continuousAlarm: false };
   const { phase, level, acknowledged } = snapshot;
+  if (snapshot.toneless) return none;
   if (phase === "failed_needs_user" && snapshot.wasConnected) {
     return tonePlanForLink({ ...snapshot, phase: "reconnecting", level: 2 });
   }

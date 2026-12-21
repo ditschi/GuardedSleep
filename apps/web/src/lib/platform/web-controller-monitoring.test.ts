@@ -481,17 +481,15 @@ describe("WebController: contract state from the core", () => {
   });
 });
 
-describe("going-to-the-baby claim (multi-parent-pairings slice g)", () => {
-  // spec: parent-alerts/claim-during-an-alert
-  it("claimNoise becomes the core input start_child_state, listen does not", async () => {
+describe("following the other parent's child state (one-quiet-rule)", () => {
+  // spec: parent-alerts/alerts-on-ends-the-silence-on-one-device
+  it("alertsOn becomes the core input alerts_on and starts no state", async () => {
     const t = setup();
     await pairedParent(t);
 
-    t.controller.setListen("on");
+    t.controller.alertsOn();
+
+    expect(t.core.types()).toContain("alerts_on");
     expect(t.core.types()).not.toContain("start_child_state");
-
-    t.controller.claimNoise();
-
-    expect(t.core.types()).toContain("start_child_state");
   });
 });

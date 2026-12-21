@@ -29,6 +29,8 @@ export interface LinkSnapshot {
   causeHint: CauseHint | null;
   /** The link had verified before; a terminal failure then still alarms (defence in depth). */
   wasConnected: boolean;
+  /** The core's `alert_mode` is `screen_vibration`: the connection alarm sounds no tone. */
+  toneless?: boolean | undefined;
 }
 
 /**
@@ -46,8 +48,6 @@ export interface AlertSink {
   vibrate(): void;
   /** One short pulse (the calm re-report cue), apart from the alert's vibration. */
   pulseOnce?(): void;
-  /** Another parent claimed the event: tone and vibration stop (true) or resume (false). */
-  claimedElsewhere?(active: boolean): void;
   /** "Stop sound": ends the sound of the current noise event. */
   stopNoiseSound(): void;
   notice(notice: Notice): void;

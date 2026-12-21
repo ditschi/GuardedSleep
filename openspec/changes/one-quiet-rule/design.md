@@ -209,9 +209,15 @@ The notification actions and the Quick Settings tile keep their places and get t
 
 ## Open Questions
 
-Not blocking. The copy round of 2026-12-21 settled the strings (task 8.1): "device" never "phone", no "Watching" wording; Quiet ended by tap reads "Alerts on.", at its time "Alerts on again. Gentle until {time}"; the Listen tile reads "Listen in for 1 min"; the other device has end lines for ended, did not confirm and lost, and the fallback "The other parent". Still open: the other device shows no end time until the core event carries one.
+None open. Settled by the owner on 2026-12-21 (copy round and review of the open points):
 
-- Locale time formats for "until 03:17" in the 20 locales.
+- A confirmed 8 h question repeats after 8 h.
+- No gentle start after any child-state end.
+- The holder ends its own state locally as `unconfirmed` 3 min after the first loud-child ask, because the hub does not tell the holder.
+- A gate without a sample for 3 s counts as quiet for the loud-child rule only.
+- `alert_mode` and `ask_loud_child` are optional on the wire.
+- Copy: every line says "device", never "phone"; the other-parent lines, the end lines and the empty-name fallback "The other parent" are confirmed (strings marked in `example-map.md`).
+- Locale time formats follow the device's clock format in every locale.
 
 ## Review answers (2026-12-20)
 

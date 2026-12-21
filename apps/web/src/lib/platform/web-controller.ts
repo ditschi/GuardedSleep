@@ -925,13 +925,12 @@ export class WebController implements AppController {
     this.parentModel.dismissRiskyChip();
   }
 
-  /** The claim of a running alert (`multi-parent-pairings` 7.3); the core decides if it holds. */
-  claimNoise(): void {
+  /** "Alerts on": the core releases this device; the model hides the state until it ends. */
+  alertsOn(): void {
     const driver = this.run?.driver;
     if (!driver) return;
-    this.parentModel.markClaimSent(this.deps.clock.elapsedMs());
-    // stub for the child state UI step: the claim becomes a started visit.
-    driver.input({ type: "start_child_state", mode: "visit" });
+    this.parentModel.alertsOn();
+    driver.input({ type: "alerts_on" });
   }
 
   acknowledgeAlarm(): void {

@@ -42,9 +42,6 @@
     statusHeadline($t, statusKindOf($parent.link), $parent.link, connectionName($app.peerName)),
   );
 
-  const elsewhere = $derived($parent.claimedElsewhere);
-  const claimResult = $derived($parent.claimResult);
-
   /** One tap starts Quiet for the core's default time; the banner then extends or ends it. */
   function pause(): void {
     controller.startPause();
@@ -92,33 +89,6 @@
   {/snippet}
   {#snippet quiet()}
     {#if !ended}
-      {#if elsewhere !== null}
-        <p class="gs-alert__sentence" data-testid="claim_elsewhere">
-          {$t("native.ui.noiseAlert.otherGoingToBaby", {
-            name: elsewhere.name ?? $t("native.ui.noiseAlert.otherParentDefaultName"),
-            time: formatClock(elsewhere.sinceWallMs, $locale),
-          })}
-        </p>
-      {/if}
-      {#if claimResult !== null}
-        <p class="gs-alert__sentence" data-testid="claim_result">
-          {$t(
-            claimResult === "delivered"
-              ? "native.ui.noiseAlert.claimDelivered"
-              : "native.ui.noiseAlert.claimNotDelivered",
-          )}
-        </p>
-      {/if}
-      {#if $parent.claimOffered}
-        <Button
-          variant="alert-outline"
-          block
-          testid="claim_action"
-          onclick={() => controller.claimNoise()}
-        >
-          {$t("native.ui.noiseAlert.claimAction")}
-        </Button>
-      {/if}
       <div class="gs-alert__row">
         {#if $parent.listen === "on" && $parent.listenUntilElapsedMs !== null}
           <ListenLine

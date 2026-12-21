@@ -265,6 +265,15 @@ function pauseActions(parent: Stores["parent"], log: Log) {
   } satisfies Partial<AppController>;
 }
 
+function parentStubs(log: Log) {
+  return {
+    acknowledgeAlarm: stub(log, "acknowledgeAlarm"),
+    alertsOn: stub(log, "alertsOn"),
+    requestSilenceBaby: stub(log, "requestSilenceBaby"),
+    tryReconnectNow: stub(log, "tryReconnectNow"),
+  };
+}
+
 /** The parent monitor: listen, pause, alerts, restored and missed notices, the page guard. */
 function parentActions({ parent, pageGuard }: Stores, log: Log) {
   return {
@@ -289,10 +298,7 @@ function parentActions({ parent, pageGuard }: Stores, log: Log) {
       log("dismissRiskyChip");
       parent.update((s) => ({ ...s, riskyChipDismissed: true }));
     },
-    acknowledgeAlarm: stub(log, "acknowledgeAlarm"),
-    claimNoise: stub(log, "claimNoise"),
-    requestSilenceBaby: stub(log, "requestSilenceBaby"),
-    tryReconnectNow: stub(log, "tryReconnectNow"),
+    ...parentStubs(log),
     dismissMissedEvents() {
       log("dismissMissedEvents");
       parent.update((s) => ({ ...s, missed: null }));
