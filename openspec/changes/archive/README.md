@@ -49,6 +49,7 @@ The ADR → OpenSpec migration, one change per capability:
 
 ## Context notes
 
+- **`2026-12-21-one-quiet-rule`:** Quiet replaces Pause on the parent device (10 min, two ways back only), "With the child" replaces the 3 min claim, and talk and Listen share one rule; its delta specs are merged into `parent-alerts`, `audio-monitoring`, `link-supervision` and `talk-back`.
 - **ADR-018 (2026-10-23):** the alpha tester setup changes with `alpha-connection-model` and `add-offline-lan`. Revised 2026-11-02: internet signaling goes through the project server (`gs.mydata.rocks`) and own relays in parallel, with the project TURN on the same host and a disclosed off switch; the public Nostr relays of the first revision (2026-10-23) were dropped, and offline LAN stays in the alpha. Mobile-data rounds therefore run through the project server and its TURN; a pair fails visibly with the `server_unreachable` or `media_blocked` troubleshooter only when the server or every path is unreachable.
 
 ## Withdrawn changes

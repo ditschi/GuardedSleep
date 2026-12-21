@@ -50,8 +50,7 @@ impl LinkGate {
         self.gate.restart_hold(MonoMs::new(now.0));
     }
 
-    /// Whether this link's gate is open now: it saw a loud sound and has not yet seen the quiet
-    /// that closes it. `event` then names the event that opened it.
+    /// Whether this link's gate is open now (a sound it saw has not yet ended).
     pub(super) fn is_loud(&self) -> bool {
         self.gate.is_loud()
     }

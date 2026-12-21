@@ -5,7 +5,7 @@ use super::LinkAction;
 use super::constants::{LEVEL1_MS, LEVEL3_MS, MEDIA_BLOCKED_AFTER, UNREACHABLE_AFTER_MS};
 use super::event::{LinkEvent, emit};
 use super::state::{Link, Mode};
-use super::status::{LinkState, LinkStatus};
+use super::status::{AlertMode, LinkState, LinkStatus};
 use crate::mailbox::MailboxKind;
 use crate::protocol::Role;
 
@@ -136,7 +136,20 @@ impl Link {
             Mode::PlacesFull => {
                 LinkStatus::plain(LinkState::Stopped, None, Some(PLACES_FULL_CAUSE.to_owned()))
             }
-            Mode::Running => self.running_status(hint, out),
+            Mode::Running => {
+                let status = self.running_status(hint, out);
+                // Levels 2 and 3 on the device that holds a child state are screen and vibration only.
+                let screen_only = status.level >= 2 && self.holds_child_state();
+                LinkStatus {
+                    alert_mode: if screen_only {
+                        AlertMode::ScreenVibration
+                    } else {
+                        AlertMode::Tone
+                    },
+                    ask_loud_child: self.loud_child_asked(),
+                    ..status
+                }
+            }
         })
     }
 
@@ -200,6 +213,8 @@ impl Link {
             } else {
                 self.with_chain_slot(self.next_level_at(natural, down_since))
             },
+            alert_mode: AlertMode::Tone,
+            ask_loud_child: false,
         }
     }
 

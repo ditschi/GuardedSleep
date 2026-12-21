@@ -5,6 +5,8 @@ import org.guardedsleep.app.tile.TileTapResult
 import org.guardedsleep.app.tile.tapTile
 import org.guardedsleep.app.ui.model.AlertPresetUi
 import org.guardedsleep.app.ui.model.AlertSettingUi
+import org.guardedsleep.app.ui.model.ChildModeUi
+import org.guardedsleep.app.ui.model.ChildNoteUi
 import org.guardedsleep.app.ui.model.SilenceRequest
 import org.guardedsleep.app.ui.model.StartVolumeUi
 
@@ -46,8 +48,37 @@ interface ParentAlertsVerbs : DeviceContext {
         }
     }
 
-    fun pauses(duration: Duration) =
-        me.startPause(duration.inWholeMinutes.toInt(), undoExtended = false)
+    /** The parent taps Quiet: noise alerts on this device are silent for 10 minutes. */
+    fun startsQuiet() = me.startPause()
+
+    /** The parent taps "+10 min": the end moves 10 minutes later, at most 30 minutes from now. */
+    fun extendsQuiet() = me.extendPause()
+
+    /** The parent taps the Quiet chip: Quiet ends at once, with no gentle start. */
+    fun endsQuiet() = me.endPause()
+
+    /** The parent taps "I'm going to the child": the state "With the child" starts. */
+    fun goesToTheChild() = me.goToTheChild()
+
+    /** The parent holds "I'm staying with the child" for 1 second: the staying state starts. */
+    fun staysWithTheChild() = me.stayWithTheChild()
+
+    /** The parent taps "Yes, still with the child" at a question. */
+    fun confirmsStillWithTheChild() = me.confirmStillWithTheChild()
+
+    /** The parent taps "No longer with the child": the state ends on both parent devices. */
+    fun leavesTheChild() = me.leaveTheChild()
+
+    /** The other parent taps "Alerts on": this device alone leaves the silence of a state. */
+    fun turnsAlertsOn() = me.alertsOn()
+
+    /**
+     * A screen-reader user activates "I'm staying with the child" once (the control arms) or again
+     * within 5 s (the state starts), on the device's elapsed clock.
+     */
+    fun armsStaying() {
+        if (stayArming.activate(driver.elapsedMs())) me.stayWithTheChild()
+    }
 
     /** The parent asks the baby phone to silence itself. */
     fun requestsSilence() = me.requestSilenceBaby()
@@ -58,13 +89,10 @@ interface ParentAlertsVerbs : DeviceContext {
     /** The system removed the baby phone's quiet-mode rule. */
     fun losesQuietRule() = driver.removeQuietRule()
 
-    /**
-     * The parent taps the Quick Settings tile; [screenReader] is whether a screen reader is active.
-     * On a locked screen the pause waits for [unlocks].
-     */
-    fun tapsQuickSettingsTile(screenReader: Boolean = false) {
+    /** The parent taps the Quick Settings tile. On a locked screen Quiet waits for [unlocks]. */
+    fun tapsQuickSettingsTile() {
         val result =
-            tapTile(me, driver.wallMs(), screenReader) { block ->
+            tapTile(me, driver.wallMs()) { block ->
                 if (locked) pendingUnlock = block else block.run()
             }
         if (result == TileTapResult.OPEN_APP) appOpened = true
@@ -170,21 +198,68 @@ interface ParentAlertsVerbs : DeviceContext {
     private val pauseUi
         get() = me.parent.value.pause
 
-    fun seesPauseFor(duration: Duration) {
+    /** Quiet runs on this device and ends at [duration] from now unless a breakthrough comes. */
+    fun seesQuietUntil(duration: Duration) {
         val remaining = pauseUi?.let { it.untilWallMs - driver.wallMs() }
         check(remaining == duration.inWholeMilliseconds) {
-            "$role sees a pause with $remaining ms left, not $duration"
+            "$role sees Quiet with $remaining ms left, not $duration"
         }
     }
 
-    fun seesUndoFor(duration: Duration) {
-        val left = pauseUi?.undoUntilWallMs?.let { it - driver.wallMs() }
-        check(left == duration.inWholeMilliseconds) {
-            "$role sees an undo of $left ms, not $duration"
+    /** No Quiet runs on this device. */
+    fun seesNoQuiet() = check(pauseUi == null) { "$role sees Quiet: $pauseUi" }
+
+    /** This device holds "With the child"; the next question comes [duration] from now. */
+    fun seesWithTheChildUntil(duration: Duration) {
+        val state = me.parent.value.childState
+        val remaining = state?.untilWallMs?.let { it - driver.wallMs() }
+        check(state?.mode == ChildModeUi.VISIT && remaining == duration.inWholeMilliseconds) {
+            "$role sees the state $state with $remaining ms left, not a visit with $duration"
         }
     }
 
-    fun seesNoPause() = check(pauseUi == null) { "$role sees a pause: $pauseUi" }
+    /** This device holds "Staying with the child": no time is shown. */
+    fun seesStayingWithTheChild() {
+        val state = me.parent.value.childState
+        check(state?.mode == ChildModeUi.STAY && state.untilWallMs == null) {
+            "$role sees the state $state, not staying"
+        }
+    }
+
+    /** The other parent device holds a state (going, or staying with [staying]). */
+    fun seesOtherParentWithTheChild(staying: Boolean = false) {
+        val other = me.parent.value.otherChildState
+        val mode = if (staying) ChildModeUi.STAY else ChildModeUi.VISIT
+        check(other?.mode == mode) { "$role sees the other parent's state $other, not $mode" }
+    }
+
+    /** No child state, own or the other parent's, silences this device. */
+    fun seesNoChildState() {
+        val p = me.parent.value
+        check(p.childState == null && p.otherChildState == null) {
+            "$role still sees a state: ${p.childState} / ${p.otherChildState}"
+        }
+    }
+
+    /** The question "Still with the child?" is open on this device. */
+    fun seesStillWithTheChildQuestion() =
+        check(me.parent.value.childQuestion != null) { "$role sees no question" }
+
+    /** No question "Still with the child?" is open on this device. */
+    fun seesNoStillWithTheChildQuestion() =
+        check(me.parent.value.childQuestion == null) { "$role still sees the question" }
+
+    /** The holder is told that the other parent device was not reached. */
+    fun seesOtherParentNotReached() {
+        val note = me.parent.value.childNote
+        check(note is ChildNoteUi.NotReached) { "$role sees the note $note, not 'not reached'" }
+    }
+
+    /** Quiet ended early because the child was loud for 60 s within 120 s; the full alert runs. */
+    fun seesBreakthrough() =
+        check(pauseUi == null && me.parent.value.noiseSinceWallMs != null) {
+            "$role sees no breakthrough: pause $pauseUi, noise ${me.parent.value.noiseSinceWallMs}"
+        }
 
     fun seesAppOpened() = check(appOpened) { "$role did not open the app" }
 

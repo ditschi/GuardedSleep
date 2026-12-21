@@ -12,7 +12,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -32,8 +31,6 @@ import org.guardedsleep.app.ui.common.GlyphIcon
 import org.guardedsleep.app.ui.common.ListenButton
 import org.guardedsleep.app.ui.common.ListenUi
 import org.guardedsleep.app.ui.common.MetaLine
-import org.guardedsleep.app.ui.common.PAUSE_TAP_MINUTES
-import org.guardedsleep.app.ui.common.PauseSnackbar
 import org.guardedsleep.app.ui.common.PrimaryButton
 import org.guardedsleep.app.ui.common.QuietButton
 import org.guardedsleep.app.ui.common.RestoredCard
@@ -47,7 +44,6 @@ import org.guardedsleep.app.ui.common.TalkStatusActions
 import org.guardedsleep.app.ui.common.TalkStatusView
 import org.guardedsleep.app.ui.common.TalkTile
 import org.guardedsleep.app.ui.common.formatClock
-import org.guardedsleep.app.ui.common.pauseTileLabel
 import org.guardedsleep.app.ui.common.peerDisplayName
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.LinkPhase
@@ -55,7 +51,6 @@ import org.guardedsleep.app.ui.model.ListenMode
 import org.guardedsleep.app.ui.model.OtherParentUi
 import org.guardedsleep.app.ui.model.SilenceStatus
 import org.guardedsleep.app.ui.theme.StateColors
-import org.guardedsleep.app.wiring.ScreenReader
 
 /**
  * The scrolling middle: cards and banners, the hero line and sound strip, the way out of an outage.
@@ -99,12 +94,6 @@ private fun ColumnScope.MiddleCards(frame: MonitorFrame, controller: AppControll
             tag = "parent_stale_pairing_hint",
         )
     }
-    if (frame.app.coachPending) {
-        CoachCard(controller) {
-            controller.dismissCoach()
-            ui.sheet = ParentSheet.PROBE
-        }
-    }
     if (restoredAfterMs == null) {
         p.missed?.let { MissedCard(it, frame.wall) { controller.dismissMissedEvents() } }
     }
@@ -115,6 +104,7 @@ private fun ColumnScope.MiddleCards(frame: MonitorFrame, controller: AppControll
         onMore = { ui.sheet = ParentSheet.BANNERS },
     )
     LinkLines(frame)
+    ChildStateCards(p, controller)
     AlertSettingRisk(controller, frame.runningAlertSetting)
 }
 
@@ -290,7 +280,7 @@ private fun AckControls(frame: MonitorFrame, controller: AppController) {
     }
 }
 
-/** The pinned dock: talk status, pause Undo, Listen, then the Talk, Pause and More tiles. */
+/** The pinned dock: talk status, Listen, then the Talk, Quiet and More tiles. */
 @Composable
 internal fun ColumnScope.MonitorDock(
     frame: MonitorFrame,
@@ -303,23 +293,17 @@ internal fun ColumnScope.MonitorDock(
             p,
             frame.clocks,
             ui.talkHint,
-            coachVisible =
-                frame.connected && !frame.settings.talkCoachSeen && !frame.app.coachPending,
+            coachVisible = frame.connected && !frame.settings.talkCoachSeen,
         ),
         TalkStatusActions(
             onKeepListening = { controller.setListen(ListenMode.ON) },
+            onExtendListen = { controller.extendListen() },
             onStopListening = { controller.setListen(ListenMode.OFF) },
             onPermissionResult = { controller.talkPermissionResult(it) },
             onPermissionDismiss = { controller.dismissTalkPermission() },
             onCoachDismiss = { controller.dismissTalkCoach() },
         ),
     )
-    // The core offers the Undo (`undo_until_ms`); a pause from a running alert has none.
-    val pause = p.pause
-    if (pause?.undoUntilWallMs?.let { it > frame.wall } == true) {
-        val minutes = ((pause.untilWallMs - frame.wall + 59_999L) / 60_000L).toInt()
-        PauseSnackbar(minutes, onUndo = { controller.undoPause() })
-    }
     ListenButton(ListenUi(p.listen, frame.connected), { controller.setListen(it) })
     DockRow(frame, controller, ui)
 }
@@ -327,7 +311,6 @@ internal fun ColumnScope.MonitorDock(
 /** Unequal widths keep every one-line label whole: "Pause noise alerts" is the longest. */
 @Composable
 private fun DockRow(frame: MonitorFrame, controller: AppController, ui: MonitorUi) {
-    val ctx = LocalContext.current
     DockTiles { w ->
         TalkTile(
             frame.p,
@@ -344,16 +327,13 @@ private fun DockRow(frame: MonitorFrame, controller: AppController, ui: MonitorU
         DockTile(
             DockTileSpec(
                 Glyph.PAUSE,
-                pauseTileLabel(frame.paused),
-                stringResource(R.string.native_ui_pause_button),
+                stringResource(R.string.native_ui_pause_chip),
+                stringResource(R.string.native_ui_pause_chip),
                 "alert_pause_button",
                 active = frame.paused,
             ),
-            // One tap pauses for 10 minutes; the banner changes or ends it.
-            {
-                if (!frame.paused)
-                    controller.startPause(PAUSE_TAP_MINUTES, ScreenReader.active(ctx))
-            },
+            // One tap starts Quiet for 10 minutes; the banner extends or ends it.
+            { if (!frame.paused) controller.startPause() },
             w(1.4f),
         )
         DockTile(

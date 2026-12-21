@@ -254,7 +254,7 @@ maestro_once() { # serial flow [-e KEY=VALUE...]
 }
 
 # Every emulator's screen and view tree right after a failed flow: Maestro's report names only the missing id,
-# not what was on the screen instead (AC-13d: claim_action missing on A, alert screen or not unknown).
+# not what was on the screen instead (AC-13d: child_go_action missing on A, alert screen or not unknown).
 save_screens() {
 	local tag=$1 dev
 	for dev in "${DEVICES[@]}"; do
@@ -352,7 +352,7 @@ launch() { # serial role psk [psk2: the baby's second parent pairing, AC-13] [ps
 	adb -s "$serial" shell am start -n "$PKG/$DEBUG_LAUNCH" \
 		--es role "$role" --es psk_b64url "$psk" "${more[@]}" --es signal_urls "$SIGNAL" \
 		--es turn_url "$TURN_URL" --es turn_user poc --es turn_pass poc --es relay_only true \
-		--es auto_listen "$LAUNCH_LISTEN" --es inject_fallback false --es talk_volume high --es heartbeat_interval_ms "$HB_INTERVAL_MS" --es alarm_after_ms "$ALARM_AFTER_MS" --es noise_hold_ms "${NOISE_HOLD_MS:-500}" >/dev/null
+		--es auto_listen "$LAUNCH_LISTEN" --es inject_fallback false --es talk_volume high --es heartbeat_interval_ms "$HB_INTERVAL_MS" --es alarm_after_ms "$ALARM_AFTER_MS" --es noise_hold_ms "${NOISE_HOLD_MS:-1000}" >/dev/null
 }
 
 # First event time (epoch ms) matching a pattern with t > $3, or empty.
@@ -723,7 +723,7 @@ launch_conn() { # serial role psk
 	adb -s "$1" shell am start -n "$PKG/$DEBUG_LAUNCH" \
 		--es role "$2" --es psk_b64url "$3" --es signal_urls "$CONN_SIGNAL" --es relay_only true \
 		--es auto_listen false --es inject_fallback false --es talk_volume high --es heartbeat_interval_ms "$HB_INTERVAL_MS" \
-		--es alarm_after_ms "$ALARM_AFTER_MS" --es noise_hold_ms "${NOISE_HOLD_MS:-500}" >/dev/null
+		--es alarm_after_ms "$ALARM_AFTER_MS" --es noise_hold_ms "${NOISE_HOLD_MS:-1000}" >/dev/null
 }
 tap() { curl -sf --max-time 5 "$CONN_CTL$1"; }
 conn_stream_start() { # GS_POC lines only: the whole logcat of 11 minutes is far too large
@@ -936,8 +936,8 @@ fi
 # estimate go to $OUT/multi-measure.txt (the emulator's battery model is an approximation). AC-13f then
 # measures A and B both connected for MULTI_CONNECTED_MINUTES against byte bounds, and AC-13g fills the
 # places (the baby holds 5 saved pairings) and shows a third parent the places-full notice.
-# The claim and the claimed-elsewhere answer are asserted in the UI by id (claim_action, claim_result,
-# claim_elsewhere): the platform logs no claim events.
+# The claim and the claimed-elsewhere answer are asserted in the UI by id (child_go_action, child_state_card,
+# other_child_state): the platform logs no claim events.
 MEASURE="$OUT/multi-measure.txt"
 net_bytes() { # serial: "rx tx" of all interfaces but lo (device wide: the apps are the only traffic)
 	adb -s "$1" shell cat /proc/net/dev | tr -d '\r' | awk -F'[: ]+' 'NR > 2 && $2 != "lo" { rx += $3; tx += $11 } END { print rx + 0, tx + 0 }'
@@ -1069,8 +1069,8 @@ ac13_claim() {
 	wait_event_after "$PARENT" 'alert .*kind=noise' "${t_a:-0}" 30 || fail AC-13 "no noise alert on parent A"
 	wait_event_after "$PARENT_B" 'alert .*kind=noise' "${t_b:-0}" 30 || fail AC-13 "no noise alert on parent B"
 	if [[ "$HAVE_MAESTRO" == 1 ]]; then
-		maestro_run "$PARENT" claim-noise.yaml || fail AC-13 "A could not claim or never saw the answer (claim_action, claim_result)"
-		maestro_assert "$PARENT_B" assert-claimed-elsewhere.yaml || fail AC-13 "B did not show the other parent on the way (claim_elsewhere)"
+		maestro_run "$PARENT" claim-noise.yaml || fail AC-13 "A could not claim or never saw the answer (child_go_action, child_state_card)"
+		maestro_assert "$PARENT_B" assert-claimed-elsewhere.yaml || fail AC-13 "B did not show the other parent on the way (other_child_state)"
 		pass AC-13d "one cry alerted both parents; A claimed and saw the answer, B showed the other parent on the way"
 	else
 		log "AC-13 claim skipped: no maestro"

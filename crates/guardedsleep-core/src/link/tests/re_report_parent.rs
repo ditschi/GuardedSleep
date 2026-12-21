@@ -4,6 +4,7 @@
 //! name in the debug text, `ShortVibration`, until the green slice fixes the variant.
 
 use super::alert_sequence::{NOW, Run};
+use super::child_state_visit::{tone_or_channel, vibrations};
 use super::common::*;
 use super::pause_end::{ended_within, paused_monitor, start_pause};
 use crate::link::*;
@@ -50,15 +51,6 @@ fn after_a_full_alarm() -> Run {
     let mut r = Run::quiet(&[(NOW, NOW)]);
     full_alarm(&mut r, 4_900, 1);
     r
-}
-
-/// The other parent claimed event 1 at 8 s.
-fn silenced_by_the_other_parent(r: &mut Run) {
-    let msg = DataMessage::NoiseAckedElsewhere {
-        event: event(1),
-        since: 8_000,
-    };
-    clocked(&mut r.l, at(8_000)).on_peer_message(msg, &mut Vec::new());
 }
 
 #[test]
@@ -113,27 +105,7 @@ fn a_re_report_of_a_test_event_is_a_normal_alert() {
 }
 
 #[test]
-// spec: parent-alerts/silenced-parent-stays-calm
-fn a_silenced_parent_gets_no_vibration_from_a_re_report() {
-    let mut r = after_a_full_alarm();
-    silenced_by_the_other_parent(&mut r);
-    let text = re_report(&mut r, 50_900, 1);
-    assert!(!text.contains("ShortVibration"), "{text}");
-}
-
-#[test]
-// spec: parent-alerts/full-alarm-rings-the-silenced-parent
-fn a_full_alarm_with_a_new_number_rings_the_silenced_parent() {
-    let mut r = after_a_full_alarm();
-    silenced_by_the_other_parent(&mut r);
-    let text = full_alarm(&mut r, 54_900, 2);
-    assert!(text.contains("NoiseAlert"), "{text}");
-    r.advance_to(56_000);
-    assert!(!r.channels_due().is_empty(), "{:?}", r.alert_events());
-}
-
-#[test]
-// spec: parent-alerts/paused-parent-gets-nothing-and-no-breakthrough
+// spec: parent-alerts/quiet-parent-gets-nothing-and-no-breakthrough
 fn re_reports_during_a_pause_give_nothing_and_never_end_it() {
     let mut r = paused_monitor();
     // The full alarm that names event 1 arrives in the pause; one loud report is no breakthrough.
@@ -180,7 +152,7 @@ fn a_running_talk_alone_keeps_the_parent_calm() {
 }
 
 #[test]
-// spec: parent-alerts/paused-parent-gets-nothing-and-no-breakthrough
+// spec: parent-alerts/quiet-parent-gets-nothing-and-no-breakthrough
 fn a_pause_alone_keeps_the_parent_calm() {
     let mut r = after_a_full_alarm();
     r.input_at(at(10_000), start_pause());
@@ -190,23 +162,12 @@ fn a_pause_alone_keeps_the_parent_calm() {
 
 #[test]
 // spec: parent-alerts/no-vibration-while-talking-or-listening
-fn no_short_vibration_while_the_listen_after_a_talk_runs() {
+fn no_short_vibration_in_an_event_a_talk_took_part_in() {
     let mut r = after_a_full_alarm();
-    r.l.arm_after_listen_for_test(60_000);
-    let during = re_report(&mut r, 50_900, 1);
-    assert!(!during.contains("ShortVibration"), "{during}");
-    let after = re_report(&mut r, 90_900, 1);
-    assert!(after.contains("ShortVibration"), "{after}");
-}
-
-#[test]
-// spec: parent-alerts/no-vibration-while-talking-or-listening
-fn no_short_vibration_in_an_event_a_talk_press_covered() {
-    let mut r = after_a_full_alarm();
-    // A press of the talk button marks the running event covered (`press_talk`); a live talk
+    // A granted talk marks the running event as talked (`talk_granted`); a live talk
     // needs a verified link, which this fake-clock setup does not have.
     if let Some(e) = r.l.watch.event.as_mut() {
-        e.talk_covered = true;
+        e.talked = true;
     }
     let text = re_report(&mut r, 50_900, 1);
     assert!(!text.contains("ShortVibration"), "{text}");
@@ -220,4 +181,46 @@ fn a_noise_alert_without_the_marker_is_a_full_alarm_as_before() {
     let text = full_alarm(&mut r, 50_900, 1);
     assert!(text.contains("NoiseAlert"), "{text}");
     assert!(!text.contains("ShortVibration"), "{text}");
+}
+
+/// Event `seq` opens at `open` and re-reports every 5 s until `to`: nothing it does vibrates or
+/// sounds, whatever the alerts before it did.
+fn assert_calm_event(r: &mut Run, seq: u32, open: u64, to: u64) {
+    let before = (vibrations(r), tone_or_channel(r));
+    full_alarm(r, open, seq);
+    for ms in (open + 5_000..=to).step_by(5_000) {
+        let text = re_report(r, ms, seq);
+        assert!(!text.contains("ShortVibration"), "{text}");
+    }
+    r.advance_to(to + 1_000);
+    assert_eq!(
+        (vibrations(r), tone_or_channel(r)),
+        before,
+        "{:?}",
+        r.timeline
+    );
+}
+
+#[test]
+// spec: parent-alerts/quiet-parent-gets-nothing-and-no-breakthrough
+fn a_quiet_without_an_alert_keeps_the_re_reports_of_an_event_that_opens_in_it_calm() {
+    let mut r = paused_monitor();
+    assert_calm_event(&mut r, 1, 5_000, 40_000);
+}
+
+#[test]
+// spec: parent-alerts/quiet-parent-gets-nothing-and-no-breakthrough
+fn a_new_event_in_a_quiet_that_began_during_an_older_one_keeps_its_re_reports_calm() {
+    let mut r = after_a_full_alarm();
+    r.input_at(at(10_000), start_pause());
+    // The first event's window is over long before the second one opens in the same Quiet.
+    assert_calm_event(&mut r, 2, 150_000, 185_000);
+}
+
+#[test]
+// spec: parent-alerts/quiet-parent-gets-nothing-and-no-breakthrough
+fn a_restored_quiet_keeps_the_re_reports_of_an_event_that_opens_afterwards_calm() {
+    let mut r = Run::quiet(&[(NOW, NOW)]);
+    r.input_at(at(1_000), LinkInput::RestorePause { until_ms: 600_000 });
+    assert_calm_event(&mut r, 1, 5_000, 40_000);
 }

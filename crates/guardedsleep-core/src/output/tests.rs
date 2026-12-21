@@ -51,7 +51,6 @@ fn alert_ended_by_pause() {
         10_000,
         &LinkEvent::PauseStarted {
             until_ms: 1_810_000,
-            undo_until_ms: None,
         },
     );
     assert_eq!(
@@ -153,6 +152,8 @@ fn status(level: u8) -> LinkEvent {
             last_alive_ms: None,
             down_since_ms: None,
             next_level_at_ms: None,
+            alert_mode: crate::link::AlertMode::Tone,
+            ask_loud_child: false,
         },
     }
 }

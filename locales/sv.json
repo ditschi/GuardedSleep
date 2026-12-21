@@ -58,12 +58,12 @@
       "noiseText": "Babyenheten hör ett ljud.",
       "noiseTestTitle": "Testlarm",
       "noiseTestText": "Det här är ett test. Babyenheten förblir tyst.",
-      "actionPause": "Pausa 10 min",
+      "actionPause": "Tyst",
       "actionChecking": "Jag tittar",
       "tileConnected": "Ansluten",
       "tileConnecting": "Ansluter",
       "tileNoConnection": "Ingen anslutning",
-      "tilePausedUntil": "Pausad till {time}",
+      "tilePausedUntil": "Tyst till {time}",
       "tileNotMonitoring": "Ingen övervakning",
       "linkLostTitle": "Anslutningen bröts",
       "linkLostText": "Ingen anslutning till babyenheten. Titta till barnet nu.",
@@ -94,7 +94,9 @@
       "promptText": "Babyenheten är inte ansluten än. Fortsätta försöka eller avsluta övervakningen?",
       "actionKeepTrying": "Fortsätt försöka",
       "actionStopMonitoring": "Avsluta övervakningen",
-      "actionClaim": "Jag går"
+      "actionGoToChild": "Jag går till barnet",
+      "otherChildPublic": "Den andra föräldern är hos barnet",
+      "otherChildNamed": "{name} är hos barnet"
     },
     "ui": {
       "common": {
@@ -377,7 +379,10 @@
       "listen": {
         "idle": "Lyssna",
         "disabled": "Lyssna när du är ansluten",
-        "idleSub": "Tryck för att höra rummet",
+        "idleSub": "Lyssna i 1 min",
+        "line": "Lyssnar, {seconds} s",
+        "extend": "+1 min",
+        "stop": "Stopp",
         "on": "Lyssnar · tryck för att stoppa",
         "onSub": "Rummets ljud i högtalaren",
         "disabledSub": "Inte ansluten just nu",
@@ -385,17 +390,14 @@
         "stateOff": "Lyssnar inte"
       },
       "pause": {
-        "button": "Pausa ljudlarm",
-        "minutes": "{minutes} min",
-        "end": "Avsluta pausen",
-        "tile": "Pausa ljudlarm",
-        "tilePaused": "Pausad",
-        "snackbar": "Ljudlarm pausade i {minutes} min",
-        "undo": "Ångra",
-        "bannerUntil": "Pausad till {time}, eller efter {minutes} min tystnad",
         "bannerGentle": "Mjuka larm till {time}",
-        "noiseIndicatorQuiet": "Tyst hittills",
-        "noiseIndicatorNoise": "Ljud hördes under pausen"
+        "quietUntil": "Tyst till {time}",
+        "rule": "Bara den här enheten. Larm igen efter 1 min gråt.",
+        "chip": "Tyst",
+        "extend": "+10 min",
+        "gentleNote": "Larmen är på igen. Mjuka till {time}",
+        "watchingNote": "Larm på.",
+        "breakthroughNote": "Högt i 1 min. Tystnaden slut"
       },
       "probe": {
         "button": "Testlarm",
@@ -523,12 +525,6 @@
         "none": "Inga ljud under avbrottet.",
         "unknown": "Vi vet inte vad som hände mellan {start} och {end}.",
         "unknownAt": "Vi vet inte vad som hände klockan {time}."
-      },
-      "coach": {
-        "bar": "Grönt betyder att du övervakar. Om det blir rött eller försvinner övervakar du inte.",
-        "listen": "Tryck på Lyssna för att höra rummet.",
-        "test": "Kör ett testlarm så att du vet hur ett larm känns.",
-        "runTest": "Kör testlarm nu"
       },
       "alert": {
         "title": "Barnet låter",
@@ -744,7 +740,6 @@
         "stopAction": "Sluta prata",
         "stopButton": "Stopp",
         "lockHint": "Tala kan inte låsas",
-        "afterListen": "Lyssnar i {seconds} s · tryck för att fortsätta",
         "coach": "Håll för att prata med ditt barn.",
         "permBody": "För att tala med barnet behöver GuardedSleep mikrofonen medan du håller knappen.",
         "permAllow": "Tillåt mikrofon",
@@ -932,12 +927,35 @@
         "counterA11y": "{duration}, sedan {time}",
         "sentenceSound": "Rummets ljud spelas upp på den här enheten.",
         "testHeadline": "Testlarm mottaget",
-        "testSilent": "Barnenheten förblev tyst.",
-        "claimAction": "Jag går till bebisen",
-        "claimDelivered": "Den andra föräldraenheten vet att du går.",
-        "claimNotDelivered": "Den andra föräldraenheten kunde inte nås. Båda enheterna fortsätter larma.",
-        "otherGoingToBaby": "{name} går till bebisen · {time}",
-        "otherParentDefaultName": "Den andra föräldraenheten"
+        "testSilent": "Barnenheten förblev tyst."
+      },
+      "child": {
+        "go": "Jag går till barnet",
+        "stay": "Jag stannar hos barnet",
+        "stayHint": "Håll in för att stanna hos barnet",
+        "stayArmed": "Aktivera igen inom 5 s för att stanna",
+        "leave": "Inte längre hos barnet",
+        "yes": "Ja, fortfarande hos barnet",
+        "question": "Fortfarande hos barnet?",
+        "visitUntil": "Hos barnet till {time}",
+        "quietNamed": "Enheten för {name} förblir tyst.",
+        "quietAnon": "Den andra förälderns enhet förblir tyst.",
+        "stayQuietNamed": "Stannar hos barnet. Enheten för {name} förblir tyst.",
+        "stayQuietAnon": "Stannar hos barnet. Den andra förälderns enhet förblir tyst.",
+        "staying": "Stannar hos barnet",
+        "notReachedNamed": "Enheten för {name} nåddes inte, den larmar vidare",
+        "notReachedAnon": "Den andra förälderns enhet nåddes inte, den larmar vidare",
+        "nobodyElse": "Ingen annan enhet är ansluten. Ingen annan larmas.",
+        "notConfirmed": "Inte bekräftat. Larmen är på igen.",
+        "otherVisitUntil": "{name} är hos barnet till {time}",
+        "otherVisit": "{name} är hos barnet",
+        "otherStay": "{name} stannar hos barnet. Ljudlarm av.",
+        "alertsOn": "Larm på",
+        "otherEnded": "{name} är inte längre hos barnet. Larmen är på igen.",
+        "otherUnconfirmed": "{name} bekräftade inte. Larmen är på igen.",
+        "otherLostNamed": "Enheten för {name} är inte ansluten. Larmen är på igen.",
+        "otherLostAnon": "Den andra förälderns enhet är inte ansluten. Larmen är på igen.",
+        "otherParent": "Den andra föräldern"
       },
       "batteryAlert": {
         "label": "Babyenhetens batteri",
@@ -1017,11 +1035,6 @@
         "fallbackHeadphones": "Hörlurarna är frånkopplade, larm nu i telefonens högtalare",
         "fallbackBluetooth": "Bluetooth är frånkopplat, larm nu i telefonens högtalare",
         "bluetoothDevice": "Bluetooth-enhet"
-      },
-      "softAlert": {
-        "description": "När en paus slutar för att det var tyst i rummet startar nästa ljudlarm mjukt under en stund: först skärm och vibration, ton och ljud bara om ljudet fortsätter. Stäng av det för att larmas fullt ut direkt.",
-        "switch": "Mjukt larm efter en paus",
-        "window": "Mjukt larm varar"
       },
       "adaptVolume": {
         "description": "När ett larm börjar lyssnar enheten på rummet i en sekund och startar tystare i ett tyst rum och högre i ett bullrigt. Ljudet spelas aldrig in och sparas aldrig.",
@@ -1112,6 +1125,15 @@
     "parent": {
       "quietUnknownWeb": "Tyst läge okänt · slå på det på babyenheten",
       "rereportCue": "Bebisen lät igen",
+      "otherVisit": "{name} är hos barnet",
+      "otherVisitUntil": "{name} är hos barnet till {time}",
+      "otherStay": "{name} stannar hos barnet. Ljudlarm av.",
+      "alertsOn": "Larm på",
+      "childEnded": "{name} är inte längre hos barnet. Larmen är på igen.",
+      "childUnconfirmed": "{name} bekräftade inte. Larmen är på igen.",
+      "childLost": "Enheten för {name} är inte ansluten. Larmen är på igen.",
+      "childLostNoName": "Den andra förälderns enhet är inte ansluten. Larmen är på igen.",
+      "otherParent": "Den andra föräldern",
       "soundGate": "Tryck för att slå på larmljudet",
       "soundGateTitle": "Larmljudet är av",
       "soundGateBody": "Webbläsaren behöver ett tryck innan GuardedSleep får spela upp larm.",
@@ -1194,7 +1216,6 @@
       "coach": "Håll för att prata med ditt barn.",
       "unconfirmed": "Din röst hörs kanske inte på babyenheten.",
       "audibleUncertain": "De senaste meddelandena hördes kanske inte på babyenheten. Kontrollera dess volym.",
-      "afterListen": "Lyssnar i {seconds} s · tryck för att fortsätta lyssna",
       "permissionTitle": "Mikrofon för prat",
       "permissionBody": "För att prata med barnet behöver GuardedSleep mikrofonen medan du håller knappen.",
       "permissionAllow": "Tillåt mikrofon",

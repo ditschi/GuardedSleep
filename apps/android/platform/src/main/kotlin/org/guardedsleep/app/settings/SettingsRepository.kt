@@ -51,7 +51,6 @@ data class RoleLocal(
     val pauseUntilWallMs: Long? = null,
     val lastTestWallMs: Long? = null,
     val pairingId: String? = null,
-    val pauseNoiseSeen: Boolean = false,
     val softWindowUntilWallMs: Long? = null,
 )
 
@@ -83,10 +82,6 @@ data class PersistedState(
     val peerName: String? = null,
     /** Pause end as wall clock; converted to the monotonic clock when a run starts. */
     val pauseUntilWallMs: Long? = null,
-    /**
-     * Loud noise was reported during the stored pause: the pause shows it again after a restart.
-     */
-    val pauseNoiseSeen: Boolean = false,
     val lastTestWallMs: Long? = null,
     /** End of the open soft alert window as wall clock; restored into a new run (parent only). */
     val softWindowUntilWallMs: Long? = null,
@@ -107,7 +102,6 @@ data class PersistedState(
             pauseUntilWallMs,
             lastTestWallMs,
             pairingId,
-            pauseNoiseSeen,
             softWindowUntilWallMs,
         )
 }
@@ -127,6 +121,7 @@ class SettingsRepository(
             runBlocking {
                 migrateLegacyTurn()
                 migrateAlertStyle()
+                dropRetiredQuietKeys()
                 read(store.data.first())
             }
         )
@@ -155,7 +150,6 @@ class SettingsRepository(
         return next.copy(
             peerName = incoming.peerName,
             pauseUntilWallMs = incoming.pauseUntilWallMs,
-            pauseNoiseSeen = incoming.pauseNoiseSeen,
             softWindowUntilWallMs = incoming.softWindowUntilWallMs,
             lastTestWallMs = incoming.lastTestWallMs,
             pairingId = incoming.pairingId,
@@ -216,6 +210,22 @@ class SettingsRepository(
         }
     }
 
+    /**
+     * `one-quiet-rule`: the gentle-start setting and the noise-seen marker are gone. Their stored
+     * values go once; the stored Quiet end and the open gentle-start end stay.
+     */
+    private suspend fun dropRetiredQuietKeys() {
+        val p = store.data.first()
+        val retired =
+            p.asMap().keys.filter {
+                it.name == "soft_alert_enabled" ||
+                    it.name == "soft_alert_window_min" ||
+                    it.name.startsWith("snooze_noise_seen_")
+            }
+        if (retired.isEmpty()) return
+        store.edit { prefs -> retired.forEach { prefs.remove(it) } }
+    }
+
     /** A stored enum name, or null when absent or from an unknown (older or newer) version. */
     private inline fun <reified E : Enum<E>> enumOrNull(name: String?): E? = name?.let { n ->
         runCatching { enumValueOf<E>(n) }.getOrNull()
@@ -254,9 +264,7 @@ class SettingsRepository(
                 AlertSettingCodec.decode(p[ALERT_SETTING]) ?: defaults.defaultAlertSetting,
             acknowledgedRiskyWarnings = AlertSettingCodec.decodeAll(p[ACKNOWLEDGED_WARNINGS]),
             alertGainPct = p[GAIN] ?: defaults.alertGainPct,
-            softAlertEnabled = p[SOFT_ENABLED] ?: defaults.softAlertEnabled,
             alertWearables = p[ALERT_WEARABLES] ?: defaults.alertWearables,
-            softAlertWindowMin = p[SOFT_WINDOW_MIN] ?: defaults.softAlertWindowMin,
             adaptStartVolume = p[ADAPT_VOLUME] ?: defaults.adaptStartVolume,
             adaptOfferDismissed = p[ADAPT_OFFER_DISMISSED] ?: defaults.adaptOfferDismissed,
             silenceWhileMonitoring = p[SILENCE] ?: defaults.silenceWhileMonitoring,
@@ -311,7 +319,6 @@ class SettingsRepository(
             monitoringActive = p[MONITORING] ?: false,
             peerName = active.peerName,
             pauseUntilWallMs = active.pauseUntilWallMs,
-            pauseNoiseSeen = active.pauseNoiseSeen,
             softWindowUntilWallMs = active.softWindowUntilWallMs,
             lastTestWallMs = active.lastTestWallMs,
             pairingId = active.pairingId,
@@ -328,7 +335,6 @@ class SettingsRepository(
             pauseUntilWallMs = p[pauseKey(r)] ?: LEGACY_PAUSE.takeIf { r == role }?.let { p[it] },
             lastTestWallMs = p[lastTestKey(r)] ?: LAST_TEST.takeIf { r == role }?.let { p[it] },
             pairingId = p[pairingKey(r)],
-            pauseNoiseSeen = p[pauseNoiseSeenKey(r)] ?: false,
             softWindowUntilWallMs = p[softWindowKey(r)],
         )
 
@@ -350,9 +356,7 @@ class SettingsRepository(
         set(ALERT_SETTING, AlertSettingCodec.encode(c.defaultAlertSetting))
         set(ACKNOWLEDGED_WARNINGS, AlertSettingCodec.encodeAll(c.acknowledgedRiskyWarnings))
         set(GAIN, c.alertGainPct)
-        set(SOFT_ENABLED, c.softAlertEnabled)
         set(ALERT_WEARABLES, c.alertWearables)
-        set(SOFT_WINDOW_MIN, c.softAlertWindowMin)
         set(ADAPT_VOLUME, c.adaptStartVolume)
         set(ADAPT_OFFER_DISMISSED, c.adaptOfferDismissed)
         set(SILENCE, c.silenceWhileMonitoring)
@@ -388,7 +392,6 @@ class SettingsRepository(
             val l = locals[r] ?: RoleLocal()
             set(peerKey(r), l.peerName)
             set(pauseKey(r), l.pauseUntilWallMs)
-            set(pauseNoiseSeenKey(r), l.pauseNoiseSeen)
             set(softWindowKey(r), l.softWindowUntilWallMs)
             set(lastTestKey(r), l.lastTestWallMs)
             set(pairingKey(r), l.pairingId)
@@ -411,9 +414,7 @@ class SettingsRepository(
         val ALERT_SETTING = stringPreferencesKey("default_alert_setting")
         val ACKNOWLEDGED_WARNINGS = stringSetPreferencesKey("acknowledged_risky_warnings")
         val GAIN = intPreferencesKey("alert_gain_pct")
-        val SOFT_ENABLED = booleanPreferencesKey("soft_alert_enabled")
         val ALERT_WEARABLES = booleanPreferencesKey("alert_wearables")
-        val SOFT_WINDOW_MIN = intPreferencesKey("soft_alert_window_min")
         // On this device only: never in the pairing material or any sealed entry.
         val ADAPT_VOLUME = booleanPreferencesKey("adapt_start_volume")
         val ADAPT_OFFER_DISMISSED = booleanPreferencesKey("adapt_offer_dismissed")
@@ -461,9 +462,6 @@ class SettingsRepository(
         fun peerKey(r: Role) = stringPreferencesKey("peer_name_${r.name.lowercase()}")
 
         fun pauseKey(r: Role) = longPreferencesKey("snooze_until_wall_${r.name.lowercase()}")
-
-        fun pauseNoiseSeenKey(r: Role) =
-            booleanPreferencesKey("snooze_noise_seen_${r.name.lowercase()}")
 
         fun softWindowKey(r: Role) =
             longPreferencesKey("soft_window_until_wall_${r.name.lowercase()}")

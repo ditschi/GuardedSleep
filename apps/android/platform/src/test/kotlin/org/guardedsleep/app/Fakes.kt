@@ -11,6 +11,7 @@ import org.guardedsleep.app.pairing.PairingCipher
 import org.guardedsleep.app.wiring.EntryPoints
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import uniffi.guardedsleep_core.AlertMode
 import uniffi.guardedsleep_core.LinkState
 import uniffi.guardedsleep_core.LinkStatus
 import uniffi.guardedsleep_core.TalkLevel
@@ -110,7 +111,7 @@ class RecordingEffects : ParentEffects {
         log += Effect.TestAlert
     }
 
-    override fun pauseChanged(untilWallMs: Long?, noiseSeen: Boolean) {
+    override fun pauseChanged(untilWallMs: Long?) {
         log += Effect.PauseChanged(untilWallMs)
     }
 
@@ -158,6 +159,8 @@ fun status(
         times.lastAlive?.toULong(),
         times.downSince?.toULong(),
         times.nextLevelAt?.toULong(),
+        AlertMode.TONE,
+        false,
     )
 
 class FakeStream(override val max: Int = 15, var value: Int = 3) : StreamVolume {

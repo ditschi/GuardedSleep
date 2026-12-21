@@ -85,16 +85,11 @@ pub(super) struct NoiseEvent {
     pub(super) last_loud: u64,
     /// Listen or `AcknowledgeNoise`.
     pub(super) acked: bool,
-    /// The parent's talk, and the after-talk listen that follows it, cover the event: quiet like
-    /// an acknowledgment, but it ends with the window and then the normal chain starts
-    /// (`talk-then-listen` D2).
-    pub(super) talk_covered: bool,
-    /// The parent talked during the event: it counts as a reaction in `NoiseEnded`, even after the
-    /// cover has ended.
+    /// A Listen ran during the event (or was running when it began): a reaction for the missed
+    /// alert notification, the outputs and `NoiseEnded`, but no acknowledge (`one-quiet-rule` D3).
+    pub(super) listened: bool,
+    /// The parent talked during the event: a reaction like a Listen, no acknowledge.
     pub(super) talked: bool,
-    /// The cover dropped while the child was quiet: the next loud report announces the alert as a
-    /// fresh start (`NoiseAlertStarted`), once.
-    pub(super) start_pending: bool,
     /// Paused when it began or paused since; restarts when the pause ends.
     pub(super) pause_acked: bool,
     /// A test alert (`TEST_COMPRESS_MS`): it ends by itself at `test_end`, so a test has no loud
@@ -316,21 +311,14 @@ pub(super) struct Outage {
 pub(super) struct Pause {
     /// Monotonic end time of the duration.
     pub(super) until: u64,
-    /// The end of the undo window of a pause started with no running event.
-    pub(super) undo_until: Option<u64>,
-    /// The last loud report since the pause began; `None` while no noise was seen, which keeps
-    /// the quiet rule from ending it.
-    pub(super) last_loud: Option<u64>,
     /// The loud time since the pause began, for its breakthrough.
     pub(super) loud: LoudAccumulator,
 }
 
 impl Pause {
-    pub(super) fn new(until: u64, undo_until: Option<u64>, last_loud: Option<u64>) -> Pause {
+    pub(super) fn new(until: u64) -> Pause {
         Pause {
             until,
-            undo_until,
-            last_loud,
             loud: LoudAccumulator::new(BREAKTHROUGH_LOUD_MS, BREAKTHROUGH_SPAN_MS),
         }
     }
@@ -340,13 +328,12 @@ impl Pause {
 #[derive(Default)]
 pub(super) struct ParentWatch {
     pub(super) listen_intent: bool,
+    /// The core time the running Listen ends at (`Some` exactly while `listen_intent` is on).
+    pub(super) listen_until: Option<u64>,
     pub(super) pause: Option<Pause>,
-    /// The last report of any kind from the baby (heartbeat or noise alert): a quiet end needs
-    /// the reports to be coming in.
-    pub(super) last_report: Option<u64>,
     /// The parent's alert setting (default: sound and vibration, both at once).
     pub(super) setting: super::alert_sequence::AlertSetting,
-    /// The soft alert after a pause that ended through quiet.
+    /// The gentle start after Quiet ended at its time.
     pub(super) soft: super::soft_window::SoftAlert,
     pub(super) event: Option<NoiseEvent>,
     /// The start-step settings and the limiter of the measurement.
@@ -358,8 +345,10 @@ pub(super) struct ParentWatch {
     pub(super) gate_control: Option<bool>,
     pub(super) low_fired: bool,
     pub(super) critical_fired: bool,
-    /// The going-to-the-baby claim, from either side of it.
-    pub(super) claim: super::claim::ClaimWatch,
+    /// The baby's id of the running noise event, from its last `noise_alert`.
+    pub(super) peer_ref: Option<NoiseEventRef>,
+    /// The child state, from the parent's side.
+    pub(super) child: super::child_state::ChildWatch,
 }
 
 /// The baby's microphone, noise gate and status.
@@ -387,8 +376,8 @@ pub(super) struct BabyAudio {
     pub(super) other_parent_gate: Option<GateRelation>,
     /// The hub's word on the permission and the run's manage changes (`SetManageInfo`).
     pub(super) manage_info: Option<(bool, u8)>,
-    /// Hub member only: a `noise_ack` of the parent that the hub has not taken yet.
-    pub(super) claim_ack: Option<super::claim::ClaimAck>,
+    /// Hub member only: what a parent sent about the child state that the hub has not taken yet.
+    pub(super) child: super::child_state::ChildIntake,
     /// Hub member only: a trusted parent sent `reopen_join` that the hub has not taken yet.
     pub(super) rejoin_asked: bool,
     /// Hub member only: manage requests of a trusted manager that the hub has not taken yet.
@@ -450,7 +439,7 @@ impl BabyAudio {
             other_parent: None,
             other_parent_gate: None,
             manage_info: None,
-            claim_ack: None,
+            child: super::child_state::ChildIntake::default(),
             rejoin_asked: false,
             manage_asked: Vec::new(),
             joined: None,

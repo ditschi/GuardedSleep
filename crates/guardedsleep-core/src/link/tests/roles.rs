@@ -42,35 +42,24 @@ fn talk_inputs_belong_to_their_role_and_need_a_link() {
 #[test]
 fn only_the_parent_pauses_and_requests() {
     let (mut l, _) = started(Role::Baby);
-    l.handle(
-        1,
-        LinkInput::StartPause {
-            duration_ms: 10_000,
-            undo_extended: false,
-        },
-    );
+    l.handle(1, LinkInput::StartPause);
     assert!(l.watch.pause.is_none());
     assert!(l.handle(2, LinkInput::RequestProbe).is_empty());
     assert!(l.handle(3, LinkInput::RequestQuiet).is_empty());
     let (mut p, _) = started(Role::Parent);
-    p.handle(
-        1,
-        LinkInput::StartPause {
-            duration_ms: 10_000,
-            undo_extended: false,
-        },
-    );
-    assert_eq!(p.watch.pause.as_ref().map(|p| p.until), Some(10_001));
+    p.handle(1, LinkInput::StartPause);
+    assert_eq!(p.watch.pause.as_ref().map(|p| p.until), Some(600_001));
     p.handle(2, LinkInput::EndPause);
     assert!(p.watch.pause.is_none());
 }
 
 #[test]
-fn listening_acknowledges_a_starting_event_and_the_pause_restart_window() {
+fn listening_marks_a_starting_event_as_a_reaction_without_an_acknowledge() {
     let (mut p, _) = started(Role::Parent);
     p.handle(1, LinkInput::SetListen { enabled: true });
     clocked(&mut p, at(10)).on_noise_alert(false, &mut Vec::new());
-    assert!(p.watch.event.as_ref().unwrap().acked);
+    let e = p.watch.event.as_ref().unwrap();
+    assert!(e.listened && !e.acked);
     // Pause restart: loud within the window restarts (acknowledged only by listening),
     // an older event is over.
     let (mut p, _) = started(Role::Parent);

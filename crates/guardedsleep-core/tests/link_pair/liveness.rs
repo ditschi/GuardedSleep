@@ -126,6 +126,8 @@ fn listen_intent_is_resent_after_a_short_outage_and_reset_after_a_long_one() {
     // Short outage: the baby receives `listen` again and keeps the mic on.
     let mut w = World::connected();
     w.input(PARENT, LinkInput::SetListen { enabled: true });
+    // One extra minute: the Listen has time left when the link is back (one core timer).
+    w.input(PARENT, LinkInput::ExtendListen);
     assert_eq!(w.nodes[BABY].mic_calls, vec![true]);
     w.set_net(BABY, false);
     w.advance(30_000);
@@ -189,6 +191,7 @@ fn the_baby_is_told_when_the_parent_listens_and_when_the_intent_is_reset() {
     // A lost link resets the intent on the baby, and a re-sent one shows again after recovery.
     let m = w.mark(BABY);
     w.input(PARENT, LinkInput::SetListen { enabled: true });
+    w.input(PARENT, LinkInput::ExtendListen);
     assert_eq!(listen_changes(&w, m), vec![true]);
     w.set_net(BABY, false);
     w.advance(30_000);

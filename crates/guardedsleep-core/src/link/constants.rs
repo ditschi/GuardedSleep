@@ -18,7 +18,9 @@ pub(super) const LEVEL3_MS: u64 = 180_000;
 /// A parent that reached no baby device for this long shows the calm "can't reach" hint.
 pub(super) const UNREACHABLE_AFTER_MS: u64 = 86_400_000;
 pub(super) const ACK_MS: u64 = 300_000;
-pub(super) const LISTEN_RESUME_MS: u64 = 60_000;
+/// The one Listen: it runs this long from its start, from every "+1 min" and from a talk
+/// release (`one-quiet-rule` D3). The core owns the timer; no platform counts it.
+pub const LISTEN_MS: u64 = 60_000;
 /// A parent noise event ends after this long without a loud signal (the 2-minute quiet rule).
 pub(super) const NOISE_EVENT_QUIET_MS: u64 = 120_000;
 pub(super) const QUIET_RATE_MS: u64 = 10_000;
@@ -37,12 +39,22 @@ pub(super) const GATE_UNDO_WINDOW_MS: u64 = 600_000;
 /// baby's rate limit plus 1 s, so a second tap after a failure lands after the baby's `>=` check.
 /// One copy for Kotlin and TypeScript (`audio-monitoring`, "Request while the link is down").
 pub const SILENCE_REQUEST_WINDOW_MS: u64 = QUIET_RATE_MS + 1_000;
-/// How long a going-to-the-baby claim holds on the hub's clock; no platform timer is involved
-/// (`multi-parent-pairings`, parent-alerts "Going-to-the-baby claim").
-pub const CLAIM_TTL_MS: u64 = 180_000;
-/// How long the claiming parent waits for the hub's `noise_ack_result` (core clock) before it
-/// reports "not delivered".
-pub const CLAIM_RESULT_TIMEOUT_MS: u64 = 5_000;
+/// The holder of the child state refreshes it this often (`one-quiet-rule` D5).
+pub const CHILD_STATE_REFRESH_MS: u64 = 20_000;
+/// The hub ends a state whose holder's link is up and silent this long (`lost`), and the other
+/// parent's core ends the state the hub stopped refreshing after the same time.
+pub const CHILD_STATE_STALE_MS: u64 = 90_000;
+/// The hub ends a state whose holder's link has been down this long (`lost`).
+pub const CHILD_STATE_LOST_MS: u64 = 60_000;
+/// The longest a visit lasts without a confirmation, however it is refreshed (`unconfirmed`).
+pub const CHILD_STATE_VISIT_CEILING_MS: u64 = 32 * 60_000;
+/// The longest a stay lasts without a confirmation, however it is refreshed (`unconfirmed`).
+pub const CHILD_STATE_STAY_CEILING_MS: u64 = (8 * 60 + 2) * 60_000;
+/// How long the hub waits for the other parent's `child_state_seen` before it calls the state not
+/// delivered.
+pub const CHILD_STATE_SEEN_MS: u64 = 5_000;
+/// The baby's link takes at most one `child_state` per this long from one parent.
+pub const CHILD_STATE_RATE_MS: u64 = 1_000;
 /// The probe tone of a test alert (`multi-parent-pairings`, design 4.1): frequency, length and RMS
 /// the platforms render with the values of `LinkAction::ProbeTone`, and the quiet time after it
 /// before another link may send audio again. One copy for Kotlin and TypeScript.
@@ -122,7 +134,7 @@ pub(super) const AUDIO_TAIL_CAP_MS: u64 = 180_000;
 pub(super) const LOW_BATTERY_PCT: u8 = 15;
 pub(super) const CRITICAL_BATTERY_PCT: u8 = 5;
 pub const MIN_HEARTBEAT_MS: u64 = 5_000;
-pub const MAX_HEARTBEAT_MS: u64 = 15_000;
+pub const MAX_HEARTBEAT_MS: u64 = 10_000;
 
 /// The warning tone before the live audio and at every volume step.
 pub const ALERT_TONE_MS: u64 = 2_000;
@@ -136,8 +148,12 @@ pub(super) const NOTIFICATION_REALERTS: u8 = 5;
 /// Full volume comes at the latest this long after the sound channel starts.
 pub(super) const FULL_VOLUME_BOUND_MS: u64 = 90_000;
 /// A channel starts only while the last loud report is at most this old: the 3 s "noise recent"
-/// window plus 10 s, two heartbeat intervals at the 5 s default (the core sees the level only through reports).
+/// window plus 10 s, one longest heartbeat interval (the core sees the level only through the
+/// baby's heartbeats while the noise lasts).
 pub(super) const STILL_LOUD_MS: u64 = 13_000;
+// A continuously loud baby reports once per heartbeat. If the longest interval plus the 3 s window
+// exceeded the loud window, loud time would never add up (no pause breakthrough, no sound rule).
+const _: () = assert!(MAX_HEARTBEAT_MS + 3_000 <= STILL_LOUD_MS);
 // The last step starts within the bound (tone included).
 const _: () =
     assert!(ALERT_TONE_MS + (VOLUME_STEPS as u64 - 1) * VOLUME_STEP_MS <= FULL_VOLUME_BOUND_MS);
@@ -150,27 +166,26 @@ const _: () = assert!((VOLUME_STEPS as u64 + 1) * TEST_COMPRESS_MS <= TEST_BOUND
 /// The delays a custom channel offers besides Off: Now, after 30 s, after 1 minute.
 pub const ALERT_DELAYS_MS: [u64; 3] = [0, 30_000, 60_000];
 
-/// The pause a tap starts (10 minutes) and how long its Undo is offered (8 s).
+/// The Quiet a tap starts: 10 minutes.
 pub const PAUSE_DEFAULT_MS: u64 = 600_000;
-pub const PAUSE_UNDO_MS: u64 = 8_000;
-/// The longer Undo window for a screen reader (the platform says so through `undo_extended`).
-pub const PAUSE_UNDO_A11Y_MS: u64 = 30_000;
-/// The longest pause: start, change and restore end it no later than this after the input.
+/// What one "+10 min" adds to the end of Quiet.
+pub const PAUSE_EXTEND_MS: u64 = 600_000;
+/// The longest Quiet: start, "+10 min" and restore end it no later than this after the input.
 pub(super) const PAUSE_MAX_MS: u64 = 1_800_000;
+// The start needs no clamp: the default never exceeds the cap.
+const _: () = assert!(PAUSE_DEFAULT_MS <= PAUSE_MAX_MS);
 
 /// A pause breaks through (ends, soft alert follows) when this much loud time accumulated within
 /// the span (`rework-noise-alerting`, design D5).
 pub(super) const BREAKTHROUGH_LOUD_MS: u64 = 60_000;
 pub(super) const BREAKTHROUGH_SPAN_MS: u64 = 120_000;
 
-/// After a pause ended through quiet, a new alert is soft for this window (default 10 minutes);
+/// After Quiet ended at its time, a new alert is soft for this window (fixed 10 minutes);
 /// its tone and audio start when `SOFT_LOUD_MS` of loud time accumulated within
 /// `SOFT_LOUD_SPAN_MS` (`rework-noise-alerting`, "Soft alert window").
 pub const SOFT_LOUD_MS: u64 = 20_000;
 pub const SOFT_LOUD_SPAN_MS: u64 = 60_000;
 pub const SOFT_WINDOW_MS: u64 = 600_000;
-/// The windows the setting offers: 5, 10, 20 and 30 minutes.
-pub const SOFT_WINDOW_CHOICES_MS: [u64; 4] = [300_000, 600_000, 1_200_000, 1_800_000];
 
 /// A peer id answered with `here` is not answered again within this window, so a relay that flaps
 /// ids cannot turn every frame into seals.

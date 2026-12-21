@@ -323,18 +323,28 @@ enum class OtherParentUi {
 data class ParentDevicesUi(val connected: Int, val total: Int)
 
 /**
- * The claimer's view of its own claim (`parent-alerts` "Claim delivered", "Claim not delivered").
+ * The screen-reader path to "staying" (`parent-alerts` "Staying with a screen reader"): the first
+ * activation arms, a second within [WINDOW_MS] confirms. A pure rule of the contract so the UI and
+ * the acceptance tests share it; the clock is passed in.
  */
-enum class ClaimResultUi {
-    DELIVERED,
-    NOT_DELIVERED,
-}
+class StayArming {
+    /** True when this activation confirms; false when it only arms. */
+    fun activate(nowMs: Long): Boolean {
+        val armed = armedAtMs
+        if (armed != null && nowMs - armed <= WINDOW_MS) {
+            armedAtMs = null
+            return true
+        }
+        armedAtMs = nowMs
+        return false
+    }
 
-/**
- * The other parent claimed the running event: "<name or default> is going to the baby · hh:mm".
- * [name] is null when the baby unit holds no pairing name (the UI shows the default copy).
- */
-data class ClaimedElsewhereUi(val sinceWallMs: Long, val name: String? = null)
+    private var armedAtMs: Long? = null
+
+    companion object {
+        const val WINDOW_MS = 5_000L
+    }
+}
 
 data class ParentMonitorState(
     val link: LinkUi = LinkUi(),
@@ -385,14 +395,19 @@ data class ParentMonitorState(
     val quietSinceWallMs: Long? = null,
     val noiseAlertActive: Boolean = false,
     /**
-     * The "I'm going to the baby" claim is offered: a real noise alert runs, a second parent device
-     * is connected and no claim waits for its answer (`parent-alerts` "Going-to-the-baby claim").
+     * "I'm going to the child" is offered: a real noise alert runs (also without a second parent).
      */
-    val claimOffered: Boolean = false,
-    /** The answer to this phone's claim; null before a claim and after the event ends. */
-    val claimResult: ClaimResultUi? = null,
-    /** Set while another parent's claim silences this phone's tone and vibration. */
-    val claimedElsewhere: ClaimedElsewhereUi? = null,
+    val childGoOffered: Boolean = false,
+    /** This device holds a child state; null when it holds none. */
+    val childState: ChildStateUi? = null,
+    /** The question "Still with the child?" is open. */
+    val childQuestion: ChildQuestionUi? = null,
+    /** The answer to this device's own start or end of a state, until the next start. */
+    val childNote: ChildNoteUi? = null,
+    /** The other parent device's state; this device is silent for noise while it runs. */
+    val otherChildState: OtherChildStateUi? = null,
+    /** The line that replaces the other parent's state after it ended,. */
+    val otherChildEnd: OtherChildEndUiNote? = null,
     /**
      * The alert setting of this monitoring run as the parent platform last handed it to the core;
      * null before the run sends one. The quick switch changes it, never the stored default.
@@ -470,8 +485,8 @@ data class ParentMonitorState(
      * line, never spoken while the microphone is open.
      */
     val talkMicSilent: Boolean = false,
-    /** The 60 s listen after a talk runs until then ("tap to keep listening"). */
-    val afterTalkListenUntilElapsedMs: Long? = null,
+    /** The Listen runs until then (the core's end, in elapsed ms); null when none runs. */
+    val listenUntilElapsedMs: Long? = null,
     /**
      * Noise alerts are paused (`rework-noise-alerting`); null when they are not. Rendered from the
      * core's pause events, never decided here.
@@ -482,19 +497,20 @@ data class ParentMonitorState(
      * Rendered from the core's `SoftWindowOpened` (and the restored window), never decided here.
      */
     val softWindowUntilWallMs: Long? = null,
+    /**
+     * Quiet just ended: the end note shows until then (wall clock); null when it does not. Follows
+     * the core's `PauseEnded` reason.
+     */
+    val pauseEndedNoteUntilWallMs: Long? = null,
+    /** The end note follows the parent's own tap on the Quiet chip and reads "Watching.". */
+    val pauseEndedByTap: Boolean = false,
 )
 
 /**
- * A running pause of noise alerts: it ends at [untilWallMs] or after [quietMs] of quiet; the Undo
- * is offered until [undoUntilWallMs] (null: none, a pause from an alert has acknowledged it).
+ * Quiet on this device (`one-quiet-rule`): it ends at [untilWallMs] or by a breakthrough, which the
+ * core decides. There is no Undo and no duration choice. Kotlin keeps the core's word "pause".
  */
-data class PauseUi(
-    val untilWallMs: Long,
-    val quietMs: Long = 120_000L,
-    val undoUntilWallMs: Long? = null,
-    /** Loud sound was heard during the pause; shown by the noise indicator. */
-    val noiseSeen: Boolean = false,
-)
+data class PauseUi(val untilWallMs: Long)
 
 /** True while a pause is running at [wallNowMs]. */
 fun ParentMonitorState.pausedAt(wallNowMs: Long): Boolean = (pause?.untilWallMs ?: 0L) > wallNowMs
@@ -671,10 +687,6 @@ data class SettingsState(
      */
     val acknowledgedRiskyWarnings: Set<AlertSettingUi> = emptySet(),
     val alertGainPct: Int = 100,
-    /** Parent: the soft alert after a pause that ended through quiet (`parent-alerts`). */
-    val softAlertEnabled: Boolean = true,
-    /** Parent: how long the soft window lasts after that end: 5, 10, 20 or 30 minutes. */
-    val softAlertWindowMin: Int = 10,
     /**
      * Parent: "Adapt start volume to surroundings" (`parent-alerts`), off by default, stored on
      * this device only; the microphone permission is asked when it is turned on.
@@ -920,8 +932,6 @@ data class AppState(
      * never green.
      */
     val backgroundProtection: Boolean = true,
-    /** Show the first-run coach marks on the parent monitoring screen once. */
-    val coachPending: Boolean = false,
     val deviceCheck: DeviceCheck = DeviceCheck.UNKNOWN,
     /** Why the device check is not OK, worst first; empty while unknown or OK. */
     val deviceCheckReasons: List<DeviceCheckReason> = emptyList(),
@@ -1150,6 +1160,9 @@ interface AppController {
     // Parent
     fun setListen(mode: ListenMode)
 
+    /** Parent: "+1 min" on the running Listen. */
+    fun extendListen()
+
     fun requestTestAlert()
 
     /** Parent: the setting "Adapt start volume to surroundings", off by default. */
@@ -1158,25 +1171,31 @@ interface AppController {
     /** Parent: the test alert sheet closed; what it said about the start volume is dropped. */
     fun closeTestSheet()
 
-    /**
-     * Pauses noise alerts for [minutes]; the core owns the end, the undo window and the
-     * breakthrough. [undoExtended] is set while a screen reader is active (longer Undo window).
-     */
-    fun startPause(minutes: Int, undoExtended: Boolean)
+    /** Starts Quiet: 10 minutes, no Undo; the core owns the end and the breakthrough. */
+    fun startPause()
 
-    /** The banner picks a new duration, counted from now. */
-    fun changePause(minutes: Int)
+    /** "+10 min": the core moves the end 10 minutes later, at most 30 minutes from now. */
+    fun extendPause()
 
-    /** Undo a pause that started with no running event, within the core's undo window. */
-    fun undoPause()
-
-    /** Ends the pause at once. */
+    /** The Quiet chip: ends Quiet at once. */
     fun endPause()
 
     fun acknowledgeAlarm()
 
-    /** "I'm going to the baby": claim the running noise event (screen button and notification). */
-    fun claimNoise()
+    /** "I'm going to the child": starts a visit (alert screen, notification and state card). */
+    fun goToTheChild()
+
+    /** "I'm staying with the child" (held for 1 s, or armed and confirmed with a screen reader). */
+    fun stayWithTheChild()
+
+    /** "Yes, still with the child" at the question. */
+    fun confirmStillWithTheChild()
+
+    /** "No longer with the child": ends the state on both parent devices. */
+    fun leaveTheChild()
+
+    /** "Alerts on": this device alerts again although the other parent holds a state. */
+    fun alertsOn()
 
     fun requestSilenceBaby()
 
@@ -1248,8 +1267,6 @@ interface AppController {
 
     /** Parent answered "Did you hear and feel it?" after a test alert. */
     fun reportTestResult(heardAndFelt: Boolean)
-
-    fun dismissCoach()
 
     // Talk-back (`add-talk-back`).
     /** Parent: the talk button went down or up (a press without permission sends nothing). */

@@ -58,12 +58,12 @@
       "noiseText": "Zařízení dítěte slyší zvuk.",
       "noiseTestTitle": "Zkušební výstraha",
       "noiseTestText": "Toto je zkouška. Zařízení dítěte zůstává tiché.",
-      "actionPause": "Pozastavit na 10 min",
+      "actionPause": "Ticho",
       "actionChecking": "Jdu se podívat",
       "tileConnected": "Připojeno",
       "tileConnecting": "Připojování",
       "tileNoConnection": "Žádné připojení",
-      "tilePausedUntil": "Pozastaveno do {time}",
+      "tilePausedUntil": "Ticho do {time}",
       "tileNotMonitoring": "Nesleduje se",
       "linkLostTitle": "Spojení ztraceno",
       "linkLostText": "Žádné spojení se zařízením dítěte. Jděte se hned podívat na dítě.",
@@ -94,7 +94,9 @@
       "promptText": "Dětské zařízení ještě není připojeno. Zkoušet dál, nebo ukončit sledování?",
       "actionKeepTrying": "Zkoušet dál",
       "actionStopMonitoring": "Ukončit sledování",
-      "actionClaim": "Jdu já"
+      "actionGoToChild": "Jdu k dítěti",
+      "otherChildPublic": "Druhý rodič je u dítěte",
+      "otherChildNamed": "{name} je u dítěte"
     },
     "ui": {
       "common": {
@@ -377,7 +379,10 @@
       "listen": {
         "idle": "Poslech",
         "disabled": "Poslech po připojení",
-        "idleSub": "Klepnutím poslechnete místnost",
+        "idleSub": "Poslouchat 1 min",
+        "line": "Poslouchám, {seconds} s",
+        "extend": "+1 min",
+        "stop": "Stop",
         "on": "Poslech · klepnutím zastavíte",
         "onSub": "Zvuk místnosti v reproduktoru",
         "disabledSub": "Teď nepřipojeno",
@@ -385,17 +390,14 @@
         "stateOff": "Neposlouchá se"
       },
       "pause": {
-        "button": "Pozastavit zvukové výstrahy",
-        "minutes": "{minutes} min",
-        "end": "Ukončit pauzu",
-        "tile": "Pozastavit zvukové výstrahy",
-        "tilePaused": "Pozastaveno",
-        "snackbar": "Zvukové výstrahy pozastaveny na {minutes} min",
-        "undo": "Zpět",
-        "bannerUntil": "Pozastaveno do {time} nebo po {minutes} min ticha",
         "bannerGentle": "Jemná upozornění do {time}",
-        "noiseIndicatorQuiet": "Zatím ticho",
-        "noiseIndicatorNoise": "Během pauzy byl slyšet hluk"
+        "quietUntil": "Ticho do {time}",
+        "rule": "Jen toto zařízení. Alarm znovu po 1 min pláče.",
+        "chip": "Ticho",
+        "extend": "+10 min",
+        "gentleNote": "Alarmy znovu zapnuty. Jemné do {time}",
+        "watchingNote": "Alarmy zapnuty.",
+        "breakthroughNote": "Hlasitě 1 min. Ticho skončilo"
       },
       "probe": {
         "button": "Zkušební výstraha",
@@ -523,12 +525,6 @@
         "none": "Během výpadku žádné zvuky.",
         "unknown": "Nevíme, co se dělo mezi {start} a {end}.",
         "unknownAt": "Nevíme, co se stalo v {time}."
-      },
-      "coach": {
-        "bar": "Zelená znamená, že sledujete. Pokud zčervená nebo zmizí, nesledujete.",
-        "listen": "Klepnutím na Poslech uslyšíte místnost.",
-        "test": "Spusťte zkušební výstrahu, abyste věděli, jak výstraha působí.",
-        "runTest": "Spustit zkušební výstrahu hned"
       },
       "alert": {
         "title": "Dítě vydává zvuk",
@@ -744,7 +740,6 @@
         "stopAction": "Přestat mluvit",
         "stopButton": "Stop",
         "lockHint": "Mluvení nelze zamknout",
-        "afterListen": "Poslech ještě {seconds} s · klepnutím pokračujte",
         "coach": "Podržte a promluvte na své dítě.",
         "permBody": "Aby mohla aplikace GuardedSleep mluvit s dítětem, potřebuje mikrofon po dobu držení tlačítka.",
         "permAllow": "Povolit mikrofon",
@@ -932,12 +927,35 @@
         "counterA11y": "{duration}, od {time}",
         "sentenceSound": "Zvuk místnosti se přehrává v tomto zařízení.",
         "testHeadline": "Zkušební upozornění přijato",
-        "testSilent": "Dětské zařízení zůstalo ticho.",
-        "claimAction": "Jdu k miminku",
-        "claimDelivered": "Druhé rodičovské zařízení ví, že jdete.",
-        "claimNotDelivered": "Druhé rodičovské zařízení se nepodařilo zastihnout. Obě zařízení dál upozorňují.",
-        "otherGoingToBaby": "{name} jde k miminku · {time}",
-        "otherParentDefaultName": "Druhé rodičovské zařízení"
+        "testSilent": "Dětské zařízení zůstalo ticho."
+      },
+      "child": {
+        "go": "Jdu k dítěti",
+        "stay": "Zůstávám u dítěte",
+        "stayHint": "Podržte pro zůstání u dítěte",
+        "stayArmed": "Do 5 s aktivujte znovu pro zůstání",
+        "leave": "Už ne u dítěte",
+        "yes": "Ano, stále u dítěte",
+        "question": "Stále u dítěte?",
+        "visitUntil": "U dítěte do {time}",
+        "quietNamed": "Zařízení uživatele {name} zůstává tiché.",
+        "quietAnon": "Zařízení druhého rodiče zůstává tiché.",
+        "stayQuietNamed": "Zůstává u dítěte. Zařízení uživatele {name} zůstává tiché.",
+        "stayQuietAnon": "Zůstává u dítěte. Zařízení druhého rodiče zůstává tiché.",
+        "staying": "Zůstává u dítěte",
+        "notReachedNamed": "Zařízení uživatele {name} nedosaženo, stále alarmuje",
+        "notReachedAnon": "Zařízení druhého rodiče nedosaženo, stále alarmuje",
+        "nobodyElse": "Není připojeno žádné jiné zařízení. Nikdo jiný není upozorněn.",
+        "notConfirmed": "Nepotvrzeno. Alarmy jsou znovu zapnuty.",
+        "otherVisitUntil": "{name} je u dítěte do {time}",
+        "otherVisit": "{name} je u dítěte",
+        "otherStay": "{name} zůstává u dítěte. Hlukové alarmy vypnuty.",
+        "alertsOn": "Zapnout alarmy",
+        "otherEnded": "{name} už není u dítěte. Alarmy jsou znovu zapnuty.",
+        "otherUnconfirmed": "{name} nepotvrdil(a). Alarmy jsou znovu zapnuty.",
+        "otherLostNamed": "Zařízení uživatele {name} není připojeno. Alarmy jsou znovu zapnuty.",
+        "otherLostAnon": "Zařízení druhého rodiče není připojeno. Alarmy jsou znovu zapnuty.",
+        "otherParent": "Druhý rodič"
       },
       "batteryAlert": {
         "label": "Baterie zařízení dítěte",
@@ -1017,11 +1035,6 @@
         "fallbackHeadphones": "Sluchátka odpojena, upozornění nyní v reproduktoru telefonu",
         "fallbackBluetooth": "Bluetooth odpojen, upozornění nyní v reproduktoru telefonu",
         "bluetoothDevice": "zařízení Bluetooth"
-      },
-      "softAlert": {
-        "description": "Když pauza skončí, protože v místnosti bylo ticho, další upozornění na hluk se nějakou dobu spustí jemně: nejprve displej a vibrace, tón a zvuk jen tehdy, když hluk pokračuje. Vypněte to, pokud chcete být upozorněni hned naplno.",
-        "switch": "Jemné upozornění po pauze",
-        "window": "Jemné upozornění trvá"
       },
       "adaptVolume": {
         "description": "Když začne poplach, zařízení jednu vteřinu poslouchá místnost a začne tišeji v tiché místnosti a hlasitěji v hlučné. Zvuk se nikdy nenahrává ani neukládá.",
@@ -1112,6 +1125,15 @@
     "parent": {
       "quietUnknownWeb": "Tichý režim neznámý · zapněte ho na zařízení dítěte",
       "rereportCue": "Miminko znovu vydalo zvuk",
+      "otherVisit": "{name} je u dítěte",
+      "otherVisitUntil": "{name} je u dítěte do {time}",
+      "otherStay": "{name} zůstává u dítěte. Hlukové alarmy vypnuty.",
+      "alertsOn": "Zapnout alarmy",
+      "childEnded": "{name} už není u dítěte. Alarmy jsou znovu zapnuty.",
+      "childUnconfirmed": "{name} nepotvrdil(a). Alarmy jsou znovu zapnuty.",
+      "childLost": "Zařízení uživatele {name} není připojeno. Alarmy jsou znovu zapnuty.",
+      "childLostNoName": "Zařízení druhého rodiče není připojeno. Alarmy jsou znovu zapnuty.",
+      "otherParent": "Druhý rodič",
       "soundGate": "Klepnutím zapnete zvuk výstrah",
       "soundGateTitle": "Zvuk upozornění je vypnutý",
       "soundGateBody": "Prohlížeč potřebuje jedno klepnutí, než smí GuardedSleep přehrávat upozornění.",
@@ -1194,7 +1216,6 @@
       "coach": "Podržte a promluvte na své dítě.",
       "unconfirmed": "Váš hlas nemusí být na dětském zařízení slyšet.",
       "audibleUncertain": "Poslední zprávy nemusely být na dětském zařízení slyšet. Zkontrolujte jeho hlasitost.",
-      "afterListen": "Poslech {seconds} s · klepnutím pokračujte v poslechu",
       "permissionTitle": "Mikrofon pro mluvení",
       "permissionBody": "Abyste mohli s dítětem mluvit, potřebuje GuardedSleep mikrofon, dokud držíte tlačítko.",
       "permissionAllow": "Povolit mikrofon",

@@ -199,24 +199,42 @@ describe("WebController: talk-back, parent", () => {
     expect(get(t.controller.parent).talkUnconfirmed).toBe(true);
   });
 
-  // spec: talk-back/end-of-the-listen-is-felt
-  it("follows the core's after-talk listen: window, one pulse at the end, none on Stop", async () => {
+  // spec: audio-monitoring/forgotten-open-microphone
+  it("follows the core's one Listen: end time, no pulse at the end, none on Stop", async () => {
     const t = await talkReady();
     const ev = (event: LinkEvent): LinkAction => ({ type: "emit", event });
-    t.core.script = () => [ev({ type: "after_talk_listen_started", until_ms: 90_000 })];
+    t.core.script = () => [ev({ type: "listen_until", until_ms: 90_000 })];
     t.time.advance(250);
-    expect(get(t.controller.parent).afterTalkListenUntilElapsedMs).toBe(elapsedAt(90_000));
-    t.core.script = () => [ev({ type: "after_talk_listen_ended" })];
+    expect(get(t.controller.parent).listenUntilElapsedMs).toBe(elapsedAt(90_000));
+    t.core.script = () => [ev({ type: "listen_changed", enabled: false })];
     t.time.advance(250);
-    expect(get(t.controller.parent).afterTalkListenUntilElapsedMs).toBeNull();
-    expect(t.alerts.pulses).toBe(1);
-    // Stop: the window closes at once and nothing pulses.
-    t.core.script = () => [ev({ type: "after_talk_listen_started", until_ms: 170_000 })];
+    expect(get(t.controller.parent).listenUntilElapsedMs).toBeNull();
+    expect(t.alerts.pulses).toBe(0);
+    t.core.script = () => [ev({ type: "listen_until", until_ms: 170_000 })];
     t.time.advance(250);
     t.core.script = () => [];
     t.controller.setListen("off");
-    expect(get(t.controller.parent).afterTalkListenUntilElapsedMs).toBeNull();
-    expect(t.alerts.pulses).toBe(1);
+    expect(get(t.controller.parent).listenUntilElapsedMs).toBeNull();
+    expect(t.alerts.pulses).toBe(0);
+  });
+
+  // spec: audio-monitoring/extending-listen
+  it("+1 min sends extend_listen to the core while a Listen runs", async () => {
+    const t = await talkReady();
+    t.controller.setListen("on");
+    t.controller.extendListen();
+    expect(t.core.inputs.filter((i) => i.type === "extend_listen")).toEqual([
+      { type: "extend_listen" },
+    ]);
+  });
+
+  // spec: audio-monitoring/forgotten-open-microphone
+  it("sends no second listen-off when the core ended the Listen itself", async () => {
+    const t = await talkReady();
+    t.controller.setListen("on");
+    t.core.script = () => [{ type: "emit", event: { type: "listen_changed", enabled: false } }];
+    t.time.advance(250);
+    expect(t.core.inputs.filter((i) => i.type === "set_listen" && !i.enabled)).toEqual([]);
   });
 });
 

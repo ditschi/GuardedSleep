@@ -11,25 +11,27 @@
     "backAria": "Zurück zur vorherigen Ansicht"
   },
   "core": {
-    "pairingKeyMismatch": "Diese Geräte sind nicht mehr gekoppelt. Koppeln Sie sie erneut, um weiter zu überwachen.",
+    "pairingKeyMismatch": "Diese Geräte sind nicht mehr gekoppelt. Koppele sie erneut, um weiter zu überwachen.",
     "updateRequired": "Eines der Geräte braucht ein GuardedSleep-Update, um weiter zu überwachen.",
-    "serverUnreachable": "Dieses Gerät erreicht den Verbindungsserver nicht. Prüfen Sie die Internetverbindung.",
-    "peerAbsent": "Das Babygerät antwortet nicht. Prüfen Sie, ob es an ist und GuardedSleep anzeigt.",
-    "mediaBlocked": "Die Geräte haben sich gefunden, aber der Ton kommt nicht durch. Versuchen Sie dasselbe WLAN auf beiden.",
+    "serverUnreachable": "Dieses Gerät erreicht den Verbindungsserver nicht. Prüfe die Internetverbindung.",
+    "peerAbsent": "Das Babygerät antwortet nicht. Prüfe, ob es an ist und GuardedSleep anzeigt.",
+    "mediaBlocked": "Die Geräte haben sich gefunden, aber der Ton kommt nicht durch. Versuche dasselbe WLAN auf beiden.",
     "wrongKeyAttempt": "Jemand hat versucht, sich mit einem falschen Schlüssel zu verbinden. Die Überwachung läuft weiter.",
-    "unknownParentAttempt": "Ein Gerät, das nicht Ihr gekoppeltes Elterngerät ist, hat versucht, sich zu verbinden. Die Überwachung läuft weiter.",
+    "unknownParentAttempt": "Ein Gerät, das nicht dein gekoppeltes Elterngerät ist, hat versucht, sich zu verbinden. Die Überwachung läuft weiter.",
     "talkAudioOutsideGrant": "Das Babygerät hat von einem Elterngerät Ton ohne Sprechen erhalten. Es hat ihn nicht abgespielt.",
-    "pairAgain": "Dieses Gerät kennt kein Elterngerät mehr. Tippen Sie auf Neuen Code anzeigen und koppeln Sie erneut.",
-    "babyUnrecognised": "Das Babygerät erkennt dieses Gerät nicht. Tippen Sie am Babygerät auf Neuen Code anzeigen und koppeln Sie erneut.",
+    "pairAgain": "Dieses Gerät kennt kein Elterngerät mehr. Tippe auf Neuen Code anzeigen und koppele erneut.",
+    "babyUnrecognised": "Das Babygerät erkennt dieses Gerät nicht. Tippe am Babygerät auf Neuen Code anzeigen und koppele erneut.",
+    "clockSkew": "Die Uhren der beiden Geräte gehen mehr als 10 Minuten auseinander. Prüfe Datum und Uhrzeit auf beiden.",
+    "recoveryPathUnavailable": "Wenn die Verbindung abbricht, finden die Geräte sich gerade vielleicht nicht wieder. Die Überwachung läuft weiter.",
     "lanUnreachable": "Die Geräte erreichen sich in diesem Netzwerk nicht.",
-    "removed": "Dieses Gerät wurde vom Babygerät entfernt. Um wieder zuzuhören, fügen Sie es am Babygerät neu hinzu.",
-    "babyUnreachable": "Das Babygerät ist nicht erreichbar. Prüfen Sie, ob es an und noch gekoppelt ist."
+    "removed": "Dieses Gerät wurde vom Babygerät entfernt. Um wieder zuzuhören, füge es am Babygerät neu hinzu.",
+    "babyUnreachable": "Das Babygerät ist nicht erreichbar. Prüfe, ob es an und noch gekoppelt ist."
   },
   "native": {
     "appName": "GuardedSleep",
     "notif": {
       "appTitle": "GuardedSleep",
-      "continuesWhenClosed": "Die Überwachung läuft weiter, wenn Sie die App schließen",
+      "continuesWhenClosed": "Die Überwachung läuft weiter, wenn du die App schließt",
       "silenceRuleName": "GuardedSleep",
       "channelNoise": "Geräusch-Alarme",
       "channelNoiseDesc": "Laute Alarme, wenn das Babygerät ein Geräusch hört.",
@@ -58,35 +60,36 @@
       "noiseText": "Das Babygerät hört ein Geräusch.",
       "noiseTestTitle": "Testalarm",
       "noiseTestText": "Das ist ein Test. Das Babygerät bleibt still.",
-      "actionPause": "10 Min. pausieren",
+      "actionPause": "Ruhe",
       "actionChecking": "Ich schaue nach",
       "tileConnected": "Verbunden",
       "tileConnecting": "Verbindung wird aufgebaut",
       "tileNoConnection": "Keine Verbindung",
-      "tilePausedUntil": "Pausiert bis {time}",
+      "tilePausedUntil": "Ruhe bis {time}",
       "tileNotMonitoring": "Keine Überwachung",
       "linkLostTitle": "Verbindung verloren",
-      "linkLostText": "Keine Verbindung zum Babygerät. Sehen Sie jetzt nach dem Kind.",
+      "linkLostText": "Keine Verbindung zum Babygerät. Sieh jetzt nach dem Kind.",
       "peerStoppedTitle": "Babygerät hat die Überwachung beendet",
-      "peerStoppedText": "Die Überwachung wurde am Babygerät beendet. Sie hören nichts, bis sie wieder gestartet wird.",
+      "peerStoppedText": "Die Überwachung wurde am Babygerät beendet. Du hörst nichts, bis sie wieder gestartet wird.",
       "removalNoticeTitle": "Ein Elterngerät wurde hinzugefügt oder entfernt",
-      "removalNoticeText": "Öffnen Sie GuardedSleep, um zu sehen, wie viele Änderungen heute Nacht gemacht wurden.",
+      "removalNoticeText": "Öffne GuardedSleep, um zu sehen, wie viele Änderungen heute Nacht gemacht wurden.",
       "restoredTitle": "Wieder verbunden",
       "restoredText": "Nicht überwacht für {duration}.",
       "missedTitle": "Während der Unterbrechung",
       "missedCount": "Geräusche während der Unterbrechung: {count} (nicht überwacht für {duration}).",
       "missedNone": "Keine Geräusche während der Unterbrechung (nicht überwacht für {duration}).",
       "missedUnknown": "Wir wissen nicht, was während der Unterbrechung passiert ist (nicht überwacht für {duration}).",
+      "missedAlert": "Geräusch {time}, keine Reaktion",
       "batteryLowTitle": "Akku des Babygeräts niedrig",
       "batteryLowText": "Akku des Babygeräts {percent} % — bitte anschließen.",
       "batteryCriticalTitle": "Akku des Babygeräts fast leer",
       "batteryCriticalText": "Akku des Babygeräts {percent} % — jetzt anschließen.",
       "chargerTitle": "Babygerät lädt nicht mehr",
-      "chargerText": "Schließen Sie das Babygerät an, damit es die Nacht durchhält.",
+      "chargerText": "Schließe das Babygerät an, damit es die Nacht durchhält.",
       "securityTitle": "Falscher Schlüssel",
       "publicTitle": "GuardedSleep-Alarm",
       "fgsMissingTitle": "Keine Überwachung im Hintergrund",
-      "fgsMissingText": "Öffnen Sie GuardedSleep, um die Überwachung im Hintergrund wieder einzuschalten.",
+      "fgsMissingText": "Öffne GuardedSleep, um die Überwachung im Hintergrund wieder einzuschalten.",
       "actionListen": "Zuhören",
       "notConnectedTitle": "Keine Überwachung",
       "notConnectedText": "Keine Verbindung zum Babygerät.",
@@ -94,7 +97,9 @@
       "promptText": "Das Babygerät ist noch nicht verbunden. Weiter versuchen oder die Überwachung beenden?",
       "actionKeepTrying": "Weiter versuchen",
       "actionStopMonitoring": "Überwachung beenden",
-      "actionClaim": "Ich gehe"
+      "actionGoToChild": "Ich gehe zum Kind",
+      "otherChildPublic": "Der andere Elternteil ist beim Kind",
+      "otherChildNamed": "{name} ist beim Kind"
     },
     "ui": {
       "common": {
@@ -137,9 +142,9 @@
         },
         "parent": {
           "title": "Elterngerät",
-          "hint": "Bleibt bei Ihnen und alarmiert Sie."
+          "hint": "Bleibt bei dir und alarmiert dich."
         },
-        "orderHint": "Richten Sie zuerst das Babygerät ein.",
+        "orderHint": "Richte zuerst das Babygerät ein.",
         "favourite": "Favorit",
         "defaultOn": "Öffnet zuerst",
         "defaultOff": "{role} zuerst öffnen"
@@ -149,7 +154,7 @@
         "mic": {
           "title": "Mikrofon",
           "why": "Nötig, um das Kind zu hören.",
-          "required": "Erlauben Sie das Mikrofon, um fortzufahren."
+          "required": "Erlaube das Mikrofon, um fortzufahren."
         },
         "background": {
           "title": "Im Hintergrund weiterlaufen",
@@ -160,22 +165,22 @@
           "why": "Keine Töne, kein Klingeln und kein Licht am Babygerät. Wecker funktionieren weiterhin."
         },
         "safety": {
-          "body": "Lassen Sie dieses Gerät am Ladegerät, auf einer stabilen Fläche und außerhalb der Reichweite des Kindes. Verwenden Sie kein Gerät mit aufgeblähtem oder beschädigtem Akku."
+          "body": "Lass dieses Gerät am Ladegerät, auf einer stabilen Fläche und außerhalb der Reichweite des Kindes. Verwende kein Gerät mit aufgeblähtem oder beschädigtem Akku."
         },
-        "parentSinglePointOfFailure": "Meldungen für dieses Kind kommen nur auf diesem Gerät an. Halten Sie es geladen, in der Nähe und mit eingeschaltetem Ton.",
-        "chargingTip": "Tipp: Hat dieses Gerät die Funktion „Bildschirm beim Laden einschalten“, schalten Sie sie aus, damit der Bildschirm dunkel bleibt.",
+        "parentSinglePointOfFailure": "Meldungen für dieses Kind kommen nur auf diesem Gerät an. Halte es geladen, in der Nähe und mit eingeschaltetem Ton.",
+        "chargingTip": "Tipp: Hat dieses Gerät die Funktion „Bildschirm beim Laden einschalten“, schalte sie aus, damit der Bildschirm dunkel bleibt.",
         "deviceCheck": {
           "checking": "Dieses Gerät wird geprüft …",
           "ok": "Dieses Gerät eignet sich gut als Babygerät.",
           "limited": "Dieses Gerät verliert die Verbindung möglicherweise ab und zu. Es funktioniert trotzdem.",
-          "notRecommended": "Dieses Gerät überwacht möglicherweise nicht zuverlässig. Nutzen Sie nach Möglichkeit ein anderes Gerät.",
+          "notRecommended": "Dieses Gerät überwacht möglicherweise nicht zuverlässig. Nutze nach Möglichkeit ein anderes Gerät.",
           "again": "Erneut prüfen",
           "micPermissionMissing": "Das Mikrofon ist nicht erlaubt, deshalb kann dieses Gerät nicht zuhören.",
           "micSilent": "Das Mikrofon liefert nur Stille. Es ist möglicherweise stummgeschaltet, in den Datenschutzeinstellungen ausgeschaltet oder von einer anderen App belegt.",
-          "batteryUnhealthy": "Der Akku meldet ein Problem. Lassen Sie dieses Gerät nicht unbeaufsichtigt laufen.",
-          "batteryLowNotCharging": "Der Akku ist schwach und wird nicht geladen. Schließen Sie dieses Gerät an das Ladegerät an.",
+          "batteryUnhealthy": "Der Akku meldet ein Problem. Lass dieses Gerät nicht unbeaufsichtigt laufen.",
+          "batteryLowNotCharging": "Der Akku ist schwach und wird nicht geladen. Schließe dieses Gerät an das Ladegerät an.",
           "noMailboxReachable": "Kein Server war erreichbar. Nach einer Unterbrechung könnten sich die Geräte nicht wiederfinden.",
-          "notCharging": "Dieses Gerät wird nicht geladen. Lassen Sie es am Ladegerät.",
+          "notCharging": "Dieses Gerät wird nicht geladen. Lass es am Ladegerät.",
           "batteryOptimized": "Der Akkusparmodus kann die Überwachung im Hintergrund beenden.",
           "dndAccessMissing": "Der Ruhemodus lässt sich ohne Zugriff auf „Nicht stören“ nicht einschalten.",
           "someMailboxesUnreachable": "Einige Server waren nicht erreichbar. Die Geräte können sich weiterhin über die anderen finden.",
@@ -186,12 +191,12 @@
           "connectionFails": "Verbindung über das Internet: funktioniert nicht",
           "details": "Details",
           "detailsHide": "Details ausblenden",
-          "roomNearThreshold": "Der Raum ist fast so laut wie die Alarmschwelle. Diese Einstellung kann bei Hintergrundgeräuschen Alarme auslösen. Wählen Sie eine weniger empfindliche Einstellung oder stellen Sie das Gerät anders auf."
+          "roomNearThreshold": "Der Raum ist fast so laut wie die Alarmschwelle. Diese Einstellung kann bei Hintergrundgeräuschen Alarme auslösen. Wähle eine weniger empfindliche Einstellung oder stelle das Gerät anders auf."
         },
         "notifications": {
           "title": "Benachrichtigungen",
-          "why": "Nötig, damit Sie hören, wenn das Kind Geräusche macht.",
-          "required": "Ohne das kann GuardedSleep Sie nicht alarmieren."
+          "why": "Nötig, damit du hörst, wenn das Kind Geräusche macht.",
+          "required": "Ohne das kann GuardedSleep dich nicht alarmieren."
         },
         "lockScreen": {
           "title": "Alarme auf dem Sperrbildschirm",
@@ -202,7 +207,7 @@
           "why": "Damit Alarme auch bei aktivem „Bitte nicht stören“ durchkommen."
         },
         "limits": {
-          "body": "GuardedSleep kann Sie nur alarmieren, solange dieses Gerät eingeschaltet und geladen ist. Lassen Sie es nachts am Ladegerät. Wenn beide Geräte ausgehen, wird niemand alarmiert."
+          "body": "GuardedSleep kann dich nur alarmieren, solange dieses Gerät eingeschaltet und geladen ist. Lass es nachts am Ladegerät. Wenn beide Geräte ausgehen, wird niemand alarmiert."
         },
         "skipped": "Vorerst übersprungen"
       },
@@ -210,7 +215,7 @@
         "baby": {
           "title": "Elterngerät verbinden",
           "qrAlt": "Kopplungscode",
-          "instruction": "Öffnen Sie GuardedSleep auf dem anderen Gerät, wählen Sie Elterngerät und scannen Sie diesen Code.",
+          "instruction": "Öffne GuardedSleep auf dem anderen Gerät, wähle Elterngerät und scanne diesen Code.",
           "validFor": "Code gültig für {duration}",
           "expired": "Dieser Code ist abgelaufen.",
           "newCode": "Neuen Code anzeigen",
@@ -218,29 +223,33 @@
           "copied": "Kopiert",
           "brighter": "Code heller machen",
           "waiting": "Warten auf das Elterngerät …",
-          "privacy": "Jeder mit diesem Code kann zuhören. Zeigen Sie ihn nur Personen, denen Sie vertrauen.",
+          "privacy": "Jeder mit diesem Code kann zuhören. Zeige ihn nur Personen, denen du vertraust.",
           "parentFound": "Elterngerät gefunden. Verbindung wird aufgebaut …",
-          "failed": "Die Kopplung hat nicht geklappt. Zeigen Sie einen neuen Code an und versuchen Sie es erneut.",
+          "failed": "Die Kopplung hat nicht geklappt. Zeige einen neuen Code an und versuche es erneut.",
           "showText": "Code als Text anzeigen",
           "hideText": "Text ausblenden"
         },
         "parent": {
-          "title": "Scannen Sie den Code auf dem Babygerät",
+          "title": "Scanne den Code auf dem Babygerät",
           "cameraWhy": "GuardedSleep nutzt die Kamera nur, um den Code zu lesen.",
           "pasteLabel": "Oder Code einfügen",
           "pasteSubmit": "Verbinden",
-          "connecting": "Verbindung zum Babygerät wird aufgebaut …"
+          "connecting": "Verbindung zum Babygerät wird aufgebaut …",
+          "checkCode": "Prüfcode: {code}",
+          "checkCodeHint": "Sag diesen Code der Person, die dieses Gerät hinzufügt. Er muss mit dem Code auf ihrem Bildschirm übereinstimmen."
         },
         "error": {
           "cameraDenied": "Kamera nicht erlaubt.",
           "allowCamera": "Kamera erlauben",
           "pasteInstead": "Stattdessen Code einfügen",
-          "notOurs": "Das ist kein GuardedSleep-Code. Scannen Sie den Code auf dem Babygerät.",
-          "expired": "Dieser Code ist abgelaufen. Tippen Sie auf dem Babygerät auf „Neuen Code anzeigen“ und scannen Sie erneut. Wenn das öfter passiert, prüfen Sie Datum und Uhrzeit beider Geräte.",
-          "mismatch": "Der Code passt nicht. Scannen Sie den Code, der gerade auf dem Babygerät angezeigt wird.",
+          "notOurs": "Das ist kein GuardedSleep-Code. Scanne den Code auf dem Babygerät.",
+          "expired": "Dieser Code ist abgelaufen. Tippe auf dem Babygerät auf „Neuen Code anzeigen“ und scanne erneut. Wenn das öfter passiert, prüfe Datum und Uhrzeit beider Geräte.",
+          "mismatch": "Der Code passt nicht. Scanne den Code, der gerade auf dem Babygerät angezeigt wird.",
           "alreadyPaired": "Dieses Babygerät ist bereits mit einem anderen Gerät gekoppelt.",
-          "unreachable": "Das Babygerät ist noch nicht erreichbar. Prüfen Sie, ob beide Geräte online sind.",
-          "incomplete": "Dieser Code ist unvollständig. Kopieren Sie den ganzen Code vom Babygerät."
+          "unreachable": "Das Babygerät ist noch nicht erreichbar. Prüfe, ob beide Geräte online sind.",
+          "incomplete": "Dieser Code ist unvollständig. Kopiere den ganzen Code vom Babygerät.",
+          "notAccepted": "Nicht angenommen. Dieses Gerät wurde nicht hinzugefügt. Bitte um eine neue Einladung.",
+          "retriesUsed": "Klappt weiter nicht. Bitte um einen neuen Code oder eine Einladung."
         }
       },
       "home": {
@@ -249,7 +258,7 @@
         "listBabies": "Gekoppelte Babygeräte",
         "listParents": "Gekoppelte Elterngeräte",
         "startConnection": "{name} starten",
-        "privacy": "Der Ton ist zwischen Ihren Geräten verschlüsselt. Kein Konto, keine Aufnahme in der Cloud."
+        "privacy": "Der Ton ist zwischen deinen Geräten verschlüsselt. Kein Konto, keine Aufnahme in der Cloud."
       },
       "baby": {
         "status": {
@@ -266,18 +275,18 @@
         "battery": "Dieses Gerät: Akku {percent} %",
         "batteryCharging": "Dieses Gerät: lädt · {percent} %",
         "silence": {
-          "on": "Ruhemodus ist an. Anrufe und Nachrichten auf diesem Gerät bleiben stumm, bis Sie die Überwachung beenden.",
+          "on": "Ruhemodus ist an. Anrufe und Nachrichten auf diesem Gerät bleiben stumm, bis du die Überwachung beendest.",
           "off": "Ruhemodus ist aus – dieses Gerät kann klingeln",
           "onByParent": "Ruhemodus wurde vom Elterngerät eingeschaltet. Anrufe und Nachrichten bleiben stumm, bis die Überwachung beendet wird.",
           "restored": "Dieses Gerät war noch im Ruhemodus. Die Töne sind wieder an.",
-          "noAccess": "Der Zugriff für den Ruhemodus ist aus. Aktivieren Sie ihn in den Einstellungen, damit Anrufe und Nachrichten still bleiben."
+          "noAccess": "Der Zugriff für den Ruhemodus ist aus. Aktiviere ihn in den Einstellungen, damit Anrufe und Nachrichten still bleiben."
         },
         "lock": "Bildschirm sperren",
         "autolockHint": "Der Bildschirm wird in {seconds} s dunkel",
         "stop": "Überwachung beenden",
         "micLevel": "Geräuschpegel hier",
-        "micSilent": "Das Mikrofon nimmt keinen Ton auf. Starten Sie die Überwachung neu oder prüfen Sie das Mikrofon.",
-        "micMissing": "Dieses Babygerät kann Ihr Kind ohne Mikrofon nicht hören. Erlauben Sie es, um den Code zu zeigen und zu starten."
+        "micSilent": "Das Mikrofon nimmt keinen Ton auf. Starte die Überwachung neu oder prüfe das Mikrofon.",
+        "micMissing": "Dieses Babygerät kann dein Kind ohne Mikrofon nicht hören. Erlaube es, um den Code zu zeigen und zu starten."
       },
       "kiosk": {
         "chipMonitoring": "Elternteil hört zu",
@@ -292,7 +301,7 @@
         "touchHint": "Für Details berühren",
         "connectedTo": "Verbunden mit: {name}",
         "connectedToDefault": "Mit dem Elterngerät verbunden",
-        "dimsIn": "Dieser Bildschirm wird in {seconds} s gedimmt. Berühren Sie ihn jederzeit, um dies erneut zu sehen.",
+        "dimsIn": "Dieser Bildschirm wird in {seconds} s gedimmt. Berühre ihn jederzeit, um dies erneut zu sehen.",
         "lostBody": "Seit {duration} keine Verbindung. Dieses Gerät bleibt stumm und verbindet sich selbst wieder.",
         "rowConnection": "Verbindung",
         "rowParent": "Elterngerät",
@@ -314,14 +323,14 @@
         "unlockConfirmBody": "Die Überwachung läuft weiter.",
         "unlockConfirm": "Entsperren",
         "unlockCancel": "Gesperrt lassen",
-        "unlockedHint": "Um dieses Gerät als Elterngerät zu nutzen, beenden Sie die Überwachung und wählen Sie es auf dem Startbildschirm."
+        "unlockedHint": "Um dieses Gerät als Elterngerät zu nutzen, beende die Überwachung und wähle es auf dem Startbildschirm."
       },
       "link": {
         "idle": "Keine Überwachung",
         "weak": "Schwache Verbindung — der Ton kann aussetzen",
         "tryNow": "Jetzt versuchen",
         "pairAgain": "Erneut koppeln",
-        "stalePairingHint": "Wenn Sie das Babygerät neu gekoppelt haben, scannen Sie seinen neuen Code.",
+        "stalePairingHint": "Wenn du das Babygerät neu gekoppelt hast, scanne seinen neuen Code.",
         "liveness": "Verbunden · geprüft vor {seconds} s",
         "slow": "Langsame Verbindung — Alarme kommen evtl. etwa {seconds} s später",
         "slowMobileData": "Langsame Verbindung über mobile Daten — Alarme kommen evtl. etwa {seconds} s später",
@@ -331,7 +340,7 @@
       "linkAlarm": {
         "stopped": {
           "title": "{name} hat die Überwachung beendet",
-          "body": "Jemand hat die Überwachung auf dem Babygerät beendet. Sie erhalten keine Alarme.",
+          "body": "Jemand hat die Überwachung auf dem Babygerät beendet. Du erhältst keine Alarme.",
           "titleDefault": "Das Babygerät hat die Überwachung beendet",
           "stopHere": "OK, hier auch beenden"
         },
@@ -342,11 +351,53 @@
           "title": "Wieder verbunden"
         },
         "ack": "Ich schaue nach",
-        "ackNote": "Ton für {time} aus. Wir alarmieren Sie erneut, falls noch keine Verbindung besteht."
+        "ackNote": "Ton für {time} aus. Wir alarmieren dich erneut, falls noch keine Verbindung besteht."
       },
       "manage": {
+        "entry": "Plätze verwalten",
+        "needsUpdate": "Aktualisiere das Babygerät, um das zu nutzen",
+        "title": "Plätze verwalten",
+        "summary": "{connected} verbunden · {saved} von {max} Plätzen belegt",
+        "youSuffix": "{name} (dieses Gerät)",
+        "managerChip": "Verwalter",
+        "connected": "Verbunden",
+        "notConnected": "Nicht verbunden",
+        "fallbackName": "Elterngerät {number}",
+        "loading": "Das Babygerät wird gefragt …",
+        "footer": "Nur das Babygerät kann ändern, wer verwalten darf.",
+        "noLock": "Bildschirmsperre nötig, um Plätze zu verwalten",
+        "unlockFirst": "Entsperre dein Gerät, um Plätze zu verwalten.",
+        "dialogTitle": "{name} entfernen?",
+        "dialogBody": "Es kann dann nicht mehr zuhören. Es kommt nur mit einem neuen Code vom Babygerät zurück. Das lässt sich nicht rückgängig machen.",
+        "keep": "Behalten",
+        "removedDone": "{name} wurde entfernt.",
+        "onlyBabyDevice": "Das geht nur am Babygerät.",
         "notice": "Ein Elterngerät wurde hinzugefügt oder entfernt",
         "noticeCount": "Heute Nacht: {count, plural, one {# Änderung} other {# Änderungen}}"
+      },
+      "invite": {
+        "entry": "Elterngerät einladen",
+        "needsUpdate": "Aktualisiere das Babygerät, um das zu nutzen",
+        "noLock": "Bildschirmsperre nötig, um einzuladen",
+        "title": "Elterngerät einladen",
+        "requesting": "Das Babygerät wird gefragt …",
+        "scanHint": "Wähle am neuen Gerät, ein Babygerät hinzuzufügen, und scanne diesen Code. Er gilt einmal, für 5 Minuten.",
+        "countdown": "Gilt noch {time}",
+        "qrAlt": "Einladungscode",
+        "cancel": "Abbrechen",
+        "dialogTitle": "{name} möchte beitreten",
+        "check": "Code: {code}",
+        "checkHint": "Ist das der Code auf diesem Gerät? Wenn nicht, tippe auf Nicht dieses Gerät.",
+        "add": "Hinzufügen",
+        "decline": "Nicht dieses Gerät",
+        "ok": "OK",
+        "refusedBusy": "Eine Einladung ist schon offen",
+        "refusedFull": "10 Elterngeräte sind gespeichert. Vergiss zuerst eines am Babygerät.",
+        "refusedUnavailable": "Das Babygerät kann gerade keine Einladung erstellen.",
+        "refusedBurned": "Zwei Geräte wollten beitreten. Fang noch einmal an.",
+        "refusedExpired": "Einladung abgelaufen. Fang neu an.",
+        "refusedUnnamed": "Dieses Gerät hat keinen Namen. Gib ihm am Gerät einen Namen und fang noch einmal an.",
+        "refusedUnsupported": "Die App auf diesem Gerät ist zu alt, um so beizutreten. Aktualisiere sie und fang noch einmal an."
       },
       "parent": {
         "allQuietSince": "Alles ruhig seit {time}",
@@ -364,7 +415,7 @@
         },
         "stop": "Überwachung beenden",
         "securityTitle": "Sicherheitswarnung",
-        "securityBody": "Die Verbindung konnte nicht überprüft werden. Falls Sie die Geräte nicht gerade neu gekoppelt haben, koppeln Sie sie jetzt erneut.",
+        "securityBody": "Die Verbindung konnte nicht überprüft werden. Falls du die Geräte nicht gerade neu gekoppelt hast, koppele sie jetzt erneut.",
         "unitWarning": {
           "pageHidden": "Babygerät kann pausieren – Seite verdeckt",
           "wakeLockOff": "Babygerät kann einschlafen – Bildschirm wird nicht wachgehalten",
@@ -377,39 +428,47 @@
       },
       "battery": {
         "babyLow": "Babygerät-Akku {percent} % — bitte anschließen",
-        "parentLowGeneric": "Der Akku dieses Geräts ist schwach — schließen Sie es an, um weiter zu überwachen"
+        "parentLowGeneric": "Der Akku dieses Geräts ist schwach — schließe es an, um weiter zu überwachen"
       },
       "listen": {
         "idle": "Zuhören",
         "disabled": "Zuhören, sobald verbunden",
-        "idleSub": "Tippen, um den Raum zu hören",
+        "idleSub": "1 Min. reinhören",
+        "line": "Hört zu, {seconds} s",
+        "extend": "+1 Min.",
+        "stop": "Stopp",
         "on": "Zuhören · zum Beenden tippen",
-        "onSub": "Raumton über den Lautsprecher",
+        "onSub": "Geräusche spielen den Raum, kein Alarmton",
         "disabledSub": "Gerade nicht verbunden",
         "stateOn": "Hört zu",
         "stateOff": "Hört nicht zu"
       },
+      "statusLine": {
+        "atOnce": "Alarme an. Geräusche alarmieren sofort",
+        "screenOnly": "Alarme an. Geräusche erhellen nur den Bildschirm, kein Ton",
+        "custom": "Alarme an. {alerts}",
+        "listening": "Du hörst den Raum. Geräusche spielen ihn ab, kein Alarmton",
+        "noiseNow": "Geräusch gehört. Du wirst gerade alarmiert"
+      },
       "pause": {
-        "button": "Alarme bei Geräuschen pausieren",
-        "minutes": "{minutes} Min.",
-        "end": "Pause beenden",
-        "tile": "Pausieren",
-        "tilePaused": "Pausiert",
-        "snackbar": "Geräusch-Alarme für {minutes} Min. pausiert",
-        "undo": "Rückgängig",
-        "bannerUntil": "Pausiert bis {time} oder nach {minutes} Min. Ruhe",
         "bannerGentle": "Sanfte Alarme bis {time}",
-        "noiseIndicatorQuiet": "Bisher ruhig",
-        "noiseIndicatorNoise": "Während der Pause wurde Lärm gehört"
+        "quietUntil": "Ruhe bis {time}",
+        "rule": "Nur dieses Gerät. Alarm wieder nach 1 Min. Weinen.",
+        "chip": "Ruhe",
+        "extend": "+10 Min.",
+        "gentleNote": "Alarme wieder an. Sanft bis {time}",
+        "watchingNote": "Alarme an.",
+        "breakthroughNote": "1 Min. laut. Ruhe beendet"
       },
       "probe": {
-        "button": "Testen",
+        "button": "Testalarm",
         "title": "Alarme testen",
-        "body": "Hier läuft Ihr Alarm auf diesem Gerät mit verkürzten Zeiten ab, der Test dauert etwa 20 Sekunden. Das Babygerät bleibt stumm.",
+        "body": "Hier läuft dein Alarm auf diesem Gerät mit verkürzten Zeiten ab, der Test dauert etwa 20 Sekunden. Das Babygerät bleibt stumm.",
+        "setting": "Alarmeinstellung: {setting}",
         "output": "Alarme laufen über: {output}",
         "run": "Test starten",
         "running": "Test läuft …",
-        "question": "Haben Sie es gehört und gespürt?",
+        "question": "Hast du es gehört und gespürt?",
         "localOnly": "Nur dieses Gerät getestet — das Babygerät ist nicht verbunden.",
         "volumeQuiet": "In diesem Raum würde ein Alarm leise beginnen.",
         "volumeNormal": "In diesem Raum würde ein Alarm in normaler Lautstärke beginnen.",
@@ -417,19 +476,19 @@
         "volumeVeryLoud": "In diesem Raum würde ein Alarm sehr laut beginnen.",
         "volumeNotWorking": "Das Mikrofon funktioniert nicht, deshalb konnte die Startlautstärke nicht an den Raum angepasst werden.",
         "volumeFixed": "Die Startlautstärke ist fest eingestellt und wird nicht an den Raum angepasst.",
-        "pairedQuestion": "Hat Ihre Uhr oder ein anderes Gerät reagiert?",
+        "pairedQuestion": "Hat deine Uhr oder ein anderes Gerät reagiert?",
         "pairedNone": "Ich habe kein anderes Gerät"
       },
       "readiness": {
-        "title": "Erreichen Sie die Alarme?",
+        "title": "Erreichen dich die Alarme?",
         "notificationsOff": "Benachrichtigungen für GuardedSleep sind ausgeschaltet",
-        "alarmVolumeZero": "Ihre Alarmlautstärke ist aus — Sie hören keine Alarme",
+        "alarmVolumeZero": "Deine Alarmlautstärke ist aus — du hörst keine Alarme",
         "lockScreen": "Alarme können nicht auf dem Sperrbildschirm erscheinen",
         "dnd": "„Bitte nicht stören“ kann Alarme stummschalten",
         "battery": "Dieses Gerät beendet GuardedSleep im Hintergrund möglicherweise",
-        "headphones": "Alarme laufen über Ihre Kopfhörer",
+        "headphones": "Alarme laufen über deine Kopfhörer",
         "neverTested": "Alarme testen",
-        "ok": "Alles bereit — Alarme erreichen Sie",
+        "ok": "Alles bereit — Alarme erreichen dich",
         "fix": {
           "notifications": "Benachrichtigungen einschalten",
           "dnd": "Alarme bei „Bitte nicht stören“ erlauben",
@@ -438,7 +497,7 @@
           "bluetoothKeep": "Bluetooth beibehalten"
         },
         "outputFailed": "Smart-Home-Zustellung fehlgeschlagen",
-        "bluetooth": "Alarme laufen über Bluetooth: {name}. Sie verpassen Alarme womöglich, wenn es aus ist oder nicht getragen wird."
+        "bluetooth": "Alarme laufen über Bluetooth: {name}. Du verpasst Alarme womöglich, wenn es aus ist oder nicht getragen wird."
       },
       "silence": {
         "explainer": "Anrufe und Nachrichten klingeln oder vibrieren auf diesem Gerät nicht.",
@@ -449,14 +508,14 @@
         "mayVibrate": "Babygerät kann vibrieren",
         "mayRing": "Babygerät kann klingeln",
         "unknown": "Ruhemodus: unbekannt – Babygerät nicht prüfbar",
-        "manual": "Schalten Sie am Babygerät „Bitte nicht stören“ ein und verringern Sie die Helligkeit.",
-        "noAccess": "Um den Ruhemodus von hier einzuschalten, öffnen Sie am Babygerät die Einstellungen und aktivieren Sie „Ruhemodus beim Überwachen“.",
+        "manual": "Schalte am Babygerät „Bitte nicht stören“ ein und verringere die Helligkeit.",
+        "noAccess": "Um den Ruhemodus von hier einzuschalten, öffne am Babygerät die Einstellungen und aktiviere „Ruhemodus beim Überwachen“.",
         "apply": "Ruhemodus einschalten",
         "applyFull": "Ruhemodus vollständig einschalten",
         "pending": "Ruhemodus wird eingeschaltet …",
         "failed": "Der Ruhemodus ließ sich am Babygerät nicht einschalten.",
         "webUnknown": "Unbekannt — Ruhemodus am Babygerät selbst einschalten",
-        "webHint": "Ist das Babygerät ein Laptop, lassen Sie es am Ladegerät, den Deckel offen und den Bildschirm an."
+        "webHint": "Ist das Babygerät ein Laptop, lass es am Ladegerät, den Deckel offen und den Bildschirm an."
       },
       "help": {
         "reconnect": {
@@ -464,22 +523,26 @@
           "title": "Wieder verbinden",
           "step1": "Ist das Babygerät an und zeigt GuardedSleep an?",
           "step2": "Sind beide Geräte im selben WLAN oder nutzen beide mobile Daten?",
-          "step3": "Klappt es noch nicht? Schließen Sie GuardedSleep auf dem Babygerät und öffnen Sie es neu."
+          "step3": "Klappt es noch nicht? Schließe GuardedSleep auf dem Babygerät und öffne es neu."
         }
       },
       "stop": {
         "title": "Überwachung beenden?",
-        "parentBody": "Sie erhalten keine Alarme von {name}.",
+        "parentBody": "Du erhältst keine Alarme von {name}.",
         "babyBody": "Das Elterngerät erhält dann keine Alarme mehr.",
         "confirm": "Beenden",
         "cancel": "Weiter überwachen",
-        "parentBodyDefault": "Sie erhalten keine Alarme vom Babygerät.",
+        "parentBodyDefault": "Du erhältst keine Alarme vom Babygerät.",
         "titleNamed": "Überwachung „{name}“ beenden?"
       },
       "forget": {
         "title": "{name} vergessen?",
-        "body": "Die Überwachung endet, und Sie müssen einen neuen Code scannen, um wieder zu verbinden.",
+        "body": "Die Überwachung endet, und du musst einen neuen Code scannen, um wieder zu verbinden.",
         "confirm": "Vergessen",
+        "keep": "Behalten",
+        "bodyParentSide": "Dieses Gerät nutzt {name} nicht mehr. Um es wieder zu nutzen, scanne einen neuen Code. Das Babygerät kennt dieses Gerät noch: Vergiss es dort auch.",
+        "bodyBabySide": "{name} kann nicht mehr zuhören. Es wird nicht benachrichtigt und sieht nur, dass dieses Babygerät aufgehört hat. Um es wieder zu nutzen, zeige einen neuen Code.",
+        "defaultNote": "{name} verbindet sich nicht mehr automatisch.",
         "titleParentDefault": "Elterngerät vergessen?"
       },
       "forgetAll": {
@@ -510,7 +573,7 @@
         "renameSave": "Speichern",
         "renameCancel": "Abbrechen",
         "autoConnect": "Automatisch verbinden",
-        "lostDeviceHint": "Damit ein verlorenes Gerät nicht mehr mithört, vergessen Sie es auf dem Babygerät.",
+        "lostDeviceHint": "Damit ein verlorenes Gerät nicht mehr mithört, vergiss es auf dem Babygerät.",
         "addBaby": "Babygerät hinzufügen",
         "addBabyMore": "Weiteres Babygerät hinzufügen",
         "addParent": "Elterngerät hinzufügen",
@@ -525,19 +588,17 @@
         "usedYesterday": "Gestern benutzt",
         "usedDaysAgo": "{count, plural, one {Zuletzt vor # Tag benutzt} other {Zuletzt vor # Tagen benutzt}}",
         "forgotten": "{name} vergessen",
-        "letAnotherJoin": "Weiteres Elterngerät beitreten lassen"
+        "connectedLocked": "Gerade verbunden. Vergessen geht erst nach dem Trennen.",
+        "letAnotherJoin": "Weiteres Elterngerät beitreten lassen",
+        "managerLabel": "Verwalter",
+        "managerSwitch": "Darf dieses Babygerät verwalten",
+        "managerHint": "Dieses Gerät kann Elterngeräte entfernen, die nicht verbunden sind."
       },
       "missed": {
-        "some": "Während der Unterbrechung: {count, plural, one {1 Geräusch} other {# Geräusche}} zwischen {start} und {end}. Am lautesten: {level}.",
+        "some": "Währenddessen: {count, plural, one {1 Geräusch} other {# Geräusche}} zwischen {start} und {end}. Am lautesten: {level}.",
         "none": "Keine Geräusche während der Unterbrechung.",
         "unknown": "Wir wissen nicht, was zwischen {start} und {end} passiert ist.",
         "unknownAt": "Wir wissen nicht, was um {time} passiert ist."
-      },
-      "coach": {
-        "bar": "Grün heißt: Sie überwachen. Wird es rot oder verschwindet es, überwachen Sie nicht.",
-        "listen": "Tippen Sie auf Zuhören, um den Raum zu hören.",
-        "test": "Starten Sie einen Test-Alarm, damit Sie wissen, wie sich ein Alarm anfühlt.",
-        "runTest": "Test-Alarm jetzt starten"
       },
       "alert": {
         "title": "Das Kind macht Geräusche",
@@ -604,7 +665,7 @@
         },
         "checkPhone": "Einrichtung dieses Geräts prüfen",
         "deviceName": "Name dieses Geräts",
-        "deviceNameHelp": "Wird auf dem anderen Gerät angezeigt, wenn Sie eine neue Verbindung einrichten.",
+        "deviceNameHelp": "Wird auf dem anderen Gerät angezeigt, wenn du eine neue Verbindung einrichtest.",
         "deviceNameUse": "„{name}“ verwenden",
         "lang": {
           "system": "Wie System"
@@ -612,7 +673,7 @@
         "advanced": {
           "warning": {
             "title": "Erweiterte Einstellungen ändern?",
-            "body": "Falsche Werte können verhindern, dass sich die Geräte verbinden. Ändern Sie sie nur, wenn Sie wissen, was Sie tun."
+            "body": "Falsche Werte können verhindern, dass sich die Geräte verbinden. Ändere sie nur, wenn du weißt, was du tust."
           },
           "confirm": "Erweiterte Einstellungen anzeigen",
           "cancel": "Jetzt nicht"
@@ -628,14 +689,14 @@
           "username": "Benutzername",
           "password": "Passwort",
           "passwordSaved": "Passwort gespeichert. Leer lassen, um es zu behalten.",
-          "credentialsInvalid": "Geben Sie Benutzername und Passwort ein (je bis zu 256 Zeichen) oder keins von beiden."
+          "credentialsInvalid": "Gib Benutzername und Passwort ein (je bis zu 256 Zeichen) oder keins von beiden."
         },
         "heartbeat": "Verbindungsprüfung alle {seconds} s",
         "alarmTone": {
           "label": "Alarmton bei Verbindungsverlust",
           "explanation": "Für eine verlorene Verbindung. Geräuschalarme spielen immer den Ton des Kindes ab.",
           "tagHardOfHearing": "Schwerhörig",
-          "hintHardOfHearing": "Schwerhörig? Wählen Sie „Tief“.",
+          "hintHardOfHearing": "Schwerhörig? Wähle „Tief“.",
           "name": {
             "classic": "Klassisch",
             "low": "Tief",
@@ -723,32 +784,32 @@
       },
       "fgsMissing": {
         "bar": "Keine Überwachung im Hintergrund — App öffnen",
-        "body": "Android hat den Hintergrunddienst von GuardedSleep beendet. Alarme erreichen Sie möglicherweise nicht, solange der Bildschirm aus ist.",
+        "body": "Android hat den Hintergrunddienst von GuardedSleep beendet. Alarme erreichen dich möglicherweise nicht, solange der Bildschirm aus ist.",
         "fix": "Überwachung im Hintergrund wieder einschalten"
       },
       "talk": {
         "msg": {
-          "off": "Sprechen ist am Babygerät aus. Schalten Sie es dort in den Einstellungen ein.",
-          "unsupported": "Dieses Babygerät kann Ihre Stimme nicht abspielen.",
+          "off": "Sprechen ist am Babygerät aus. Schalte es dort in den Einstellungen ein.",
+          "unsupported": "Dieses Babygerät kann deine Stimme nicht abspielen.",
           "muted": "Das Babygerät kann gerade keinen Ton abspielen.",
           "busy": "Das andere Elterngerät spricht gerade mit dem Kind.",
-          "cooldown": "Sie können in {seconds} s wieder sprechen.",
-          "rate": "Versuchen Sie es gleich noch einmal.",
-          "unknown": "Das Babygerät hat die Anfrage nicht angenommen. Versuchen Sie es erneut.",
+          "cooldown": "Du kannst in {seconds} s wieder sprechen.",
+          "rate": "Versuche es gleich noch einmal.",
+          "unknown": "Das Babygerät hat die Anfrage nicht angenommen. Versuche es erneut.",
           "notConnected": "Nicht mit dem Babygerät verbunden.",
           "endLimit": "Zeitlimit erreicht.",
-          "endNoAnswer": "Keine Antwort vom Babygerät. Versuchen Sie es erneut.",
+          "endNoAnswer": "Keine Antwort vom Babygerät. Versuche es erneut.",
           "endLinkLost": "Sprechen beendet: Verbindung zum Babygerät verloren.",
           "endMicFailed": "Sprechen beendet: Das Mikrofon funktioniert nicht mehr.",
-          "micSilent": "Ihr Mikrofon nimmt keinen Ton auf.",
-          "endAlert": "Sprechen beendet: Ein Alarm braucht Ihre Aufmerksamkeit.",
+          "micSilent": "Dein Mikrofon nimmt keinen Ton auf.",
+          "endAlert": "Sprechen beendet: Ein Alarm braucht deine Aufmerksamkeit.",
           "endSwitchedOff": "Sprechen beendet: Sprechen wurde am Babygerät ausgeschaltet.",
-          "unconfirmed": "Ihre Stimme ist am Babygerät möglicherweise nicht zu hören.",
-          "uncertain": "Ihre letzten Durchsagen waren dort möglicherweise nicht zu hören. Prüfen Sie die Lautstärke des Babygeräts.",
-          "noisePausedYou": "Geräusch-Alarme pausieren, solange Sie sprechen.",
+          "unconfirmed": "Deine Stimme ist am Babygerät möglicherweise nicht zu hören.",
+          "uncertain": "Deine letzten Durchsagen waren dort möglicherweise nicht zu hören. Prüfe die Lautstärke des Babygeräts.",
+          "noisePausedYou": "Geräusch-Alarme pausieren, solange du sprichst.",
           "noisePausedOther": "Das andere Elterngerät spricht. Geräusch-Alarme gelten danach wieder."
         },
-        "idle": "Halten zum Sprechen",
+        "idle": "Sprechen (halten)",
         "requesting": "Einen Moment …",
         "speaking": "Jetzt sprechen",
         "releaseIn": "Loslassen zum Beenden · {seconds} s",
@@ -757,12 +818,11 @@
         "stopAction": "Sprechen beenden",
         "stopButton": "Stopp",
         "lockHint": "Sprechen lässt sich nicht sperren",
-        "afterListen": "Hört {seconds} s zu · zum Weiterhören tippen",
-        "coach": "Halten, um mit Ihrem Kind zu sprechen.",
-        "permBody": "Um mit dem Kind zu sprechen, braucht GuardedSleep das Mikrofon, solange Sie die Taste halten.",
+        "coach": "Halten, um mit deinem Kind zu sprechen.",
+        "permBody": "Um mit dem Kind zu sprechen, braucht GuardedSleep das Mikrofon, solange du die Taste hältst.",
         "permAllow": "Mikrofon erlauben",
         "permDone": "Fertig. Jetzt zum Sprechen halten.",
-        "permRefused": "Sprechen braucht das Mikrofon. Sie können es in den Geräteeinstellungen erlauben.",
+        "permRefused": "Sprechen braucht das Mikrofon. Du kannst es in den Geräteeinstellungen erlauben.",
         "permSettings": "Einstellungen öffnen",
         "baby": {
           "talking": "Elternteil spricht",
@@ -772,12 +832,12 @@
           "volume": "Lautstärke beim Sprechen: {percent} %",
           "playChime": "Signalton abspielen",
           "chime": "Signalton, bevor ein Elternteil spricht",
-          "checklist": "Eltern können über dieses Gerät sprechen. Sie können das in den Einstellungen ausschalten."
+          "checklist": "Eltern können über dieses Gerät sprechen. Du kannst das in den Einstellungen ausschalten."
         },
         "again": "Noch einmal sprechen",
         "againAt": "um {time}",
         "disabled": "Sprechen, sobald verbunden",
-        "pausedListening": "Das Zuhören pausiert, solange Sie sprechen"
+        "pausedListening": "Das Zuhören pausiert, solange du sprichst"
       },
       "status": {
         "connected": "Verbunden",
@@ -794,26 +854,26 @@
         "subReconnecting": "Kurze Unterbrechungen sind normal.",
         "subNotAnswered": "Das Babygerät antwortet nicht. Läuft dort die Überwachung?",
         "subStillTrying": "Wird weiter versucht. Ist die Verbindung nicht bald zurück, vibriert dieses Gerät und zeigt eine Warnung.",
-        "subStopped": "Prüfen Sie am Babygerät, wer sie beendet hat."
+        "subStopped": "Prüfe am Babygerät, wer sie beendet hat."
       },
       "connAlert": {
         "labelVibrating": "Dieses Gerät vibriert",
         "labelLoud": "Lauter Alarm läuft",
         "labelPaused": "Alarm pausiert",
-        "headlineCheck": "Bitte sehen Sie nach dem Kind",
+        "headlineCheck": "Bitte sieh nach dem Kind",
         "nextLoud": "Lauter Alarm um {time}, falls weiter keine Verbindung besteht.",
         "nextBack": "Kommt um {time} zurück, falls weiter keine Verbindung besteht.",
-        "cantHear": "Sie hören das Kind nicht.",
-        "neverStarted": "Die Überwachung hat nie begonnen. Sie hören das Kind nicht.",
-        "goNow": "Gehen Sie jetzt zum Kind. Der Alarm ertönt, bis Sie „Ich schaue nach“ tippen.",
-        "pausedBody": "Sie hören das Kind weiterhin nicht.",
+        "cantHear": "Du hörst das Kind nicht.",
+        "neverStarted": "Die Überwachung hat nie begonnen. Du hörst das Kind nicht.",
+        "goNow": "Geh jetzt zum Kind. Der Alarm ertönt, bis du „Ich schaue nach“ tippst.",
+        "pausedBody": "Du hörst das Kind weiterhin nicht.",
         "counterLabel": "ohne Verbindung",
         "counterA11y": "{duration} ohne Verbindung",
         "spokenMin": "{count, plural, one {# Minute} other {# Minuten}}",
         "spokenSec": "{count, plural, one {# Sekunde} other {# Sekunden}}",
         "progressVibrating": "Gerät vibriert jetzt",
         "progressLoud": "Lauter Alarm jetzt",
-        "progressPaused": "Pausiert, während Sie nachsehen",
+        "progressPaused": "Pausiert, während du nachsiehst",
         "causeLabel": "Wahrscheinlich",
         "moreSteps": "Weitere Schritte",
         "fewerSteps": "Weniger Schritte",
@@ -825,23 +885,23 @@
           "peerAbsent": {
             "line": "Das Babygerät ist nicht online.",
             "step": "Ist das Babygerät an, am Ladegerät und zeigt GuardedSleep?",
-            "more": "Ist es im WLAN? Sonst öffnen Sie GuardedSleep dort erneut.",
-            "forgottenStep": "Wenn das andere Gerät zurückgesetzt wurde oder diese Verbindung vergessen hat, vergessen Sie sie auch hier und richten Sie sie neu ein."
+            "more": "Ist es im WLAN? Sonst öffne GuardedSleep dort erneut.",
+            "forgottenStep": "Wenn das andere Gerät zurückgesetzt wurde oder diese Verbindung vergessen hat, vergiss sie auch hier und richte sie neu ein."
           },
           "serverUnreachable": {
             "line": "Dieses Gerät hat kein Internet.",
-            "step": "Prüfen Sie WLAN oder mobile Daten auf diesem Gerät.",
-            "more": "Schalten Sie den Flugmodus aus. Gehen Sie näher an den Router. Ohne Internet müssen beide Geräte im selben WLAN sein."
+            "step": "Prüfe WLAN oder mobile Daten auf diesem Gerät.",
+            "more": "Schalte den Flugmodus aus. Geh näher an den Router. Ohne Internet müssen beide Geräte im selben WLAN sein."
           },
           "mediaBlocked": {
             "line": "Das Netzwerk blockiert die Verbindung.",
-            "step": "Gast- oder Hotel-WLAN kann das blockieren. Wechseln Sie auf diesem Gerät zu mobilen Daten.",
-            "more": "Tippen Sie dann auf „Jetzt versuchen“."
+            "step": "Gast- oder Hotel-WLAN kann das blockieren. Wechsle auf diesem Gerät zu mobilen Daten.",
+            "more": "Tippe dann auf „Jetzt versuchen“."
           },
           "lanUnreachable": {
             "line": "Die Geräte erreichen sich in diesem Netzwerk nicht.",
-            "step": "Hat sich die Adresse des Babygeräts geändert, geben Sie ihm im Router eine feste Adresse (DHCP-Reservierung) oder koppeln Sie erneut.",
-            "more": "In Gast- oder Hotel-WLAN sind Geräte oft voneinander getrennt, eine lokale Verbindung ist dort unmöglich. Nutzen Sie mobile Daten oder ein eigenes Netzwerk."
+            "step": "Hat sich die Adresse des Babygeräts geändert, gib ihm im Router eine feste Adresse (DHCP-Reservierung) oder koppele erneut.",
+            "more": "In Gast- oder Hotel-WLAN sind Geräte oft voneinander getrennt, eine lokale Verbindung ist dort unmöglich. Nutze mobile Daten oder ein eigenes Netzwerk."
           },
           "signalTooLarge": {
             "line": "Die Verbindungsnachricht ist zu groß zum Senden.",
@@ -880,55 +940,55 @@
         "moreA11y": "{count, plural, one {1 weiterer Hinweis: {notices}} other {# weitere Hinweise: {notices}}}",
         "listTitle": "Hinweise",
         "micSilentTitle": "Das Mikrofon des Babygeräts hört nichts",
-        "micSilentBody": "Prüfen Sie das Babygerät. Eine andere App nutzt vielleicht das Mikrofon.",
+        "micSilentBody": "Prüfe das Babygerät. Eine andere App nutzt vielleicht das Mikrofon.",
         "ready": {
           "notifications": {
             "title": "Benachrichtigungen sind aus",
-            "body": "Alarme können Sie nicht erreichen."
+            "body": "Alarme können dich nicht erreichen."
           },
           "fullScreen": {
             "title": "Alarme erscheinen nicht auf dem Sperrbildschirm",
-            "body": "Bei gesperrtem Gerät verpassen Sie einen Alarm vielleicht."
+            "body": "Bei gesperrtem Gerät verpasst du einen Alarm vielleicht."
           },
           "alarmVolumeZero": {
             "title": "Alarmlautstärke ist aus",
-            "body": "Sie hören Alarme auf diesem Gerät nicht"
+            "body": "Du hörst Alarme auf diesem Gerät nicht"
           },
           "alarmVolumeLow": {
             "title": "Alarmlautstärke ist niedrig",
-            "body": "Stellen Sie lauter, damit Sie Alarme deutlich hören."
+            "body": "Stelle lauter, damit du Alarme deutlich hörst."
           },
           "dnd": {
             "title": "„Bitte nicht stören“ kann Alarme stumm schalten",
-            "body": "Erlauben Sie GuardedSleep, durchzukommen."
+            "body": "Erlaube GuardedSleep, durchzukommen."
           },
           "battery": {
             "title": "Dieses Gerät beendet GuardedSleep vielleicht",
-            "body": "Erlauben Sie die Nutzung im Hintergrund, damit Alarme funktionieren."
+            "body": "Erlaube die Nutzung im Hintergrund, damit Alarme funktionieren."
           },
           "parentBattery": {
             "title": "Der Akku dieses Geräts ist schwach",
-            "body": "Schließen Sie es an, damit die Überwachung weiterläuft."
+            "body": "Schließe es an, damit die Überwachung weiterläuft."
           },
           "headphones": {
-            "title": "Alarme laufen über Ihre Kopfhörer",
-            "body": "Stellen Sie Alarme auf den Lautsprecher um, wenn Sie sie im Raum hören möchten."
+            "title": "Alarme laufen über deine Kopfhörer",
+            "body": "Stelle Alarme auf den Lautsprecher um, wenn du sie im Raum hören möchtest."
           },
           "neverTested": {
             "title": "Kein aktueller Testalarm",
-            "body": "Starten Sie einen Test, damit Alarme Sie sicher erreichen."
+            "body": "Starte einen Test, damit Alarme dich sicher erreichen."
           },
           "silentMode": {
             "title": "Das Handy ist stumm geschaltet",
-            "body": "Schalten Sie den Ton ein, damit Sie Alarme hören."
+            "body": "Schalte den Ton ein, damit du Alarme hörst."
           },
           "dndOn": {
             "title": "Bitte nicht stören ist an",
-            "body": "Alarme werden evtl. unterdrückt. Schalten Sie es aus oder erlauben Sie GuardedSleep."
+            "body": "Alarme werden evtl. unterdrückt. Schalte es aus oder erlaube GuardedSleep."
           },
           "bluetooth": {
             "title": "Alarme laufen über Bluetooth",
-            "body": "Wechseln Sie zum Handylautsprecher, falls das Gerät aus oder außer Reichweite sein kann."
+            "body": "Wechsle zum Handylautsprecher, falls das Gerät aus oder außer Reichweite sein kann."
           },
           "outputFailed": {
             "title": "Smart-Home-Zustellung fehlgeschlagen",
@@ -945,37 +1005,60 @@
         "counterA11y": "{duration}, seit {time}",
         "sentenceSound": "Der Raumton wird auf diesem Gerät abgespielt.",
         "testHeadline": "Testalarm empfangen",
-        "testSilent": "Das Babygerät blieb still.",
-        "claimAction": "Ich gehe zum Baby",
-        "claimDelivered": "Das andere Elterngerät weiß, dass du gehst.",
-        "claimNotDelivered": "Das andere Elterngerät war nicht erreichbar. Beide Geräte alarmieren weiter.",
-        "otherGoingToBaby": "{name} geht zum Baby · {time}",
-        "otherParentDefaultName": "Das andere Elterngerät"
+        "testSilent": "Das Babygerät blieb still."
+      },
+      "child": {
+        "go": "Ich gehe zum Kind",
+        "stay": "Ich bleibe beim Kind",
+        "stayHint": "Halten: Ich bleibe beim Kind",
+        "stayArmed": "Innerhalb von 5 s erneut aktivieren",
+        "leave": "Nicht mehr beim Kind",
+        "yes": "Ja, noch beim Kind",
+        "question": "Noch beim Kind?",
+        "visitUntil": "Beim Kind bis {time}",
+        "quietNamed": "Das Gerät von {name} bleibt still.",
+        "quietAnon": "Das andere Gerät bleibt still.",
+        "stayQuietNamed": "Bleibt beim Kind. Das Gerät von {name} bleibt still.",
+        "stayQuietAnon": "Bleibt beim Kind. Das andere Gerät bleibt still.",
+        "staying": "Bleibt beim Kind",
+        "notReachedNamed": "Das Gerät von {name} nicht erreicht, es alarmiert weiter",
+        "notReachedAnon": "Das andere Gerät nicht erreicht, es alarmiert weiter",
+        "nobodyElse": "Kein anderes Gerät verbunden. Niemand sonst wird alarmiert.",
+        "notConfirmed": "Nicht bestätigt. Alarme sind wieder an.",
+        "otherVisitUntil": "{name} ist beim Kind bis {time}",
+        "otherVisit": "{name} ist beim Kind",
+        "otherStay": "{name} bleibt beim Kind. Geräusch-Alarme aus.",
+        "alertsOn": "Alarme an",
+        "otherEnded": "{name} ist nicht mehr beim Kind. Alarme wieder an.",
+        "otherUnconfirmed": "{name} hat nicht bestätigt. Alarme wieder an.",
+        "otherLostNamed": "Das Gerät von {name} ist nicht verbunden. Alarme wieder an.",
+        "otherLostAnon": "Das Gerät des anderen Elternteils ist nicht verbunden. Alarme wieder an.",
+        "otherParent": "Der andere Elternteil"
       },
       "batteryAlert": {
         "label": "Akku des Babygeräts",
         "headline": "Das Babygerät ist fast leer",
         "counterLabel": "Akku übrig",
         "counterA11y": "{percent} Prozent Akku übrig",
-        "sentence": "Schließen Sie das Babygerät jetzt an. Wenn der Akku leer ist, endet die Überwachung.",
+        "sentence": "Schließe das Babygerät jetzt an. Wenn der Akku leer ist, endet die Überwachung.",
         "silentNote": "Das Babygerät bleibt stumm. Nur dieses Gerät alarmiert.",
         "action": "OK, ich schließe es an",
         "actionSub": "Schließt diese Ansicht"
       },
       "tool": {
-        "nightA11yOff": "Nachtmodus: aus",
-        "nightA11yOn": "Nachtmodus: an",
-        "nightA11yAuto": "Nachtmodus: automatisch",
+        "nightA11yOff": "Nachtmodus: aus. Tippen zum Abdunkeln",
+        "nightA11yOn": "Nachtmodus: an. Tippen zum Ausschalten",
+        "nightA11yAuto": "Nachtmodus: automatisch. Tippen zum Umschalten",
         "nightOn": "An",
         "nightAuto": "Auto"
       },
       "permissions": {
         "title": "Erlauben, was GuardedSleep braucht",
-        "intro": "Einmal jetzt erledigen, dann stört später nichts. Jeden Punkt können Sie auf später verschieben.",
+        "intro": "Einmal jetzt erledigen, dann stört später nichts. Jeden Punkt kannst du auf später verschieben.",
         "allowAll": "Alles erlauben",
         "mic": {
           "title": "Mikrofon",
-          "why": "Damit das Babygerät den Raum hört und Sie vom Elterngerät aus zu Ihrem Kind sprechen können."
+          "why": "Damit das Babygerät den Raum hört und du vom Elterngerät aus zu deinem Kind sprechen kannst."
         },
         "camera": {
           "title": "Kamera",
@@ -996,8 +1079,8 @@
         "defaultLabel": "Standard für jeden Start",
         "defaultConfirm": "Diesen Standard verwenden",
         "defaultKeep": "Alten Standard behalten",
-        "riskyTitle": "Kein Ton: Sie könnten es verschlafen",
-        "riskyBody": "Dieses Telefon macht bei Geräuschen keinen Ton. Nutzen Sie das nur, solange Sie wach sind.",
+        "riskyTitle": "Kein Ton: Du könntest es verschlafen",
+        "riskyBody": "Dieses Telefon macht bei Geräuschen keinen Ton. Nutze das nur, solange du wach bist.",
         "stateLine": "Alarme: {effects}",
         "stateLineDelayed": "{channel} nach {delay}",
         "stateLineSeparator": ", ",
@@ -1014,7 +1097,7 @@
         "customVibration": "Vibration",
         "customSound": "Ton",
         "customSave": "Übernehmen",
-        "customNeedsNow": "Stellen Sie Vibration oder Ton auf „Sofort“, um zu übernehmen.",
+        "customNeedsNow": "Stelle Vibration oder Ton auf „Sofort“, um zu übernehmen.",
         "delayOff": "Aus",
         "delayNow": "Sofort",
         "delayAfter30": "Nach 30 s",
@@ -1031,32 +1114,31 @@
         "fallbackBluetooth": "Bluetooth getrennt, Alarme jetzt über den Handylautsprecher",
         "bluetoothDevice": "Bluetooth-Gerät"
       },
-      "softAlert": {
-        "description": "Endet eine Pause, weil es im Raum ruhig war, beginnt der nächste Geräuschalarm eine Zeit lang sanft: zuerst Bildschirm und Vibration, Signalton und Audio erst, wenn die Geräusche anhalten. Schalten Sie die Funktion aus, um sofort mit allem alarmiert zu werden.",
-        "switch": "Sanfter Alarm nach einer Pause",
-        "window": "Sanfter Alarm dauert"
+      "flash": {
+        "title": "Bildschirm blinken lassen",
+        "description": "Der Bildschirm blinkt bei Alarmen, auch wenn die Verbindung verloren geht"
       },
       "adaptVolume": {
         "description": "Wenn ein Alarm beginnt, hört das Gerät eine Sekunde lang in den Raum und startet in einem ruhigen Raum leiser und in einem lauten lauter. Der Ton wird nie aufgenommen oder gespeichert.",
         "switch": "Alarmlautstärke an den Raum anpassen",
-        "disclosure": "Ihr Browser fragt einmal nach dem Mikrofon und merkt sich Ihre Antwort für diese Seite. Diese Seite nutzt es nur für die eine Sekunde, in der ein Alarm beginnt.",
+        "disclosure": "Dein Browser fragt einmal nach dem Mikrofon und merkt sich deine Antwort für diese Seite. Diese Seite nutzt es nur für die eine Sekunde, in der ein Alarm beginnt.",
         "localOrigin": "Im lokalen Modus gehört die Berechtigung zu {origin}.",
-        "revokeHelp": "Um die Berechtigung zurückzunehmen, öffnen Sie die Website-Einstellungen Ihres Browsers (das Symbol neben der Adresse) und stellen Sie Mikrofon auf Blockieren.",
-        "deniedHelp": "Das Mikrofon ist blockiert. Um es zu erlauben, öffnen Sie die Website-Einstellungen Ihres Browsers (das Symbol neben der Adresse), stellen Sie Mikrofon auf Zulassen und schalten Sie dies wieder ein.",
-        "androidDisclosure": "Android zeigt das Mikrofon-Symbol nur für den Moment, in dem die App beim Beginn eines Alarms in den Raum hört. Um die Berechtigung zurückzunehmen, nutzen Sie die Schaltfläche unten.",
+        "revokeHelp": "Um die Berechtigung zurückzunehmen, öffne die Website-Einstellungen deines Browsers (das Symbol neben der Adresse) und stelle Mikrofon auf Blockieren.",
+        "deniedHelp": "Das Mikrofon ist blockiert. Um es zu erlauben, öffne die Website-Einstellungen deines Browsers (das Symbol neben der Adresse), stelle Mikrofon auf Zulassen und schalte dies wieder ein.",
+        "androidDisclosure": "Android zeigt das Mikrofon-Symbol nur für den Moment, in dem die App beim Beginn eines Alarms in den Raum hört. Um die Berechtigung zurückzunehmen, nutze die Schaltfläche unten.",
         "refused": "Das Mikrofon wurde nicht erlaubt, daher bleibt die Alarmlautstärke fest.",
         "systemSettings": "App-Einstellungen öffnen",
-        "notAllowed": "Das Mikrofon ist nicht mehr erlaubt, daher bleibt die Alarmlautstärke fest. Erlauben Sie es in den App-Einstellungen, um die Lautstärke wieder anzupassen.",
-        "offer": "Alarme können in einem ruhigen Raum leiser und in einem lauten lauter beginnen. Sie können das unter Einstellungen, Alarme einschalten.",
+        "notAllowed": "Das Mikrofon ist nicht mehr erlaubt, daher bleibt die Alarmlautstärke fest. Erlaube es in den App-Einstellungen, um die Lautstärke wieder anzupassen.",
+        "offer": "Alarme können in einem ruhigen Raum leiser und in einem lauten lauter beginnen. Du kannst das unter Einstellungen, Alarme einschalten.",
         "offerDismiss": "Verstanden"
       },
       "wearables": {
         "title": "Auch auf meiner Smartwatch und meinen Wearables alarmieren",
         "description": "Wirkt sich nicht auf Bluetooth-Kopfhörer oder Hörgeräte aus",
         "help": "Smartwatches und Geräte, die den Benachrichtigungen des Telefons folgen, etwa Bettrüttler und Lichtwecker, sollten auf Alarme reagieren. Eine Uhr folgt ihren eigenen Vibrationseinstellungen, und viele Uhren bleiben still, solange der Telefonbildschirm benutzt wird.",
-        "helpFlash": "Die Blitzbenachrichtigungen von Android können bei jedem Alarm auch das Kameralicht oder den Bildschirm blitzen lassen. Sie finden sie in den Bedienungshilfen.",
+        "helpFlash": "Die Blitzbenachrichtigungen von Android können bei jedem Alarm auch das Kameralicht oder den Bildschirm blitzen lassen. Du findest sie in den Bedienungshilfen.",
         "helpTest": "Ein Testalarm zeigt nur, ob die Uhr überhaupt reagiert, nicht, wie sie sich bei einem echten Alarm verhält.",
-        "helpPhoneApps": "Wenn Sie dies ausschalten, bleiben Alarme von der Uhr fern, aber Apps auf dem Telefon sehen Alarme weiterhin."
+        "helpPhoneApps": "Wenn du dies ausschaltest, bleiben Alarme von der Uhr fern, aber Apps auf dem Telefon sehen Alarme weiterhin."
       },
       "quietSend": {
         "title": "Dieser Browser sendet weiter, während es im Raum still ist",
@@ -1067,24 +1149,41 @@
         "sendLeak": "Daten bei Stille: etwa {megabytes} MB pro Nacht"
       },
       "connection": {
-        "projectDisclosure": "Ihre Geräte finden sich über den GuardedSleep-Server in Deutschland, der auch den verschlüsselten Ton weiterleiten kann. Er sieht Netzwerkadressen und Nutzungszeiten, speichert beides nicht und kann den Ton nie hören.",
+        "projectDisclosure": "Deine Geräte finden sich über den GuardedSleep-Server in Deutschland, der auch den verschlüsselten Ton weiterleiten kann. Er sieht Netzwerkadressen und Nutzungszeiten, speichert beides nicht und kann den Ton nie hören.",
         "projectWho": "Wer betreibt ihn?",
         "projectPrivacy": "Datenschutzerklärung",
         "projectImprint": "Impressum",
         "projectOperator": "{operator}, {country}",
         "onlyLocal": "Nur im selben WLAN oder mit eigenem Server",
-        "onlyLocalHint": "Die Überwachung funktioniert dann nur im selben WLAN oder mit Ihrem eigenen Server.",
-        "peerHint": "Das andere Gerät nutzt weiterhin den GuardedSleep-Server. Schalten Sie die Einstellung dort ebenfalls aus, sonst verbindet sich die Überwachung über das Internet eventuell nicht wieder.",
+        "onlyLocalHint": "Die Überwachung funktioniert dann nur im selben WLAN oder mit deinem eigenen Server.",
+        "peerHint": "Das andere Gerät nutzt weiterhin den GuardedSleep-Server. Schalte die Einstellung dort ebenfalls aus, sonst verbindet sich die Überwachung über das Internet eventuell nicht wieder.",
         "pathLan": "Letzte Verbindung: direkt im selben WLAN",
         "pathInternet": "Letzte Verbindung: direkt über das Internet",
         "pathRelayed": "Letzte Verbindung: über den Server weitergeleitet, verschlüsselt",
         "notMyDevice": "Nicht mein Gerät"
       },
       "troubleshoot": {
-        "askToJoin": "Wenn das Babygerät an ist und andere Elterngeräte verbunden sind, bitten Sie eines davon oder das Babygerät, Sie beitreten zu lassen."
+        "askToJoin": "Wenn das Babygerät an ist und andere Elterngeräte verbunden sind, bitte eines davon oder das Babygerät, dich beitreten zu lassen."
       },
       "sensitivity": {
+        "button": "Empfindlichkeit",
+        "needsReconnect": "Verbinde dich einmal neu mit diesem Babygerät, um seine Empfindlichkeit zu ändern.",
+        "apply": "Übernehmen",
+        "undo": "Rückgängig",
+        "pending": "Die Änderung wird an das Babygerät gesendet ...",
+        "applied": "Das Babygerät nutzt jetzt diese Werte.",
+        "failed": "Die Änderung hat das Babygerät nicht erreicht. Versuche es noch einmal.",
+        "tooSoon": "Warte kurz vor der nächsten Änderung.",
+        "ownSetting": "Dieses Gerät alarmiert nach eigener Einstellung.",
+        "relationMore": "Das andere Elterngerät ist empfindlicher.",
+        "relationSame": "Das andere Elterngerät ist gleich empfindlich.",
+        "relationLess": "Das andere Elterngerät ist weniger empfindlich.",
         "windowLabel": "Weinen mit Pausen: innerhalb wie vieler Sekunden"
+      },
+      "gateBoard": {
+        "line": "Vom Elterngerät geändert: {from} → {to}",
+        "values": "{dbfs} dBFS, {seconds} s",
+        "resetAll": "Alle Elterngeräte zurücksetzen"
       }
     }
   },
@@ -1101,21 +1200,35 @@
     "dismiss": "Schließen"
   },
   "webScreens": {
+    "role": {
+      "title": "Dieses Gerät verwenden als",
+      "subtitle": "Handy, Tablet oder Laptop. Richte zuerst das Babygerät ein.",
+      "navLabel": "Rolle wählen"
+    },
     "baby": {
-      "failMicDenied": "Das Mikrofon ist blockiert, deshalb kann dieses Gerät das Kind nicht hören. Erlauben Sie es in den Website-Einstellungen des Browsers.",
+      "failMicDenied": "Das Mikrofon ist blockiert, deshalb kann dieses Gerät das Kind nicht hören. Erlaube es in den Website-Einstellungen des Browsers.",
       "failMicUnavailable": "Es wurde kein Mikrofon gefunden, deshalb kann dieses Gerät das Kind nicht hören.",
       "quietUnknown": "Ruhemodus: unbekannt",
-      "keepAwake": "Halten Sie dieses Gerät wach: am Strom, Deckel offen, dieser Tab sichtbar.",
-      "keepSilent": "Schalten Sie „Bitte nicht stören“ ein und verringern Sie die Helligkeit dieses Geräts.",
+      "keepAwake": "Halte dieses Gerät wach: am Strom, Deckel offen, dieser Tab sichtbar.",
+      "keepSilent": "Schalte „Bitte nicht stören“ ein und verringere die Helligkeit dieses Geräts.",
       "notMyDevice": "Nicht mein Gerät"
     },
     "parent": {
       "quietUnknownWeb": "Ruhemodus unbekannt · am Babygerät einschalten",
-      "rereportCue": "Das Baby macht wieder Geräusche",
+      "rereportCue": "Das Kind macht wieder Geräusche",
+      "otherVisit": "{name} ist beim Kind",
+      "otherVisitUntil": "{name} ist beim Kind bis {time}",
+      "otherStay": "{name} bleibt beim Kind. Geräusch-Alarme aus.",
+      "alertsOn": "Alarme an",
+      "childEnded": "{name} ist nicht mehr beim Kind. Alarme wieder an.",
+      "childUnconfirmed": "{name} hat nicht bestätigt. Alarme wieder an.",
+      "childLost": "Das Gerät von {name} ist nicht verbunden. Alarme wieder an.",
+      "childLostNoName": "Das Gerät des anderen Elternteils ist nicht verbunden. Alarme wieder an.",
+      "otherParent": "Der andere Elternteil",
       "soundGate": "Tippen, um den Alarmton zu aktivieren",
       "soundGateTitle": "Der Alarmton ist aus",
-      "soundGateBody": "Ihr Browser braucht einen Tipp, bevor GuardedSleep Alarme abspielen darf.",
-      "keepOpenTitle": "Lassen Sie diese Seite offen und den Bildschirm an",
+      "soundGateBody": "Dein Browser braucht einen Tipp, bevor GuardedSleep Alarme abspielen darf.",
+      "keepOpenTitle": "Lass diese Seite offen und den Bildschirm an",
       "keepOpenBody": "Alarme funktionieren nur, solange diese Seite sichtbar ist.",
       "connectionPath": {
         "lan": "Letzte Verbindung: direkt im selben WLAN",
@@ -1126,34 +1239,36 @@
     "guard": {
       "wakeLockHeld": "Bildschirm bleibt an",
       "wakeLockLost": "Der Bildschirm bleibt nicht mehr an, deshalb kann dieses Gerät einschlafen und die Überwachung beenden.",
-      "wakeLockUnsupported": "Dieser Browser kann den Bildschirm nicht eingeschaltet lassen. Schalten Sie die Bildschirmabschaltung in den Geräteeinstellungen aus.",
+      "wakeLockUnsupported": "Dieser Browser kann den Bildschirm nicht eingeschaltet lassen. Schalte die Bildschirmabschaltung in den Geräteeinstellungen aus.",
       "wakeLockRetry": "Bildschirm anlassen",
       "hiddenTitle": "GuardedSleep überwacht evtl. nicht mehr",
-      "hiddenBody": "Diese Seite läuft im Hintergrund. Öffnen Sie sie wieder, damit die Überwachung weiterläuft.",
+      "hiddenBody": "Diese Seite läuft im Hintergrund. Öffne sie wieder, damit die Überwachung weiterläuft.",
       "awayBackground": "Diese Seite war {duration} im Hintergrund. Alarme wurden evtl. verpasst.",
       "awaySleep": "Dieses Gerät war {duration} im Ruhezustand. Alarme wurden evtl. verpasst."
     },
     "settings": {
+      "urlHint": "Das Babygerät schreibt diese Adressen in seinen Code, damit das Elterngerät sie auch nutzt.",
       "lanAddressLabel": "Adresse dieses PCs im Netzwerk",
       "lanAddressHint": "Andere Geräte in diesem Netzwerk erreichen diesen PC unter dieser Adresse. Nur zur Fehlersuche nötig.",
+      "sensitivityBabyOnly": "Die Empfindlichkeit stellst du am Babygerät ein.",
       "rememberBrowser": {
         "label": "Diesen Browser merken",
-        "disclosure": "Wer dieses Browserprofil oder seine Erweiterungen nutzt, kann das Babygerät belauschen. Schalten Sie das nur auf Ihrem eigenen Gerät ein.",
+        "disclosure": "Wer dieses Browserprofil oder seine Erweiterungen nutzt, kann das Babygerät belauschen. Schalte das nur auf deinem eigenen Gerät ein.",
         "mayDelete": "Der Browser kann es löschen, zum Beispiel in einem privaten Fenster oder nach einer Woche ohne Besuch.",
-        "unavailable": "Dieser Browser kann sich die Verbindung hier nicht merken. Sie funktioniert, bis Sie diese Seite schließen.",
+        "unavailable": "Dieser Browser kann sich die Verbindung hier nicht merken. Sie funktioniert, bis du diese Seite schließt.",
         "otherTab": "GuardedSleep ist in einem anderen Tab geöffnet."
       }
     },
     "laptop": {
       "title": "Zuerst diesen Laptop prüfen",
-      "toneBody": "Spielen Sie den Testton ab und hören Sie zu. Dieser Ton weckt Sie, wenn die Verbindung zum Babygerät abbricht.",
+      "toneBody": "Spiele den Testton ab und höre zu. Dieser Ton weckt dich, wenn die Verbindung zum Babygerät abbricht.",
       "tonePlay": "Testton abspielen",
       "toneHeard": "Ich habe ihn gehört",
       "toneNotHeard": "Ich habe ihn nicht gehört",
       "toneFix": "Lautstärke erhöhen oder Lautsprecher prüfen, dann den Ton erneut abspielen.",
-      "powerNote": "Lassen Sie diesen Laptop am Strom und den Deckel offen. Im Ruhezustand endet die Überwachung.",
+      "powerNote": "Lass diesen Laptop am Strom und den Deckel offen. Im Ruhezustand endet die Überwachung.",
       "reachWaiting": "Warte auf die Antwort des Babygeräts. Die Überwachung startet dann.",
-      "reachHint": "Noch keine Antwort. Prüfen Sie, ob das Babygerät eingeschaltet und die App offen ist und beide im selben WLAN sind.",
+      "reachHint": "Noch keine Antwort. Prüfe, ob das Babygerät eingeschaltet und die App offen ist und beide im selben WLAN sind.",
       "started": "Überwachung gestartet. Das Babygerät hat geantwortet.",
       "offlineNeedsApp": "Offline auf einem Laptop braucht die lokale GuardedSleep-App, nicht diesen Browser-Tab."
     },
@@ -1174,34 +1289,33 @@
       "speakNow": "Jetzt sprechen",
       "releaseIn": "Loslassen zum Beenden · {seconds} s",
       "endLimit": "Zeitlimit erreicht.",
-      "endNoAnswer": "Keine Antwort vom Babygerät. Versuchen Sie es erneut.",
+      "endNoAnswer": "Keine Antwort vom Babygerät. Versuche es erneut.",
       "endLinkLost": "Sprechen beendet: Verbindung zum Babygerät verloren.",
       "endMicFailed": "Sprechen beendet: Das Mikrofon funktioniert nicht mehr.",
-      "micSilent": "Ihr Mikrofon nimmt keinen Ton auf.",
-      "endAlert": "Sprechen beendet: Ein Alarm braucht Ihre Aufmerksamkeit.",
-      "deniedOther": "Das Babygerät hat das Sprechen nicht angenommen. Versuchen Sie es erneut.",
-      "unavailableOff": "Sprechen ist am Babygerät aus. Schalten Sie es dort in den Einstellungen ein.",
+      "micSilent": "Dein Mikrofon nimmt keinen Ton auf.",
+      "endAlert": "Sprechen beendet: Ein Alarm braucht deine Aufmerksamkeit.",
+      "deniedOther": "Das Babygerät hat das Sprechen nicht angenommen. Versuche es erneut.",
+      "unavailableOff": "Sprechen ist am Babygerät aus. Schalte es dort in den Einstellungen ein.",
       "unavailableOther": "Das andere Elterngerät spricht gerade mit dem Kind.",
-      "unavailableUnsupported": "Dieses Babygerät kann Ihre Stimme nicht abspielen.",
+      "unavailableUnsupported": "Dieses Babygerät kann deine Stimme nicht abspielen.",
       "unavailableMuted": "Das Babygerät kann gerade keinen Ton abspielen.",
       "unavailableNotConnected": "Nicht mit dem Babygerät verbunden.",
-      "unavailableCooldown": "Sie können in {seconds} s wieder sprechen.",
+      "unavailableCooldown": "Du kannst in {seconds} s wieder sprechen.",
       "unavailableBrowser": "Sprechen wird in diesem Browser nicht unterstützt.",
-      "noisePausedSelf": "Geräusch-Alarme pausieren, solange Sie sprechen.",
+      "noisePausedSelf": "Geräusch-Alarme pausieren, solange du sprichst.",
       "noisePausedOther": "Das andere Elterngerät spricht. Geräusch-Alarme gelten danach wieder.",
-      "coach": "Halten, um mit Ihrem Kind zu sprechen.",
-      "unconfirmed": "Ihre Stimme ist am Babygerät womöglich nicht zu hören.",
-      "audibleUncertain": "Ihre letzten Durchsagen waren am Babygerät möglicherweise nicht zu hören. Prüfen Sie dessen Lautstärke.",
-      "afterListen": "{seconds} s Mithören · tippen, um weiter mitzuhören",
+      "coach": "Halten, um mit deinem Kind zu sprechen.",
+      "unconfirmed": "Deine Stimme ist am Babygerät womöglich nicht zu hören.",
+      "audibleUncertain": "Deine letzten Durchsagen waren am Babygerät möglicherweise nicht zu hören. Prüfe dessen Lautstärke.",
       "permissionTitle": "Mikrofon zum Sprechen",
-      "permissionBody": "Um mit dem Kind zu sprechen, braucht GuardedSleep das Mikrofon, solange Sie die Taste halten.",
+      "permissionBody": "Um mit dem Kind zu sprechen, braucht GuardedSleep das Mikrofon, solange du die Taste hältst.",
       "permissionAllow": "Mikrofon erlauben",
       "permissionDone": "Fertig. Jetzt zum Sprechen halten.",
-      "permissionRefused": "Sprechen braucht das Mikrofon. Sie können es in den Website-Einstellungen Ihres Browsers erlauben.",
+      "permissionRefused": "Sprechen braucht das Mikrofon. Du kannst es in den Website-Einstellungen deines Browsers erlauben.",
       "babyTalking": "Elternteil spricht",
       "babyLastTalk": "Letztes Sprechen: {name}, {time}, {duration}",
       "babySoundOff": "Ton ist aus, daher kann das Sprechen nicht abgespielt werden. Tippen, um den Ton wieder einzuschalten.",
-      "babyVolumeHint": "Stellen Sie die Lautstärke dieses Computers vor dem Überwachen ein. Das Sprechen spielt mit einem Teil davon.",
+      "babyVolumeHint": "Stelle die Lautstärke dieses Computers vor dem Überwachen ein. Das Sprechen spielt mit einem Teil davon.",
       "babyChecklist": "Eltern können über dieses Gerät sprechen. Das lässt sich in den Einstellungen ausschalten.",
       "settingsTitle": "Sprechen",
       "settingsToggle": "Eltern können über dieses Gerät sprechen",
@@ -1210,19 +1324,23 @@
       "settingsPlayChime": "Klang abspielen"
     },
     "pair": {
+      "copyHint": "Füge ihn innerhalb von 5 Minuten am Elterngerät ein. Schick ihn nicht per Chat.",
+      "or": "oder",
+      "cameraUnavailable": "Hier ist keine Kamera verfügbar. Füge stattdessen den Code ein.",
+      "cameraView": "Kameraansicht",
       "lanInInvite": "Funktioniert ohne Internet, wenn beide Geräte im selben WLAN oder Hotspot sind. Gäste- oder Hotel-WLAN kann es blockieren.",
       "lanNone": "Dieser PC ist in keinem Heimnetz, deshalb funktioniert der Code nur über das Internet."
     },
     "projectServer": {
-      "disclosure": "Ihre Geräte finden sich über den GuardedSleep-Server in Deutschland, der auch den verschlüsselten Ton weiterleiten kann. Er sieht Netzwerkadressen und Nutzungszeiten, speichert beides nicht und kann den Ton nie hören.",
+      "disclosure": "Deine Geräte finden sich über den GuardedSleep-Server in Deutschland, der auch den verschlüsselten Ton weiterleiten kann. Er sieht Netzwerkadressen und Nutzungszeiten, speichert beides nicht und kann den Ton nie hören.",
       "who": "Wer betreibt ihn?",
       "privacy": "Datenschutzerklärung",
       "imprint": "Impressum",
       "off": "Der GuardedSleep-Server ist auf diesem Gerät aus.",
       "onlyLocal": "Nur im selben WLAN oder mit eigenem Server",
-      "onlyLocalHint": "Die Überwachung funktioniert dann nur im selben WLAN oder mit Ihrem eigenen Server.",
-      "peerHint": "Das andere Gerät nutzt weiterhin den GuardedSleep-Server. Schalten Sie die Einstellung dort ebenfalls aus, sonst verbindet sich die Überwachung über das Internet eventuell nicht wieder.",
-      "babyOnlyLocalHint": "Das Koppeln braucht dasselbe WLAN oder einen eigenen Server. Tragen Sie in den erweiterten Einstellungen Ihren eigenen Server ein oder schalten Sie „Nur im selben WLAN oder mit eigenem Server“ aus.",
+      "onlyLocalHint": "Die Überwachung funktioniert dann nur im selben WLAN oder mit deinem eigenen Server.",
+      "peerHint": "Das andere Gerät nutzt weiterhin den GuardedSleep-Server. Schalte die Einstellung dort ebenfalls aus, sonst verbindet sich die Überwachung über das Internet eventuell nicht wieder.",
+      "babyOnlyLocalHint": "Das Koppeln braucht dasselbe WLAN oder einen eigenen Server. Trage in den erweiterten Einstellungen deinen eigenen Server ein oder schalte „Nur im selben WLAN oder mit eigenem Server“ aus.",
       "operator": "{operator}, {country}"
     }
   }

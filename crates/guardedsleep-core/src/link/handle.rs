@@ -160,6 +160,7 @@ impl Link {
             }
             LinkInput::AttemptDataOpen { attempt } => self.on_attempt_data_open(attempt, out),
             LinkInput::AttemptDataMessage { attempt, text } => {
+                self.count_oversize_child_state(&text);
                 self.feed_attempt(attempt, out, |a, now| a.on_data_message(now, &text))
             }
             LinkInput::AttemptDataClosed { attempt } => {
@@ -324,6 +325,7 @@ impl Link {
         }
         match input {
             LinkInput::SetListen { enabled } => self.on_set_listen(enabled, out),
+            LinkInput::ExtendListen => self.on_extend_listen(out),
             LinkInput::RequestProbe => self.on_request_probe(out),
             LinkInput::RequestRejoin => {
                 self.send_app(&DataMessage::ReopenJoin, out);
@@ -356,7 +358,10 @@ impl Link {
                 self.on_set_alert_setting(vibration, sound)
             }
             LinkInput::AcknowledgeNoise => self.on_acknowledge_noise(),
-            LinkInput::ClaimNoise => self.on_claim_noise(out),
+            LinkInput::StartChildState { mode } => self.on_start_child_state(mode, out),
+            LinkInput::EndChildState { reason } => self.on_end_child_state(reason, out),
+            LinkInput::ConfirmChildState => self.on_confirm_child_state(out),
+            LinkInput::AlertsOn => self.on_alerts_on(out),
             _ => self.parent_ambient_input(input, out),
         }
     }
@@ -378,20 +383,10 @@ impl Link {
     /// The pause controls (design D5); anything else reaching the parent group is ignored.
     fn parent_pause_input(&mut self, input: LinkInput, out: &mut Vec<LinkAction>) {
         match input {
-            LinkInput::StartPause {
-                duration_ms,
-                undo_extended,
-            } => self.on_start_pause(duration_ms, undo_extended, out),
-            LinkInput::ChangePause { duration_ms } => self.on_change_pause(duration_ms, out),
+            LinkInput::StartPause => self.on_start_pause(out),
+            LinkInput::ExtendPause => self.on_extend_pause(out),
             LinkInput::EndPause => self.on_end_pause(out),
-            LinkInput::UndoPause => self.on_undo_pause(out),
-            LinkInput::RestorePause {
-                until_ms,
-                noise_seen,
-            } => self.on_restore_pause(until_ms, noise_seen, out),
-            LinkInput::SetSoftAlert { enabled, window_ms } => {
-                self.on_set_soft_alert(enabled, window_ms)
-            }
+            LinkInput::RestorePause { until_ms } => self.on_restore_pause(until_ms, out),
             LinkInput::RestoreSoftWindow { until_ms } => self.on_restore_soft_window(until_ms),
             _ => self.parent_manage_input(input, out),
         }

@@ -58,12 +58,12 @@
       "noiseText": "Urządzenie dziecka słyszy dźwięk.",
       "noiseTestTitle": "Alert testowy",
       "noiseTestText": "To test. Urządzenie dziecka pozostaje ciche.",
-      "actionPause": "Wstrzymaj na 10 min",
+      "actionPause": "Cisza",
       "actionChecking": "Sprawdzam",
       "tileConnected": "Połączono",
       "tileConnecting": "Łączenie",
       "tileNoConnection": "Brak połączenia",
-      "tilePausedUntil": "Wstrzymane do {time}",
+      "tilePausedUntil": "Cisza do {time}",
       "tileNotMonitoring": "Brak monitorowania",
       "linkLostTitle": "Utracono połączenie",
       "linkLostText": "Brak połączenia z urządzeniem dziecka. Sprawdź teraz, co z dzieckiem.",
@@ -94,7 +94,9 @@
       "promptText": "Urządzenie dziecka nie jest jeszcze połączone. Próbować dalej czy zatrzymać monitorowanie?",
       "actionKeepTrying": "Próbuj dalej",
       "actionStopMonitoring": "Zatrzymaj monitorowanie",
-      "actionClaim": "Idę"
+      "actionGoToChild": "Idę do dziecka",
+      "otherChildPublic": "Drugi rodzic jest przy dziecku",
+      "otherChildNamed": "{name} jest przy dziecku"
     },
     "ui": {
       "common": {
@@ -377,7 +379,10 @@
       "listen": {
         "idle": "Słuchaj",
         "disabled": "Słuchaj po połączeniu",
-        "idleSub": "Dotknij, aby słuchać pokoju",
+        "idleSub": "Posłuchaj 1 min",
+        "line": "Słucham, {seconds} s",
+        "extend": "+1 min",
+        "stop": "Stop",
         "on": "Słuchanie · dotknij, aby zatrzymać",
         "onSub": "Dźwięk pokoju w głośniku",
         "disabledSub": "Brak połączenia",
@@ -385,17 +390,14 @@
         "stateOff": "Słuchanie wyłączone"
       },
       "pause": {
-        "button": "Wstrzymaj alerty o hałasie",
-        "minutes": "{minutes} min",
-        "end": "Zakończ pauzę",
-        "tile": "Wstrzymaj alerty o hałasie",
-        "tilePaused": "Wstrzymane",
-        "snackbar": "Alerty o hałasie wstrzymane na {minutes} min",
-        "undo": "Cofnij",
-        "bannerUntil": "Wstrzymano do {time} lub po {minutes} min ciszy",
         "bannerGentle": "Łagodne alerty do {time}",
-        "noiseIndicatorQuiet": "Dotąd cicho",
-        "noiseIndicatorNoise": "W czasie pauzy słychać było hałas"
+        "quietUntil": "Cisza do {time}",
+        "rule": "Tylko to urządzenie. Alarm znowu po 1 min płaczu.",
+        "chip": "Cisza",
+        "extend": "+10 min",
+        "gentleNote": "Alarmy znów włączone. Łagodne do {time}",
+        "watchingNote": "Alarmy włączone.",
+        "breakthroughNote": "Głośno przez 1 min. Cisza zakończona"
       },
       "probe": {
         "button": "Alert testowy",
@@ -523,12 +525,6 @@
         "none": "Brak dźwięków w czasie braku połączenia.",
         "unknown": "Nie wiemy, co działo się między {start} a {end}.",
         "unknownAt": "Nie wiemy, co wydarzyło się o {time}."
-      },
-      "coach": {
-        "bar": "Zielony oznacza, że monitorujesz. Jeśli zmieni się na czerwony lub zniknie, nie monitorujesz.",
-        "listen": "Dotknij Słuchaj, aby słuchać pokoju.",
-        "test": "Uruchom alert testowy, aby wiedzieć, jak działa alert.",
-        "runTest": "Uruchom alert testowy teraz"
       },
       "alert": {
         "title": "Dziecko wydaje dźwięki",
@@ -744,7 +740,6 @@
         "stopAction": "Przestań mówić",
         "stopButton": "Stop",
         "lockHint": "Mówienia nie można zablokować",
-        "afterListen": "Słucham jeszcze {seconds} s · dotknij, by słuchać dalej",
         "coach": "Przytrzymaj, by mówić do swojego dziecka.",
         "permBody": "Aby mówić do dziecka, GuardedSleep potrzebuje mikrofonu, gdy trzymasz przycisk.",
         "permAllow": "Zezwól na mikrofon",
@@ -932,12 +927,35 @@
         "counterA11y": "{duration}, od {time}",
         "sentenceSound": "Dźwięk z pokoju jest odtwarzany na tym urządzeniu.",
         "testHeadline": "Otrzymano alert testowy",
-        "testSilent": "Urządzenie dziecka milczało.",
-        "claimAction": "Idę do dziecka",
-        "claimDelivered": "Drugie urządzenie rodzica wie, że idziesz.",
-        "claimNotDelivered": "Nie udało się połączyć z drugim urządzeniem rodzica. Oba nadal alarmują.",
-        "otherGoingToBaby": "{name} idzie do dziecka · {time}",
-        "otherParentDefaultName": "Drugie urządzenie rodzica"
+        "testSilent": "Urządzenie dziecka milczało."
+      },
+      "child": {
+        "go": "Idę do dziecka",
+        "stay": "Zostaję przy dziecku",
+        "stayHint": "Przytrzymaj, aby zostać przy dziecku",
+        "stayArmed": "Aktywuj ponownie w ciągu 5 s, aby zostać",
+        "leave": "Już nie przy dziecku",
+        "yes": "Tak, nadal przy dziecku",
+        "question": "Nadal przy dziecku?",
+        "visitUntil": "Przy dziecku do {time}",
+        "quietNamed": "Urządzenie osoby {name} pozostaje ciche.",
+        "quietAnon": "Urządzenie drugiego rodzica pozostaje ciche.",
+        "stayQuietNamed": "Zostaje przy dziecku. Urządzenie osoby {name} pozostaje ciche.",
+        "stayQuietAnon": "Zostaje przy dziecku. Urządzenie drugiego rodzica pozostaje ciche.",
+        "staying": "Zostaje przy dziecku",
+        "notReachedNamed": "Urządzenie osoby {name} nie osiągnięte, nadal alarmuje",
+        "notReachedAnon": "Urządzenie drugiego rodzica nie osiągnięte, nadal alarmuje",
+        "nobodyElse": "Brak innego połączonego urządzenia. Nikt inny nie jest alarmowany.",
+        "notConfirmed": "Niepotwierdzone. Alarmy są znów włączone.",
+        "otherVisitUntil": "{name} jest przy dziecku do {time}",
+        "otherVisit": "{name} jest przy dziecku",
+        "otherStay": "{name} zostaje przy dziecku. Alarmy hałasu wyłączone.",
+        "alertsOn": "Włącz alarmy",
+        "otherEnded": "{name} nie jest już przy dziecku. Alarmy znów włączone.",
+        "otherUnconfirmed": "{name} nie potwierdził(a). Alarmy znów włączone.",
+        "otherLostNamed": "Urządzenie osoby {name} nie jest połączone. Alarmy znów włączone.",
+        "otherLostAnon": "Urządzenie drugiego rodzica nie jest połączone. Alarmy znów włączone.",
+        "otherParent": "Drugi rodzic"
       },
       "batteryAlert": {
         "label": "Bateria urządzenia dziecka",
@@ -1017,11 +1035,6 @@
         "fallbackHeadphones": "Słuchawki odłączone, alerty teraz w głośniku telefonu",
         "fallbackBluetooth": "Bluetooth odłączony, alerty teraz w głośniku telefonu",
         "bluetoothDevice": "urządzenie Bluetooth"
-      },
-      "softAlert": {
-        "description": "Gdy przerwa kończy się, ponieważ w pokoju było cicho, kolejny alert o hałasie przez jakiś czas zaczyna się łagodnie: najpierw ekran i wibracja, a dźwięk i audio tylko wtedy, gdy hałas trwa. Wyłącz, aby od razu dostać pełny alert.",
-        "switch": "Łagodny alert po przerwie",
-        "window": "Łagodny alert trwa"
       },
       "adaptVolume": {
         "description": "Gdy zaczyna się alarm, urządzenie przez sekundę słucha pokoju i startuje ciszej w cichym pokoju, a głośniej w hałaśliwym. Dźwięk nigdy nie jest nagrywany ani przechowywany.",
@@ -1112,6 +1125,15 @@
     "parent": {
       "quietUnknownWeb": "Tryb ciszy nieznany · włącz go na urządzeniu dziecka",
       "rereportCue": "Dziecko znowu wydało dźwięk",
+      "otherVisit": "{name} jest przy dziecku",
+      "otherVisitUntil": "{name} jest przy dziecku do {time}",
+      "otherStay": "{name} zostaje przy dziecku. Alarmy hałasu wyłączone.",
+      "alertsOn": "Włącz alarmy",
+      "childEnded": "{name} nie jest już przy dziecku. Alarmy znów włączone.",
+      "childUnconfirmed": "{name} nie potwierdził(a). Alarmy znów włączone.",
+      "childLost": "Urządzenie osoby {name} nie jest połączone. Alarmy znów włączone.",
+      "childLostNoName": "Urządzenie drugiego rodzica nie jest połączone. Alarmy znów włączone.",
+      "otherParent": "Drugi rodzic",
       "soundGate": "Dotknij, aby włączyć dźwięk alertów",
       "soundGateTitle": "Dźwięk alertów jest wyłączony",
       "soundGateBody": "Przeglądarka potrzebuje jednego dotknięcia, zanim GuardedSleep będzie mógł odtwarzać alerty.",
@@ -1194,7 +1216,6 @@
       "coach": "Przytrzymaj, by mówić do swojego dziecka.",
       "unconfirmed": "Twój głos może być niesłyszalny na urządzeniu dziecka.",
       "audibleUncertain": "Ostatnie wiadomości mogły być niesłyszalne na urządzeniu dziecka. Sprawdź jego głośność.",
-      "afterListen": "Słuchanie przez {seconds} s · dotknij, aby słuchać dalej",
       "permissionTitle": "Mikrofon do mówienia",
       "permissionBody": "Aby mówić do dziecka, GuardedSleep potrzebuje mikrofonu, gdy trzymasz przycisk.",
       "permissionAllow": "Zezwól na mikrofon",

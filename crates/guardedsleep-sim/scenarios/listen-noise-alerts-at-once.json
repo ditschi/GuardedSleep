@@ -1,0 +1,101 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "listen-noise-alerts-at-once",
+  "description": "A cry (from 20 s) during a Listen shows and vibrates at once; no tone sounds while the Listen runs; the Listen is no acknowledge.",
+  "spec": "parent-alerts/noise-during-listen-alerts-at-once",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby",
+      "role": "baby"
+    },
+    {
+      "id": "parent",
+      "role": "parent"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "input",
+      "peer": "baby",
+      "input": {
+        "type": "set_raw_capture",
+        "raw": true
+      }
+    },
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 14000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.01,
+      "for_ms": 6000
+    },
+    {
+      "at": 20000,
+      "do": "input",
+      "peer": "parent",
+      "input": {
+        "type": "set_listen",
+        "enabled": true
+      }
+    },
+    {
+      "at": 120000,
+      "do": "end"
+    },
+    {
+      "at": 20000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.6,
+      "for_ms": 20000
+    },
+    {
+      "at": 40000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.01,
+      "for_ms": 80000
+    }
+  ],
+  "assert": [
+    {
+      "peer": "baby",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent",
+      "event": "noise_alert",
+      "where": {
+        "probe": false
+      },
+      "count_min": 1,
+      "within_ms": [24000, 26000]
+    },
+    {
+      "peer": "parent",
+      "event": "alert_channel_due",
+      "where": {
+        "channel": "vibration"
+      },
+      "count_min": 1,
+      "within_ms": [24000, 26500]
+    },
+    {
+      "peer": "parent",
+      "never": "alert_tone_due",
+      "within_ms": [24000, 79000]
+    }
+  ]
+}

@@ -66,10 +66,7 @@ class AlertWakeLockTest {
         idle()
         assertTrue("held during the alert", held())
         model.onEvent(
-            LinkEvent.PauseStarted(
-                untilMs = (clock.now.value + 600_000L).toULong(),
-                undoUntilMs = null,
-            ),
+            LinkEvent.PauseStarted(untilMs = (clock.now.value + 600_000L).toULong()),
             clock.now,
         )
         idle()

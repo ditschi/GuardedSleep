@@ -5,7 +5,6 @@ package org.guardedsleep.app.ui.common
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -22,7 +20,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -30,7 +27,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.ui.theme.LocalAppColors
 
 /** What a dock tile shows and how it is found: icon, labels, test tag and the active state. */
@@ -40,6 +36,8 @@ data class DockTileSpec(
     val accessibilityLabel: String,
     val tag: String,
     val active: Boolean = false,
+    /** The consequence of a tap, one short line under the label; null for none. */
+    val sub: String? = null,
 )
 
 /** A dock tile: icon above a one-line 14 sp label, at least 72 dp high. */
@@ -49,7 +47,7 @@ fun DockTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val (glyph, label, accessibilityLabel, tag, active) = spec
+    val (glyph, label, accessibilityLabel, tag, active, sub) = spec
     val scheme = MaterialTheme.colorScheme
     val container = if (active) scheme.primaryContainer else scheme.surfaceContainerHigh
     val content = if (active) scheme.onPrimaryContainer else scheme.onSurface
@@ -76,6 +74,16 @@ fun DockTile(
             softWrap = LocalDensity.current.fontScale >= 1.5f,
             overflow = TextOverflow.Ellipsis,
         )
+        if (sub != null) {
+            Text(
+                sub,
+                style = MaterialTheme.typography.bodySmall,
+                color = content,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
@@ -101,63 +109,6 @@ fun DockTiles(
         }
     }
 }
-
-// ---- pause snackbar ----------------------------------------------------------------------------
-
-/** One tap on the Pause control pauses for this many minutes (`parent-alerts`). */
-const val PAUSE_TAP_MINUTES = 10
-
-/**
- * "Noise alerts paused for {minutes} min" with Undo. The core decides whether and how long the Undo
- * is offered (`PauseStarted.undo_until_ms`, longer with a screen reader); the screen shows it while
- * the contract says so (design section 8).
- */
-@Composable
-fun PauseSnackbar(minutes: Int, onUndo: () -> Unit, modifier: Modifier = Modifier) {
-    val scheme = MaterialTheme.colorScheme
-    Row(
-        modifier
-            .fillMaxWidth()
-            .heightIn(min = 52.dp)
-            .background(scheme.inverseSurface, RoundedCornerShape(14.dp))
-            .padding(start = 16.dp, end = 6.dp)
-            .testTag("parent_pause_snackbar"),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Text(
-            stringResource(R.string.native_ui_pause_snackbar, minutes),
-            Modifier.weight(1f),
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = scheme.inverseOnSurface,
-        )
-        Box(
-            Modifier.heightIn(min = MinTouch)
-                .widthIn(min = MinTouch)
-                .clickable(role = Role.Button, onClick = onUndo)
-                .padding(horizontal = 14.dp)
-                .testTag("pause_undo_button"),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                stringResource(R.string.native_ui_pause_undo),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.ExtraBold,
-                color = scheme.inverseOnSurface,
-            )
-        }
-    }
-}
-
-/**
- * True while the pause tile is the labelled "Paused" state; kept here so the tile text is one rule.
- */
-@Composable
-fun pauseTileLabel(paused: Boolean): String =
-    stringResource(
-        if (paused) R.string.native_ui_pause_tile_paused else R.string.native_ui_pause_tile
-    )
 
 /** The quiet line under the strip: Quiet mode and the last test. */
 @Composable

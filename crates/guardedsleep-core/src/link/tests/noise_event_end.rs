@@ -85,13 +85,7 @@ fn a_probe_alert_starts_a_test_event_unless_a_real_one_runs() {
 #[test]
 fn a_paused_alert_carries_continued_too() {
     let mut l = parent();
-    l.handle(
-        0,
-        LinkInput::StartPause {
-            duration_ms: 1_000_000,
-            undo_extended: false,
-        },
-    );
+    l.handle(0, LinkInput::StartPause);
     assert!(!alert_of(&noise(&mut l, at(0))).1);
     assert!(alert_of(&noise(&mut l, at(10_000))).1);
 }
@@ -150,13 +144,7 @@ fn an_acknowledged_event_ends_as_reacted() {
 #[test]
 fn a_quiet_paused_event_cleared_by_the_pause_end_emits_noise_ended() {
     let mut l = parent();
-    l.handle(
-        0,
-        LinkInput::StartPause {
-            duration_ms: 1_000_000,
-            undo_extended: false,
-        },
-    );
+    l.handle(0, LinkInput::StartPause);
     let (id, _) = alert_of(&noise(&mut l, at(0)));
     let evs = events(l.handle(20_000, LinkInput::EndPause));
     let ended = ended_of(&evs);
@@ -168,13 +156,7 @@ fn a_quiet_paused_event_cleared_by_the_pause_end_emits_noise_ended() {
 #[test]
 fn a_loud_pause_end_keeps_the_event_running_without_noise_ended() {
     let mut l = parent();
-    l.handle(
-        0,
-        LinkInput::StartPause {
-            duration_ms: 1_000_000,
-            undo_extended: false,
-        },
-    );
+    l.handle(0, LinkInput::StartPause);
     alert_of(&noise(&mut l, at(0)));
     let evs = events(l.handle(1_000, LinkInput::EndPause));
     assert!(ended_of(&evs).is_empty(), "{evs:?}");

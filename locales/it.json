@@ -58,12 +58,12 @@
       "noiseText": "Il dispositivo del bambino sente un suono.",
       "noiseTestTitle": "Avviso di prova",
       "noiseTestText": "Questa è una prova. Il dispositivo del bambino resta in silenzio.",
-      "actionPause": "Pausa 10 min",
+      "actionPause": "Silenzio",
       "actionChecking": "Sto controllando",
       "tileConnected": "Connesso",
       "tileConnecting": "Connessione in corso",
       "tileNoConnection": "Nessuna connessione",
-      "tilePausedUntil": "In pausa fino alle {time}",
+      "tilePausedUntil": "Silenzio fino alle {time}",
       "tileNotMonitoring": "Nessun monitoraggio",
       "linkLostTitle": "Connessione persa",
       "linkLostText": "Nessuna connessione al dispositivo del bambino. Controlla subito il bambino.",
@@ -94,7 +94,9 @@
       "promptText": "Il dispositivo del bambino non è ancora connesso. Continuare a provare o interrompere la sorveglianza?",
       "actionKeepTrying": "Continua a provare",
       "actionStopMonitoring": "Interrompi la sorveglianza",
-      "actionClaim": "Vado io"
+      "actionGoToChild": "Vado dal bambino",
+      "otherChildPublic": "L'altro genitore è con il bambino",
+      "otherChildNamed": "{name} è con il bambino"
     },
     "ui": {
       "common": {
@@ -377,7 +379,10 @@
       "listen": {
         "idle": "Ascolta",
         "disabled": "Ascolta quando sei connesso",
-        "idleSub": "Tocca per ascoltare la stanza",
+        "idleSub": "Ascolta 1 min",
+        "line": "In ascolto, {seconds} s",
+        "extend": "+1 min",
+        "stop": "Stop",
         "on": "In ascolto · tocca per fermare",
         "onSub": "Audio della stanza sull'altoparlante",
         "disabledSub": "Non connesso al momento",
@@ -385,17 +390,14 @@
         "stateOff": "Non in ascolto"
       },
       "pause": {
-        "button": "Metti in pausa gli avvisi sonori",
-        "minutes": "{minutes} min",
-        "end": "Termina pausa",
-        "tile": "Metti in pausa gli avvisi sonori",
-        "tilePaused": "In pausa",
-        "snackbar": "Avvisi sonori in pausa per {minutes} min",
-        "undo": "Annulla",
-        "bannerUntil": "In pausa fino alle {time}, o dopo {minutes} min di silenzio",
         "bannerGentle": "Avvisi delicati fino alle {time}",
-        "noiseIndicatorQuiet": "Finora tranquillo",
-        "noiseIndicatorNoise": "Rumore sentito durante la pausa"
+        "quietUntil": "Silenzio fino alle {time}",
+        "rule": "Solo questo dispositivo. Allarme di nuovo dopo 1 min di pianto.",
+        "chip": "Silenzio",
+        "extend": "+10 min",
+        "gentleNote": "Avvisi di nuovo attivi. Delicati fino alle {time}",
+        "watchingNote": "Avvisi attivi.",
+        "breakthroughNote": "Forte per 1 min. Silenzio terminato"
       },
       "probe": {
         "button": "Avviso di prova",
@@ -523,12 +525,6 @@
         "none": "Nessun suono durante la disconnessione.",
         "unknown": "Non sappiamo cosa sia successo tra le {start} e le {end}.",
         "unknownAt": "Non sappiamo cosa sia successo alle {time}."
-      },
-      "coach": {
-        "bar": "Verde significa che stai monitorando. Se diventa rosso o sparisce, non stai monitorando.",
-        "listen": "Tocca Ascolta per sentire la stanza.",
-        "test": "Avvia un avviso di prova per sapere come si presenta un avviso.",
-        "runTest": "Avvia ora l'avviso di prova"
       },
       "alert": {
         "title": "Il bambino sta facendo rumore",
@@ -744,7 +740,6 @@
         "stopAction": "Smetti di parlare",
         "stopButton": "Stop",
         "lockHint": "Parlare non si può bloccare",
-        "afterListen": "In ascolto per {seconds} s · tocca per continuare",
         "coach": "Tieni premuto per parlare al tuo bambino.",
         "permBody": "Per parlare al bambino, GuardedSleep ha bisogno del microfono mentre tieni premuto il pulsante.",
         "permAllow": "Consenti microfono",
@@ -932,12 +927,35 @@
         "counterA11y": "{duration}, dalle {time}",
         "sentenceSound": "L'audio della stanza viene riprodotto su questo dispositivo.",
         "testHeadline": "Avviso di prova ricevuto",
-        "testSilent": "Il dispositivo del bambino è rimasto in silenzio.",
-        "claimAction": "Vado dal bambino",
-        "claimDelivered": "L'altro dispositivo genitore sa che stai andando.",
-        "claimNotDelivered": "L'altro dispositivo genitore non è raggiungibile. Entrambi continuano ad avvisare.",
-        "otherGoingToBaby": "{name} sta andando dal bambino · {time}",
-        "otherParentDefaultName": "L'altro dispositivo genitore"
+        "testSilent": "Il dispositivo del bambino è rimasto in silenzio."
+      },
+      "child": {
+        "go": "Vado dal bambino",
+        "stay": "Resto con il bambino",
+        "stayHint": "Tieni premuto per restare con il bambino",
+        "stayArmed": "Attiva di nuovo entro 5 s per restare",
+        "leave": "Non più con il bambino",
+        "yes": "Sì, ancora con il bambino",
+        "question": "Ancora con il bambino?",
+        "visitUntil": "Con il bambino fino alle {time}",
+        "quietNamed": "Il dispositivo di {name} resta in silenzio.",
+        "quietAnon": "Il dispositivo dell'altro genitore resta in silenzio.",
+        "stayQuietNamed": "Resti con il bambino. Il dispositivo di {name} resta in silenzio.",
+        "stayQuietAnon": "Resti con il bambino. Il dispositivo dell'altro genitore resta in silenzio.",
+        "staying": "Resti con il bambino",
+        "notReachedNamed": "Il dispositivo di {name} non raggiunto, continua ad avvisare",
+        "notReachedAnon": "Il dispositivo dell'altro genitore non raggiunto, continua ad avvisare",
+        "nobodyElse": "Nessun altro dispositivo connesso. Nessun altro viene avvisato.",
+        "notConfirmed": "Non confermato. Gli avvisi sono di nuovo attivi.",
+        "otherVisitUntil": "{name} è con il bambino fino alle {time}",
+        "otherVisit": "{name} è con il bambino",
+        "otherStay": "{name} resta con il bambino. Avvisi di rumore disattivati.",
+        "alertsOn": "Attiva gli avvisi",
+        "otherEnded": "{name} non è più con il bambino. Avvisi di nuovo attivi.",
+        "otherUnconfirmed": "{name} non ha confermato. Avvisi di nuovo attivi.",
+        "otherLostNamed": "Il dispositivo di {name} non è connesso. Avvisi di nuovo attivi.",
+        "otherLostAnon": "Il dispositivo dell'altro genitore non è connesso. Avvisi di nuovo attivi.",
+        "otherParent": "L'altro genitore"
       },
       "batteryAlert": {
         "label": "Batteria del dispositivo del bambino",
@@ -1017,11 +1035,6 @@
         "fallbackHeadphones": "Cuffie scollegate, avvisi ora sull'altoparlante del telefono",
         "fallbackBluetooth": "Bluetooth scollegato, avvisi ora sull'altoparlante del telefono",
         "bluetoothDevice": "dispositivo Bluetooth"
-      },
-      "softAlert": {
-        "description": "Quando una pausa termina perché la stanza era tranquilla, il successivo avviso di rumore parte in modo delicato per un po': prima schermo e vibrazione, suono e audio solo se il rumore continua. Disattivalo per essere avvisato subito in modo completo.",
-        "switch": "Avviso delicato dopo una pausa",
-        "window": "Durata dell'avviso delicato"
       },
       "adaptVolume": {
         "description": "Quando inizia un allarme, il dispositivo ascolta la stanza per un secondo e parte più piano in una stanza silenziosa e più forte in una rumorosa. Il suono non viene mai registrato né conservato.",
@@ -1112,6 +1125,15 @@
     "parent": {
       "quietUnknownWeb": "Modalità silenziosa sconosciuta · attivala sul dispositivo del bambino",
       "rereportCue": "Il bambino ha fatto di nuovo rumore",
+      "otherVisit": "{name} è con il bambino",
+      "otherVisitUntil": "{name} è con il bambino fino alle {time}",
+      "otherStay": "{name} resta con il bambino. Avvisi di rumore disattivati.",
+      "alertsOn": "Attiva gli avvisi",
+      "childEnded": "{name} non è più con il bambino. Avvisi di nuovo attivi.",
+      "childUnconfirmed": "{name} non ha confermato. Avvisi di nuovo attivi.",
+      "childLost": "Il dispositivo di {name} non è connesso. Avvisi di nuovo attivi.",
+      "childLostNoName": "Il dispositivo dell'altro genitore non è connesso. Avvisi di nuovo attivi.",
+      "otherParent": "L'altro genitore",
       "soundGate": "Tocca per attivare il suono degli avvisi",
       "soundGateTitle": "L'audio degli avvisi è disattivato",
       "soundGateBody": "Il browser richiede un tocco prima che GuardedSleep possa riprodurre gli avvisi.",
@@ -1194,7 +1216,6 @@
       "coach": "Tieni premuto per parlare al tuo bambino.",
       "unconfirmed": "La tua voce potrebbe non essere udibile sul dispositivo del bambino.",
       "audibleUncertain": "Gli ultimi messaggi potrebbero non essere stati udibili sul dispositivo del bambino. Controlla il volume.",
-      "afterListen": "Ascolto per {seconds} s · tocca per continuare",
       "permissionTitle": "Microfono per parlare",
       "permissionBody": "Per parlare al bambino, GuardedSleep ha bisogno del microfono mentre tieni premuto il pulsante.",
       "permissionAllow": "Consenti microfono",

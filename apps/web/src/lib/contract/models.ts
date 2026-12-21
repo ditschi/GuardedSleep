@@ -164,7 +164,7 @@ export type ReadinessIssue =
   /** Lowest priority; Android-only in practice (`alert-outputs`), the web never reports it. */
   | "output_delivery_failed";
 
-/** Listen is a tap toggle (`redesign-calm-ui` "Listen is a tap toggle"): on until the next tap. */
+/** The one Listen (`one-quiet-rule` D3): one tap starts it, the core ends it after its time. */
 export type ListenMode = "off" | "on";
 
 export type SilenceRequest = "idle" | "pending" | "applied" | "failed";
@@ -188,16 +188,9 @@ export interface AlertSettingUi {
 export type AlertPresetUi =
   "sound_and_vibration" | "vibrate_first" | "screen_and_sound" | "vibrate_only" | "screen_only";
 
-/**
- * A running pause of noise alerts (mirrors `PauseUi`): it ends at `untilWallMs` or after `quietMs`
- * of quiet; the Undo is offered until `undoUntilWallMs` (null: none).
- */
+/** Quiet, a running pause of noise alerts on this device (mirrors `PauseUi`): it ends at `untilWallMs`. */
 export interface PauseUi {
   untilWallMs: number;
-  quietMs: number;
-  undoUntilWallMs: number | null;
-  /** Loud sound was heard during the pause; shown by the noise indicator. */
-  noiseSeen: boolean;
 }
 
 export interface MissedEventsUi {
@@ -219,12 +212,24 @@ export interface SoundEventUi {
 /** The other parent device of a baby unit with more than one parent pairing. */
 export type OtherParentUi = "connected" | "absent";
 
-/** The answer to this phone's own claim (`parent-alerts` "Claim delivered", "Claim not delivered"). */
-export type ClaimResultUi = "delivered" | "not_delivered";
+/**
+ * The other parent's child state this device follows (`one-quiet-rule`): "visit" or "stay".
+ * `name` is null when the baby unit holds no pairing name. The core silences this device; the page
+ * only shows the line and offers "Alerts on" (a web parent never starts a state).
+ */
+export interface OtherChildStateUi {
+  mode: "visit" | "stay";
+  name: string | null;
+  /** Wall-clock end of the visit (receipt time + the core's remaining time); null when unknown. */
+  untilWallMs: number | null;
+}
 
-/** The other parent claimed the event; `name` is null when the baby unit holds no pairing name. */
-export interface ClaimedElsewhereUi {
-  sinceWallMs: number;
+/** How the other parent's state ended: normally, without an answer, or with its device lost. */
+export type ChildEndKind = "ended" | "unconfirmed" | "lost";
+
+/** The note after the other parent's state ended; shown for a few seconds. */
+export interface ChildEndUi {
+  kind: ChildEndKind;
   name: string | null;
 }
 
@@ -252,16 +257,16 @@ export interface ParentMonitorState {
   noiseAlertActive: boolean;
   /** A re-report of the running event: a short cue on the screen, a few seconds (`parent-alerts`). */
   reReportCue: boolean;
-  /**
-   * The "I'm going to the baby" claim is offered: a real noise alert runs, a second parent device
-   * is connected and no claim waits for its answer.
-   */
-  claimOffered: boolean;
-  /** The answer to this phone's claim; null before a claim and after the event ends. */
-  claimResult: ClaimResultUi | null;
-  /** Set while another parent's claim silences this phone's tone and vibration. */
-  claimedElsewhere: ClaimedElsewhereUi | null;
+  /** The other parent's child state, or null (then the core alerts this device as usual). */
+  otherChildState: OtherChildStateUi | null;
+  /** The end note of the other parent's state; null when none shows. */
+  otherChildEnd: ChildEndUi | null;
   listen: ListenMode;
+  /**
+   * The end of the one Listen on the core's clock (`listen_until`); null when none runs. The page
+   * only shows the seconds left, it counts no time of its own.
+   */
+  listenUntilElapsedMs: ElapsedMs | null;
   /** The alert setting of this run as last handed to the core; null before the run sends one. */
   alertSetting: AlertSettingUi | null;
   /** The parent dismissed the risky chip in this run (`risky-chip-warn-dismiss`); memory only. */
@@ -270,8 +275,12 @@ export interface ParentMonitorState {
   audioMuted: boolean;
   /** Noise alerts are paused (rendered from the core's pause events); null when not. */
   pause: PauseUi | null;
-  /** The gentle-alert window after a pause is open until then (wall clock); null when not. */
+  /** The fixed gentle start after Quiet ran out is open until then (wall clock); null when not. */
   softWindowUntilWallMs: number | null;
+  /** Quiet just ended: the status note shows until then (wall clock); null when none. */
+  pauseEndedNoteUntilWallMs: number | null;
+  /** The note after a tap on the Quiet chip: "Alerts on." instead of the gentle or breakthrough text. */
+  pauseEndedByTap: boolean;
   readiness: ReadinessIssue[];
   silenceRequest: SilenceRequest;
   missed: MissedEventsUi | null;
@@ -311,7 +320,6 @@ export interface ParentMonitorState {
   talkUnconfirmed: boolean;
   talkAudibleUncertain: boolean;
   talkMicSilent: boolean;
-  afterTalkListenUntilElapsedMs: ElapsedMs | null;
   /** The core-clock time at which this monitoring run started; null before the first run. */
   monitoringSinceElapsedMs: ElapsedMs | null;
   /** The start volume a test alert named; the browser sheet does not show it (always null). */
@@ -592,8 +600,6 @@ export interface ParentTalkFields {
    * as a line, never spoken while the microphone is open.
    */
   talkMicSilent: boolean;
-  /** The 10 s listen after a talk runs until then ("tap to keep listening"). */
-  afterTalkListenUntilElapsedMs: ElapsedMs | null;
 }
 
 export function defaultParentTalkFields(): ParentTalkFields {
@@ -605,7 +611,6 @@ export function defaultParentTalkFields(): ParentTalkFields {
     talkUnconfirmed: false,
     talkAudibleUncertain: false,
     talkMicSilent: false,
-    afterTalkListenUntilElapsedMs: null,
   };
 }
 
@@ -678,10 +683,6 @@ export interface SettingsState {
   /** The risky settings whose warning was seen (once per setting). */
   acknowledgedRiskyWarnings: AlertSettingUi[];
   alertGainPct: number;
-  /** Parent: the soft alert after a pause that ended through quiet (`parent-alerts`). */
-  softAlertEnabled: boolean;
-  /** Parent: how long the soft window lasts after that end: 5, 10, 20 or 30 minutes. */
-  softAlertWindowMin: number;
   /**
    * Parent: "Adapt start volume to surroundings" (`web-client`). Memory only on the web: the browser
    * keeps the permission, the page never stores the switch or a level.
@@ -840,8 +841,6 @@ export interface AppState {
   autoStarted: boolean;
   /** False while monitoring is on but nothing keeps the page alive: show red, never green. */
   backgroundProtection: boolean;
-  /** Show the first-run coach marks on the parent monitoring screen once. */
-  coachPending: boolean;
   deviceCheck: DeviceCheck;
   /** Why the device check is not OK, worst first; empty while unknown or OK. */
   deviceCheckReasons: DeviceCheckReason[];
@@ -904,15 +903,17 @@ export function defaultParentMonitor(): ParentMonitorState {
     roomActiveSinceWallMs: null,
     noiseAlertActive: false,
     reReportCue: false,
-    claimOffered: false,
-    claimResult: null,
-    claimedElsewhere: null,
+    otherChildState: null,
+    otherChildEnd: null,
     listen: "off",
+    listenUntilElapsedMs: null,
     alertSetting: null,
     riskyChipDismissed: false,
     audioMuted: true,
     pause: null,
     softWindowUntilWallMs: null,
+    pauseEndedNoteUntilWallMs: null,
+    pauseEndedByTap: false,
     readiness: [],
     silenceRequest: "idle",
     missed: null,
@@ -1038,8 +1039,6 @@ export function defaultSettings(): SettingsState {
     defaultAlertSetting: SOUND_AND_VIBRATION,
     acknowledgedRiskyWarnings: [],
     alertGainPct: 100,
-    softAlertEnabled: true,
-    softAlertWindowMin: 10,
     adaptStartVolume: false,
     adaptOfferDismissed: false,
     flashEnabled: false,
@@ -1093,7 +1092,6 @@ export function defaultAppState(): AppState {
     monitoring: false,
     autoStarted: false,
     backgroundProtection: true,
-    coachPending: false,
     deviceCheck: "unknown",
     deviceCheckReasons: [],
     deviceCheckMailboxes: [],

@@ -6,18 +6,16 @@
   import { formatClock, formatElapsed, levelWordKey, spokenDuration } from "../lib/ui/format";
   import Glyph from "../lib/ui/Glyph.svelte";
   import ListenButton from "../lib/ui/ListenButton.svelte";
+  import ListenLine from "../lib/ui/ListenLine.svelte";
   import Meter from "../lib/ui/Meter.svelte";
   import { connectionName, statusHeadline, statusKindOf } from "../lib/ui/parent-view";
   import { everySecond } from "../lib/ui/ticker";
   import { durationOf } from "../lib/time";
 
-  const PAUSE_TAP_MINUTES = 10;
-
   /**
    * S10: a noise alert in the page on the shared template with the wine palette (frames 08 and 31),
    * over everything else but a lost connection. While it runs the quiet row holds Listen and the
-   * pause; once it ended, OK closes it. No Undo here: the core offers none for a pause started
-   * from a running alert (the snackbar belongs to the monitor).
+   * pause; once it ended, OK closes it. Quiet has no Undo.
    */
   let { onclose }: { onclose: () => void } = $props();
 
@@ -44,12 +42,9 @@
     statusHeadline($t, statusKindOf($parent.link), $parent.link, connectionName($app.peerName)),
   );
 
-  const elsewhere = $derived($parent.claimedElsewhere);
-  const claimResult = $derived($parent.claimResult);
-
-  /** One tap pauses for the default time; the banner then changes the duration. */
+  /** One tap starts Quiet for the core's default time; the banner then extends or ends it. */
   function pause(): void {
-    controller.startPause(PAUSE_TAP_MINUTES, false);
+    controller.startPause();
     onclose();
   }
 </script>
@@ -94,43 +89,25 @@
   {/snippet}
   {#snippet quiet()}
     {#if !ended}
-      {#if elsewhere !== null}
-        <p class="gs-alert__sentence" data-testid="claim_elsewhere">
-          {$t("native.ui.noiseAlert.otherGoingToBaby", {
-            name: elsewhere.name ?? $t("native.ui.noiseAlert.otherParentDefaultName"),
-            time: formatClock(elsewhere.sinceWallMs, $locale),
-          })}
-        </p>
-      {/if}
-      {#if claimResult !== null}
-        <p class="gs-alert__sentence" data-testid="claim_result">
-          {$t(
-            claimResult === "delivered"
-              ? "native.ui.noiseAlert.claimDelivered"
-              : "native.ui.noiseAlert.claimNotDelivered",
-          )}
-        </p>
-      {/if}
-      {#if $parent.claimOffered}
-        <Button
-          variant="alert-outline"
-          block
-          testid="claim_action"
-          onclick={() => controller.claimNoise()}
-        >
-          {$t("native.ui.noiseAlert.claimAction")}
-        </Button>
-      {/if}
       <div class="gs-alert__row">
-        <ListenButton
-          variant="alert"
-          mode={$parent.listen}
-          enabled={connected}
-          onchange={(mode) => controller.setListen(mode)}
-          testid="alert_listen"
-        />
+        {#if $parent.listen === "on" && $parent.listenUntilElapsedMs !== null}
+          <ListenLine
+            variant="alert"
+            untilElapsedMs={$parent.listenUntilElapsedMs}
+            nowMs={$everySecond.elapsedMs}
+            onextend={() => controller.extendListen()}
+            onstop={() => controller.setListen("off")}
+          />
+        {:else}
+          <ListenButton
+            variant="alert"
+            enabled={connected}
+            onstart={() => controller.setListen("on")}
+            testid="alert_listen"
+          />
+        {/if}
         <Button variant="alert-outline" testid="alert_pause_button" onclick={pause}>
-          {$t("native.ui.pause.button")}
+          {$t("native.ui.pause.chip")}
         </Button>
       </div>
     {/if}

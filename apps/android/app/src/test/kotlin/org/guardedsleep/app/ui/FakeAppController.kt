@@ -375,6 +375,10 @@ class FakeAppController(
         calls += "trustSmartHomeCertificate:$target:$fingerprint"
     }
 
+    override fun extendListen() {
+        calls += "extendListen"
+    }
+
     override fun setListen(mode: ListenMode) {
         calls += "setListen:$mode"
         parentFlow.value = parentFlow.value.copy(listen = mode)
@@ -384,25 +388,16 @@ class FakeAppController(
         calls += "requestTestAlert"
     }
 
-    override fun startPause(minutes: Int, undoExtended: Boolean) {
-        calls += "startPause:$minutes:$undoExtended"
-        val until = WALL + minutes * 60_000L
-        // A pause from a running alert has acknowledged it: the core offers no Undo then.
-        val undo = if (parentFlow.value.noiseAlertActive) null else WALL + 8_000L
-        parentFlow.value =
-            parentFlow.value.copy(pause = PauseUi(untilWallMs = until, undoUntilWallMs = undo))
+    override fun startPause() {
+        calls += "startPause"
+        parentFlow.value = parentFlow.value.copy(pause = PauseUi(untilWallMs = WALL + 10 * 60_000L))
     }
 
-    override fun changePause(minutes: Int) {
-        calls += "changePause:$minutes"
+    override fun extendPause() {
+        calls += "extendPause"
         val old = parentFlow.value.pause ?: return
         parentFlow.value =
-            parentFlow.value.copy(pause = old.copy(untilWallMs = WALL + minutes * 60_000L))
-    }
-
-    override fun undoPause() {
-        calls += "undoPause"
-        parentFlow.value = parentFlow.value.copy(pause = null)
+            parentFlow.value.copy(pause = old.copy(untilWallMs = old.untilWallMs + 10 * 60_000L))
     }
 
     override fun endPause() {
@@ -414,8 +409,24 @@ class FakeAppController(
         calls += "acknowledgeAlarm"
     }
 
-    override fun claimNoise() {
-        calls += "claimNoise"
+    override fun goToTheChild() {
+        calls += "goToTheChild"
+    }
+
+    override fun stayWithTheChild() {
+        calls += "stayWithTheChild"
+    }
+
+    override fun confirmStillWithTheChild() {
+        calls += "confirmStillWithTheChild"
+    }
+
+    override fun leaveTheChild() {
+        calls += "leaveTheChild"
+    }
+
+    override fun alertsOn() {
+        calls += "alertsOn"
     }
 
     override fun requestSilenceBaby() {
@@ -543,10 +554,6 @@ class FakeAppController(
 
     override fun talkSettingsOpened() {
         calls += "talkSettingsOpened"
-    }
-
-    override fun dismissCoach() {
-        calls += "dismissCoach"
     }
 
     /**

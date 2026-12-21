@@ -179,6 +179,9 @@ interface DeviceContext {
     /** What the last "forget all" answered; null before the user asked. */
     var forgetAllResult: Boolean?
 
+    /** The screen-reader arming of "staying" on this device (`parent-alerts`). */
+    val stayArming: org.guardedsleep.app.ui.model.StayArming
+
     val link
         get() = if (role == Role.BABY) me.baby.value.link else me.parent.value.link
 
@@ -217,6 +220,7 @@ internal constructor(override val driver: AcceptanceDriver, override val role: R
     LockScreenVerbs,
     ParentManagerVerbs,
     ParentInviteVerbs {
+    override val stayArming = org.guardedsleep.app.ui.model.StayArming()
     override var runStartMs = 0L
     override var chainSinceMs = 0L
     override var attemptsAtRestore = 0
@@ -259,7 +263,7 @@ interface AcceptanceDriver {
 
     fun advance(ms: Long)
 
-    fun wallMs(): Long = unsupported("seesPauseFor")
+    fun wallMs(): Long = unsupported("seesQuietUntil")
 
     fun advanceUntil(what: String, timeoutMs: Long, cond: () -> Boolean)
 

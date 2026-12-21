@@ -71,25 +71,19 @@ fn an_event_never_re_alerts_more_than_five_times() {
 fn pause_stops_the_re_alerts() {
     let mut r = Run::new(NOW, NOW);
     r.advance_to(30_000);
-    r.input_at(
-        at(30_000),
-        LinkInput::StartPause {
-            duration_ms: PAUSE_DEFAULT_MS,
-            undo_extended: false,
-        },
-    );
+    r.input_at(at(30_000), LinkInput::StartPause);
     r.advance_to(110_000);
     assert_eq!(realerts(&r), vec![(0, 0), (20_000, 1)]);
 }
 
 #[test]
-// spec: parent-alerts/reaction-stops-the-wrist-alerts
-fn listen_stops_the_re_alerts() {
+fn listen_does_not_stop_the_re_alerts() {
     let mut r = Run::new(NOW, NOW);
     r.advance_to(30_000);
     r.l.handle(30_000, LinkInput::SetListen { enabled: true });
     r.advance_to(110_000);
-    assert_eq!(realerts(&r), vec![(0, 0), (20_000, 1)]);
+    // Listening is no acknowledge (`one-quiet-rule` D3): the wrist alerts go on.
+    assert_eq!(realerts(&r).len(), 5, "{:?}", r.alert_events());
 }
 
 #[test]

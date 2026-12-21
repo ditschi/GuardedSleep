@@ -273,7 +273,6 @@ internal fun AlertsPage(controller: AppController, s: SettingsState, onTestAlert
             wearablesHelpText(),
             tag = "alert_wearables_help",
         )
-        SoftAlertSetting(controller, s)
         AdaptVolumeSetting(controller, s)
         SecondaryButton(
             ControlLabel(stringResource(R.string.native_ui_probe_button), "settings_test_alert"),

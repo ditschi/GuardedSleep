@@ -6,18 +6,19 @@
 use guardedsleep_core::ice::IceServer;
 use guardedsleep_core::invite::InviteMailbox;
 use guardedsleep_core::link::{
-    AlertChannel, AlertPreset, AlertSetting, ChainToneKind, ChannelPlan, GateRequestState,
-    GateSource, IceStats, LinkAction, LinkConfig, LinkEvent, LinkInput, LinkQuality, LinkState,
-    LinkStatus, PauseEndReason, QualityCause, StartVolumeWord,
+    AlertChannel, AlertMode, AlertPreset, AlertSetting, ChainToneKind, ChannelPlan,
+    GateRequestState, GateSource, IceStats, LinkAction, LinkConfig, LinkEvent, LinkInput,
+    LinkQuality, LinkState, LinkStatus, PauseEndReason, QualityCause, StartVolumeWord,
 };
 use guardedsleep_core::mailbox::MailboxKind;
 use guardedsleep_core::noise::GateWarning;
 use guardedsleep_core::output::OutputEvent;
 use guardedsleep_core::pairing::ParentSecret;
 use guardedsleep_core::protocol::{
-    CandidateType, DeviceName, DeviceStatus, Dnd, GateRelation, IceCandidate, InviteRefusal,
-    InviteText, ManageOutcome, ManagedPlace, NetworkType, OtherParent, PeerSilence, PlaybackResult,
-    Ringer, Role, SilenceStatus, TalkAudible, TalkDenyReason, TalkStatus, Talker, UnitWarning,
+    CandidateType, ChildStateMode, ChildStateReason, DeviceName, DeviceStatus, Dnd, GateRelation,
+    IceCandidate, InviteRefusal, InviteText, ManageOutcome, ManagedPlace, NetworkType, OtherParent,
+    PeerSilence, PlaybackResult, Ringer, Role, SilenceStatus, TalkAudible, TalkDenyReason,
+    TalkStatus, Talker, UnitWarning,
 };
 mod hub;
 mod session;
@@ -47,12 +48,9 @@ pub enum AlertPreset {
 
 #[uniffi::remote(Enum)]
 pub enum PauseEndReason {
-    Quiet,
     Duration,
     Manual,
-    Undo,
     Breakthrough,
-    LinkLoss,
 }
 
 #[uniffi::remote(Enum)]
@@ -229,6 +227,26 @@ pub enum GateSource {
 pub enum TalkAudible {
     Ok,
     Uncertain,
+}
+
+/// What the other parent's child state says (`one-quiet-rule`).
+#[uniffi::remote(Enum)]
+pub enum ChildStateMode {
+    Visit,
+    Stay,
+    Refresh,
+    End,
+    None,
+}
+
+/// Why a child state ended.
+#[uniffi::remote(Enum)]
+pub enum ChildStateReason {
+    Ended,
+    Unanswered,
+    Unconfirmed,
+    Stopped,
+    Lost,
 }
 
 /// The baby unit's playback check of one talk.
@@ -494,6 +512,17 @@ pub struct LinkStatus {
     /// at level 3, while acknowledged, and outside `connecting` / `reconnecting`. Constant within
     /// a level, like `down_since_ms`.
     pub next_level_at_ms: Option<u64>,
+    /// Parent: `screen_vibration` for levels 2 and 3 while this device holds a child state, else
+    /// `tone`.
+    pub alert_mode: AlertMode,
+    /// Holder: the hub's loud-child question is open (`one-quiet-rule` D6).
+    pub ask_loud_child: bool,
+}
+
+#[uniffi::remote(Enum)]
+pub enum AlertMode {
+    Tone,
+    ScreenVibration,
 }
 
 #[uniffi::remote(Enum)]
@@ -622,6 +651,8 @@ pub enum LinkInput {
     SetListen {
         enabled: bool,
     },
+    /// Parent: "+1 min" of a running Listen (`one-quiet-rule` D3). Red stub: does nothing yet.
+    ExtendListen,
     /// Parent: the alert setting (`rework-noise-alerting`, design "Core API sketch"). The display
     /// is always on and has no plan.
     SetAlertSetting {
@@ -646,8 +677,18 @@ pub enum LinkInput {
     SetSpeakerRoute {
         speaker: bool,
     },
-    /// Parent: claim the running noise event for this phone (`multi-parent-pairings`).
-    ClaimNoise,
+    /// Parent: "I'm with the child" (`Visit` or `Stay`); a repeat confirms it.
+    StartChildState {
+        mode: ChildStateMode,
+    },
+    /// Parent: end the own child state (`Ended`, or `Stopped` when the monitoring stops).
+    EndChildState {
+        reason: ChildStateReason,
+    },
+    /// Parent: "yes, still with the child".
+    ConfirmChildState,
+    /// Parent: "Alerts on" ends the silence on this device only.
+    AlertsOn,
     RequestRejoin,
     /// Parent manager: ask the baby unit for its list of saved parent devices.
     RequestManageList,
@@ -679,32 +720,18 @@ pub enum LinkInput {
     },
     /// Parent: the measurement failed.
     AmbientUnavailable,
-    /// Parent: pause noise alerts for `duration_ms` from now (the alert or the monitor). It
-    /// acknowledges a running event. `undo_extended` asks for the longer Undo window (screen
-    /// reader); the core picks the length.
-    StartPause {
-        duration_ms: u64,
-        undo_extended: bool,
-    },
-    /// Parent: the banner picks a new duration, counted from now.
-    ChangePause {
-        duration_ms: u64,
-    },
+    /// Parent: Quiet for 10 minutes from now. It acknowledges a running event.
+    StartPause,
     /// Parent: end the pause at once (banner "End").
     EndPause,
-    /// Parent: undo a pause that started with no running event, within the undo window.
-    UndoPause,
+    /// Parent: "+10 min" on a running Quiet: the end moves by 10 minutes, at most 30 minutes
+    /// from now.
+    ExtendPause,
     /// Parent: restore the pause of an earlier run after a restart: it ends at `until_ms` (the
     /// core's monotonic clock, converted by the platform from its stored wall time). A pause that
-    /// is already over is not restored. `noise_seen` is the stored "noise occurred" flag.
+    /// is already over is not restored.
     RestorePause {
         until_ms: u64,
-        noise_seen: bool,
-    },
-    /// Parent: the soft alert after a pause that ended through quiet: on or off, and the window.
-    SetSoftAlert {
-        enabled: bool,
-        window_ms: u64,
     },
     /// Parent: restore the soft window of an earlier run after a restart.
     RestoreSoftWindow {
@@ -1011,11 +1038,9 @@ pub enum LinkEvent {
         event_id: u64,
         word: StartVolumeWord,
     },
-    /// Parent: noise alerts are paused until `until_ms`; `undo_until_ms` is set only when no
-    /// event was running (a pause from an alert has acknowledged it, so no Undo).
+    /// Parent: Quiet runs until `until_ms`.
     PauseStarted {
         until_ms: u64,
-        undo_until_ms: Option<u64>,
     },
     /// Parent: the banner changed the duration; the pause now ends at `until_ms`.
     PauseChanged {
@@ -1080,17 +1105,16 @@ pub enum LinkEvent {
         window_ms: u64,
         source: GateSource,
     },
-    /// The listen intent was reset (outage of 60 s or more).
+    /// The Listen started or ended (Stop, its time ran out, or a talk release started it).
     ListenChanged {
         enabled: bool,
     },
-    /// Parent: an after-talk listen runs until `until_ms` (core clock). Emitted at every release
-    /// that starts or restarts it; never for a listen the parent chose (`talk-then-listen` D3).
-    AfterTalkListenStarted {
+    /// Parent: a Listen runs until `until_ms` (core clock): emitted at its start, at every
+    /// "+1 min" and at every talk release that moves the end (`one-quiet-rule` D3). The platforms
+    /// only show this end and never compute it.
+    ListenUntil {
         until_ms: u64,
     },
-    /// Parent: the after-talk listen ran out. Not emitted for Stop or a deliberate listen.
-    AfterTalkListenEnded,
     /// Diagnostic reason of a failed or ended attempt; not a UI key.
     Failed {
         reason: String,
@@ -1147,20 +1171,39 @@ pub enum LinkEvent {
     TalkPlayback {
         result: PlaybackResult,
     },
-    /// Parent (claimer): the answer to `claim_noise`.
-    NoiseClaimResult {
-        event_id: u64,
+    /// Parent (holder): the hub's answer to the own child state start.
+    ChildStateResult {
+        id: u64,
         delivered: bool,
         nobody_else: bool,
+        held: bool,
+        ask: bool,
+        other_name: String,
     },
-    /// Parent (other phone): the other parent claimed the event on the hub clock.
-    NoiseClaimedElsewhere {
-        event_id: u64,
-        since_ms: u64,
+    /// Parent: the other parent's child state changed (`None` ends it).
+    OtherChildState {
+        mode: ChildStateMode,
+        name: String,
+        reason: Option<ChildStateReason>,
+        /// A visit: the time left to the holder's next question, in ms at this event.
+        until_in_ms: Option<u64>,
     },
-    /// Parent (other phone): the claim expired or lapsed.
-    NoiseClaimEnded {
-        event_id: u64,
+    /// Holder: "still with the child?" (`attempt` 1) or the second vibration (`attempt` 2).
+    ChildStateAsk {
+        attempt: u8,
+    },
+    /// Holder: the hub's loud-child question (`one-quiet-rule` D6).
+    AskLoudChild {
+        other_name: String,
+    },
+    /// Holder: the own state started or was confirmed; a visit's time left to the next question,
+    /// in ms at this event.
+    OwnChildStateTime {
+        next_ask_in_ms: Option<u64>,
+    },
+    /// Holder: the own child state ended.
+    ChildStateEnded {
+        reason: ChildStateReason,
     },
 }
 

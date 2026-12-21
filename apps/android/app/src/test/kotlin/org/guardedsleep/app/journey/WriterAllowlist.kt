@@ -23,7 +23,7 @@ object WriterAllowlist {
             "LinkControllerTest (parent pinning)"
     private const val MULTI_PARENT =
         "needs a baby unit with two parent pairings; the journey host pairs one parent; covered at " +
-            "platform level by OtherParentStatusTest and ClaimUiTest and in the UI by KioskTests and " +
+            "platform level by OtherParentStatusTest and ChildStateUiTests and in the UI by KioskTests and " +
             "MonitorBannerTests"
     private const val MANAGER =
         "needs a baby unit that sends the manager flag to a second parent device, which the " +
@@ -40,6 +40,9 @@ object WriterAllowlist {
         "set only while the settings list names the project server (a debug-build default, empty " +
             "in release builds until the owner switches it on, alpha-connection-model 10.3); " +
             "LinkConnectionDisclosureTest covers it"
+    private const val CHILD_STATE =
+        "needs a second parent pairing on the baby hub or a running noise alert (`one-quiet-rule`); " +
+            "proven by ChildStateAcceptanceTest, ChildStateUiTests and OtherChildStateNotificationTest"
     private const val NOT_DRIVEN = "no journey drives it yet (candidate for a later journey)"
 
     val entries: Map<String, String> =
@@ -57,13 +60,22 @@ object WriterAllowlist {
             "AppState.onlyLocalPeerHint" to
                 "needs the only-local switch on and a pairing that names the project server; " +
                     "LinkConnectionDisclosureTest covers it, ConnectionDisclosureTests the screen",
+            "ParentMonitorState.childNote" to CHILD_STATE,
+            "ParentMonitorState.childQuestion.loudChild" to CHILD_STATE,
+            "ParentMonitorState.childQuestion.otherName" to CHILD_STATE,
+            "ParentMonitorState.childState.mode" to CHILD_STATE,
+            "ParentMonitorState.childState.nobodyElse" to CHILD_STATE,
+            "ParentMonitorState.childState.untilWallMs" to CHILD_STATE,
+            "ParentMonitorState.otherChildEnd.end" to CHILD_STATE,
+            "ParentMonitorState.otherChildEnd.name" to CHILD_STATE,
+            "ParentMonitorState.otherChildState.mode" to CHILD_STATE,
+            "ParentMonitorState.otherChildState.name" to CHILD_STATE,
+            "ParentMonitorState.otherChildState.sinceWallMs" to CHILD_STATE,
+            "ParentMonitorState.otherChildState.untilWallMs" to CHILD_STATE,
             "ParentMonitorState.connectionPath" to NO_STATS,
             "AppState.microphoneNeeded" to
                 "a baby start refused for the microphone needs a denied permission; " +
                     "LinkControllerTest covers it",
-            "AppState.coachPending" to
-                "product gap: the first-run coach is never wired (docs/backlog.md IDEA \"First-run " +
-                    "coach marks\"); the journey for it is @Ignored",
             "BabyMonitorState.link.rttMs" to QUIET_LINK,
             "BabyMonitorState.link.slowCause" to QUIET_LINK,
             "BabyMonitorState.link.slowDelaySeconds" to QUIET_LINK,
@@ -90,15 +102,10 @@ object WriterAllowlist {
                     "one-device journey cannot stage (`parent-manager-role`); proven at platform " +
                     "level by RemovedDeviceTest, RemovedModelTest and ManageModelTest, by " +
                     "ManagePlacesUiTest and by the simulation scenario",
-            "ParentMonitorState.claimOffered" to MULTI_PARENT,
-            "ParentMonitorState.claimResult" to MULTI_PARENT,
-            "ParentMonitorState.claimedElsewhere.sinceWallMs" to MULTI_PARENT,
-            "ParentMonitorState.claimedElsewhere.name" to MULTI_PARENT,
             "BabyMonitorState.lastTalk.atWallMs" to TALK,
             "BabyMonitorState.lastTalk.durationMs" to TALK,
             "BabyMonitorState.lastTalk.name" to TALK,
             "BabyMonitorState.parentTalking" to TALK,
-            "ParentMonitorState.afterTalkListenUntilElapsedMs" to TALK,
             "ParentMonitorState.noisePause" to TALK,
             "ParentMonitorState.talkAudibleUncertain" to TALK,
             "ParentMonitorState.talkEnd" to TALK,

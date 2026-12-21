@@ -143,11 +143,13 @@ describe("the monitor's night controls", () => {
     const c = parentController();
     open("/parent", c);
     const night = await screen.findByTestId("tool_night");
-    expect(night).toHaveAccessibleName("Night mode: off");
+    expect(night).toHaveAccessibleName("Night mode: off. Tap to dim the screen");
     await fireEvent.click(night);
     expect(get(c.settings).nightMode).toBe("on");
     await waitFor(() => expect(screen.getByTestId("tool_night")).toHaveTextContent("On"));
-    expect(screen.getByTestId("tool_night")).toHaveAccessibleName("Night mode: on");
+    expect(screen.getByTestId("tool_night")).toHaveAccessibleName(
+      "Night mode: on. Tap to turn it off",
+    );
     await waitFor(() => expect(document.documentElement.dataset.scheme).toBe("ember"));
     await fireEvent.click(screen.getByTestId("tool_night"));
     expect(get(c.settings).nightMode).toBe("off");

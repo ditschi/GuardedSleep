@@ -1,7 +1,6 @@
 package org.guardedsleep.app.journey
 
 import android.content.Intent
-import android.view.accessibility.AccessibilityManager
 import androidx.test.core.app.ApplicationProvider
 import org.guardedsleep.app.AlertActionReceiver
 import org.guardedsleep.app.graph
@@ -13,47 +12,19 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.robolectric.Shadows.shadowOf
 
 /**
- * The pause of noise alerts on a real parent phone (`rework-noise-alerting` 5.1, `parent-alerts`
- * "Pause from a running alert"): real UI over real controllers and cores ([TestPhones]); nodes are
- * selected by test id. The platform only renders the core's pause events.
+ * Quiet on a real parent phone (`one-quiet-rule`, `parent-alerts` "Quiet silences noise alerts on
+ * this device"): real UI over real controllers and cores ([TestPhones]); nodes are selected by test
+ * id. The platform only renders the core's pause events.
  */
 class PauseJourneyTest : JourneyHost() {
-    // spec: parent-alerts/undo-stays-longer-with-a-screen-reader
-    @Test
-    fun undoStaysLongerWhileAScreenReaderIsActive() {
-        firstRunAndPair()
-        screenReaderIsActive()
-
-        parentPausesOnTheMonitor()
-        step(29_000)
-
-        // 29 s after the start the Undo is still offered (8 s without a screen reader).
-        assertShown(Device.PARENT, "pause_undo_button")
-    }
-
-    @Test
-    fun theBannerShowsThatNoiseWasHeardDuringThePause() {
-        firstRunAndPair()
-        phones.baby.updateSettings { it.copy(threshold = 0.2f, holdSeconds = 3) }
-
-        parentPausesOnTheMonitor()
-        assertShown(Device.PARENT, "pause_noise_indicator")
-        phones.injectNoise()
-        stepUntil("the banner notes the noise", timeoutMs = 30_000) {
-            phones.parent.parent.value.pause?.noiseSeen == true
-        }
-        assertShown(Device.PARENT, "pause_noise_indicator")
-    }
-
     @After
     fun restoreTheReceiver() {
         AlertActionReceiver.controllerProvider = { it.graph().controller }
     }
 
-    // spec: parent-alerts/one-tap-pauses-for-10-minutes
+    // spec: parent-alerts/tap-starts-quiet-for-10-minutes
     @Test
     fun theNotificationPauseButtonPausesForTenMinutesAndStopsTheAlert() {
         firstRunAndPair()
@@ -75,7 +46,7 @@ class PauseJourneyTest : JourneyHost() {
         assertFalse("the alert stops", state.noiseAlertActive && state.pause == null)
     }
 
-    // spec: parent-alerts/gentle-alerts-banner
+    // spec: parent-alerts/gentle-start-after-quiet-ended-at-its-time
     @Test
     fun theBannerSaysGentleAlertsAfterAPauseEndedInQuiet() {
         firstRunAndPair()
@@ -89,11 +60,11 @@ class PauseJourneyTest : JourneyHost() {
         assertNotShown(Device.PARENT, "gentle_alerts_banner")
     }
 
-    // spec: parent-alerts/pause-a-soft-alert
+    // spec: parent-alerts/quiet-during-a-running-alert
     @Test
-    fun pausingARunningSoftAlertOnTheScreenStopsItAndRunsTenMinutes() {
+    fun quietFromARunningGentleStartOnTheScreenStopsItAndRunsTenMinutes() {
         firstRunAndPair()
-        raiseSoftAlert()
+        raiseGentleStart()
 
         tap(Device.PARENT, "alert_pause_button")
         step(0)
@@ -101,11 +72,11 @@ class PauseJourneyTest : JourneyHost() {
         assertPausedForTenMinutesWithoutTone()
     }
 
-    // spec: parent-alerts/pause-a-soft-alert-from-the-notification
+    // spec: parent-alerts/quiet-during-a-running-alert
     @Test
-    fun pausingARunningSoftAlertFromTheNotificationStopsItWithoutUnlocking() {
+    fun quietFromARunningGentleStartFromTheNotificationStopsItWithoutUnlocking() {
         firstRunAndPair()
-        raiseSoftAlert()
+        raiseGentleStart()
 
         // The notification button is a broadcast to the real receiver (PauseNotificationTest).
         AlertActionReceiver.controllerProvider = { phones.parent }
@@ -118,13 +89,13 @@ class PauseJourneyTest : JourneyHost() {
 
     private var endsBeforePause = 0
 
-    /** A soft alert runs: vibration (and screen) started, the tone has not. */
-    private fun raiseSoftAlert() {
+    /** A gentle start runs: vibration (and screen) started, the tone has not. */
+    private fun raiseGentleStart() {
         openTheGentleWindow()
         val tonesBefore = phones.parentWarningTones
         val vibrationsBefore = phones.parentVibrations
         phones.injectNoise()
-        stepUntil("a soft alert starts", timeoutMs = 30_000) {
+        stepUntil("a gentle start begins", timeoutMs = 30_000) {
             phones.parent.parent.value.noiseAlertActive &&
                 phones.parentVibrations > vibrationsBefore
         }
@@ -156,13 +127,6 @@ class PauseJourneyTest : JourneyHost() {
         // The loud noise goes on, and the tone still never starts.
         step(60_000)
         assertEquals("the tone never starts", tones, phones.parentWarningTones)
-    }
-
-    private fun screenReaderIsActive() {
-        val manager =
-            ApplicationProvider.getApplicationContext<android.app.Application>()
-                .getSystemService(AccessibilityManager::class.java)
-        shadowOf(manager).setTouchExplorationEnabled(true)
     }
 
     /** The one Pause control of the monitor: one tap pauses for 10 minutes. */

@@ -1,0 +1,116 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "one-quiet-stay-a-tap-covers-15-minutes",
+  "description": "A taps at the first question: no question for 15 min, the next 2 min after the cover, the end 5 min after that.",
+  "spec": "parent-alerts/a-tap-covers-15-minutes",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H",
+      "noise_threshold": 0.12,
+      "noise_hold_ms": 1000
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H",
+      "noise_threshold": 0.12,
+      "noise_hold_ms": 1000
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 26000,
+      "do": "input",
+      "peer": "parent-a",
+      "input": {
+        "type": "start_child_state",
+        "mode": "stay"
+      }
+    },
+    {
+      "at": 27000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.001,
+      "for_ms": 3000
+    },
+    {
+      "at": 30000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.6,
+      "for_ms": 1470000
+    },
+    {
+      "at": 155000,
+      "do": "input",
+      "peer": "parent-a",
+      "input": {
+        "type": "start_child_state",
+        "mode": "stay"
+      }
+    },
+    {
+      "at": 1500000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent-a",
+      "event": "ask_loud_child",
+      "within_ms": [156000, 1048000],
+      "count_max": 0
+    },
+    {
+      "peer": "parent-a",
+      "event": "ask_loud_child",
+      "within_ms": [1165000, 1182000],
+      "count_min": 1
+    },
+    {
+      "peer": "parent-a",
+      "event": "child_state_ended",
+      "where": {
+        "reason": "unconfirmed"
+      },
+      "within_ms": [1345000, 1365000],
+      "count": 1
+    },
+    {
+      "peer": "parent-b",
+      "event": "alert_tone_due",
+      "count_min": 1,
+      "within_ms": [1345000, 1370000]
+    }
+  ]
+}

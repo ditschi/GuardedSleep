@@ -2,13 +2,13 @@
 //! (`send_app`). Which messages a device acts on depends on its role.
 
 use super::LinkAction;
-use super::claim::AlertReport;
 use super::constants::{
     CRITICAL_BATTERY_PCT, GATE_REQUEST_RATE_MS, LOW_BATTERY_PCT, PROBE_TONE_HZ, PROBE_TONE_MS,
     PROBE_TONE_RMS, QUIET_RATE_MS,
 };
 use super::event::GateSource;
 use super::event::{LinkEvent, emit};
+use super::peer_event::AlertReport;
 use super::proofs::ParentName;
 use super::state::{Link, Phase};
 use crate::noise::GateFields;
@@ -83,7 +83,9 @@ impl Link {
     /// The acknowledgements and pins a parent sends; anything else is a manage message.
     fn on_baby_peer_message(&mut self, msg: DataMessage, out: &mut Vec<LinkAction>) {
         match msg {
-            DataMessage::NoiseAck { event } => self.on_peer_noise_ack(event),
+            DataMessage::ChildState { .. } | DataMessage::ChildStateSeen { .. } => {
+                self.on_peer_child_state(msg)
+            }
             DataMessage::ReopenJoin => self.on_peer_reopen_join(),
             DataMessage::ParentPin {
                 secret,
@@ -131,9 +133,8 @@ impl Link {
             | DataMessage::TalkDeny { .. }
             | DataMessage::TalkEnd { .. }
             | DataMessage::TalkPlayback { .. } => self.on_baby_talk_reply(msg, out),
-            DataMessage::NoiseAckedElsewhere { .. }
-            | DataMessage::NoiseAckResult { .. }
-            | DataMessage::NoiseClaimEnded { .. } => self.on_hub_claim_message(msg, out),
+            DataMessage::ChildStateResult { .. } => self.on_child_state_result(msg, out),
+            DataMessage::ChildStateOther { .. } => self.on_other_child_state(msg, out),
             DataMessage::PinAck { name } => self.on_pin_ack(DeviceName(name), out),
             DataMessage::Mailboxes { mailboxes } => self.on_mailbox_update(&mailboxes, out),
             _ => self.on_manage_message(msg, out),
@@ -279,15 +280,15 @@ impl Link {
         let AlertReport {
             rms, probe, event, ..
         } = report;
-        self.watch.last_report = Some(self.now);
         if self.is_known_re_report(&report) {
             self.on_re_report(out);
             return;
         }
         if !probe {
-            self.note_peer_event_ref(event, out);
+            self.note_peer_event_ref(event);
         }
-        let paused = !probe && self.pause_active();
+        // The other parent's state silences this device like a Quiet that never breaks through.
+        let paused = !probe && (self.pause_active() || self.silenced_by_peer());
         let (event_id, continued) = if probe {
             self.on_test_alert(out)
         } else {
@@ -315,7 +316,6 @@ impl Link {
         } = hb;
         let rtt = if acked { self.live_rtt_ms() } else { None };
         self.quality_heartbeat(rtt);
-        self.watch.last_report = Some(self.now);
         if self.heartbeat_is_loud(rms, loud) {
             self.extend_event(out);
         }

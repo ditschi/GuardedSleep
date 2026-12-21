@@ -52,7 +52,7 @@ import org.guardedsleep.app.ui.theme.LocalSafetyColors
 
 /*
  * The calm monitor's parts (`redesign-calm-ui` design sections 3, 6, 7 and 11): the banner stack,
- * the sound strip, the tool row, the dock tiles and the pause snackbar. They render what the
+ * the sound strip, the tool row, the dock tiles. They render what the
  * screen hands them; ranking, thresholds and timers live in the contract and the core.
  */
 
@@ -66,8 +66,10 @@ data class BannerSpec(
     val glyph: Glyph = Glyph.EXCLAIM,
     val actionLabel: String? = null,
     val onAction: (() -> Unit)? = null,
-    /** More controls under the copy (the pause banner's durations, End and noise indicator). */
+    /** More controls under the copy (the Quiet banner's "+10 min" button and Quiet chip). */
     val extra: (@Composable () -> Unit)? = null,
+    /** A stable id on the title text, for banners whose title is the one line worth finding. */
+    val titleTag: String? = null,
 )
 
 private class BannerColors(val container: Color, val content: Color)
@@ -132,6 +134,10 @@ fun BannerCard(spec: BannerSpec, modifier: Modifier = Modifier) {
         Column(Modifier.weight(1f)) {
             Text(
                 spec.title,
+                if (spec.titleTag != null) {
+                    // Its own node, so the banner's merged semantics keep the test id.
+                    Modifier.semantics(mergeDescendants = true) {}.testTag(spec.titleTag)
+                } else Modifier,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 color = colors.content,

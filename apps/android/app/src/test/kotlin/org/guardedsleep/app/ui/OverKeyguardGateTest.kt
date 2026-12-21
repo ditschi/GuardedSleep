@@ -16,6 +16,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.runAndroidComposeUiTest
 import androidx.compose.ui.test.runComposeUiTest
 import org.guardedsleep.app.ui.common.LocalOverKeyguard
@@ -69,12 +70,12 @@ class OverKeyguardGateTest : ShotBase() {
     private val minute = 60_000L
     private val settings = SettingsState(talkCoachSeen = true)
 
-    /** The allowlist of design D3: Pause, End pause, Undo and the talk button. */
+    /** The allowlist of design D3: Quiet, its chip, "+10 min" and the talk button. */
     private val allowlist =
         setOf(
             "alert_pause_button",
-            "pause_end_button",
-            "pause_undo_button",
+            "quiet_chip",
+            "quiet_extend_button",
             "parent_talk",
             "parent_talk_stop",
         )
@@ -98,7 +99,10 @@ class OverKeyguardGateTest : ShotBase() {
         app: AppState = monitoringNursery,
     ) = FakeAppController(app, settings, parent.copy(link = Connected))
 
-    /** An idle monitor with banners that carry buttons, and a running pause with its Undo. */
+    /**
+     * An idle monitor with banners that carry buttons, and a running Quiet with its "+10 min"
+     * button and chip.
+     */
     private val walkStates: List<Pair<String, () -> FakeAppController>> =
         listOf(
             "idle with banners" to
@@ -113,15 +117,7 @@ class OverKeyguardGateTest : ShotBase() {
                 },
             "pause running" to
                 {
-                    monitor(
-                        ParentMonitorState(
-                            pause =
-                                PauseUi(
-                                    untilWallMs = WALL + 10 * minute,
-                                    undoUntilWallMs = WALL + 5_000,
-                                )
-                        )
-                    )
+                    monitor(ParentMonitorState(pause = PauseUi(untilWallMs = WALL + 10 * minute)))
                 },
         )
 
@@ -150,6 +146,9 @@ class OverKeyguardGateTest : ShotBase() {
                 val node = onAllNodes(hasClickAction())[i]
                 val tag = node.fetchSemanticsNode().config.getOrNull(SemanticsProperties.TestTag)
                 if (tag in allowlist || tag in extraAllowed) return@runComposeUiTest
+                // The middle scrolls: a node below the fold of the small test screen must be
+                // reached.
+                runCatching { node.performScrollTo() }
                 node.performClick()
                 waitForIdle()
                 assertEquals("$label: clicking #$i ($tag) asks to unlock", 1, gate.requests)

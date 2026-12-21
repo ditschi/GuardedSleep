@@ -108,7 +108,17 @@ test("a MODIFIED scenario overrides the main-spec scenario of its requirement", 
   assert.equal(status, 0, out);
 });
 
-test("a marker of a REMOVED scenario is stale", () => {
+test("a marker of a scenario removed by an unfinished change is only reported", () => {
+  // spec: dev-toolchain/marker-of-a-removed-scenario
+  const { status, out } = run("removed-marker-unticked");
+  assert.equal(status, 0, out);
+  assert.match(out, /change drop-it: 1 markers point at scenarios it removes/);
+  const all = runCli(script, ["--root", join(fixtures, "removed-marker-unticked"), "--all"]);
+  assert.equal(all.status, 1, all.out);
+  assert.match(all.out, /dev-toolchain\/gone-soon/);
+});
+
+test("a marker of a REMOVED scenario is stale once the change is fully implemented", () => {
   // spec: dev-toolchain/marker-of-a-removed-scenario
   const { status, out } = run("removed-marker-stale");
   assert.equal(status, 1, out);

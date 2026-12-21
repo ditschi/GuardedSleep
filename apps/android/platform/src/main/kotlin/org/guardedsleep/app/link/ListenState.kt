@@ -1,43 +1,47 @@
 package org.guardedsleep.app.link
 
-import org.guardedsleep.app.config.AlertPolicy
 import org.guardedsleep.app.ui.model.ListenMode
 
 /**
- * The parent's listen mode and when it started. The core opens and closes the listen after a talk
- * (`ListenChanged`); this only follows it, and ends a user's "Listen" at the core's limit value.
- * Not thread-safe: the [ParentModel] calls it under its lock.
+ * The parent's Listen. The core owns it (one timer, the end in core milliseconds, `ListenUntil`;
+ * the stop in `ListenChanged`); this only follows it, with no limit or timer of its own. Not
+ * thread-safe: the [ParentModel] calls it under its lock.
  */
 internal class ListenState(private val effects: ParentEffects) {
     var mode = ListenMode.OFF
         private set
 
-    private var since = ElapsedMs.ZERO
+    /** The core's end of the running Listen, null when none runs. */
+    var until: ElapsedMs? = null
+        private set
 
     val listening: Boolean
         get() = mode != ListenMode.OFF
 
-    fun set(next: ListenMode, now: ElapsedMs) {
-        if (next == ListenMode.ON && mode != ListenMode.ON) since = now
+    fun set(next: ListenMode) {
         mode = next
+        if (next == ListenMode.OFF) until = null
     }
 
-    /** The core closed the listen after a talk. */
+    /** The core started the Listen (a talk release) or ended it (expiry, Stop). */
     fun onChanged(enabled: Boolean) {
-        if (!enabled && listening) stop()
+        if (enabled) mode = ListenMode.ON else if (listening) stop()
     }
 
-    fun endAtLimit(now: ElapsedMs) {
-        if (mode != ListenMode.ON || now - since < AlertPolicy.LISTEN_MAX_MS) return
-        stop()
+    /** The core announced the end of the Listen, at its start and at every move. */
+    fun endsAt(untilMs: ULong) {
+        mode = ListenMode.ON
+        until = ElapsedMs(untilMs.toLong())
     }
 
     fun reset() {
         mode = ListenMode.OFF
+        until = null
     }
 
     private fun stop() {
         mode = ListenMode.OFF
+        until = null
         effects.listenStopped()
     }
 }

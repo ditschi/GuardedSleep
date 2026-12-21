@@ -58,12 +58,12 @@
       "noiseText": "Babyenheden hører en lyd.",
       "noiseTestTitle": "Testalarm",
       "noiseTestText": "Det her er en test. Babyenheden forbliver stille.",
-      "actionPause": "Pause i 10 min",
+      "actionPause": "Stille",
       "actionChecking": "Jeg tjekker",
       "tileConnected": "Forbundet",
       "tileConnecting": "Forbinder",
       "tileNoConnection": "Ingen forbindelse",
-      "tilePausedUntil": "Sat på pause til {time}",
+      "tilePausedUntil": "Stille til {time}",
       "tileNotMonitoring": "Ingen overvågning",
       "linkLostTitle": "Forbindelsen blev afbrudt",
       "linkLostText": "Ingen forbindelse til babyenheden. Tjek til barnet nu.",
@@ -94,7 +94,9 @@
       "promptText": "Babyenheden er endnu ikke forbundet. Fortsæt med at prøve eller stop overvågningen?",
       "actionKeepTrying": "Fortsæt med at prøve",
       "actionStopMonitoring": "Stop overvågningen",
-      "actionClaim": "Jeg går"
+      "actionGoToChild": "Jeg går hen til barnet",
+      "otherChildPublic": "Den anden forælder er hos barnet",
+      "otherChildNamed": "{name} er hos barnet"
     },
     "ui": {
       "common": {
@@ -377,7 +379,10 @@
       "listen": {
         "idle": "Lyt",
         "disabled": "Lyt, når der er forbindelse",
-        "idleSub": "Tryk for at høre rummet",
+        "idleSub": "Lyt med i 1 min",
+        "line": "Lytter, {seconds} s",
+        "extend": "+1 min",
+        "stop": "Stop",
         "on": "Lytter · tryk for at stoppe",
         "onSub": "Rummets lyd i højttaleren",
         "disabledSub": "Ikke forbundet lige nu",
@@ -385,17 +390,14 @@
         "stateOff": "Lytter ikke"
       },
       "pause": {
-        "button": "Sæt lydalarmer på pause",
-        "minutes": "{minutes} min",
-        "end": "Afslut pausen",
-        "tile": "Sæt lydalarmer på pause",
-        "tilePaused": "På pause",
-        "snackbar": "Lydalarmer på pause i {minutes} min",
-        "undo": "Fortryd",
-        "bannerUntil": "På pause til {time}, eller efter {minutes} min ro",
         "bannerGentle": "Bløde alarmer til {time}",
-        "noiseIndicatorQuiet": "Roligt indtil nu",
-        "noiseIndicatorNoise": "Der blev hørt støj under pausen"
+        "quietUntil": "Stille til {time}",
+        "rule": "Kun denne enhed. Alarm igen efter 1 min gråd.",
+        "chip": "Stille",
+        "extend": "+10 min",
+        "gentleNote": "Alarmerne er til igen. Blide til {time}",
+        "watchingNote": "Alarmer til.",
+        "breakthroughNote": "Højt i 1 min. Stilhed slut"
       },
       "probe": {
         "button": "Testalarm",
@@ -523,12 +525,6 @@
         "none": "Ingen lyde under afbrydelsen.",
         "unknown": "Vi ved ikke, hvad der skete mellem {start} og {end}.",
         "unknownAt": "Vi ved ikke, hvad der skete kl. {time}."
-      },
-      "coach": {
-        "bar": "Grøn betyder, at du overvåger. Hvis den bliver rød eller forsvinder, overvåger du ikke.",
-        "listen": "Tryk på Lyt for at høre rummet.",
-        "test": "Kør en testalarm, så du ved, hvordan en alarm føles.",
-        "runTest": "Kør testalarm nu"
       },
       "alert": {
         "title": "Barnet laver lyd",
@@ -744,7 +740,6 @@
         "stopAction": "Stop med at tale",
         "stopButton": "Stop",
         "lockHint": "Tale kan ikke låses",
-        "afterListen": "Lytter i {seconds} s · tryk for at blive ved",
         "coach": "Hold for at tale med dit barn.",
         "permBody": "For at tale med barnet har GuardedSleep brug for mikrofonen, mens du holder knappen.",
         "permAllow": "Tillad mikrofon",
@@ -932,12 +927,35 @@
         "counterA11y": "{duration}, siden {time}",
         "sentenceSound": "Rummets lyd afspilles på denne enhed.",
         "testHeadline": "Testalarm modtaget",
-        "testSilent": "Babyenheden forblev stille.",
-        "claimAction": "Jeg går hen til babyen",
-        "claimDelivered": "Den anden forælderenhed ved, at du går.",
-        "claimNotDelivered": "Den anden forælderenhed kunne ikke nås. Begge enheder bliver ved med at alarmere.",
-        "otherGoingToBaby": "{name} går hen til babyen · {time}",
-        "otherParentDefaultName": "Den anden forælderenhed"
+        "testSilent": "Babyenheden forblev stille."
+      },
+      "child": {
+        "go": "Jeg går hen til barnet",
+        "stay": "Jeg bliver hos barnet",
+        "stayHint": "Hold nede for at blive hos barnet",
+        "stayArmed": "Aktivér igen inden for 5 s for at blive",
+        "leave": "Ikke længere hos barnet",
+        "yes": "Ja, stadig hos barnet",
+        "question": "Stadig hos barnet?",
+        "visitUntil": "Hos barnet til {time}",
+        "quietNamed": "Enheden tilhørende {name} forbliver stille.",
+        "quietAnon": "Den anden forælders enhed forbliver stille.",
+        "stayQuietNamed": "Bliver hos barnet. Enheden tilhørende {name} forbliver stille.",
+        "stayQuietAnon": "Bliver hos barnet. Den anden forælders enhed forbliver stille.",
+        "staying": "Bliver hos barnet",
+        "notReachedNamed": "Enheden tilhørende {name} blev ikke nået, den alarmerer videre",
+        "notReachedAnon": "Den anden forælders enhed blev ikke nået, den alarmerer videre",
+        "nobodyElse": "Ingen anden enhed er forbundet. Ingen andre alarmeres.",
+        "notConfirmed": "Ikke bekræftet. Alarmerne er til igen.",
+        "otherVisitUntil": "{name} er hos barnet til {time}",
+        "otherVisit": "{name} er hos barnet",
+        "otherStay": "{name} bliver hos barnet. Støjalarmer slået fra.",
+        "alertsOn": "Alarmer til",
+        "otherEnded": "{name} er ikke længere hos barnet. Alarmerne er til igen.",
+        "otherUnconfirmed": "{name} bekræftede ikke. Alarmerne er til igen.",
+        "otherLostNamed": "Enheden tilhørende {name} er ikke forbundet. Alarmerne er til igen.",
+        "otherLostAnon": "Den anden forælders enhed er ikke forbundet. Alarmerne er til igen.",
+        "otherParent": "Den anden forælder"
       },
       "batteryAlert": {
         "label": "Babyenhedens batteri",
@@ -1017,11 +1035,6 @@
         "fallbackHeadphones": "Hovedtelefoner afbrudt, alarmer nu i telefonens højttaler",
         "fallbackBluetooth": "Bluetooth afbrudt, alarmer nu i telefonens højttaler",
         "bluetoothDevice": "Bluetooth-enhed"
-      },
-      "softAlert": {
-        "description": "Når en pause slutter, fordi der var stille i rummet, starter den næste støjalarm blødt i et stykke tid: først skærm og vibration, lyd og audio kun hvis støjen fortsætter. Slå den fra for at blive alarmeret fuldt ud med det samme.",
-        "switch": "Blød alarm efter en pause",
-        "window": "Blød alarm varer"
       },
       "adaptVolume": {
         "description": "Når en alarm starter, lytter enheden til rummet i ét sekund og starter lavere i et stille rum og højere i et støjende. Lyden optages eller gemmes aldrig.",
@@ -1112,6 +1125,15 @@
     "parent": {
       "quietUnknownWeb": "Stille tilstand ukendt · slå den til på babyenheden",
       "rereportCue": "Babyen lavede lyd igen",
+      "otherVisit": "{name} er hos barnet",
+      "otherVisitUntil": "{name} er hos barnet til {time}",
+      "otherStay": "{name} bliver hos barnet. Støjalarmer slået fra.",
+      "alertsOn": "Alarmer til",
+      "childEnded": "{name} er ikke længere hos barnet. Alarmerne er til igen.",
+      "childUnconfirmed": "{name} bekræftede ikke. Alarmerne er til igen.",
+      "childLost": "Enheden tilhørende {name} er ikke forbundet. Alarmerne er til igen.",
+      "childLostNoName": "Den anden forælders enhed er ikke forbundet. Alarmerne er til igen.",
+      "otherParent": "Den anden forælder",
       "soundGate": "Tryk for at slå alarmlyd til",
       "soundGateTitle": "Alarmlyden er slået fra",
       "soundGateBody": "Din browser kræver ét tryk, før GuardedSleep må afspille alarmer.",
@@ -1194,7 +1216,6 @@
       "coach": "Hold for at tale med dit barn.",
       "unconfirmed": "Din stemme er måske ikke hørbar på babyenheden.",
       "audibleUncertain": "De seneste beskeder var måske ikke hørbare på babyenheden. Tjek dens lydstyrke.",
-      "afterListen": "Lytter i {seconds} s · tryk for at blive ved med at lytte",
       "permissionTitle": "Mikrofon til tale",
       "permissionBody": "For at tale med barnet har GuardedSleep brug for mikrofonen, mens du holder knappen.",
       "permissionAllow": "Tillad mikrofon",

@@ -1,0 +1,84 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "child-state-second-start-is-refused",
+  "description": "B starts while A holds the state: the hub refuses with held and A's name, and A keeps the state.",
+  "spec": "link-supervision/a-second-start-is-refused-failure",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 26000,
+      "do": "input",
+      "peer": "parent-a",
+      "input": {
+        "type": "start_child_state",
+        "mode": "visit"
+      }
+    },
+    {
+      "at": 30000,
+      "do": "input",
+      "peer": "parent-b",
+      "input": {
+        "type": "start_child_state",
+        "mode": "visit"
+      }
+    },
+    {
+      "at": 60000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent-b",
+      "event": "child_state_result",
+      "where": {
+        "held": true
+      },
+      "count": 1,
+      "within_ms": [30000, 32000]
+    },
+    {
+      "peer": "parent-a",
+      "never": "other_child_state"
+    }
+  ]
+}

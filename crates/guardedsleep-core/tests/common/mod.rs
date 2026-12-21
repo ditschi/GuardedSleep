@@ -45,7 +45,7 @@ pub fn cfg(role: Role, psk: &[u8]) -> LinkConfig {
         url: "wss://relay.test".into(),
     }];
     c.noise_threshold = 0.2;
-    c.noise_hold_ms = 300;
+    c.noise_hold_ms = 1_000;
     c
 }
 

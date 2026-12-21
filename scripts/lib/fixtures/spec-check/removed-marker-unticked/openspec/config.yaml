@@ -1,0 +1,8 @@
+schema: spec-driven
+
+context: |
+  Fixture project for the spec check.
+
+  test paths:
+    - tests
+    - skills/*/evals

@@ -149,7 +149,7 @@ fn paused_alerts_do_not_stop_the_tail() {
     // spec: audio-monitoring/paused-alerts-do-not-stop-the-tail
     let mut w = connected();
     set_tail(&mut w, 8_000);
-    pause_for(&mut w, 600_000);
+    pause_for(&mut w);
     let last_loud = cry(&mut w, 2_000);
     assert!(mic_open(&w));
     assert_eq!(quiet_until_closed(&mut w, 20_000), Some(last_loud + 8_000));

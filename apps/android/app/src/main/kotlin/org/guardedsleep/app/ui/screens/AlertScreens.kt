@@ -30,7 +30,6 @@ import org.guardedsleep.app.ui.common.ControlLabel
 import org.guardedsleep.app.ui.common.Glyph
 import org.guardedsleep.app.ui.common.ListenButton
 import org.guardedsleep.app.ui.common.ListenUi
-import org.guardedsleep.app.ui.common.PAUSE_TAP_MINUTES
 import org.guardedsleep.app.ui.common.QuietButton
 import org.guardedsleep.app.ui.common.ScreenRoot
 import org.guardedsleep.app.ui.common.SecondaryButton
@@ -44,12 +43,10 @@ import org.guardedsleep.app.ui.common.spokenDuration
 import org.guardedsleep.app.ui.common.statusHeadlineText
 import org.guardedsleep.app.ui.common.statusKindOf
 import org.guardedsleep.app.ui.model.AppController
-import org.guardedsleep.app.ui.model.ClaimResultUi
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.ParentMonitorState
 import org.guardedsleep.app.ui.theme.AlertPalette
 import org.guardedsleep.app.ui.theme.LocalSafetyColors
-import org.guardedsleep.app.wiring.ScreenReader
 
 /** Brings the app to the front, as the "open the app" and test-alert actions do. */
 internal fun openApp(ctx: Context) {
@@ -62,9 +59,9 @@ internal fun openApp(ctx: Context) {
  * S10: the full-screen noise alert on the shared template (frame 08): a flat status strip, the caps
  * label that says what the phone does, the headline, the time since the sound began, one sentence,
  * the live level and one pinned "Stop sound" or "Stop vibration"; Listen comes first among the
- * quiet controls, then "Pause 10 min" and "Pause 30 min". The wine palette is fixed and never
- * follows the colour scheme, and no Undo is offered here: a pause from a running alert has
- * acknowledged the event (`parent-alerts` "Pause noise alerts").
+ * quiet controls, then "Quiet". The wine palette is fixed and never follows the colour scheme;
+ * Quiet from a running alert has acknowledged the event (`parent-alerts` "Quiet silences noise
+ * alerts on this device").
  */
 @Composable
 fun NoiseAlertContent(controller: AppController, onClose: () -> Unit) {
@@ -197,7 +194,7 @@ private fun NoiseQuietControls(
 ) {
     val ctx = LocalContext.current
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        ClaimControls(controller, p, palette)
+        GoToChildControls(controller, p, palette)
         ListenButton(
             ListenUi(p.listen, p.linkConnected()),
             { controller.setListen(it) },
@@ -216,56 +213,30 @@ private fun NoiseQuietControls(
 }
 
 /**
- * The going-to-the-baby claim (`parent-alerts`, `multi-parent-pairings` 7.3): the button while it
- * is offered, the answer once sent, and the line on the other phone. Listen stays below it.
+ * "I'm going to the child" (`one-quiet-rule`): offered while a real alert runs and no child state
+ * exists; the state card on the monitor shows the answer. Listen stays below it.
  */
 @Composable
-private fun ClaimControls(controller: AppController, p: ParentMonitorState, palette: AlertPalette) {
-    val elsewhere = p.claimedElsewhere
-    if (elsewhere != null) {
-        val name =
-            elsewhere.name
-                ?: stringResource(R.string.native_ui_noise_alert_other_parent_default_name)
-        AlertNote(
-            stringResource(
-                R.string.native_ui_noise_alert_other_going_to_baby,
-                name,
-                formatTime(elsewhere.sinceWallMs),
-            ),
-            "claim_elsewhere",
-            palette,
-        )
-    }
-    p.claimResult?.let {
-        val text =
-            when (it) {
-                ClaimResultUi.DELIVERED -> R.string.native_ui_noise_alert_claim_delivered
-                ClaimResultUi.NOT_DELIVERED -> R.string.native_ui_noise_alert_claim_not_delivered
-            }
-        AlertNote(stringResource(text), "claim_result", palette)
-    }
-    if (p.claimOffered) {
+private fun GoToChildControls(
+    controller: AppController,
+    p: ParentMonitorState,
+    palette: AlertPalette,
+) {
+    if (p.childGoOffered) {
         SecondaryButton(
-            ControlLabel(
-                stringResource(R.string.native_ui_noise_alert_claim_action),
-                "claim_action",
-            ),
-            { controller.claimNoise() },
+            ControlLabel(stringResource(R.string.native_ui_child_go), "child_go_action"),
+            { controller.goToTheChild() },
         )
     }
 }
 
-/**
- * One tap pauses for the default time; the screen-reader flag lengthens the core's undo window. The
- * banner then changes the duration.
- */
+/** One tap starts Quiet (10 minutes); the banner then extends or ends it. */
 @Composable
 private fun PauseButton(controller: AppController, onClose: () -> Unit) {
-    val ctx = LocalContext.current
     SecondaryButton(
-        ControlLabel(stringResource(R.string.native_ui_pause_button), "alert_pause_button"),
+        ControlLabel(stringResource(R.string.native_ui_pause_chip), "alert_pause_button"),
         {
-            controller.startPause(PAUSE_TAP_MINUTES, ScreenReader.active(ctx))
+            controller.startPause()
             onClose()
         },
     )

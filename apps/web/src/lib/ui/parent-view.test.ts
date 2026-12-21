@@ -154,9 +154,6 @@ describe("headlineOf", () => {
   const now = { elapsed: 100_000, wall: 1_800_000_000_000 };
   const PAUSE_FOR_A_MINUTE = {
     untilWallMs: now.wall + 60_000,
-    quietMs: 120_000,
-    undoUntilWallMs: null,
-    noiseSeen: false,
   };
   const head = (p: ParentMonitorState) =>
     headlineOf(p, { elapsedMs: elapsedAt(now.elapsed), wallMs: now.wall });

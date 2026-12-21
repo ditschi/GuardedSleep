@@ -44,13 +44,13 @@ fn a_pause_from_an_alert_ends_the_alert_first() {
     // spec: alert-outputs/alert-ended-by-pause
     let mut w = World::connected();
     loud(&mut w, 30_000);
-    pause_for(&mut w, 1_800_000);
+    pause_for(&mut w);
     let tail: Vec<&OutputEvent> = parent_outputs(&w).iter().rev().take(2).rev().collect();
     assert_eq!(
         tail,
         [
             &OutputEvent::NoiseAlertEnded { reacted: true },
-            &OutputEvent::PauseStarted { in_ms: 1_800_000 }
+            &OutputEvent::PauseStarted { in_ms: 600_000 }
         ]
     );
 }

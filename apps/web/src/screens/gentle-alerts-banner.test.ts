@@ -5,7 +5,7 @@ import { open, parentController, resetScreenAfterEach } from "../test/screen-fix
 resetScreenAfterEach();
 
 describe("gentle alerts banner", () => {
-  // spec: parent-alerts/gentle-alerts-banner
+  // spec: parent-alerts/gentle-start-after-quiet-ended-at-its-time
   it("shows while the soft window is open and not otherwise", async () => {
     const c = parentController();
     open("/parent", c);

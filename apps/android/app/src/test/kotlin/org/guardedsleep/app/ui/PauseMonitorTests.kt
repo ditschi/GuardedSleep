@@ -57,7 +57,7 @@ class PauseMonitorTests : ShotBase() {
     private fun ComposeUiTest.onAllNodesWithTagCount(tag: String) =
         onAllNodes(androidx.compose.ui.test.hasTestTag(tag)).fetchSemanticsNodes().size
 
-    // spec: parent-alerts/monitor-view-during-a-pause
+    // spec: parent-alerts/quiet-with-no-alert-running
     @Test
     fun theMonitorShowsStatusAQuietIndicatorAndThePauseBanner() = runComposeUiTest {
         val c =
@@ -68,25 +68,44 @@ class PauseMonitorTests : ShotBase() {
         show { ParentMonitorScreen(c, {}) }
         assertThere("parent_monitor")
         assertThere("pause_banner")
-        assertThere("pause_noise_indicator")
     }
 
-    // spec: parent-alerts/banner-sentence-names-the-time
+    // spec: parent-alerts/quiet-with-no-alert-running
     @Test
-    fun theBannerNamesTheEndTimeAndTheQuietMinutes() = runComposeUiTest {
+    fun theStatusLineNamesTheEndTime() = runComposeUiTest {
         val c =
-            connectedMonitor(
-                ParentMonitorState(pause = PauseUi(untilWallMs = at0340, quietMs = 2 * minute)),
-                settings,
-            )
+            connectedMonitor(ParentMonitorState(pause = PauseUi(untilWallMs = at0340)), settings)
         show { ParentMonitorScreen(c, {}) }
         assertThere("pause_banner")
-        val sentence = text(this, "pause_banner")
+        val sentence = text(this, "status_line")
         assertTrue(
-            "the banner names the end time 3:40 (any locale format): $sentence",
+            "the status line names the end time 3:40 (any locale format): $sentence",
             sentence.contains("3:40"),
         )
-        assertTrue("the banner names the 2 minutes of quiet: $sentence", sentence.contains("2 min"))
+    }
+
+    // spec: parent-alerts/quiet-ends-at-its-time-in-a-quiet-room
+    @Test
+    fun theNoteShowsWhileItsTimeRunsAndThenTheStatusLineReturns() = runComposeUiTest {
+        val running =
+            connectedMonitor(
+                ParentMonitorState(pauseEndedNoteUntilWallMs = WALL + 5_000L),
+                settings,
+            )
+        show { ParentMonitorScreen(running, {}) }
+        assertThere("pause_ended_note")
+        assertTrue(text(this, "pause_ended_note").isNotBlank())
+        assertEquals(0, onAllNodesWithTagCount("status_line"))
+    }
+
+    // spec: parent-alerts/quiet-ends-at-its-time-in-a-quiet-room
+    @Test
+    fun anExpiredNoteIsGone() = runComposeUiTest {
+        val over =
+            connectedMonitor(ParentMonitorState(pauseEndedNoteUntilWallMs = WALL - 1L), settings)
+        show { ParentMonitorScreen(over, {}) }
+        assertEquals(0, onAllNodesWithTagCount("pause_ended_note"))
+        assertThere("status_line")
     }
 
     // spec: parent-alerts/four-notices-at-once
@@ -109,7 +128,7 @@ class PauseMonitorTests : ShotBase() {
         assertEquals(0, onAllNodesWithTagCount("pause_banner"))
     }
 
-    // spec: parent-alerts/listening-while-paused
+    // spec: parent-alerts/quiet-with-no-alert-running
     @Test
     fun listenDuringAPauseKeepsThePauseBanner() = runComposeUiTest {
         val c =

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { useController } from "../contract";
-  import type { PauseUi, ReadinessIssue } from "../contract";
+  import type { ReadinessIssue } from "../contract";
   import { locale, t } from "../i18n/store";
   import { READINESS_WORDS, SILENCE_TITLE, UNIT_WARNING_KEYS } from "./banner-copy";
   import {
@@ -16,7 +16,6 @@
   import { formatClock, formatDuration } from "./format";
   import { keepOpenDismissed } from "./browser-notes";
   import Glyph from "./Glyph.svelte";
-  import { pauseBannerLine } from "./alert-setting-view";
   import { canRequestSilence } from "./parent-view";
   import { everySecond } from "./ticker";
 
@@ -34,9 +33,6 @@
   };
 
   let { ontest }: Props = $props();
-
-  /** The pause banner's duration choices (`parent-alerts` "Banner changes the duration"). */
-  const PAUSE_DURATIONS: readonly number[] = [5, 10, 30];
 
   const controller = useController();
   const { parent, pageGuard } = controller;
@@ -103,7 +99,8 @@
         return p.pause === null
           ? null
           : {
-              title: pauseBannerLine(p.pause, formatClock(p.pause.untilWallMs, $locale), $t),
+              // The end time is in the status line, stated once; the card keeps the rule.
+              title: $t("native.ui.pause.rule"),
               body: null,
             };
       case "gentle_alerts":
@@ -186,27 +183,14 @@
   );
 </script>
 
-<!-- The duration choices and End of a running pause; the core decides everything else. -->
-{#snippet pauseControls(pause: PauseUi)}
-  <p class="gs-notice__body" data-testid="pause_noise_indicator">
-    {$t(
-      pause.noiseSeen
-        ? "native.ui.pause.noiseIndicatorNoise"
-        : "native.ui.pause.noiseIndicatorQuiet",
-    )}
-  </p>
+<!-- "+10 min" and the Quiet chip of a running Quiet; the core decides everything else. -->
+{#snippet pauseControls()}
   <div class="gs-notice__actions">
-    {#each PAUSE_DURATIONS as minutes (minutes)}
-      <Button
-        variant="outline"
-        testid={`pause_duration_${minutes}`}
-        onclick={() => controller.changePause(minutes)}
-      >
-        {$t("native.ui.pause.minutes", { minutes })}
-      </Button>
-    {/each}
-    <Button variant="outline" testid="pause_end_button" onclick={() => controller.endPause()}>
-      {$t("native.ui.pause.end")}
+    <Button variant="outline" testid="quiet_extend_button" onclick={() => controller.extendPause()}>
+      {$t("native.ui.pause.extend")}
+    </Button>
+    <Button variant="outline" testid="quiet_chip" onclick={() => controller.endPause()}>
+      {$t("native.ui.pause.chip")}
     </Button>
   </div>
 {/snippet}
@@ -241,7 +225,9 @@
     >
       <Glyph name={level === "alert" || level === "warn" ? "alert" : "info"} />
       <div class="gs-notice__text">
-        <p class="gs-notice__title">{words.title}</p>
+        <p class="gs-notice__title" data-testid={b.kind === "paused" ? "pause_rule" : undefined}>
+          {words.title}
+        </p>
         {#if words.body}
           <p
             class="gs-notice__body"
@@ -251,7 +237,7 @@
           </p>
         {/if}
         {#if b.kind === "paused" && $parent.pause !== null}
-          {@render pauseControls($parent.pause)}
+          {@render pauseControls()}
         {/if}
       </div>
       {#if action}

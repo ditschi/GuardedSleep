@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { AlertPresetUi, AlertSettingUi, PauseUi } from "../contract";
+import type { AlertPresetUi, AlertSettingUi } from "../contract";
 import { createFakeController } from "../contract/fake-controller";
 import { createTranslator } from "../i18n/translate";
 import {
@@ -9,11 +9,9 @@ import {
   choiceText,
   customChoices,
   includesSetting,
-  pauseBannerLine,
   presetOf,
   PRESET_ROWS,
   presetsFrom,
-  undoOffered,
 } from "./alert-setting-view";
 
 const t = createTranslator("en");
@@ -70,27 +68,6 @@ describe("which preset a setting is", () => {
       sound: { on: true, delayMs: 30_000 },
     };
     expect(presetOf(custom, presets)).toBe("custom");
-  });
-});
-
-describe("the pause banner", () => {
-  const pause: PauseUi = {
-    untilWallMs: 2_000_000,
-    quietMs: 120_000,
-    undoUntilWallMs: 1_010_000,
-    noiseSeen: false,
-  };
-
-  // spec: parent-alerts/banner-sentence-names-the-time
-  it("names the time and the quiet minutes", () => {
-    expect(pauseBannerLine(pause, "21:40", t)).toBe("Paused until 21:40, or after 2 min of quiet");
-  });
-
-  it("offers the Undo only inside the core's window", () => {
-    expect(undoOffered(pause, 1_000_000)).toBe(true);
-    expect(undoOffered(pause, 1_010_000)).toBe(false);
-    expect(undoOffered({ ...pause, undoUntilWallMs: null }, 1_000_000)).toBe(false);
-    expect(undoOffered(null, 1_000_000)).toBe(false);
   });
 });
 

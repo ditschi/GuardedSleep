@@ -113,7 +113,6 @@ describe("Talk tile and status lines", () => {
       onpress,
       onrelease,
       onkeeplisten,
-      onstoplisten: vi.fn(),
     });
     return { onpress, onrelease, onkeeplisten, button: screen.getByTestId("parent_talk") };
   }

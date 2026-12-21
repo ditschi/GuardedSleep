@@ -8,8 +8,9 @@ import {
   type ListenMode,
   type MissedEventsUi,
   type AlertSettingUi,
-  type ClaimResultUi,
-  type ClaimedElsewhereUi,
+  type ChildEndKind,
+  type ChildEndUi,
+  type OtherChildStateUi,
   type ConnectionPath,
   type ParentMonitorState,
   type PauseUi,
@@ -39,8 +40,6 @@ import {
 export interface ParentEffects {
   /** Playout of the received baby audio: the one mute state, told once per change. */
   muteRemote(muted: boolean): void;
-  /** Listen was switched off by the model (60 min limit, outage reset). */
-  listenStopped(): void;
   /** A probe event arrived: the user's alert chain has just been exercised. */
   testAlertArrived(wallMs: number): void;
   /** The alert of the running event ended (event end, reaction, pause): every channel stops. */
@@ -56,8 +55,10 @@ const TEST_ALERT_MS = 30_000;
 const RE_REPORT_CUE_MS = 6_000;
 const STALE_AUDIO_MS = 400;
 const HEARTBEAT_VISIBLE_MS = 12_000;
-/** The core ends a pause after this much quiet (`PauseUi.quietMs`, the core's default). */
-const PAUSE_QUIET_MS = 120_000;
+/** How long the note after the end of Quiet shows. */
+const PAUSE_END_NOTE_MS = 10_000;
+/** How long the end line of the other parent's state shows (the core decides the end, not this). */
+const CHILD_END_NOTE_MS = 15_000;
 
 type EventOf<K extends LinkEvent["type"]> = Extract<LinkEvent, { type: K }>;
 type EventHandlers = { [K in LinkEvent["type"]]: (event: EventOf<K>, now: ElapsedMs) => void };
@@ -77,7 +78,20 @@ export interface ParentModelDeps {
 }
 
 /** The fields of a `LinkSnapshot` that make a new snapshot worth sending. */
-const SNAPSHOT_KEYS = ["phase", "level", "acknowledged", "causeHint", "wasConnected"] as const;
+const SNAPSHOT_KEYS = [
+  "phase",
+  "level",
+  "acknowledged",
+  "causeHint",
+  "wasConnected",
+  "toneless",
+] as const;
+
+/** The end line of a relayed state: a plain end, no answer, or the holder's device lost. */
+function endKindOf(reason: NonNullable<EventOf<"other_child_state">["reason"]>): ChildEndKind {
+  if (reason === "lost") return "lost";
+  return reason === "unanswered" || reason === "unconfirmed" ? "unconfirmed" : "ended";
+}
 
 function snapshotChanged(prev: LinkSnapshot | null, next: LinkSnapshot): boolean {
   return !prev || SNAPSHOT_KEYS.some((key) => prev[key] !== next[key]);
@@ -106,12 +120,16 @@ export class ParentModel {
 
   /** A noise event runs: set by every non-probe alert, cleared by the core's `noise_ended`. */
   private eventActive = false;
-  /** This parent sent the claim for the running event: no second tap, and its answer shows. */
-  private claimSent = false;
-  private claimResult: ClaimResultUi | null = null;
-  /** The other parent device claimed the running event (`noise_claimed_elsewhere`). */
-  private claimedElsewhere: ClaimedElsewhereUi | null = null;
-  private claimedEventId: number | null = null;
+  /** The other parent's child state as the core relays it (`one-quiet-rule`); null when none. */
+  private otherChildState: OtherChildStateUi | null = null;
+  /** The name of the last state, kept for the end line (the core clears it with the state). */
+  private otherChildName: string | null = null;
+  /** "Alerts on" was tapped: the core stays released, so the state stays hidden until it ends. */
+  private otherChildReleased = false;
+  private otherChildEnd: ChildEndUi | null = null;
+  private childEndUntil: number | null = null;
+  /** The core's `alert_mode` is `screen_vibration`: no connection tone, vibration stays. */
+  private toneless = false;
   /** The event the core started an alert for; only its reports raise the alert (none during a pause). */
   private raisedEventId: number | null = null;
   /** The start already raised the alert; the first report of that event must not raise it twice. */
@@ -144,6 +162,14 @@ export class ParentModel {
   private pause: PauseUi | null = null;
   /** The wall-clock end of the open gentle-alert window; the core decides when one opens. */
   private softUntilWall: number | null = null;
+  /** Quiet ended and its note waits for the end of the core step (an alert wins). */
+  private pauseEndNoteDue = false;
+  /** The note belongs to a breakthrough: its alert does not replace it. */
+  private pauseEndedByBreakthrough = false;
+  /** The parent's own chip tap ended Quiet: the note reads "Alerts on.". */
+  private pauseEndedByTap = false;
+  /** The wall-clock end of the note after Quiet; null when none shows. */
+  private pauseEndNoteUntil: number | null = null;
   /** Wall time the running real alert began; becomes the missed-alert notice when unreacted. */
   private missedStartWall: number | null = null;
   /** The core's compressed test event; a test is not a noise event. */
@@ -215,7 +241,7 @@ export class ParentModel {
     // Measured on the web by the parent only; the baby page never shows the word.
     start_volume_tested: () => {},
     chain_tone: (e) => {
-      this.sink.chainTone(e.tone);
+      if (!this.toneless) this.sink.chainTone(e.tone);
       // One short vibration with the urgent tone only; soft tones never vibrate.
       if (e.tone === "urgent") this.sink.vibrate();
     },
@@ -245,12 +271,15 @@ export class ParentModel {
     charger_unplugged: () => this.sink.notice({ type: "charger_unplugged" }),
     missed_events: (e) => this.onMissed(e),
     talk_changed: (e) => this.onTalkChanged(e.state.state),
-    listen_changed: (e) => {
-      if (!e.enabled && this.listen.turnOff()) this.effects.listenStopped();
+    listen_changed: (e, now) => {
+      if (e.enabled) this.onListenStarted(now);
+      else if (this.listen.turnOff()) this.applyMute();
     },
-    // The after-talk window is the talk model's; the parent model has nothing to show.
-    after_talk_listen_started: () => undefined,
-    after_talk_listen_ended: () => undefined,
+    // The core's end of the one Listen: a start, "+1 min" or a talk release moved it.
+    listen_until: (e, now) => {
+      this.onListenStarted(now);
+      this.listen.until = elapsedAt(e.until_ms);
+    },
     // The core already decided it is calm; the cue is a display timer, the pulse a platform
     // output that the parent's alert setting can switch off.
     short_vibration: (_, now) => {
@@ -274,7 +303,7 @@ export class ParentModel {
     noise_ended: (e) => this.onNoiseEnded(e),
     pause_started: (e, now) => this.onPauseStarted(e, now),
     pause_changed: (e, now) => this.onPauseChanged(e.until_ms, now),
-    pause_ended: () => this.onPauseEnded(),
+    pause_ended: (e) => this.onPauseEnded(e.reason),
     noise_alert_started: (e) => this.onEventStarted(e),
     soft_window_opened: (e, now) => {
       this.softUntilWall = this.wallOf(e.until_ms, now);
@@ -309,9 +338,14 @@ export class ParentModel {
     talk_active: () => {},
     noise_paused: () => {},
     talk_playback: () => {},
-    noise_claim_result: (e) => this.onClaimResult(e),
-    noise_claimed_elsewhere: (e) => this.onClaimedElsewhere(e),
-    noise_claim_ended: (e) => this.onClaimEnded(e),
+    other_child_state: (e) => this.onOtherChildState(e),
+    // A web parent follows the state only (design D8a): it never starts, stays or answers one.
+    child_state_result: () => {},
+    child_state_ask: () => {},
+    child_state_ended: () => {},
+    // The web parent starts no state, so it has no own time to show.
+    own_child_state_time: () => {},
+    ask_loud_child: () => {},
   };
 
   constructor(deps: ParentModelDeps) {
@@ -337,12 +371,6 @@ export class ParentModel {
     this.publish(this.clock.elapsedMs());
   }
 
-  /** The parent switched the gentle alerts off: the core closes its window, so does the banner. */
-  closeSoftWindow(): void {
-    this.softUntilWall = null;
-    this.publish(this.clock.elapsedMs());
-  }
-
   /** Forget the run (keeps readiness, which belongs to the device). */
   reset(): void {
     this.phase = "idle";
@@ -357,10 +385,8 @@ export class ParentModel {
     this.removed = false;
     this.connectionPrompt = false;
     this.eventActive = false;
-    this.claimSent = false;
-    this.claimResult = null;
-    this.claimedElsewhere = null;
-    this.claimedEventId = null;
+    this.clearChildState();
+    this.toneless = false;
     this.raisedEventId = null;
     this.startRaised = false;
     this.noiseSinceWall = null;
@@ -379,7 +405,7 @@ export class ParentModel {
     this.talking = false;
     this.roomActiveSinceWall = null;
     this.heartbeatAt = Number.NEGATIVE_INFINITY;
-    this.listen.mode = "off";
+    this.listen.turnOff();
     this.monitoringSince = null;
     this.peerStatus = null;
     this.gate.reset();
@@ -419,6 +445,7 @@ export class ParentModel {
     const prev = this.phase;
     const next = phaseOf(status.state);
     this.last = status;
+    this.toneless = status.alert_mode === "screen_vibration";
     this.phase = next;
     if (next === "connected") this.everConnected = true;
     this.peerAbsentSince = status.cause === "peer_absent" ? (this.peerAbsentSince ?? now) : null;
@@ -479,8 +506,6 @@ export class ParentModel {
     this.remoteAt = now;
     if (rms >= this.threshold()) {
       if (this.eventActive) this.noiseLastWall = this.clock.wallMs();
-      // Display only: the core decides what a loud report means for the pause.
-      if (this.pause && !this.pause.noiseSeen) this.pause = { ...this.pause, noiseSeen: true };
     }
     this.publish(now);
   }
@@ -495,11 +520,8 @@ export class ParentModel {
     if (now - this.remoteAt > STALE_AUDIO_MS) this.remoteLevel *= DECAY;
     this.tickTest(now);
     this.quiet.expireGrace(now);
-    if (this.listen.expired(now)) {
-      this.listen.turnOff();
-      this.effects.listenStopped();
-    }
     this.silence.tick(now);
+    this.expireChildEnd();
     this.publish(now);
   }
 
@@ -510,7 +532,6 @@ export class ParentModel {
       return;
     }
     this.eventActive = false;
-    this.clearClaim();
     this.raisedEventId = null;
     this.startRaised = false;
     this.soundStep = null;
@@ -538,7 +559,27 @@ export class ParentModel {
     this.sink.noiseEnded();
   }
 
+  private cancelPauseEndNote(): void {
+    this.pauseEndNoteDue = false;
+    this.pauseEndedByBreakthrough = false;
+    this.pauseEndNoteUntil = null;
+  }
+
+  /**
+   * The core step is over: the note of a pause that ended by itself starts now. The core emits
+   * `pause_ended` before a `noise_alert_started` of the same step, which cancels the note of a time end
+   * (not of a breakthrough, whose note stands beside its alert).
+   */
+  onBatchEnd(now: ElapsedMs): void {
+    if (!this.pauseEndNoteDue) return;
+    this.pauseEndNoteDue = false;
+    this.pauseEndedByBreakthrough = false;
+    this.pauseEndNoteUntil = this.clock.wallMs() + PAUSE_END_NOTE_MS;
+    this.publish(now);
+  }
+
   private onEventStarted(e: EventOf<"noise_alert_started">): void {
+    if (!e.test && !this.pauseEndedByBreakthrough) this.cancelPauseEndNote();
     if (e.test) this.testEventId = e.event_id;
     else {
       const wall = this.clock.wallMs();
@@ -577,9 +618,7 @@ export class ParentModel {
    * parent listens. A loud report never changes it.
    */
   private audible(): boolean {
-    return (
-      (this.soundStep !== null && this.claimedElsewhere === null) || this.listen.mode !== "off"
-    );
+    return this.soundStep !== null || this.listen.mode !== "off";
   }
 
   private applyMute(): void {
@@ -590,6 +629,7 @@ export class ParentModel {
   }
 
   private onPauseStarted(e: EventOf<"pause_started">, now: ElapsedMs): void {
+    this.cancelPauseEndNote();
     // The core stops every channel on a pause: sound, haptics, screen and wake lock end.
     this.soundStep = null;
     // A pause ends every alert; noise at its end comes back as a new `noise_alert_started`.
@@ -599,24 +639,21 @@ export class ParentModel {
     this.sink.noiseEnded();
     this.applyMute();
     const until = this.wallOf(e.until_ms, now);
-    this.pause = {
-      untilWallMs: until,
-      quietMs: PAUSE_QUIET_MS,
-      undoUntilWallMs: e.undo_until_ms === null ? null : this.wallOf(e.undo_until_ms, now),
-      noiseSeen: this.pause?.noiseSeen === true,
-    };
+    this.pause = { untilWallMs: until };
     this.effects.pauseChanged(until);
   }
 
   private onPauseChanged(untilMs: number, now: ElapsedMs): void {
     const until = this.wallOf(untilMs, now);
-    this.pause = this.pause
-      ? { ...this.pause, untilWallMs: until }
-      : { untilWallMs: until, quietMs: PAUSE_QUIET_MS, undoUntilWallMs: null, noiseSeen: false };
+    this.pause = { untilWallMs: until };
     this.effects.pauseChanged(until);
   }
 
-  private onPauseEnded(): void {
+  private onPauseEnded(reason: EventOf<"pause_ended">["reason"]): void {
+    // Every end says so for 10 s; a breakthrough's note is dropped when its alert starts.
+    this.pauseEndNoteDue = true;
+    this.pauseEndedByTap = reason === "manual";
+    this.pauseEndedByBreakthrough = reason === "breakthrough";
     this.pause = null;
     this.effects.pauseChanged(null);
   }
@@ -651,12 +688,24 @@ export class ParentModel {
   /** False when the request is ignored (not connected). */
   setListen(mode: ListenMode, now: ElapsedMs): boolean {
     if (this.phase !== "connected" && mode !== "off") return false;
-    this.listen.set(mode, now);
-    // Listen plays at the user's own gain, never at a step of the alert.
-    if (mode !== "off") this.effects.alertEnded();
+    if (mode !== "off") {
+      this.onListenStarted(now);
+      return true;
+    }
+    this.listen.turnOff();
     this.applyMute();
     this.publish(now);
     return true;
+  }
+
+  /** The Listen is on (own tap, or the core started it after a talk release). */
+  private onListenStarted(now: ElapsedMs): void {
+    if (this.listen.mode === "on") return;
+    this.listen.mode = "on";
+    // Listen plays at the user's own gain, never at a step of the alert.
+    this.effects.alertEnded();
+    this.applyMute();
+    this.publish(now);
   }
 
   requestSilence(now: ElapsedMs): void {
@@ -712,64 +761,59 @@ export class ParentModel {
   }
 
   /**
-   * The claim is offered for a real, running alert while the other parent device is connected and
-   * none was sent (`multi-parent-pairings` 7.3); the core checks the same again.
+   * The relayed state of the other parent: the core emits it only when the mode or the name
+   * changes, and `mode: none` with a reason when it ends. The end line needs the last name.
    */
-  private claimOffered(): boolean {
-    return (
-      this.eventActive &&
-      this.testEventId === null &&
-      !this.claimSent &&
-      this.claimResult === null &&
-      this.phase === "connected" &&
-      otherParentOf(this.peerStatus) === "connected"
-    );
+  private onOtherChildState(e: EventOf<"other_child_state">): void {
+    if (e.mode === "visit" || e.mode === "stay") {
+      this.otherChildName = e.name === "" ? null : e.name;
+      this.otherChildEnd = null;
+      this.childEndUntil = null;
+      this.otherChildState = this.otherChildReleased
+        ? null
+        : {
+            mode: e.mode,
+            name: this.otherChildName,
+            untilWallMs: e.until_in_ms === null ? null : this.clock.wallMs() + e.until_in_ms,
+          };
+      return;
+    }
+    const released = this.otherChildReleased;
+    const hadState = this.otherChildState !== null;
+    this.otherChildState = null;
+    this.otherChildReleased = false;
+    const kind = e.reason === null ? null : endKindOf(e.reason);
+    if (kind !== null) this.noteChildEnd(kind, hadState && !released);
+    this.otherChildName = null;
   }
 
-  /** The claim goes to the core: no second tap while the answer is pending. */
-  markClaimSent(now: ElapsedMs): void {
-    this.claimSent = true;
-    this.claimResult = null;
-    this.publish(now);
+  /** The end line shows only for a state this device was silenced by and did not release. */
+  private noteChildEnd(kind: ChildEndKind, show: boolean): void {
+    if (!show) return;
+    this.otherChildEnd = { kind, name: this.otherChildName };
+    this.childEndUntil = this.clock.wallMs() + CHILD_END_NOTE_MS;
   }
 
-  private onClaimResult(e: EventOf<"noise_claim_result">): void {
-    if (e.event_id !== this.raisedEventId) return;
-    this.claimResult = e.delivered ? "delivered" : "not_delivered";
+  /** "Alerts on": this device alerts again; the core stays released until the state ends. */
+  alertsOn(): void {
+    this.otherChildState = null;
+    this.otherChildReleased = true;
+    this.publish(this.clock.elapsedMs());
   }
 
-  /**
-   * The other parent device is going to the baby: this device goes quiet, its screen says so and
-   * Listen stays. The claimer's name does not travel in v1; the time shown is when the claim
-   * arrived here (the core's `since_ms` counts on the hub clock).
-   */
-  private onClaimedElsewhere(e: EventOf<"noise_claimed_elsewhere">): void {
-    if (e.event_id !== this.raisedEventId) return;
-    this.claimedEventId = e.event_id;
-    this.claimedElsewhere = { sinceWallMs: this.clock.wallMs(), name: null };
-    this.applyMute();
-    this.sink.claimedElsewhere?.(true);
+  private clearChildState(): void {
+    this.otherChildState = null;
+    this.otherChildName = null;
+    this.otherChildReleased = false;
+    this.otherChildEnd = null;
+    this.childEndUntil = null;
   }
 
-  /** The claim ended (claimer gone or expired) while the event runs: the alert resumes. */
-  private onClaimEnded(e: EventOf<"noise_claim_ended">): void {
-    if (e.event_id !== this.claimedEventId) return;
-    this.endClaimedElsewhere();
-  }
-
-  private endClaimedElsewhere(): void {
-    if (this.claimedElsewhere === null) return;
-    this.claimedElsewhere = null;
-    this.claimedEventId = null;
-    this.applyMute();
-    this.sink.claimedElsewhere?.(false);
-  }
-
-  /** Claim state belongs to one event: the end of the event clears all of it. */
-  private clearClaim(): void {
-    this.claimSent = false;
-    this.claimResult = null;
-    this.endClaimedElsewhere();
+  private expireChildEnd(): void {
+    if (this.childEndUntil !== null && this.clock.wallMs() >= this.childEndUntil) {
+      this.otherChildEnd = null;
+      this.childEndUntil = null;
+    }
   }
 
   private onPeerStatus(s: DeviceStatus, now: ElapsedMs): void {
@@ -800,6 +844,7 @@ export class ParentModel {
       acknowledged: s.acknowledged_until !== null && now < s.acknowledged_until,
       causeHint: causeHintOf(s.cause),
       wasConnected: this.everConnected,
+      toneless: this.toneless,
     };
     if (!snapshotChanged(this.lastSnapshot, snapshot)) return;
     this.lastSnapshot = snapshot;
@@ -874,10 +919,10 @@ export class ParentModel {
       roomActiveSinceWallMs: this.roomActiveSinceWall,
       noiseAlertActive: this.eventActive,
       reReportCue: this.reReportCueUntil !== null && now < this.reReportCueUntil,
-      claimOffered: this.claimOffered(),
-      claimResult: this.claimResult,
-      claimedElsewhere: this.claimedElsewhere,
+      otherChildState: this.otherChildState,
+      otherChildEnd: this.otherChildEnd,
       listen: this.listen.mode,
+      listenUntilElapsedMs: this.listen.until,
       alertSetting: this.alertSetting,
       riskyChipDismissed: this.riskyChipDismissed,
       audioMuted: !this.audible(),
@@ -886,6 +931,8 @@ export class ParentModel {
         this.softUntilWall !== null && this.softUntilWall > this.clock.wallMs()
           ? this.softUntilWall
           : null,
+      pauseEndedNoteUntilWallMs: this.pauseEndNoteUntil,
+      pauseEndedByTap: this.pauseEndedByTap,
       readiness: this.readiness,
       silenceRequest: this.silence.state,
       missed: this.missed,

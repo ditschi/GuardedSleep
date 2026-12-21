@@ -288,7 +288,6 @@ export class WebController implements AppController {
       core: deps.core,
       run: () => this.run,
       settings: () => this.settingsState,
-      closeSoftWindow: () => this.parentModel.closeSoftWindow(),
     });
     this.mailboxes = this.createMailboxes(deps);
     this.remember = this.createRemember(deps);
@@ -305,13 +304,9 @@ export class WebController implements AppController {
     this.babyModel = new BabyModel(deps.clock, (state) => {
       this.babyState.setBase(state);
     });
-    this.talkModel = new ParentTalkModel(
-      deps.clock,
-      (fields) => {
-        this.parentState.setFields(fields);
-      },
-      () => this.alerts.pulseOnce?.(),
-    );
+    this.talkModel = new ParentTalkModel(deps.clock, (fields) => {
+      this.parentState.setFields(fields);
+    });
     this.talkControls = new ParentTalkControls({
       model: this.talkModel,
       mic: deps.talkMic,
@@ -397,7 +392,6 @@ export class WebController implements AppController {
       sink: this.alerts,
       effects: {
         muteRemote: (muted) => this.run?.driver?.media((m) => m.setPlaybackMuted(muted)),
-        listenStopped: () => this.run?.driver?.input({ type: "set_listen", enabled: false }),
         testAlertArrived: (wallMs) => this.updateSettingsState({ lastTestWallMs: wallMs }),
         // Listen and the alert share one playout: after an alert ends it returns to the user's gain.
         alertEnded: () =>
@@ -643,10 +637,6 @@ export class WebController implements AppController {
     void this.deps.gate.unlock();
   }
 
-  dismissCoach(): void {
-    this.setApp({ coachPending: false });
-  }
-
   // ---- pairing -----------------------------------------------------------------------------
 
   /**
@@ -825,9 +815,14 @@ export class WebController implements AppController {
     const r = this.run;
     if (!r?.driver) return;
     if (this.parentModel.setListen(mode, this.deps.clock.elapsedMs())) {
-      this.talkModel.clearAfterListen();
       r.driver.input({ type: "set_listen", enabled: mode !== "off" });
     }
+  }
+
+  extendListen(): void {
+    const r = this.run;
+    if (!r?.driver || this.parentModel.state.listen !== "on") return;
+    r.driver.input({ type: "extend_listen" });
   }
 
   closeTestSheet(): void {}
@@ -858,20 +853,13 @@ export class WebController implements AppController {
 
   // ---- pause and alert setting: the core decides, the controller hands over --------------------
 
-  startPause(minutes: number, undoExtended: boolean): void {
-    this.run?.driver?.input({
-      type: "start_pause",
-      duration_ms: minutes * 60_000,
-      undo_extended: undoExtended,
-    });
+  /** Quiet for the core's default 10 minutes; the core owns the end and the "+10 min" cap. */
+  startPause(): void {
+    this.run?.driver?.input({ type: "start_pause" });
   }
 
-  changePause(minutes: number): void {
-    this.run?.driver?.input({ type: "change_pause", duration_ms: minutes * 60_000 });
-  }
-
-  undoPause(): void {
-    this.run?.driver?.input({ type: "undo_pause" });
+  extendPause(): void {
+    this.run?.driver?.input({ type: "extend_pause" });
   }
 
   endPause(): void {
@@ -937,12 +925,12 @@ export class WebController implements AppController {
     this.parentModel.dismissRiskyChip();
   }
 
-  /** The claim of a running alert (`multi-parent-pairings` 7.3); the core decides if it holds. */
-  claimNoise(): void {
+  /** "Alerts on": the core releases this device; the model hides the state until it ends. */
+  alertsOn(): void {
     const driver = this.run?.driver;
     if (!driver) return;
-    this.parentModel.markClaimSent(this.deps.clock.elapsedMs());
-    driver.input({ type: "claim_noise" });
+    this.parentModel.alertsOn();
+    driver.input({ type: "alerts_on" });
   }
 
   acknowledgeAlarm(): void {
@@ -1209,7 +1197,6 @@ export class WebController implements AppController {
     // Every run starts with the default; a switch of an earlier session does not carry over.
     this.sessionSetting = null;
     this.sendAlertSetting(driver);
-    this.runSettings.sendSoftAlert(driver);
     this.adaptVolume.send(driver);
   }
 

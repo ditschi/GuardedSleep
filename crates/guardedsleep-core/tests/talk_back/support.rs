@@ -6,7 +6,7 @@ use guardedsleep_core::protocol::{DeviceStatus, TalkDenyReason};
 use guardedsleep_core::talk::{TalkLevel, TalkState};
 use serde_json::Value;
 
-pub const HOLD_MS: u64 = 300;
+pub const HOLD_MS: u64 = 1_000;
 
 /// A pair whose baby platform captures raw; nobody started yet.
 pub fn raw_capture_world() -> World {

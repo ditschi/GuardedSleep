@@ -21,66 +21,38 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.ui.common.BannerSpec
 import org.guardedsleep.app.ui.common.Glyph
 import org.guardedsleep.app.ui.common.MinTouch
-import org.guardedsleep.app.ui.common.formatTime
 import org.guardedsleep.app.ui.common.gatedFor
 import org.guardedsleep.app.ui.model.AppController
-import org.guardedsleep.app.ui.model.PauseUi
-
-/** The pause banner's duration choices (`parent-alerts` "Banner changes the duration"). */
-private val PauseDurations = listOf(5, 10, 30)
 
 /**
- * The pause banner: the sentence with the end time and the quiet minutes, the three durations, End,
- * and the noise indicator. It renders the contract's [PauseUi]; the core decides everything.
+ * The Quiet banner (`one-quiet-rule`): the rule in one sentence, "+10 min" and the Quiet chip that
+ * ends Quiet. The time is in the status line; the core decides the end and the breakthrough.
  */
 @Composable
-internal fun pauseBannerSpec(ctx: BannerContext, controller: AppController): BannerSpec {
-    val pause = ctx.p.pause ?: PauseUi(untilWallMs = ctx.wall)
-    val quietMinutes = (pause.quietMs / 60_000L).toInt()
-    return BannerSpec(
+internal fun pauseBannerSpec(ctx: BannerContext, controller: AppController): BannerSpec =
+    BannerSpec(
         ctx.banner,
-        stringResource(
-            R.string.native_ui_pause_banner_until,
-            formatTime(pause.untilWallMs),
-            quietMinutes.toString(),
-        ),
+        stringResource(R.string.native_ui_pause_rule),
         null,
         Glyph.PAUSE,
-        extra = { PauseControls(pause, controller) },
+        titleTag = "pause_rule",
+        extra = { PauseControls(controller) },
     )
-}
 
 @Composable
-private fun PauseControls(pause: PauseUi, controller: AppController) {
+private fun PauseControls(controller: AppController) {
     Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(
-            stringResource(
-                if (pause.noiseSeen) R.string.native_ui_pause_noise_indicator_noise
-                else R.string.native_ui_pause_noise_indicator_quiet
-            ),
-            // Its own node, so the banner's merged semantics keep the test id.
-            Modifier.semantics(mergeDescendants = true) {}.testTag("pause_noise_indicator"),
-            // Set explicitly: the banner's inherited content colour is dark on the dark card.
-            color = MaterialTheme.colorScheme.onSurface,
-            style = MaterialTheme.typography.bodyMedium,
-        )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PauseDurations.forEach { minutes ->
-                PauseChip(
-                    stringResource(R.string.native_ui_pause_minutes, minutes.toString()),
-                    "pause_duration_$minutes",
-                ) {
-                    controller.changePause(minutes)
-                }
+            PauseChip(stringResource(R.string.native_ui_pause_extend), "quiet_extend_button") {
+                controller.extendPause()
             }
-            PauseChip(stringResource(R.string.native_ui_pause_end), "pause_end_button") {
+            PauseChip(stringResource(R.string.native_ui_pause_chip), "quiet_chip") {
                 controller.endPause()
             }
         }

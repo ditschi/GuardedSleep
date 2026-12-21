@@ -74,13 +74,13 @@ describe("WebController: monitoring", () => {
     const t = setup();
     t.controller.updateSettings((s) => ({
       ...s,
-      heartbeatSeconds: 15,
+      heartbeatSeconds: 10,
       threshold: 0.3,
       holdSeconds: 7,
     }));
     await pairedParent(t);
     expect(t.core.configs[0]).toMatchObject({
-      heartbeat_interval_ms: 15_000,
+      heartbeat_interval_ms: 10_000,
       noise_threshold: 0.3,
       noise_hold_ms: 7_000,
     });
@@ -91,6 +91,10 @@ describe("WebController: monitoring", () => {
     low.controller.updateSettings((s) => ({ ...s, heartbeatSeconds: 1 }));
     await pairedParent(low);
     expect(low.core.configs[0]?.heartbeat_interval_ms).toBe(5_000);
+    const high = setup();
+    high.controller.updateSettings((s) => ({ ...s, heartbeatSeconds: 15 }));
+    await pairedParent(high);
+    expect(high.core.configs[0]?.heartbeat_interval_ms).toBe(10_000);
   });
 
   it("the pairing record is the only mailbox source: the advanced list never overrides an invite", async () => {
@@ -246,7 +250,7 @@ describe("WebController: contract state from the core", () => {
     const t = setup();
     await pairedParent(t);
     t.controller.setListen("on");
-    t.controller.startPause(10, false);
+    t.controller.startPause();
     t.controller.endPause();
     t.controller.acknowledgeAlarm();
     t.controller.requestSilenceBaby();
@@ -261,11 +265,10 @@ describe("WebController: contract state from the core", () => {
     };
     expect(inputs).toEqual([
       setting,
-      { type: "set_soft_alert", enabled: true, window_ms: 600_000 },
       { type: "set_adapt_start_volume", enabled: false },
       { type: "set_microphone_allowed", allowed: false },
       { type: "set_listen", enabled: true },
-      { type: "start_pause", duration_ms: 600_000, undo_extended: false },
+      { type: "start_pause" },
       { type: "end_pause" },
       { type: "acknowledge_alarm" },
       { type: "request_quiet" },
@@ -465,12 +468,10 @@ describe("WebController: contract state from the core", () => {
     expect(get(t.controller.parent).missed).toBeNull();
   });
 
-  it("small flags: onboarding, coach, kiosk, test result", () => {
+  it("small flags: onboarding, kiosk, test result", () => {
     const t = setup();
     t.controller.completeOnboarding();
     expect(get(t.controller.app).onboardingDone).toBe(true);
-    t.controller.dismissCoach();
-    expect(get(t.controller.app).coachPending).toBe(false);
     t.controller.setKioskLocked(true);
     expect(get(t.controller.baby).kioskLocked).toBe(true);
     t.controller.reportTestResult(false);
@@ -480,17 +481,15 @@ describe("WebController: contract state from the core", () => {
   });
 });
 
-describe("going-to-the-baby claim (multi-parent-pairings slice g)", () => {
-  // spec: parent-alerts/claim-during-an-alert
-  it("claimNoise becomes the core input claim_noise, listen does not", async () => {
+describe("following the other parent's child state (one-quiet-rule)", () => {
+  // spec: parent-alerts/alerts-on-ends-the-silence-on-one-device
+  it("alertsOn becomes the core input alerts_on and starts no state", async () => {
     const t = setup();
     await pairedParent(t);
 
-    t.controller.setListen("on");
-    expect(t.core.types()).not.toContain("claim_noise");
+    t.controller.alertsOn();
 
-    t.controller.claimNoise();
-
-    expect(t.core.types()).toContain("claim_noise");
+    expect(t.core.types()).toContain("alerts_on");
+    expect(t.core.types()).not.toContain("start_child_state");
   });
 });

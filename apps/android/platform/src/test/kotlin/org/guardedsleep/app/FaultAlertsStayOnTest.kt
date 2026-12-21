@@ -130,7 +130,7 @@ class FaultAlertsStayOnTest {
     @Test
     fun theLevelThreeAlarmSoundsDuringAPause() {
         model.onEvent(
-            LinkEvent.PauseStarted((clock.now.value + 600_000L).toULong(), null),
+            LinkEvent.PauseStarted((clock.now.value + 600_000L).toULong()),
             clock.now,
         )
         levelThreeAlarm()
@@ -140,7 +140,7 @@ class FaultAlertsStayOnTest {
     @Test
     fun theCriticalBatteryAlertSoundsDuringAPauseAndTheSoftWindow() {
         model.onEvent(
-            LinkEvent.PauseStarted((clock.now.value + 600_000L).toULong(), null),
+            LinkEvent.PauseStarted((clock.now.value + 600_000L).toULong()),
             clock.now,
         )
         criticalBattery()

@@ -49,6 +49,7 @@ fn a_loud_heartbeat_extends_the_event() {
 #[test]
 fn a_loud_heartbeat_during_a_talk_pause_does_not_extend_the_event() {
     // spec: parent-alerts/a-loud-heartbeat-during-a-talk-does-not-extend-the-event-edge
+    // spec: audio-monitoring/talk-does-not-keep-a-noise-event-alive-failure
     let mut l = parent();
     alert(&mut l, 0);
     l.watch.peer_status = Some(DeviceStatus {

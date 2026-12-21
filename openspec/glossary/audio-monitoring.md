@@ -7,6 +7,8 @@ Rows of the acceptance vocabulary for this capability (see [`openspec/glossary.m
 | Term       | DSL                                    | Meaning                                                                                                                           |
 | ---------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | listen     | `listens`                              | The parent turns listening on.                                                                                                    |
+| +1 min     | `extendsListen`                        | The parent adds a minute to the running Listen.                                                                                   |
+| stop       | `stopsListening`                       | The parent ends the Listen with "Stop".                                                                                           |
 | talk       | `talks`                                | The parent presses push-to-talk. Not supported by the JVM driver yet.                                                             |
 | hold       | `choosesHold`                          | The user picks a hold time in Settings.                                                                                           |
 | audio tail | `choosesTail`                          | The baby user picks an audio tail in Settings.                                                                                    |
