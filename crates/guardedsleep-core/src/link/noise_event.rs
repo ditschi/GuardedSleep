@@ -100,13 +100,13 @@ impl Link {
         emit(out, LinkEvent::ShortVibration { event_id: e.id });
     }
 
-    /// The parent is on the event already, or another parent holds it.
+    /// The parent is on the event already, or the other parent is with the child.
     fn re_report_is_calm(&self, e: &NoiseEvent) -> bool {
         let busy = self.watch.listen_intent
             || self.parent_talking()
             || self.pause_active()
             || self.silenced_by_peer();
-        busy || e.responded() || e.alert.is_silenced()
+        busy || e.responded()
     }
 
     /// A test alert of the baby (`probe`): a real event with the active setting and every interval

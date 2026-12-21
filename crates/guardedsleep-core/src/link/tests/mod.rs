@@ -13,6 +13,7 @@ mod ambient_steps;
 mod ambient_test_alert;
 mod audio_tail;
 mod chain;
+mod child_state_edges;
 mod child_state_parent;
 mod child_state_stay;
 mod child_state_visit;
