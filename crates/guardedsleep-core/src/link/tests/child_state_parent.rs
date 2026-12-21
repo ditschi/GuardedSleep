@@ -7,14 +7,14 @@ use super::common::*;
 use crate::link::*;
 use crate::protocol::{ChildStateMode, ChildStateReason, DataMessage, Role};
 
-fn connected_parent() -> Link {
+pub(super) fn connected_parent() -> Link {
     let mut l = started(Role::Parent).0;
     l.trust_for_test();
     l
 }
 
 /// The `child_state` texts among the sent data.
-fn sent(actions: &[LinkAction]) -> Vec<String> {
+pub(super) fn sent(actions: &[LinkAction]) -> Vec<String> {
     actions
         .iter()
         .filter_map(|a| match a {
@@ -28,7 +28,7 @@ fn sent(actions: &[LinkAction]) -> Vec<String> {
 
 /// The parent's timers at `ms`. The test link has no real attempt behind it, so the whole run
 /// would reach a connection loss; the child state timers are driven directly instead.
-fn tick(l: &mut Link, ms: u64) -> Vec<LinkAction> {
+pub(super) fn tick(l: &mut Link, ms: u64) -> Vec<LinkAction> {
     let mut out = Vec::new();
     clocked(l, at(ms)).child_state_housekeeping(&mut out);
     out

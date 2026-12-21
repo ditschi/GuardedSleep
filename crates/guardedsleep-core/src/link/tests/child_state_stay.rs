@@ -17,7 +17,7 @@ use crate::protocol::{ChildStateMode, ChildStateReason, DataMessage};
 const HOUR: u64 = 60 * MIN;
 
 /// A holder with no noise that starts a stay at 1 s.
-fn staying() -> Run {
+pub(super) fn staying() -> Run {
     let mut r = Run::quiet(&[(NOW, NOW)]);
     r.input_at(
         at(1_000),
@@ -29,7 +29,7 @@ fn staying() -> Run {
 }
 
 /// The hub's word to the holder of state 1 that the loud-child rule asks.
-fn loud_child_ask() -> DataMessage {
+pub(super) fn loud_child_ask() -> DataMessage {
     DataMessage::ChildStateResult {
         id: 1,
         delivered: true,

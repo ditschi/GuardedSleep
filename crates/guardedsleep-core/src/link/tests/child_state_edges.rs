@@ -4,6 +4,8 @@
 //! to a running alert or Quiet. Guards against changes of a limit or a condition.
 
 use super::alert_sequence::{NOW, Run};
+use super::child_state_parent::{connected_parent, sent, tick};
+use super::child_state_stay::{loud_child_ask, staying};
 use super::child_state_visit::{
     MIN, from_hub, holder_ends, other, peer_ends, peer_holds, tone_or_channel, vibrations,
 };
@@ -12,30 +14,6 @@ use super::pause::alerts_started;
 use super::pause_end::{ended_within, paused_monitor};
 use crate::link::*;
 use crate::protocol::{ChildStateMode, ChildStateReason, DataMessage, Role};
-
-fn connected_parent() -> Link {
-    let mut l = started(Role::Parent).0;
-    l.trust_for_test();
-    l
-}
-
-fn sent(actions: &[LinkAction]) -> Vec<String> {
-    actions
-        .iter()
-        .filter_map(|a| match a {
-            LinkAction::SendData { text, .. } if text.contains("\"child_state\"") => {
-                Some(text.clone())
-            }
-            _ => None,
-        })
-        .collect()
-}
-
-fn tick(l: &mut Link, ms: u64) -> Vec<LinkAction> {
-    let mut out = Vec::new();
-    clocked(l, at(ms)).child_state_housekeeping(&mut out);
-    out
-}
 
 fn relayed(id: u64, mode: ChildStateMode, name: &str, ask: Option<u64>) -> DataMessage {
     DataMessage::ChildStateOther {
@@ -65,29 +43,6 @@ fn reports(actions: Vec<LinkAction>) -> Vec<(ChildStateMode, Option<u64>)> {
             _ => None,
         })
         .collect()
-}
-
-/// A holder with no noise that starts a stay at 1 s.
-fn staying() -> Run {
-    let mut r = Run::quiet(&[(NOW, NOW)]);
-    r.input_at(
-        at(1_000),
-        LinkInput::StartChildState {
-            mode: ChildStateMode::Stay,
-        },
-    );
-    r
-}
-
-fn loud_child_ask() -> DataMessage {
-    DataMessage::ChildStateResult {
-        id: 1,
-        delivered: true,
-        nobody_else: false,
-        held: false,
-        ask: true,
-        other_name: "Ben".to_owned(),
-    }
 }
 
 /// `(time, ask_loud_child)` of every status the platform saw.
