@@ -979,13 +979,6 @@
         "action": "OK, ik sluit het aan",
         "actionSub": "Sluit dit scherm"
       },
-      "tool": {
-        "nightA11yOff": "Nachtmodus: uit",
-        "nightA11yOn": "Nachtmodus: aan",
-        "nightA11yAuto": "Nachtmodus: automatisch",
-        "nightOn": "Aan",
-        "nightAuto": "Auto"
-      },
       "permissions": {
         "title": "Sta toe wat GuardedSleep nodig heeft",
         "intro": "Doe dit nu één keer, dan word je later niet onderbroken. Je kunt elk onderdeel uitstellen.",

@@ -979,13 +979,6 @@
         "action": "Oke, saya colokkan",
         "actionSub": "Menutup layar ini"
       },
-      "tool": {
-        "nightA11yOff": "Mode malam: mati",
-        "nightA11yOn": "Mode malam: hidup",
-        "nightA11yAuto": "Mode malam: otomatis",
-        "nightOn": "Hidup",
-        "nightAuto": "Auto"
-      },
       "permissions": {
         "title": "Izinkan yang dibutuhkan GuardedSleep",
         "intro": "Lakukan sekali sekarang agar tidak terganggu nanti. Setiap item boleh ditunda.",

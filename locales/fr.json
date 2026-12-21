@@ -983,13 +983,6 @@
         "action": "OK, je le branche",
         "actionSub": "Ferme cet écran"
       },
-      "tool": {
-        "nightA11yOff": "Mode nuit : désactivé",
-        "nightA11yOn": "Mode nuit : activé",
-        "nightA11yAuto": "Mode nuit : automatique",
-        "nightOn": "Activé",
-        "nightAuto": "Auto"
-      },
       "permissions": {
         "title": "Autoriser ce dont GuardedSleep a besoin",
         "intro": "Faites-le une fois maintenant, rien ne vous interrompra ensuite. Vous pouvez reporter chaque point.",

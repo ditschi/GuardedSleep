@@ -979,13 +979,6 @@
         "action": "OK、充電します",
         "actionSub": "この画面を閉じます"
       },
-      "tool": {
-        "nightA11yOff": "ナイトモード：オフ",
-        "nightA11yOn": "ナイトモード：オン",
-        "nightA11yAuto": "ナイトモード：自動",
-        "nightOn": "オン",
-        "nightAuto": "自動"
-      },
       "permissions": {
         "title": "GuardedSleep に必要な許可",
         "intro": "今まとめて設定しておけば、あとで中断されません。どの項目も後回しにできます。",

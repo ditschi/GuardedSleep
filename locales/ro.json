@@ -979,13 +979,6 @@
         "action": "OK, îl pun la încărcat",
         "actionSub": "Închide acest ecran"
       },
-      "tool": {
-        "nightA11yOff": "Mod noapte: oprit",
-        "nightA11yOn": "Mod noapte: pornit",
-        "nightA11yAuto": "Mod noapte: automat",
-        "nightOn": "Pornit",
-        "nightAuto": "Auto"
-      },
       "permissions": {
         "title": "Permite ce are nevoie GuardedSleep",
         "intro": "Fă asta o singură dată acum și nimic nu te va întrerupe mai târziu. Poți amâna oricare element.",

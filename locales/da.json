@@ -979,13 +979,6 @@
         "action": "OK, jeg sætter den til",
         "actionSub": "Lukker denne visning"
       },
-      "tool": {
-        "nightA11yOff": "Nattilstand: fra",
-        "nightA11yOn": "Nattilstand: til",
-        "nightA11yAuto": "Nattilstand: automatisk",
-        "nightOn": "Til",
-        "nightAuto": "Auto"
-      },
       "permissions": {
         "title": "Tillad det, GuardedSleep har brug for",
         "intro": "Gør det én gang nu, så bliver du ikke afbrudt senere. Du kan udsætte hvert punkt.",

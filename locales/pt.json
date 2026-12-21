@@ -979,13 +979,6 @@
         "action": "OK, vou conectar",
         "actionSub": "Fecha esta tela"
       },
-      "tool": {
-        "nightA11yOff": "Modo noturno: desligado",
-        "nightA11yOn": "Modo noturno: ligado",
-        "nightA11yAuto": "Modo noturno: automático",
-        "nightOn": "Ligado",
-        "nightAuto": "Auto"
-      },
       "permissions": {
         "title": "Permitir o que o GuardedSleep precisa",
         "intro": "Faça isto uma vez agora e nada o vai interromper depois. Pode adiar qualquer item.",

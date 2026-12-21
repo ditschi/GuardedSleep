@@ -979,13 +979,6 @@
         "action": "OK, připojím ho",
         "actionSub": "Zavře tuto obrazovku"
       },
-      "tool": {
-        "nightA11yOff": "Noční režim: vypnutý",
-        "nightA11yOn": "Noční režim: zapnutý",
-        "nightA11yAuto": "Noční režim: automaticky",
-        "nightOn": "Zap.",
-        "nightAuto": "Auto"
-      },
       "permissions": {
         "title": "Povolte, co GuardedSleep potřebuje",
         "intro": "Udělejte to jednou teď a nic vás později nevyruší. Každou položku můžete odložit.",

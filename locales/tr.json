@@ -979,13 +979,6 @@
         "action": "Tamam, şarja takıyorum",
         "actionSub": "Bu ekranı kapatır"
       },
-      "tool": {
-        "nightA11yOff": "Gece modu: kapalı",
-        "nightA11yOn": "Gece modu: açık",
-        "nightA11yAuto": "Gece modu: otomatik",
-        "nightOn": "Açık",
-        "nightAuto": "Otomatik"
-      },
       "permissions": {
         "title": "GuardedSleep'in ihtiyaç duyduklarına izin verin",
         "intro": "Bunu şimdi bir kez yapın, sonra hiçbir şey sizi bölmesin. Her öğeyi sonraya bırakabilirsiniz.",

@@ -979,13 +979,6 @@
         "action": "OK, lo collego",
         "actionSub": "Chiude questa schermata"
       },
-      "tool": {
-        "nightA11yOff": "Modalità notte: disattivata",
-        "nightA11yOn": "Modalità notte: attiva",
-        "nightA11yAuto": "Modalità notte: automatica",
-        "nightOn": "Attiva",
-        "nightAuto": "Auto"
-      },
       "permissions": {
         "title": "Consenti ciò che serve a GuardedSleep",
         "intro": "Fallo una volta ora e nulla ti interromperà dopo. Puoi rimandare ogni voce.",
