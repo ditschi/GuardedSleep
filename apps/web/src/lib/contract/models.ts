@@ -334,6 +334,11 @@ export interface ParentDevicesUi {
   total: number;
 }
 
+/** Saved names of the connected parent devices in connection order; the web baby never fills it. */
+export interface ConnectedNames {
+  names: string[];
+}
+
 /** What the baby kiosk's parent chip says (`connection-status` "Baby parent-monitoring state table"). */
 export type ParentChipUi = "monitoring" | "waiting" | "not_monitoring";
 
@@ -444,6 +449,7 @@ export interface BabyMonitorState {
   lastTalk: LastTalkUi | null;
   /** "1 of 2 connected" on the Android touch-wake panel; the web baby never fills it. */
   parentDevices: ParentDevicesUi | null;
+  connectedNames: ConnectedNames;
 }
 
 export type PairingPhase =
@@ -984,6 +990,7 @@ export function defaultBabyMonitor(): BabyMonitorState {
     parentTalking: false,
     lastTalk: null,
     parentDevices: null,
+    connectedNames: { names: [] },
   };
 }
 
