@@ -1448,7 +1448,7 @@ A child state SHALL travel only as `child_state`, `child_state_result`, `child_s
 
 ### Requirement: The other parent's name comes from the hub
 
-A parent SHALL NOT send a name in `child_state`; the strict parser SHALL reject a name field. When the hub relays a state, it SHALL add the holder's stored device name (`name` in `child_state_other`) and SHALL add the other parent's stored name to its answer (`other_name` in `child_state_result`). The name that the baby unit's user saved or renamed for that parent device wins; without one, the name from the proven hello is used. Both are cleaned and at most 64 characters, and an announcement never replaces a saved name. A rename on the baby unit takes effect on the next message without a restart. An empty name falls back to "The other parent". A device keeps a name in memory for the state only and never logs it.
+A parent SHALL NOT send a name in `child_state`; the strict parser SHALL reject a name field. When the hub relays a state, it SHALL add the holder's stored device name (`name` in `child_state_other`) and SHALL add the other parent's stored name to its answer (`other_name` in `child_state_result`). A name saved on the baby unit wins (names: cleaned, 64 characters at most). An empty name falls back to "The other parent". A device keeps a name in memory for the state only and never logs it.
 
 #### Scenario: The hub adds the holder's name
 
