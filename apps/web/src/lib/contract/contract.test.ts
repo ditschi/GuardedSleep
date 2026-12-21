@@ -271,6 +271,7 @@ describe("data classes mirror UiContract.kt", () => {
       lastUsedDay: null,
       connected: false,
       manager: false,
+      status: null,
     },
     NightOverride: { active: true, untilWallMs: 0 } satisfies NightOverride,
   };

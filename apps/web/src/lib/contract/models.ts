@@ -799,7 +799,21 @@ export interface ConnectionUi {
   connected: boolean;
   /** The web baby has no manager permission (`parent-manager-role`); always false. */
   manager: boolean;
+  /** The Android baby's status line per parent device (`baby-parent-devices-list`); unused on the web. */
+  status?: ParentDeviceStatus | null;
 }
+
+/** Mirrors `ParentDeviceStatus` in `UiContract.kt`. */
+export type ParentDeviceStatus =
+  | "connected"
+  | "places_full"
+  | "allowed"
+  | "not_connected"
+  | "reconnecting"
+  | "waiting"
+  | "stopped_on_parent"
+  | "needs_pair_again"
+  | "failed";
 
 export interface AppState {
   /** The session role; null on Home until a connection starts, and on the first start. */

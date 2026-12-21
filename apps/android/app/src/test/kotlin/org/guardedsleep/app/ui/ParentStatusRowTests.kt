@@ -39,6 +39,8 @@ class ParentStatusRowTests : ShotBase() {
         )
 
     // spec: link-supervision/dad-drops-past-his-grace-period
+    // spec: link-supervision/needs-pairing-again
+    // spec: link-supervision/lasting-failure-has-no-allow-failure-guard
     @Test
     fun everyStatusHasItsSentenceAndOnlyNotConnectedOffersAllow() {
         assertEquals(ParentDeviceStatus.entries.toSet(), expected.keys)
