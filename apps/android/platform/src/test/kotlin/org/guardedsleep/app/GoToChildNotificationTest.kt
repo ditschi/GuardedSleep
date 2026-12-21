@@ -18,42 +18,42 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /**
- * The noise alert's notification offers the going-to-the-baby claim only while the sink is told it
- * is offered (`multi-parent-pairings` 7.3, `parent-alerts` "Going-to-the-baby claim"); like Pause
- * it is a broadcast, so a locked phone stays locked.
+ * The noise alert's notification offers "I'm going to the child" only while the sink is told it is
+ * offered (`one-quiet-rule`, `parent-alerts`); like Quiet it is a broadcast, so a locked device
+ * stays locked.
  */
 @RunWith(RobolectricTestRunner::class)
 // API 33: before Android 14's full-screen-intent permission, so the path is open without a grant.
 @Config(sdk = [33])
-class ClaimNotificationTest {
+class GoToChildNotificationTest {
     private val app: Application = ApplicationProvider.getApplicationContext()
     private val manager = app.getSystemService(NotificationManager::class.java)
 
-    private fun noiseNotification(claimOffered: Boolean): Notification {
+    private fun noiseNotification(goOffered: Boolean): Notification {
         manager.cancelAll()
         val alerts = AlertController(app, FakeEntryPoints, role = { Role.PARENT })
-        alerts.claimOffered(claimOffered)
+        alerts.childGoOffered(goOffered)
         alerts.noiseAlert(NoiseKind.NEW, probe = false)
         return shadowOf(manager).allNotifications.single()
     }
 
-    private fun Notification.claimAction() =
+    private fun Notification.goAction() =
         actions.orEmpty().firstOrNull {
-            shadowOf(it.actionIntent).savedIntent.action == AlertIntents.ACTION_CLAIM
+            shadowOf(it.actionIntent).savedIntent.action == AlertIntents.ACTION_GO_TO_CHILD
         }
 
-    // spec: parent-alerts/claim-from-the-lock-screen
+    // spec: parent-alerts/the-other-parent-goes-to-the-child
     @Test
-    fun theNotificationOffersTheClaimAsABroadcastThatNeedsNoUnlock() {
-        val claim = noiseNotification(claimOffered = true).claimAction()
+    fun theNotificationOffersGoingAsABroadcastThatNeedsNoUnlock() {
+        val go = noiseNotification(goOffered = true).goAction()
 
-        assertNotNull("the notification has no claim action", claim)
-        assertTrue(shadowOf(claim!!.actionIntent).isBroadcast)
+        assertNotNull("the notification has no go action", go)
+        assertTrue(shadowOf(go!!.actionIntent).isBroadcast)
     }
 
-    // spec: parent-alerts/single-parent-connected
+    // spec: parent-alerts/with-the-child-while-no-alert-runs
     @Test
-    fun theNotificationOffersNoClaimWhenItIsNotOffered() {
-        assertNull(noiseNotification(claimOffered = false).claimAction())
+    fun theNotificationOffersNoGoingWhenItIsNotOffered() {
+        assertNull(noiseNotification(goOffered = false).goAction())
     }
 }

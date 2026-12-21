@@ -94,7 +94,9 @@
       "promptText": "O dispositivo do bebé ainda não está ligado. Continuar a tentar ou parar a monitorização?",
       "actionKeepTrying": "Continuar a tentar",
       "actionStopMonitoring": "Parar a monitorização",
-      "actionClaim": "Eu vou"
+      "actionGoToChild": "Vou ter com a criança",
+      "otherChildPublic": "O outro progenitor está com a criança",
+      "otherChildNamed": "{name} está com a criança"
     },
     "ui": {
       "common": {
@@ -377,7 +379,7 @@
       "listen": {
         "idle": "Escutar",
         "disabled": "Escute quando estiver conectado",
-        "idleSub": "Ouvir o quarto durante 1 min",
+        "idleSub": "Ouvir 1 min",
         "line": "A ouvir, {seconds} s",
         "extend": "+1 min",
         "stop": "Parar",
@@ -393,8 +395,8 @@
         "rule": "Só este dispositivo. Alerta de novo após 1 min de choro.",
         "chip": "Silêncio",
         "extend": "+10 min",
-        "gentleNote": "A vigiar de novo. Alerta suave até {time}",
-        "watchingNote": "A vigiar.",
+        "gentleNote": "Alertas ativos novamente. Suaves até às {time}",
+        "watchingNote": "Alertas ativos.",
         "breakthroughNote": "Alto durante 1 min. Silêncio terminado"
       },
       "probe": {
@@ -925,12 +927,35 @@
         "counterA11y": "{duration}, desde as {time}",
         "sentenceSound": "O som do quarto está tocando neste dispositivo.",
         "testHeadline": "Alerta de teste recebido",
-        "testSilent": "O aparelho do bebê ficou em silêncio.",
-        "claimAction": "Vou ao bebé",
-        "claimDelivered": "O outro dispositivo dos pais sabe que vais.",
-        "claimNotDelivered": "Não foi possível contactar o outro dispositivo dos pais. Ambos continuam a alertar.",
-        "otherGoingToBaby": "{name} está a ir ao bebé · {time}",
-        "otherParentDefaultName": "O outro dispositivo dos pais"
+        "testSilent": "O aparelho do bebê ficou em silêncio."
+      },
+      "child": {
+        "go": "Vou ter com a criança",
+        "stay": "Fico com a criança",
+        "stayHint": "Mantenha premido para ficar com a criança",
+        "stayArmed": "Ative de novo em 5 s para ficar",
+        "leave": "Já não com a criança",
+        "yes": "Sim, ainda com a criança",
+        "question": "Ainda com a criança?",
+        "visitUntil": "Com a criança até às {time}",
+        "quietNamed": "O dispositivo de {name} fica em silêncio.",
+        "quietAnon": "O dispositivo do outro progenitor fica em silêncio.",
+        "stayQuietNamed": "Fica com a criança. O dispositivo de {name} fica em silêncio.",
+        "stayQuietAnon": "Fica com a criança. O dispositivo do outro progenitor fica em silêncio.",
+        "staying": "Fica com a criança",
+        "notReachedNamed": "O dispositivo de {name} não alcançado, continua a alertar",
+        "notReachedAnon": "O dispositivo do outro progenitor não alcançado, continua a alertar",
+        "nobodyElse": "Nenhum outro dispositivo ligado. Mais ninguém é alertado.",
+        "notConfirmed": "Não confirmado. Os alertas estão ativos novamente.",
+        "otherVisitUntil": "{name} está com a criança até às {time}",
+        "otherVisit": "{name} está com a criança",
+        "otherStay": "{name} fica com a criança. Alertas de ruído desativados.",
+        "alertsOn": "Ativar alertas",
+        "otherEnded": "{name} já não está com a criança. Alertas ativos novamente.",
+        "otherUnconfirmed": "{name} não confirmou. Alertas ativos novamente.",
+        "otherLostNamed": "O dispositivo de {name} não está ligado. Alertas ativos novamente.",
+        "otherLostAnon": "O dispositivo do outro progenitor não está ligado. Alertas ativos novamente.",
+        "otherParent": "O outro progenitor"
       },
       "batteryAlert": {
         "label": "Bateria do dispositivo do bebê",
@@ -1100,6 +1125,15 @@
     "parent": {
       "quietUnknownWeb": "Modo silencioso desconhecido · ative-o no dispositivo do bebê",
       "rereportCue": "O bebé voltou a fazer barulho",
+      "otherVisit": "{name} está com a criança",
+      "otherVisitUntil": "{name} está com a criança até às {time}",
+      "otherStay": "{name} fica com a criança. Alertas de ruído desativados.",
+      "alertsOn": "Ativar alertas",
+      "childEnded": "{name} já não está com a criança. Alertas ativos novamente.",
+      "childUnconfirmed": "{name} não confirmou. Alertas ativos novamente.",
+      "childLost": "O dispositivo de {name} não está ligado. Alertas ativos novamente.",
+      "childLostNoName": "O dispositivo do outro progenitor não está ligado. Alertas ativos novamente.",
+      "otherParent": "O outro progenitor",
       "soundGate": "Toque para ativar o som dos alertas",
       "soundGateTitle": "O som de alerta está desligado",
       "soundGateBody": "O navegador precisa de um toque antes que o GuardedSleep possa tocar alertas.",

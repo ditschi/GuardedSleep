@@ -15,6 +15,9 @@ import org.guardedsleep.app.ui.common.StatusLine
 import org.guardedsleep.app.ui.common.formatTime
 import org.guardedsleep.app.ui.common.pauseEndedNoteShows
 import org.guardedsleep.app.ui.common.statusLineOf
+import org.guardedsleep.app.ui.model.ChildModeUi
+import org.guardedsleep.app.ui.model.ChildStateUi
+import org.guardedsleep.app.ui.model.OtherChildStateUi
 
 private val statusLineModifier =
     Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
@@ -61,6 +64,17 @@ internal fun statusLineText(line: StatusLine): String =
             stringResource(R.string.native_ui_pause_gentle_note, formatTime(line.untilWallMs))
         StatusLine.Listening -> stringResource(R.string.native_ui_status_line_listening)
         StatusLine.NoiseNow -> stringResource(R.string.native_ui_status_line_noise_now)
+        StatusLine.ChildQuestion,
+        is StatusLine.OwnChild,
+        is StatusLine.OtherChild -> childLineText(line)
+    }
+
+@Composable
+private fun childLineText(line: StatusLine): String =
+    when (line) {
+        is StatusLine.OwnChild -> ownChildLine(line.state)
+        is StatusLine.OtherChild -> otherChildLine(line.state)
+        else -> stringResource(R.string.native_ui_child_question)
     }
 
 /**
@@ -76,5 +90,27 @@ private fun pauseEndNoteText(frame: MonitorFrame): String {
         gentleUntil != null ->
             stringResource(R.string.native_ui_pause_gentle_note, formatTime(gentleUntil))
         else -> stringResource(R.string.native_ui_pause_breakthrough_note)
+    }
+}
+
+@Composable
+private fun ownChildLine(state: ChildStateUi): String {
+    val until = state.untilWallMs
+    return when {
+        state.mode == ChildModeUi.STAY -> stringResource(R.string.native_ui_child_staying)
+        until != null -> stringResource(R.string.native_ui_child_visit_until, formatTime(until))
+        else -> stringResource(R.string.native_ui_child_go)
+    }
+}
+
+@Composable
+private fun otherChildLine(state: OtherChildStateUi): String {
+    val name = state.name
+    return when {
+        state.mode == ChildModeUi.STAY && name != null ->
+            stringResource(R.string.native_ui_child_stay_quiet_named, name)
+        state.mode == ChildModeUi.STAY -> stringResource(R.string.native_ui_child_stay_quiet_anon)
+        name != null -> stringResource(R.string.native_ui_child_quiet_named, name)
+        else -> stringResource(R.string.native_ui_child_quiet_anon)
     }
 }

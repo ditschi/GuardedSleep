@@ -27,7 +27,6 @@ object LinkMapping {
             null,
             null,
             AlertMode.TONE,
-            // stub for the child state UI step
             false,
         )
 

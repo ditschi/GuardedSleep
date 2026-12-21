@@ -323,18 +323,28 @@ enum class OtherParentUi {
 data class ParentDevicesUi(val connected: Int, val total: Int)
 
 /**
- * The claimer's view of its own claim (`parent-alerts` "Claim delivered", "Claim not delivered").
+ * The screen-reader path to "staying" (`parent-alerts` "Staying with a screen reader"): the first
+ * activation arms, a second within [WINDOW_MS] confirms. A pure rule of the contract so the UI and
+ * the acceptance tests share it; the clock is passed in.
  */
-enum class ClaimResultUi {
-    DELIVERED,
-    NOT_DELIVERED,
-}
+class StayArming {
+    /** True when this activation confirms; false when it only arms. */
+    fun activate(nowMs: Long): Boolean {
+        val armed = armedAtMs
+        if (armed != null && nowMs - armed <= WINDOW_MS) {
+            armedAtMs = null
+            return true
+        }
+        armedAtMs = nowMs
+        return false
+    }
 
-/**
- * The other parent claimed the running event: "<name or default> is going to the baby · hh:mm".
- * [name] is null when the baby unit holds no pairing name (the UI shows the default copy).
- */
-data class ClaimedElsewhereUi(val sinceWallMs: Long, val name: String? = null)
+    private var armedAtMs: Long? = null
+
+    companion object {
+        const val WINDOW_MS = 5_000L
+    }
+}
 
 data class ParentMonitorState(
     val link: LinkUi = LinkUi(),
@@ -385,14 +395,19 @@ data class ParentMonitorState(
     val quietSinceWallMs: Long? = null,
     val noiseAlertActive: Boolean = false,
     /**
-     * The "I'm going to the baby" claim is offered: a real noise alert runs, a second parent device
-     * is connected and no claim waits for its answer (`parent-alerts` "Going-to-the-baby claim").
+     * "I'm going to the child" is offered: a real noise alert runs (also without a second parent).
      */
-    val claimOffered: Boolean = false,
-    /** The answer to this phone's claim; null before a claim and after the event ends. */
-    val claimResult: ClaimResultUi? = null,
-    /** Set while another parent's claim silences this phone's tone and vibration. */
-    val claimedElsewhere: ClaimedElsewhereUi? = null,
+    val childGoOffered: Boolean = false,
+    /** This device holds a child state; null when it holds none. */
+    val childState: ChildStateUi? = null,
+    /** The question "Still with the child?" is open. */
+    val childQuestion: ChildQuestionUi? = null,
+    /** The answer to this device's own start or end of a state, until the next start. */
+    val childNote: ChildNoteUi? = null,
+    /** The other parent device's state; this device is silent for noise while it runs. */
+    val otherChildState: OtherChildStateUi? = null,
+    /** The line that replaces the other parent's state after it ended,. */
+    val otherChildEnd: OtherChildEndUiNote? = null,
     /**
      * The alert setting of this monitoring run as the parent platform last handed it to the core;
      * null before the run sends one. The quick switch changes it, never the stored default.
@@ -1167,8 +1182,20 @@ interface AppController {
 
     fun acknowledgeAlarm()
 
-    /** "I'm going to the baby": claim the running noise event (screen button and notification). */
-    fun claimNoise()
+    /** "I'm going to the child": starts a visit (alert screen, notification and state card). */
+    fun goToTheChild()
+
+    /** "I'm staying with the child" (held for 1 s, or armed and confirmed with a screen reader). */
+    fun stayWithTheChild()
+
+    /** "Yes, still with the child" at the question. */
+    fun confirmStillWithTheChild()
+
+    /** "No longer with the child": ends the state on both parent devices. */
+    fun leaveTheChild()
+
+    /** "Alerts on": this device alerts again although the other parent holds a state. */
+    fun alertsOn()
 
     fun requestSilenceBaby()
 

@@ -739,7 +739,15 @@ class LinkController(
 
     override fun acknowledgeAlarm() = parentIntents.acknowledgeAlarm()
 
-    override fun claimNoise() = parentIntents.claimNoise()
+    override fun goToTheChild() = parentIntents.goToTheChild()
+
+    override fun stayWithTheChild() = parentIntents.stayWithTheChild()
+
+    override fun confirmStillWithTheChild() = parentIntents.confirmStillWithTheChild()
+
+    override fun leaveTheChild() = parentIntents.leaveTheChild()
+
+    override fun alertsOn() = parentIntents.alertsOn()
 
     override fun requestSilenceBaby() = parentIntents.requestSilenceBaby()
 

@@ -94,7 +94,9 @@
       "promptText": "Babyenheden er endnu ikke forbundet. Fortsæt med at prøve eller stop overvågningen?",
       "actionKeepTrying": "Fortsæt med at prøve",
       "actionStopMonitoring": "Stop overvågningen",
-      "actionClaim": "Jeg går"
+      "actionGoToChild": "Jeg går hen til barnet",
+      "otherChildPublic": "Den anden forælder er hos barnet",
+      "otherChildNamed": "{name} er hos barnet"
     },
     "ui": {
       "common": {
@@ -377,7 +379,7 @@
       "listen": {
         "idle": "Lyt",
         "disabled": "Lyt, når der er forbindelse",
-        "idleSub": "Hør rummet i 1 min",
+        "idleSub": "Lyt med i 1 min",
         "line": "Lytter, {seconds} s",
         "extend": "+1 min",
         "stop": "Stop",
@@ -393,8 +395,8 @@
         "rule": "Kun denne enhed. Alarm igen efter 1 min gråd.",
         "chip": "Stille",
         "extend": "+10 min",
-        "gentleNote": "Overvåger igen. Blid alarm til {time}",
-        "watchingNote": "Overvåger.",
+        "gentleNote": "Alarmerne er til igen. Blide til {time}",
+        "watchingNote": "Alarmer til.",
         "breakthroughNote": "Højt i 1 min. Stilhed slut"
       },
       "probe": {
@@ -925,12 +927,35 @@
         "counterA11y": "{duration}, siden {time}",
         "sentenceSound": "Rummets lyd afspilles på denne enhed.",
         "testHeadline": "Testalarm modtaget",
-        "testSilent": "Babyenheden forblev stille.",
-        "claimAction": "Jeg går hen til babyen",
-        "claimDelivered": "Den anden forælderenhed ved, at du går.",
-        "claimNotDelivered": "Den anden forælderenhed kunne ikke nås. Begge enheder bliver ved med at alarmere.",
-        "otherGoingToBaby": "{name} går hen til babyen · {time}",
-        "otherParentDefaultName": "Den anden forælderenhed"
+        "testSilent": "Babyenheden forblev stille."
+      },
+      "child": {
+        "go": "Jeg går hen til barnet",
+        "stay": "Jeg bliver hos barnet",
+        "stayHint": "Hold nede for at blive hos barnet",
+        "stayArmed": "Aktivér igen inden for 5 s for at blive",
+        "leave": "Ikke længere hos barnet",
+        "yes": "Ja, stadig hos barnet",
+        "question": "Stadig hos barnet?",
+        "visitUntil": "Hos barnet til {time}",
+        "quietNamed": "Enheden tilhørende {name} forbliver stille.",
+        "quietAnon": "Den anden forælders enhed forbliver stille.",
+        "stayQuietNamed": "Bliver hos barnet. Enheden tilhørende {name} forbliver stille.",
+        "stayQuietAnon": "Bliver hos barnet. Den anden forælders enhed forbliver stille.",
+        "staying": "Bliver hos barnet",
+        "notReachedNamed": "Enheden tilhørende {name} blev ikke nået, den alarmerer videre",
+        "notReachedAnon": "Den anden forælders enhed blev ikke nået, den alarmerer videre",
+        "nobodyElse": "Ingen anden enhed er forbundet. Ingen andre alarmeres.",
+        "notConfirmed": "Ikke bekræftet. Alarmerne er til igen.",
+        "otherVisitUntil": "{name} er hos barnet til {time}",
+        "otherVisit": "{name} er hos barnet",
+        "otherStay": "{name} bliver hos barnet. Støjalarmer slået fra.",
+        "alertsOn": "Alarmer til",
+        "otherEnded": "{name} er ikke længere hos barnet. Alarmerne er til igen.",
+        "otherUnconfirmed": "{name} bekræftede ikke. Alarmerne er til igen.",
+        "otherLostNamed": "Enheden tilhørende {name} er ikke forbundet. Alarmerne er til igen.",
+        "otherLostAnon": "Den anden forælders enhed er ikke forbundet. Alarmerne er til igen.",
+        "otherParent": "Den anden forælder"
       },
       "batteryAlert": {
         "label": "Babyenhedens batteri",
@@ -1100,6 +1125,15 @@
     "parent": {
       "quietUnknownWeb": "Stille tilstand ukendt · slå den til på babyenheden",
       "rereportCue": "Babyen lavede lyd igen",
+      "otherVisit": "{name} er hos barnet",
+      "otherVisitUntil": "{name} er hos barnet til {time}",
+      "otherStay": "{name} bliver hos barnet. Støjalarmer slået fra.",
+      "alertsOn": "Alarmer til",
+      "childEnded": "{name} er ikke længere hos barnet. Alarmerne er til igen.",
+      "childUnconfirmed": "{name} bekræftede ikke. Alarmerne er til igen.",
+      "childLost": "Enheden tilhørende {name} er ikke forbundet. Alarmerne er til igen.",
+      "childLostNoName": "Den anden forælders enhed er ikke forbundet. Alarmerne er til igen.",
+      "otherParent": "Den anden forælder",
       "soundGate": "Tryk for at slå alarmlyd til",
       "soundGateTitle": "Alarmlyden er slået fra",
       "soundGateBody": "Din browser kræver ét tryk, før GuardedSleep må afspille alarmer.",

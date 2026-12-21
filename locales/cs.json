@@ -94,7 +94,9 @@
       "promptText": "Dětské zařízení ještě není připojeno. Zkoušet dál, nebo ukončit sledování?",
       "actionKeepTrying": "Zkoušet dál",
       "actionStopMonitoring": "Ukončit sledování",
-      "actionClaim": "Jdu já"
+      "actionGoToChild": "Jdu k dítěti",
+      "otherChildPublic": "Druhý rodič je u dítěte",
+      "otherChildNamed": "{name} je u dítěte"
     },
     "ui": {
       "common": {
@@ -377,7 +379,7 @@
       "listen": {
         "idle": "Poslech",
         "disabled": "Poslech po připojení",
-        "idleSub": "Poslouchat pokoj 1 min",
+        "idleSub": "Poslouchat 1 min",
         "line": "Poslouchám, {seconds} s",
         "extend": "+1 min",
         "stop": "Stop",
@@ -393,8 +395,8 @@
         "rule": "Jen toto zařízení. Alarm znovu po 1 min pláče.",
         "chip": "Ticho",
         "extend": "+10 min",
-        "gentleNote": "Zase hlídám. Jemný alarm do {time}",
-        "watchingNote": "Hlídá.",
+        "gentleNote": "Alarmy znovu zapnuty. Jemné do {time}",
+        "watchingNote": "Alarmy zapnuty.",
         "breakthroughNote": "Hlasitě 1 min. Ticho skončilo"
       },
       "probe": {
@@ -925,12 +927,35 @@
         "counterA11y": "{duration}, od {time}",
         "sentenceSound": "Zvuk místnosti se přehrává v tomto zařízení.",
         "testHeadline": "Zkušební upozornění přijato",
-        "testSilent": "Dětské zařízení zůstalo ticho.",
-        "claimAction": "Jdu k miminku",
-        "claimDelivered": "Druhé rodičovské zařízení ví, že jdete.",
-        "claimNotDelivered": "Druhé rodičovské zařízení se nepodařilo zastihnout. Obě zařízení dál upozorňují.",
-        "otherGoingToBaby": "{name} jde k miminku · {time}",
-        "otherParentDefaultName": "Druhé rodičovské zařízení"
+        "testSilent": "Dětské zařízení zůstalo ticho."
+      },
+      "child": {
+        "go": "Jdu k dítěti",
+        "stay": "Zůstávám u dítěte",
+        "stayHint": "Podržte pro zůstání u dítěte",
+        "stayArmed": "Do 5 s aktivujte znovu pro zůstání",
+        "leave": "Už ne u dítěte",
+        "yes": "Ano, stále u dítěte",
+        "question": "Stále u dítěte?",
+        "visitUntil": "U dítěte do {time}",
+        "quietNamed": "Zařízení uživatele {name} zůstává tiché.",
+        "quietAnon": "Zařízení druhého rodiče zůstává tiché.",
+        "stayQuietNamed": "Zůstává u dítěte. Zařízení uživatele {name} zůstává tiché.",
+        "stayQuietAnon": "Zůstává u dítěte. Zařízení druhého rodiče zůstává tiché.",
+        "staying": "Zůstává u dítěte",
+        "notReachedNamed": "Zařízení uživatele {name} nedosaženo, stále alarmuje",
+        "notReachedAnon": "Zařízení druhého rodiče nedosaženo, stále alarmuje",
+        "nobodyElse": "Není připojeno žádné jiné zařízení. Nikdo jiný není upozorněn.",
+        "notConfirmed": "Nepotvrzeno. Alarmy jsou znovu zapnuty.",
+        "otherVisitUntil": "{name} je u dítěte do {time}",
+        "otherVisit": "{name} je u dítěte",
+        "otherStay": "{name} zůstává u dítěte. Hlukové alarmy vypnuty.",
+        "alertsOn": "Zapnout alarmy",
+        "otherEnded": "{name} už není u dítěte. Alarmy jsou znovu zapnuty.",
+        "otherUnconfirmed": "{name} nepotvrdil(a). Alarmy jsou znovu zapnuty.",
+        "otherLostNamed": "Zařízení uživatele {name} není připojeno. Alarmy jsou znovu zapnuty.",
+        "otherLostAnon": "Zařízení druhého rodiče není připojeno. Alarmy jsou znovu zapnuty.",
+        "otherParent": "Druhý rodič"
       },
       "batteryAlert": {
         "label": "Baterie zařízení dítěte",
@@ -1100,6 +1125,15 @@
     "parent": {
       "quietUnknownWeb": "Tichý režim neznámý · zapněte ho na zařízení dítěte",
       "rereportCue": "Miminko znovu vydalo zvuk",
+      "otherVisit": "{name} je u dítěte",
+      "otherVisitUntil": "{name} je u dítěte do {time}",
+      "otherStay": "{name} zůstává u dítěte. Hlukové alarmy vypnuty.",
+      "alertsOn": "Zapnout alarmy",
+      "childEnded": "{name} už není u dítěte. Alarmy jsou znovu zapnuty.",
+      "childUnconfirmed": "{name} nepotvrdil(a). Alarmy jsou znovu zapnuty.",
+      "childLost": "Zařízení uživatele {name} není připojeno. Alarmy jsou znovu zapnuty.",
+      "childLostNoName": "Zařízení druhého rodiče není připojeno. Alarmy jsou znovu zapnuty.",
+      "otherParent": "Druhý rodič",
       "soundGate": "Klepnutím zapnete zvuk výstrah",
       "soundGateTitle": "Zvuk upozornění je vypnutý",
       "soundGateBody": "Prohlížeč potřebuje jedno klepnutí, než smí GuardedSleep přehrávat upozornění.",

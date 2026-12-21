@@ -70,24 +70,24 @@ Scenarios: `parent-alerts/staying-without-a-running-state`, `parent-alerts/stayi
 
 Scenarios: `parent-alerts/staying-from-the-state-card`, `parent-alerts/a-short-tap-does-not-start-staying`, `parent-alerts/four-notices-at-once`, `parent-alerts/status-line-shows-the-first-that-applies`, `parent-alerts/staying-with-a-screen-reader`, `parent-alerts/the-lock-screen-shows-no-name`
 
-- [ ] 6.1 Red: acceptance tests with the new verbs (`goesToTheChild`, `staysWithTheChild`, `confirmsStillWithTheChild`, `leavesTheChild`, `turnsAlertsOn`, `armsStaying` and the observations of the glossary): the state card with the hold of 1 s and its screen-reader alternative (a first activation arms, a second within 5 s confirms), the question, the other parent's line with "Alerts on", the status line priority (connection alarm, alert, question, own state, other parent's state, Quiet, gentle start, Listen), the notification actions with private lock-screen visibility, the tile.
-- [ ] 6.2 Green: `ui-contract` models for the child state; `platform` maps the core events and sends none of its own timers; `app` screens (`MonitorWidgets.kt`, `DockWidgets.kt`, `AlertScreens.kt`), `AlertActionReceiver.kt`; `holdToTalk` generalised with a duration. Remove `pauses`, `seesPauseFor`, `seesUndoFor`, `seesNoPause` and their glossary rows. Record Roborazzi baselines in the build image.
-- [ ] 6.3 Commit with the tests green.
+- [x] 6.1 Red: acceptance tests with the new verbs (`goesToTheChild`, `staysWithTheChild`, `confirmsStillWithTheChild`, `leavesTheChild`, `turnsAlertsOn`, `armsStaying` and the observations of the glossary): the state card with the hold of 1 s and its screen-reader alternative (a first activation arms, a second within 5 s confirms), the question, the other parent's line with "Alerts on", the status line priority (connection alarm, alert, question, own state, other parent's state, Quiet, gentle start, Listen), the notification actions with private lock-screen visibility, the tile.
+- [x] 6.2 Green: `ui-contract` models for the child state; `platform` maps the core events and sends none of its own timers; `app` screens (`MonitorWidgets.kt`, `DockWidgets.kt`, `AlertScreens.kt`), `AlertActionReceiver.kt`; `holdToTalk` generalised with a duration. Remove `pauses`, `seesPauseFor`, `seesUndoFor`, `seesNoPause` and their glossary rows. Record Roborazzi baselines in the build image.
+- [x] 6.3 Commit with the tests green.
 
 ## 7. Slice: web
 
 Scenarios: `parent-alerts/a-web-parent-follows-the-state`, and the scenarios of slices 1 to 5 that the web parent shows, proven by Vitest on `parent-model.ts` and one Playwright journey by stable ids (Quiet, Listen, the other parent's state with "Alerts on"). The web parent follows a child state but offers neither "I'm going to the child" nor staying (design D8a).
 
-- [ ] 7.1 Red: Vitest for the model states and a Playwright spec by stable ids; the hold control has the arm-and-confirm alternative on the keyboard.
-- [ ] 7.2 Green: `parent-model.ts`, `alert-sink.ts` and the monitor components; screen-only questions where the browser cannot vibrate.
-- [ ] 7.3 Commit with the tests green.
+- [x] 7.1 Red: Vitest for the model states and a Playwright spec by stable ids; the hold control has the arm-and-confirm alternative on the keyboard.
+- [x] 7.2 Green: `parent-model.ts`, `alert-sink.ts` and the monitor components; screen-only questions where the browser cannot vibrate.
+- [x] 7.3 Commit with the tests green.
 
 ## 8. Slice: copy, glossary, DSL verbs
 
-- [ ] 8.0 Copy round with the owner before the strings land: the 71-character Quiet line, the word "rings", the phone/device mix, the end texts on the silenced device, the clock time when staying, the "The other parent" fallback and the locale time formats (`design.md` "Open Questions").
-- [ ] 8.1 Copy keys for every string of the example map in `locales/en.json` and the 19 other locales (`machineTranslated`); alert, connection and child-state lines are `critical`; remove the keys of Undo, the soft-alert setting and the claim; the strings follow the copy round of 8.0. `just gen`.
-- [ ] 8.2 Add the glossary rows and the verbs in `AcceptanceParentAlerts.kt` for the new terms; keep existing rows.
-- [ ] 8.3 Commit.
+- [x] 8.0 Copy round with the owner (done 2026-12-21: every open point is settled in `design.md` "Open Questions" and marked in `example-map.md`) before the strings land: the 71-character Quiet line, the word "rings", the phone/device mix, the end texts on the silenced device, the clock time when staying, the "The other parent" fallback and the locale time formats (`design.md` "Open Questions").
+- [x] 8.1 Copy keys for every string of the example map in `locales/en.json` and the 19 other locales (`machineTranslated`); alert, connection and child-state lines are `critical`; remove the keys of Undo, the soft-alert setting and the claim; the strings follow the copy round of 8.0. `just gen`.
+- [x] 8.2 Add the glossary rows and the verbs in `AcceptanceParentAlerts.kt` for the new terms; keep existing rows.
+- [x] 8.3 Commit.
 
 ## 9. Slice: documents
 

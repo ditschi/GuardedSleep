@@ -212,12 +212,24 @@ export interface SoundEventUi {
 /** The other parent device of a baby unit with more than one parent pairing. */
 export type OtherParentUi = "connected" | "absent";
 
-/** The answer to this phone's own claim (`parent-alerts` "Claim delivered", "Claim not delivered"). */
-export type ClaimResultUi = "delivered" | "not_delivered";
+/**
+ * The other parent's child state this device follows (`one-quiet-rule`): "visit" or "stay".
+ * `name` is null when the baby unit holds no pairing name. The core silences this device; the page
+ * only shows the line and offers "Alerts on" (a web parent never starts a state).
+ */
+export interface OtherChildStateUi {
+  mode: "visit" | "stay";
+  name: string | null;
+  /** Wall-clock end of the visit (receipt time + the core's remaining time); null when unknown. */
+  untilWallMs: number | null;
+}
 
-/** The other parent claimed the event; `name` is null when the baby unit holds no pairing name. */
-export interface ClaimedElsewhereUi {
-  sinceWallMs: number;
+/** How the other parent's state ended: normally, without an answer, or with its device lost. */
+export type ChildEndKind = "ended" | "unconfirmed" | "lost";
+
+/** The note after the other parent's state ended; shown for a few seconds. */
+export interface ChildEndUi {
+  kind: ChildEndKind;
   name: string | null;
 }
 
@@ -245,15 +257,10 @@ export interface ParentMonitorState {
   noiseAlertActive: boolean;
   /** A re-report of the running event: a short cue on the screen, a few seconds (`parent-alerts`). */
   reReportCue: boolean;
-  /**
-   * The "I'm going to the baby" claim is offered: a real noise alert runs, a second parent device
-   * is connected and no claim waits for its answer.
-   */
-  claimOffered: boolean;
-  /** The answer to this phone's claim; null before a claim and after the event ends. */
-  claimResult: ClaimResultUi | null;
-  /** Set while another parent's claim silences this phone's tone and vibration. */
-  claimedElsewhere: ClaimedElsewhereUi | null;
+  /** The other parent's child state, or null (then the core alerts this device as usual). */
+  otherChildState: OtherChildStateUi | null;
+  /** The end note of the other parent's state; null when none shows. */
+  otherChildEnd: ChildEndUi | null;
   listen: ListenMode;
   /**
    * The end of the one Listen on the core's clock (`listen_until`); null when none runs. The page
@@ -272,7 +279,7 @@ export interface ParentMonitorState {
   softWindowUntilWallMs: number | null;
   /** Quiet just ended: the status note shows until then (wall clock); null when none. */
   pauseEndedNoteUntilWallMs: number | null;
-  /** The note after a tap on the Quiet chip: "Watching." instead of the gentle or breakthrough text. */
+  /** The note after a tap on the Quiet chip: "Alerts on." instead of the gentle or breakthrough text. */
   pauseEndedByTap: boolean;
   readiness: ReadinessIssue[];
   silenceRequest: SilenceRequest;
@@ -896,9 +903,8 @@ export function defaultParentMonitor(): ParentMonitorState {
     roomActiveSinceWallMs: null,
     noiseAlertActive: false,
     reReportCue: false,
-    claimOffered: false,
-    claimResult: null,
-    claimedElsewhere: null,
+    otherChildState: null,
+    otherChildEnd: null,
     listen: "off",
     listenUntilElapsedMs: null,
     alertSetting: null,

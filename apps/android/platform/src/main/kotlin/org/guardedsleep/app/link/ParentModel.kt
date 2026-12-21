@@ -9,18 +9,19 @@ import org.guardedsleep.app.alerts.Notice
 import org.guardedsleep.app.media.InboundAudioStats
 import org.guardedsleep.app.silence.SilenceMapping
 import org.guardedsleep.app.ui.model.AlertSettingUi
+import org.guardedsleep.app.ui.model.ChildModeUi
 import org.guardedsleep.app.ui.model.LinkHint
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.ListenMode
 import org.guardedsleep.app.ui.model.MissedEventsUi
 import org.guardedsleep.app.ui.model.NoisePause
-import org.guardedsleep.app.ui.model.OtherParentUi
 import org.guardedsleep.app.ui.model.OutputUi
 import org.guardedsleep.app.ui.model.ParentMonitorState
 import org.guardedsleep.app.ui.model.ReadinessIssue
 import org.guardedsleep.app.ui.model.StartVolumeUi
 import org.guardedsleep.app.ui.model.TalkPermission
 import org.guardedsleep.app.ui.model.TalkUi
+import uniffi.guardedsleep_core.AlertMode
 import uniffi.guardedsleep_core.ChainToneKind
 import uniffi.guardedsleep_core.DeviceStatus
 import uniffi.guardedsleep_core.LinkEvent
@@ -62,21 +63,18 @@ class ParentModel(
 
     private val listen = ListenState(effects)
 
-    private val claim: ClaimTracker =
-        ClaimTracker(
+    private val child: ChildStateTracker =
+        ChildStateTracker(
             sink,
             clock,
-            eligible = {
-                events.claimable &&
-                    phase == LinkPhase.CONNECTED &&
-                    LinkMapping.otherParent(peerStatus?.otherParent) == OtherParentUi.CONNECTED
-            },
-            onAudibleChanged = { events.applyMute() },
+            alertRunning = { events.claimable },
+            connected = { phase == LinkPhase.CONNECTED },
+            vibrationOn = { alertSetting?.vibration?.on != false },
         )
 
     private val room = RoomLevel()
     private val events: NoiseEventTracker =
-        NoiseEventTracker(clock, sink, effects, NoiseNeighbours(quiet, claim, talk, listen))
+        NoiseEventTracker(clock, sink, effects, NoiseNeighbours(quiet, child, talk, listen))
     private var monitoringSince: ElapsedMs? = null
 
     private var peerStatus: DeviceStatus? = null
@@ -152,12 +150,13 @@ class ParentModel(
             // The baby's own notice; nothing for the parent to show.
             on<LinkEvent.QuietSendLeak> { _, _ -> }
             on<LinkEvent.PeerStatus> { e, now -> onPeerStatus(e.status, now) }
-            // stub for the child state UI step: the answer and the other parent's state show later.
-            on<LinkEvent.ChildStateResult> { _, _ -> }
-            on<LinkEvent.AskLoudChild> { _, _ -> }
-            on<LinkEvent.ChildStateAsk> { _, _ -> }
-            on<LinkEvent.ChildStateEnded> { _, _ -> }
-            on<LinkEvent.OtherChildState> { _, _ -> }
+            // The child state (`one-quiet-rule`): the core decides, the model only shows.
+            on<LinkEvent.ChildStateResult> { e, _ -> child.onResult(e) }
+            on<LinkEvent.OtherChildState> { e, _ -> child.onOther(e) }
+            on<LinkEvent.OwnChildStateTime> { e, _ -> child.onOwnTime(e) }
+            on<LinkEvent.ChildStateAsk> { _, _ -> child.onAsk() }
+            on<LinkEvent.AskLoudChild> { e, _ -> child.onAskLoud(e) }
+            on<LinkEvent.ChildStateEnded> { e, _ -> child.onEnded(e) }
             on<LinkEvent.LowBattery> { e, _ ->
                 sink.notice(Notice.LowBattery(e.pct.toInt(), e.critical))
             }
@@ -257,8 +256,7 @@ class ParentModel(
         manage.clear()
         invite.clear()
         sensitivity.reset()
-        // Claim first: its end runs applyMute on the old state; the events reset then forgets it.
-        claim.clear()
+        child.clear()
         events.reset()
         room.reset()
         listen.reset()
@@ -530,9 +528,41 @@ class ParentModel(
 
     // ---- internals ---------------------------------------------------------------------------
 
-    /** False when nothing is offered (the platform sends the claim to the core only then). */
+    /** False when no state may start now (the platform sends the start to the core only then). */
     @Synchronized
-    fun claimSent(now: ElapsedMs): Boolean = claim.send().also { if (it) publish(now) }
+    fun childStarted(mode: ChildModeUi, now: ElapsedMs): Boolean {
+        if (!child.canStart()) return false
+        child.started(mode)
+        publish(now)
+        return true
+    }
+
+    /** "Yes, still here" while a state question waits. */
+    @Synchronized
+    fun childConfirmed(now: ElapsedMs): Boolean {
+        if (child.own == null) return false
+        child.confirmed()
+        publish(now)
+        return true
+    }
+
+    /** "No longer with the child". */
+    @Synchronized
+    fun childLeft(now: ElapsedMs): Boolean {
+        if (child.own == null) return false
+        child.left()
+        publish(now)
+        return true
+    }
+
+    /** "Alerts on" for the other device's state. */
+    @Synchronized
+    fun otherChildEnded(now: ElapsedMs): Boolean {
+        if (child.other == null) return false
+        child.alertsOn()
+        publish(now)
+        return true
+    }
 
     private fun onTalkChanged(state: TalkState, now: ElapsedMs) {
         if (!talk.onChanged(state, now)) return
@@ -557,7 +587,7 @@ class ParentModel(
         peerStatus = s
         peerStatusAt = now
         silenceRequest.onPeerStatus(s.quietActive, now)
-        claim.sync()
+        child.syncOffer()
     }
 
     private fun onMissed(e: LinkEvent.MissedEvents) {
@@ -576,6 +606,7 @@ class ParentModel(
                 acknowledged = s.acknowledgedUntil?.let { now < ElapsedMs(it.toLong()) } == true,
                 causeHint = LinkMapping.causeHint(s.cause),
                 wasConnected = everConnected,
+                screenVibration = s.alertMode == AlertMode.SCREEN_VIBRATION,
             )
         if (snapshot != lastSnapshot) {
             lastSnapshot = snapshot
@@ -621,9 +652,12 @@ class ParentModel(
                 quietSinceWallMs = quiet.sinceWall,
                 roomActiveSinceWallMs = roomActiveSinceWall,
                 noiseAlertActive = events.active,
-                claimOffered = claim.offered(),
-                claimResult = claim.result,
-                claimedElsewhere = claim.elsewhere,
+                childGoOffered = child.goOffered(),
+                childState = child.own,
+                childQuestion = child.shownQuestion(loudAsked = last?.askLoudChild == true),
+                childNote = child.note,
+                otherChildState = child.other,
+                otherChildEnd = child.otherEnd,
                 alertSetting = alertSetting,
                 connectionPrompt = chain.prompt,
                 placesFull = cards.placesFull,

@@ -128,7 +128,7 @@ class AcceptanceTest {
     // spec: audio-monitoring/paused-parent
     @Test
     fun aPausedParentGetsNoAlertChannelWhenTheRoomTurnsLoud() {
-        world.parent.pauses()
+        world.parent.startsQuiet()
         world.baby.hearsNoise()
         world.passes(8.seconds)
         world.parent.hasStartedNoAlertChannel()

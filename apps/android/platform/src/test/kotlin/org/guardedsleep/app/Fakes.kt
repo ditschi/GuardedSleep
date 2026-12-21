@@ -160,7 +160,6 @@ fun status(
         times.downSince?.toULong(),
         times.nextLevelAt?.toULong(),
         AlertMode.TONE,
-        // stub for the child state UI step
         false,
     )
 

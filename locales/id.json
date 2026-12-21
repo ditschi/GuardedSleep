@@ -94,7 +94,9 @@
       "promptText": "Perangkat bayi belum terhubung. Terus mencoba atau hentikan pemantauan?",
       "actionKeepTrying": "Terus mencoba",
       "actionStopMonitoring": "Hentikan pemantauan",
-      "actionClaim": "Saya ke sana"
+      "actionGoToChild": "Saya menemui anak",
+      "otherChildPublic": "Orang tua lainnya bersama anak",
+      "otherChildNamed": "{name} bersama anak"
     },
     "ui": {
       "common": {
@@ -377,7 +379,7 @@
       "listen": {
         "idle": "Dengarkan",
         "disabled": "Dengarkan saat terhubung",
-        "idleSub": "Dengarkan ruangan selama 1 mnt",
+        "idleSub": "Dengarkan 1 mnt",
         "line": "Mendengarkan, {seconds} d",
         "extend": "+1 mnt",
         "stop": "Berhenti",
@@ -393,8 +395,8 @@
         "rule": "Hanya perangkat ini. Peringatan lagi setelah 1 mnt menangis.",
         "chip": "Senyap",
         "extend": "+10 mnt",
-        "gentleNote": "Memantau lagi. Peringatan lembut hingga {time}",
-        "watchingNote": "Memantau.",
+        "gentleNote": "Peringatan aktif kembali. Lembut hingga {time}",
+        "watchingNote": "Peringatan aktif.",
         "breakthroughNote": "Keras selama 1 mnt. Senyap berakhir"
       },
       "probe": {
@@ -925,12 +927,35 @@
         "counterA11y": "{duration}, sejak {time}",
         "sentenceSound": "Suara ruangan diputar di perangkat ini.",
         "testHeadline": "Peringatan uji diterima",
-        "testSilent": "Perangkat bayi tetap diam.",
-        "claimAction": "Saya menemui bayi",
-        "claimDelivered": "Perangkat orang tua lain tahu Anda sedang menuju.",
-        "claimNotDelivered": "Perangkat orang tua lain tidak dapat dihubungi. Kedua perangkat tetap memberi peringatan.",
-        "otherGoingToBaby": "{name} sedang menemui bayi · {time}",
-        "otherParentDefaultName": "Perangkat orang tua lain"
+        "testSilent": "Perangkat bayi tetap diam."
+      },
+      "child": {
+        "go": "Saya menemui anak",
+        "stay": "Saya tetap bersama anak",
+        "stayHint": "Tahan untuk tetap bersama anak",
+        "stayArmed": "Aktifkan lagi dalam 5 dtk untuk tetap",
+        "leave": "Tidak lagi bersama anak",
+        "yes": "Ya, masih bersama anak",
+        "question": "Masih bersama anak?",
+        "visitUntil": "Bersama anak hingga {time}",
+        "quietNamed": "Perangkat {name} tetap diam.",
+        "quietAnon": "Perangkat orang tua lainnya tetap diam.",
+        "stayQuietNamed": "Tetap bersama anak. Perangkat {name} tetap diam.",
+        "stayQuietAnon": "Tetap bersama anak. Perangkat orang tua lainnya tetap diam.",
+        "staying": "Tetap bersama anak",
+        "notReachedNamed": "Perangkat {name} tidak terjangkau, tetap memberi peringatan",
+        "notReachedAnon": "Perangkat orang tua lainnya tidak terjangkau, tetap memberi peringatan",
+        "nobodyElse": "Tidak ada perangkat lain yang terhubung. Tidak ada orang lain yang diperingatkan.",
+        "notConfirmed": "Belum dikonfirmasi. Peringatan aktif kembali.",
+        "otherVisitUntil": "{name} bersama anak hingga {time}",
+        "otherVisit": "{name} bersama anak",
+        "otherStay": "{name} tetap bersama anak. Peringatan suara nonaktif.",
+        "alertsOn": "Aktifkan peringatan",
+        "otherEnded": "{name} tidak lagi bersama anak. Peringatan aktif kembali.",
+        "otherUnconfirmed": "{name} tidak mengonfirmasi. Peringatan aktif kembali.",
+        "otherLostNamed": "Perangkat {name} tidak terhubung. Peringatan aktif kembali.",
+        "otherLostAnon": "Perangkat orang tua lainnya tidak terhubung. Peringatan aktif kembali.",
+        "otherParent": "Orang tua lainnya"
       },
       "batteryAlert": {
         "label": "Baterai perangkat bayi",
@@ -1100,6 +1125,15 @@
     "parent": {
       "quietUnknownWeb": "Mode tenang tidak diketahui · nyalakan di perangkat bayi",
       "rereportCue": "Bayi bersuara lagi",
+      "otherVisit": "{name} bersama anak",
+      "otherVisitUntil": "{name} bersama anak sampai {time}",
+      "otherStay": "{name} tetap bersama anak. Peringatan suara nonaktif.",
+      "alertsOn": "Aktifkan peringatan",
+      "childEnded": "{name} tidak lagi bersama anak. Peringatan aktif kembali.",
+      "childUnconfirmed": "{name} tidak mengonfirmasi. Peringatan aktif kembali.",
+      "childLost": "Perangkat {name} tidak terhubung. Peringatan aktif kembali.",
+      "childLostNoName": "Perangkat orang tua lainnya tidak terhubung. Peringatan aktif kembali.",
+      "otherParent": "Orang tua lainnya",
       "soundGate": "Ketuk untuk menyalakan suara peringatan",
       "soundGateTitle": "Suara peringatan mati",
       "soundGateBody": "Peramban Anda butuh satu ketukan sebelum GuardedSleep boleh memutar peringatan.",

@@ -94,7 +94,9 @@
       "promptText": "아기 기기가 아직 연결되지 않았습니다. 계속 시도할까요, 아니면 모니터링을 중지할까요?",
       "actionKeepTrying": "계속 시도",
       "actionStopMonitoring": "모니터링 중지",
-      "actionClaim": "제가 갈게요"
+      "actionGoToChild": "아이에게 갑니다",
+      "otherChildPublic": "다른 보호자가 아이 곁에 있습니다",
+      "otherChildNamed": "{name}님이 아이 곁에 있습니다"
     },
     "ui": {
       "common": {
@@ -377,7 +379,7 @@
       "listen": {
         "idle": "듣기",
         "disabled": "연결되면 들을 수 있어요",
-        "idleSub": "방 소리 1분 듣기",
+        "idleSub": "1분 듣기",
         "line": "듣는 중, {seconds}초",
         "extend": "+1분",
         "stop": "중지",
@@ -393,8 +395,8 @@
         "rule": "이 기기에서만 적용됩니다. 1분간 울면 다시 알립니다.",
         "chip": "조용히",
         "extend": "+10분",
-        "gentleNote": "다시 지켜보는 중. 부드러운 알림은 {time}까지",
-        "watchingNote": "지켜보는 중.",
+        "gentleNote": "알림이 다시 켜졌습니다. {time}까지 부드럽게",
+        "watchingNote": "알림 켜짐.",
         "breakthroughNote": "1분간 큰 소리. 조용히 종료"
       },
       "probe": {
@@ -925,12 +927,35 @@
         "counterA11y": "{duration}, {time}부터",
         "sentenceSound": "방 소리가 이 기기에서 재생되고 있어요.",
         "testHeadline": "테스트 알림을 받았습니다",
-        "testSilent": "아기 기기는 조용했습니다.",
-        "claimAction": "아기에게 갈게요",
-        "claimDelivered": "다른 보호자 기기가 가는 것을 알고 있어요.",
-        "claimNotDelivered": "다른 보호자 기기에 닿지 않았어요. 두 기기 모두 계속 알려요.",
-        "otherGoingToBaby": "{name}이(가) 아기에게 가고 있어요 · {time}",
-        "otherParentDefaultName": "다른 보호자 기기"
+        "testSilent": "아기 기기는 조용했습니다."
+      },
+      "child": {
+        "go": "아이에게 갑니다",
+        "stay": "아이 곁에 머뭅니다",
+        "stayHint": "길게 눌러 아이 곁에 머물기",
+        "stayArmed": "5초 안에 다시 눌러 머물기",
+        "leave": "더 이상 아이 곁에 없음",
+        "yes": "예, 아직 아이 곁에 있어요",
+        "question": "아직 아이 곁에 있나요?",
+        "visitUntil": "{time}까지 아이 곁에",
+        "quietNamed": "{name}님의 기기는 조용히 유지됩니다.",
+        "quietAnon": "다른 보호자의 기기는 조용히 유지됩니다.",
+        "stayQuietNamed": "아이 곁에 머뭅니다.{name}님의 기기는 조용히 유지됩니다.",
+        "stayQuietAnon": "아이 곁에 머뭅니다.다른 보호자의 기기는 조용히 유지됩니다.",
+        "staying": "아이 곁에 머뭅니다",
+        "notReachedNamed": "{name}님의 기기에 연결되지 않았습니다. 계속 알립니다",
+        "notReachedAnon": "다른 보호자의 기기에 연결되지 않았습니다. 계속 알립니다",
+        "nobodyElse": "연결된 다른 기기가 없습니다. 다른 사람에게는 알리지 않습니다.",
+        "notConfirmed": "확인되지 않았습니다. 알림이 다시 켜졌습니다.",
+        "otherVisitUntil": "{name}님이 {time}까지 아이 곁에 있습니다",
+        "otherVisit": "{name}님이 아이 곁에 있습니다",
+        "otherStay": "{name}님이 아이 곁에 머뭅니다. 소리 알림이 꺼져 있습니다.",
+        "alertsOn": "알림 켜기",
+        "otherEnded": "{name}님이 더 이상 아이 곁에 없습니다. 알림이 다시 켜졌습니다.",
+        "otherUnconfirmed": "{name}님이 확인하지 않았습니다. 알림이 다시 켜졌습니다.",
+        "otherLostNamed": "{name}님의 기기가 연결되어 있지 않습니다. 알림이 다시 켜졌습니다.",
+        "otherLostAnon": "다른 보호자의 기기가 연결되어 있지 않습니다. 알림이 다시 켜졌습니다.",
+        "otherParent": "다른 보호자"
       },
       "batteryAlert": {
         "label": "아기 기기 배터리",
@@ -1100,6 +1125,15 @@
     "parent": {
       "quietUnknownWeb": "조용 모드 알 수 없음 · 아기 기기에서 켜세요",
       "rereportCue": "아기가 다시 소리를 냈어요",
+      "otherVisit": "{name}님이 아이 곁에 있습니다",
+      "otherVisitUntil": "{name}님이 {time}까지 아이 곁에 있습니다",
+      "otherStay": "{name}님이 아이 곁에 머뭅니다. 소리 알림이 꺼져 있습니다.",
+      "alertsOn": "알림 켜기",
+      "childEnded": "{name}님이 더 이상 아이 곁에 없습니다. 알림이 다시 켜졌습니다.",
+      "childUnconfirmed": "{name}님이 확인하지 않았습니다. 알림이 다시 켜졌습니다.",
+      "childLost": "{name}님의 기기가 연결되어 있지 않습니다. 알림이 다시 켜졌습니다.",
+      "childLostNoName": "다른 보호자의 기기가 연결되어 있지 않습니다. 알림이 다시 켜졌습니다.",
+      "otherParent": "다른 보호자",
       "soundGate": "탭해서 알림음 켜기",
       "soundGateTitle": "알림 소리가 꺼져 있어요",
       "soundGateBody": "GuardedSleep이 알림을 재생하려면 브라우저에서 한 번 탭해야 해요.",

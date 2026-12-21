@@ -24,7 +24,7 @@ The parent SHALL be able to silence noise alerts on this parent device with one 
 #### Scenario: A tap on the Quiet chip ends Quiet
 
 - **WHEN** Quiet runs until 03:12 and Anna taps the Quiet chip at 03:05
-- **THEN** Quiet ends at once, the status line reads "Watching.", and nothing vibrates
+- **THEN** Quiet ends at once, the status line reads "Alerts on.", and nothing vibrates
 
 ### Requirement: Quiet ends at its time or by a breakthrough
 
@@ -33,7 +33,7 @@ Quiet SHALL end in two ways only: at its shown time, or by a breakthrough when t
 #### Scenario: Quiet ends at its time in a quiet room
 
 - **WHEN** Quiet runs until 03:12 and the room is quiet at 03:12
-- **THEN** the status line changes to "Watching again. Gentle alert until 03:22" and nothing vibrates or sounds
+- **THEN** the status line changes to "Alerts on again. Gentle until 03:22" and nothing vibrates or sounds
 
 #### Scenario: Sustained crying breaks through Quiet
 
@@ -158,7 +158,7 @@ Quiet SHALL stay on the device where it was tapped. It SHALL send nothing to the
 #### Scenario: A child state ends the own Quiet
 
 - **WHEN** Anna's Quiet runs until 03:12, she taps "I'm going to the child" at 03:05, and taps "No longer with the child" at 03:10
-- **THEN** her Quiet ends at 03:05 and the line reads "With the child until 03:20", and at 03:10 the line reads "Watching." and Quiet does not come back
+- **THEN** her Quiet ends at 03:05 and the line reads "With the child until 03:20", and at 03:10 the line reads "Alerts on." and Quiet does not come back
 
 #### Scenario: Both parents tap Quiet
 
@@ -205,7 +205,7 @@ A parent device silenced by the other parent's child state SHALL show that state
 
 #### Scenario: The lock screen shows no name
 
-- **WHEN** Anna holds a visit and Ben's phone is locked
+- **WHEN** Anna holds a visit and Ben's device is locked
 - **THEN** the notification about the state reads "The other parent is with the child" without a name, and the name shows after unlock
 
 ### Requirement: With the child asks at intervals
@@ -239,7 +239,7 @@ If the other parent device is not reached, if the device in the state is lost fo
 #### Scenario: The device with the child is lost (failure)
 
 - **WHEN** at 03:08 Anna's device loses the connection and is not back by 03:09, more than 60 s, without an active ending
-- **THEN** Ben's device vibrates, shows "Anna's phone is not connected. This phone is watching again." and alerts normally from then
+- **THEN** Ben's device vibrates, shows "Anna's device is not connected. Alerts on again." and alerts normally from then
 
 ### Requirement: Staying with the child starts a state with a hold
 
@@ -248,7 +248,7 @@ A parent SHALL be able to hold "I'm staying with the child" ("Ich bleibe beim Ki
 #### Scenario: Staying from the state card
 
 - **WHEN** Anna is "With the child" at 03:10 and holds "I'm staying with the child" on the state card
-- **THEN** her device reads "Staying with the child. Ben's phone stays quiet." and asks nothing at 03:17, and Ben's device reads "Anna is staying with the child. Noise alerts off." with the button "Alerts on" and does not vibrate
+- **THEN** her device reads "Staying with the child. Ben's device stays quiet." and asks nothing at 03:17, and Ben's device reads "Anna is staying with the child. Noise alerts off." with the button "Alerts on" and does not vibrate
 
 #### Scenario: Staying without a running state
 
@@ -292,7 +292,7 @@ Staying SHALL end on "No longer with the child" (plain tap), on "Alerts on" on t
 #### Scenario: The staying device dies (failure)
 
 - **WHEN** Anna's battery dies at 04:10 and it is 04:11 (more than 60 s without a connection)
-- **THEN** Ben's device vibrates, shows "Anna's phone is not connected. This phone is watching again." and alerts normally
+- **THEN** Ben's device vibrates, shows "Anna's device is not connected. Alerts on again." and alerts normally
 
 #### Scenario: Monitoring stopped while staying (failure)
 

@@ -94,7 +94,9 @@
       "promptText": "宝宝设备尚未连接。继续尝试还是停止监护？",
       "actionKeepTrying": "继续尝试",
       "actionStopMonitoring": "停止监护",
-      "actionClaim": "我去看看"
+      "actionGoToChild": "我去看孩子",
+      "otherChildPublic": "另一位家长在孩子身边",
+      "otherChildNamed": "{name}正在孩子身边"
     },
     "ui": {
       "common": {
@@ -377,7 +379,7 @@
       "listen": {
         "idle": "收听",
         "disabled": "连接后即可收听",
-        "idleSub": "收听房间 1 分钟",
+        "idleSub": "收听 1 分钟",
         "line": "正在收听，{seconds} 秒",
         "extend": "+1 分钟",
         "stop": "停止",
@@ -393,8 +395,8 @@
         "rule": "仅限此设备。哭闹 1 分钟后再次报警。",
         "chip": "静音",
         "extend": "+10 分钟",
-        "gentleNote": "已恢复监听。柔和提醒至 {time}",
-        "watchingNote": "监听中。",
+        "gentleNote": "提醒已重新开启。柔和提醒至 {time}",
+        "watchingNote": "提醒已开启。",
         "breakthroughNote": "持续大声 1 分钟。静音已结束"
       },
       "probe": {
@@ -925,12 +927,35 @@
         "counterA11y": "{duration}，自 {time} 起",
         "sentenceSound": "房间声音正在此设备上播放。",
         "testHeadline": "已收到测试提醒",
-        "testSilent": "宝宝设备保持安静。",
-        "claimAction": "我去看宝宝",
-        "claimDelivered": "另一台家长设备已知道你要去。",
-        "claimNotDelivered": "无法联系到另一台家长设备。两台设备都会继续提醒。",
-        "otherGoingToBaby": "{name}正在去看宝宝 · {time}",
-        "otherParentDefaultName": "另一台家长设备"
+        "testSilent": "宝宝设备保持安静。"
+      },
+      "child": {
+        "go": "我去看孩子",
+        "stay": "我留在孩子身边",
+        "stayHint": "按住以留在孩子身边",
+        "stayArmed": "5 秒内再次操作即可留下",
+        "leave": "不再在孩子身边",
+        "yes": "是，仍在孩子身边",
+        "question": "还在孩子身边吗？",
+        "visitUntil": "陪孩子到 {time}",
+        "quietNamed": "{name}的设备保持静音。",
+        "quietAnon": "另一位家长的设备保持静音。",
+        "stayQuietNamed": "正留在孩子身边。{name}的设备保持静音。",
+        "stayQuietAnon": "正留在孩子身边。另一位家长的设备保持静音。",
+        "staying": "正留在孩子身边",
+        "notReachedNamed": "{name}的设备未联系上，它仍会提醒",
+        "notReachedAnon": "另一位家长的设备未联系上，它仍会提醒",
+        "nobodyElse": "没有连接其他设备。不会提醒其他人。",
+        "notConfirmed": "未确认。提醒已重新开启。",
+        "otherVisitUntil": "{name}陪孩子到 {time}",
+        "otherVisit": "{name}正在孩子身边",
+        "otherStay": "{name}留在孩子身边。噪音提醒已关闭。",
+        "alertsOn": "开启提醒",
+        "otherEnded": "{name}不再在孩子身边。提醒已重新开启。",
+        "otherUnconfirmed": "{name}未确认。提醒已重新开启。",
+        "otherLostNamed": "{name}的设备未连接。提醒已重新开启。",
+        "otherLostAnon": "另一位家长的设备未连接。提醒已重新开启。",
+        "otherParent": "另一位家长"
       },
       "batteryAlert": {
         "label": "宝宝设备电量",
@@ -1100,6 +1125,15 @@
     "parent": {
       "quietUnknownWeb": "安静模式未知 · 请在宝宝设备上开启",
       "rereportCue": "宝宝又发出了声音",
+      "otherVisit": "{name}正在孩子身边",
+      "otherVisitUntil": "{name}正在孩子身边，直到 {time}",
+      "otherStay": "{name}留在孩子身边。噪音提醒已关闭。",
+      "alertsOn": "开启提醒",
+      "childEnded": "{name}不再在孩子身边。提醒已重新开启。",
+      "childUnconfirmed": "{name}未确认。提醒已重新开启。",
+      "childLost": "{name}的设备未连接。提醒已重新开启。",
+      "childLostNoName": "另一位家长的设备未连接。提醒已重新开启。",
+      "otherParent": "另一位家长",
       "soundGate": "点按以开启提醒声音",
       "soundGateTitle": "提醒声音已关闭",
       "soundGateBody": "浏览器需要先点按一次，GuardedSleep 才能播放提醒。",

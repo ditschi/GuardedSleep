@@ -94,7 +94,9 @@
       "promptText": "Dispozitivul bebelușului nu este încă conectat. Încerci în continuare sau oprești monitorizarea?",
       "actionKeepTrying": "Continuă să încerci",
       "actionStopMonitoring": "Oprește monitorizarea",
-      "actionClaim": "Merg eu"
+      "actionGoToChild": "Merg la copil",
+      "otherChildPublic": "Celălalt părinte este cu copilul",
+      "otherChildNamed": "{name} este cu copilul"
     },
     "ui": {
       "common": {
@@ -377,7 +379,7 @@
       "listen": {
         "idle": "Ascultă",
         "disabled": "Ascultă când ești conectat",
-        "idleSub": "Ascultă camera 1 min",
+        "idleSub": "Ascultă 1 min",
         "line": "Ascult, {seconds} s",
         "extend": "+1 min",
         "stop": "Stop",
@@ -393,8 +395,8 @@
         "rule": "Doar acest dispozitiv. Alarmă din nou după 1 min de plâns.",
         "chip": "Liniște",
         "extend": "+10 min",
-        "gentleNote": "Supraveghez din nou. Alarmă blândă până la {time}",
-        "watchingNote": "Supraveghere.",
+        "gentleNote": "Alarme din nou pornite. Blânde până la {time}",
+        "watchingNote": "Alarme pornite.",
         "breakthroughNote": "Zgomot 1 min. Liniștea s-a încheiat"
       },
       "probe": {
@@ -925,12 +927,35 @@
         "counterA11y": "{duration}, din {time}",
         "sentenceSound": "Sunetul camerei se redă pe acest dispozitiv.",
         "testHeadline": "Alertă de test primită",
-        "testSilent": "Dispozitivul copilului a rămas silențios.",
-        "claimAction": "Merg la bebeluș",
-        "claimDelivered": "Celălalt dispozitiv de părinte știe că mergi.",
-        "claimNotDelivered": "Celălalt dispozitiv de părinte nu a putut fi contactat. Ambele dispozitive continuă să alerteze.",
-        "otherGoingToBaby": "{name} merge la bebeluș · {time}",
-        "otherParentDefaultName": "Celălalt dispozitiv de părinte"
+        "testSilent": "Dispozitivul copilului a rămas silențios."
+      },
+      "child": {
+        "go": "Merg la copil",
+        "stay": "Rămân cu copilul",
+        "stayHint": "Ține apăsat pentru a rămâne cu copilul",
+        "stayArmed": "Activează din nou în 5 s pentru a rămâne",
+        "leave": "Nu mai sunt cu copilul",
+        "yes": "Da, încă cu copilul",
+        "question": "Încă cu copilul?",
+        "visitUntil": "Cu copilul până la {time}",
+        "quietNamed": "Dispozitivul lui {name} rămâne tăcut.",
+        "quietAnon": "Dispozitivul celuilalt părinte rămâne tăcut.",
+        "stayQuietNamed": "Rămâne cu copilul. Dispozitivul lui {name} rămâne tăcut.",
+        "stayQuietAnon": "Rămâne cu copilul. Dispozitivul celuilalt părinte rămâne tăcut.",
+        "staying": "Rămâne cu copilul",
+        "notReachedNamed": "Dispozitivul lui {name} nu a fost atins, continuă să alerteze",
+        "notReachedAnon": "Dispozitivul celuilalt părinte nu a fost atins, continuă să alerteze",
+        "nobodyElse": "Niciun alt dispozitiv conectat. Nimeni altcineva nu este alertat.",
+        "notConfirmed": "Neconfirmat. Alarmele sunt din nou pornite.",
+        "otherVisitUntil": "{name} este cu copilul până la {time}",
+        "otherVisit": "{name} este cu copilul",
+        "otherStay": "{name} rămâne cu copilul. Alarmele de zgomot sunt oprite.",
+        "alertsOn": "Pornește alarmele",
+        "otherEnded": "{name} nu mai este cu copilul. Alarmele sunt din nou pornite.",
+        "otherUnconfirmed": "{name} nu a confirmat. Alarmele sunt din nou pornite.",
+        "otherLostNamed": "Dispozitivul lui {name} nu este conectat. Alarmele sunt din nou pornite.",
+        "otherLostAnon": "Dispozitivul celuilalt părinte nu este conectat. Alarmele sunt din nou pornite.",
+        "otherParent": "Celălalt părinte"
       },
       "batteryAlert": {
         "label": "Bateria dispozitivului bebelușului",
@@ -1100,6 +1125,15 @@
     "parent": {
       "quietUnknownWeb": "Mod silențios necunoscut · activează-l pe dispozitivul bebelușului",
       "rereportCue": "Bebelușul a făcut din nou zgomot",
+      "otherVisit": "{name} este cu copilul",
+      "otherVisitUntil": "{name} este cu copilul până la {time}",
+      "otherStay": "{name} rămâne cu copilul. Alarmele de zgomot sunt oprite.",
+      "alertsOn": "Pornește alarmele",
+      "childEnded": "{name} nu mai este cu copilul. Alarmele sunt din nou pornite.",
+      "childUnconfirmed": "{name} nu a confirmat. Alarmele sunt din nou pornite.",
+      "childLost": "Dispozitivul lui {name} nu este conectat. Alarmele sunt din nou pornite.",
+      "childLostNoName": "Dispozitivul celuilalt părinte nu este conectat. Alarmele sunt din nou pornite.",
+      "otherParent": "Celălalt părinte",
       "soundGate": "Atinge pentru a activa sunetul alertelor",
       "soundGateTitle": "Sunetul alertelor este oprit",
       "soundGateBody": "Browserul are nevoie de o atingere înainte ca GuardedSleep să poată reda alerte.",

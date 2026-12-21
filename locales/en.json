@@ -105,7 +105,9 @@
       "promptText": "The baby device is not connected yet. Keep trying or stop monitoring?",
       "actionKeepTrying": "Keep trying",
       "actionStopMonitoring": "Stop monitoring",
-      "actionClaim": "I'm going"
+      "actionGoToChild": "I'm going to the child",
+      "otherChildPublic": "The other parent is with the child",
+      "otherChildNamed": "{name} is with the child"
     },
     "ui": {
       "common": {
@@ -439,7 +441,7 @@
       "listen": {
         "idle": "Listen",
         "disabled": "Listen when connected",
-        "idleSub": "Hear the room for 1 min",
+        "idleSub": "Listen in for 1 min",
         "line": "Listening, {seconds} s",
         "extend": "+1 min",
         "stop": "Stop",
@@ -450,9 +452,9 @@
         "stateOff": "Not listening"
       },
       "statusLine": {
-        "atOnce": "Watching. Noise alerts you at once",
-        "screenOnly": "Watching. Noise lights the screen only, no sound",
-        "custom": "Watching. {alerts}",
+        "atOnce": "Alerts on. Noise alerts you at once",
+        "screenOnly": "Alerts on. Noise lights the screen only, no sound",
+        "custom": "Alerts on. {alerts}",
         "listening": "Listening to the room. Noise plays it, no alarm tone",
         "noiseNow": "Noise heard. Alerting you now"
       },
@@ -462,8 +464,8 @@
         "rule": "Only this device. Alerts again after 1 min of crying.",
         "chip": "Quiet",
         "extend": "+10 min",
-        "gentleNote": "Watching again. Gentle alert until {time}",
-        "watchingNote": "Watching.",
+        "gentleNote": "Alerts on again. Gentle until {time}",
+        "watchingNote": "Alerts on.",
         "breakthroughNote": "Loud for 1 min. Quiet ended"
       },
       "probe": {
@@ -1031,12 +1033,35 @@
         "counterA11y": "{duration}, since {time}",
         "sentenceSound": "The room sound is playing on this device.",
         "testHeadline": "Test alert received",
-        "testSilent": "The baby device stayed silent.",
-        "claimAction": "I'm going to the child",
-        "claimDelivered": "The other parent device knows you're going.",
-        "claimNotDelivered": "The other parent device could not be reached. Both devices keep alerting.",
-        "otherGoingToBaby": "{name} is going to the child · {time}",
-        "otherParentDefaultName": "The other parent device"
+        "testSilent": "The baby device stayed silent."
+      },
+      "child": {
+        "go": "I'm going to the child",
+        "stay": "I'm staying with the child",
+        "stayHint": "Hold to stay with the child",
+        "stayArmed": "Activate again within 5 s to stay",
+        "leave": "No longer with the child",
+        "yes": "Yes, still with the child",
+        "question": "Still with the child?",
+        "visitUntil": "With the child until {time}",
+        "quietNamed": "{name}'s device stays quiet.",
+        "quietAnon": "The other parent's device stays quiet.",
+        "stayQuietNamed": "Staying with the child. {name}'s device stays quiet.",
+        "stayQuietAnon": "Staying with the child. The other parent's device stays quiet.",
+        "staying": "Staying with the child",
+        "notReachedNamed": "{name}'s device not reached, it keeps alerting",
+        "notReachedAnon": "The other parent's device not reached, it keeps alerting",
+        "nobodyElse": "No other device is connected. Nobody else is alerted.",
+        "notConfirmed": "Not confirmed. Alerts are on again.",
+        "otherVisitUntil": "{name} is with the child until {time}",
+        "otherVisit": "{name} is with the child",
+        "otherStay": "{name} is staying with the child. Noise alerts off.",
+        "alertsOn": "Alerts on",
+        "otherEnded": "{name} is no longer with the child. Alerts on again.",
+        "otherUnconfirmed": "{name} did not confirm. Alerts on again.",
+        "otherLostNamed": "{name}'s device is not connected. Alerts on again.",
+        "otherLostAnon": "The other parent's device is not connected. Alerts on again.",
+        "otherParent": "The other parent"
       },
       "batteryAlert": {
         "label": "Baby device battery",
@@ -1207,6 +1232,15 @@
     "parent": {
       "quietUnknownWeb": "Quiet mode unknown · turn it on at the baby device",
       "rereportCue": "Your child made a sound again",
+      "otherVisit": "{name} is with the child",
+      "otherVisitUntil": "{name} is with the child until {time}",
+      "otherStay": "{name} is staying with the child. Noise alerts off.",
+      "alertsOn": "Alerts on",
+      "childEnded": "{name} is no longer with the child. Alerts on again.",
+      "childUnconfirmed": "{name} did not confirm. Alerts on again.",
+      "childLost": "{name}'s device is not connected. Alerts on again.",
+      "childLostNoName": "The other parent's device is not connected. Alerts on again.",
+      "otherParent": "The other parent",
       "soundGate": "Tap to turn on alert sound",
       "soundGateTitle": "Alert sound is off",
       "soundGateBody": "Your browser needs one tap before GuardedSleep may play alerts.",

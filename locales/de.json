@@ -97,7 +97,9 @@
       "promptText": "Das Babygerät ist noch nicht verbunden. Weiter versuchen oder die Überwachung beenden?",
       "actionKeepTrying": "Weiter versuchen",
       "actionStopMonitoring": "Überwachung beenden",
-      "actionClaim": "Ich gehe"
+      "actionGoToChild": "Ich gehe zum Kind",
+      "otherChildPublic": "Der andere Elternteil ist beim Kind",
+      "otherChildNamed": "{name} ist beim Kind"
     },
     "ui": {
       "common": {
@@ -431,7 +433,7 @@
       "listen": {
         "idle": "Zuhören",
         "disabled": "Zuhören, sobald verbunden",
-        "idleSub": "Raum 1 Min. hören",
+        "idleSub": "1 Min. reinhören",
         "line": "Hört zu, {seconds} s",
         "extend": "+1 Min.",
         "stop": "Stopp",
@@ -442,9 +444,9 @@
         "stateOff": "Hört nicht zu"
       },
       "statusLine": {
-        "atOnce": "Überwachung läuft. Geräusche alarmieren sofort",
-        "screenOnly": "Überwachung läuft. Geräusche erhellen nur den Bildschirm, kein Ton",
-        "custom": "Überwachung läuft. {alerts}",
+        "atOnce": "Alarme an. Geräusche alarmieren sofort",
+        "screenOnly": "Alarme an. Geräusche erhellen nur den Bildschirm, kein Ton",
+        "custom": "Alarme an. {alerts}",
         "listening": "Du hörst den Raum. Geräusche spielen ihn ab, kein Alarmton",
         "noiseNow": "Geräusch gehört. Du wirst gerade alarmiert"
       },
@@ -454,8 +456,8 @@
         "rule": "Nur dieses Gerät. Alarm wieder nach 1 Min. Weinen.",
         "chip": "Ruhe",
         "extend": "+10 Min.",
-        "gentleNote": "Wacht wieder. Sanfter Alarm bis {time}",
-        "watchingNote": "Wacht.",
+        "gentleNote": "Alarme wieder an. Sanft bis {time}",
+        "watchingNote": "Alarme an.",
         "breakthroughNote": "1 Min. laut. Ruhe beendet"
       },
       "probe": {
@@ -1003,12 +1005,35 @@
         "counterA11y": "{duration}, seit {time}",
         "sentenceSound": "Der Raumton wird auf diesem Gerät abgespielt.",
         "testHeadline": "Testalarm empfangen",
-        "testSilent": "Das Babygerät blieb still.",
-        "claimAction": "Ich gehe zum Kind",
-        "claimDelivered": "Das andere Elterngerät weiß, dass du gehst.",
-        "claimNotDelivered": "Das andere Elterngerät war nicht erreichbar. Beide Geräte alarmieren weiter.",
-        "otherGoingToBaby": "{name} geht zum Kind · {time}",
-        "otherParentDefaultName": "Das andere Elterngerät"
+        "testSilent": "Das Babygerät blieb still."
+      },
+      "child": {
+        "go": "Ich gehe zum Kind",
+        "stay": "Ich bleibe beim Kind",
+        "stayHint": "Halten: Ich bleibe beim Kind",
+        "stayArmed": "Innerhalb von 5 s erneut aktivieren",
+        "leave": "Nicht mehr beim Kind",
+        "yes": "Ja, noch beim Kind",
+        "question": "Noch beim Kind?",
+        "visitUntil": "Beim Kind bis {time}",
+        "quietNamed": "Das Gerät von {name} bleibt still.",
+        "quietAnon": "Das andere Gerät bleibt still.",
+        "stayQuietNamed": "Bleibt beim Kind. Das Gerät von {name} bleibt still.",
+        "stayQuietAnon": "Bleibt beim Kind. Das andere Gerät bleibt still.",
+        "staying": "Bleibt beim Kind",
+        "notReachedNamed": "Das Gerät von {name} nicht erreicht, es alarmiert weiter",
+        "notReachedAnon": "Das andere Gerät nicht erreicht, es alarmiert weiter",
+        "nobodyElse": "Kein anderes Gerät verbunden. Niemand sonst wird alarmiert.",
+        "notConfirmed": "Nicht bestätigt. Alarme sind wieder an.",
+        "otherVisitUntil": "{name} ist beim Kind bis {time}",
+        "otherVisit": "{name} ist beim Kind",
+        "otherStay": "{name} bleibt beim Kind. Geräusch-Alarme aus.",
+        "alertsOn": "Alarme an",
+        "otherEnded": "{name} ist nicht mehr beim Kind. Alarme wieder an.",
+        "otherUnconfirmed": "{name} hat nicht bestätigt. Alarme wieder an.",
+        "otherLostNamed": "Das Gerät von {name} ist nicht verbunden. Alarme wieder an.",
+        "otherLostAnon": "Das Gerät des anderen Elternteils ist nicht verbunden. Alarme wieder an.",
+        "otherParent": "Der andere Elternteil"
       },
       "batteryAlert": {
         "label": "Akku des Babygeräts",
@@ -1191,6 +1216,15 @@
     "parent": {
       "quietUnknownWeb": "Ruhemodus unbekannt · am Babygerät einschalten",
       "rereportCue": "Das Kind macht wieder Geräusche",
+      "otherVisit": "{name} ist beim Kind",
+      "otherVisitUntil": "{name} ist beim Kind bis {time}",
+      "otherStay": "{name} bleibt beim Kind. Geräusch-Alarme aus.",
+      "alertsOn": "Alarme an",
+      "childEnded": "{name} ist nicht mehr beim Kind. Alarme wieder an.",
+      "childUnconfirmed": "{name} hat nicht bestätigt. Alarme wieder an.",
+      "childLost": "Das Gerät von {name} ist nicht verbunden. Alarme wieder an.",
+      "childLostNoName": "Das Gerät des anderen Elternteils ist nicht verbunden. Alarme wieder an.",
+      "otherParent": "Der andere Elternteil",
       "soundGate": "Tippen, um den Alarmton zu aktivieren",
       "soundGateTitle": "Der Alarmton ist aus",
       "soundGateBody": "Dein Browser braucht einen Tipp, bevor GuardedSleep Alarme abspielen darf.",
