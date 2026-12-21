@@ -12,6 +12,8 @@ import org.guardedsleep.app.ui.common.LocalUiEnv
 import org.guardedsleep.app.ui.model.BabyMonitorState
 import org.guardedsleep.app.ui.model.DevSettings
 import org.guardedsleep.app.ui.model.DevSettingsState
+import org.guardedsleep.app.ui.model.ReviewLabel
+import org.guardedsleep.app.ui.model.ReviewState
 import org.guardedsleep.app.ui.model.Theme
 import org.guardedsleep.app.ui.screens.BabyMonitorScreen
 import org.guardedsleep.app.ui.theme.GuardedSleepTheme
@@ -38,6 +40,18 @@ class BabyAutoLockTests : ShotBase() {
         override fun export() = Unit
 
         override fun deleteAll() = Unit
+
+        override val review: StateFlow<ReviewState> = MutableStateFlow(ReviewState())
+
+        override fun reviewOpen() = Unit
+
+        override fun reviewClose() = Unit
+
+        override fun play(base: String) = Unit
+
+        override fun stopPlayback() = Unit
+
+        override fun label(base: String, label: ReviewLabel) = Unit
     }
 
     /** Shows the screen, lets 31 s pass without a touch and tells whether it locked itself. */
