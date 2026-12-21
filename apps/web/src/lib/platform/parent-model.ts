@@ -10,7 +10,7 @@ import {
   type AlertSettingUi,
   type ChildEndKind,
   type ChildEndUi,
-  type OtherChildUi,
+  type OtherChildStateUi,
   type ConnectionPath,
   type ParentMonitorState,
   type PauseUi,
@@ -121,12 +121,12 @@ export class ParentModel {
   /** A noise event runs: set by every non-probe alert, cleared by the core's `noise_ended`. */
   private eventActive = false;
   /** The other parent's child state as the core relays it (`one-quiet-rule`); null when none. */
-  private otherChild: OtherChildUi | null = null;
+  private otherChildState: OtherChildStateUi | null = null;
   /** The name of the last state, kept for the end line (the core clears it with the state). */
   private otherChildName: string | null = null;
   /** "Alerts on" was tapped: the core stays released, so the state stays hidden until it ends. */
   private otherChildReleased = false;
-  private childEnd: ChildEndUi | null = null;
+  private otherChildEnd: ChildEndUi | null = null;
   private childEndUntil: number | null = null;
   /** The core's `alert_mode` is `screen_vibration`: no connection tone, vibration stays. */
   private toneless = false;
@@ -765,9 +765,9 @@ export class ParentModel {
   private onOtherChildState(e: EventOf<"other_child_state">): void {
     if (e.mode === "visit" || e.mode === "stay") {
       this.otherChildName = e.name === "" ? null : e.name;
-      this.childEnd = null;
+      this.otherChildEnd = null;
       this.childEndUntil = null;
-      this.otherChild = this.otherChildReleased
+      this.otherChildState = this.otherChildReleased
         ? null
         : {
             mode: e.mode,
@@ -777,8 +777,8 @@ export class ParentModel {
       return;
     }
     const released = this.otherChildReleased;
-    const hadState = this.otherChild !== null;
-    this.otherChild = null;
+    const hadState = this.otherChildState !== null;
+    this.otherChildState = null;
     this.otherChildReleased = false;
     const kind = e.reason === null ? null : endKindOf(e.reason);
     if (kind !== null) this.noteChildEnd(kind, hadState && !released);
@@ -788,28 +788,28 @@ export class ParentModel {
   /** The end line shows only for a state this device was silenced by and did not release. */
   private noteChildEnd(kind: ChildEndKind, show: boolean): void {
     if (!show) return;
-    this.childEnd = { kind, name: this.otherChildName };
+    this.otherChildEnd = { kind, name: this.otherChildName };
     this.childEndUntil = this.clock.wallMs() + CHILD_END_NOTE_MS;
   }
 
   /** "Alerts on": this device alerts again; the core stays released until the state ends. */
   alertsOn(): void {
-    this.otherChild = null;
+    this.otherChildState = null;
     this.otherChildReleased = true;
     this.publish(this.clock.elapsedMs());
   }
 
   private clearChildState(): void {
-    this.otherChild = null;
+    this.otherChildState = null;
     this.otherChildName = null;
     this.otherChildReleased = false;
-    this.childEnd = null;
+    this.otherChildEnd = null;
     this.childEndUntil = null;
   }
 
   private expireChildEnd(): void {
     if (this.childEndUntil !== null && this.clock.wallMs() >= this.childEndUntil) {
-      this.childEnd = null;
+      this.otherChildEnd = null;
       this.childEndUntil = null;
     }
   }
@@ -917,8 +917,8 @@ export class ParentModel {
       roomActiveSinceWallMs: this.roomActiveSinceWall,
       noiseAlertActive: this.eventActive,
       reReportCue: this.reReportCueUntil !== null && now < this.reReportCueUntil,
-      otherChild: this.otherChild,
-      childEnd: this.childEnd,
+      otherChildState: this.otherChildState,
+      otherChildEnd: this.otherChildEnd,
       listen: this.listen.mode,
       listenUntilElapsedMs: this.listen.until,
       alertSetting: this.alertSetting,

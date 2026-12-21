@@ -102,7 +102,7 @@ describe("statusLineOf", () => {
   it("the other parent's state outranks Quiet and Listen but not an alert", () => {
     const other = { mode: "visit", name: "Anna", untilWallMs: NOW + 300_000 } as const;
     const line = (over: Partial<ParentMonitorState>) =>
-      statusLineOf(up({ otherChild: other, ...over }), SOUND_AND_VIBRATION, NOW);
+      statusLineOf(up({ otherChildState: other, ...over }), SOUND_AND_VIBRATION, NOW);
     const otherLine = { kind: "other_child", ...other };
     expect(line({})).toEqual(otherLine);
     expect(line({ listen: "on" })).toEqual(otherLine);
@@ -118,7 +118,7 @@ describe("statusLineOf", () => {
   // spec: parent-alerts/a-web-parent-follows-the-state
   it("an end line stands in for the line until it goes", () => {
     expect(
-      statusLineOf(up({ childEnd: { kind: "lost", name: null } }), SOUND_AND_VIBRATION, NOW),
+      statusLineOf(up({ otherChildEnd: { kind: "lost", name: null } }), SOUND_AND_VIBRATION, NOW),
     ).toEqual({ kind: "child_end", end: "lost", name: null });
   });
 });

@@ -227,7 +227,18 @@ const WEB_ONLY_FIELDS: Record<string, string[]> = {
 // Android keeps the project server disclosure on AppState; the web keeps it on SettingsState.
 const KOTLIN_ONLY_FIELDS: Record<string, string[]> = {
   AppState: ["projectServer"],
+  // The web parent never starts a child state (`one-quiet-rule` (owner, 2026-12-20: the web parent only follows)):
+  // the offer, its own state, the question and the note are Android only.
+  ParentMonitorState: ["childGoOffered", "childState", "childQuestion", "childNote"],
 };
+
+// The intents of the same Android-only own state; the web parent has no button for them.
+const KOTLIN_ONLY_ACTIONS = [
+  "goToTheChild",
+  "stayWithTheChild",
+  "confirmStillWithTheChild",
+  "leaveTheChild",
+];
 
 describe("data classes mirror UiContract.kt", () => {
   const missed: MissedEventsUi = {
@@ -309,7 +320,7 @@ describe("AppController mirrors UiContract.kt", () => {
         name,
       ).toBe("function");
     }
-    for (const name of actions) {
+    for (const name of actions.filter((a) => !KOTLIN_ONLY_ACTIONS.includes(a))) {
       expect(typeof (fake as unknown as Record<string, unknown>)[name], name).toBe("function");
     }
     // Nothing extra on the web side besides the stores, the recorded calls and the web-only
@@ -340,7 +351,7 @@ describe("AppController mirrors UiContract.kt", () => {
     const own = Object.keys(fake).filter(
       (k) => !stores.includes(k) && k !== "calls" && !webOnly.includes(k),
     );
-    expect(sorted(own)).toEqual(sorted(actions));
+    expect(sorted(own)).toEqual(sorted(actions.filter((a) => !KOTLIN_ONLY_ACTIONS.includes(a))));
     expect(typeof fake.unlockSound).toBe("function");
     expect(typeof fake.soundUnlocked.subscribe).toBe("function");
   });

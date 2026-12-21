@@ -38,16 +38,16 @@ export function pauseEndedNoteShows(p: ParentMonitorState, wallMs: number): bool
 
 function otherParentLine(p: ParentMonitorState): StatusLine | null {
   if (p.link.phase !== "connected" || p.noiseAlertActive) return null;
-  if (p.otherChild !== null) {
+  if (p.otherChildState !== null) {
     return {
       kind: "other_child",
-      mode: p.otherChild.mode,
-      name: p.otherChild.name,
-      untilWallMs: p.otherChild.untilWallMs,
+      mode: p.otherChildState.mode,
+      name: p.otherChildState.name,
+      untilWallMs: p.otherChildState.untilWallMs,
     };
   }
-  if (p.childEnd !== null)
-    return { kind: "child_end", end: p.childEnd.kind, name: p.childEnd.name };
+  if (p.otherChildEnd !== null)
+    return { kind: "child_end", end: p.otherChildEnd.kind, name: p.otherChildEnd.name };
   return null;
 }
 

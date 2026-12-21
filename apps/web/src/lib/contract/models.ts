@@ -217,7 +217,7 @@ export type OtherParentUi = "connected" | "absent";
  * `name` is null when the baby unit holds no pairing name. The core silences this device; the page
  * only shows the line and offers "Alerts on" (a web parent never starts a state).
  */
-export interface OtherChildUi {
+export interface OtherChildStateUi {
   mode: "visit" | "stay";
   name: string | null;
   /** Wall-clock end of the visit (receipt time + the core's remaining time); null when unknown. */
@@ -258,9 +258,9 @@ export interface ParentMonitorState {
   /** A re-report of the running event: a short cue on the screen, a few seconds (`parent-alerts`). */
   reReportCue: boolean;
   /** The other parent's child state, or null (then the core alerts this device as usual). */
-  otherChild: OtherChildUi | null;
+  otherChildState: OtherChildStateUi | null;
   /** The end note of the other parent's state; null when none shows. */
-  childEnd: ChildEndUi | null;
+  otherChildEnd: ChildEndUi | null;
   listen: ListenMode;
   /**
    * The end of the one Listen on the core's clock (`listen_until`); null when none runs. The page
@@ -903,8 +903,8 @@ export function defaultParentMonitor(): ParentMonitorState {
     roomActiveSinceWallMs: null,
     noiseAlertActive: false,
     reReportCue: false,
-    otherChild: null,
-    childEnd: null,
+    otherChildState: null,
+    otherChildEnd: null,
     listen: "off",
     listenUntilElapsedMs: null,
     alertSetting: null,
