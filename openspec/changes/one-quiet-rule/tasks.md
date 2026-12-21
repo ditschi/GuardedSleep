@@ -80,14 +80,14 @@ Scenarios: `parent-alerts/a-web-parent-follows-the-state`, and the scenarios of 
 
 - [x] 7.1 Red: Vitest for the model states and a Playwright spec by stable ids; the hold control has the arm-and-confirm alternative on the keyboard.
 - [x] 7.2 Green: `parent-model.ts`, `alert-sink.ts` and the monitor components; screen-only questions where the browser cannot vibrate.
-- [ ] 7.3 Commit with the tests green.
+- [x] 7.3 Commit with the tests green.
 
 ## 8. Slice: copy, glossary, DSL verbs
 
-- [ ] 8.0 Copy round with the owner before the strings land: the 71-character Quiet line, the word "rings", the phone/device mix, the end texts on the silenced device, the clock time when staying, the "The other parent" fallback and the locale time formats (`design.md` "Open Questions").
-- [ ] 8.1 Copy keys for every string of the example map in `locales/en.json` and the 19 other locales (`machineTranslated`); alert, connection and child-state lines are `critical`; remove the keys of Undo, the soft-alert setting and the claim; the strings follow the copy round of 8.0. `just gen`.
-- [ ] 8.2 Add the glossary rows and the verbs in `AcceptanceParentAlerts.kt` for the new terms; keep existing rows.
-- [ ] 8.3 Commit.
+- [x] 8.0 Copy round with the owner (done 2026-12-21: every open point is settled in `design.md` "Open Questions" and marked in `example-map.md`) before the strings land: the 71-character Quiet line, the word "rings", the phone/device mix, the end texts on the silenced device, the clock time when staying, the "The other parent" fallback and the locale time formats (`design.md` "Open Questions").
+- [x] 8.1 Copy keys for every string of the example map in `locales/en.json` and the 19 other locales (`machineTranslated`); alert, connection and child-state lines are `critical`; remove the keys of Undo, the soft-alert setting and the claim; the strings follow the copy round of 8.0. `just gen`.
+- [x] 8.2 Add the glossary rows and the verbs in `AcceptanceParentAlerts.kt` for the new terms; keep existing rows.
+- [x] 8.3 Commit.
 
 ## 9. Slice: documents
 

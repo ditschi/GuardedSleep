@@ -578,7 +578,7 @@ fn the_holder_is_told_the_time_to_its_next_question_at_the_start_and_after_a_yes
 }
 
 #[test]
-// spec: parent-alerts/stay-with-the-child
+// spec: parent-alerts/staying-from-the-state-card
 fn a_stay_names_no_time_to_a_next_question() {
     let mut r = Run::quiet(&[(NOW, NOW)]);
     r.input_at(
