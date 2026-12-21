@@ -4,6 +4,7 @@
 //! name in the debug text, `ShortVibration`, until the green slice fixes the variant.
 
 use super::alert_sequence::{NOW, Run};
+use super::child_state_visit::{tone_or_channel, vibrations};
 use super::common::*;
 use super::pause_end::{ended_within, paused_monitor, start_pause};
 use crate::link::*;
@@ -180,4 +181,46 @@ fn a_noise_alert_without_the_marker_is_a_full_alarm_as_before() {
     let text = full_alarm(&mut r, 50_900, 1);
     assert!(text.contains("NoiseAlert"), "{text}");
     assert!(!text.contains("ShortVibration"), "{text}");
+}
+
+/// Event `seq` opens at `open` and re-reports every 5 s until `to`: nothing it does vibrates or
+/// sounds, whatever the alerts before it did.
+fn assert_calm_event(r: &mut Run, seq: u32, open: u64, to: u64) {
+    let before = (vibrations(r), tone_or_channel(r));
+    full_alarm(r, open, seq);
+    for ms in (open + 5_000..=to).step_by(5_000) {
+        let text = re_report(r, ms, seq);
+        assert!(!text.contains("ShortVibration"), "{text}");
+    }
+    r.advance_to(to + 1_000);
+    assert_eq!(
+        (vibrations(r), tone_or_channel(r)),
+        before,
+        "{:?}",
+        r.timeline
+    );
+}
+
+#[test]
+// spec: parent-alerts/paused-parent-gets-nothing-and-no-breakthrough
+fn a_quiet_without_an_alert_keeps_the_re_reports_of_an_event_that_opens_in_it_calm() {
+    let mut r = paused_monitor();
+    assert_calm_event(&mut r, 1, 5_000, 40_000);
+}
+
+#[test]
+// spec: parent-alerts/paused-parent-gets-nothing-and-no-breakthrough
+fn a_new_event_in_a_quiet_that_began_during_an_older_one_keeps_its_re_reports_calm() {
+    let mut r = after_a_full_alarm();
+    r.input_at(at(10_000), start_pause());
+    // The first event's window is over long before the second one opens in the same Quiet.
+    assert_calm_event(&mut r, 2, 150_000, 185_000);
+}
+
+#[test]
+// spec: parent-alerts/paused-parent-gets-nothing-and-no-breakthrough
+fn a_restored_quiet_keeps_the_re_reports_of_an_event_that_opens_afterwards_calm() {
+    let mut r = Run::quiet(&[(NOW, NOW)]);
+    r.input_at(at(1_000), LinkInput::RestorePause { until_ms: 600_000 });
+    assert_calm_event(&mut r, 1, 5_000, 40_000);
 }
