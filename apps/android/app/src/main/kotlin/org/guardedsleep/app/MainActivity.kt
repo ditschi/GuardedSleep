@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.guardedsleep.app.ui.GuardedSleepRoot
+import org.guardedsleep.app.ui.common.LocalManageGate
 import org.guardedsleep.app.ui.common.LocalOverKeyguard
 import org.guardedsleep.app.ui.common.LocalUnlockGate
 import org.guardedsleep.app.ui.common.SecureWindow
