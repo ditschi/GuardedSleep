@@ -266,13 +266,8 @@ impl BabyHub {
             self.send_to(holder, &result(id, Outcome::NobodyElse, String::new()), out);
             return;
         }
-        let msg = self.other_msg(
-            holder,
-            Frame {
-                reason: None,
-                ..frame
-            },
-        );
+        // The parser lets only an end carry a reason, so a start has none to strip.
+        let msg = self.other_msg(holder, frame);
         for to in &others {
             self.send_to(*to, &msg, out);
             if let Some(synced) = self.child.synced.get_mut(usize::from(to.0)) {

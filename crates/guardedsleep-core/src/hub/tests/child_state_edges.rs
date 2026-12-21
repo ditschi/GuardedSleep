@@ -56,24 +56,12 @@ fn a_refresh_relays_ask_in_ms_of_a_visit_and_drops_it_on_a_stay() {
 
 // spec: link-supervision/the-hub-adds-the-holder-s-name
 #[test]
-fn a_start_is_relayed_without_a_reason() {
+fn a_start_that_carries_a_reason_is_refused_so_no_relayed_start_has_one() {
     let mut hub = named_hub();
     let text =
         r#"{"type":"child_state","v":3,"id":1,"mode":"visit","lease_ms":90000,"reason":"ended"}"#;
     let out = deliver(&mut hub, id(0), T0, text);
-    for m in others(&out, 1) {
-        assert!(
-            matches!(
-                m,
-                DataMessage::ChildStateOther {
-                    mode: ChildStateMode::Visit,
-                    reason: None,
-                    ..
-                }
-            ),
-            "{m:?}"
-        );
-    }
+    assert_eq!(others(&out, 1), vec![], "{out:?}");
 }
 
 // spec: link-supervision/a-late-answer-is-not-delivered-failure
