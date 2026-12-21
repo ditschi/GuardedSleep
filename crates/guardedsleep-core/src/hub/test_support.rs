@@ -23,6 +23,17 @@ pub(super) fn link_config(i: u8) -> LinkConfig {
 }
 
 /// A hub of `n` baby links that is started at 0 (entropy 1).
+/// A started hub of the two given links (entropy `entropy`), both pinned and trusted.
+pub(super) fn trusted_pair(links: Vec<LinkConfig>, entropy: u64) -> BabyHub {
+    let mut hub = BabyHub::new(HubConfig { links }).expect("a valid hub");
+    hub.handle(0, HubInput::Start { entropy });
+    for i in [0, 1] {
+        pin(&mut hub, id(i));
+        trust(&mut hub, id(i));
+    }
+    hub
+}
+
 pub(super) fn started_hub(n: u8) -> BabyHub {
     let links = (0..n).map(link_config).collect();
     let mut hub = BabyHub::new(HubConfig { links }).expect("a valid hub");

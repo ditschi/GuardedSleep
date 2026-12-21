@@ -21,12 +21,7 @@ fn hub_with_names(names: [&str; 2]) -> BabyHub {
             c
         })
         .collect();
-    let mut hub = BabyHub::new(HubConfig { links }).expect("a valid hub");
-    hub.handle(0, HubInput::Start { entropy: 7 });
-    for i in [0, 1] {
-        pin(&mut hub, id(i));
-        trust(&mut hub, id(i));
-    }
+    let mut hub = trusted_pair(links, 7);
     tick(&mut hub, 1_000);
     hub
 }

@@ -17,12 +17,7 @@ fn holding() -> BabyHub {
         c.manager = i == 1;
         links.push(c);
     }
-    let mut hub = BabyHub::new(HubConfig { links }).expect("a valid hub");
-    hub.handle(0, HubInput::Start { entropy: 7 });
-    for i in [0, 1] {
-        pin(&mut hub, id(i));
-        trust(&mut hub, id(i));
-    }
+    let mut hub = trusted_pair(links, 7);
     tick(&mut hub, 1_000);
     deliver(&mut hub, id(0), T0, &start(1, "stay"));
     deliver(&mut hub, id(1), T0 + 100, &seen(1));

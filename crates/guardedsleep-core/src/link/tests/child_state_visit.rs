@@ -172,6 +172,38 @@ fn assert_one_normal_alert_within(r: &Run, from: u64, to: u64, what: &str) {
     );
 }
 
+/// The holder's own link drops at 10 s: its state ends as `lost` between 70 s and 100 s.
+pub(super) fn assert_lost_end_when_the_link_drops(mut r: Run) {
+    r.advance_to(10_000);
+    r.connected = false;
+    r.advance_to(150_000);
+    let ends = holder_ends(&r);
+    assert!(
+        matches!(ends.as_slice(), [(t, ChildStateReason::Lost)] if (70_000..=100_000).contains(t)),
+        "{ends:?}"
+    );
+}
+
+/// The question at `q` is not answered: it vibrates again 1 min later and the state ends 2 min
+/// after it as `unanswered`.
+pub(super) fn assert_unanswered_after(r: &mut Run, q: u64) {
+    r.advance_to(q + 3 * MIN);
+    assert_eq!(asks(r), vec![(q, 1), (q + MIN, 2)]);
+    assert_eq!(
+        holder_ends(r),
+        vec![(q + 2 * MIN, ChildStateReason::Unanswered)]
+    );
+}
+
+/// The actions hold a `child_state` message of the given `mode` (`"visit"` or `"stay"`).
+pub(super) fn assert_sent_new_state(sent: &[LinkAction], mode: &str) {
+    assert!(
+        sent.iter().any(|a| matches!(a,
+            LinkAction::SendData { text, .. } if text.contains("\"child_state\"") && text.contains(mode))),
+        "a new {mode} goes to the hub: {sent:?}"
+    );
+}
+
 /// A visit that starts at `from` asks nothing before `wait` and exactly once at it.
 fn assert_first_question_after(r: &mut Run, from: u64, wait: u64) {
     r.advance_to(from + wait - 1_000);
@@ -380,11 +412,7 @@ fn yes_sends_a_new_visit_and_the_next_question_comes_15_min_later() {
     r.l.trust_for_test();
     r.advance_to(first + 10_000);
     let sent = r.l.handle(first + 10_000, LinkInput::ConfirmChildState);
-    assert!(
-        sent.iter().any(|a| matches!(a,
-            LinkAction::SendData { text, .. } if text.contains("\"child_state\"") && text.contains("\"visit\""))),
-        "a new visit goes to the hub: {sent:?}"
-    );
+    assert_sent_new_state(&sent, "\"visit\"");
     r.advance_to(first + 10_000 + 15 * MIN + 1_000);
     assert_eq!(
         asks(&r).last().copied(),
@@ -400,12 +428,7 @@ fn yes_sends_a_new_visit_and_the_next_question_comes_15_min_later() {
 fn no_answer_vibrates_again_after_1_min_and_ends_after_2_min_without_a_gentle_start() {
     let mut r = visiting();
     let q = 1_000 + 30 * MIN;
-    r.advance_to(q + 3 * MIN);
-    assert_eq!(asks(&r), vec![(q, 1), (q + MIN, 2)]);
-    assert_eq!(
-        holder_ends(&r),
-        vec![(q + 2 * MIN, ChildStateReason::Unanswered)]
-    );
+    assert_unanswered_after(&mut r, q);
     r.noise_alert_at(at(q + 3 * MIN + 1_000));
     r.advance_to(q + 3 * MIN + 10_000);
     assert_eq!(soft_windows(&r), vec![], "no gentle start after any end");
@@ -432,15 +455,7 @@ fn no_longer_with_the_child_ends_the_state_without_a_second_vibration() {
 #[test]
 // spec: parent-alerts/the-device-with-the-child-is-lost-failure
 fn the_holder_ends_its_state_when_its_own_link_is_down_for_60_s() {
-    let mut r = visiting();
-    r.advance_to(10_000);
-    r.connected = false;
-    r.advance_to(150_000);
-    let ends = holder_ends(&r);
-    assert!(
-        matches!(ends.as_slice(), [(t, ChildStateReason::Lost)] if (70_000..=100_000).contains(t)),
-        "{ends:?}"
-    );
+    assert_lost_end_when_the_link_drops(visiting());
 }
 
 #[test]
