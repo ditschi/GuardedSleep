@@ -15,8 +15,8 @@ import uniffi.guardedsleep_core.LinkEvent
 /**
  * What the screen shows of the child state (`one-quiet-rule` D5): this device's own state, the
  * core's question, the answer of a start, and the other parent device's state. The core decides
- * every outcome and every question; this holds only what the screen shows and runs no timer. The
- * clock times are display arithmetic with the wall clock: the core sends no end time.
+ * every outcome and every question; this holds only what the screen shows and runs no timer. A
+ * clock time is the receipt time plus the remaining time the core names, never minutes of its own.
  */
 internal class ChildStateTracker(
     private val sink: AlertSink,
@@ -56,21 +56,24 @@ internal class ChildStateTracker(
         note = null
         question = null
         otherEnd = null
-        val now = clock.wallMs()
         own =
             when (mode) {
-                ChildModeUi.VISIT -> ChildStateUi(mode, untilWallMs = now + visitMs())
+                ChildModeUi.VISIT,
                 ChildModeUi.STAY -> ChildStateUi(mode)
             }
         syncOffer()
     }
 
-    /** "Yes, still here": the core confirms and asks again later; the shown time moves. */
+    /** "Yes, still here": the core confirms and tells the new time with its own event. */
     fun confirmed() {
         question = null
+    }
+
+    /** The core's time to the next question: shown as a clock time (receipt time + remaining). */
+    fun onOwnTime(e: LinkEvent.OwnChildStateTime) {
         val state = own ?: return
-        if (state.mode == ChildModeUi.VISIT)
-            own = state.copy(untilWallMs = clock.wallMs() + CONFIRM_MS)
+        val left = e.nextAskInMs
+        own = state.copy(untilWallMs = if (left == null) null else clock.wallMs() + left.toLong())
     }
 
     /** The parent left (or answered no): nothing remains of the state. */
@@ -134,6 +137,7 @@ internal class ChildStateTracker(
             otherHolds(
                 if (mode == ChildStateMode.STAY) ChildModeUi.STAY else ChildModeUi.VISIT,
                 name,
+                e.untilInMs,
             )
         } else {
             otherLetsGo(e.reason, name)
@@ -141,10 +145,11 @@ internal class ChildStateTracker(
         syncOffer()
     }
 
-    private fun otherHolds(ui: ChildModeUi, name: String?) {
+    private fun otherHolds(ui: ChildModeUi, name: String?, until: ULong?) {
         val since = other?.takeIf { it.mode == ui }?.sinceWallMs ?: clock.wallMs()
-        // No time until the core event carries one: filled when the core field lands.
-        val state = OtherChildStateUi(ui, name, since, untilWallMs = null)
+        val left = until?.toLong()
+        val state =
+            OtherChildStateUi(ui, name, since, untilWallMs = left?.let { clock.wallMs() + it })
         other = state
         otherEnd = null
         lastOtherName = name
@@ -187,13 +192,5 @@ internal class ChildStateTracker(
         if (offered == offeredToSink) return
         offeredToSink = offered
         sink.childGoOffered(offered)
-    }
-
-    private fun visitMs(): Long = if (alertRunning()) ALERT_VISIT_MS else QUIET_VISIT_MS
-
-    private companion object {
-        const val ALERT_VISIT_MS = 15 * 60_000L
-        const val QUIET_VISIT_MS = 30 * 60_000L
-        const val CONFIRM_MS = 15 * 60_000L
     }
 }

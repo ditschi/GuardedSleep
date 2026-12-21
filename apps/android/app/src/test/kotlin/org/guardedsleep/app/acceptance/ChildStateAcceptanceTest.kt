@@ -61,8 +61,8 @@ class ChildStateAcceptanceTest {
         val (anna, ben) = world.parents
 
         anna.goesToTheChild()
-        anna.seesWithTheChildUntil(30.minutes)
         world.passes(1.seconds)
+        anna.seesWithTheChildUntil(30.minutes - 1.seconds)
         ben.seesOtherParentWithTheChild()
 
         anna.staysWithTheChild()

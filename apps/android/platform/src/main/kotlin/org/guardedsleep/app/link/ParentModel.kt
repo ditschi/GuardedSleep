@@ -153,6 +153,7 @@ class ParentModel(
             // The child state (`one-quiet-rule`): the core decides, the model only shows.
             on<LinkEvent.ChildStateResult> { e, _ -> child.onResult(e) }
             on<LinkEvent.OtherChildState> { e, _ -> child.onOther(e) }
+            on<LinkEvent.OwnChildStateTime> { e, _ -> child.onOwnTime(e) }
             on<LinkEvent.ChildStateAsk> { _, _ -> child.onAsk() }
             on<LinkEvent.AskLoudChild> { e, _ -> child.onAskLoud(e) }
             on<LinkEvent.ChildStateEnded> { e, _ -> child.onEnded(e) }
