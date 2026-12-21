@@ -97,6 +97,6 @@ Scenarios: `parent-alerts/a-web-parent-follows-the-state`, and the scenarios of 
 
 ## 10. Close
 
-- [ ] 10.1 `just mutants` on the changed Rust with zero survivors (boundaries listed above).
-- [ ] 10.2 `just spec-check`, `just lint`, `openspec validate --all --strict`, `just test-affected` once after the last edit; the emulator gate, because the alert behaviour on Android changed.
+- [x] 10.1 `just mutants` on the changed Rust with zero survivors (boundaries listed above).
+- [ ] 10.2 `just spec-check`, `just lint`, `openspec validate --all --strict`, `just test-affected` once after the last edit (all four done, green); the emulator gate, because the alert behaviour on Android changed (not run here: emulator gate: see PR).
 - [ ] 10.3 Archive with `/openspec-archive-change`; update `docs/backlog.md`.
