@@ -173,7 +173,14 @@ fn a_start_or_refresh_needs_a_lease_and_only_an_end_or_none_may_have_none() {
         assert_eq!(parse(&zero), None, "{zero}");
         let one = format!(r#"{{"type":"child_state","v":3,"id":1,"mode":"{mode}","lease_ms":1}}"#);
         assert!(parse(&one).is_some(), "{one}");
+        let none = format!(r#"{{"type":"child_state","v":3,"id":1,"mode":"{mode}"}}"#);
+        assert_eq!(parse(&none), None, "a missing lease is refused: {none}");
     }
     let end = r#"{"type":"child_state","v":3,"id":1,"mode":"end","lease_ms":0}"#;
     assert!(parse(end).is_some());
+    let end_without = r#"{"type":"child_state","v":3,"id":1,"mode":"end"}"#;
+    assert!(
+        parse(end_without).is_some(),
+        "an end may leave the lease out"
+    );
 }
