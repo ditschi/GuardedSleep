@@ -102,6 +102,7 @@ fn a_resume_after_a_short_outage_uses_the_remaining_time() {
 }
 
 // spec: talk-back/hold-5-s-without-an-alert
+// spec: talk-back/reaction-after-the-talk
 #[test]
 fn a_talk_of_5_s_without_an_alert_starts_a_listen_of_60_s() {
     let mut w = talk_world();
