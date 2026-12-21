@@ -33,7 +33,8 @@ test("Quiet from the monitor, extend, end with the chip", async () => {
     // spec: parent-alerts/quiet-with-no-alert-running
     await parent.getByTestId("alert_pause_button").click();
     const banner = parent.getByTestId("pause_banner");
-    await expect(banner).toBeVisible();
+    // The banner ranks below the keep-awake warning (`banners.ts`), so it may sit in "+N more".
+    await withBanner(parent, "paused", (card) => expect(card).toBeVisible());
     await expect(parent.getByTestId("status_line")).toContainText("Quiet until");
 
     // spec: parent-alerts/extending-quiet-is-capped-at-30-minutes-remaining
