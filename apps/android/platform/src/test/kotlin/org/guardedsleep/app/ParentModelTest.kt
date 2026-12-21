@@ -391,7 +391,7 @@ class ParentModelTest {
         assertTrue("no start, no alert", sink.noise.isEmpty())
     }
 
-    // spec: parent-alerts/gentle-alerts-banner
+    // spec: parent-alerts/gentle-start-after-quiet-ended-at-its-time
     @Test
     fun theOpenSoftWindowReachesTheContractAsAWallClockEnd() {
         connected()
@@ -400,7 +400,6 @@ class ParentModelTest {
         assertEquals(clock.wall + 300_000L, model.state.value.softWindowUntilWallMs)
     }
 
-    // spec: parent-alerts/pause-during-the-gentle-window-shows-one-banner
     @Test
     fun aPauseInsideTheGentleWindowLeavesOnlyThePauseBanner() {
         // The core closes the window with its own event; the model follows, no platform rule.

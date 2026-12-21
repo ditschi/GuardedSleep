@@ -321,7 +321,7 @@ fn tones_while_listening(r: &Run) -> Vec<(u64, u64)> {
 }
 
 #[test]
-// spec: parent-alerts/listen-before-the-delayed-sound
+// spec: parent-alerts/noise-during-listen-alerts-at-once
 fn listening_before_the_delayed_sound_plays_no_tone_during_the_listen() {
     let mut r = Run::after_settings(&[(NOW, AFTER_60)]);
     listen_at_30_s(&mut r);
@@ -333,7 +333,7 @@ fn listening_before_the_delayed_sound_plays_no_tone_during_the_listen() {
 }
 
 #[test]
-// spec: parent-alerts/listen-before-the-delayed-sound
+// spec: parent-alerts/noise-during-listen-alerts-at-once
 fn listening_during_the_ramp_plays_no_tone_and_the_alert_goes_on_after_it() {
     let mut r = Run::new(NOW, NOW);
     listen_at_30_s(&mut r);

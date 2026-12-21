@@ -40,7 +40,6 @@ fn soft_window_events_from(r: &Run, from_ms: u64) -> Vec<&LinkEvent> {
 }
 
 #[test]
-// spec: parent-alerts/pause-during-the-gentle-window-shows-one-banner
 fn a_pause_inside_the_window_closes_it_and_says_so() {
     let (r, start, until) = paused_in_window();
     assert!(start < until);
@@ -53,7 +52,7 @@ fn a_pause_inside_the_window_closes_it_and_says_so() {
 }
 
 #[test]
-// spec: parent-alerts/quiet-end-after-a-pause-in-the-window-reopens-it
+// spec: parent-alerts/gentle-start-after-quiet-ended-at-its-time
 fn the_time_end_of_a_pause_in_the_window_opens_a_new_one() {
     let (mut r, start, _) = paused_in_window();
     let ended = start + PAUSE_DEFAULT_MS;
@@ -91,7 +90,7 @@ fn a_pause_without_an_open_window_emits_no_close() {
 }
 
 #[test]
-// spec: parent-alerts/end-after-a-pause-in-the-window-leaves-it-closed
+// spec: parent-alerts/a-tap-on-the-quiet-chip-ends-quiet
 fn end_after_a_pause_in_the_window_leaves_it_closed_and_the_next_alert_is_full() {
     let (mut r, start, until) = paused_in_window();
     let end = start + 120_000;
@@ -112,7 +111,6 @@ fn end_after_a_pause_in_the_window_leaves_it_closed_and_the_next_alert_is_full()
 }
 
 #[test]
-// spec: parent-alerts/restart-during-a-pause-restores-no-window-failure
 fn a_restart_during_a_pause_restores_no_window() {
     let (r, start, _) = paused_in_window();
     // What the platform persisted is the core's own end; a restart feeds it back at start.
@@ -132,7 +130,7 @@ fn a_restart_during_a_pause_restores_no_window() {
 }
 
 #[test]
-// spec: parent-alerts/pause-a-soft-alert
+// spec: parent-alerts/quiet-during-a-running-alert
 fn pausing_a_running_soft_alert_stops_its_chain_and_the_tone_never_comes() {
     let (mut r, ended) = a_run(&[(NOW, NOW)]);
     let start = ended + 120_000;

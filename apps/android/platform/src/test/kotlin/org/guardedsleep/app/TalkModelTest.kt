@@ -247,7 +247,7 @@ class TalkModelTest {
         assertNull(ui.listenUntilElapsedMs)
     }
 
-    // spec: talk-back/parent-fell-asleep-after-talking-failure
+    // spec: parent-alerts/noise-during-listen-alerts-at-once
     @Test
     fun theCoresAlertChainAtTheEndOfTheListenRaisesTheAlertAgainAndPlaysFromStepZero() {
         connected()
@@ -269,7 +269,6 @@ class TalkModelTest {
         assertEquals(ListenMode.OFF, ui.listen)
     }
 
-    // spec: talk-back/parent-fell-asleep-after-talking-failure
     @Test
     fun aRepeatedStartOfOneEventRaisesOneMoreAlertAndTheFollowingNoiseRaisesNone() {
         connected()

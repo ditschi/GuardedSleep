@@ -105,7 +105,7 @@ fn a_re_report_of_a_test_event_is_a_normal_alert() {
 }
 
 #[test]
-// spec: parent-alerts/paused-parent-gets-nothing-and-no-breakthrough
+// spec: parent-alerts/quiet-parent-gets-nothing-and-no-breakthrough
 fn re_reports_during_a_pause_give_nothing_and_never_end_it() {
     let mut r = paused_monitor();
     // The full alarm that names event 1 arrives in the pause; one loud report is no breakthrough.
@@ -152,7 +152,7 @@ fn a_running_talk_alone_keeps_the_parent_calm() {
 }
 
 #[test]
-// spec: parent-alerts/paused-parent-gets-nothing-and-no-breakthrough
+// spec: parent-alerts/quiet-parent-gets-nothing-and-no-breakthrough
 fn a_pause_alone_keeps_the_parent_calm() {
     let mut r = after_a_full_alarm();
     r.input_at(at(10_000), start_pause());
@@ -202,14 +202,14 @@ fn assert_calm_event(r: &mut Run, seq: u32, open: u64, to: u64) {
 }
 
 #[test]
-// spec: parent-alerts/paused-parent-gets-nothing-and-no-breakthrough
+// spec: parent-alerts/quiet-parent-gets-nothing-and-no-breakthrough
 fn a_quiet_without_an_alert_keeps_the_re_reports_of_an_event_that_opens_in_it_calm() {
     let mut r = paused_monitor();
     assert_calm_event(&mut r, 1, 5_000, 40_000);
 }
 
 #[test]
-// spec: parent-alerts/paused-parent-gets-nothing-and-no-breakthrough
+// spec: parent-alerts/quiet-parent-gets-nothing-and-no-breakthrough
 fn a_new_event_in_a_quiet_that_began_during_an_older_one_keeps_its_re_reports_calm() {
     let mut r = after_a_full_alarm();
     r.input_at(at(10_000), start_pause());
@@ -218,7 +218,7 @@ fn a_new_event_in_a_quiet_that_began_during_an_older_one_keeps_its_re_reports_ca
 }
 
 #[test]
-// spec: parent-alerts/paused-parent-gets-nothing-and-no-breakthrough
+// spec: parent-alerts/quiet-parent-gets-nothing-and-no-breakthrough
 fn a_restored_quiet_keeps_the_re_reports_of_an_event_that_opens_afterwards_calm() {
     let mut r = Run::quiet(&[(NOW, NOW)]);
     r.input_at(at(1_000), LinkInput::RestorePause { until_ms: 600_000 });

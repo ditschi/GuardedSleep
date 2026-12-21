@@ -63,7 +63,7 @@ class MonitorBannerTests : ShotBase() {
         onNodeWithTag("parent_banner_baby_battery_low").assertExists()
     }
 
-    // spec: parent-alerts/gentle-alerts-banner
+    // spec: parent-alerts/gentle-start-after-quiet-ended-at-its-time
     @Test
     fun theOpenSoftWindowShowsTheGentleAlertsBanner() = runComposeUiTest {
         val c = connectedParent(ParentMonitorState(softWindowUntilWallMs = WALL + 10 * 60_000L))

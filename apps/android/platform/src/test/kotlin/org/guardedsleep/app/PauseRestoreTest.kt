@@ -18,7 +18,7 @@ class PauseRestoreTest : LinkHarness() {
             { this[longPreferencesKey("snooze_until_wall_parent")] = untilWallMs },
         )
 
-    // spec: parent-alerts/pause-survives-a-restart
+    // spec: parent-alerts/quiet-survives-a-restart
     @Test
     fun aStoredQuietInTheFutureIsRestored() {
         val until = scheduler.wallMs() + 600_000
@@ -35,7 +35,7 @@ class PauseRestoreTest : LinkHarness() {
         )
     }
 
-    // spec: parent-alerts/expired-pause-after-a-restart-failure
+    // spec: parent-alerts/expired-quiet-after-a-restart-failure
     @Test
     fun anExpiredStoredPauseSendsNothingAndShowsNoPause() {
         val restarted = restartedParent(scheduler.wallMs() - 1_000)

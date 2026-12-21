@@ -106,7 +106,7 @@ class AlertChannelsTest {
         assertTrue(model.state.value.audioMuted)
     }
 
-    // spec: parent-alerts/listen-before-the-delayed-sound
+    // spec: parent-alerts/noise-during-listen-alerts-at-once
     @Test
     fun listenBeforeTheDelayedSoundPlaysAtTheListenLevelAndNoTone() {
         connect()
@@ -125,7 +125,7 @@ class AlertChannelsTest {
         assertEquals(false, effects.muted.last())
     }
 
-    // spec: parent-alerts/listening-while-paused
+    // spec: parent-alerts/quiet-with-no-alert-running
     @Test
     fun listenWhilePausedIsAudibleAtTheListenLevelAndKeepsThePause() {
         connect()

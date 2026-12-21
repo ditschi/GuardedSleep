@@ -27,7 +27,7 @@ class GentleTimeRestoreTest : LinkHarness() {
             inputTap = { sent += it },
         )
 
-    // spec: parent-alerts/window-survives-a-restart
+    // spec: parent-alerts/gentle-time-survives-a-restart
     @Test
     fun aStoredOpenWindowIsRestoredOnTheCoresClock() {
         val remaining = 600_000L
