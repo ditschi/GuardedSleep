@@ -332,7 +332,7 @@ describe("S09 parent monitor", () => {
   it("starts Listen with one tap and then shows the line with +1 min and Stop", async () => {
     open("/parent", c);
     const listen = await screen.findByTestId("parent_listen");
-    expect(listen).toHaveTextContent("Hear the room for 1 min");
+    expect(listen).toHaveTextContent("Listen in for 1 min");
     await fireEvent.click(listen);
     expect(c.calls).toContainEqual(["setListen", "on"]);
     c.parent.update((p) => ({
@@ -415,7 +415,9 @@ describe("S09 parent monitor", () => {
   it("says the end time once, in the status line", async () => {
     open("/parent", c);
     const tile = await screen.findByTestId("alert_pause_button");
-    expect(await screen.findByTestId("status_line")).toHaveTextContent("Watching.");
+    expect(await screen.findByTestId("status_line")).toHaveTextContent(
+      "Alerts on. Noise alerts you at once",
+    );
     await fireEvent.click(tile);
     await waitFor(() =>
       expect(screen.getByTestId("status_line")).toHaveTextContent(/^Quiet until .+$/),
@@ -434,23 +436,23 @@ describe("S09 parent monitor", () => {
   });
 
   // spec: parent-alerts/a-tap-on-the-quiet-chip-ends-quiet
-  it("reads Watching. after a tap on the chip", async () => {
+  it("reads Alerts on. after a tap on the chip", async () => {
     open("/parent", c);
     await fireEvent.click(await screen.findByTestId("alert_pause_button"));
     await fireEvent.click(await screen.findByTestId("quiet_chip"));
     await waitFor(() =>
-      expect(screen.getByTestId("pause_ended_note")).toHaveTextContent(/^Watching\.$/),
+      expect(screen.getByTestId("pause_ended_note")).toHaveTextContent(/^Alerts on\.$/),
     );
   });
 
   // spec: parent-alerts/quiet-ends-at-its-time-in-a-quiet-room
-  it("reads Watching again. Gentle alert until the time while the gentle start runs", async () => {
+  it("reads Alerts on again. Gentle until the time while the gentle start runs", async () => {
     open("/parent", c);
     await screen.findByTestId("parent_headline");
     c.parent.update((p) => ({ ...p, softWindowUntilWallMs: Date.now() + 600_000 }));
     await waitFor(() =>
       expect(screen.getByTestId("status_line")).toHaveTextContent(
-        /^Watching again\. Gentle alert until .+$/,
+        /^Alerts on again\. Gentle until .+$/,
       ),
     );
   });

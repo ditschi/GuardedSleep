@@ -343,6 +343,8 @@ export class ParentModel {
     child_state_result: () => {},
     child_state_ask: () => {},
     child_state_ended: () => {},
+    // The web parent starts no state, so it has no own time to show.
+    own_child_state_time: () => {},
     ask_loud_child: () => {},
   };
 

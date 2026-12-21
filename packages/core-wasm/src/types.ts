@@ -143,6 +143,7 @@ export const LINK_EVENT_TYPES = {
   ask_loud_child: true,
   child_state_ask: true,
   child_state_ended: true,
+  own_child_state_time: true,
   other_child_state: true,
   start_volume_tested: true,
   places_full: true,
