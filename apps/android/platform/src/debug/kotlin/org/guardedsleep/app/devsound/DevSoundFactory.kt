@@ -40,6 +40,7 @@ object DevSoundFactory {
                 clock = SystemClockSource,
                 device = DeviceInfo(Build.MODEL, Build.VERSION.RELEASE, appVersion(context)),
                 scope = scope,
+                player = AudioTrackPlayer(),
             )
         } catch (_: Throwable) {
             null

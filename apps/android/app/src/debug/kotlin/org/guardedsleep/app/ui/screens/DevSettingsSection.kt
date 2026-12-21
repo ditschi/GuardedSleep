@@ -4,6 +4,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.guardedsleep.app.contract.R
@@ -21,6 +25,11 @@ import org.guardedsleep.app.ui.model.DevSettings
 internal fun DevSettingsSection(settings: DevSettings?) {
     if (settings == null) return
     val s = settings.state.collectAsState().value
+    var reviewing by remember { mutableStateOf(false) }
+    if (reviewing) {
+        DevReviewScreen(settings) { reviewing = false }
+        return
+    }
     Section(R.string.native_dev_title, "dev_sound_section") {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (!s.engineAvailable) {
@@ -46,6 +55,10 @@ internal fun DevSettingsSection(settings: DevSettings?) {
             Body(
                 stringResource(R.string.native_dev_counts, s.entryCount, s.snippetCount),
                 tag = "dev_sound_counts",
+            )
+            SecondaryButton(
+                ControlLabel(stringResource(R.string.native_dev_review_open), "dev_review_open"),
+                { reviewing = true },
             )
             SecondaryButton(
                 ControlLabel(stringResource(R.string.native_dev_export), "dev_sound_export"),

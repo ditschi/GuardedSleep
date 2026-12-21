@@ -5,6 +5,7 @@ import java.io.File
 import javax.crypto.AEADBadTagException
 import org.guardedsleep.app.link.Clock
 import org.guardedsleep.app.pairing.PairingCipher
+import org.guardedsleep.app.ui.model.ReviewLabel
 import org.json.JSONObject
 
 data class StoreCounts(val entries: Int, val snippets: Int)
@@ -58,10 +59,50 @@ class DevSoundStore(
             }
         }
 
+    /** Every stored entry, oldest first, without decrypting any snippet (the review's list). */
+    @Synchronized
+    fun entries(): List<StoredItem> =
+        bases().mapNotNull { base ->
+            try {
+                val json = JSONObject(String(cipher.decrypt(File(dir, "$base$REP").readBytes())))
+                StoredItem(base, json, null)
+            } catch (_: Exception) {
+                null
+            }
+        }
+
+    /** The decrypted snippet WAV of [base], or null (gone, unreadable). Held in memory only. */
+    @Synchronized
+    fun wav(base: String): ByteArray? =
+        try {
+            cipher.decrypt(File(dir, "$base$SND").readBytes())
+        } catch (_: Exception) {
+            null
+        }
+
+    /**
+     * Stores [label] in the entry [base] and keeps its name and so its retention date. The new
+     * sealed entry goes to a tmp file and is renamed over the old one; a stop in between leaves the
+     * old entry whole and a tmp file the next sweep deletes.
+     */
+    @Synchronized
+    fun setLabel(base: String, label: ReviewLabel): Boolean =
+        try {
+            val rep = File(dir, "$base$REP")
+            val json = JSONObject(String(cipher.decrypt(rep.readBytes())))
+            json.put("label", labelName(label)).put("labelledAtMs", clock.wallMs())
+            val tmp = File(dir, "$base$REP$TMP")
+            tmp.writeBytes(cipher.encrypt(json.toString().toByteArray()))
+            tmp.renameTo(rep).also { if (!it) tmp.delete() }
+        } catch (_: Exception) {
+            false
+        }
+
     /** Retention, future dates, an unreadable key and the size cap, in that order. */
     @Synchronized
     fun sweep() {
         val now = clock.wallMs()
+        dir.listFiles().orEmpty().filter { it.name.endsWith(TMP) }.forEach { it.delete() }
         for (base in bases()) {
             val at = storedAt(base)
             if (now - at >= RETENTION_MS || at - now > FUTURE_MS) delete(base)
@@ -141,6 +182,7 @@ class DevSoundStore(
         private const val FUTURE_MS = 24L * 3_600_000
         const val REP = ".rep"
         const val SND = ".snd"
+        private const val TMP = ".tmp"
     }
 }
 

@@ -1352,8 +1352,23 @@ interface DevSettings {
     /** Writes the decrypted snippets and report.jsonl to the app's external files folder. */
     fun export()
 
-    /** Deletes every stored report entry and snippet. */
+    /** Deletes every stored report entry, snippet and label. */
     fun deleteAll()
+
+    /** The review screen (`sound-label-review`): stats, queue, playback state. */
+    val review: StateFlow<ReviewState>
+
+    /** The review screen was opened or left; leaving stops playback. */
+    fun reviewOpen()
+
+    fun reviewClose()
+
+    /** Plays one snippet; refused while monitoring runs or Classify is on. */
+    fun play(base: String)
+
+    fun stopPlayback()
+
+    fun label(base: String, label: ReviewLabel)
 }
 
 /** The cap of saved connections of a device in [role]. */
