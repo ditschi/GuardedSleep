@@ -543,3 +543,49 @@ fn the_holder_gets_screen_and_vibration_at_levels_2_and_3_and_the_others_a_tone(
         "{modes:?}"
     );
 }
+
+/// The holder's own "until" times of its visit, as the core announced them.
+fn own_until(r: &Run) -> Vec<(u64, Option<u64>)> {
+    r.timeline
+        .iter()
+        .filter_map(|(t, e)| match e {
+            LinkEvent::OwnChildStateTime { next_ask_in_ms } => Some((*t, *next_ask_in_ms)),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+// spec: parent-alerts/with-the-child-while-no-alert-runs
+fn the_holder_is_told_the_time_to_its_next_question_at_the_start_and_after_a_yes() {
+    let mut r = visiting();
+    assert_eq!(own_until(&r), vec![(1_000, Some(30 * MIN))]);
+    let first = 1_000 + 30 * MIN;
+    r.advance_to(first + 1_000);
+    r.l.trust_for_test();
+    r.advance_to(first + 10_000);
+    let out = r.l.handle(first + 10_000, LinkInput::ConfirmChildState);
+    let told: Vec<_> = events(out)
+        .into_iter()
+        .filter(|e| matches!(e, LinkEvent::OwnChildStateTime { .. }))
+        .collect();
+    assert_eq!(
+        told,
+        vec![LinkEvent::OwnChildStateTime {
+            next_ask_in_ms: Some(15 * MIN)
+        }]
+    );
+}
+
+#[test]
+// spec: parent-alerts/stay-with-the-child
+fn a_stay_names_no_time_to_a_next_question() {
+    let mut r = Run::quiet(&[(NOW, NOW)]);
+    r.input_at(
+        at(1_000),
+        LinkInput::StartChildState {
+            mode: ChildStateMode::Stay,
+        },
+    );
+    assert_eq!(own_until(&r), vec![(1_000, None)]);
+}

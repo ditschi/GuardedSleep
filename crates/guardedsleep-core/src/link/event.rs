@@ -198,6 +198,11 @@ pub enum LinkEvent {
     AskLoudChild {
         other_name: String,
     },
+    /// Holder: the own state started or was confirmed; a visit's time left to the next question,
+    /// in ms at this event (the platform turns it into a clock time). `None` for a stay.
+    OwnChildStateTime {
+        next_ask_in_ms: Option<u64>,
+    },
     /// Holder: the own child state ended (`Unanswered`, `Lost`, `Ended`, ...).
     ChildStateEnded {
         reason: ChildStateReason,

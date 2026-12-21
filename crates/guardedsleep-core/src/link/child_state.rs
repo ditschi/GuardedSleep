@@ -250,6 +250,7 @@ impl Link {
             question: Question::new(now.saturating_add(Holding::question_after(mode, first))),
             loud_ask: None,
         });
+        self.announce_own_time(out);
         if !self.send_holding(mode, out) {
             emit(
                 out,
@@ -302,7 +303,19 @@ impl Link {
         h.loud_ask = None;
         h.last_sent = now;
         let mode = h.mode;
+        self.announce_own_time(out);
         self.send_holding(mode, out);
+    }
+
+    /// Tells the screen how long the holder's visit runs to its next question; the platform
+    /// shows a clock time and does no arithmetic of its own.
+    fn announce_own_time(&self, out: &mut Vec<LinkAction>) {
+        emit(
+            out,
+            LinkEvent::OwnChildStateTime {
+                next_ask_in_ms: self.ask_in_ms(),
+            },
+        );
     }
 
     /// Whether the hub's loud-child question is on the screen right now.
