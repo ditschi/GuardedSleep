@@ -32,6 +32,7 @@ class DevSettingsReleaseTest : ShotBase() {
 
     private fun renders() = runComposeUiTest {
         // spec: sound-classification/alpha-shows-no-developer-settings
+        // spec: sound-classification/release-build-has-no-review-screen
         setContent {
             CompositionLocalProvider(LocalUiEnv provides TestEnv) {
                 GuardedSleepTheme(Theme.DARK) { DevSettingsSection(null) }
@@ -43,6 +44,8 @@ class DevSettingsReleaseTest : ShotBase() {
                 "dev_sound_keep_audio",
                 "dev_sound_export",
                 "dev_sound_delete",
+                "dev_review_open",
+                "dev_review_section",
             )) {
             onNodeWithTag(tag).assertDoesNotExist()
         }

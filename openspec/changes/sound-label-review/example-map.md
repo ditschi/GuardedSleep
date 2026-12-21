@@ -4,13 +4,13 @@ Examples decided by a three-role panel (Product Owner, Technical Architect, Crit
 
 ## Terms
 
-| Term          | Meaning                                                                                                    |
-| ------------- | ---------------------------------------------------------------------------------------------------------- |
-| unclear       | An entry with a snippet whose noise event was sent and whose highest group score is not `baby_child`.      |
-| clear         | Any other entry with a snippet.                                                                            |
-| control       | Every 5th clear entry (counted oldest first over all clear entries, labelled or not).                      |
+| Term               | Meaning                                                                                               |
+| ------------------ | ----------------------------------------------------------------------------------------------------- |
+| unclear            | An entry with a snippet whose noise event was sent and whose highest group score is not `baby_child`. |
+| clear              | Any other entry with a snippet.                                                                       |
+| control            | Every 5th clear entry (counted oldest first over all clear entries, labelled or not).                 |
 | scored "not child" | The entry's `baby_child` group score is below the cutoff 4.7e-4.                                      |
-| label         | Child, Not child or Unsure, set by the developer after listening.                                          |
+| label              | Child, Not child or Unsure, set by the developer after listening.                                     |
 
 ## Rule: The review queue shows unclear snippets first, plus control samples
 

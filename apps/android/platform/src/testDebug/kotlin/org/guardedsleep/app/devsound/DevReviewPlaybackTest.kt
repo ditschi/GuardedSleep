@@ -29,7 +29,8 @@ class DevReviewPlaybackTest {
         return r to base
     }
 
-    private fun files(root: File) = root.walkTopDown().map { it.relativeTo(root).path }.sorted().toList()
+    private fun files(root: File) =
+        root.walkTopDown().map { it.relativeTo(root).path }.sorted().toList()
 
     // spec: sound-classification/playback-starts-only-on-a-tap-and-writes-no-file
     @Test
@@ -129,8 +130,17 @@ class DevReviewPlaybackTest {
     fun theReviewSourcesUseNoNetworkShareOrTempFileApi() {
         val banned =
             listOf(
-                "java.net", "okhttp", "android.net", "Socket", "HttpURLConnection", "ACTION_SEND",
-                "FileProvider", "createTempFile", "MediaPlayer", "cacheDir", "ShareCompat",
+                "java.net",
+                "okhttp",
+                "android.net",
+                "Socket",
+                "HttpURLConnection",
+                "ACTION_SEND",
+                "FileProvider",
+                "createTempFile",
+                "MediaPlayer",
+                "cacheDir",
+                "ShareCompat",
             )
         val names = listOf("DevSound.kt", "ReviewQueue.kt", "PcmPlayer.kt")
         for (n in names) {

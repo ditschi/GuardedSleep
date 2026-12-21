@@ -22,7 +22,11 @@ class DevReviewTest {
     private val dir by lazy { File(tmp.root, "devsound") }
 
     private fun store() =
-        DevSoundStore(dir, AesGcmCipher { javax.crypto.spec.SecretKeySpec(ByteArray(32) { 3 }, "AES") }, clock)
+        DevSoundStore(
+            dir,
+            AesGcmCipher { javax.crypto.spec.SecretKeySpec(ByteArray(32) { 3 }, "AES") },
+            clock,
+        )
 
     /** An entry as `ReportEntry.toJson` writes it, with the fields the review reads. */
     private fun entry(
@@ -31,8 +35,13 @@ class DevReviewTest {
         top: String = "music_tv",
         child: Double = 0.1,
     ): JSONObject {
-        val groups = JSONObject().put("baby_child", child).put("adult_speech", 0.0)
-            .put("music_tv", 0.0).put("door_knock", 0.0).put("other", 0.0)
+        val groups =
+            JSONObject()
+                .put("baby_child", child)
+                .put("adult_speech", 0.0)
+                .put("music_tv", 0.0)
+                .put("door_knock", 0.0)
+                .put("other", 0.0)
         groups.put(top, maxOf(child, 0.5) + 0.01)
         return JSONObject()
             .put("startMs", start)
@@ -166,7 +175,8 @@ class DevReviewTest {
     @Test
     fun labellingDoesNotMoveTheControlPositionsAndLeavesTheQueue() {
         val s = store()
-        val bases = (1..10).map { write(s, entry(it.toLong(), alert = false, top = "adult_speech")) }
+        val bases =
+            (1..10).map { write(s, entry(it.toLong(), alert = false, top = "adult_speech")) }
         s.setLabel(bases[4], ReviewLabel.NOT_CHILD)
         s.setLabel(bases[0], ReviewLabel.NOT_CHILD)
         assertEquals(listOf(10L), reviewQueue(records(s)).map { it.startMs })
@@ -206,13 +216,15 @@ class DevReviewTest {
     @Test
     fun aPercentageAppearsOnlyFromThirtyLabels() {
         val low = CHILD_CUTOFF / 2
-        fun set(n: Int) =
-            List(n) { rec(ReviewLabel.CHILD, child = if (it < 2) low else 0.5) }
+        fun set(n: Int) = List(n) { rec(ReviewLabel.CHILD, child = if (it < 2) low else 0.5) }
         assertNull(reviewStats(set(29)).childMissPercent)
         assertEquals(7, reviewStats(set(30)).childMissPercent)
         val notChild = List(29) { rec(ReviewLabel.NOT_CHILD, child = low) }
         assertNull(reviewStats(notChild).heldBackPercent)
-        assertEquals(100, reviewStats(notChild + rec(ReviewLabel.NOT_CHILD, child = low)).heldBackPercent)
+        assertEquals(
+            100,
+            reviewStats(notChild + rec(ReviewLabel.NOT_CHILD, child = low)).heldBackPercent,
+        )
     }
 
     // spec: sound-classification/stats-without-labels-carry-the-no-truth-caption

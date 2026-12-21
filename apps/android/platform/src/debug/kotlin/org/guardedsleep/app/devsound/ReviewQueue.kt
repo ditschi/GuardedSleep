@@ -3,7 +3,9 @@ package org.guardedsleep.app.devsound
 import org.guardedsleep.app.ui.model.ReviewLabel
 import org.guardedsleep.app.ui.model.ReviewStats
 
-/** The shipping model's validation cutoff on the child group score (`spike-sound-classification`). */
+/**
+ * The shipping model's validation cutoff on the child group score (`spike-sound-classification`).
+ */
 const val CHILD_CUTOFF = 4.7e-4
 
 const val CHILD_GROUP = "baby_child"
@@ -31,23 +33,22 @@ data class ReviewRecord(
         get() = childScore < CHILD_CUTOFF
 }
 
-fun reviewRecords(items: List<StoredItem>): List<ReviewRecord> =
-    items.mapNotNull { item ->
-        val e = item.entry
-        val scores = e.optJSONObject("groupScores") ?: return@mapNotNull null
-        val top = scores.keys().asSequence().maxByOrNull { scores.optDouble(it, 0.0) } ?: ""
-        ReviewRecord(
-            base = item.base,
-            startMs = e.optLong("startMs"),
-            alertSent = e.optBoolean("noiseEventSent"),
-            childScore = scores.optDouble(CHILD_GROUP, 0.0),
-            topGroup = top,
-            hasSnippet = e.has("snippetFile"),
-            label = labelOf(e.optString("label")),
-            labelledAtMs = e.optLong("labelledAtMs"),
-            durationMs = e.optLong("durationMs"),
-        )
-    }
+fun reviewRecords(items: List<StoredItem>): List<ReviewRecord> = items.mapNotNull { item ->
+    val e = item.entry
+    val scores = e.optJSONObject("groupScores") ?: return@mapNotNull null
+    val top = scores.keys().asSequence().maxByOrNull { scores.optDouble(it, 0.0) } ?: ""
+    ReviewRecord(
+        base = item.base,
+        startMs = e.optLong("startMs"),
+        alertSent = e.optBoolean("noiseEventSent"),
+        childScore = scores.optDouble(CHILD_GROUP, 0.0),
+        topGroup = top,
+        hasSnippet = e.has("snippetFile"),
+        label = labelOf(e.optString("label")),
+        labelledAtMs = e.optLong("labelledAtMs"),
+        durationMs = e.optLong("durationMs"),
+    )
+}
 
 /**
  * Unlabelled snippets: unclear ones first (newest first), then every 5th clear snippet, counted
@@ -91,4 +92,5 @@ internal fun labelName(label: ReviewLabel): String =
         ReviewLabel.UNSURE -> "unsure"
     }
 
-private fun labelOf(name: String): ReviewLabel? = ReviewLabel.entries.firstOrNull { labelName(it) == name }
+private fun labelOf(name: String): ReviewLabel? =
+    ReviewLabel.entries.firstOrNull { labelName(it) == name }

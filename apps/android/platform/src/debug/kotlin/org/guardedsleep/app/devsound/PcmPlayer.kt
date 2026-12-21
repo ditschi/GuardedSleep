@@ -5,8 +5,8 @@ import android.media.AudioFormat
 import android.media.AudioTrack
 
 /**
- * Plays one decoded snippet for the review screen (`sound-label-review`). The samples are in
- * memory only: no temp file, no share intent, no file-based player.
+ * Plays one decoded snippet for the review screen (`sound-label-review`). The samples are in memory
+ * only: no temp file, no share intent, no file-based player.
  */
 interface PcmPlayer {
     /** Starts [pcm] at normal speed; [onDone] runs when it ended. False when it cannot start. */

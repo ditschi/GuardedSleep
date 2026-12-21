@@ -28,9 +28,9 @@ Scenarios: `sound-classification/playback-is-refused-while-monitoring-failure`, 
 
 Scenarios: `sound-classification/stats-show-missed-children-first`, `sound-classification/stats-without-labels-carry-the-no-truth-caption`, `sound-classification/review-screen-states-its-limit`, `sound-classification/review-screen-blocks-screenshots`, `sound-classification/release-build-has-no-review-screen`
 
-- [ ] 3.1 Red: screen tests by tag (queue, lines, caption, secure flag) and the release test.
-- [ ] 3.2 Green: `DevReviewScreen` in `app/src/debug`, release stub, export README line, `debug-sound-check.sh` and release check: no player class in release.
+- [x] 3.1 Red: screen tests by tag (queue, lines, caption, secure flag) and the release test.
+- [x] 3.2 Green: `DevReviewScreen` in `app/src/debug`, release stub, export README line, `debug-sound-check.sh` and release check: no player class in release.
 
 ## 4. Close
 
-- [ ] 4.1 Targeted tests, `just lint-code`, `just fmt-check`, `just spec-check`, `just code-health --changed`.
+- [x] 4.1 Targeted tests, `just lint-code`, `just fmt-check`, `just spec-check`, `just code-health --changed`.

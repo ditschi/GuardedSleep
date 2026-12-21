@@ -17,7 +17,8 @@ APK="${RELEASE_APK:-$ROOT/apps/android/app/build/outputs/apk/release/guardedslee
 # in main) does not match. R8 may rename them, so this is a second line behind the listing rule.
 FORBIDDEN=("DebugLaunchActivity" "DebugInjectReceiver" "org.guardedsleep.app.debug.INJECT_AUDIO"
 	"Lorg/guardedsleep/app/devsound/DevSound;" "Lorg/guardedsleep/app/devsound/NativeSoundEngine;"
-	"Lorg/guardedsleep/app/devsound/DevSoundStore;")
+	"Lorg/guardedsleep/app/devsound/DevSoundStore;"
+	"Lorg/guardedsleep/app/devsound/PcmPlayer;" "Lorg/guardedsleep/app/devsound/AudioTrackPlayer;")
 
 [[ -f "$APK" ]] || {
 	echo "release-check: $APK not found (run :app:assembleRelease)" >&2

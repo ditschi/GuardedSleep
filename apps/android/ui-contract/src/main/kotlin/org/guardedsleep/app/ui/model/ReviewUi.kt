@@ -14,7 +14,9 @@ enum class ReviewLabel {
  */
 const val REVIEW_MIN_FOR_PERCENT = 30
 
-/** One snippet in the review queue. [startMs] is the loud period's start, [durationMs] its length. */
+/**
+ * One snippet in the review queue. [startMs] is the loud period's start, [durationMs] its length.
+ */
 data class ReviewItem(
     val base: String,
     val startMs: Long,

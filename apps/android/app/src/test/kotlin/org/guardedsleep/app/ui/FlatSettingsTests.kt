@@ -22,9 +22,9 @@ import org.guardedsleep.app.ui.common.LocalUiEnv
 import org.guardedsleep.app.ui.model.AlarmToneId
 import org.guardedsleep.app.ui.model.DevSettings
 import org.guardedsleep.app.ui.model.DevSettingsState
+import org.guardedsleep.app.ui.model.ProjectServerUi
 import org.guardedsleep.app.ui.model.ReviewLabel
 import org.guardedsleep.app.ui.model.ReviewState
-import org.guardedsleep.app.ui.model.ProjectServerUi
 import org.guardedsleep.app.ui.model.SettingsState
 import org.junit.Assert.assertEquals
 import org.junit.Test
