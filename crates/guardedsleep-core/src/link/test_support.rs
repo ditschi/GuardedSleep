@@ -33,6 +33,13 @@ impl Link {
         ));
     }
 
+    /// A sender that cannot show the pin reaches the pinned baby (a stranger on this pairing).
+    pub(crate) fn unknown_parent_for_test(&mut self) -> Vec<LinkAction> {
+        let mut out = Vec::new();
+        self.warn_unknown_parent(&mut out);
+        out
+    }
+
     /// A fresh attempt of the link that the DTLS level verified.
     fn open_verified_attempt(&mut self, out: &mut Vec<LinkAction>) {
         let ids = AttemptIds {
