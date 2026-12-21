@@ -194,7 +194,7 @@ class OverKeyguardGateTest : ShotBase() {
     fun aCancelledUnlockLeavesMonitoringRunning() = runComposeUiTest {
         val gate = FakeGate()
         val c = monitor()
-        show(gate) { ParentMonitorScreen(c, {}, initialSheet = ParentSheet.MORE) }
+        show(gate) { ParentMonitorScreen(c, {}) }
         onNodeWithTag("parent_stop").performClick()
         waitForIdle()
         assertEquals("Stop asks to unlock", 1, gate.requests)

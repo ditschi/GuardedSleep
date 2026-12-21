@@ -23,7 +23,6 @@ test("browser parent: rename in More, rename and forget on the row", async () =>
     await expect(page.getByTestId("rename_dialog")).not.toHaveAttribute("open");
 
     // Stop, back on the role screen: the row carries the new name.
-    await page.getByTestId("parent_overflow").click();
     await page.getByTestId("parent_stop").click();
     await page.getByTestId("dialog_stop_confirm").click();
     const row = page.getByTestId(`connection_row_parent_${ID}`);

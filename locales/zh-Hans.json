@@ -979,13 +979,6 @@
         "action": "好，我去充电",
         "actionSub": "关闭此界面"
       },
-      "tool": {
-        "nightA11yOff": "夜间模式：关",
-        "nightA11yOn": "夜间模式：开",
-        "nightA11yAuto": "夜间模式：自动",
-        "nightOn": "开",
-        "nightAuto": "自动"
-      },
       "permissions": {
         "title": "允许 GuardedSleep 所需的权限",
         "intro": "现在一次设置好，以后就不会被打断。任何一项都可以稍后再说。",

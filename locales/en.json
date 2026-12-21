@@ -1108,13 +1108,6 @@
         "action": "OK, I'll plug it in",
         "actionSub": "Closes this screen"
       },
-      "tool": {
-        "nightA11yOff": "Night mode: off. Tap to dim the screen",
-        "nightA11yOn": "Night mode: on. Tap to turn it off",
-        "nightA11yAuto": "Night mode: automatic. Tap to switch for now",
-        "nightOn": "On",
-        "nightAuto": "Auto"
-      },
       "permissions": {
         "title": "Allow what GuardedSleep needs",
         "intro": "Do this once now, so nothing interrupts you later. You can put any item off.",

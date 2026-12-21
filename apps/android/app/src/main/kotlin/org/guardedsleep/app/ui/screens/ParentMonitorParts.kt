@@ -5,6 +5,7 @@ package org.guardedsleep.app.ui.screens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -284,7 +285,7 @@ private fun AckControls(frame: MonitorFrame, controller: AppController) {
     }
 }
 
-/** The pinned dock: talk status, Listen, then the Talk, Quiet and More tiles. */
+/** The pinned dock: talk status, Listen, the Talk, Quiet and More tiles, then Stop. */
 @Composable
 internal fun ColumnScope.MonitorDock(
     frame: MonitorFrame,
@@ -310,6 +311,14 @@ internal fun ColumnScope.MonitorDock(
     )
     ListenButton(ListenUi(p.listen, frame.connected), { controller.setListen(it) })
     DockRow(frame, controller, ui)
+    // The one Stop entry: always on screen, outlined (secondary to Listen and the tiles), and it
+    // only opens the confirmation (`device-setup` "Stopping monitoring on the parent").
+    SecondaryButton(
+        ControlLabel(stringResource(R.string.native_ui_parent_stop), "parent_stop"),
+        { ui.sheet = ParentSheet.STOP },
+        modifier = Modifier.fillMaxWidth(),
+        destructive = true,
+    )
 }
 
 /** Unequal widths keep every one-line label whole: "Pause noise alerts" is the longest. */

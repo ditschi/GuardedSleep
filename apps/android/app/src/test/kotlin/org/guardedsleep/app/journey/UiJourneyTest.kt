@@ -289,12 +289,19 @@ class UiJourneyTest : JourneyHost() {
         awaitConnected()
     }
 
+    /** The one entry to the test alert: Settings > Alerts > test alert. */
+    private fun openSettingsTestAlert() {
+        tap(Device.PARENT, "settings_gear")
+        awaitShown(Device.PARENT, "settings_row_alerts")
+        tap(Device.PARENT, "settings_row_alerts")
+        awaitShown(Device.PARENT, "settings_test_alert")
+        tap(Device.PARENT, "settings_test_alert")
+    }
+
     @Test
     fun testAlertReachesTheParentPhoneAsATest() {
         firstRunAndPair()
-        tap(Device.PARENT, "parent_overflow")
-        awaitShown(Device.PARENT, "parent_probe")
-        tap(Device.PARENT, "parent_probe")
+        openSettingsTestAlert()
         awaitShown(Device.PARENT, "sheet_probe_run")
         tap(Device.PARENT, "sheet_probe_run")
         stepUntil("the test alert arrives", timeoutMs = 30_000) {
@@ -330,9 +337,7 @@ class UiJourneyTest : JourneyHost() {
     @Test
     fun testAlertAnswerHasAnEffect() {
         firstRunAndPair()
-        tap(Device.PARENT, "parent_overflow")
-        awaitShown(Device.PARENT, "parent_probe")
-        tap(Device.PARENT, "parent_probe")
+        openSettingsTestAlert()
         awaitShown(Device.PARENT, "sheet_probe_run")
         tap(Device.PARENT, "sheet_probe_run")
         awaitShown(Device.PARENT, "sheet_probe_yes")
@@ -350,10 +355,7 @@ class UiJourneyTest : JourneyHost() {
     fun settingsTestAlertWhileNotMonitoringSaysConnectFirst() {
         firstRunAndPair()
         stopMonitoring(Device.PARENT)
-        tap(Device.PARENT, "settings_gear")
-        tap(Device.PARENT, "settings_row_alerts")
-        awaitShown(Device.PARENT, "settings_test_alert")
-        tap(Device.PARENT, "settings_test_alert")
+        openSettingsTestAlert()
         // Expected once specified: a visible "connect first" message, not silence.
         assertShown(Device.PARENT, "settings_test_alert_connect_first")
     }

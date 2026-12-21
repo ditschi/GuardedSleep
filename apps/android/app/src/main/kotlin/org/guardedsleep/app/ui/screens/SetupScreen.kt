@@ -80,8 +80,6 @@ data class SetupChecks(val states: Map<SetupRow, RowState> = emptyMap()) {
 class SetupActions(
     val onAction: (SetupRow) -> Unit,
     val onContinue: () -> Unit,
-    /** The row for this device's own name; null hides it (previews). */
-    val deviceName: DeviceNameUi? = null,
 )
 
 /** The baby device check: the result, why it is not OK, the mailbox probes and the retry. */
@@ -96,26 +94,17 @@ class DeviceCheckUi(
 /** The talk-back switch of the baby's checklist row (hidden in previews). */
 class TalkBackUi(val enabled: Boolean, val onChange: (Boolean) -> Unit)
 
-/** This device's own name: the same setting as the Settings row (`device-setup`). */
+/** This device's own name: the Settings row, the one place to edit it (`device-setup`). */
 class DeviceNameUi(
     val name: String,
     val suggestion: String?,
     val onChange: (String) -> Unit,
 )
 
-/** Saves the device name; the Settings overview and both checklists share it. */
+/** Saves the device name from the Settings overview. */
 internal fun AppController.setDeviceName(name: String) = updateSettings {
     it.copy(deviceName = name)
 }
-
-/** The device name row's state for [controller]: the stored name and the system suggestion. */
-@Composable
-fun rememberDeviceNameUi(controller: AppController): DeviceNameUi =
-    DeviceNameUi(
-        controller.settings.collectAsState().value.deviceName,
-        controller.systemDeviceNameSuggestion,
-        controller::setDeviceName,
-    )
 
 /** Starts what a row's button stands for: a permission dialog or the matching system screen. */
 private class SetupRequests(
@@ -174,11 +163,7 @@ fun SetupScreen(controller: AppController, role: Role, onBack: () -> Unit) {
     SetupContent(
         role,
         checks,
-        SetupActions(
-            { row -> requests.run(row, checks[row]) },
-            onBack,
-            rememberDeviceNameUi(controller),
-        ),
+        SetupActions({ row -> requests.run(row, checks[row]) }, onBack),
         DeviceCheckUi(
             app.deviceCheck,
             app.deviceCheckReasons,
@@ -304,11 +289,6 @@ fun SetupContent(
                         stringResource(R.string.native_ui_setup_limits_body),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                }
-            }
-            actions.deviceName?.let {
-                AppCard(Modifier.testTag("setup_row_device_name")) {
-                    DeviceNameRow(it, "setup_device_name")
                 }
             }
             ContinueControls(role, canContinue, actions.onContinue)

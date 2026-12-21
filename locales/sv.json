@@ -979,13 +979,6 @@
         "action": "OK, jag sätter i laddaren",
         "actionSub": "Stänger den här vyn"
       },
-      "tool": {
-        "nightA11yOff": "Nattläge: av",
-        "nightA11yOn": "Nattläge: på",
-        "nightA11yAuto": "Nattläge: automatiskt",
-        "nightOn": "På",
-        "nightAuto": "Auto"
-      },
       "permissions": {
         "title": "Tillåt det GuardedSleep behöver",
         "intro": "Gör det en gång nu, så avbryts du inte senare. Du kan skjuta upp varje punkt.",

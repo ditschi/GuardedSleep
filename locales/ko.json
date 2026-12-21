@@ -979,13 +979,6 @@
         "action": "네, 충전할게요",
         "actionSub": "이 화면을 닫아요"
       },
-      "tool": {
-        "nightA11yOff": "야간 모드: 꺼짐",
-        "nightA11yOn": "야간 모드: 켜짐",
-        "nightA11yAuto": "야간 모드: 자동",
-        "nightOn": "켜짐",
-        "nightAuto": "자동"
-      },
       "permissions": {
         "title": "GuardedSleep에 필요한 권한 허용",
         "intro": "지금 한 번에 해 두면 나중에 방해받지 않습니다. 어떤 항목이든 나중으로 미룰 수 있습니다.",

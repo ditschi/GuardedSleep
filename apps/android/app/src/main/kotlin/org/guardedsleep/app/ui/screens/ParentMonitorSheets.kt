@@ -5,7 +5,6 @@ package org.guardedsleep.app.ui.screens
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -114,9 +113,9 @@ private fun StopSheet(
 }
 
 /**
- * Monitor session actions: the test alert, rename and, after an automatic start, the way back to
- * Home. There is no connection switch while monitoring; Stop monitoring sits apart, below a gap and
- * a rule, and always confirms.
+ * Monitor session actions: rename, let another parent device join and, after an automatic start,
+ * the way back to Home. There is no connection switch while monitoring. Stop monitoring is a
+ * visible button on the monitor itself and the test alert lives in Settings, one entry point each.
  */
 @Composable
 private fun MoreSheet(frame: MonitorFrame, controller: AppController, ui: MonitorUi) {
@@ -132,11 +131,6 @@ private fun MoreSheet(frame: MonitorFrame, controller: AppController, ui: Monito
             )
         }
         Spacer(Modifier.height(8.dp))
-        SecondaryButton(
-            ControlLabel(stringResource(R.string.native_ui_probe_button), "parent_probe"),
-            { ui.sheet = ParentSheet.PROBE },
-            modifier = Modifier.fillMaxWidth(),
-        )
         SecondaryButton(
             ControlLabel(
                 stringResource(R.string.native_ui_monitor_rename_this),
@@ -169,15 +163,6 @@ private fun MoreSheet(frame: MonitorFrame, controller: AppController, ui: Monito
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        Spacer(Modifier.height(16.dp))
-        HorizontalDivider()
-        Spacer(Modifier.height(8.dp))
-        SecondaryButton(
-            ControlLabel(stringResource(R.string.native_ui_parent_stop), "parent_stop"),
-            { ui.sheet = ParentSheet.STOP },
-            modifier = Modifier.fillMaxWidth(),
-            destructive = true,
-        )
     }
 }
 

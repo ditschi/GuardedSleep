@@ -2,8 +2,10 @@
 appId: org.guardedsleep.app.dev
 ---
 - runFlow: dismiss-system-dialogs.yaml
-- tapOn:
-    id: "parent_overflow"
+# Stop is one visible button at the end of the monitor's dock (it may sit below the fold on a small phone).
+- scrollUntilVisible:
+    element:
+      id: "parent_stop"
 - tapOn:
     id: "parent_stop"
 - tapOn:

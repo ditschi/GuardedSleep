@@ -36,17 +36,17 @@ The safety colours (info blue, warning orange, alert red, caution yellow, ok gre
 
 ### Requirement: Night mode
 
-The parent device SHALL offer night mode with the choices Off (default), On and Automatic, from the monitor tool row and Settings › Display. Night mode SHALL dim the interface with red-shifted colours on black while keeping text at least 4.5:1, and the dimness SHALL come from the screen brightness, not from lower contrast.
+The parent device SHALL offer night mode with the choices Off (default), On and Automatic, from Settings › Display only (one entry point, not the monitor tool row or the More sheet). Night mode SHALL dim the interface with red-shifted colours on black while keeping text at least 4.5:1, and the dimness SHALL come from the screen brightness, not from lower contrast.
 
 #### Scenario: Switching on at the bedside
 
-- **WHEN** the parent taps the night icon on the monitor
+- **WHEN** the parent chooses On in Settings › Display
 - **THEN** the monitor switches to night colours at once and the choice is still active after the app restarts
 
-#### Scenario: More sheet without the choice
+#### Scenario: Monitor without the choice
 
-- **WHEN** the parent opens the More sheet
-- **THEN** it holds no night-mode choice, and the tool row and Settings › Display still offer it
+- **WHEN** the parent opens the monitor and its More sheet
+- **THEN** neither the tool row nor the More sheet holds a night-mode control, and Settings › Display offers it
 
 ### Requirement: No night mode on the baby device
 

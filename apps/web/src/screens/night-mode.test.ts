@@ -139,32 +139,10 @@ describe("status bar in night mode", () => {
 });
 
 describe("the monitor's night controls", () => {
-  it("the tool row icon switches night mode on and off and says its state", async () => {
-    const c = parentController();
-    open("/parent", c);
-    const night = await screen.findByTestId("tool_night");
-    expect(night).toHaveAccessibleName("Night mode: off. Tap to dim the screen");
-    await fireEvent.click(night);
-    expect(get(c.settings).nightMode).toBe("on");
-    await waitFor(() => expect(screen.getByTestId("tool_night")).toHaveTextContent("On"));
-    expect(screen.getByTestId("tool_night")).toHaveAccessibleName(
-      "Night mode: on. Tap to turn it off",
-    );
-    await waitFor(() => expect(document.documentElement.dataset.scheme).toBe("ember"));
-    await fireEvent.click(screen.getByTestId("tool_night"));
-    expect(get(c.settings).nightMode).toBe("off");
-  });
-
-  it("under Automatic the tool row icon sets an override until the next boundary", async () => {
-    const c = parentController();
-    c.settings.update((s) => ({ ...s, nightMode: "auto" }));
-    open("/parent", c);
-    await fireEvent.click(await screen.findByTestId("tool_night"));
-    const s = get(c.settings);
-    expect(s.nightMode).toBe("auto");
-    expect(s.nightOverride).not.toBeNull();
-    expect(s.nightOverride?.untilWallMs).toBeGreaterThan(Date.now());
-    expect(screen.getByTestId("tool_night")).toHaveTextContent("Auto");
+  it("the monitor has no night control; Settings is the only entry", async () => {
+    open("/parent", parentController());
+    await screen.findByTestId("settings_gear");
+    expect(screen.queryByTestId("tool_night")).toBeNull();
   });
 
   // jsdom does not apply CSS, so the stylesheets are read as text: warning banners take the fixed

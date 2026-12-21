@@ -7,6 +7,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.AndroidComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -93,7 +95,7 @@ class SettingsNavigationTests : ShotBase() {
         }
 
     // spec: device-setup/more-sheet-without-settings
-    // spec: ui-appearance/more-sheet-without-the-choice
+    // spec: ui-appearance/monitor-without-the-choice
     @Test
     fun theMoreSheetHoldsSessionActionsOnly() =
         runAndroidComposeUiTest<ComponentActivity> {
@@ -101,9 +103,10 @@ class SettingsNavigationTests : ShotBase() {
             onNodeWithTag("parent_overflow").performClick()
             onNodeWithTag("sheet_more").assertIsDisplayed()
 
-            onNodeWithTag("parent_probe").assertExists()
+            onNodeWithTag("parent_probe").assertDoesNotExist()
             onNodeWithTag("monitor_more_rename").assertExists()
-            onNodeWithTag("parent_stop").assertExists()
+            onNode(hasTestTag("parent_stop") and hasAnyAncestor(hasTestTag("sheet_more")))
+                .assertDoesNotExist()
             onNodeWithTag("parent_settings").assertDoesNotExist()
             listOf("off", "on", "auto").forEach {
                 onNodeWithTag("more_night_$it").assertDoesNotExist()

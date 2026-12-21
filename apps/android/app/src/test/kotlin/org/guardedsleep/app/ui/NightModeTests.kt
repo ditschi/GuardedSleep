@@ -269,34 +269,16 @@ class NightModeTests : ShotBase() {
             parent = parent.copy(link = Connected),
         )
 
+    // spec: ui-appearance/monitor-without-the-choice
     @Test
-    fun theToolRowNightIconSwitchesNightModeOnAndOffAgain() = runComposeUiTest {
+    fun theMonitorHasNoNightControlSettingsIsTheOnlyEntry() = runComposeUiTest {
         val c = monitor(SettingsState())
         setContent {
             CompositionLocalProvider(LocalUiEnv provides TestEnv) {
                 GuardedSleepTheme(Theme.DARK) { ParentMonitorScreen(c, {}) }
             }
         }
-        onNodeWithTag("tool_night").performClick()
-        assertEquals(NightMode.ON, c.settingsFlow.value.nightMode)
-        onNodeWithTag("tool_night").performClick()
-        assertEquals(NightMode.OFF, c.settingsFlow.value.nightMode)
-    }
-
-    @Test
-    fun underAutomaticTheToolRowSwitchIsAnOverrideUntilTheNextBoundary() = runComposeUiTest {
-        // 02:14 UTC is inside 21:00 to 07:00: night mode is on, a tap turns it off until 07:00.
-        val c = monitor(SettingsState(nightMode = NightMode.AUTO))
-        setContent {
-            CompositionLocalProvider(LocalUiEnv provides TestEnv) {
-                GuardedSleepTheme(Theme.DARK) { ParentMonitorScreen(c, {}) }
-            }
-        }
-        onNodeWithTag("tool_night").performClick()
-        val s = c.settingsFlow.value
-        assertEquals(NightMode.AUTO, s.nightMode)
-        assertEquals(false, s.nightOverride?.active)
-        assertEquals(WALL + (4 * 60 + 46) * 60_000L, s.nightOverride?.untilWallMs)
+        onNodeWithTag("tool_night").assertDoesNotExist()
     }
 
     private fun assertEmberBanner(

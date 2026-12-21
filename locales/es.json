@@ -983,13 +983,6 @@
         "action": "Vale, lo enchufo",
         "actionSub": "Cierra esta pantalla"
       },
-      "tool": {
-        "nightA11yOff": "Modo noche: desactivado",
-        "nightA11yOn": "Modo noche: activado",
-        "nightA11yAuto": "Modo noche: automático",
-        "nightOn": "Activado",
-        "nightAuto": "Auto"
-      },
       "permissions": {
         "title": "Permite lo que GuardedSleep necesita",
         "intro": "Hazlo una vez ahora y nada te interrumpirá después. Puedes dejar cualquier punto para más tarde.",

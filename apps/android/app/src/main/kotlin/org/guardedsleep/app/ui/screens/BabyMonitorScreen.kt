@@ -134,11 +134,13 @@ fun BabyMonitorScreen(
                 b.removalNotice?.let { RemovalNoticeCard(it, controller::acknowledgeRemovalNotice) }
                 b.quietSendMegabytes?.let { QuietSendNotice(it) { controller.dismissQuietSend() } }
                 LockControls(controller, left)
+                // The one Stop entry, right below the primary Lock action and above the facts; the
+                // unlock swipe that opens this screen and the confirmation guard accidental touch.
+                BabyButtons { confirmStop = true }
                 BabyFacts(b, app)
                 SilenceNotes(b, controller)
                 MicSection(b)
                 ParentDeviceButtons(onManageParents)
-                BabyButtons { confirmStop = true }
                 Body(
                     stringResource(R.string.native_ui_kiosk_unlocked_hint),
                     tag = "baby_unlocked_hint",

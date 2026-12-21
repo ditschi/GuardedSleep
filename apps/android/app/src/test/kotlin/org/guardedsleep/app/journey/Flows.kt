@@ -61,10 +61,9 @@ fun JourneyHost.awaitConnected() {
 
 /** Stops monitoring through the stop button and its confirmation. */
 fun JourneyHost.stopMonitoring(device: Device) {
-    // The parent's stop sits in the "more" sheet.
-    if (device == Device.PARENT) tap(device, "parent_overflow")
+    // Both monitors show their stop button directly.
     val stop = if (device == Device.BABY) "baby_stop" else "parent_stop"
-    // Sheets and dialogs animate in on the Compose clock.
+    // Dialogs animate in on the Compose clock.
     awaitShown(device, stop)
     tap(device, stop)
     awaitShown(device, "dialog_stop_confirm")

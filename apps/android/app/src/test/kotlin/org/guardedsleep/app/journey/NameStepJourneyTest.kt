@@ -64,54 +64,48 @@ class NameStepJourneyTest : JourneyHost() {
         }
     }
 
-    // spec: device-setup/name-of-this-device-in-the-checklist
+    // spec: device-setup/name-of-this-device-has-one-entry
     @Test
-    fun theChecklistOfBothRolesEditsTheSameNameAsSettings() {
+    fun theChecklistOfBothRolesDoesNotRepeatTheName() {
         for ((role, device) in listOf(Role.PARENT to Device.PARENT, Role.BABY to Device.BABY)) {
             homeWithSavedConnections(role, 1)
             tap(device, "settings_gear")
             awaitShown(device, "settings_row_check_setup")
             tap(device, "settings_row_check_setup")
-            awaitShown(device, "setup_device_name")
-            // Optional and never prefilled with the phone model.
-            assertEquals("", text(device, "setup_device_name"))
-            type(device, "setup_device_name", "Nursery phone")
-            val settings =
-                if (device == Device.BABY) phones.baby.settings else phones.parent.settings
-            assertEquals("Nursery phone", settings.value.deviceName)
+            awaitShown(device, "setup_title")
+            assertNotShown(device, "setup_device_name")
+            assertNotShown(device, "setup_row_device_name")
         }
     }
 
-    // spec: device-setup/name-of-this-device-at-the-first-start
+    // spec: device-setup/name-of-this-device-has-one-entry
     @Test
-    fun theFirstStartPermissionStepOffersTheSameName() {
+    fun theFirstStartPermissionStepDoesNotRepeatTheName() {
         awaitShown(Device.PARENT, "permissions_screen")
-        assertEquals("", text(Device.PARENT, "permissions_device_name"))
-        type(Device.PARENT, "permissions_device_name", "Nursery phone")
-        tap(Device.PARENT, "permissions_continue")
-        awaitShown(Device.PARENT, "role_title")
-        assertEquals("Nursery phone", phones.parent.settings.value.deviceName)
+        assertNotShown(Device.PARENT, "permissions_device_name")
+        assertNotShown(Device.PARENT, "permissions_row_device_name")
     }
 
     // spec: device-setup/the-system-name-is-only-a-suggestion
     @Test
-    fun theSystemNameIsOfferedAndStoredOnlyWhenTheUserTapsIt() {
+    fun theSystemNameIsOfferedInSettingsAndStoredOnlyWhenTheUserTapsIt() {
         phones.offerSystemDeviceName(Role.PARENT, "Anna's Pixel")
-        restart(Device.PARENT)
-        awaitShown(Device.PARENT, "permissions_screen")
+        homeWithSavedConnections(Role.PARENT, 1)
+        tap(Device.PARENT, "settings_gear")
         // Offered, not stored: the stored name stays empty and nothing would be sent.
-        awaitShown(Device.PARENT, "permissions_device_name_use")
+        awaitShown(Device.PARENT, "settings_device_name_use")
         assertEquals("", phones.parent.settings.value.deviceName)
-        tap(Device.PARENT, "permissions_device_name_use")
+        tap(Device.PARENT, "settings_device_name_use")
         assertEquals("Anna's Pixel", phones.parent.settings.value.deviceName)
     }
 
     // spec: device-setup/no-suggestion-without-a-system-name
     @Test
     fun noSuggestionIsShownWithoutASystemName() {
-        awaitShown(Device.PARENT, "permissions_screen")
-        awaitShown(Device.PARENT, "permissions_device_name")
-        assertNotShown(Device.PARENT, "permissions_device_name_use")
+        homeWithSavedConnections(Role.PARENT, 1)
+        tap(Device.PARENT, "settings_gear")
+        awaitShown(Device.PARENT, "settings_device_name")
+        assertNotShown(Device.PARENT, "settings_device_name_use")
     }
 
     private fun assertNotShownKiosk() = assertNotShown(Device.BABY, "baby_kiosk_unlock_zone")

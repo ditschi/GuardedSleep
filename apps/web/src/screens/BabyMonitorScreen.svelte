@@ -304,7 +304,8 @@
     {$t("webScreens.blackScreen.open")}
   </Button>
 
-  <Button variant="outline" block testid="baby_stop" onclick={() => (stopOpen = true)}>
+  <!-- The one Stop entry, right below the primary lock action; the confirmation is the accidental-tap guard. -->
+  <Button variant="outline-danger" block testid="baby_stop" onclick={() => (stopOpen = true)}>
     {$t("native.ui.baby.stop")}
   </Button>
 </div>
