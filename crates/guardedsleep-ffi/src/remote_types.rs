@@ -442,6 +442,8 @@ pub struct LinkConfig {
     pub manager: bool,
     /// Baby: the device name the parent sent itself, kept with the pairing for a manager's list.
     pub parent_name: String,
+    /// Baby: the name the baby unit's user saved for this parent device; wins over `parent_name`.
+    pub saved_name: String,
     /// Baby: wall-clock second a manager removed this pairing; a tombstone answers `removed`.
     pub removed_at_s: Option<u64>,
 }

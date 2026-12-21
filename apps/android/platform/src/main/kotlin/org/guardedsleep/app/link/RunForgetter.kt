@@ -60,6 +60,17 @@ internal class RunForgetter(
         )
     }
 
+    /**
+     * Hands the baby unit's new name of [slot] to the running hub link (`one-quiet-rule`). A
+     * single-link run (no hub) reads the stored name at its next start.
+     */
+    fun setSavedName(slot: ConnectionId, name: String) {
+        val r = babyRun() ?: return
+        val target = r.allLinks.firstOrNull { it.slot == slot } ?: return
+        val hub = target.hub ?: return
+        hub.setSavedName(hub.seat(target.seatIndex) ?: return, name, ElapsedMs(clock.elapsedMs()))
+    }
+
     /** The running session when it is a baby's and [role] is the baby role (the only hub). */
     private fun babyRun(role: Role = Role.BABY): Run? =
         currentRun()?.takeIf { role == Role.BABY && it.role == Role.BABY }

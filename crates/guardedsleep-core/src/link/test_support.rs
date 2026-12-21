@@ -11,6 +11,11 @@ use super::state::{Link, Phase};
 use crate::attempt::AttemptEvent;
 
 impl Link {
+    /// The parent announces `name` in a proven hello.
+    pub(crate) fn announce_name_for_test(&mut self, name: &str) {
+        self.note_parent_name(name);
+    }
+
     /// A live attempt that verified and whose parent proved itself: the link is trusted.
     pub(crate) fn trust_for_test(&mut self) -> Vec<LinkAction> {
         let mut out = Vec::new();

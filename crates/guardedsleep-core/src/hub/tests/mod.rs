@@ -28,6 +28,7 @@ mod remote_gate_trust;
 mod remote_gate_window;
 mod remove;
 mod restart_seed;
+mod saved_name;
 mod status;
 mod tombstone;
 mod waves;

@@ -371,7 +371,13 @@ class LinkController(
     }
 
     override fun renameConnection(role: Role, id: ConnectionId, name: String): Boolean =
-        connections.rename(role, id, name).also { if (it) refreshApp() }
+        connections.rename(role, id, name).also {
+            if (it) {
+                // A rename on the baby unit takes effect on the running hub link at once.
+                if (role == Role.BABY) runForgetter.setSavedName(id, name)
+                refreshApp()
+            }
+        }
 
     override fun setDefaultConnection(role: Role, id: ConnectionId) {
         if (pairings.setDefault(role, id)) refreshApp()
