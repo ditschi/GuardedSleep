@@ -299,3 +299,20 @@ fn a_visit_has_no_loud_child_rule() {
     assert!(log.asks.is_empty());
     assert!(log.ends.is_empty());
 }
+
+// spec: parent-alerts/no-answer-alerts-the-other-parent
+#[test]
+fn a_visit_that_turns_into_a_stay_is_not_a_tap_and_noise_ends_it_after_5_minutes() {
+    let mut hub = hub_with(0.12);
+    deliver(&mut hub, id(0), T0, &start(1, "visit"));
+    deliver(&mut hub, id(1), T0 + 100, &seen(1));
+    deliver(&mut hub, id(0), T0 + 1_000, &start(1, "stay"));
+    deliver(&mut hub, id(1), T0 + 1_100, &seen(1));
+    let l0 = quiet_lead(&mut hub);
+    let log = drive(&mut hub, (l0, l0 + 6 * MIN), LOUD, &[]);
+    assert!(
+        matches!(&log.ends[..], [(_, ChildStateReason::Unconfirmed)]),
+        "no tap covered the noise: {:?}",
+        log.ends
+    );
+}
