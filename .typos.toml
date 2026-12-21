@@ -5,7 +5,13 @@
 # Colon-separated hex (DTLS fingerprints in test fixtures) is not prose.
 # Long base64/base64url runs (test PSKs, hashes) are not prose either.
 # Config reference: https://github.com/crate-ci/typos/blob/master/docs/reference.md
-extend-ignore-re = ["(?:[0-9A-F]{2}:){7,}[0-9A-F]{2}", "[A-Za-z0-9+/_-]{32,}={0,2}"]
+# German UI copy drafted next to English in docs/concept is fenced with typos:off/on comments
+# (block-ignore recipe: https://github.com/crate-ci/typos/blob/master/docs/reference.md#example-configurations).
+extend-ignore-re = [
+  "(?:[0-9A-F]{2}:){7,}[0-9A-F]{2}",
+  "[A-Za-z0-9+/_-]{32,}={0,2}",
+  "(?s)<!-- typos:off -->.*?<!-- typos:on -->",
+]
 
 [default.extend-words]
 # Technical / project terms
