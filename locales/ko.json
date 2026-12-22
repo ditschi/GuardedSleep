@@ -478,9 +478,7 @@
       },
       "forget": {
         "title": "{name}을(를) 삭제할까요?",
-        "body": "지켜보기가 멈추고, 다시 연결하려면 새 코드를 스캔해야 해요.",
-        "confirm": "삭제",
-        "titleParentDefault": "부모 기기를 삭제할까요?"
+        "confirm": "삭제"
       },
       "forgetAll": {
         "action": "모든 연결 삭제",
@@ -1082,8 +1080,7 @@
         "peerHint": "상대 기기는 아직 GuardedSleep 서버를 사용합니다. 그 기기에서도 설정을 끄세요. 그렇지 않으면 인터넷으로 모니터링이 다시 연결되지 않을 수 있습니다.",
         "pathLan": "마지막 연결: 같은 Wi-Fi에서 직접",
         "pathInternet": "마지막 연결: 인터넷으로 직접",
-        "pathRelayed": "마지막 연결: 서버를 거쳐 중계됨, 암호화됨",
-        "notMyDevice": "내 기기가 아님"
+        "pathRelayed": "마지막 연결: 서버를 거쳐 중계됨, 암호화됨"
       },
       "troubleshoot": {
         "askToJoin": "아기 기기가 켜져 있고 다른 부모 기기가 연결되어 있으면, 그중 한 기기나 아기 기기에서 참여를 허용해 달라고 하세요.",
@@ -1125,8 +1122,7 @@
       "failMicUnavailable": "마이크를 찾을 수 없어 이 기기가 아이의 소리를 들을 수 없어요.",
       "quietUnknown": "조용 모드: 알 수 없음",
       "keepAwake": "이 기기를 깨어 있게 하세요: 충전기에 연결하고, 덮개를 열고, 이 탭이 보이게 두세요.",
-      "keepSilent": "이 기기에서 방해 금지 모드를 켜고 밝기를 낮추세요.",
-      "notMyDevice": "내 기기가 아님"
+      "keepSilent": "이 기기에서 방해 금지 모드를 켜고 밝기를 낮추세요."
     },
     "parent": {
       "quietUnknownWeb": "조용 모드 알 수 없음 · 아기 기기에서 켜세요",

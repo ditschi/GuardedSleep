@@ -61,7 +61,6 @@ import org.guardedsleep.app.ui.model.BabyMonitorState
 import org.guardedsleep.app.ui.model.Banner
 import org.guardedsleep.app.ui.model.BannerKind
 import org.guardedsleep.app.ui.model.LinkPhase
-import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.theme.LocalAppColors
 import org.guardedsleep.app.ui.theme.LocalSafetyColors
 import org.guardedsleep.app.ui.theme.StateColors
@@ -108,7 +107,6 @@ fun BabyMonitorScreen(
     val now by rememberElapsedNow()
     val timer = remember { IdleTimer { env.elapsedNow() } }
     var confirmStop by remember { mutableStateOf(false) }
-    var confirmForget by remember { mutableStateOf(false) }
     val left = timer.secondsLeft(now)
     // Dev builds only: `devSettings` is null in release builds, so the 30 s lock always applies.
     val keepAwake = controller.devSettings?.state?.collectAsState()?.value?.keepAwake == true
@@ -119,7 +117,7 @@ fun BabyMonitorScreen(
         ScreenRoot("baby_monitor", Modifier.pointerInput(Unit) { watchTouches(timer) }) {
             ScrollColumn(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 BabyHeader(b, onSettings)
-                BabyConnectedTo(b) { confirmForget = true }
+                BabyConnectedTo(b)
                 BabySecurityWarning(b)
                 if (!app.backgroundProtection) FgsMissing(controller)
                 if (b.link.phase == LinkPhase.FAILED_NEEDS_USER) {
@@ -146,16 +144,6 @@ fun BabyMonitorScreen(
                     tag = "baby_unlocked_hint",
                 )
             }
-            if (confirmForget) {
-                ForgetConnectionDialog(
-                    spec = ForgetSpec(b.parentName.orEmpty(), Role.BABY, isDefault = false),
-                    onConfirm = {
-                        confirmForget = false
-                        controller.forgetPairing()
-                    },
-                    onDismiss = { confirmForget = false },
-                )
-            }
             if (confirmStop) {
                 StopBabyDialog(
                     onConfirm = {
@@ -171,11 +159,11 @@ fun BabyMonitorScreen(
 
 /**
  * Who the baby is connected to: every connected parent device by its saved name, or that nobody is.
- * Over the lock screen only the count shows. "Not my device" is the way out when a connected device
- * is not the owner's.
+ * Over the lock screen only the count shows. A wrong device is removed by stopping and forgetting
+ * it under Parent devices, never from here.
  */
 @Composable
-private fun BabyConnectedTo(b: BabyMonitorState, onNotMine: () -> Unit) {
+private fun BabyConnectedTo(b: BabyMonitorState) {
     val names = b.connectedNames.names
     val unnamed = stringResource(R.string.native_ui_common_parent_unit_default)
     val text =
@@ -196,14 +184,6 @@ private fun BabyConnectedTo(b: BabyMonitorState, onNotMine: () -> Unit) {
                 )
         }
     Body(text, tag = "baby_connected_to", color = MaterialTheme.colorScheme.onSurface)
-    if (names.isEmpty()) return
-    QuietButton(
-        ControlLabel(
-            stringResource(R.string.native_ui_connection_not_my_device),
-            "baby_not_my_device",
-        ),
-        onNotMine,
-    )
 }
 
 /** A refused parent attempt; safety colours only, like the parent's banner. */

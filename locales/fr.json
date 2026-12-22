@@ -478,9 +478,7 @@
       },
       "forget": {
         "title": "Oublier {name} ?",
-        "body": "La surveillance s'arrête et vous devrez scanner un nouveau code pour vous reconnecter.",
-        "confirm": "Oublier",
-        "titleParentDefault": "Oublier l'appareil parent ?"
+        "confirm": "Oublier"
       },
       "forgetAll": {
         "action": "Oublier toutes les connexions",
@@ -1086,8 +1084,7 @@
         "peerHint": "L’autre appareil utilise encore le serveur GuardedSleep. Désactivez aussi ce réglage là-bas, sinon la surveillance risque de ne pas se reconnecter par Internet.",
         "pathLan": "Dernière connexion : directe sur le même Wi-Fi",
         "pathInternet": "Dernière connexion : directe via Internet",
-        "pathRelayed": "Dernière connexion : relayée par le serveur, chiffrée",
-        "notMyDevice": "Ce n’est pas mon appareil"
+        "pathRelayed": "Dernière connexion : relayée par le serveur, chiffrée"
       },
       "troubleshoot": {
         "askToJoin": "Si l'appareil bébé est allumé et que d'autres appareils parents sont connectés, demandez à l'un d'eux, ou à l'appareil bébé, de vous laisser rejoindre.",
@@ -1116,8 +1113,7 @@
       "failMicUnavailable": "Aucun microphone trouvé, cet appareil ne peut donc pas entendre l'enfant.",
       "quietUnknown": "Mode silencieux : inconnu",
       "keepAwake": "Gardez cet appareil éveillé : branché, écran ouvert, cet onglet visible.",
-      "keepSilent": "Activez Ne pas déranger et baissez la luminosité de cet appareil.",
-      "notMyDevice": "Ce n’est pas mon appareil"
+      "keepSilent": "Activez Ne pas déranger et baissez la luminosité de cet appareil."
     },
     "parent": {
       "quietUnknownWeb": "Mode silencieux inconnu · à activer sur l’appareil bébé",

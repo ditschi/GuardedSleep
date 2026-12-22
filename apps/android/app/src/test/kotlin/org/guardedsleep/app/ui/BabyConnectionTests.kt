@@ -24,13 +24,12 @@ import org.guardedsleep.app.ui.model.Theme
 import org.guardedsleep.app.ui.screens.BabyMonitorScreen
 import org.guardedsleep.app.ui.screens.HomeScreen
 import org.guardedsleep.app.ui.theme.GuardedSleepTheme
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
  * `alpha-connection-model` 5.3, baby side (web reference: `baby_connected_to`,
- * `baby_not_my_device`, `baby_security_warning`) and the parent's forget note.
+ * `baby_security_warning`) and the parent's forget note.
  */
 class BabyConnectionTests : ShotBase() {
     private fun ComposeUiTest.show(c: FakeAppController) = setContent {
@@ -44,7 +43,7 @@ class BabyConnectionTests : ShotBase() {
     // spec: parent-invite/removed-at-the-cot
     // spec: pairing/someone-else-paired-first
     @Test
-    fun theBabyNamesTheParentAndNotMyDeviceForgetsThePairingAfterConfirmation() = runComposeUiTest {
+    fun theBabyNamesTheParentAndOffersNoNotMyDeviceButton() = runComposeUiTest {
         val c =
             FakeAppController(
                 app = BabyApp,
@@ -57,13 +56,7 @@ class BabyConnectionTests : ShotBase() {
             )
         show(c)
         onNodeWithTag("baby_connected_to").performScrollTo().assertIsDisplayed()
-        onNodeWithTag("baby_not_my_device").performScrollTo().performClick()
-        onNodeWithTag("dialog_forget").assertIsDisplayed()
-        onNodeWithTag("dialog_forget_cancel").performClick()
-        assertTrue("nothing forgotten on cancel", "forgetPairing" !in c.calls)
-        onNodeWithTag("baby_not_my_device").performScrollTo().performClick()
-        onNodeWithTag("dialog_forget_confirm").performClick()
-        assertEquals("forgetPairing", c.calls.last())
+        onNodeWithTag("baby_not_my_device").assertDoesNotExist()
     }
 
     // spec: pairing/nobody-connected

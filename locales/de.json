@@ -540,13 +540,11 @@
       },
       "forget": {
         "title": "{name} vergessen?",
-        "body": "Die Überwachung endet, und du musst einen neuen Code scannen, um wieder zu verbinden.",
         "confirm": "Vergessen",
         "keep": "Behalten",
         "bodyParentSide": "Dieses Gerät nutzt {name} nicht mehr. Um es wieder zu nutzen, scanne einen neuen Code. Das Babygerät kennt dieses Gerät noch: Vergiss es dort auch.",
         "bodyBabySide": "{name} kann nicht mehr zuhören. Es wird nicht benachrichtigt und sieht nur, dass dieses Babygerät aufgehört hat. Um es wieder zu nutzen, zeige einen neuen Code.",
-        "defaultNote": "{name} verbindet sich nicht mehr automatisch.",
-        "titleParentDefault": "Elterngerät vergessen?"
+        "defaultNote": "{name} verbindet sich nicht mehr automatisch."
       },
       "forgetAll": {
         "action": "Alle Verbindungen vergessen",
@@ -1164,8 +1162,7 @@
         "peerHint": "Das andere Gerät nutzt weiterhin den GuardedSleep-Server. Schalte die Einstellung dort ebenfalls aus, sonst verbindet sich die Überwachung über das Internet eventuell nicht wieder.",
         "pathLan": "Letzte Verbindung: direkt im selben WLAN",
         "pathInternet": "Letzte Verbindung: direkt über das Internet",
-        "pathRelayed": "Letzte Verbindung: über den Server weitergeleitet, verschlüsselt",
-        "notMyDevice": "Nicht mein Gerät"
+        "pathRelayed": "Letzte Verbindung: über den Server weitergeleitet, verschlüsselt"
       },
       "troubleshoot": {
         "askToJoin": "Wenn das Babygerät an ist und andere Elterngeräte verbunden sind, bitte eines davon oder das Babygerät, dich beitreten zu lassen.",
@@ -1216,8 +1213,7 @@
       "failMicUnavailable": "Es wurde kein Mikrofon gefunden, deshalb kann dieses Gerät das Kind nicht hören.",
       "quietUnknown": "Ruhemodus: unbekannt",
       "keepAwake": "Halte dieses Gerät wach: am Strom, Deckel offen, dieser Tab sichtbar.",
-      "keepSilent": "Schalte „Bitte nicht stören“ ein und verringere die Helligkeit dieses Geräts.",
-      "notMyDevice": "Nicht mein Gerät"
+      "keepSilent": "Schalte „Bitte nicht stören“ ein und verringere die Helligkeit dieses Geräts."
     },
     "parent": {
       "quietUnknownWeb": "Ruhemodus unbekannt · am Babygerät einschalten",

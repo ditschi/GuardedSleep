@@ -1081,9 +1081,6 @@ interface AppController {
 
     fun stopMonitoring()
 
-    /** Forgets the pairing this session uses (the selected connection). */
-    fun forgetPairing()
-
     // Named connections (`multi-parent-pairings`).
     /** Picks the connection of this session (not while monitoring); the default is not changed. */
     fun selectConnection(id: ConnectionId)

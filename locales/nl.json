@@ -478,9 +478,7 @@
       },
       "forget": {
         "title": "{name} vergeten?",
-        "body": "De bewaking stopt en je moet een nieuwe code scannen om weer te verbinden.",
-        "confirm": "Vergeten",
-        "titleParentDefault": "Het ouderapparaat vergeten?"
+        "confirm": "Vergeten"
       },
       "forgetAll": {
         "action": "Alle verbindingen vergeten",
@@ -1082,8 +1080,7 @@
         "peerHint": "Het andere apparaat gebruikt nog de GuardedSleep-server. Zet de instelling daar ook uit, anders maakt de bewaking mogelijk geen verbinding meer via internet.",
         "pathLan": "Laatste verbinding: direct op hetzelfde wifi",
         "pathInternet": "Laatste verbinding: direct via internet",
-        "pathRelayed": "Laatste verbinding: doorgegeven via de server, versleuteld",
-        "notMyDevice": "Niet mijn apparaat"
+        "pathRelayed": "Laatste verbinding: doorgegeven via de server, versleuteld"
       },
       "troubleshoot": {
         "askToJoin": "Als het babyapparaat aan staat en andere ouderapparaten verbonden zijn, vraag er dan een van, of het babyapparaat, om je te laten meedoen.",
@@ -1125,8 +1122,7 @@
       "failMicUnavailable": "Geen microfoon gevonden, dus dit apparaat kan het kind niet horen.",
       "quietUnknown": "Stille modus: onbekend",
       "keepAwake": "Houd dit apparaat wakker: aan de lader, klep open, dit tabblad zichtbaar.",
-      "keepSilent": "Zet op dit apparaat Niet storen aan en zet de helderheid lager.",
-      "notMyDevice": "Niet mijn apparaat"
+      "keepSilent": "Zet op dit apparaat Niet storen aan en zet de helderheid lager."
     },
     "parent": {
       "quietUnknownWeb": "Stille modus onbekend · zet hem aan op het babyapparaat",

@@ -478,9 +478,7 @@
       },
       "forget": {
         "title": "{name} unutulsun mu?",
-        "body": "İzleme durur ve yeniden bağlanmak için yeni bir kod taramanız gerekir.",
-        "confirm": "Unut",
-        "titleParentDefault": "Ebeveyn cihazı unutulsun mu?"
+        "confirm": "Unut"
       },
       "forgetAll": {
         "action": "Tüm bağlantıları unut",
@@ -1082,8 +1080,7 @@
         "peerHint": "Diğer cihaz hâlâ GuardedSleep sunucusunu kullanıyor. Ayarı orada da kapatın, yoksa izleme internet üzerinden yeniden bağlanmayabilir.",
         "pathLan": "Son bağlantı: aynı Wi-Fi üzerinde doğrudan",
         "pathInternet": "Son bağlantı: internet üzerinden doğrudan",
-        "pathRelayed": "Son bağlantı: sunucu üzerinden aktarıldı, şifreli",
-        "notMyDevice": "Benim cihazım değil"
+        "pathRelayed": "Son bağlantı: sunucu üzerinden aktarıldı, şifreli"
       },
       "troubleshoot": {
         "askToJoin": "Bebek cihazı açıksa ve başka ebeveyn cihazları bağlıysa, bunlardan birinden veya bebek cihazından katılmanıza izin vermesini isteyin.",
@@ -1125,8 +1122,7 @@
       "failMicUnavailable": "Mikrofon bulunamadı, bu yüzden bu cihaz çocuğu duyamıyor.",
       "quietUnknown": "Sessiz mod: bilinmiyor",
       "keepAwake": "Bu cihazı uyanık tutun: şarjda, kapak açık, bu sekme görünür.",
-      "keepSilent": "Bu cihazda Rahatsız Etmeyin'i açın ve parlaklığı azaltın.",
-      "notMyDevice": "Benim cihazım değil"
+      "keepSilent": "Bu cihazda Rahatsız Etmeyin'i açın ve parlaklığı azaltın."
     },
     "parent": {
       "quietUnknownWeb": "Sessiz mod bilinmiyor · bebek cihazında açın",

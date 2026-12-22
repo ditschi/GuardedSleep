@@ -216,15 +216,18 @@ class LinkConnectionsTest : LinkHarness() {
         assertNull(u.controller.pairing.value)
     }
 
+    // spec: pairing/someone-else-paired-first
     @Test
-    fun forgetDeletesOnlyThePairingOfTheCurrentRole() {
-        val u = unit("forget", Role.PARENT)
-        u.pairings[Role.PARENT].save(pairing("parent-psk"))
-        u.pairings[Role.BABY].save(pairing("baby-psk"))
-        u.controller.forgetPairing()
-        assertNull(u.pairings[Role.PARENT].load())
-        assertEquals("baby-psk", u.pairings[Role.BABY].load()?.pskB64url)
-        assertFalse(u.controller.app.value.paired)
+    fun afterStoppingForgetRemovesOnlyTheChosenPairing() {
+        val u = twoParentPairings("stop-then-forget")
+        u.controller.run {
+            selectConnection(ONE)
+            startMonitoring()
+            stopMonitoring()
+            forgetConnection(Role.PARENT, TWO)
+        }
+        assertEquals(listOf("1"), u.controller.app.value.connections.map { it.id.value })
+        assertNull(u.pairings.store(Role.PARENT, TWO).load())
     }
 
     @Test

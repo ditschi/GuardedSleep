@@ -356,11 +356,6 @@ class LinkController(
     override fun trustSmartHomeCertificate(target: SmartHomeTarget, fingerprint: String) =
         homeSettings.trust(target, fingerprint)
 
-    override fun forgetPairing() {
-        // Taken first: stopping clears the session's choice, and this deletes the one in use.
-        connections.viewRole()?.let { forgetter.pairing(it, connections.activeId(it)) }
-    }
-
     override fun selectConnection(id: ConnectionId) {
         val role = settingsRepo.current.role ?: return
         // The choice is per session: it does not change while monitoring runs.
@@ -412,7 +407,10 @@ class LinkController(
     @VisibleForTesting
     fun tellGateControlForTest(allowed: Boolean) = gateControl.tellForTest(allowed)
 
-    override fun forgetConnection(role: Role, id: ConnectionId) = forgetter.connection(role, id)
+    override fun forgetConnection(role: Role, id: ConnectionId) {
+        // Like select and rename: a connection the user no longer has is ignored.
+        if (connections.isSaved(role, id)) forgetter.connection(role, id)
+    }
 
     override fun forgetAll() = forgetter.all()
 

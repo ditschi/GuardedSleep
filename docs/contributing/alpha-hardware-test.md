@@ -84,14 +84,14 @@ Chromium-based browsers only for the alpha (Chrome, Edge): Firefox does not expo
 
 ## 5a. Round 5 — connection model (after `alpha-connection-model` and `add-offline-lan`)
 
-| ID                  | Setup                                                                         | Pass criterion                                                                                                               |
-| ------------------- | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| S-server-cross      | Baby on home Wi-Fi, parent on mobile data, default settings (project server)  | pairs from the QR code without input; note the connection type (direct or relayed) in Settings → Connection → Details        |
-| S-turn (Persona A)  | Both devices on mobile data or behind a venue NAT with no direct path         | pairs and monitors through the project TURN; the relay shows in the connection type; recovery after a 2 minute outage works  |
-| S-net-switch        | Parent walks out of Wi-Fi coverage onto mobile data during monitoring         | recovers before escalation level 2 where a direct path exists; otherwise the troubleshooter appears and the alarm still runs |
-| S-offline-lan       | Router without uplink, Android ↔ Android and Android ↔ PC local mode          | pairs and monitors without internet; uplink loss during monitoring raises no alarm                                           |
-| S-venue (Persona A) | Both devices on a venue or hotel Wi-Fi, then one on mobile data               | record success, connection type and any captive-portal or isolation effect                                                   |
-| S-not-my-device     | Pair, then check the baby shows the parent device's name; tap "Not my device" | the pairing is forgotten on the baby and a new code can be shown                                                             |
+| ID                  | Setup                                                                                                                                   | Pass criterion                                                                                                               |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| S-server-cross      | Baby on home Wi-Fi, parent on mobile data, default settings (project server)                                                            | pairs from the QR code without input; note the connection type (direct or relayed) in Settings → Connection → Details        |
+| S-turn (Persona A)  | Both devices on mobile data or behind a venue NAT with no direct path                                                                   | pairs and monitors through the project TURN; the relay shows in the connection type; recovery after a 2 minute outage works  |
+| S-net-switch        | Parent walks out of Wi-Fi coverage onto mobile data during monitoring                                                                   | recovers before escalation level 2 where a direct path exists; otherwise the troubleshooter appears and the alarm still runs |
+| S-offline-lan       | Router without uplink, Android ↔ Android and Android ↔ PC local mode                                                                    | pairs and monitors without internet; uplink loss during monitoring raises no alarm                                           |
+| S-venue (Persona A) | Both devices on a venue or hotel Wi-Fi, then one on mobile data                                                                         | record success, connection type and any captive-portal or isolation effect                                                   |
+| S-not-my-device     | Pair, then check the baby shows the parent device's name; there is no "Not my device" button; Stop, then forget it under Parent devices | the pairing is forgotten on the baby and a new code can be shown                                                             |
 
 ## 5b. Round 6 — offline LAN
 
