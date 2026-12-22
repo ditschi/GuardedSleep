@@ -33,10 +33,21 @@ describe("rankBanners", () => {
   it.each([
     ["in rank order", FOUR],
     ["whatever the input order", [...FOUR].reverse()],
-  ])("shows two of four notices and folds the rest, %s", (_order, input) => {
+  ])("shows two of four notices and Quiet, and folds the rest, %s", (_order, input) => {
+    // spec: parent-alerts/four-notices-at-once
     const s = rankBanners(input.map((kind) => b(kind)));
-    expect(kinds(s.shown)).toEqual(["mic_silent", "readiness"]);
-    expect(kinds(s.folded)).toEqual(["baby_battery_low", "paused"]);
+    expect(kinds(s.shown)).toEqual(["mic_silent", "readiness", "paused"]);
+    expect(kinds(s.folded)).toEqual(["baby_battery_low"]);
+  });
+
+  it("never folds Quiet and never lets it push a warning out", () => {
+    // spec: parent-alerts/quiet-stays-visible
+    const s = rankBanners([b("paused"), b("weak_connection"), b("security")]);
+    expect(kinds(s.shown)).toEqual(["security", "weak_connection", "paused"]);
+    expect(s.folded).toEqual([]);
+    const many = rankBanners([b("paused"), b("baby_battery_low"), b("silence"), b("security")]);
+    expect(kinds(many.shown)).toEqual(["security", "baby_battery_low", "paused"]);
+    expect(kinds(many.folded)).toEqual(["silence"]);
   });
 
   it("folds only beyond the limit", () => {
@@ -45,9 +56,9 @@ describe("rankBanners", () => {
     const two = rankBanners([b("paused"), b("weak_connection")]);
     expect(two.shown).toHaveLength(2);
     expect(two.folded).toHaveLength(0);
-    const three = rankBanners([b("paused"), b("weak_connection"), b("security")]);
+    const three = rankBanners([b("gentle_alerts"), b("weak_connection"), b("security")]);
     expect(kinds(three.shown)).toEqual(["security", "weak_connection"]);
-    expect(kinds(three.folded)).toEqual(["paused"]);
+    expect(kinds(three.folded)).toEqual(["gentle_alerts"]);
   });
 
   it("puts weak connection above pause", () => {
@@ -250,7 +261,11 @@ describe("the plain keep-open note folds first", () => {
 
   it("is shown when there is room, and ranks last even below the pause", () => {
     expect(kinds(rankBanners([plain, b("paused")]).shown)).toEqual(["paused", "browser_keep_open"]);
-    expect(rankBanners([b("weak_connection"), b("paused"), plain]).folded).toEqual([plain]);
+    // Quiet takes no place of the two, so the note shows after it; a third notice folds it.
+    expect(rankBanners([b("weak_connection"), b("paused"), plain]).folded).toEqual([]);
+    expect(rankBanners([b("weak_connection"), b("silence"), b("paused"), plain]).folded).toEqual([
+      plain,
+    ]);
   });
 
   it("keeps the rank of the wake lock warning variants, below readiness and above the rest", () => {

@@ -39,8 +39,11 @@ class BannersTest {
                     b(BannerKind.PAUSED),
                 )
             )
-        assertEquals(listOf(BannerKind.MIC_SILENT, BannerKind.READINESS), kinds(s.shown))
-        assertEquals(listOf(BannerKind.BABY_BATTERY_LOW, BannerKind.PAUSED), kinds(s.folded))
+        assertEquals(
+            listOf(BannerKind.MIC_SILENT, BannerKind.READINESS, BannerKind.PAUSED),
+            kinds(s.shown),
+        )
+        assertEquals(listOf(BannerKind.BABY_BATTERY_LOW), kinds(s.folded))
     }
 
     @Test
@@ -54,8 +57,11 @@ class BannersTest {
                     b(BannerKind.MIC_SILENT),
                 )
             )
-        assertEquals(listOf(BannerKind.MIC_SILENT, BannerKind.READINESS), kinds(s.shown))
-        assertEquals(listOf(BannerKind.BABY_BATTERY_LOW, BannerKind.PAUSED), kinds(s.folded))
+        assertEquals(
+            listOf(BannerKind.MIC_SILENT, BannerKind.READINESS, BannerKind.PAUSED),
+            kinds(s.shown),
+        )
+        assertEquals(listOf(BannerKind.BABY_BATTERY_LOW), kinds(s.folded))
     }
 
     @Test
@@ -67,10 +73,42 @@ class BannersTest {
         assertEquals(0, two.folded.size)
         val three =
             rankBanners(
-                listOf(b(BannerKind.PAUSED), b(BannerKind.WEAK_CONNECTION), b(BannerKind.SECURITY))
+                listOf(
+                    b(BannerKind.GENTLE_ALERTS),
+                    b(BannerKind.WEAK_CONNECTION),
+                    b(BannerKind.SECURITY),
+                )
             )
         assertEquals(listOf(BannerKind.SECURITY, BannerKind.WEAK_CONNECTION), kinds(three.shown))
-        assertEquals(listOf(BannerKind.PAUSED), kinds(three.folded))
+        assertEquals(listOf(BannerKind.GENTLE_ALERTS), kinds(three.folded))
+    }
+
+    // spec: parent-alerts/quiet-stays-visible
+    @Test
+    fun quietNeverFoldsAndNeverPushesAWarningOut() {
+        val s =
+            rankBanners(
+                listOf(b(BannerKind.PAUSED), b(BannerKind.WEAK_CONNECTION), b(BannerKind.SECURITY))
+            )
+        assertEquals(
+            listOf(BannerKind.SECURITY, BannerKind.WEAK_CONNECTION, BannerKind.PAUSED),
+            kinds(s.shown),
+        )
+        assertEquals(emptyList<Banner>(), s.folded)
+        val many =
+            rankBanners(
+                listOf(
+                    b(BannerKind.PAUSED),
+                    b(BannerKind.BABY_BATTERY_LOW),
+                    b(BannerKind.SILENCE),
+                    b(BannerKind.SECURITY),
+                )
+            )
+        assertEquals(
+            listOf(BannerKind.SECURITY, BannerKind.BABY_BATTERY_LOW, BannerKind.PAUSED),
+            kinds(many.shown),
+        )
+        assertEquals(listOf(BannerKind.SILENCE), kinds(many.folded))
     }
 
     @Test

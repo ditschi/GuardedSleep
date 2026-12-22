@@ -3,7 +3,7 @@ import { BABY_BATTERY_LOW_PCT, BATTERY_CRITICAL_PCT } from "./parent-view";
 
 /*
  * The notices on the parent monitor, ranked (`parent-alerts` "Banner priority on the monitor"):
- * at most two are shown, the rest fold into one "+N more" row. Pure presentation: every fact comes
+ * at most two are shown besides Quiet, which never folds; the rest fold into one "+N more" row. Pure presentation: every fact comes
  * from the model and nothing here decides about an alert or the link. The Android client mirrors
  * this file in `Banners.kt` (without the three browser kinds, which only a browser has) and the
  * Vitest case `banners.test.ts` reads that file to keep both lists equal.
@@ -71,7 +71,13 @@ export function rankBanners(
     .map((b, i) => ({ b, i }))
     .sort((a, c) => rank(a.b) - rank(c.b) || a.i - c.i)
     .map((x) => x.b);
-  return { shown: sorted.slice(0, limit), folded: sorted.slice(limit) };
+  // Quiet says what this device does now, so it never folds and takes no place of a warning: it
+  // comes on top of the limit, at its own rank (`parent-alerts` "Quiet stays visible").
+  const quiet = sorted.filter((b) => b.kind === "paused");
+  const rest = sorted.filter((b) => b.kind !== "paused");
+  const shownRest = rest.slice(0, limit);
+  const shown = [...shownRest, ...quiet].sort((a, c) => rank(a) - rank(c));
+  return { shown, folded: rest.slice(limit) };
 }
 
 export type BannerLevel = "note" | "info" | "warn" | "alert";
