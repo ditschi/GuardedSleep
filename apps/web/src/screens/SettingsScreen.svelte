@@ -46,6 +46,7 @@
   import ProjectServerSection from "../lib/ui/ProjectServerSection.svelte";
   import RememberBrowserSetting from "../lib/ui/RememberBrowserSetting.svelte";
   import Switch from "../lib/ui/Switch.svelte";
+  import { testAlertRequested } from "../lib/ui/test-alert-request";
   import { createTicker } from "../lib/ui/ticker";
 
   const controller = useController();
@@ -133,6 +134,11 @@
   function openRow(id: Page): void {
     if (id === "advanced") confirmAdvanced = true;
     else page = id;
+  }
+
+  function openTestAlert(): void {
+    testAlertRequested.set(true);
+    router.navigate("/parent");
   }
 
   function back(): void {
@@ -439,6 +445,18 @@
         {/if}
         <AlarmToneList />
         <AdaptVolumeSetting />
+        {#if $app.role === "parent" && $app.monitoring}
+          <Button variant="outline" block testid="settings_test_alert" onclick={openTestAlert}>
+            {$t("native.ui.probe.button")}
+          </Button>
+          <p class="gs-muted" data-testid="settings_last_test">
+            {$settings.lastTestWallMs === null
+              ? $t("native.ui.settings.neverTested")
+              : $t("native.ui.settings.lastTest", {
+                  time: formatClock($settings.lastTestWallMs, $locale),
+                })}
+          </p>
+        {/if}
       </div>
     {:else if page === "about"}
       <div class="gs-group" data-testid="settings_about">

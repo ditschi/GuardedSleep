@@ -212,7 +212,7 @@ Every full-screen alert (noise, connection from level 2, baby battery critical) 
 
 ### Requirement: Banner priority on the monitor
 
-The status line SHALL show the first that applies: connection alarm, alert, child-state question, own child state, the other parent's state, Quiet, gentle start, Listen. Banners SHALL run in this order: security warning, microphone silent, readiness, baby battery low, silence status, weak connection, Quiet, gentle start. At most two SHALL show, the rest in one "+N more" row. Each new banner of warning level or higher SHALL be announced once.
+The status line SHALL show the first that applies: connection alarm, alert, child-state question, own child state, the other parent's state, Quiet, gentle start, Listen. Banners SHALL run in this order: security warning, microphone silent, readiness, baby battery low, silence status, weak connection, Quiet, gentle start. At most two SHALL show, the rest in one "+N more" row; Quiet SHALL never fold. A new banner of warning level or higher SHALL be announced once.
 
 #### Scenario: Status line shows the first that applies
 
@@ -222,7 +222,12 @@ The status line SHALL show the first that applies: connection alarm, alert, chil
 #### Scenario: Four notices at once
 
 - **WHEN** the microphone is silent, the alarm volume is zero, the baby battery is low and Quiet runs
-- **THEN** the monitor shows the microphone and readiness banners and a "+2 more" row for the others
+- **THEN** the monitor shows the microphone, readiness and Quiet banners and a "+1 more" row for the battery
+
+#### Scenario: Quiet stays visible
+
+- **WHEN** a security warning and a weak connection show and Quiet runs
+- **THEN** all three banners show, none of them folded, and the Quiet banner takes no place of a warning
 
 ### Requirement: Readiness on the monitor
 

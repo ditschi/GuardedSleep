@@ -53,10 +53,15 @@ fun bannerLevel(kind: BannerKind): BannerLevel =
         BannerKind.GENTLE_ALERTS -> BannerLevel.INFO
     }
 
-/** Stable by rank: banners of one kind keep the order they were given in. */
+/**
+ * Stable by rank: banners of one kind keep the order they were given in. Quiet says what this
+ * device does now, so it never folds and takes no place of a warning: it comes on top of [limit],
+ * at its own rank (`parent-alerts` "Quiet stays visible").
+ */
 fun rankBanners(banners: List<Banner>, limit: Int = BANNER_LIMIT): BannerStack {
     val ranked = banners.sortedBy { it.kind.ordinal }
-    return BannerStack(ranked.take(limit), ranked.drop(limit))
+    val (quiet, rest) = ranked.partition { it.kind == BannerKind.PAUSED }
+    return BannerStack((rest.take(limit) + quiet).sortedBy { it.kind.ordinal }, rest.drop(limit))
 }
 
 /** The unit warnings that become banners of their own kind (the rest have their own place). */

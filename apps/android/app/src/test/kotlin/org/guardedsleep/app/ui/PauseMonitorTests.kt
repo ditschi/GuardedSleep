@@ -110,7 +110,7 @@ class PauseMonitorTests : ShotBase() {
 
     // spec: parent-alerts/four-notices-at-once
     @Test
-    fun fourNoticesIncludingThePauseShowTwoBannersAndAPlusTwoMoreRow() = runComposeUiTest {
+    fun fourNoticesIncludingThePauseShowTwoBannersQuietAndAPlusOneMoreRow() = runComposeUiTest {
         val c =
             connectedMonitor(
                 ParentMonitorState(
@@ -123,9 +123,9 @@ class PauseMonitorTests : ShotBase() {
         show { ParentMonitorScreen(c, {}) }
         assertThere("parent_banner_mic_silent")
         assertThere("parent_banner_alarm_volume_zero")
-        // The battery notice and the pause are the two folded ones.
-        onNodeWithTag("parent_banner_more").assertContentDescriptionContains("2", substring = true)
-        assertEquals(0, onAllNodesWithTagCount("pause_banner"))
+        // Quiet never folds; only the battery notice does.
+        assertThere("pause_banner")
+        onNodeWithTag("parent_banner_more").assertContentDescriptionContains("1", substring = true)
     }
 
     // spec: parent-alerts/quiet-with-no-alert-running

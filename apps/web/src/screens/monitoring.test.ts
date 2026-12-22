@@ -106,6 +106,13 @@ describe("S07 baby monitor", () => {
   });
 });
 
+/** The one entry of the test alert: Settings, Alerts, then the button; it returns to the monitor. */
+async function openTestAlertFromSettings(): Promise<void> {
+  await fireEvent.click(await screen.findByTestId("settings_row_alerts"));
+  await fireEvent.click(await screen.findByTestId("settings_test_alert"));
+  await screen.findByTestId("sheet_probe");
+}
+
 describe("S09 parent monitor", () => {
   let c: FakeController;
   beforeEach(() => {
@@ -489,9 +496,8 @@ describe("S09 parent monitor", () => {
   });
 
   it("runs a test alert and asks whether it was heard", async () => {
-    open("/parent", c);
-    await fireEvent.click(await screen.findByTestId("parent_overflow"));
-    await fireEvent.click(screen.getByTestId("parent_probe"));
+    open("/settings", c);
+    await openTestAlertFromSettings();
     expect(screen.getByTestId("sheet_probe")).toHaveTextContent("The baby device stays silent.");
     await fireEvent.click(screen.getByTestId("sheet_probe_run"));
     expect(c.calls).toContainEqual(["requestTestAlert"]);
@@ -506,9 +512,8 @@ describe("S09 parent monitor", () => {
 
   it("asks at once when the test only sounded on this device", async () => {
     c.parent.update((p) => ({ ...p, link: link({ phase: "reconnecting", level: 1 }) }));
-    open("/parent", c);
-    await fireEvent.click(await screen.findByTestId("parent_overflow"));
-    await fireEvent.click(screen.getByTestId("parent_probe"));
+    open("/settings", c);
+    await openTestAlertFromSettings();
     await fireEvent.click(screen.getByTestId("sheet_probe_run"));
     const question = await screen.findByTestId("sheet_probe_question");
     expect(question).toHaveTextContent("Tested this device only");

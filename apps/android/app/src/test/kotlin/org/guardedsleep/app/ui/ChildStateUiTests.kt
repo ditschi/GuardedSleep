@@ -94,7 +94,7 @@ class ChildStateUiTests : ShotBase() {
 
     // spec: parent-alerts/four-notices-at-once
     @Test
-    fun fourNoticesShowTwoBannersAndAPlusTwoMoreRow() = runComposeUiTest {
+    fun fourNoticesShowTwoBannersQuietAndAPlusOneMoreRow() = runComposeUiTest {
         val c =
             connectedParent(
                 ParentMonitorState(
@@ -107,6 +107,7 @@ class ChildStateUiTests : ShotBase() {
         onNodeWithTag("parent_banner_mic_silent").assertExists()
         onNodeWithTag("parent_banner_alarm_volume_zero").assertExists()
         onNodeWithTag("parent_banner_baby_battery_low").assertDoesNotExist()
-        onNodeWithTag("parent_banner_more").assertContentDescriptionContains("2", substring = true)
+        onNodeWithTag("pause_banner").assertExists()
+        onNodeWithTag("parent_banner_more").assertContentDescriptionContains("1", substring = true)
     }
 }
