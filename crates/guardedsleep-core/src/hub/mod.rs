@@ -569,10 +569,13 @@ impl BabyHub {
             HubInput::OpenInvite { by, config, invite } => {
                 self.open_invite((by, config, invite.0), now_ms, &mut out);
             }
-            // Stub of the red step: the baby unit's invite inputs are accepted and ignored.
-            HubInput::RequestLocalInvite
-            | HubInput::AnswerLocalInvite { .. }
-            | HubInput::LocalInviteAlive => {}
+            HubInput::RequestLocalInvite => {
+                self.on_invite_request(Inviter::BabyUnit, now_ms, &mut out);
+            }
+            HubInput::AnswerLocalInvite { accept } => {
+                self.on_invite_answer(Inviter::BabyUnit, accept, now_ms, &mut out);
+            }
+            HubInput::LocalInviteAlive => self.on_local_alive(now_ms),
         }
         self.settle(now_ms, &mut out);
         self.lapse_tombstones(now_ms, &mut out);

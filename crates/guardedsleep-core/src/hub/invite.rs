@@ -21,6 +21,9 @@ pub const INVITE_WINDOW_MS: u64 = 5 * 60 * 1_000;
 pub const INVITE_CONFIRM_MS: u64 = 2 * 60 * 1_000;
 /// How long the platform has to answer `InviteNeeded`; after it the hub takes new requests again.
 pub const INVITE_BUILD_MS: u64 = 10 * 1_000;
+/// How long the baby unit's invite lives without an alive sign of its screen (design D3): the
+/// composed invite screen sends one about every 5 s, and "Add" is accepted only while it is fresh.
+pub const INVITE_ALIVE_MS: u64 = 15 * 1_000;
 /// How long a declined invite's pending link stays to tell a joiner that reconnects: a waiting
 /// joiner redials about every 13 s and may be between two attempts when the inviter says no.
 pub const INVITE_DECLINE_LINGER_MS: u64 = 20 * 1_000;
@@ -54,9 +57,11 @@ pub enum LocalInviteEnd {
 /// The one open invite: its pending link and who asked.
 pub(super) struct Open {
     id: LinkId,
-    by: LinkId,
+    by: Inviter,
     link: Link,
     since: u64,
+    /// The baby unit's last alive sign (the open time at first); unused for a parent's invite.
+    alive_at: u64,
     /// When a device proved the invite and waits for the inviter's answer.
     waiting_since: Option<u64>,
     /// Declined: the link stays until then, only to tell the joiner, and counts as no invite.
@@ -66,7 +71,7 @@ pub(super) struct Open {
 #[derive(Default)]
 pub(super) struct InviteState {
     /// A manager asked (and when) and the platform has not opened the invite yet.
-    asked: Option<(LinkId, u64)>,
+    asked: Option<(Inviter, u64)>,
     open: Option<Open>,
     /// Ids spent on invites of this process (cancelled, expired or added): never reused.
     made: u8,
@@ -94,16 +99,14 @@ impl BabyHub {
         self.invite.open.as_ref().is_some_and(|o| o.id == id)
     }
 
-    /// A trusted manager asked for an invite.
-    pub(super) fn on_invite_request(&mut self, from: LinkId, now: u64, out: &mut Vec<HubAction>) {
+    /// A trusted manager, or the unlocked baby unit, asked for an invite.
+    pub(super) fn on_invite_request(&mut self, from: Inviter, now: u64, out: &mut Vec<HubAction>) {
         if let Some(reason) = self.invite_refusal() {
             return self.refuse_invite(from, reason, out);
         }
         self.invite.asked = Some((from, now));
         out.push(HubAction::Emit {
-            event: HubEvent::InviteNeeded {
-                by: Inviter::Parent(from),
-            },
+            event: HubEvent::InviteNeeded { by: from },
         });
     }
 
@@ -129,8 +132,18 @@ impl BabyHub {
         u8::try_from(n).ok().map(LinkId)
     }
 
-    fn refuse_invite(&self, to: LinkId, reason: InviteRefusal, out: &mut Vec<HubAction>) {
-        self.send_to(to, &DataMessage::InviteRefused { reason }, out);
+    /// A parent hears the refusal as a data message; the baby unit's screen as an event.
+    fn refuse_invite(&self, to: Inviter, reason: InviteRefusal, out: &mut Vec<HubAction>) {
+        match to {
+            Inviter::Parent(link) => {
+                self.send_to(link, &DataMessage::InviteRefused { reason }, out);
+            }
+            Inviter::BabyUnit => out.push(HubAction::Emit {
+                event: HubEvent::LocalInviteEnded {
+                    reason: local_reason(Some(reason)),
+                },
+            }),
+        }
     }
 
     /// The platform built the invite the hub asked for: the pending link opens next to the saved
@@ -141,10 +154,6 @@ impl BabyHub {
         now: u64,
         out: &mut Vec<HubAction>,
     ) {
-        // Stub of the red step: only a parent's invite is opened.
-        let Inviter::Parent(by) = by else {
-            return;
-        };
         // No `running` check: stopping and starting clear `asked` (`reset_invite`), and a request
         // is only taken while running, so an answer that matches `asked` implies a running hub.
         if self.invite.asked.take().map(|(who, _)| who) != Some(by) {
@@ -165,7 +174,11 @@ impl BabyHub {
         let (Some(id), Some(mut link)) = (id, link) else {
             return self.refuse_invite(by, InviteRefusal::Unavailable, out);
         };
-        if !self.is_open(by) || !(1..=MAX_INVITE_BYTES).contains(&invite.len()) {
+        let inviter_here = match by {
+            Inviter::Parent(link) => self.is_open(link),
+            Inviter::BabyUnit => true,
+        };
+        if !inviter_here || !(1..=MAX_INVITE_BYTES).contains(&invite.len()) {
             return self.refuse_invite(by, InviteRefusal::Unavailable, out);
         }
         link.join_hub(hub_nonce(self.entropy));
@@ -176,19 +189,31 @@ impl BabyHub {
             by,
             link,
             since: now,
+            alive_at: now,
             waiting_since: None,
             lingering_until: None,
         });
-        out.push(HubAction::Emit {
-            event: HubEvent::InviteOpened { link: id },
-        });
-        self.send_to(
-            by,
-            &DataMessage::InviteOffer {
-                invite: InviteText(invite),
-            },
-            out,
-        );
+        match by {
+            Inviter::Parent(link) => {
+                out.push(HubAction::Emit {
+                    event: HubEvent::InviteOpened { link: id },
+                });
+                self.send_to(
+                    link,
+                    &DataMessage::InviteOffer {
+                        invite: InviteText(invite),
+                    },
+                    out,
+                );
+            }
+            // Only the `LocalInvite*` events tell the baby unit's screen; no wire message.
+            Inviter::BabyUnit => out.push(HubAction::Emit {
+                event: HubEvent::LocalInviteOffer {
+                    invite: InviteText(invite),
+                    deadline_ms: now.saturating_add(INVITE_WINDOW_MS),
+                },
+            }),
+        }
         let seed = self.entropy ^ u64::from(id.0).wrapping_mul(0xA24B_AED4_963E_E407);
         self.drive_pending(now, LinkInput::Start { entropy: seed }, out);
     }
@@ -224,21 +249,45 @@ impl BabyHub {
                 if let Some(open) = self.invite.open.as_mut() {
                     open.waiting_since = Some(now);
                 }
-                let msg = DataMessage::InviteJoined {
-                    device_name: name,
-                    check,
-                };
-                self.send_to(by, &msg, out);
+                match by {
+                    Inviter::Parent(link) => {
+                        let msg = DataMessage::InviteJoined {
+                            device_name: name,
+                            check,
+                        };
+                        self.send_to(link, &msg, out);
+                    }
+                    Inviter::BabyUnit => out.push(HubAction::Emit {
+                        event: HubEvent::LocalInviteJoined {
+                            device_name: name,
+                            check,
+                            deadline_ms: now.saturating_add(INVITE_CONFIRM_MS),
+                        },
+                    }),
+                }
             }
             JoinNote::Second => self.end_invite(Some(InviteRefusal::Burned), now, out),
             JoinNote::Unusable(reason) => self.end_invite(Some(reason), now, out),
         }
     }
 
-    /// The requests of a trusted manager about its invite.
+    /// The sign that the baby unit's invite screen is in front on the unlocked kiosk.
+    pub(super) fn on_local_alive(&mut self, now: u64) {
+        if let Some(open) = self
+            .invite
+            .open
+            .as_mut()
+            .filter(|o| o.by == Inviter::BabyUnit && o.lingering_until.is_none())
+        {
+            open.alive_at = now;
+        }
+    }
+
+    /// The requests of the inviter about its own invite: a trusted manager's, or the baby
+    /// unit's. An answer of the other kind changes nothing.
     pub(super) fn on_invite_answer(
         &mut self,
-        from: LinkId,
+        from: Inviter,
         accept: Option<bool>,
         now: u64,
         out: &mut Vec<HubAction>,
@@ -247,11 +296,17 @@ impl BabyHub {
         let Some(open) = mine else {
             return;
         };
+        let waiting = open.waiting_since;
+        let fresh = now.saturating_sub(open.alive_at) < INVITE_ALIVE_MS;
         match accept {
             // Cancel: the budget stays spent.
             None => self.end_invite(None, now, out),
-            Some(true) if open.waiting_since.is_some() => self.add_invited(now, out),
-            Some(false) if open.waiting_since.is_some() => self.end_invite(None, now, out),
+            // Nobody is at the cot any more as far as the core can tell: nothing is added.
+            Some(true) if from == Inviter::BabyUnit && !fresh => self.end_invite(None, now, out),
+            Some(true) if waiting.is_some() => self.add_invited(now, out),
+            Some(false) if waiting.is_some() => {
+                self.end_invite_as(None, LocalInviteEnd::Declined, now, out);
+            }
             Some(_) => {}
         }
     }
@@ -264,7 +319,24 @@ impl BabyHub {
         now: u64,
         out: &mut Vec<HubAction>,
     ) {
-        self.invite.asked = None;
+        self.end_invite_as(reason, local_reason(reason), now, out);
+    }
+
+    /// [`Self::end_invite`] with the reason the baby unit's screen is told (a parent hears
+    /// `reason` as a refusal, or nothing).
+    fn end_invite_as(
+        &mut self,
+        reason: Option<InviteRefusal>,
+        local: LocalInviteEnd,
+        now: u64,
+        out: &mut Vec<HubAction>,
+    ) {
+        if let Some((Inviter::BabyUnit, _)) = self.invite.asked.take() {
+            // Asked, never opened (monitoring stopped before the platform answered).
+            out.push(HubAction::Emit {
+                event: HubEvent::LocalInviteEnded { reason: local },
+            });
+        }
         if self
             .invite
             .open
@@ -297,14 +369,21 @@ impl BabyHub {
             self.invite.open = Some(open);
         }
         self.invite.made = self.invite.made.saturating_add(1);
-        out.push(HubAction::Emit {
-            event: HubEvent::InviteEnded {
-                link: id,
-                added: false,
-            },
-        });
-        if let Some(reason) = reason {
-            self.refuse_invite(by, reason, out);
+        match by {
+            Inviter::Parent(_) => {
+                out.push(HubAction::Emit {
+                    event: HubEvent::InviteEnded {
+                        link: id,
+                        added: false,
+                    },
+                });
+                if let Some(reason) = reason {
+                    self.refuse_invite(by, reason, out);
+                }
+            }
+            Inviter::BabyUnit => out.push(HubAction::Emit {
+                event: HubEvent::LocalInviteEnded { reason: local },
+            }),
         }
     }
 
@@ -346,7 +425,7 @@ impl BabyHub {
         let Some(open) = self.invite.open.take() else {
             return;
         };
-        let id = open.id;
+        let (id, by) = (open.id, open.by);
         // The other parents hear of it only now: a request or a refused device changed nothing.
         self.manage_changes = self.manage_changes.saturating_add(1);
         self.grow_to(id, open.link);
@@ -358,9 +437,14 @@ impl BabyHub {
             })
             .unwrap_or_default();
         out.push(HubAction::Emit {
-            event: HubEvent::InviteEnded {
-                link: id,
-                added: true,
+            event: match by {
+                Inviter::Parent(_) => HubEvent::InviteEnded {
+                    link: id,
+                    added: true,
+                },
+                Inviter::BabyUnit => HubEvent::LocalInviteEnded {
+                    reason: LocalInviteEnd::Added,
+                },
             },
         });
         for action in actions {
@@ -419,15 +503,27 @@ impl BabyHub {
             None => now.saturating_sub(open.since) >= INVITE_WINDOW_MS,
         };
         if expired {
-            self.end_invite(Some(InviteRefusal::Expired), now, out);
-        } else if !self.inviter_can_decide(open.by) {
+            let local = if open.waiting_since.is_some() {
+                LocalInviteEnd::Unanswered
+            } else {
+                LocalInviteEnd::Expired
+            };
+            self.end_invite_as(Some(InviteRefusal::Expired), local, now, out);
+        } else if !self.inviter_can_decide(open.by, open.alive_at, now) {
             // Gone, or no longer allowed to manage: nobody may add the device any more.
             self.end_invite(None, now, out);
         }
     }
 
-    fn inviter_can_decide(&self, by: LinkId) -> bool {
-        self.is_open(by) && self.link(by).is_some_and(Link::is_manager)
+    /// A parent: connected and still a manager. The baby unit: its screen reported in the last
+    /// [`INVITE_ALIVE_MS`], so no parent has to be connected (the party case).
+    fn inviter_can_decide(&self, by: Inviter, alive_at: u64, now: u64) -> bool {
+        match by {
+            Inviter::Parent(link) => {
+                self.is_open(link) && self.link(link).is_some_and(Link::is_manager)
+            }
+            Inviter::BabyUnit => now.saturating_sub(alive_at) < INVITE_ALIVE_MS,
+        }
     }
 
     /// Forgets everything of the invite when monitoring starts or stops.
@@ -448,5 +544,18 @@ impl BabyHub {
         if let Some(open) = self.invite.open.as_mut() {
             open.link.join_for_test(name, check, secret);
         }
+    }
+}
+
+/// What the baby unit's screen is told for a refusal (`None`: the invite was cancelled).
+fn local_reason(reason: Option<InviteRefusal>) -> LocalInviteEnd {
+    match reason {
+        None | Some(InviteRefusal::Unavailable) => LocalInviteEnd::Cancelled,
+        Some(InviteRefusal::Busy) => LocalInviteEnd::Busy,
+        Some(InviteRefusal::Full) => LocalInviteEnd::Full,
+        Some(InviteRefusal::Burned) => LocalInviteEnd::Burned,
+        Some(InviteRefusal::Expired) => LocalInviteEnd::Expired,
+        Some(InviteRefusal::Unnamed) => LocalInviteEnd::Unnamed,
+        Some(InviteRefusal::Unsupported) => LocalInviteEnd::Unsupported,
     }
 }
