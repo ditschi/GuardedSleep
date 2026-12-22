@@ -146,9 +146,7 @@ impl BabyHub {
 
     /// The holder's stored name, cleaned, empty when none was given.
     pub(super) fn child_name(&self, id: LinkId) -> String {
-        self.link(id)
-            .map(Link::child_state_name)
-            .unwrap_or_default()
+        self.link(id).map(Link::shown_name).unwrap_or_default()
     }
 
     fn other_msg(&self, holder: LinkId, frame: Frame) -> DataMessage {

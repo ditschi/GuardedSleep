@@ -93,3 +93,38 @@ fn a_hostile_saved_name_is_cleaned_like_an_announced_one() {
     assert!(name.chars().count() <= 64, "{name:?}");
     assert!(!name.contains(['\n', '\u{202e}']), "{name:?}");
 }
+
+fn place_names(hub: &mut BabyHub, now: u64) -> Vec<String> {
+    let out = super::remove::ask(hub, id(0), DataMessage::ManageListRequest, now);
+    let places = super::remove::places_of(&out, id(0)).expect("a list");
+    places.into_iter().map(|p| p.name).collect()
+}
+
+// spec: parent-manager/places-show-the-saved-name
+#[test]
+fn the_places_list_shows_the_saved_name() {
+    let mut hub = super::remove::hub_of(&[false]);
+    super::remove::both_connected(&mut hub);
+    save(&mut hub, 1, "Grandma");
+    assert_eq!(place_names(&mut hub, 2_000), ["Parent 0", "Grandma"]);
+}
+
+// spec: parent-manager/places-show-the-saved-name
+#[test]
+fn the_places_list_falls_back_to_the_announced_name() {
+    let mut hub = super::remove::hub_of(&[false]);
+    super::remove::both_connected(&mut hub);
+    save(&mut hub, 1, "Grandma");
+    save(&mut hub, 1, " ");
+    assert_eq!(place_names(&mut hub, 2_000), ["Parent 0", "Parent 1"]);
+}
+
+// spec: parent-manager/places-show-the-saved-name
+#[test]
+fn a_rename_while_monitoring_shows_in_the_next_places_list() {
+    let mut hub = super::remove::hub_of(&[false]);
+    super::remove::both_connected(&mut hub);
+    assert_eq!(place_names(&mut hub, 2_000), ["Parent 0", "Parent 1"]);
+    save(&mut hub, 1, "Grandma");
+    assert_eq!(place_names(&mut hub, 3_000), ["Parent 0", "Grandma"]);
+}
