@@ -179,7 +179,7 @@ The baby unit SHALL keep at most one open invite, and SHALL count an open invite
 
 ### Requirement: Notices after a parent device was added
 
-After "Add", the baby unit and every other connected parent device SHALL show a plain notice that a parent device was added until it is acknowledged, with one quiet notification and a line "Tonight: N changes" on the baby unit. The notice SHALL NOT contain the new device's name on a lock screen, in a notification or in a log. "Not my device" on the baby unit SHALL remove the new pairing as for any other.
+After "Add", the baby unit and every other connected parent device SHALL show a plain notice that a parent device was added until it is acknowledged, with one quiet notification and a line "Tonight: N changes" on the baby unit. The notice SHALL NOT contain the new device's name on a lock screen, in a notification or in a log. "Forget" on its row of the baby unit's Parent devices list SHALL remove the new pairing as for any other, once that device is not connected.
 
 #### Scenario: Dad sees it
 
@@ -188,7 +188,7 @@ After "Add", the baby unit and every other connected parent device SHALL show a 
 
 #### Scenario: Removed at the cot
 
-- **WHEN** the person at the baby device taps "Not my device" for the new pairing
+- **WHEN** the new device is not connected and the person at the baby device taps "Forget" on its row in Parent devices
 - **THEN** it is forgotten and that device needs a new invite
 
 #### Scenario: Names stay off the lock screen (failure guard)
