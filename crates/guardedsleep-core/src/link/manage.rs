@@ -90,20 +90,16 @@ impl Link {
         self.cfg.saved_name = clean_device_name(name);
     }
 
-    /// Hub: the name the child-state lines use: the one saved on the baby unit, else the one the
-    /// parent device announced, else empty (`one-quiet-rule`, owner 2026-12-21).
-    pub(crate) fn child_state_name(&self) -> String {
+    /// Hub: the one name of this parent device everywhere (child-state lines, Manage places): the
+    /// one saved on the baby unit, else the one the parent device announced, else empty
+    /// (`one-quiet-rule`, owner 2026-12-21; places list, owner 2026-12-22).
+    pub(crate) fn shown_name(&self) -> String {
         let saved = clean_device_name(&self.cfg.saved_name);
         if saved.is_empty() {
             clean_device_name(&self.cfg.parent_name)
         } else {
             saved
         }
-    }
-
-    /// Hub: the name the parent sent, or empty.
-    pub(crate) fn parent_name(&self) -> &str {
-        &self.cfg.parent_name
     }
 
     /// A manage message of the peer: a manager's request on the baby side, the baby unit's answer
