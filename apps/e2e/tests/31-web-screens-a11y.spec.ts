@@ -146,17 +146,18 @@ async function walkPause(parent: Page): Promise<void> {
 
 /** The More and test alert sheets, and the settings screen while monitoring. */
 async function walkParentSheets(parent: Page): Promise<void> {
-  await openAndCheck(parent, "parent_overflow", "parent_probe", "parent: more sheet");
-  await openAndCheck(parent, "parent_probe", "sheet_probe_run", "parent: test alert sheet");
+  await openAndCheck(parent, "parent_overflow", "sheet_more", "parent: more sheet");
   await parent.keyboard.press("Escape");
-  await expect(parent.getByTestId("sheet_probe_run")).toBeHidden();
+  await expect(parent.getByTestId("sheet_more")).toBeHidden();
   await parent.getByTestId("settings_gear").click();
   await checkScreen(parent, "parent: settings");
   await parent.getByTestId("settings_row_alerts").click();
   await expect(parent.getByTestId("settings_sensitivity_note")).toBeVisible();
   await checkScreen(parent, "parent: alerts");
-  await parent.getByTestId("settings_back").click();
-  await parent.getByTestId("settings_back").click();
+  // The test alert has one entry here; it returns to the monitor with the sheet open.
+  await openAndCheck(parent, "settings_test_alert", "sheet_probe_run", "parent: test alert sheet");
+  await parent.keyboard.press("Escape");
+  await expect(parent.getByTestId("sheet_probe_run")).toBeHidden();
 }
 
 async function walkParentMonitoring(parent: Page): Promise<void> {

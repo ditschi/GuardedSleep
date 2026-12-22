@@ -45,6 +45,7 @@
     stripStateOf,
     type FullScreenKind,
   } from "../lib/ui/parent-view";
+  import { testAlertRequested } from "../lib/ui/test-alert-request";
   import { everySecond } from "../lib/ui/ticker";
   import BatteryAlertScreen from "./BatteryAlertScreen.svelte";
   import LinkAlarmScreen from "./LinkAlarmScreen.svelte";
@@ -306,6 +307,13 @@
   // ---- sheets ----------------------------------------------------------------------------
 
   let probeOpen = $state(false);
+  // Settings › Alerts is the one entry of the test alert and sends the parent back here with it.
+  $effect(() => {
+    if ($testAlertRequested) {
+      testAlertRequested.set(false);
+      probeOpen = true;
+    }
+  });
   let moreOpen = $state(false);
   let stopOpen = $state(false);
   let renameOpen = $state(false);
@@ -773,17 +781,6 @@
         })}
       </p>
     {/if}
-    <Button
-      variant="outline"
-      block
-      testid="parent_probe"
-      onclick={() => {
-        moreOpen = false;
-        probeOpen = true;
-      }}
-    >
-      {$t("native.ui.probe.button")}
-    </Button>
     {#if connection}
       <Button
         variant="outline"

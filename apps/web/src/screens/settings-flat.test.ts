@@ -30,6 +30,24 @@ function withServers() {
   return c;
 }
 
+describe("test alert in Settings", () => {
+  it("is on the Alerts page of a monitoring parent and says when it last ran", async () => {
+    const c = parentController();
+    open("/settings", c);
+    await openSettingsPage("alerts");
+    expect(await screen.findByTestId("settings_test_alert")).toBeInTheDocument();
+    expect(screen.getByTestId("settings_last_test")).toHaveTextContent("Not tested yet");
+    c.settings.update((st) => ({ ...st, lastTestWallMs: Date.now() }));
+    expect(await screen.findByTestId("settings_last_test")).toHaveTextContent(/^Last test: /);
+  });
+
+  it("is not offered on a baby device", async () => {
+    open("/settings", babyController());
+    await openSettingsPage("detection");
+    expect(screen.queryByTestId("settings_test_alert")).toBeNull();
+  });
+});
+
 describe("flat Settings (simplify-navigation)", () => {
   // spec: device-setup/rows-depend-on-the-role
   it("lists the rows of a parent device", async () => {

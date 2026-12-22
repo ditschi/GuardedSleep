@@ -491,7 +491,7 @@ Every screen: states, primary action, at-a-glance content, test IDs, message key
 |                            | `listen.autoStopped`                     | Listening stopped after 1 h                                             |
 |                            | `listen.resumed`                         | Connected again — listening                                             |
 | `parent_snooze`            | `snooze.button`                          | Snooze                                                                  |
-| `parent_probe`             | `probe.button`                           | Test alert                                                              |
+| `settings_test_alert`      | `probe.button`                           | Test alert (Settings › Alerts)                                          |
 | `parent_overflow`          | `common.more`                            | More                                                                    |
 | `parent_stop`              | `parent.stop`                            | Stop monitoring                                                         |
 | `parent_help_reconnect`    | `help.reconnect.open`                    | What can I do?                                                          |

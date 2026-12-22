@@ -49,7 +49,8 @@ describe("the gear is the only route into Settings (simplify-navigation)", () =>
     open("/parent", parentController());
     await fireEvent.click(await screen.findByTestId("parent_overflow"));
     const sheet = await screen.findByTestId("sheet_more");
-    expect(within(sheet).getByTestId("parent_probe")).toBeInTheDocument();
+    // The test alert has one entry, Settings › Alerts.
+    expect(within(sheet).queryByTestId("parent_probe")).toBeNull();
     // Stop is one visible button on the monitor itself, not in the sheet.
     expect(within(sheet).queryByTestId("parent_stop")).toBeNull();
     expect(within(sheet).queryByTestId("more_night")).toBeNull();
