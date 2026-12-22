@@ -566,16 +566,10 @@ impl BabyHub {
             }
             HubInput::Link { link, input } => self.drive(link, now_ms, input, &mut out),
             HubInput::ForgetLink { link } => self.forget_link(link, now_ms, &mut out),
-            HubInput::OpenInvite { by, config, invite } => {
-                self.open_invite((by, config, invite.0), now_ms, &mut out);
-            }
-            HubInput::RequestLocalInvite => {
-                self.on_invite_request(Inviter::BabyUnit, now_ms, &mut out);
-            }
-            HubInput::AnswerLocalInvite { accept } => {
-                self.on_invite_answer(Inviter::BabyUnit, accept, now_ms, &mut out);
-            }
-            HubInput::LocalInviteAlive => self.on_local_alive(now_ms),
+            input @ (HubInput::OpenInvite { .. }
+            | HubInput::RequestLocalInvite
+            | HubInput::AnswerLocalInvite { .. }
+            | HubInput::LocalInviteAlive) => self.on_invite_input(now_ms, input, &mut out),
         }
         self.settle(now_ms, &mut out);
         self.lapse_tombstones(now_ms, &mut out);

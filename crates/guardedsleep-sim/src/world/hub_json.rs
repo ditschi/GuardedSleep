@@ -20,6 +20,32 @@ pub(super) fn hub_event_json(event: &HubEvent) -> Value {
         HubEvent::TombstoneEnded { link, reason } => {
             json!({"type": "hub_tombstone_ended", "link": link.0, "reason": reason})
         }
+        HubEvent::InviteNeeded { .. }
+        | HubEvent::LocalInviteOffer { .. }
+        | HubEvent::LocalInviteJoined { .. }
+        | HubEvent::LocalInviteEnded { .. }
+        | HubEvent::InviteEnded { .. } => invite_event_json(event),
+        HubEvent::Resume { links } => json!({"type": "hub_resume", "links": links.iter()
+            .map(|r| json!({"in_grace": r.in_grace, "trusted_in_session": r.trusted_in_session}))
+            .collect::<Vec<Value>>()}),
+    }
+}
+
+/// The trace type of the events that carry only a link.
+fn link_kind(event: &HubEvent) -> &'static str {
+    match event {
+        HubEvent::LinkReleased { .. } => "hub_link_released",
+        HubEvent::LinkForgotten { .. } => "hub_link_forgotten",
+        HubEvent::ParentRemoved { .. } => "hub_parent_removed",
+        HubEvent::TombstoneKept { .. } => "hub_tombstone_kept",
+        HubEvent::ForgetRefused { .. } => "hub_forget_refused",
+        _ => "hub_invite_opened",
+    }
+}
+
+/// The trace record of the invite events (a parent's and the baby unit's own).
+fn invite_event_json(event: &HubEvent) -> Value {
+    match event {
         HubEvent::InviteNeeded { by } => {
             let by = match by {
                 Inviter::Parent(link) => json!(link.0),
@@ -39,20 +65,6 @@ pub(super) fn hub_event_json(event: &HubEvent) -> Value {
         HubEvent::InviteEnded { link, added } => {
             json!({"type": "hub_invite_ended", "link": link.0, "added": added})
         }
-        HubEvent::Resume { links } => json!({"type": "hub_resume", "links": links.iter()
-            .map(|r| json!({"in_grace": r.in_grace, "trusted_in_session": r.trusted_in_session}))
-            .collect::<Vec<Value>>()}),
-    }
-}
-
-/// The trace type of the events that carry only a link.
-fn link_kind(event: &HubEvent) -> &'static str {
-    match event {
-        HubEvent::LinkReleased { .. } => "hub_link_released",
-        HubEvent::LinkForgotten { .. } => "hub_link_forgotten",
-        HubEvent::ParentRemoved { .. } => "hub_parent_removed",
-        HubEvent::TombstoneKept { .. } => "hub_tombstone_kept",
-        HubEvent::ForgetRefused { .. } => "hub_forget_refused",
-        _ => "hub_invite_opened",
+        _ => json!({"type": "hub_event"}),
     }
 }
