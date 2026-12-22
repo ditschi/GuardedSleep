@@ -98,7 +98,7 @@ tests pass without an assertion change; the emulator gate AC-1/3/4/12 proves it 
   - **`isDeviceSecure`:** `false` with no lock, `true` right after `locksettings set-pin`, `false` again after `locksettings clear`. The call is live (no restart), so "no secure lock, the action is not offered" and fail closed behave as designed.
   - **`isKeyguardLocked` / call-time `gated {}`:** `false` while unlocked; `true` after the power key, with the activity process still polling (screen off) and after the wake while the PIN bouncer shows; back to `false` right after the PIN is entered. The allowed result (`secure && !locked`) therefore flips per call, so a call-time check sees a lock that happened after the screen was opened, as D5 needs. A pushed or cached lock fact is not needed.
   - **Over the lock screen:** an activity with `setShowWhenLocked(true)` stays resumed, but the PIN bouncer is drawn on top (raw pixel not red, not black); the gate answers locked there, as `monitor-over-lock-screen` expects.
-  - **Limits of this result:** emulator only, stock AOSP image, PIN lock only (no pattern, password, biometrics, Smart Lock or OEM lock screens), and `FLAG_SECURE` only through `screencap`. **The hardware-phone comparison is still open for the owner (task 0.2 stays unticked).**
+  - **Limits of this result:** emulator only, stock AOSP image, PIN lock only (no pattern, password, biometrics, Smart Lock or OEM lock screens), and `FLAG_SECURE` only through `screencap`. **The hardware-phone comparison is still open for the owner; since 2026-12-22 it is an entry under "Manual tests (owner, on device)" in `docs/backlog.md`.**
 
 ### D6: The inviter confirms the joiner
 
