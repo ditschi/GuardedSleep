@@ -136,7 +136,7 @@ A parent that has reached no answer from a baby unit for 24 hours SHALL show "Ca
 
 ### Requirement: Manage places on the manager's device
 
-A manager parent device SHALL offer "Manage places" while its link is trusted and connected. It SHALL list the saved parent devices with the parent-supplied device name (never the baby's local connection name), "Connected" or "Not connected", and "Manager" where set, and offer Remove only for devices the baby would accept. It SHALL say how many are saved and connected.
+A manager parent device SHALL offer "Manage places" while its link is trusted and connected. It SHALL list the saved parent devices with the name the baby unit's user saved for the device, else the name the parent device announced (never the baby's local connection name), "Connected" or "Not connected", and "Manager" where set, and offer Remove only for devices the baby would accept. It SHALL say how many are saved and connected.
 
 #### Scenario: Looking at the places
 
@@ -147,6 +147,11 @@ A manager parent device SHALL offer "Manage places" while its link is trusted an
 
 - **WHEN** a parent device sent no name
 - **THEN** the list shows "Parent device 3"
+
+#### Scenario: Places show the saved name
+
+- **WHEN** the baby unit's user saved "Grandma" for a device that announced "Pixel 8", also while monitoring runs
+- **THEN** the next list shows "Grandma"; with no saved name it shows "Pixel 8"
 
 ### Requirement: A removal needs one confirmation
 

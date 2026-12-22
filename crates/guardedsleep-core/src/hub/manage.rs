@@ -75,7 +75,7 @@ impl BabyHub {
         let link = self.live(l)?;
         Some(ManagedPlace {
             id: self.place_id(l)?,
-            name: link.parent_name().to_owned(),
+            name: link.shown_name(),
             connected: self.is_open(l),
             manager: link.is_manager(),
             you: l == who.link,
