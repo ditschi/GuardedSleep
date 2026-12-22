@@ -258,3 +258,13 @@ Verdict NEEDS REWORK: 1 CRITICAL, 8 IMPORTANT, 11 MINOR (full text in the sessio
 - O3 S1: `monitor-over-lock-screen` already asks for the system unlock before any kiosk action when the baby phone has a screen lock. Open question is only the baby phone **without** a screen lock: add with hold-and-slide plus notices (recommended) versus require a screen lock for "Add parent device" (like "Set a screen lock to manage places").
 - O4 No copyable invite text during monitoring (recommended) versus same as the pre-monitoring invite.
 - O5 Scheduling: WIP is full (add-android-release, monitor-over-lock-screen, parent-invites-parent). Change 1 (`baby-parent-devices-list`) when a slot frees; change 3 only after `parent-invites-parent` is archived. Or an owner exception for change 1.
+
+## 11. Review of 2026-12-22
+
+Four role reviews (critic, KISS, security, personas) after the party question "my phone is nearly empty and I use a friend's phone as the monitor".
+
+- **Step 2 demoted.** `baby-forget-connected-parent` is now an `IDEA` (`docs/backlog.md`): it needs the baby unit in hand, so it does not serve the party emergency, and a stranger connected is near impossible with physical QR pairing.
+- **"Not my device" removed as a bug fix** (B3, B4, B5): it forgot the session's chosen pairing, not the device named, and stopped every parent first, against "a connected parent cannot be forgotten". A wrong device is removed by Stop, Parent devices, Forget, then a new code. D4 (a) is therefore not built; the options stay below as the record.
+- **Guest place and replace-on-connect rejected** (`docs/backlog.md`): a standing open door, a scan can evict a real parent, silent end of monitoring, a second pairing lifecycle.
+- **The party case is served** by `parent-invites-parent` (the manager's one-use invite QR for a borrowed phone) and step 3 (`baby-unit-invite`); "Only for tonight" (an invite that expires after 12 h) and a manager removing a connected parent remotely are `IDEA`s.
+- The discarded alternatives and options in sections 6 and 7 stay unchanged.
