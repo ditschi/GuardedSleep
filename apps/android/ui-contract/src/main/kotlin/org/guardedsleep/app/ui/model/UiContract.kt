@@ -671,13 +671,6 @@ enum class NightMode {
     AUTO,
 }
 
-/**
- * A manual change made while the mode is [NightMode.AUTO]: it wins over the window until
- * [untilWallMs], the next start or end of the window (`ui-appearance` "Automatic night mode by
- * time").
- */
-data class NightOverride(val active: Boolean, val untilWallMs: Long)
-
 data class SettingsState(
     val theme: Theme = Theme.DARK,
     /** null = follow system; else "en", "de", "fr", "es". */
@@ -756,8 +749,6 @@ data class SettingsState(
     val nightMode: NightMode = NightMode.OFF,
     val nightFromMinute: Int = NightSchedule.DEFAULT_FROM_MINUTE,
     val nightToMinute: Int = NightSchedule.DEFAULT_TO_MINUTE,
-    /** A manual change while [nightMode] is Automatic, until the next window boundary. */
-    val nightOverride: NightOverride? = null,
     /** Parent: Settings › Smart home status (`alert-outputs`). */
     val smartHome: SmartHomeUi = SmartHomeUi(),
     /**

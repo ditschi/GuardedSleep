@@ -9,12 +9,7 @@
  * countdowns); `*WallMs` = `Date.now()` (clock times shown to the user).
  */
 import type { Locale } from "../i18n/bundles";
-import {
-  NIGHT_DEFAULT_FROM_MINUTE,
-  NIGHT_DEFAULT_TO_MINUTE,
-  type NightMode,
-  type NightOverride,
-} from "../night-mode";
+import { NIGHT_DEFAULT_FROM_MINUTE, NIGHT_DEFAULT_TO_MINUTE, type NightMode } from "../night-mode";
 import type { MinuteOfDay } from "../night-window";
 import type { DurationMs, ElapsedMs } from "../time";
 
@@ -733,8 +728,6 @@ export interface SettingsState {
   nightMode: NightMode;
   nightFromMinute: MinuteOfDay;
   nightToMinute: MinuteOfDay;
-  /** A manual change while `nightMode` is "auto", until the next window boundary. */
-  nightOverride: NightOverride | null;
   /** Parent: Settings > Smart home status. Android-only (`alert-outputs`): never available here. */
   smartHome: SmartHomeUi;
 }
@@ -1083,7 +1076,6 @@ export function defaultSettings(): SettingsState {
     nightMode: "off",
     nightFromMinute: NIGHT_DEFAULT_FROM_MINUTE,
     nightToMinute: NIGHT_DEFAULT_TO_MINUTE,
-    nightOverride: null,
     smartHome: {
       webhookUrl: null,
       mqtt: null,

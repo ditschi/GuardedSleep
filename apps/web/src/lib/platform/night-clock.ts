@@ -25,9 +25,7 @@ export function createNightClock(
         set(nightActive(s, at));
         if (s.nightMode !== "auto") return;
         const boundary = nextBoundaryWallMs(windowOf(s), at);
-        const until = s.nightOverride?.untilWallMs ?? null;
-        const held = until !== null && until > wall ? until : null;
-        const wake = Math.min(boundary ?? Infinity, held ?? Infinity);
+        const wake = boundary ?? Infinity;
         timer = setTimeout(tick, Math.min(Math.max(wake - wall, 1), NIGHT_RECHECK_MS));
       };
       tick();
