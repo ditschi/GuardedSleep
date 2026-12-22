@@ -9,7 +9,7 @@ use crate::protocol::Talker;
 use crate::protocol::{ManageOutcome, ManagedPlace};
 
 /// Link 0 is the manager; the others are listed with their manager flag and a name.
-fn hub_of(others: &[bool]) -> BabyHub {
+pub(super) fn hub_of(others: &[bool]) -> BabyHub {
     let mut links = Vec::new();
     for (i, manager) in std::iter::once(&true).chain(others).enumerate() {
         let n = u8::try_from(i).expect("small");
@@ -35,7 +35,7 @@ fn manage_messages(actions: &[HubAction], link: LinkId) -> Vec<DataMessage> {
         .collect()
 }
 
-fn ask(hub: &mut BabyHub, from: LinkId, msg: DataMessage, now: u64) -> Vec<HubAction> {
+pub(super) fn ask(hub: &mut BabyHub, from: LinkId, msg: DataMessage, now: u64) -> Vec<HubAction> {
     hub.links[usize::from(from.0)]
         .as_mut()
         .expect("a member")
@@ -79,7 +79,7 @@ fn removed(actions: &[HubAction], link: LinkId) -> bool {
 }
 
 /// The manager (0) and the target (1) are trusted.
-fn both_connected(hub: &mut BabyHub) {
+pub(super) fn both_connected(hub: &mut BabyHub) {
     trust(hub, id(0));
     trust(hub, id(1));
     tick(hub, 1_000);
@@ -248,7 +248,7 @@ fn the_parent_who_holds_the_child_state_is_not_removed() {
     assert_refused(&mut hub, id(1), later);
 }
 
-fn places_of(actions: &[HubAction], to: LinkId) -> Option<Vec<ManagedPlace>> {
+pub(super) fn places_of(actions: &[HubAction], to: LinkId) -> Option<Vec<ManagedPlace>> {
     sent(actions, to).into_iter().rev().find_map(|m| match m {
         DataMessage::ManagePlaces { places, .. } => Some(places),
         _ => None,

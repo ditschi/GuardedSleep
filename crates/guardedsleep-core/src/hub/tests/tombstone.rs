@@ -91,7 +91,7 @@ fn a_removal_keeps_a_tombstone_that_holds_no_name_and_no_permission() {
     assert_eq!(kept(&actions), vec![(id(1), T0 + 2)]);
     assert!(hub.holds_link(id(1)));
     let link = hub.link(id(1)).expect("the tombstone");
-    assert!(link.is_tombstone() && !link.is_manager() && link.parent_name().is_empty());
+    assert!(link.is_tombstone() && !link.is_manager() && link.shown_name().is_empty());
 }
 
 // spec: parent-manager/not-a-saved-parent-not-a-place-failure-guard
