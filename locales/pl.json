@@ -478,9 +478,7 @@
       },
       "forget": {
         "title": "Zapomnieć: {name}?",
-        "body": "Monitorowanie zostanie zatrzymane, a aby połączyć się ponownie, trzeba będzie zeskanować nowy kod.",
-        "confirm": "Zapomnij",
-        "titleParentDefault": "Zapomnieć urządzenie rodzica?"
+        "confirm": "Zapomnij"
       },
       "forgetAll": {
         "action": "Zapomnij wszystkie połączenia",
@@ -1082,8 +1080,7 @@
         "peerHint": "Drugie urządzenie nadal używa serwera GuardedSleep. Wyłącz to ustawienie także tam, bo monitorowanie może się nie połączyć ponownie przez internet.",
         "pathLan": "Ostatnie połączenie: bezpośrednie w tej samej sieci Wi-Fi",
         "pathInternet": "Ostatnie połączenie: bezpośrednie przez internet",
-        "pathRelayed": "Ostatnie połączenie: przez serwer, szyfrowane",
-        "notMyDevice": "To nie moje urządzenie"
+        "pathRelayed": "Ostatnie połączenie: przez serwer, szyfrowane"
       },
       "troubleshoot": {
         "askToJoin": "Jeśli urządzenie dziecka jest włączone, a inne urządzenia rodzica są połączone, poproś jedno z nich lub urządzenie dziecka o dołączenie.",
@@ -1125,8 +1122,7 @@
       "failMicUnavailable": "Nie znaleziono mikrofonu, więc to urządzenie nie słyszy dziecka.",
       "quietUnknown": "Tryb ciszy: nieznany",
       "keepAwake": "Nie usypiaj tego urządzenia: na ładowarce, z otwartą klapą, z widoczną kartą.",
-      "keepSilent": "Włącz Nie przeszkadzać i zmniejsz jasność na tym urządzeniu.",
-      "notMyDevice": "To nie moje urządzenie"
+      "keepSilent": "Włącz Nie przeszkadzać i zmniejsz jasność na tym urządzeniu."
     },
     "parent": {
       "quietUnknownWeb": "Tryb ciszy nieznany · włącz go na urządzeniu dziecka",

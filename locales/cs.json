@@ -478,9 +478,7 @@
       },
       "forget": {
         "title": "Zapomenout: {name}?",
-        "body": "Sledování se zastaví a pro nové připojení budete muset naskenovat nový kód.",
-        "confirm": "Zapomenout",
-        "titleParentDefault": "Zapomenout zařízení rodiče?"
+        "confirm": "Zapomenout"
       },
       "forgetAll": {
         "action": "Zapomenout všechna připojení",
@@ -1082,8 +1080,7 @@
         "peerHint": "Druhé zařízení stále používá server GuardedSleep. Vypněte toto nastavení i tam, jinak se hlídání nemusí přes internet znovu připojit.",
         "pathLan": "Poslední spojení: přímé ve stejné síti Wi-Fi",
         "pathInternet": "Poslední spojení: přímé přes internet",
-        "pathRelayed": "Poslední spojení: přes server, šifrované",
-        "notMyDevice": "Není to moje zařízení"
+        "pathRelayed": "Poslední spojení: přes server, šifrované"
       },
       "troubleshoot": {
         "askToJoin": "Pokud je dětské zařízení zapnuté a jsou připojena další rodičovská zařízení, požádejte jedno z nich nebo dětské zařízení, aby vás nechalo připojit.",
@@ -1125,8 +1122,7 @@
       "failMicUnavailable": "Nenalezen žádný mikrofon, takže toto zařízení dítě neslyší.",
       "quietUnknown": "Tichý režim: neznámý",
       "keepAwake": "Udržujte toto zařízení vzhůru: na nabíječce, otevřené víko, tato karta viditelná.",
-      "keepSilent": "Na tomto zařízení zapněte Nerušit a snižte jas.",
-      "notMyDevice": "Není to moje zařízení"
+      "keepSilent": "Na tomto zařízení zapněte Nerušit a snižte jas."
     },
     "parent": {
       "quietUnknownWeb": "Tichý režim neznámý · zapněte ho na zařízení dítěte",

@@ -478,9 +478,7 @@
       },
       "forget": {
         "title": "Glem {name}?",
-        "body": "Overvågningen stopper, og du skal scanne en ny kode for at oprette forbindelse igen.",
-        "confirm": "Glem",
-        "titleParentDefault": "Glem forældreenheden?"
+        "confirm": "Glem"
       },
       "forgetAll": {
         "action": "Glem alle forbindelser",
@@ -1082,8 +1080,7 @@
         "peerHint": "Den anden enhed bruger stadig GuardedSleep-serveren. Slå indstillingen fra dér også, ellers genopretter overvågningen måske ikke forbindelsen via internettet.",
         "pathLan": "Sidste forbindelse: direkte på samme Wi-Fi",
         "pathInternet": "Sidste forbindelse: direkte over internettet",
-        "pathRelayed": "Sidste forbindelse: videregivet via serveren, krypteret",
-        "notMyDevice": "Ikke min enhed"
+        "pathRelayed": "Sidste forbindelse: videregivet via serveren, krypteret"
       },
       "troubleshoot": {
         "askToJoin": "Hvis babyenheden er tændt, og andre forældreenheder er forbundet, så bed en af dem, eller babyenheden, om at lade dig deltage.",
@@ -1125,8 +1122,7 @@
       "failMicUnavailable": "Der blev ikke fundet nogen mikrofon, så denne enhed kan ikke høre barnet.",
       "quietUnknown": "Stille tilstand: ukendt",
       "keepAwake": "Hold denne enhed vågen: i opladeren, låget oppe, denne fane synlig.",
-      "keepSilent": "Slå Forstyr ikke til, og skru ned for lysstyrken på denne enhed.",
-      "notMyDevice": "Ikke min enhed"
+      "keepSilent": "Slå Forstyr ikke til, og skru ned for lysstyrken på denne enhed."
     },
     "parent": {
       "quietUnknownWeb": "Stille tilstand ukendt · slå den til på babyenheden",

@@ -179,10 +179,6 @@ class FakeAppController(
         appFlow.value = appFlow.value.copy(monitoring = false)
     }
 
-    override fun forgetPairing() {
-        calls += "forgetPairing"
-    }
-
     override fun selectConnection(id: ConnectionId) {
         calls += "selectConnection:$id"
         appFlow.value =
