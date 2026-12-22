@@ -3,6 +3,7 @@
 
 mod audio_tail;
 mod baby_unit_invite;
+mod baby_unit_invite_ends;
 mod child_state;
 mod child_state_edges;
 mod child_state_removal;

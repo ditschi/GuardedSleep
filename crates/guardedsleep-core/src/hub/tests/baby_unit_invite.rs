@@ -8,14 +8,14 @@ use super::super::*;
 use super::invite::{DADS_PHONE, Pin, ask, hub_of, join, open, refusal};
 use crate::protocol::{InviteRefusal, InviteText};
 
-const GRANDMA: Pin = Pin {
+pub(super) const GRANDMA: Pin = Pin {
     name: "Grandma's tablet",
     check: Some("4721"),
     byte: 9,
 };
 
 /// The baby unit asks for an invite and the platform answers with the invite text.
-fn open_local(hub: &mut BabyHub, now: u64) -> Vec<HubAction> {
+pub(super) fn open_local(hub: &mut BabyHub, now: u64) -> Vec<HubAction> {
     let needed = hub.handle(now, HubInput::RequestLocalInvite);
     assert!(
         events(&needed).contains(&&HubEvent::InviteNeeded {
@@ -33,15 +33,15 @@ fn open_local(hub: &mut BabyHub, now: u64) -> Vec<HubAction> {
     )
 }
 
-fn alive(hub: &mut BabyHub, now: u64) {
-    hub.handle(now, HubInput::LocalInviteAlive);
+pub(super) fn alive(hub: &mut BabyHub, now: u64) -> Vec<HubAction> {
+    hub.handle(now, HubInput::LocalInviteAlive)
 }
 
-fn answer(hub: &mut BabyHub, accept: Option<bool>, now: u64) -> Vec<HubAction> {
+pub(super) fn answer(hub: &mut BabyHub, accept: Option<bool>, now: u64) -> Vec<HubAction> {
     hub.handle(now, HubInput::AnswerLocalInvite { accept })
 }
 
-fn local_ended(actions: &[HubAction]) -> Option<LocalInviteEnd> {
+pub(super) fn local_ended(actions: &[HubAction]) -> Option<LocalInviteEnd> {
     events(actions).into_iter().find_map(|e| match e {
         HubEvent::LocalInviteEnded { reason } => Some(*reason),
         _ => None,
@@ -55,7 +55,7 @@ fn offered(actions: &[HubAction]) -> Option<String> {
     })
 }
 
-fn joined(actions: &[HubAction]) -> Option<(String, String)> {
+pub(super) fn joined(actions: &[HubAction]) -> Option<(String, String)> {
     events(actions).into_iter().find_map(|e| match e {
         HubEvent::LocalInviteJoined {
             device_name, check, ..
