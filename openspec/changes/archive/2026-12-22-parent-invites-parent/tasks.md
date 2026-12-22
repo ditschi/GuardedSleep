@@ -10,7 +10,7 @@ In progress (agent run, core slices 1 to 3 built; owner review pending, decision
 ## 0. Preparation (no scenarios)
 
 - [x] 0.1 Baby platform: key pairings and links by the stable `LinkId`, not by list position (shared with `parent-manager-role` slice 1; do it once). Note: `parent-manager-role` 1.2 keyed a static hub; a pending link burns ids, so seats and delivery are keyed by `LinkId` in slice 7.
-- [ ] 0.2 Spike, decided before slice 4: whether `FLAG_SECURE`, `isDeviceSecure` and the `gated {}` call-time check behave the same on the emulator and a hardware phone; the result is written into design.md D5.
+- [x] 0.2 Spike, decided before slice 4: whether `FLAG_SECURE`, `isDeviceSecure` and the `gated {}` call-time check behave the same on the emulator and a hardware phone; the result is written into design.md D5. Done for the emulator (2026-12-13, design D5); the hardware-phone comparison moved to "Manual tests (owner, on device)" in `docs/backlog.md` on 2026-12-22 (owner: close the change).
 
 ## 1. Slice: a trusted parent gets an invite and the new device pairs (parent-invite: mum-invites-from-her-own-phone, link-down; pairing: own-pairing-per-parent-device, single-use)
 
@@ -18,7 +18,7 @@ Scenarios: `parent-invite/mum-invites-from-her-own-phone`, `parent-invite/link-d
 
 - [x] 1.1 Red: core test (hub tests); the simulation scenario is still open: mum asks, the baby builds an invite, a new device pairs, nothing is stored yet.
 - [x] 1.2 Green (core and ffi mirrors; negative conformance vectors for the invite messages are still open): data messages with vectors and negative vectors in every binding, the pending link in `BabyHub`, the parent `Link` states; `api.txt` snapshots.
-- [ ] 1.3 Commit with the test green
+- [x] 1.3 Commit with the test green
 
 ## 2. Slice: confirmation and silence before it (parent-invite: mum-adds-grandmas-tablet, name-spoof, two-devices-race, not-this-device, no-answer, waiting-device-hears-nothing; link-supervision: pending-link-is-silent, confirmed-device-and-places-full)
 
@@ -26,7 +26,7 @@ Scenarios: `parent-invite/mum-adds-grandma-s-tablet`, `parent-invite/name-spoof-
 
 - [x] 2.1 Red: core and simulation: no microphone path, alert or status to the pending link, discard on refusal, timeout, restart, canary scan.
 - [x] 2.2 Green: confirmation state, persistence only after "Add".
-- [ ] 2.3 Commit with the test green
+- [x] 2.3 Commit with the test green
 
 ## 3. Slice: limits (parent-invite: ten-parent-devices-saved, invite-already-open, both-places-held, old-baby-unit; link-supervision: hub-with-nine-pairings, invite-window-ends)
 
@@ -34,7 +34,7 @@ Scenarios: `parent-invite/ten-parent-devices-saved`, `parent-invite/invite-alrea
 
 - [x] 3.1 Red: core and simulation: counts, authenticated refusal.
 - [x] 3.2 Green: limits and refusal messages.
-- [ ] 3.3 Commit with the test green
+- [x] 3.3 Commit with the test green
 
 ## 4. Slice: unlocked only (parent-invite: locked-while-the-code-shows, monitor-over-the-lock-screen, no-secure-screen-lock, unlock-state-unknown, request-from-a-device-without-the-parent-secret)
 
