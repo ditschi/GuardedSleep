@@ -24,7 +24,7 @@ fn open_with(hub: &mut BabyHub, config: LinkConfig, invite: String) -> Vec<HubAc
     hub.handle(
         2_000,
         HubInput::OpenInvite {
-            by: id(0),
+            by: Inviter::Parent(id(0)),
             config,
             invite: InviteText(invite),
         },
@@ -55,7 +55,7 @@ fn an_invite_for_an_inviter_that_went_away_meanwhile_is_refused() {
     let actions = hub.handle(
         2_100,
         HubInput::OpenInvite {
-            by: id(0),
+            by: Inviter::Parent(id(0)),
             config: link_config(40),
             invite: InviteText("gsinvite".into()),
         },

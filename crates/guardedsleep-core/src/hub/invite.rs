@@ -7,6 +7,8 @@
 //! `links`, has a stable id the hub never reuses, receives no audio, no microphone path and no
 //! status, takes no part in grace or the gate, and keeps the joiner's pin in memory only.
 
+use serde::{Deserialize, Serialize};
+
 use super::gate::LinkGate;
 use super::{BabyHub, HubAction, HubEvent, LinkId, hub_nonce};
 use crate::invite::MAX_INVITE_BYTES;
@@ -22,6 +24,32 @@ pub const INVITE_BUILD_MS: u64 = 10 * 1_000;
 /// How long a declined invite's pending link stays to tell a joiner that reconnects: a waiting
 /// joiner redials about every 13 s and may be between two attempts when the inviter says no.
 pub const INVITE_DECLINE_LINGER_MS: u64 = 20 * 1_000;
+
+/// Who opened an invite: a connected manager parent, or the unlocked baby unit itself.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
+pub enum Inviter {
+    Parent(LinkId),
+    BabyUnit,
+}
+
+/// Why the baby unit's own invite ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
+pub enum LocalInviteEnd {
+    Added,
+    Declined,
+    Expired,
+    Unanswered,
+    Burned,
+    Busy,
+    Full,
+    Unnamed,
+    Unsupported,
+    Cancelled,
+}
 
 /// The one open invite: its pending link and who asked.
 pub(super) struct Open {
@@ -73,7 +101,9 @@ impl BabyHub {
         }
         self.invite.asked = Some((from, now));
         out.push(HubAction::Emit {
-            event: HubEvent::InviteNeeded { by: from },
+            event: HubEvent::InviteNeeded {
+                by: Inviter::Parent(from),
+            },
         });
     }
 
@@ -107,10 +137,14 @@ impl BabyHub {
     /// ones and the inviter gets the invite text. An answer nobody asked for is ignored.
     pub(super) fn open_invite(
         &mut self,
-        (by, config, invite): (LinkId, LinkConfig, String),
+        (by, config, invite): (Inviter, LinkConfig, String),
         now: u64,
         out: &mut Vec<HubAction>,
     ) {
+        // Stub of the red step: only a parent's invite is opened.
+        let Inviter::Parent(by) = by else {
+            return;
+        };
         // No `running` check: stopping and starting clear `asked` (`reset_invite`), and a request
         // is only taken while running, so an answer that matches `asked` implies a running hub.
         if self.invite.asked.take().map(|(who, _)| who) != Some(by) {

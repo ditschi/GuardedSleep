@@ -1,8 +1,8 @@
 //! UniFFI declarations for the baby hub types (`multi-parent-pairings`, see the parent module).
 
 use guardedsleep_core::hub::{
-    HubAction, HubConfig, HubEvent, HubInput, HubLinkState, HubLinkStatus, HubStatus, LinkId,
-    LinkResume, ReleaseReason, TombstoneEnd,
+    HubAction, HubConfig, HubEvent, HubInput, HubLinkState, HubLinkStatus, HubStatus, Inviter,
+    LinkId, LinkResume, LocalInviteEnd, ReleaseReason, TombstoneEnd,
 };
 use guardedsleep_core::link::{LinkAction, LinkConfig, LinkInput};
 use guardedsleep_core::protocol::InviteText;
@@ -35,10 +35,15 @@ pub enum HubInput {
         link: LinkId,
     },
     OpenInvite {
-        by: LinkId,
+        by: Inviter,
         config: LinkConfig,
         invite: InviteText,
     },
+    RequestLocalInvite,
+    AnswerLocalInvite {
+        accept: Option<bool>,
+    },
+    LocalInviteAlive,
     SetManager {
         link: LinkId,
         manager: bool,
@@ -60,6 +65,26 @@ pub enum HubInput {
 }
 
 #[uniffi::remote(Enum)]
+pub enum Inviter {
+    Parent(LinkId),
+    BabyUnit,
+}
+
+#[uniffi::remote(Enum)]
+pub enum LocalInviteEnd {
+    Added,
+    Declined,
+    Expired,
+    Unanswered,
+    Burned,
+    Busy,
+    Full,
+    Unnamed,
+    Unsupported,
+    Cancelled,
+}
+
+#[uniffi::remote(Enum)]
 pub enum HubAction {
     Link { link: LinkId, action: LinkAction },
     SetMic { link: LinkId, enabled: bool },
@@ -72,7 +97,19 @@ pub enum HubEvent {
         status: HubStatus,
     },
     InviteNeeded {
-        by: LinkId,
+        by: Inviter,
+    },
+    LocalInviteOffer {
+        invite: InviteText,
+        deadline_ms: u64,
+    },
+    LocalInviteJoined {
+        device_name: String,
+        check: String,
+        deadline_ms: u64,
+    },
+    LocalInviteEnded {
+        reason: LocalInviteEnd,
     },
     InviteOpened {
         link: LinkId,

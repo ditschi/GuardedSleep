@@ -45,11 +45,13 @@ pub(super) fn ask(hub: &mut BabyHub, msg: DataMessage, now: u64) -> Vec<HubActio
 
 pub(super) fn open(hub: &mut BabyHub, now: u64) -> Vec<HubAction> {
     let needed = ask(hub, DataMessage::InviteRequest, now);
-    assert!(events(&needed).contains(&&HubEvent::InviteNeeded { by: id(0) }));
+    assert!(events(&needed).contains(&&HubEvent::InviteNeeded {
+        by: Inviter::Parent(id(0))
+    }));
     hub.handle(
         now,
         HubInput::OpenInvite {
-            by: id(0),
+            by: Inviter::Parent(id(0)),
             config: link_config(40),
             invite: InviteText("gsinvite".into()),
         },
@@ -168,13 +170,15 @@ fn the_added_device_is_pinned_only_after_the_inviter_confirms() {
 fn adding_after_the_pin_window_ended_stores_nothing() {
     let mut hub = hub_of(1);
     let needed = ask(&mut hub, DataMessage::InviteRequest, 2_000);
-    assert!(events(&needed).contains(&&HubEvent::InviteNeeded { by: id(0) }));
+    assert!(events(&needed).contains(&&HubEvent::InviteNeeded {
+        by: Inviter::Parent(id(0))
+    }));
     let mut config = link_config(40);
     config.pin_window_until_s = Some(100);
     hub.handle(
         2_000,
         HubInput::OpenInvite {
-            by: id(0),
+            by: Inviter::Parent(id(0)),
             config,
             invite: InviteText("gsinvite".into()),
         },
@@ -332,7 +336,9 @@ fn a_device_that_may_not_manage_gets_no_answer() {
         m,
         DataMessage::InviteRefused { .. } | DataMessage::InviteOffer { .. }
     )));
-    assert!(!events(&actions).contains(&&HubEvent::InviteNeeded { by: id(1) }));
+    assert!(!events(&actions).contains(&&HubEvent::InviteNeeded {
+        by: Inviter::Parent(id(1))
+    }));
     assert_eq!(hub.pending_invite(), None);
 }
 
@@ -385,7 +391,9 @@ fn a_request_over_a_link_that_never_proved_the_parent_secret_is_ignored() {
         .expect("a member")
         .baby_message_for_test(DataMessage::InviteRequest);
     let actions = tick(&mut hub, 2_000);
-    assert!(!events(&actions).contains(&&HubEvent::InviteNeeded { by: id(0) }));
+    assert!(!events(&actions).contains(&&HubEvent::InviteNeeded {
+        by: Inviter::Parent(id(0))
+    }));
     assert!(sent(&actions, id(0)).is_empty(), "no answer: {actions:?}");
     assert_eq!(hub.pending_invite(), None);
 }
@@ -395,14 +403,18 @@ fn a_request_over_a_link_that_never_proved_the_parent_secret_is_ignored() {
 fn a_platform_that_never_builds_the_invite_does_not_block_the_next_request() {
     let mut hub = hub_of(1);
     let first = ask(&mut hub, DataMessage::InviteRequest, 2_000);
-    assert!(events(&first).contains(&&HubEvent::InviteNeeded { by: id(0) }));
+    assert!(events(&first).contains(&&HubEvent::InviteNeeded {
+        by: Inviter::Parent(id(0))
+    }));
     tick(&mut hub, 2_000 + INVITE_BUILD_MS + 1);
     let again = ask(
         &mut hub,
         DataMessage::InviteRequest,
         3_000 + INVITE_BUILD_MS,
     );
-    assert!(events(&again).contains(&&HubEvent::InviteNeeded { by: id(0) }));
+    assert!(events(&again).contains(&&HubEvent::InviteNeeded {
+        by: Inviter::Parent(id(0))
+    }));
 }
 
 // spec: link-supervision/invite-window-ends

@@ -1,6 +1,6 @@
 //! The trace record of a hub event.
 
-use guardedsleep_core::hub::HubEvent;
+use guardedsleep_core::hub::{HubEvent, Inviter};
 use serde_json::{Value, json};
 
 /// The trace record of a hub event.
@@ -20,7 +20,22 @@ pub(super) fn hub_event_json(event: &HubEvent) -> Value {
         HubEvent::TombstoneEnded { link, reason } => {
             json!({"type": "hub_tombstone_ended", "link": link.0, "reason": reason})
         }
-        HubEvent::InviteNeeded { by } => json!({"type": "hub_invite_needed", "by": by.0}),
+        HubEvent::InviteNeeded { by } => {
+            let by = match by {
+                Inviter::Parent(link) => json!(link.0),
+                Inviter::BabyUnit => json!("baby_unit"),
+            };
+            json!({"type": "hub_invite_needed", "by": by})
+        }
+        HubEvent::LocalInviteOffer { deadline_ms, .. } => {
+            json!({"type": "hub_local_invite_offer", "deadline_ms": deadline_ms})
+        }
+        HubEvent::LocalInviteJoined { deadline_ms, .. } => {
+            json!({"type": "hub_local_invite_joined", "deadline_ms": deadline_ms})
+        }
+        HubEvent::LocalInviteEnded { reason } => {
+            json!({"type": "hub_local_invite_ended", "reason": format!("{reason:?}")})
+        }
         HubEvent::InviteEnded { link, added } => {
             json!({"type": "hub_invite_ended", "link": link.0, "added": added})
         }
