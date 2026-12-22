@@ -1,6 +1,6 @@
 # Example map
 
-**Status: owner-confirmed 2026-12-22** (question round Q1–Q12, answered "ok" to every recommended answer). Values come from the concept [`docs/concept/baby-unit-parent-devices.md`](../../../docs/concept/baby-unit-parent-devices.md) (J1, J3–J5, J7, §4.3, §4.5) and from the built invite rules (`parent-invite`: 5 minutes, 2 minutes, one open invite, 10 saved, 2 connected).
+**Status: owner-confirmed 2026-12-22** (question round Q1–Q12, answered "ok" to every recommended answer; Q13 on 2026-12-23). Values come from the concept [`docs/concept/baby-unit-parent-devices.md`](../../../docs/concept/baby-unit-parent-devices.md) (J1, J3–J5, J7, §4.3, §4.5) and from the built invite rules (`parent-invite`: 5 minutes, 2 minutes, one open invite, 10 saved, 2 connected).
 
 Names: Mum's phone (manager) and Dad's phone (saved and trusted), Grandma's tablet (new). Times are wall-clock times on one night; monitoring started 19:00. "Unlock" means hold-and-slide on the kiosk, after the system unlock where the baby phone has a screen lock.
 
@@ -89,12 +89,12 @@ Robolectric tests on the baby screens (auto-lock, brightness request, no haptics
 
 - confirmed (Q7): Grandma's tablet was added at 19:31 while Mum is connected → Mum's phone shows "A parent device was added or removed" until she acknowledges it, with one quiet notification; neither contains "Grandma".
 - confirmed (Q7): the baby unit's list shows under Grandma's row "Added today at 19:31"; 24 hours later the usual last-used line is back; the baby unit counts the add in "Tonight: 1 change".
-- proposed (Q13): at 02:00 the row says "Added yesterday at 19:31".
+- confirmed (Q13): at 02:00 the row says "Added yesterday at 19:31".
 - confirmed (Q7, concept J7): a babysitter adds her own phone at 23:14 on a baby phone without a screen lock → both parents' phones show the notice, and the row says "Added today at 23:14".
 
 ### Questions
 
-- [ ] Q13. After midnight "Added today at 19:31" is wrong. Proposed: "Added yesterday at 19:31" from 00:00 until the 24 hours are over (the delta spec already says so; it changes if the owner answers otherwise).
+- [x] Q13. After midnight "Added today at 19:31" is wrong; what then? Answer (owner 2026-12-23): "Added yesterday at 19:31" from 00:00 until the 24 hours are over.
 - [x] Q7. Notice without the name on the parents' phones, name and time only in the baby unit's list? Answer: yes.
 
 ### Seam
