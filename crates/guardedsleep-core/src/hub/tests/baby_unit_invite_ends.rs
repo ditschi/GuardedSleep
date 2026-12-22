@@ -29,6 +29,8 @@ fn watch(hub: &mut BabyHub, from: u64, to: u64) -> Vec<HubAction> {
     while now < to {
         now = (now + 5_000).min(to);
         seen.extend(alive(hub, now));
+        // The waiting device answers heartbeats like a real joiner; `tick` keeps only saved links.
+        hub.keep_pending_alive_for_test(now);
         seen.extend(tick(hub, now));
     }
     seen
@@ -121,6 +123,10 @@ fn an_unanswered_confirmation_ends_like_not_this_device() {
     let mut hub = proven();
     let seen = watch(&mut hub, 3_000, 3_000 + INVITE_CONFIRM_MS + 1_000);
     assert_eq!(local_ended(&seen), Some(LocalInviteEnd::Unanswered));
+    assert!(
+        sent(&seen, id(1)).contains(&DataMessage::InviteDeclined),
+        "the tablet says \"Not accepted\": {seen:?}"
+    );
     assert_eq!(hub.link_count(), 1);
     assert_eq!(hub.pending_invite(), None);
 }

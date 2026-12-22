@@ -64,6 +64,22 @@ pub(super) fn joined(actions: &[HubAction]) -> Option<(String, String)> {
     })
 }
 
+const PROVEN_AT: u64 = 3_000;
+
+/// Grandma's tablet scans the code; the screen reports in and the next tick lets it through.
+fn prove_grandma(hub: &mut BabyHub) -> Vec<HubAction> {
+    join(hub, GRANDMA);
+    alive(hub, PROVEN_AT);
+    tick(hub, PROVEN_AT)
+}
+
+fn assert_grandma_waits(proven: &[HubAction]) {
+    assert_eq!(
+        joined(proven),
+        Some(("Grandma's tablet".to_owned(), "4721".to_owned()))
+    );
+}
+
 // spec: parent-invite/grandma-is-added-at-the-cot
 // spec: parent-invite/add
 #[test]
@@ -79,13 +95,8 @@ fn the_baby_unit_opens_an_invite_and_adds_the_device_that_proved_it() {
     );
     assert_eq!(hub.pending_invite(), Some(id(1)));
 
-    join(&mut hub, GRANDMA);
-    alive(&mut hub, 3_000);
-    let proven = tick(&mut hub, 3_000);
-    assert_eq!(
-        joined(&proven),
-        Some(("Grandma's tablet".to_owned(), "4721".to_owned()))
-    );
+    let proven = prove_grandma(&mut hub);
+    assert_grandma_waits(&proven);
     assert_eq!(local_ended(&proven), None, "nothing is stored before Add");
     assert_eq!(hub.link_count(), 1);
 
@@ -93,7 +104,6 @@ fn the_baby_unit_opens_an_invite_and_adds_the_device_that_proved_it() {
     let loud = hub.handle(3_500, HubInput::AudioLevel { rms: 0.9 });
     assert!(of_link(&loud, id(1)).is_empty(), "{loud:?}");
 
-    alive(&mut hub, 3_900);
     let done = answer(&mut hub, Some(true), 4_000);
     assert_eq!(local_ended(&done), Some(LocalInviteEnd::Added));
     assert_eq!(hub.link_count(), 2);
@@ -107,8 +117,9 @@ fn with_no_parent_connected_the_invite_survives_and_can_be_confirmed() {
     let mut hub = hub_of(1);
     lose(&mut hub, id(0));
     open_local(&mut hub, 2_000);
+    prove_grandma(&mut hub);
     for step in 1..=12u64 {
-        let now = 2_000 + step * 5_000;
+        let now = PROVEN_AT + step * 5_000;
         alive(&mut hub, now);
         tick(&mut hub, now);
     }
@@ -119,11 +130,7 @@ fn with_no_parent_connected_the_invite_survives_and_can_be_confirmed() {
         "the invite is still open"
     );
 
-    join(&mut hub, GRANDMA);
-    alive(&mut hub, 63_000);
-    tick(&mut hub, 63_000);
-    alive(&mut hub, 64_000);
-    let done = answer(&mut hub, Some(true), 64_500);
+    let done = answer(&mut hub, Some(true), 64_000);
     assert_eq!(local_ended(&done), Some(LocalInviteEnd::Added));
     assert!(hub.holds_link(id(1)));
 }
@@ -135,10 +142,7 @@ fn with_both_places_held_the_new_device_is_saved_and_waits() {
     trust(&mut hub, id(1));
     tick(&mut hub, 1_500);
     open_local(&mut hub, 2_000);
-    join(&mut hub, GRANDMA);
-    alive(&mut hub, 3_000);
-    tick(&mut hub, 3_000);
-    alive(&mut hub, 3_900);
+    prove_grandma(&mut hub);
     let done = answer(&mut hub, Some(true), 4_000);
     assert_eq!(local_ended(&done), Some(LocalInviteEnd::Added));
     assert!(hub.holds_link(id(2)), "the new device is saved");
@@ -194,11 +198,5 @@ fn the_baby_units_open_invite_makes_a_parent_request_busy_and_stays_untouched() 
     assert_eq!(refusal(&again), Some(InviteRefusal::Busy));
     assert_eq!(hub.pending_invite(), Some(id(1)), "the code is untouched");
 
-    join(&mut hub, GRANDMA);
-    alive(&mut hub, 3_000);
-    let proven = tick(&mut hub, 3_000);
-    assert_eq!(
-        joined(&proven),
-        Some(("Grandma's tablet".to_owned(), "4721".to_owned()))
-    );
+    assert_grandma_waits(&prove_grandma(&mut hub));
 }
