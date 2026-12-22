@@ -478,9 +478,7 @@
       },
       "forget": {
         "title": "Lupakan {name}?",
-        "body": "Pemantauan berhenti dan Anda perlu memindai kode baru untuk terhubung lagi.",
-        "confirm": "Lupakan",
-        "titleParentDefault": "Lupakan perangkat orang tua?"
+        "confirm": "Lupakan"
       },
       "forgetAll": {
         "action": "Lupakan semua koneksi",
@@ -1082,8 +1080,7 @@
         "peerHint": "Perangkat lainnya masih memakai server GuardedSleep. Matikan pengaturan ini di sana juga, atau pemantauan mungkin tidak tersambung kembali lewat internet.",
         "pathLan": "Koneksi terakhir: langsung di Wi-Fi yang sama",
         "pathInternet": "Koneksi terakhir: langsung lewat internet",
-        "pathRelayed": "Koneksi terakhir: diteruskan lewat server, terenkripsi",
-        "notMyDevice": "Bukan perangkat saya"
+        "pathRelayed": "Koneksi terakhir: diteruskan lewat server, terenkripsi"
       },
       "troubleshoot": {
         "askToJoin": "Jika perangkat bayi menyala dan perangkat orang tua lain terhubung, minta salah satunya, atau perangkat bayi, untuk mengizinkan Anda bergabung.",
@@ -1125,8 +1122,7 @@
       "failMicUnavailable": "Mikrofon tidak ditemukan, sehingga perangkat ini tidak dapat mendengar anak.",
       "quietUnknown": "Mode tenang: tidak diketahui",
       "keepAwake": "Jaga perangkat ini tetap aktif: tercolok, penutup terbuka, tab ini terlihat.",
-      "keepSilent": "Nyalakan Jangan Ganggu dan turunkan kecerahan di perangkat ini.",
-      "notMyDevice": "Bukan perangkat saya"
+      "keepSilent": "Nyalakan Jangan Ganggu dan turunkan kecerahan di perangkat ini."
     },
     "parent": {
       "quietUnknownWeb": "Mode tenang tidak diketahui · nyalakan di perangkat bayi",

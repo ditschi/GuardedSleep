@@ -347,6 +347,9 @@ describe("AppController mirrors UiContract.kt", () => {
       "localMode",
       "localOrigin",
       "lanAddress",
+      // The web holds one pairing in memory; "Pair again" on the parent's link alarm drops it.
+      // Android forgets a saved connection by id instead (`forgetConnection`).
+      "forgetPairing",
     ];
     const own = Object.keys(fake).filter(
       (k) => !stores.includes(k) && k !== "calls" && !webOnly.includes(k),

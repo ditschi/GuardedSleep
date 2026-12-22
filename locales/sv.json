@@ -478,9 +478,7 @@
       },
       "forget": {
         "title": "Glöm {name}?",
-        "body": "Övervakningen stoppas och du måste skanna en ny kod för att ansluta igen.",
-        "confirm": "Glöm",
-        "titleParentDefault": "Glöm föräldraenheten?"
+        "confirm": "Glöm"
       },
       "forgetAll": {
         "action": "Glöm alla anslutningar",
@@ -1082,8 +1080,7 @@
         "peerHint": "Den andra enheten använder fortfarande GuardedSleep-servern. Stäng av inställningen där också, annars kanske övervakningen inte ansluter igen via internet.",
         "pathLan": "Senaste anslutning: direkt på samma Wi-Fi",
         "pathInternet": "Senaste anslutning: direkt via internet",
-        "pathRelayed": "Senaste anslutning: vidarebefordrad via servern, krypterad",
-        "notMyDevice": "Inte min enhet"
+        "pathRelayed": "Senaste anslutning: vidarebefordrad via servern, krypterad"
       },
       "troubleshoot": {
         "askToJoin": "Om barnenheten är på och andra föräldraenheter är anslutna, be en av dem, eller barnenheten, att låta dig ansluta.",
@@ -1125,8 +1122,7 @@
       "failMicUnavailable": "Ingen mikrofon hittades, så den här enheten kan inte höra barnet.",
       "quietUnknown": "Tyst läge: okänt",
       "keepAwake": "Håll den här enheten vaken: i laddaren, locket uppfällt, den här fliken synlig.",
-      "keepSilent": "Slå på Stör ej och sänk ljusstyrkan på den här enheten.",
-      "notMyDevice": "Inte min enhet"
+      "keepSilent": "Slå på Stör ej och sänk ljusstyrkan på den här enheten."
     },
     "parent": {
       "quietUnknownWeb": "Tyst läge okänt · slå på det på babyenheten",

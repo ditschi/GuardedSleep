@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
+import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import App from "../App.svelte";
 import { makePairingState, type ConnectionPath } from "../lib/contract";
@@ -216,15 +216,12 @@ describe("baby monitor: who is connected", () => {
     expect(await screen.findByTestId("baby_connected_to")).toHaveTextContent(line);
   });
 
-  it("'Not my device' asks, and forgets the pairing on confirm", async () => {
+  it("offers no 'Not my device' button next to a connected parent device", async () => {
     const c = babyController();
     c.baby.update((b) => ({ ...b, parentName: "Anna's phone" }));
     openAt("/baby", c);
-    await fireEvent.click(await screen.findByTestId("baby_not_my_device"));
-    const dialog = await screen.findByTestId("dialog_forget");
-    expect(c.calls.some(([name]) => name === "forgetPairing")).toBe(false);
-    await fireEvent.click(within(dialog).getByTestId("dialog_forget_confirm"));
-    expect(c.calls.some(([name]) => name === "forgetPairing")).toBe(true);
+    await screen.findByTestId("baby_connected_to");
+    expect(screen.queryByTestId("baby_not_my_device")).toBeNull();
   });
 
   it("shows a security warning when an unknown device tried to connect", async () => {

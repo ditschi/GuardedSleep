@@ -182,7 +182,7 @@ This is the **only privacy-conformant software backup** for the parent-dead case
 
 **Local discovery (`add-offline-lan`)**: a guest on the same network sees through NSD that a GuardedSleep unit exists, its port and host, and when it is active; nothing derived from the PSK is advertised (residual risk, accepted). A rogue responder can advertise many fake listeners to starve the parent's few admission tries; the core therefore tries the pairing's stored port first and rotates fairly across the rest. Where discovery is blocked or clients are isolated, an offline address change cannot be recovered and the copy says so.
 
-**Residual risk**: at the first pairing, whoever verifies first within the 5-minute invite is pinned; the baby shows the parent device's name with "Not my device".
+**Residual risk**: at the first pairing, whoever verifies first within the 5-minute invite is pinned; the baby shows the parent device's name; a wrong device is removed by stopping, forgetting it under Parent devices and pairing again.
 
 ## Reconnection specification (one-tap requirement)
 

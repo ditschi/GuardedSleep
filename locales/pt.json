@@ -478,9 +478,7 @@
       },
       "forget": {
         "title": "Esquecer {name}?",
-        "body": "O monitoramento para e você precisará ler um novo código para se conectar de novo.",
-        "confirm": "Esquecer",
-        "titleParentDefault": "Esquecer o dispositivo dos pais?"
+        "confirm": "Esquecer"
       },
       "forgetAll": {
         "action": "Esquecer todas as ligações",
@@ -1082,8 +1080,7 @@
         "peerHint": "O outro dispositivo ainda usa o servidor GuardedSleep. Desligue a definição também lá, ou a monitorização pode não voltar a ligar-se pela internet.",
         "pathLan": "Última ligação: direta na mesma rede Wi-Fi",
         "pathInternet": "Última ligação: direta pela internet",
-        "pathRelayed": "Última ligação: reencaminhada pelo servidor, cifrada",
-        "notMyDevice": "Não é o meu dispositivo"
+        "pathRelayed": "Última ligação: reencaminhada pelo servidor, cifrada"
       },
       "troubleshoot": {
         "askToJoin": "Se o dispositivo do bebé estiver ligado e houver outros dispositivos dos pais ligados, peça a um deles, ou ao dispositivo do bebé, que o deixe entrar.",
@@ -1125,8 +1122,7 @@
       "failMicUnavailable": "Nenhum microfone encontrado: este dispositivo não consegue ouvir a criança.",
       "quietUnknown": "Modo silencioso: desconhecido",
       "keepAwake": "Mantenha este dispositivo ativo: carregando, tampa aberta, esta aba visível.",
-      "keepSilent": "Ative o Não perturbe e diminua o brilho neste dispositivo.",
-      "notMyDevice": "Não é o meu dispositivo"
+      "keepSilent": "Ative o Não perturbe e diminua o brilho neste dispositivo."
     },
     "parent": {
       "quietUnknownWeb": "Modo silencioso desconhecido · ative-o no dispositivo do bebê",

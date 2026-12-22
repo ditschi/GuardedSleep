@@ -463,12 +463,12 @@ The parent unit SHALL accept the invite by scanning it or by pasting the text; o
 
 ### Requirement: Parent device shown on the baby unit
 
-After pinning, the unlocked baby unit SHALL show "Connected: " followed by the saved connection name of every connected parent device, in the order they connected in this session, or "No parent device is connected" when none is, and keep its "Not my device" action on the monitor screen, outside the Parent devices list; over the system lock screen it SHALL show only the number of connected parents. It SHALL show the security warning when it refuses a parent.
+After pinning, the unlocked baby unit SHALL show "Connected: " followed by the saved connection name of every connected parent device, in the order they connected in this session, or "No parent device is connected" when none is. It SHALL offer no "Not my device" action. Over the system lock screen it SHALL show only the number of connected parents. It SHALL show the security warning when it refuses a parent.
 
 #### Scenario: Someone else paired first
 
 - **WHEN** the baby unit shows "Connected: " with a device name the user does not recognise
-- **THEN** "Not my device" forgets the pairing and a new invite can be shown
+- **THEN** the user stops monitoring, forgets that parent device under Parent devices (a connected parent cannot be forgotten, so only after Stop), and pairs again with a new code, and the other saved parent devices stay
 
 #### Scenario: Refused parent
 

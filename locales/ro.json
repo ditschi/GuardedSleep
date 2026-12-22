@@ -478,9 +478,7 @@
       },
       "forget": {
         "title": "Ștergi {name}?",
-        "body": "Monitorizarea se oprește și va trebui să scanezi un cod nou pentru a te conecta din nou.",
-        "confirm": "Șterge",
-        "titleParentDefault": "Ștergi dispozitivul părintelui?"
+        "confirm": "Șterge"
       },
       "forgetAll": {
         "action": "Uită toate conexiunile",
@@ -1082,8 +1080,7 @@
         "peerHint": "Celălalt dispozitiv folosește încă serverul GuardedSleep. Oprește setarea și acolo, altfel monitorizarea poate să nu se reconecteze prin internet.",
         "pathLan": "Ultima conexiune: directă în aceeași rețea Wi-Fi",
         "pathInternet": "Ultima conexiune: directă prin internet",
-        "pathRelayed": "Ultima conexiune: retransmisă prin server, criptată",
-        "notMyDevice": "Nu este dispozitivul meu"
+        "pathRelayed": "Ultima conexiune: retransmisă prin server, criptată"
       },
       "troubleshoot": {
         "askToJoin": "Dacă dispozitivul bebelușului este pornit și alte dispozitive de părinte sunt conectate, cere unuia dintre ele, sau dispozitivului bebelușului, să te lase să te alături.",
@@ -1125,8 +1122,7 @@
       "failMicUnavailable": "Nu s-a găsit niciun microfon, deci acest dispozitiv nu poate auzi copilul.",
       "quietUnknown": "Mod silențios: necunoscut",
       "keepAwake": "Ține acest dispozitiv treaz: la încărcat, capacul deschis, această filă vizibilă.",
-      "keepSilent": "Activează Nu deranja și scade luminozitatea pe acest dispozitiv.",
-      "notMyDevice": "Nu este dispozitivul meu"
+      "keepSilent": "Activează Nu deranja și scade luminozitatea pe acest dispozitiv."
     },
     "parent": {
       "quietUnknownWeb": "Mod silențios necunoscut · activează-l pe dispozitivul bebelușului",

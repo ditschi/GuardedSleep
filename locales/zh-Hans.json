@@ -478,9 +478,7 @@
       },
       "forget": {
         "title": "忘记 {name}？",
-        "body": "监护将停止，您需要扫描新码才能再次连接。",
-        "confirm": "忘记",
-        "titleParentDefault": "忘记家长设备？"
+        "confirm": "忘记"
       },
       "forgetAll": {
         "action": "忘记所有连接",
@@ -1082,8 +1080,7 @@
         "peerHint": "另一台设备仍在使用 GuardedSleep 服务器。请在那台设备上也关闭此设置，否则监护可能无法通过互联网重新连接。",
         "pathLan": "上次连接：在同一 Wi-Fi 下直连",
         "pathInternet": "上次连接：通过互联网直连",
-        "pathRelayed": "上次连接：经服务器中转，已加密",
-        "notMyDevice": "不是我的设备"
+        "pathRelayed": "上次连接：经服务器中转，已加密"
       },
       "troubleshoot": {
         "askToJoin": "如果宝宝设备已开机且其他家长设备已连接，请让其中一台或宝宝设备允许你加入。",
@@ -1125,8 +1122,7 @@
       "failMicUnavailable": "未找到麦克风，因此此设备听不到孩子的声音。",
       "quietUnknown": "安静模式：未知",
       "keepAwake": "请让此设备保持唤醒：接通电源、盖子打开、此标签页可见。",
-      "keepSilent": "请在此设备上开启勿扰模式并调低亮度。",
-      "notMyDevice": "不是我的设备"
+      "keepSilent": "请在此设备上开启勿扰模式并调低亮度。"
     },
     "parent": {
       "quietUnknownWeb": "安静模式未知 · 请在宝宝设备上开启",
