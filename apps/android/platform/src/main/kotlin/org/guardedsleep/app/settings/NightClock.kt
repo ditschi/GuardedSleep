@@ -41,9 +41,7 @@ object NightClock {
                     emit(NightSchedule.isActive(s, at))
                     if (s.nightMode != NightMode.AUTO) awaitCancellation()
                     val boundary = NightSchedule.nextBoundaryWallMs(s.nightWindow, at)
-                    val held = s.nightOverride?.untilWallMs?.takeIf { it > now }
-                    val wake = listOfNotNull(boundary, held).minOrNull()
-                    delay(((wake ?: Long.MAX_VALUE) - now).coerceIn(1L, RECHECK_MS))
+                    delay(((boundary ?: Long.MAX_VALUE) - now).coerceIn(1L, RECHECK_MS))
                 }
             }
             .distinctUntilChanged()

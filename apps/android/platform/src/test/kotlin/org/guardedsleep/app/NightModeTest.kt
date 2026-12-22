@@ -1,8 +1,10 @@
 package org.guardedsleep.app
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
@@ -20,7 +22,6 @@ import org.guardedsleep.app.settings.NightClock
 import org.guardedsleep.app.settings.SettingsRepository
 import org.guardedsleep.app.ui.model.LocalInstant
 import org.guardedsleep.app.ui.model.NightMode
-import org.guardedsleep.app.ui.model.NightOverride
 import org.guardedsleep.app.ui.model.NightSchedule
 import org.guardedsleep.app.ui.model.NightWindow
 import org.guardedsleep.app.ui.model.SettingsState
@@ -50,8 +51,7 @@ class NightModeTest {
         fun at(day: Int, hour: Int, minute: Int = 0, second: Int = 0) =
             day * DAY + (hour * 60L + minute) * MIN + second * 1000L
 
-        fun auto(override: NightOverride? = null) =
-            SettingsState(nightMode = NightMode.AUTO, nightOverride = override)
+        fun auto() = SettingsState(nightMode = NightMode.AUTO)
 
         fun active(s: SettingsState, now: Long, offset: Long = 0) =
             NightSchedule.isActive(s, LocalInstant(now, offset))
@@ -114,81 +114,25 @@ class NightModeTest {
     }
 
     @Test
-    fun offAndOnIgnoreTheWindowAndAnyOverride() {
-        val held = NightOverride(active = true, untilWallMs = at(5, 18))
-        assertFalse(
-            active(SettingsState(nightMode = NightMode.OFF, nightOverride = held), at(5, 22))
-        )
+    fun offAndOnIgnoreTheWindow() {
+        assertFalse(active(SettingsState(nightMode = NightMode.OFF), at(5, 22)))
         assertTrue(active(SettingsState(nightMode = NightMode.ON), at(5, 12)))
     }
 
-    // ---- manual change wins until the next boundary -------------------------------------------
-
     @Test
-    fun switchedOffInTheNightStaysOffUntilTheNextWindowStarts() {
-        // The spec scenario: window 21:00 to 07:00, turned off at 23:00.
-        var s = auto()
-        assertTrue(active(s, at(5, 23)))
-        s = NightSchedule.toggled(s, LocalInstant(at(5, 23), 0))
-        assertEquals(NightMode.AUTO, s.nightMode)
-        assertEquals(NightOverride(false, at(6, 7)), s.nightOverride)
-        assertFalse(active(s, at(5, 23, 30)))
-        assertFalse(active(s, at(6, 3)))
-        assertFalse("at 07:00 the override ends and the window is off too", active(s, at(6, 7)))
-        assertFalse(active(s, at(6, 12)))
-        assertTrue("and it turns on at 21:00", active(s, at(6, 21)))
-    }
-
-    @Test
-    fun switchedOnInTheDayStaysOnUntilTheWindowStartsAndThenFollowsIt() {
-        var s = auto()
-        assertFalse(active(s, at(5, 12)))
-        s = NightSchedule.toggled(s, LocalInstant(at(5, 12), 0))
-        assertEquals(NightOverride(true, at(5, 21)), s.nightOverride)
-        assertTrue(active(s, at(5, 20, 59)))
-        assertTrue(active(s, at(5, 21)))
-        assertTrue(active(s, at(6, 3)))
-        assertFalse("the next morning the window ends as usual", active(s, at(6, 7)))
-    }
-
-    @Test
-    fun anOverrideFromAnotherClockIsIgnored() {
-        // More than a day ahead: written under a different clock or zone; the window rules.
-        val far = NightOverride(active = true, untilWallMs = at(5, 12) + DAY + MIN)
-        assertFalse(active(auto(far), at(5, 12)))
-    }
-
-    @Test
-    fun theToggleFlipsOffAndOnDirectlyAndKeepsNoOverride() {
-        val off = NightSchedule.toggled(SettingsState(), LocalInstant(at(5, 12), 0))
-        assertEquals(NightMode.ON, off.nightMode)
-        assertNull(off.nightOverride)
-        val on = NightSchedule.toggled(off, LocalInstant(at(5, 12), 0))
-        assertEquals(NightMode.OFF, on.nightMode)
-    }
-
-    @Test
-    fun withAnEmptyWindowTheToggleBecomesTheMode() {
-        val s = SettingsState(nightMode = NightMode.AUTO, nightFromMinute = 60, nightToMinute = 60)
-        val toggled = NightSchedule.toggled(s, LocalInstant(at(5, 12), 0))
-        assertEquals(NightMode.ON, toggled.nightMode)
-        assertNull(toggled.nightOverride)
-    }
-
-    @Test
-    fun pickingAModeOrChangingTheWindowDropsTheOverride() {
-        val held = auto(NightOverride(false, at(6, 7)))
-        assertNull(NightSchedule.withMode(held, NightMode.AUTO).nightOverride)
-        val moved = NightSchedule.withWindow(held, NightWindow(22 * 60, 6 * 60))
-        assertNull(moved.nightOverride)
+    fun pickingAModeOrChangingTheWindowKeepsTheRest() {
+        val picked = NightSchedule.withMode(auto(), NightMode.ON)
+        assertEquals(NightMode.ON, picked.nightMode)
+        val moved = NightSchedule.withWindow(auto(), NightWindow(22 * 60, 6 * 60))
         assertEquals(22 * 60, moved.nightFromMinute)
+        assertEquals(6 * 60, moved.nightToMinute)
+        assertEquals(NightMode.AUTO, moved.nightMode)
     }
 
     @Test
     fun aMinuteOutsideTheDayFallsBackToTheDefault() {
-        assertEquals(5, NightSchedule.normalizeMinute(5, 99))
-        assertEquals(99, NightSchedule.normalizeMinute(-1, 99))
-        assertEquals(99, NightSchedule.normalizeMinute(1440, 99))
+        assertEquals(NightWindow(5, 6), NightSchedule.normalized(NightWindow(5, 6)))
+        assertEquals(NightWindow(FROM, TO), NightSchedule.normalized(NightWindow(-1, 1440)))
     }
 
     @Test
@@ -197,7 +141,6 @@ class NightModeTest {
         assertEquals(NightMode.OFF, s.nightMode)
         assertEquals(21 * 60, s.nightFromMinute)
         assertEquals(7 * 60, s.nightToMinute)
-        assertNull(s.nightOverride)
         assertFalse(active(s, at(5, 23)))
     }
 
@@ -222,7 +165,7 @@ class NightModeTest {
     }
 
     @Test
-    fun theFlowFollowsTheSettingAndAnOverrideEndsAtItsBoundary() = runTest {
+    fun theFlowFollowsTheSettingAndTheWindow() = runTest {
         val start = at(5, 23)
         val settings = MutableStateFlow(SettingsState())
         val seen = mutableListOf<Boolean>()
@@ -232,18 +175,20 @@ class NightModeTest {
         runCurrent()
         settings.value = SettingsState(nightMode = NightMode.ON)
         runCurrent()
-        // Automatic, but the parent switched night mode off until 07:00.
-        settings.value = auto(NightOverride(false, at(6, 7)))
+        settings.value = SettingsState(nightMode = NightMode.OFF)
         runCurrent()
-        assertEquals(listOf(false, true, false), seen)
-        // Eight hours later the override has ended and the window is over: still off, no repeat.
+        // Automatic at 23:00 is inside the window.
+        settings.value = auto()
+        runCurrent()
+        assertEquals(listOf(false, true, false, true), seen)
+        // At 07:00 the window ends.
         advanceTimeBy(8 * 60 * MIN + 1_000)
         runCurrent()
-        assertEquals(listOf(false, true, false), seen)
+        assertEquals(listOf(false, true, false, true, false), seen)
         // At 21:00 the window starts.
         advanceTimeBy(14 * 60 * MIN)
         runCurrent()
-        assertEquals(listOf(false, true, false, true), seen)
+        assertEquals(listOf(false, true, false, true, false, true), seen)
     }
 
     // ---- the stored choice -------------------------------------------------------------------
@@ -263,7 +208,7 @@ class NightModeTest {
     }
 
     @Test
-    fun theChoiceWindowAndOverrideSurviveARestart() {
+    fun theChoiceAndWindowSurviveARestart() {
         val scope = CoroutineScope(Dispatchers.Unconfined)
         val ds = store("night", scope)
         val repo = SettingsRepository(ds, scope)
@@ -273,17 +218,30 @@ class NightModeTest {
                 nightMode = NightMode.AUTO,
                 nightFromMinute = 22 * 60 + 30,
                 nightToMinute = 6 * 60,
-                nightOverride = NightOverride(true, 1_234_567L),
             )
         repo.update { it.copy(settings = chosen) }
         val back = SettingsRepository(ds, scope).current.settings
         assertEquals(chosen.nightMode, back.nightMode)
         assertEquals(chosen.nightFromMinute, back.nightFromMinute)
         assertEquals(chosen.nightToMinute, back.nightToMinute)
-        assertEquals(chosen.nightOverride, back.nightOverride)
-        // Clearing the override removes it from the store.
-        repo.update { it.copy(settings = chosen.copy(nightOverride = null)) }
-        assertNull(SettingsRepository(ds, scope).current.settings.nightOverride)
+    }
+
+    @Test
+    fun anOverrideStoredByAnOlderVersionIsIgnoredAndDropped() {
+        val scope = CoroutineScope(Dispatchers.Unconfined)
+        val ds = store("old-override", scope)
+        runBlocking {
+            ds.edit {
+                it[stringPreferencesKey("night_mode")] = "AUTO"
+                it[booleanPreferencesKey("night_override_on")] = true
+                it[longPreferencesKey("night_override_until_wall")] = 1_234_567L
+            }
+        }
+        val s = SettingsRepository(ds, scope).current.settings
+        assertEquals(NightMode.AUTO, s.nightMode)
+        val keys = runBlocking { ds.data.first().asMap().keys.map { it.name } }
+        assertFalse("night_override_on" in keys)
+        assertFalse("night_override_until_wall" in keys)
     }
 
     @Test

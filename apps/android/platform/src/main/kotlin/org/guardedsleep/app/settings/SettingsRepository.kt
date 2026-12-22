@@ -24,8 +24,8 @@ import org.guardedsleep.app.ui.model.AlertOutput
 import org.guardedsleep.app.ui.model.AlertSettingUi
 import org.guardedsleep.app.ui.model.ChannelPlanUi
 import org.guardedsleep.app.ui.model.NightMode
-import org.guardedsleep.app.ui.model.NightOverride
 import org.guardedsleep.app.ui.model.NightSchedule
+import org.guardedsleep.app.ui.model.NightWindow
 import org.guardedsleep.app.ui.model.NoiseChoices
 import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.model.SettingsState
@@ -212,13 +212,16 @@ class SettingsRepository(
 
     /**
      * `one-quiet-rule`: the gentle-start setting and the noise-seen marker are gone. Their stored
-     * values go once; the stored Quiet end and the open gentle-start end stay.
+     * values go once; the stored Quiet end and the open gentle-start end stay. The night-mode
+     * override of older versions is dropped the same way (`ui-appearance`: no manual override).
      */
     private suspend fun dropRetiredQuietKeys() {
         val p = store.data.first()
         val retired =
             p.asMap().keys.filter {
                 it.name == "soft_alert_enabled" ||
+                    it.name == "night_override_on" ||
+                    it.name == "night_override_until_wall" ||
                     it.name == "soft_alert_window_min" ||
                     it.name.startsWith("snooze_noise_seen_")
             }
@@ -230,11 +233,6 @@ class SettingsRepository(
     private inline fun <reified E : Enum<E>> enumOrNull(name: String?): E? = name?.let { n ->
         runCatching { enumValueOf<E>(n) }.getOrNull()
     }
-
-    private fun readNightOverride(p: Preferences): NightOverride? =
-        p[NIGHT_OVERRIDE_UNTIL]?.let { until ->
-            NightOverride(p[NIGHT_OVERRIDE_ON] ?: false, until)
-        }
 
     private fun readDefaultRole(p: Preferences, role: Role?): Role? =
         when (val d = p[DEFAULT_ROLE]) {
@@ -252,6 +250,13 @@ class SettingsRepository(
     private fun readSettings(p: Preferences): SettingsState {
         val defaults =
             SettingsState(signalingUrls = AppDefaults.signalingUrls, projectHost = projectHost)
+        val night =
+            NightSchedule.normalized(
+                NightWindow(
+                    p[NIGHT_FROM] ?: defaults.nightFromMinute,
+                    p[NIGHT_TO] ?: defaults.nightToMinute,
+                )
+            )
         return SettingsState(
             theme = enumOrNull<Theme>(p[THEME]) ?: defaults.theme,
             language = p[LANGUAGE],
@@ -286,17 +291,8 @@ class SettingsRepository(
             // library; the sound is resolved through the core when it plays.
             connectionAlarmTone = AlarmTones.parse(p[ALARM_TONE]),
             nightMode = enumOrNull<NightMode>(p[NIGHT_MODE]) ?: defaults.nightMode,
-            nightFromMinute =
-                NightSchedule.normalizeMinute(
-                    p[NIGHT_FROM] ?: defaults.nightFromMinute,
-                    defaults.nightFromMinute,
-                ),
-            nightToMinute =
-                NightSchedule.normalizeMinute(
-                    p[NIGHT_TO] ?: defaults.nightToMinute,
-                    defaults.nightToMinute,
-                ),
-            nightOverride = readNightOverride(p),
+            nightFromMinute = night.from,
+            nightToMinute = night.to,
         )
     }
 
@@ -374,8 +370,6 @@ class SettingsRepository(
         set(NIGHT_MODE, c.nightMode.name)
         set(NIGHT_FROM, c.nightFromMinute)
         set(NIGHT_TO, c.nightToMinute)
-        set(NIGHT_OVERRIDE_ON, c.nightOverride?.active)
-        set(NIGHT_OVERRIDE_UNTIL, c.nightOverride?.untilWallMs)
         set(ROLE, s.role?.name)
         set(LAST_ROLE, s.lastRole?.name)
         set(ONBOARDING, s.onboardingDone)
@@ -436,8 +430,6 @@ class SettingsRepository(
         val NIGHT_MODE = stringPreferencesKey("night_mode")
         val NIGHT_FROM = intPreferencesKey("night_from_minute")
         val NIGHT_TO = intPreferencesKey("night_to_minute")
-        val NIGHT_OVERRIDE_ON = booleanPreferencesKey("night_override_on")
-        val NIGHT_OVERRIDE_UNTIL = longPreferencesKey("night_override_until_wall")
         val ROLE = stringPreferencesKey("role")
         val LAST_ROLE = stringPreferencesKey("last_role")
         val DEFAULT_ROLE = stringPreferencesKey("default_role")

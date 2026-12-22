@@ -37,7 +37,7 @@ import {
   type TalkUnavailable,
   type Theme,
 } from "./models";
-import type { NightMode, NightOverride } from "../night-mode";
+import type { NightMode } from "../night-mode";
 import { durationOf, elapsedAt } from "../time";
 
 /** The text between the braces/parentheses that open at `start` (balanced). */
@@ -273,7 +273,6 @@ describe("data classes mirror UiContract.kt", () => {
       manager: false,
       status: null,
     },
-    NightOverride: { active: true, untilWallMs: 0 } satisfies NightOverride,
   };
 
   for (const [name, sample] of Object.entries(classes)) {

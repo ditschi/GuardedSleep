@@ -45,7 +45,6 @@ import org.guardedsleep.app.ui.theme.GuardedSleepTheme
 import org.guardedsleep.app.ui.theme.SafetyColors
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 
 /**
@@ -251,7 +250,6 @@ class NightModeTests : ShotBase() {
         onNodeWithTag("settings_night_from_cancel").performClick()
         onNodeWithTag("settings_night_from_picker").assertDoesNotExist()
         assertEquals(21 * 60, c.settingsFlow.value.nightFromMinute)
-        assertNull(c.settingsFlow.value.nightOverride)
     }
 
     // ---- the monitor: toggle, More sheet, safety colours in Ember

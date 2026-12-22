@@ -59,12 +59,12 @@ The baby device SHALL have no night mode setting and no Display page. Its kiosk 
 
 ### Requirement: Automatic night mode by time
 
-With Automatic, night mode SHALL be on inside a user-set daily time window and off outside it, using the device clock only; no light sensor or other sensor SHALL be used. A manual change SHALL win until the next start or end of the window.
+With Automatic, night mode SHALL be on inside a user-set daily time window and off outside it, using the device clock only; no light sensor or other sensor SHALL be used. There SHALL be no manual override of the window: to change it the parent picks another choice or window in Settings › Display.
 
 #### Scenario: Window ends in the morning
 
-- **WHEN** the window is 21:00–07:00, the parent turned night mode off at 23:00, and the clock passes 07:00 and then 21:00
-- **THEN** night mode stays off until 21:00 and turns on at 21:00
+- **WHEN** the choice is Automatic, the window is 21:00–07:00, and the clock passes 07:00 and then 21:00
+- **THEN** night mode turns off at 07:00 and on again at 21:00
 
 ### Requirement: Favourite star colours
 

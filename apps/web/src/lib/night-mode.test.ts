@@ -6,7 +6,6 @@ import {
   persistNightSettings,
   readNightSettings,
   storeNightSettings,
-  toggledNight,
   withNightMode,
   withNightWindow,
   type NightSettings,
@@ -37,13 +36,8 @@ const base: NightSettings = {
   nightMode: "off",
   nightFromMinute: FROM,
   nightToMinute: TO,
-  nightOverride: null,
 };
-const auto = (nightOverride: NightSettings["nightOverride"] = null): NightSettings => ({
-  ...base,
-  nightMode: "auto",
-  nightOverride,
-});
+const auto = (): NightSettings => ({ ...base, nightMode: "auto" });
 
 describe("the window", () => {
   it("refuses a time that does not exist", () => {
@@ -86,55 +80,18 @@ describe("the window", () => {
   });
 
   it("is off and on whatever the clock says, outside Automatic", () => {
-    const held = { active: true, untilWallMs: at(5, 18) };
-    expect(nightActive({ ...base, nightOverride: held }, local(at(5, 22)))).toBe(false);
+    expect(nightActive(base, local(at(5, 22)))).toBe(false);
     expect(nightActive({ ...base, nightMode: "on" }, local(at(5, 12)))).toBe(true);
   });
 });
 
-describe("a manual change wins until the next boundary", () => {
-  it("switched off at 23:00 stays off until 21:00 the next day", () => {
-    let s = auto();
-    expect(nightActive(s, local(at(5, 23)))).toBe(true);
-    s = toggledNight(s, local(at(5, 23)));
-    expect(s.nightMode).toBe("auto");
-    expect(s.nightOverride).toEqual({ active: false, untilWallMs: at(6, 7) });
-    expect(nightActive(s, local(at(6, 3)))).toBe(false);
-    expect(nightActive(s, local(at(6, 7)))).toBe(false);
-    expect(nightActive(s, local(at(6, 12)))).toBe(false);
-    expect(nightActive(s, local(at(6, 21)))).toBe(true);
-  });
-
-  it("switched on in the day stays on until the window starts, then follows it", () => {
-    const s = toggledNight(auto(), local(at(5, 12)));
-    expect(s.nightOverride).toEqual({ active: true, untilWallMs: at(5, 21) });
-    expect(nightActive(s, local(at(5, 20, 59)))).toBe(true);
-    expect(nightActive(s, local(at(6, 3)))).toBe(true);
-    expect(nightActive(s, local(at(6, 7)))).toBe(false);
-  });
-
-  it("ignores an override from another clock (more than a day ahead)", () => {
-    const far = { active: true, untilWallMs: at(5, 12) + DAY + MIN };
-    expect(nightActive(auto(far), local(at(5, 12)))).toBe(false);
-  });
-
-  it("flips Off and On directly, and an empty window makes the choice the mode", () => {
-    const on = toggledNight(base, local(at(5, 12)));
-    expect(on).toMatchObject({ nightMode: "on", nightOverride: null });
-    expect(toggledNight(on, local(at(5, 12))).nightMode).toBe("off");
-    const empty = { ...auto(), nightFromMinute: timeOfDay(1), nightToMinute: timeOfDay(1) };
-    expect(toggledNight(empty, local(at(5, 12)))).toMatchObject({
-      nightMode: "on",
-      nightOverride: null,
-    });
-  });
-
-  it("drops the override when the mode or the window changes", () => {
-    const held = auto({ active: false, untilWallMs: at(6, 7) });
-    expect(withNightMode(held, "auto").nightOverride).toBeNull();
-    expect(withNightWindow(held, { from: timeOfDay(22), to: timeOfDay(6) })).toMatchObject({
+describe("picking a mode or window", () => {
+  it("changes only that part", () => {
+    expect(withNightMode(auto(), "on")).toMatchObject({ nightMode: "on", nightFromMinute: FROM });
+    expect(withNightWindow(auto(), { from: timeOfDay(22), to: timeOfDay(6) })).toMatchObject({
+      nightMode: "auto",
       nightFromMinute: timeOfDay(22),
-      nightOverride: null,
+      nightToMinute: timeOfDay(6),
     });
   });
 });
@@ -148,9 +105,9 @@ describe("storage", () => {
     } as unknown as Storage;
   };
 
-  it("round-trips the choice, the window and the override", () => {
+  it("round-trips the choice and the window", () => {
     const storage = fake();
-    const chosen = auto({ active: true, untilWallMs: 1_234_567 });
+    const chosen = auto();
     storeNightSettings(storage, {
       ...chosen,
       nightFromMinute: timeOfDay(22, 30),
@@ -163,6 +120,18 @@ describe("storage", () => {
     });
   });
 
+  it("ignores an override stored by an older version and does not write one", () => {
+    const storage = fake();
+    storage.setItem(
+      NIGHT_STORAGE_KEY,
+      JSON.stringify({ mode: "auto", from: 1260, to: 420, override: { active: true, until: 9 } }),
+    );
+    const read = readNightSettings(storage);
+    expect(read).toEqual({ nightMode: "auto", nightFromMinute: FROM, nightToMinute: TO });
+    storeNightSettings(storage, { ...auto(), nightToMinute: timeOfDay(6) });
+    expect(storage.getItem(NIGHT_STORAGE_KEY)).not.toContain("override");
+  });
+
   it("reads nothing for garbage, and defaults a bad minute", () => {
     const storage = fake();
     storage.setItem(NIGHT_STORAGE_KEY, "not json");
@@ -171,7 +140,6 @@ describe("storage", () => {
     expect(parseNightSettings({ mode: "auto", from: 9999, to: -5 })).toMatchObject({
       nightFromMinute: FROM,
       nightToMinute: TO,
-      nightOverride: null,
     });
     expect(parseMinuteOfDay(1440)).toBeNull();
     expect(

@@ -16,7 +16,6 @@ const auto: NightSettings = {
   nightMode: "auto",
   nightFromMinute: timeOfDay(21),
   nightToMinute: timeOfDay(7),
-  nightOverride: null,
 };
 
 describe("createNightClock", () => {
@@ -40,18 +39,19 @@ describe("createNightClock", () => {
     stop();
   });
 
-  it("follows the setting and ends an override at its boundary", () => {
+  it("follows the setting and the window", () => {
     vi.setSystemTime(at(5, 23));
     const settings = writable<NightSettings>({ ...auto, nightMode: "off" });
     const clock = createNightClock(settings, utcNow);
     const seen: boolean[] = [];
     const stop = clock.subscribe((v) => seen.push(v));
     settings.set({ ...auto, nightMode: "on" });
-    // Automatic, but switched off until 07:00.
-    settings.set({ ...auto, nightOverride: { active: false, untilWallMs: at(6, 7) } });
-    expect(seen).toEqual([false, true, false]);
+    settings.set({ ...auto, nightMode: "off" });
+    // Automatic at 23:00 is inside the window.
+    settings.set(auto);
+    expect(seen).toEqual([false, true, false, true]);
     vi.advanceTimersByTime(8 * 60 * MIN + 1_000);
-    expect(seen).toEqual([false, true, false]);
+    expect(seen).toEqual([false, true, false, true, false]);
     vi.advanceTimersByTime(14 * 60 * MIN);
     expect(get(clock)).toBe(true);
     stop();

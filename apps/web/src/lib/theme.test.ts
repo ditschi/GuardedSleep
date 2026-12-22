@@ -164,17 +164,17 @@ describe("theme-boot.js agrees with nightActive", () => {
   }
 
   it("paints Ember before the first frame when night mode is on", () => {
-    expect(bootNight({ mode: "on", from: 1260, to: 420, override: null })).toBe("ember");
+    expect(bootNight({ mode: "on", from: 1260, to: 420 })).toBe("ember");
     expect(document.querySelector('meta[name="theme-color"]')).toHaveAttribute(
       "content",
       NIGHT_THEME_COLOR,
     );
     // Over the Day theme as well.
-    expect(bootNight({ mode: "on", from: 1260, to: 420, override: null }, "light")).toBe("ember");
+    expect(bootNight({ mode: "on", from: 1260, to: 420 }, "light")).toBe("ember");
   });
 
   it("keeps Dusk or Day when off, absent or unreadable", () => {
-    expect(bootNight({ mode: "off", from: 1260, to: 420, override: null })).toBe("dusk");
+    expect(bootNight({ mode: "off", from: 1260, to: 420 })).toBe("dusk");
     expect(bootNight(null, "light")).toBe("day");
     window.localStorage.removeItem(THEME_STORAGE_KEY);
     window.localStorage.setItem(NIGHT_STORAGE_KEY, "{broken");
@@ -203,7 +203,6 @@ describe("theme-boot.js agrees with nightActive", () => {
       nightMode: "auto",
       nightFromMinute: atMinute(over.from ?? 21 * 60),
       nightToMinute: atMinute(over.to ?? 7 * 60),
-      nightOverride: null,
     };
   }
 
@@ -217,19 +216,16 @@ describe("theme-boot.js agrees with nightActive", () => {
       mode: s.nightMode,
       from: s.nightFromMinute,
       to: s.nightToMinute,
-      override: null,
     });
     expect(scheme === "ember", `${_name} at ${minuteOfDay * MIN}`).toBe(expected);
   });
 
-  it("honours an override until its boundary, like nightActive", () => {
+  it("ignores an override stored by an older version", () => {
     vi.useFakeTimers();
     const now = new Date(2026, 9, 20, 23, 0, 0).getTime();
     vi.setSystemTime(now);
     const held = { active: false, until: now + 8 * 60 * MIN };
-    expect(bootNight({ mode: "auto", from: 1260, to: 420, override: held })).toBe("dusk");
-    const expired = { active: false, until: now - 1 };
-    expect(bootNight({ mode: "auto", from: 1260, to: 420, override: expired })).toBe("ember");
+    expect(bootNight({ mode: "auto", from: 1260, to: 420, override: held })).toBe("ember");
   });
 });
 

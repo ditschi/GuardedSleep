@@ -14,8 +14,7 @@
     // Storage can be blocked (private window, site data off): the dark default stays.
   }
 
-  // Night mode: Off, On, or Automatic by the daily window with a manual override until the next
-  // boundary. Anything unreadable means off.
+  // Night mode: Off, On, or Automatic by the daily window. Anything unreadable means off.
   var night = false;
   try {
     var raw = window.localStorage.getItem("guardedsleep.night");
@@ -24,24 +23,13 @@
     else if (n && n.mode === "auto") {
       var DAY = 86400000;
       var now = Date.now();
-      var o = n.override;
       var from = Number.isInteger(n.from) && n.from >= 0 && n.from < 1440 ? n.from : 1260;
       var to = Number.isInteger(n.to) && n.to >= 0 && n.to < 1440 ? n.to : 420;
-      if (
-        o &&
-        typeof o.active === "boolean" &&
-        typeof o.until === "number" &&
-        now < o.until &&
-        o.until - now <= DAY
-      ) {
-        night = o.active;
-      } else {
-        var local = now - new Date(now).getTimezoneOffset() * 60000;
-        var minute = Math.floor((((local % DAY) + DAY) % DAY) / 60000);
-        if (from === to) night = false;
-        else if (from < to) night = minute >= from && minute < to;
-        else night = minute >= from || minute < to;
-      }
+      var local = now - new Date(now).getTimezoneOffset() * 60000;
+      var minute = Math.floor((((local % DAY) + DAY) % DAY) / 60000);
+      if (from === to) night = false;
+      else if (from < to) night = minute >= from && minute < to;
+      else night = minute >= from || minute < to;
     }
   } catch (_error) {
     // No stored choice or storage blocked: night mode stays off.
