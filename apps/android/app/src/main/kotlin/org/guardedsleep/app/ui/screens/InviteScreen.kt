@@ -1,5 +1,6 @@
 package org.guardedsleep.app.ui.screens
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -90,23 +91,17 @@ internal fun InviteOverlay(invite: InviteUi, elapsed: Long, controller: AppContr
                     invite,
                     elapsed,
                     stringResource(R.string.native_ui_invite_scan_hint),
-                    "invite_qr",
+                    PARENT_TAGS,
                 )
                 CancelButton(controller)
             }
-        is InviteUi.Joined -> JoinedDialog(invite, controller::confirmInvite, PARENT_JOINED_TAGS)
+        is InviteUi.Joined -> JoinedDialog(invite, controller::confirmInvite, PARENT_TAGS)
         is InviteUi.Refused ->
-            SheetOverlay(
-                "invite_screen",
-                stringResource(R.string.native_ui_invite_title),
+            InviteRefusedSheet(
+                invite.reason,
+                PARENT_TAGS,
                 controller::cancelInvite,
-            ) {
-                Body(refusalText(invite.reason), tag = "invite_refused")
-                SecondaryButton(
-                    ControlLabel(stringResource(R.string.native_ui_invite_ok), "invite_refused_ok"),
-                    controller::cancelInvite,
-                )
-            }
+            )
     }
 }
 
@@ -120,7 +115,7 @@ private fun CancelButton(controller: AppController) {
 
 /** The picture, what to do with it and the time left; shared with the baby unit's own invite. */
 @Composable
-internal fun InviteCode(invite: InviteUi.Showing, elapsed: Long, hint: String, codeTag: String) {
+internal fun InviteCode(invite: InviteUi.Showing, elapsed: Long, hint: String, tags: InviteTags) {
     // Same inverted picture as the baby unit's code; the text itself never reaches a view.
     val qr = remember(invite) { renderQr(invite.text, bright = false) }
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -129,7 +124,7 @@ internal fun InviteCode(invite: InviteUi.Showing, elapsed: Long, hint: String, c
                 qr,
                 contentDescription = stringResource(R.string.native_ui_invite_qr_alt),
                 filterQuality = FilterQuality.None,
-                modifier = Modifier.size(280.dp).testTag(codeTag),
+                modifier = Modifier.size(280.dp).testTag(tags.code),
             )
         }
     }
@@ -146,15 +141,78 @@ internal fun InviteCode(invite: InviteUi.Showing, elapsed: Long, hint: String, c
     )
 }
 
-/** The test tags of the "wants to join" dialog: the parent's and the baby unit's differ. */
-internal class JoinedTags(val dialog: String, val add: String, val decline: String)
+/** The test tags of an invite's screens: the parent's and the baby unit's differ. */
+internal class InviteTags(
+    val screen: String,
+    @StringRes val title: Int,
+    val code: String,
+    val dialog: String,
+    val add: String,
+    val decline: String,
+    val refused: String,
+    val refusedOk: String,
+    val newCode: String,
+)
 
-private val PARENT_JOINED_TAGS =
-    JoinedTags("invite_dialog", "invite_dialog_add", "invite_dialog_decline")
+private val PARENT_TAGS =
+    InviteTags(
+        "invite_screen",
+        R.string.native_ui_invite_title,
+        "invite_qr",
+        "invite_dialog",
+        "invite_dialog_add",
+        "invite_dialog_decline",
+        "invite_refused",
+        "invite_refused_ok",
+        "invite_new_code",
+    )
+
+/** The baby unit's own invite (`baby-unit-invite`). */
+internal val BABY_TAGS =
+    InviteTags(
+        "baby_invite_screen",
+        R.string.native_ui_connections_add_parent,
+        "baby_invite_code",
+        "baby_invite_dialog",
+        "baby_invite_add",
+        "baby_invite_decline",
+        "baby_invite_refused",
+        "baby_invite_refused_ok",
+        "baby_invite_new_code",
+    )
+
+/** Why the invite ended, with "New code" only when [onRetry] is given and a new code helps. */
+@Composable
+internal fun InviteRefusedSheet(
+    reason: InviteRefusalUi,
+    tags: InviteTags,
+    onOk: () -> Unit,
+    onRetry: (() -> Unit)? = null,
+) {
+    SheetOverlay(tags.screen, stringResource(tags.title), onOk) {
+        Body(refusalText(reason), tag = tags.refused)
+        if (onRetry != null && reason.canTryAgain()) {
+            PrimaryButton(
+                ControlLabel(stringResource(R.string.native_ui_invite_new_code), tags.newCode),
+                onRetry,
+            )
+        }
+        SecondaryButton(
+            ControlLabel(stringResource(R.string.native_ui_invite_ok), tags.refusedOk),
+            onOk,
+        )
+    }
+}
+
+/** A new code helps when the old one ran out or nobody answered; a full list does not. */
+private fun InviteRefusalUi.canTryAgain() =
+    this == InviteRefusalUi.EXPIRED ||
+        this == InviteRefusalUi.UNANSWERED ||
+        this == InviteRefusalUi.BURNED
 
 /** Add and Not this device have the same size: neither is the nudged answer. */
 @Composable
-internal fun JoinedDialog(invite: InviteUi.Joined, answer: (Boolean) -> Unit, tags: JoinedTags) {
+internal fun JoinedDialog(invite: InviteUi.Joined, answer: (Boolean) -> Unit, tags: InviteTags) {
     val decline = { answer(false) }
     DialogFrame(
         tags.dialog,

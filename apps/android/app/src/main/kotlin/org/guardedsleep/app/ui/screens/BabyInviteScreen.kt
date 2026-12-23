@@ -14,16 +14,11 @@ import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.ui.common.Body
 import org.guardedsleep.app.ui.common.ControlLabel
 import org.guardedsleep.app.ui.common.KioskWakeBrightness
-import org.guardedsleep.app.ui.common.PrimaryButton
 import org.guardedsleep.app.ui.common.SecondaryButton
 import org.guardedsleep.app.ui.common.SheetOverlay
 import org.guardedsleep.app.ui.common.WindowBrightness
 import org.guardedsleep.app.ui.model.AppController
-import org.guardedsleep.app.ui.model.InviteRefusalUi
 import org.guardedsleep.app.ui.model.InviteUi
-
-private val BABY_JOINED_TAGS =
-    JoinedTags("baby_invite_dialog", "baby_invite_add", "baby_invite_decline")
 
 /** What the baby unit's invite screen needs besides the invite: the clock and the places. */
 internal class BabyInviteView(val elapsed: Long, val placesFull: Boolean)
@@ -57,7 +52,7 @@ internal fun BabyInviteOverlay(invite: InviteUi, view: BabyInviteView, controlle
                     invite,
                     view.elapsed,
                     stringResource(R.string.native_ui_invite_baby_scan_hint),
-                    "baby_invite_code",
+                    BABY_TAGS,
                 )
                 SecondaryButton(
                     ControlLabel(
@@ -74,40 +69,16 @@ internal fun BabyInviteOverlay(invite: InviteUi, view: BabyInviteView, controlle
                     controller::cancelBabyInvite,
                 )
             }
-        is InviteUi.Joined -> JoinedDialog(invite, controller::answerBabyInvite, BABY_JOINED_TAGS)
-        is InviteUi.Refused -> BabyRefused(invite.reason, controller)
-    }
-}
-
-@Composable
-private fun BabyRefused(reason: InviteRefusalUi, controller: AppController) {
-    SheetOverlay(
-        "baby_invite_screen",
-        stringResource(R.string.native_ui_connections_add_parent),
-        controller::cancelBabyInvite,
-    ) {
-        Body(refusalText(reason), tag = "baby_invite_refused")
-        if (reason.canTryAgain()) {
-            PrimaryButton(
-                ControlLabel(
-                    stringResource(R.string.native_ui_invite_new_code),
-                    "baby_invite_new_code",
-                ),
+        is InviteUi.Joined -> JoinedDialog(invite, controller::answerBabyInvite, BABY_TAGS)
+        is InviteUi.Refused ->
+            InviteRefusedSheet(
+                invite.reason,
+                BABY_TAGS,
+                controller::cancelBabyInvite,
                 controller::addParentDevice,
             )
-        }
-        SecondaryButton(
-            ControlLabel(stringResource(R.string.native_ui_invite_ok), "baby_invite_refused_ok"),
-            controller::cancelBabyInvite,
-        )
     }
 }
-
-/** A new code helps when the old one ran out or nobody answered; a full list does not. */
-private fun InviteRefusalUi.canTryAgain() =
-    this == InviteRefusalUi.EXPIRED ||
-        this == InviteRefusalUi.UNANSWERED ||
-        this == InviteRefusalUi.BURNED
 
 /** The window level while the code or the question is up: the kiosk's, or the brighter one. */
 internal fun inviteBrightness(bright: Boolean): Float = qrBrightness(bright) ?: KioskWakeBrightness
