@@ -212,6 +212,12 @@ export interface AppController {
   cancelInvite(): void;
   /** Stub: the inviter's answer to "[name] wants to join" (Android only). */
   confirmInvite(accept: boolean): void;
+  /** Stub: "Add parent device" on the unlocked baby unit (Android only; the web baby never offers it). */
+  addParentDevice(): void;
+  /** Stub: the baby unit's answer to "[name] wants to join" (Android only). */
+  answerBabyInvite(accept: boolean): void;
+  /** Stub: ends the invite the baby unit opened (Android only). */
+  cancelBabyInvite(): void;
   /** Stub: OK on "A parent device was removed"; the notice ends. */
   acknowledgeRemovalNotice(): void;
   /** Stub (4.6, unwired): a connected parent asks the baby device to open a rejoin window. */

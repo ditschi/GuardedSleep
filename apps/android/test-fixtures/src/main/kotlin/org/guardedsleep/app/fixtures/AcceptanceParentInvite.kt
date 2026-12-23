@@ -46,4 +46,28 @@ interface ParentInviteVerbs : DeviceContext {
         check(me.parent.value.invite == InviteUi.Refused(reason)) {
             "$role shows ${me.parent.value.invite}, not the refusal $reason"
         }
+
+    /** The unlocked baby unit asks to add a parent device itself (`baby-unit-invite`). */
+    fun asksToAddAParentDevice() = me.addParentDevice()
+
+    /** The baby unit adds or declines the device that scanned its code. */
+    fun answersAsTheBabyUnit(accept: Boolean) = me.answerBabyInvite(accept)
+
+    /** The baby unit shows a code to scan for a new parent device. */
+    fun seesAddCode() =
+        check(me.baby.value.invite is InviteUi.Showing) {
+            "$role shows no code to add a parent device (${me.baby.value.invite})"
+        }
+
+    /** The baby unit asks whether [name] may join, with its check code [check]. */
+    fun seesAddQuestion(name: String, check: String) =
+        check(me.baby.value.invite == InviteUi.Joined(name, check)) {
+            "$role shows ${me.baby.value.invite}, not a join question for $name"
+        }
+
+    /** The baby unit tells the person in front of it [reason] in plain words. */
+    fun seesAddRefusal(reason: InviteRefusalUi) =
+        check(me.baby.value.invite == InviteUi.Refused(reason)) {
+            "$role shows ${me.baby.value.invite}, not the refusal $reason"
+        }
 }

@@ -8,6 +8,7 @@ import uniffi.guardedsleep_core.HubConfig
 import uniffi.guardedsleep_core.HubEvent
 import uniffi.guardedsleep_core.HubInput
 import uniffi.guardedsleep_core.HubStatus
+import uniffi.guardedsleep_core.Inviter
 import uniffi.guardedsleep_core.LinkAction
 import uniffi.guardedsleep_core.LinkConfig
 import uniffi.guardedsleep_core.LinkId
@@ -227,7 +228,7 @@ internal class BabyHubHost(
     }
 
     /** A manager asked: the platform builds the pending link, the core opens it. */
-    private fun openInvite(by: LinkId, batch: Routing): List<LinkAction> {
+    private fun openInvite(by: Inviter, batch: Routing): List<LinkAction> {
         // No invite to offer: the core's own build window ends the request (inviter may ask again).
         val built = invites.build() ?: return emptyList()
         val actions = hub.handle(batch.now, HubInput.OpenInvite(by, built.config, built.text))

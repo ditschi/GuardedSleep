@@ -601,6 +601,13 @@ class LinkController(
 
     override fun confirmInvite(accept: Boolean) = parentIntents.confirmInvite(accept)
 
+    // `baby-unit-invite` slice 1 is red: the platform does not open the baby unit's invite yet.
+    override fun addParentDevice() = Unit
+
+    override fun answerBabyInvite(accept: Boolean) = Unit
+
+    override fun cancelBabyInvite() = Unit
+
     override fun removeParentDevice(id: Long) = parentIntents.removeParentDevice(id)
 
     override fun acknowledgeRemovalNotice() =

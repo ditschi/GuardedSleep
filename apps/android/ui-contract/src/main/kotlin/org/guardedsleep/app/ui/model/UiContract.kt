@@ -610,6 +610,12 @@ data class BabyMonitorState(
     val parentGates: List<ParentGateUi> = emptyList(),
     /** The slider is the default for new and unchanged parents, not for every link. */
     val thresholdIsDefault: Boolean = false,
+    /**
+     * The invite the unlocked baby unit opened itself (`baby-unit-invite`): its code, then the
+     * question whether the new device may join; null while none is open. Same type as the
+     * parent's, whose `toString` hides the invite text.
+     */
+    val invite: InviteUi? = null,
 )
 
 enum class PairingPhase {
@@ -1272,6 +1278,18 @@ interface AppController {
 
     /** "Add" or "Not this device" for the joining device; "Add" only counts while unlocked. */
     fun confirmInvite(accept: Boolean)
+
+    /**
+     * "Add parent device" on the unlocked baby unit (`baby-unit-invite`): the core opens an invite
+     * with the baby unit as the inviter.
+     */
+    fun addParentDevice()
+
+    /** "Add" or "Not this device" for the new device that scanned the baby unit's code. */
+    fun answerBabyInvite(accept: Boolean)
+
+    /** Cancel, a lock, or the screen leaving the front: the baby unit's invite ends. */
+    fun cancelBabyInvite()
 
     /** OK on "A parent device was removed" (parent monitor or baby kiosk): the notice ends. */
     fun acknowledgeRemovalNotice()

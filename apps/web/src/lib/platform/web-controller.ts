@@ -968,6 +968,13 @@ export class WebController implements AppController {
 
   confirmInvite(): void {}
 
+  /** The web baby never opens an invite (`baby-unit-invite`): the contract keeps the intents. */
+  addParentDevice(): void {}
+
+  answerBabyInvite(): void {}
+
+  cancelBabyInvite(): void {}
+
   removeParentDevice(): void {}
 
   acknowledgeRemovalNotice(): void {}

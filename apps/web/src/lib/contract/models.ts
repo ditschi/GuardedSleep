@@ -414,6 +414,8 @@ export interface BabyMonitorState {
   quietSendMegabytes: number | null;
   /** Manage changes tonight a manager made, until the kiosk acknowledges them; null when none. */
   removalNotice: number | null;
+  /** The invite the unlocked baby unit opened itself (`baby-unit-invite`); always null on the web. */
+  invite: InviteUi | null;
   /** The parent is listening (shown on touch-wake only). */
   parentListening: boolean;
   /**
@@ -973,6 +975,7 @@ export function defaultBabyMonitor(): BabyMonitorState {
     micSilent: false,
     quietSendMegabytes: null,
     removalNotice: null,
+    invite: null,
     parentListening: false,
     parentName: null,
     securityWarning: false,
