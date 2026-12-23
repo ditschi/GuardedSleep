@@ -41,6 +41,7 @@ class SecureWindowTest {
     }
 
     // spec: parent-invite/no-copy-no-share
+    // spec: parent-invite/no-copy-no-share-failure-guard
     @Test
     fun theBabyUnitsCodeAndQuestionHoldTheFlagAndTheEndsReleaseIt() {
         SecureWindow.forBabyInvite(window, InviteUi.Showing("secret-text", 0L))

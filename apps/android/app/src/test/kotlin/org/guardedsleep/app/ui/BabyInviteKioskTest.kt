@@ -109,6 +109,7 @@ class BabyInviteKioskTest : ShotBase() {
     }
 
     // spec: device-setup/brightness-restored-after-the-invite
+    // spec: pairing/pairing-in-a-dark-room
     @Test
     fun brighterRaisesTheScreenAndEveryEndRestoresItAndTheLockTimer() = runComposeUiTest {
         val rig = show(showing)

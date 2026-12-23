@@ -39,8 +39,8 @@ Briefs for the `implementer` sub-agent. Each slice is vertical (core → platfor
 
 ## 6. Slice: baby phone without a screen lock, web (parent-invite: no-parent-device-is-connected, a-parent-device-drops-while-the-code-shows, a-rejoin-window-is-open, over-the-system-lock-screen-failure-guard, baby-phone-without-a-screen-lock, web-baby, friend-joins-in-the-browser, camera-app-failure-guard)
 
-- [ ] 6.1 Guard tests: Robolectric: without a secure lock the entry is offered after hold-and-slide, with one `gated()` asks first, over the keyguard the action is absent, and `baby_add_parent` is not in `WithoutUnlock` and does not start with `manage_` (`gatedFor`); web: the baby screen offers no add while monitoring; Vitest on the web controller: the joiner shows its check code, waits and handles "not accepted"; core: the invite text does not parse as a URL.
-- [ ] 6.2 Commit
+- [x] 6.1 Guard tests: Robolectric: without a secure lock the entry is offered after hold-and-slide, with one `gated()` asks first, over the keyguard the action is absent, and `baby_add_parent` is not in `WithoutUnlock` and does not start with `manage_` (`gatedFor`); web: the baby screen offers no add while monitoring; Vitest on the web controller: the joiner shows its check code, waits and handles "not accepted"; core: the invite text does not parse as a URL.
+- [x] 6.2 Commit
 
 ## 7. Close
 
