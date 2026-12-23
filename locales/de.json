@@ -400,7 +400,11 @@
         "refusedBurned": "Zwei Geräte wollten beitreten. Fang noch einmal an.",
         "refusedExpired": "Einladung abgelaufen. Fang neu an.",
         "refusedUnnamed": "Dieses Gerät hat keinen Namen. Gib ihm am Gerät einen Namen und fang noch einmal an.",
-        "refusedUnsupported": "Die App auf diesem Gerät ist zu alt, um so beizutreten. Aktualisiere sie und fang noch einmal an."
+        "refusedUnsupported": "Die App auf diesem Gerät ist zu alt, um so beizutreten. Aktualisiere sie und fang noch einmal an.",
+        "babyScanHint": "Halte das neue Elterngerät vor diesen Bildschirm. Wähle dort, ein Babygerät hinzuzufügen, und scanne diesen Code. Er gilt einmal, 5 Minuten lang.",
+        "placesHint": "Zwei Elterngeräte hören gerade zu. Das neue wird gespeichert und kann zuhören, sobald ein Platz frei ist.",
+        "refusedUnanswered": "Niemand hat bestätigt. Zeig einen neuen Code, um es noch einmal zu versuchen.",
+        "newCode": "Neuen Code zeigen"
       },
       "parent": {
         "allQuietSince": "Alles ruhig seit {time}",

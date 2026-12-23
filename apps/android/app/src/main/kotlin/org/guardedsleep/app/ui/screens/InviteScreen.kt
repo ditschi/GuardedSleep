@@ -86,10 +86,15 @@ internal fun InviteOverlay(invite: InviteUi, elapsed: Long, controller: AppContr
                 stringResource(R.string.native_ui_invite_title),
                 controller::cancelInvite,
             ) {
-                InviteCode(invite, elapsed)
+                InviteCode(
+                    invite,
+                    elapsed,
+                    stringResource(R.string.native_ui_invite_scan_hint),
+                    "invite_qr",
+                )
                 CancelButton(controller)
             }
-        is InviteUi.Joined -> JoinedDialog(invite, controller)
+        is InviteUi.Joined -> JoinedDialog(invite, controller::confirmInvite, PARENT_JOINED_TAGS)
         is InviteUi.Refused ->
             SheetOverlay(
                 "invite_screen",
@@ -113,8 +118,9 @@ private fun CancelButton(controller: AppController) {
     )
 }
 
+/** The picture, what to do with it and the time left; shared with the baby unit's own invite. */
 @Composable
-private fun InviteCode(invite: InviteUi.Showing, elapsed: Long) {
+internal fun InviteCode(invite: InviteUi.Showing, elapsed: Long, hint: String, codeTag: String) {
     // Same inverted picture as the baby unit's code; the text itself never reaches a view.
     val qr = remember(invite) { renderQr(invite.text, bright = false) }
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -123,11 +129,11 @@ private fun InviteCode(invite: InviteUi.Showing, elapsed: Long) {
                 qr,
                 contentDescription = stringResource(R.string.native_ui_invite_qr_alt),
                 filterQuality = FilterQuality.None,
-                modifier = Modifier.size(280.dp).testTag("invite_qr"),
+                modifier = Modifier.size(280.dp).testTag(codeTag),
             )
         }
     }
-    Body(stringResource(R.string.native_ui_invite_scan_hint), tag = "invite_hint")
+    Body(hint, tag = "invite_hint")
     val left =
         (INVITE_WINDOW_MS - (elapsed - invite.shownAtElapsedMs)).coerceIn(0, INVITE_WINDOW_MS)
     val seconds = left / 1000
@@ -140,12 +146,18 @@ private fun InviteCode(invite: InviteUi.Showing, elapsed: Long) {
     )
 }
 
+/** The test tags of the "wants to join" dialog: the parent's and the baby unit's differ. */
+internal class JoinedTags(val dialog: String, val add: String, val decline: String)
+
+private val PARENT_JOINED_TAGS =
+    JoinedTags("invite_dialog", "invite_dialog_add", "invite_dialog_decline")
+
 /** Add and Not this device have the same size: neither is the nudged answer. */
 @Composable
-private fun JoinedDialog(invite: InviteUi.Joined, controller: AppController) {
-    val decline = { controller.confirmInvite(false) }
+internal fun JoinedDialog(invite: InviteUi.Joined, answer: (Boolean) -> Unit, tags: JoinedTags) {
+    val decline = { answer(false) }
     DialogFrame(
-        "invite_dialog",
+        tags.dialog,
         stringResource(R.string.native_ui_invite_dialog_title, invite.deviceName),
         decline,
     ) {
@@ -156,15 +168,12 @@ private fun JoinedDialog(invite: InviteUi.Joined, controller: AppController) {
         Body(stringResource(R.string.native_ui_invite_check_hint), tag = "invite_check_hint")
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             PrimaryButton(
-                ControlLabel(stringResource(R.string.native_ui_invite_add), "invite_dialog_add"),
-                { controller.confirmInvite(true) },
+                ControlLabel(stringResource(R.string.native_ui_invite_add), tags.add),
+                { answer(true) },
                 Modifier.weight(1f),
             )
             SecondaryButton(
-                ControlLabel(
-                    stringResource(R.string.native_ui_invite_decline),
-                    "invite_dialog_decline",
-                ),
+                ControlLabel(stringResource(R.string.native_ui_invite_decline), tags.decline),
                 decline,
                 Modifier.weight(1f),
             )
@@ -173,7 +182,7 @@ private fun JoinedDialog(invite: InviteUi.Joined, controller: AppController) {
 }
 
 @Composable
-private fun refusalText(reason: InviteRefusalUi): String =
+internal fun refusalText(reason: InviteRefusalUi): String =
     stringResource(
         when (reason) {
             InviteRefusalUi.BUSY -> R.string.native_ui_invite_refused_busy
@@ -183,6 +192,7 @@ private fun refusalText(reason: InviteRefusalUi): String =
             InviteRefusalUi.EXPIRED -> R.string.native_ui_invite_refused_expired
             InviteRefusalUi.UNNAMED -> R.string.native_ui_invite_refused_unnamed
             InviteRefusalUi.UNSUPPORTED -> R.string.native_ui_invite_refused_unsupported
+            InviteRefusalUi.UNANSWERED -> R.string.native_ui_invite_refused_unanswered
         }
     )
 

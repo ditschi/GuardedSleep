@@ -25,6 +25,7 @@ import org.guardedsleep.app.ui.common.LocalOverKeyguard
 import org.guardedsleep.app.ui.common.LocalUnlockGate
 import org.guardedsleep.app.ui.common.SecureWindow
 import org.guardedsleep.app.ui.model.AppController
+import org.guardedsleep.app.ui.model.InviteUi
 import org.guardedsleep.app.ui.model.Role
 
 @OptIn(ExperimentalComposeUiApi::class)
@@ -56,6 +57,16 @@ class MainActivity : ComponentActivity() {
                 .collect { shown ->
                     SecureWindow.set(window, "main-secrets", shown)
                 }
+        }
+    }
+
+    /** The baby unit's own invite code is a secret as well: its own reason on the same window. */
+    private fun keepBabyInviteOutOfScreenshots(controller: AppController) {
+        lifecycleScope.launch {
+            controller.baby
+                .map { it.invite is InviteUi.Showing || it.invite is InviteUi.Joined }
+                .distinctUntilChanged()
+                .collect { shown -> SecureWindow.set(window, "baby-invite", shown) }
         }
     }
 
@@ -94,6 +105,7 @@ class MainActivity : ComponentActivity() {
                 }
         }
         keepSecretsOutOfScreenshots(controller)
+        keepBabyInviteOutOfScreenshots(controller)
         // Over the lock screen only while a session runs; no turn-screen-on, no keep-screen-on, so
         // the system timeout rules (`lock-screen-status`, design D4).
         val lockSurface = lockSurfaceProvider(this) ?: WindowLockSurface(this)

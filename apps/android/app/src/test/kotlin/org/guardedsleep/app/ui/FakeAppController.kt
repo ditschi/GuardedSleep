@@ -490,6 +490,10 @@ class FakeAppController(
         calls += "cancelBabyInvite"
     }
 
+    override fun babyInviteInFront(front: Boolean) {
+        calls += "babyInviteInFront $front"
+    }
+
     override fun confirmInvite(accept: Boolean) {
         calls += "confirmInvite $accept"
     }
