@@ -1,5 +1,6 @@
 package org.guardedsleep.app.link
 
+import android.util.Log
 import org.guardedsleep.app.pairing.DefaultNames
 import org.guardedsleep.app.pairing.PairingId
 import org.guardedsleep.app.pairing.PairingPayload
@@ -60,7 +61,10 @@ internal class PairingRecorder(
     /** The device was added during monitoring: its row says when (display only, sealed). */
     fun markAdded(r: Run) {
         val at = wallMs()
-        runCatching { r.store.update { it.copy(addedAtMs = at) } }
+        // Display only, so a failed write costs the line, not the pairing; one line, no PII.
+        if (runCatching { r.store.update { it.copy(addedAtMs = at) } }.isFailure) {
+            runCatching { Log.w("PairingRecorder", "add time not stored") }
+        }
     }
 
     /** Writes the pending pairing as the stored record (the first verification happened). */

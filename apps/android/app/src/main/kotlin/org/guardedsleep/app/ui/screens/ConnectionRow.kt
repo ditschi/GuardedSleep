@@ -43,7 +43,6 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.guardedsleep.app.contract.R
-import org.guardedsleep.app.ui.common.AddedClock
 import org.guardedsleep.app.ui.common.Body
 import org.guardedsleep.app.ui.common.ControlLabel
 import org.guardedsleep.app.ui.common.Glyph
@@ -55,6 +54,7 @@ import org.guardedsleep.app.ui.common.addedText
 import org.guardedsleep.app.ui.common.formatTime
 import org.guardedsleep.app.ui.common.lastUsedText
 import org.guardedsleep.app.ui.common.rememberWallNow
+import org.guardedsleep.app.ui.model.AddedClock
 import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.ConnectionUi
 import org.guardedsleep.app.ui.model.ParentDeviceStatus

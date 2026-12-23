@@ -2,6 +2,9 @@ package org.guardedsleep.app.ui.common
 
 import android.content.res.Resources
 import org.guardedsleep.app.contract.R
+import org.guardedsleep.app.ui.model.AddedClock
+import org.guardedsleep.app.ui.model.AddedWhen
+import org.guardedsleep.app.ui.model.addedWhen
 
 /**
  * The last-used line of a connection row (`device-setup` "Last used on every connection"): today,
@@ -19,25 +22,15 @@ fun lastUsedText(resources: Resources, lastUsedDay: Int?, today: Int): String {
     }
 }
 
-/** When a baby unit's parent device was added and what time it is now, in the user's zone. */
-class AddedClock(val addedAtMs: Long?, val nowMs: Long, val zone: java.util.TimeZone)
-
 /**
  * The baby unit row's add time (`baby-unit-invite` D7): "Added today at {time}" on the day of the
- * add, "Added yesterday at {time}" until 24 hours have passed, null after that (the usual last-used
- * line shows). The instants are wall-clock epoch milliseconds; [time] is the add time, formatted.
+ * add, "Added yesterday at {time}" until 24 hours have passed, nothing after that (the usual
+ * last-used line shows). [time] is the add time, formatted.
  */
-fun addedText(resources: Resources, clock: AddedClock, time: String): String? {
-    val addedAt = clock.addedAtMs
-    if (addedAt == null || clock.nowMs - addedAt >= DAY_MS) return null
-    val days = localDay(clock.nowMs, clock.zone) - localDay(addedAt, clock.zone)
-    return when {
-        days <= 0 -> resources.getString(R.string.native_ui_connections_added_today, time)
-        else -> resources.getString(R.string.native_ui_connections_added_yesterday, time)
+fun addedText(resources: Resources, clock: AddedClock, time: String): String? =
+    when (addedWhen(clock)) {
+        AddedWhen.Today -> resources.getString(R.string.native_ui_connections_added_today, time)
+        AddedWhen.Yesterday ->
+            resources.getString(R.string.native_ui_connections_added_yesterday, time)
+        AddedWhen.None -> null
     }
-}
-
-private const val DAY_MS = 86_400_000L
-
-private fun localDay(ms: Long, zone: java.util.TimeZone): Long =
-    Math.floorDiv(ms + zone.getOffset(ms), DAY_MS)
