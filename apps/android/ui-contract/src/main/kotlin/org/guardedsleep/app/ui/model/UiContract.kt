@@ -320,7 +320,11 @@ enum class OtherParentUi {
 }
 
 /** Parent devices connected right now, of those paired (touch-wake status of the baby unit). */
-data class ParentDevicesUi(val connected: Int, val total: Int)
+data class ParentDevicesUi(val connected: Int, val total: Int) {
+    /** Every place is taken (the core's place rule gives [total]). */
+    val full: Boolean
+        get() = connected >= total
+}
 
 /**
  * The screen-reader path to "staying" (`parent-alerts` "Staying with a screen reader"): the first

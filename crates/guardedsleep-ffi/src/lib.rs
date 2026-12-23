@@ -166,6 +166,19 @@ pub fn meter_level(rms: f64) -> u8 {
     guardedsleep_core::output::meter_level(rms)
 }
 
+/// How often the baby unit's invite screen sends its alive sign while in front (ms); the core
+/// ends the invite after three times this without one.
+#[uniffi::export]
+pub fn invite_alive_every_ms() -> u64 {
+    guardedsleep_core::hub::INVITE_ALIVE_EVERY_MS
+}
+
+/// How many parent devices a baby unit serves at once (`hub::MAX_TRUSTED_PARENT_LINKS`).
+#[uniffi::export]
+pub fn parent_places() -> u8 {
+    u8::try_from(guardedsleep_core::hub::MAX_TRUSTED_PARENT_LINKS).unwrap_or(u8::MAX)
+}
+
 /// How many parent links a baby device saves (`guardedsleep_core::hub::MAX_SAVED_PARENT_LINKS`);
 /// the Android cap of saved parent devices is tested against it.
 #[uniffi::export]

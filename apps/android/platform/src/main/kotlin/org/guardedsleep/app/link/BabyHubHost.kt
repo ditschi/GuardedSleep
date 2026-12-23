@@ -15,6 +15,7 @@ import uniffi.guardedsleep_core.LinkConfig
 import uniffi.guardedsleep_core.LinkId
 import uniffi.guardedsleep_core.LinkInput
 import uniffi.guardedsleep_core.LinkResume
+import uniffi.guardedsleep_core.inviteAliveEveryMs
 
 /**
  * What the baby hub asks of the platform for a parent-invites-parent invite
@@ -75,9 +76,6 @@ internal class HubCallbacks(
     val onLocalInvite: (HubEvent) -> Unit = {},
 )
 
-/** How often the invite screen in front tells the core it is there; the core waits 15 s. */
-private const val ALIVE_EVERY_MS = 5_000L
-
 /**
  * The core baby hub of a baby unit with several parent pairings, shared by one [LinkRunner] per
  * pairing on one thread (`multi-parent-pairings` design section 5). Every rule between the links
@@ -100,6 +98,9 @@ internal class BabyHubHost(
     /** The invite screen of the baby unit is in front; the alive sign is due while it is. */
     @Volatile private var inviteFront = false
     private val lastAliveMs = AtomicLong(0)
+
+    /** How often the screen in front tells the core it is there; the core owns the number. */
+    private val aliveEveryMs = inviteAliveEveryMs().toLong()
 
     /** Declined pending links the core has not released yet (the linger keeps their mailboxes). */
     private val declined = ConcurrentHashMap.newKeySet<Int>()
@@ -186,7 +187,7 @@ internal class BabyHubHost(
 
     /**
      * The invite screen is in front or not. While it is, the alive sign goes to the core now and
-     * then every [ALIVE_EVERY_MS] on the runners' ticks; the core ends the invite when it stops.
+     * then every [aliveEveryMs] on the runners' ticks; the core ends the invite when it stops.
      */
     fun inviteInFront(front: Boolean, now: ElapsedMs) {
         inviteFront = front
@@ -208,9 +209,9 @@ internal class BabyHubHost(
     }
 
     /**
-     * The hub's actions for the runner of [origin] come back; the others go to their runners. With no
-     * origin (an input of the baby unit itself) all go to their runners and nothing comes back. Hub
-     * events are handled here, [seen] sees them too.
+     * The hub's actions for the runner of [origin] come back; the others go to their runners. With
+     * no origin (an input of the baby unit itself) all go to their runners and nothing comes back.
+     * Hub events are handled here, [seen] sees them too.
      */
     private fun route(
         now: ULong,
@@ -290,7 +291,7 @@ internal class BabyHubHost(
 
     private inner class SeatCore(private val link: LinkId) : LinkCore {
         override fun handle(nowMs: ULong, input: LinkInput): List<LinkAction> {
-            if (inviteFront && nowMs.toLong() - lastAliveMs.get() >= ALIVE_EVERY_MS) {
+            if (inviteFront && nowMs.toLong() - lastAliveMs.get() >= aliveEveryMs) {
                 alive(ElapsedMs(nowMs.toLong()))
             }
             return route(nowMs, link, hub.handleLink(nowMs, link, input))
@@ -328,7 +329,10 @@ internal fun babyHubOrNull(
     return host
 }
 
-/** One batch of hub actions caused by [origin] (none for the baby unit's own input) at [now]: what comes back to it, and what closed. */
+/**
+ * One batch of hub actions caused by [origin] (none for the baby unit's own input) at [now]: what
+ * comes back to it, and what closed.
+ */
 private class Routing(val now: ULong, val origin: LinkId?, val seen: (HubEvent) -> Unit) {
     val mine = ArrayList<LinkAction>()
     val closed = HashSet<Int>()

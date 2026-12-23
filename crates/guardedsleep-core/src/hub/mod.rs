@@ -45,7 +45,7 @@ mod forget_tests;
 mod gate;
 mod grace;
 mod invite;
-pub use invite::{Inviter, LocalInviteEnd};
+pub use invite::{INVITE_ALIVE_EVERY_MS, Inviter, LocalInviteEnd};
 mod log;
 mod loud_child;
 mod manage;

@@ -88,7 +88,7 @@ internal fun ManageParentsScreen(controller: AppController, onBack: () -> Unit) 
             )
         }
         baby.invite?.let { invite ->
-            val placesFull = (baby.parentDevices?.connected ?: 0) >= LISTENING_PLACES
+            val placesFull = baby.parentDevices?.full == true
             // No click sound and no vibration anywhere in the flow (kiosk rule).
             BabyQuiet { BabyInviteOverlay(invite, BabyInviteView(now, placesFull), controller) }
         }
@@ -96,9 +96,6 @@ internal fun ManageParentsScreen(controller: AppController, onBack: () -> Unit) 
         HomeDialogs(controller, dialogs)
     }
 }
-
-/** A baby unit serves two connected parent devices at once. */
-private const val LISTENING_PLACES = 2
 
 /**
  * "Add parent device": the baby unit shows a code of its own while it keeps monitoring. Not a

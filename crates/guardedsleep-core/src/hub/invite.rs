@@ -25,6 +25,9 @@ pub const INVITE_BUILD_MS: u64 = 10 * 1_000;
 /// How long the baby unit's invite lives without an alive sign of its screen (design D3): the
 /// composed invite screen sends one about every 5 s, and "Add" is accepted only while it is fresh.
 pub const INVITE_ALIVE_MS: u64 = 15 * 1_000;
+/// How often the platform sends the alive sign while the invite screen is in front: a third of
+/// [`INVITE_ALIVE_MS`], so two lost signs still keep the invite.
+pub const INVITE_ALIVE_EVERY_MS: u64 = INVITE_ALIVE_MS / 3;
 /// How long a declined invite's pending link stays to tell a joiner that reconnects: a waiting
 /// joiner redials about every 13 s and may be between two attempts when the inviter says no.
 pub const INVITE_DECLINE_LINGER_MS: u64 = 20 * 1_000;
