@@ -432,8 +432,8 @@
         "refusedExpired": "The invite ran out. Start again.",
         "refusedUnnamed": "That device has no name. Name it on that device and start again.",
         "refusedUnsupported": "That device's app is too old to join this way. Update it and start again.",
-        "babyScanHint": "Hold the new parent device in front of this screen. On it, choose to add a baby device and scan this code. It works once, for 5 minutes.",
-        "placesHint": "Two parent devices are listening now. The new one will be saved and can listen when a place is free.",
+        "babyScanHint": "Open GuardedSleep on the new device and scan this code.",
+        "placesHint": "Two devices are connected; only two can be at once.",
         "refusedUnanswered": "Nobody confirmed. Show a new code to try again.",
         "newCode": "Show new code"
       },
