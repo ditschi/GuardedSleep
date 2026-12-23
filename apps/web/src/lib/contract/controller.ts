@@ -218,6 +218,8 @@ export interface AppController {
   answerBabyInvite(accept: boolean): void;
   /** Stub: ends the invite the baby unit opened (Android only). */
   cancelBabyInvite(): void;
+  /** Stub: the baby unit's code screen is in front or not (Android only). */
+  babyInviteInFront(front: boolean): void;
   /** Stub: OK on "A parent device was removed"; the notice ends. */
   acknowledgeRemovalNotice(): void;
   /** Stub (4.6, unwired): a connected parent asks the baby device to open a rejoin window. */

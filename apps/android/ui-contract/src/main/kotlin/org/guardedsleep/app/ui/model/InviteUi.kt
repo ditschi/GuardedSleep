@@ -20,6 +20,9 @@ enum class InviteRefusalUi {
     EXPIRED,
     UNNAMED,
     UNSUPPORTED,
+
+    /** The baby unit's own invite: a device scanned it and nobody answered in time. */
+    UNANSWERED,
 }
 
 /**

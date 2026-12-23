@@ -975,6 +975,8 @@ export class WebController implements AppController {
 
   cancelBabyInvite(): void {}
 
+  babyInviteInFront(): void {}
+
   removeParentDevice(): void {}
 
   acknowledgeRemovalNotice(): void {}

@@ -612,8 +612,8 @@ data class BabyMonitorState(
     val thresholdIsDefault: Boolean = false,
     /**
      * The invite the unlocked baby unit opened itself (`baby-unit-invite`): its code, then the
-     * question whether the new device may join; null while none is open. Same type as the
-     * parent's, whose `toString` hides the invite text.
+     * question whether the new device may join; null while none is open. Same type as the parent's,
+     * whose `toString` hides the invite text.
      */
     val invite: InviteUi? = null,
 )
@@ -1290,6 +1290,13 @@ interface AppController {
 
     /** Cancel, a lock, or the screen leaving the front: the baby unit's invite ends. */
     fun cancelBabyInvite()
+
+    /**
+     * The code screen of the baby unit's invite is in front (true) or left the front (false). While
+     * it is, the platform tells the core every few seconds that someone is looking; the core ends
+     * the invite when that stops and never accepts a device without it.
+     */
+    fun babyInviteInFront(front: Boolean)
 
     /** OK on "A parent device was removed" (parent monitor or baby kiosk): the notice ends. */
     fun acknowledgeRemovalNotice()

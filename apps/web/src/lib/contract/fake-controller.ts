@@ -226,6 +226,7 @@ function manageActions(log: Log) {
     addParentDevice: stub(log, "addParentDevice"),
     answerBabyInvite: stub(log, "answerBabyInvite"),
     cancelBabyInvite: stub(log, "cancelBabyInvite"),
+    babyInviteInFront: stub(log, "babyInviteInFront"),
     removeParentDevice: stub(log, "removeParentDevice"),
     acknowledgeRemovalNotice: stub(log, "acknowledgeRemovalNotice"),
   } satisfies Partial<AppController>;

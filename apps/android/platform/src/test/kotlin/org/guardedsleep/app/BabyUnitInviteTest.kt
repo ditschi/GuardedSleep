@@ -31,7 +31,7 @@ class BabyUnitInviteTest : LinkHarness() {
     private class Night(val baby: Unit2, val parents: List<Unit2>)
 
     private fun night(saved: Int, listening: Int): Night {
-        val baby = unit("baby", Role.BABY)
+        val baby = unit("baby", Role.BABY, UnitOptions(lan = RecordingLan()))
         (1..saved).forEach {
             baby.pairings
                 .store(Role.BABY, ConnectionId("$it"))
@@ -41,9 +41,7 @@ class BabyUnitInviteTest : LinkHarness() {
         val parents =
             (1..listening).map {
                 unit("parent-$it", Role.PARENT, UnitOptions(inviteGate = unlocked)).also { p ->
-                    p.pairings
-                        .store(Role.PARENT, ConnectionId("1"))
-                        .save(savedPairing(it, "Baby"))
+                    p.pairings.store(Role.PARENT, ConnectionId("1")).save(savedPairing(it, "Baby"))
                     p.controller.chooseRole(Role.PARENT)
                 }
             }
@@ -52,6 +50,8 @@ class BabyUnitInviteTest : LinkHarness() {
         parents.forEach {
             await("connected") { it.controller.parent.value.link.phase == LinkPhase.CONNECTED }
         }
+        // The baby unit's own hub starts on the runners' first tick, also with nobody listening.
+        scheduler.runUntilIdle()
         return Night(baby, parents)
     }
 
@@ -61,6 +61,8 @@ class BabyUnitInviteTest : LinkHarness() {
     private fun scanned(n: Night): Unit2 {
         n.baby.controller.addParentDevice()
         await("the baby unit shows a code") { n.baby.babyInvite() is InviteUi.Showing }
+        // The code screen is composed and in front: it tells the core someone is looking.
+        n.baby.controller.babyInviteInFront(true)
         val text = (n.baby.babyInvite() as InviteUi.Showing).text
         val tablet = unit("tablet", Role.PARENT, UnitOptions(deviceName = "Grandma's tablet"))
         tablet.controller.submitPairingCode(text)
@@ -68,11 +70,18 @@ class BabyUnitInviteTest : LinkHarness() {
         return tablet
     }
 
-    /** The person at the baby unit taps "Add": the tablet ends up paired. */
-    private fun addsIt(n: Night, tablet: Unit2) {
+    /**
+     * The person at the baby unit taps "Add". The tablet ends up paired when a place is free; with
+     * both places held it is saved but waits for a place.
+     */
+    private fun addsIt(n: Night, tablet: Unit2, placeFree: Boolean = true) {
+        val before = n.baby.pairings.savedIds(Role.BABY).size
         n.baby.controller.answerBabyInvite(true)
-        await("tablet paired", 8_000) {
-            tablet.controller.pairing.value?.phase == PairingPhase.PAIRED
+        await("the new device is saved") { n.baby.pairings.savedIds(Role.BABY).size == before + 1 }
+        if (placeFree) {
+            await("tablet paired", 8_000) {
+                tablet.controller.pairing.value?.phase == PairingPhase.PAIRED
+            }
         }
     }
 
@@ -102,7 +111,7 @@ class BabyUnitInviteTest : LinkHarness() {
     fun withBothPlacesHeldTheNewDeviceIsSavedAndNobodyDrops() {
         val n = night(saved = 2, listening = 2)
         val tablet = scanned(n)
-        addsIt(n, tablet)
+        addsIt(n, tablet, placeFree = false)
         assertEquals(3, n.baby.pairings.savedIds(Role.BABY).size)
         assertEquals(ParentDeviceStatus.PLACES_FULL, rowStatus(n, 3))
         n.parents.forEach {
@@ -126,7 +135,9 @@ class BabyUnitInviteTest : LinkHarness() {
     fun whileMumsInviteIsOpenTheBabyUnitShowsNoCode() {
         val n = night(saved = 2, listening = 1)
         val mum = n.parents[0]
-        await("manager entry") { mum.controller.parent.value.manageEntry == ManageEntryUi.AVAILABLE }
+        await("manager entry") {
+            mum.controller.parent.value.manageEntry == ManageEntryUi.AVAILABLE
+        }
         mum.controller.requestInvite()
         await("mum's code") { mum.controller.parent.value.invite is InviteUi.Showing }
 
@@ -142,7 +153,9 @@ class BabyUnitInviteTest : LinkHarness() {
     fun whileTheBabyUnitsInviteIsOpenMumIsToldAnInviteIsOpen() {
         val n = night(saved = 2, listening = 1)
         val mum = n.parents[0]
-        await("manager entry") { mum.controller.parent.value.manageEntry == ManageEntryUi.AVAILABLE }
+        await("manager entry") {
+            mum.controller.parent.value.manageEntry == ManageEntryUi.AVAILABLE
+        }
         n.baby.controller.addParentDevice()
         await("the baby unit shows a code") { n.baby.babyInvite() is InviteUi.Showing }
 

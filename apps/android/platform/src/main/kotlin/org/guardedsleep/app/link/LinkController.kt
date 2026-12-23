@@ -320,13 +320,9 @@ class LinkController(
      * The switch changes the mailbox set the core is given, so a running run starts again from the
      * stored pairing (a pairing in progress is cancelled; the screen starts a fresh invite).
      */
-    private fun restartForOnlyLocal(r: Run) {
-        if (r.pending != null) {
-            pairingFlow.cancel()
-            return
-        }
-        r.store.load()?.let { resumeRun(r.role, r.slot, it, monitoring = r.monitoring) }
-    }
+    private fun restartForOnlyLocal(r: Run) =
+        if (r.pending != null) pairingFlow.cancel()
+        else r.store.load()?.let { resumeRun(r.role, r.slot, it, monitoring = r.monitoring) }
 
     @Synchronized
     override fun setTurnServer(entry: TurnServerEntry): TurnSaveResult {
@@ -425,11 +421,10 @@ class LinkController(
     }
 
     /** A monitoring flag that outlived the process (or a lost service) with a pairing to resume. */
-    private fun shouldResumeHost(): Boolean {
-        if (!settingsRepo.current.monitoringActive) return false
-        if (run != null && !foreground.lost) return false
-        return connections.activeStoreOrNull()?.exists() == true
-    }
+    private fun shouldResumeHost() =
+        settingsRepo.current.monitoringActive &&
+            (run == null || foreground.lost) &&
+            connections.activeStoreOrNull()?.exists() == true
 
     fun refreshReadiness() {
         if (settingsRepo.current.role == Role.PARENT)
@@ -601,12 +596,16 @@ class LinkController(
 
     override fun confirmInvite(accept: Boolean) = parentIntents.confirmInvite(accept)
 
-    // `baby-unit-invite` slice 1 is red: the platform does not open the baby unit's invite yet.
-    override fun addParentDevice() = Unit
+    // `baby-unit-invite`: the core decides; `BabyInviteControl` forwards the taps.
+    private val babyInvite = BabyInviteControl({ run }, babyModel, clock)
 
-    override fun answerBabyInvite(accept: Boolean) = Unit
+    override fun addParentDevice() = babyInvite.add()
 
-    override fun cancelBabyInvite() = Unit
+    override fun answerBabyInvite(accept: Boolean) = babyInvite.answer(accept)
+
+    override fun cancelBabyInvite() = babyInvite.cancel()
+
+    override fun babyInviteInFront(front: Boolean) = babyInvite.inFront(front)
 
     override fun removeParentDevice(id: Long) = parentIntents.removeParentDevice(id)
 
@@ -809,7 +808,9 @@ class LinkController(
         run?.takeIf { it.role == Role.BABY }?.runner?.input(LinkInput.TalkSettingsOpened)
     }
 
-    override fun setKioskLocked(locked: Boolean) = babyModel.setKioskLocked(locked)
+    // Locked means nobody is at the cot to answer: the baby unit's own invite ends.
+    override fun setKioskLocked(locked: Boolean) =
+        babyModel.setKioskLocked(locked).also { if (locked) babyInvite.cancel() }
 
     override fun dismissSilenceRestoredNotice() = babyModel.setSilenceRestoredNotice(false)
 

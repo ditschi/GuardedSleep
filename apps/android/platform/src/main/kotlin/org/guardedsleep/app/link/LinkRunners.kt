@@ -170,6 +170,7 @@ internal class RunnerAssembly(
                 seatRuns[seat.link]?.let { keepTombstone(it, removedAtS) }
             },
             onTombstoneEnded = { seat -> seatRuns[seat.link]?.let { endTombstone(primary, it) } },
+            onLocalInvite = { e -> if (host.isCurrent(primary)) host.babyModel.onLocalInvite(e) },
         )
 
     private fun newRunner(

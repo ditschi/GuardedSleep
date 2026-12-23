@@ -16,6 +16,7 @@ import org.guardedsleep.app.ui.model.ParentDevicesUi
 import org.guardedsleep.app.ui.model.ParentGateUi
 import uniffi.guardedsleep_core.GateSource
 import uniffi.guardedsleep_core.GateWarning
+import uniffi.guardedsleep_core.HubEvent
 import uniffi.guardedsleep_core.HubLinkState
 import uniffi.guardedsleep_core.HubStatus
 import uniffi.guardedsleep_core.LinkEvent
@@ -193,6 +194,18 @@ class BabyModel(
     fun onManageChange() {
         manageChanges += 1
         _state.value = _state.value.copy(removalNotice = manageChanges)
+    }
+
+    /** The baby unit's own invite moved on (`baby-unit-invite`); the core decides every step. */
+    @Synchronized
+    fun onLocalInvite(event: HubEvent) {
+        _state.value = _state.value.copy(invite = LocalInviteView.after(event, clock.elapsedMs()))
+    }
+
+    /** The screen dismissed the baby unit's invite (or its refusal). */
+    @Synchronized
+    fun clearInvite() {
+        _state.value = _state.value.copy(invite = null)
     }
 
     /** OK on the kiosk notice; it returns with the next change. */
