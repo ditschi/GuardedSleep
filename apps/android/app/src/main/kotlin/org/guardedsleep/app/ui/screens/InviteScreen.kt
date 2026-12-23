@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
@@ -15,7 +17,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -30,6 +37,7 @@ import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.InviteEntryUi
 import org.guardedsleep.app.ui.model.InviteRefusalUi
 import org.guardedsleep.app.ui.model.InviteUi
+import org.guardedsleep.app.ui.theme.LocalAppColors
 
 /** The invite lives 5 minutes; the core ends it, this only draws the time left. */
 private const val INVITE_WINDOW_MS = 5 * 60 * 1000L
@@ -210,6 +218,27 @@ private fun InviteRefusalUi.canTryAgain() =
         this == InviteRefusalUi.UNANSWERED ||
         this == InviteRefusalUi.BURNED
 
+/** The check code of a device that wants to join: one node, big, digits apart (design D4). */
+@Composable
+private fun CheckCode(check: String) {
+    val spoken = stringResource(R.string.native_ui_invite_check, check.toList().joinToString(" "))
+    Text(
+        stringResource(R.string.native_ui_invite_check, check),
+        Modifier.fillMaxWidth().testTag("invite_check").semantics { contentDescription = spoken },
+        style =
+            MaterialTheme.typography.headlineMedium.copy(
+                fontSize = CHECK_CODE_SP.sp,
+                letterSpacing = CHECK_CODE_SPACING_EM.em,
+            ),
+        color = LocalAppColors.current.secondaryText,
+        textAlign = TextAlign.Center,
+    )
+}
+
+/** At least 32 sp so it reads across a dark room, with the digits spread apart. */
+internal const val CHECK_CODE_SP = 32
+private const val CHECK_CODE_SPACING_EM = 0.25f
+
 /** Add and Not this device have the same size: neither is the nudged answer. */
 @Composable
 internal fun JoinedDialog(invite: InviteUi.Joined, answer: (Boolean) -> Unit, tags: InviteTags) {
@@ -219,10 +248,7 @@ internal fun JoinedDialog(invite: InviteUi.Joined, answer: (Boolean) -> Unit, ta
         stringResource(R.string.native_ui_invite_dialog_title, invite.deviceName),
         decline,
     ) {
-        Body(
-            stringResource(R.string.native_ui_invite_check, invite.check),
-            tag = "invite_check",
-        )
+        CheckCode(invite.check)
         Body(stringResource(R.string.native_ui_invite_check_hint), tag = "invite_check_hint")
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             PrimaryButton(

@@ -3,13 +3,20 @@
 package org.guardedsleep.app.ui
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
@@ -45,6 +52,17 @@ class BabyInviteUiTest : ShotBase() {
             monitoring = monitoring,
             babyConnections = saved(savedCount),
         )
+
+    private fun ComposeUiTest.layoutOf(tag: String): TextLayoutResult {
+        val results = mutableListOf<TextLayoutResult>()
+        onNodeWithTag(tag)
+            .fetchSemanticsNode()
+            .config
+            .getOrNull(SemanticsActions.GetTextLayoutResult)
+            ?.action
+            ?.invoke(results)
+        return results.first()
+    }
 
     private fun ComposeUiTest.screen(
         app: AppState = babyApp(),
@@ -128,6 +146,11 @@ class BabyInviteUiTest : ShotBase() {
             screen(baby = BabyMonitorState(invite = InviteUi.Joined("Grandma's tablet", "4821")))
         onNodeWithTag("baby_invite_dialog_title").assertTextEquals("Grandma's tablet wants to join")
         onNodeWithTag("invite_check").assertTextEquals("Code: 4821")
+        onNodeWithTag("invite_check").assertContentDescriptionEquals("Code: 4 8 2 1")
+        val size = layoutOf("invite_check").layoutInput.style.fontSize
+        assertTrue("check code is ${size.value} sp", size.value >= 32f)
+        onAllNodes(hasTestTag("invite_check")).assertCountEquals(1)
+        onNodeWithTag("baby_invite_add").assertIsNotFocused()
         onNodeWithTag("baby_invite_add").performClick()
         onNodeWithTag("baby_invite_decline").performClick()
         assertTrue(controller.calls.contains("answerBabyInvite true"))
