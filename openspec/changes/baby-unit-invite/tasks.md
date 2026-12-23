@@ -26,10 +26,10 @@ Briefs for the `implementer` sub-agent. Each slice is vertical (core → platfor
 
 ## 4. Slice: kiosk during an invite (device-setup: code-on-screen-for-a-minute, brightness-restored-after-the-invite, silent-invite-failure-guard)
 
-- [ ] 4.1 Red: Robolectric: no auto-lock after 60 s with the code in front, lock 30 s after the invite ended; brightness request about 10 %, "Make code brighter", restore on every end; no haptic or sound call.
-- [ ] 4.2 Green: auto-lock pause and brightness in `BabyMonitorScreen`/`ManageParentsScreen` (design D5).
+- [x] 4.1 Red: Robolectric: no auto-lock after 60 s with the code in front, lock 30 s after the invite ended; brightness request about 10 %, "Make code brighter", restore on every end; no haptic or sound call.
+- [x] 4.2 Green: auto-lock pause and brightness in `BabyMonitorScreen`/`ManageParentsScreen` (design D5).
 - [ ] 4.3 Roborazzi: record the code and confirmation baselines in the pinned build image only
-- [ ] 4.4 Commit with the tests green
+- [x] 4.4 Commit with the tests green
 
 ## 5. Slice: visible to the parents (parent-invite: added-at-the-baby-unit, babysitter-adds-her-own-phone; link-supervision: added-tonight, removed-and-pending-devices-stay-off-the-list)
 

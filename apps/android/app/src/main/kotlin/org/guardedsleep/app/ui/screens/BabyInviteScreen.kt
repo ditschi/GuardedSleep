@@ -2,6 +2,10 @@ package org.guardedsleep.app.ui.screens
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -9,9 +13,11 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.ui.common.Body
 import org.guardedsleep.app.ui.common.ControlLabel
+import org.guardedsleep.app.ui.common.KioskWakeBrightness
 import org.guardedsleep.app.ui.common.PrimaryButton
 import org.guardedsleep.app.ui.common.SecondaryButton
 import org.guardedsleep.app.ui.common.SheetOverlay
+import org.guardedsleep.app.ui.common.WindowBrightness
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.InviteRefusalUi
 import org.guardedsleep.app.ui.model.InviteUi
@@ -30,6 +36,9 @@ internal class BabyInviteView(val elapsed: Long, val placesFull: Boolean)
 @Composable
 internal fun BabyInviteOverlay(invite: InviteUi, view: BabyInviteView, controller: AppController) {
     InviteInFront(invite.isLive(), controller)
+    var bright by remember { mutableStateOf(false) }
+    // About 10 % like the kiosk; only the person's tap raises it. Leaving restores the window.
+    if (invite.isLive()) WindowBrightness(inviteBrightness(bright))
     when (invite) {
         InviteUi.Requesting -> Unit
         is InviteUi.Showing ->
@@ -49,6 +58,13 @@ internal fun BabyInviteOverlay(invite: InviteUi, view: BabyInviteView, controlle
                     view.elapsed,
                     stringResource(R.string.native_ui_invite_baby_scan_hint),
                     "baby_invite_code",
+                )
+                SecondaryButton(
+                    ControlLabel(
+                        stringResource(R.string.native_ui_pair_baby_brighter),
+                        "baby_invite_brighter",
+                    ),
+                    { bright = !bright },
                 )
                 SecondaryButton(
                     ControlLabel(
@@ -93,7 +109,10 @@ private fun InviteRefusalUi.canTryAgain() =
         this == InviteRefusalUi.UNANSWERED ||
         this == InviteRefusalUi.BURNED
 
-private fun InviteUi.isLive() = this is InviteUi.Showing || this is InviteUi.Joined
+/** The window level while the code or the question is up: the kiosk's, or the brighter one. */
+internal fun inviteBrightness(bright: Boolean): Float = qrBrightness(bright) ?: KioskWakeBrightness
+
+internal fun InviteUi.isLive() = this is InviteUi.Showing || this is InviteUi.Joined
 
 /**
  * Tells the controller while the code or the question is in front, and that it left: the pause

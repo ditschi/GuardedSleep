@@ -15,6 +15,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.guardedsleep.app.contract.R
+import org.guardedsleep.app.ui.common.BabyQuiet
 import org.guardedsleep.app.ui.common.Body
 import org.guardedsleep.app.ui.common.ControlLabel
 import org.guardedsleep.app.ui.common.Glyph
@@ -44,11 +45,15 @@ internal fun ManageParentsScreen(controller: AppController, onBack: () -> Unit) 
     val env = LocalUiEnv.current
     val now by rememberElapsedNow()
     val timer = remember { IdleTimer { env.elapsedNow() } }
-    LaunchedEffect(timer.secondsLeft(now), env.ticking) {
-        if (shouldAutoLock(env.ticking, timer.secondsLeft(now), keepAwake = false)) {
+    // The code or the question of an invite keeps the kiosk open (the core ends the invite after
+    // at most 7 minutes); every end starts the 30 s lock again.
+    val inviteLive = baby.invite?.isLive() == true
+    LaunchedEffect(timer.secondsLeft(now), env.ticking, inviteLive) {
+        if (shouldAutoLock(env.ticking, timer.secondsLeft(now), keepAwake = inviteLive)) {
             controller.setKioskLocked(true)
         }
     }
+    LaunchedEffect(inviteLive) { if (!inviteLive) timer.touch() }
     val dialogs = remember { RowDialogs() }
     BackHandler(onBack = onBack)
     ScreenRoot("manage_parents", Modifier.pointerInput(Unit) { watchTouches(timer) }) {
@@ -84,7 +89,8 @@ internal fun ManageParentsScreen(controller: AppController, onBack: () -> Unit) 
         }
         baby.invite?.let { invite ->
             val placesFull = (baby.parentDevices?.connected ?: 0) >= LISTENING_PLACES
-            BabyInviteOverlay(invite, BabyInviteView(now, placesFull), controller)
+            // No click sound and no vibration anywhere in the flow (kiosk rule).
+            BabyQuiet { BabyInviteOverlay(invite, BabyInviteView(now, placesFull), controller) }
         }
         CapSheetHost(controller, dialogs)
         HomeDialogs(controller, dialogs)
