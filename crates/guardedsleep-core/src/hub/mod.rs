@@ -569,7 +569,7 @@ impl BabyHub {
             input @ (HubInput::OpenInvite { .. }
             | HubInput::RequestLocalInvite
             | HubInput::AnswerLocalInvite { .. }
-            | HubInput::LocalInviteAlive) => self.on_invite_input(now_ms, input, &mut out),
+            | HubInput::LocalInviteAlive) => self.on_invite_input(At(now_ms), input, &mut out),
         }
         self.settle(now_ms, &mut out);
         self.lapse_tombstones(now_ms, &mut out);
@@ -588,7 +588,7 @@ impl BabyHub {
         self.sync_other_parent(now_ms, out);
         self.sync_manage_info(now_ms, out);
         self.settle_child_state(now_ms, out);
-        self.lapse_invite(now_ms, out);
+        self.lapse_invite(At(now_ms), out);
         self.end_probe(now_ms, out);
     }
 
@@ -669,7 +669,7 @@ impl BabyHub {
         self.released_since.fill(None);
         self.parent_rejoins = 0;
         self.manage_changes = 0;
-        self.reset_invite(now_ms, out);
+        self.reset_invite(At(now_ms), out);
         if let Some(resume) = self.resume.take() {
             self.grace.resume(At(now_ms), &resume);
         }
@@ -685,7 +685,7 @@ impl BabyHub {
         if !self.running {
             return;
         }
-        self.reset_invite(now_ms, out);
+        self.reset_invite(At(now_ms), out);
         self.drive_all(now_ms, &LinkInput::Stop, out);
         self.running = false;
         self.waves.clear();
@@ -982,7 +982,7 @@ impl BabyHub {
             input,
             LinkInput::AudioLevel { .. } | LinkInput::AmbientFrames { .. }
         ) {
-            self.drive_pending(now, input.clone(), out);
+            self.drive_pending(At(now), input.clone(), out);
         }
     }
 
@@ -1013,7 +1013,7 @@ impl BabyHub {
 
     fn drive(&mut self, id: LinkId, now: u64, input: LinkInput, out: &mut Vec<HubAction>) {
         if self.is_pending(id) {
-            return self.drive_pending(now, input, out);
+            return self.drive_pending(At(now), input, out);
         }
         // A forgotten member is gone and a tombstone takes no audio or status: nothing reaches it.
         if self.link(id).is_none() || self.tombstone_ignores(id, &input) {

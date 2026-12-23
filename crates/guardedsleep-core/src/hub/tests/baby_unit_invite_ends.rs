@@ -30,7 +30,7 @@ fn watch(hub: &mut BabyHub, from: u64, to: u64) -> Vec<HubAction> {
         now = (now + 5_000).min(to);
         seen.extend(alive(hub, now));
         // The waiting device answers heartbeats like a real joiner; `tick` keeps only saved links.
-        hub.keep_pending_alive_for_test(now);
+        hub.keep_pending_alive_for_test(super::super::grace::At(now));
         seen.extend(tick(hub, now));
     }
     seen

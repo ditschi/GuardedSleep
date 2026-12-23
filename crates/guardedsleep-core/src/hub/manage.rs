@@ -2,6 +2,7 @@
 //! list of parent devices or removes an offline one. The decision lives here once; the platform
 //! only relays the messages and deletes the pairing that `HubEvent::ParentRemoved` names.
 
+use super::grace::At;
 use super::grace::PARENT_GRACE_MS;
 use super::tombstone::Removal;
 use super::{BabyHub, HubAction, HubEvent, Inviter, LinkId};
@@ -40,12 +41,12 @@ impl BabyHub {
         for ask in asks {
             match *ask {
                 ManageAsk::List => self.send_places(who, out),
-                ManageAsk::Invite => self.on_invite_request(Inviter::Parent(from), now, out),
+                ManageAsk::Invite => self.on_invite_request(Inviter::Parent(from), At(now), out),
                 ManageAsk::InviteCancel => {
-                    self.on_invite_answer(Inviter::Parent(from), None, now, out)
+                    self.on_invite_answer(Inviter::Parent(from), None, At(now), out)
                 }
                 ManageAsk::InviteConfirm { accept } => {
-                    self.on_invite_answer(Inviter::Parent(from), Some(accept), now, out);
+                    self.on_invite_answer(Inviter::Parent(from), Some(accept), At(now), out);
                 }
                 ManageAsk::Remove { id } => {
                     let outcome = self.remove_place(who, id, out);

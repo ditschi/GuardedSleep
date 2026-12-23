@@ -10,6 +10,7 @@
 use serde::{Deserialize, Serialize};
 
 use super::gate::LinkGate;
+use super::grace::At;
 use super::{BabyHub, HubAction, HubEvent, HubInput, LinkId, hub_nonce};
 use crate::invite::MAX_INVITE_BYTES;
 use crate::link::{JoinNote, Link, LinkAction, LinkConfig, LinkInput};
@@ -59,17 +60,17 @@ pub(super) struct Open {
     id: LinkId,
     by: Inviter,
     link: Link,
-    since: u64,
+    since: At,
     /// The baby unit's last alive sign (the open time at first); unused for a parent's invite.
-    alive_at: u64,
+    alive_at: At,
     /// When a device proved the invite and waits for the inviter's answer.
-    waiting_since: Option<u64>,
+    waiting_since: Option<At>,
     /// Declined: the link stays until then, only to tell the joiner, and counts as no invite.
-    lingering_until: Option<u64>,
+    lingering_until: Option<At>,
 }
 
 impl Open {
-    fn new(id: LinkId, by: Inviter, link: Link, now: u64) -> Self {
+    fn new(id: LinkId, by: Inviter, link: Link, now: At) -> Self {
         Self {
             id,
             by,
@@ -82,19 +83,16 @@ impl Open {
     }
 
     /// The baby unit's screen reported in the last [`INVITE_ALIVE_MS`].
-    fn screen_alive(&self, now: u64) -> bool {
-        now.saturating_sub(self.alive_at) < INVITE_ALIVE_MS
+    fn screen_alive(&self, now: At) -> bool {
+        now.since(self.alive_at) < INVITE_ALIVE_MS
     }
 
     /// How the invite ran out, if it did: the confirm window of a device that proved the invite
     /// (the code's own 5 minutes may be over by then) or the invite's own window.
-    fn ran_out(&self, now: u64) -> Option<LocalInviteEnd> {
+    fn ran_out(&self, now: At) -> Option<LocalInviteEnd> {
         match self.waiting_since {
-            Some(t) => {
-                (now.saturating_sub(t) >= INVITE_CONFIRM_MS).then_some(LocalInviteEnd::Unanswered)
-            }
-            None => (now.saturating_sub(self.since) >= INVITE_WINDOW_MS)
-                .then_some(LocalInviteEnd::Expired),
+            Some(t) => (now.since(t) >= INVITE_CONFIRM_MS).then_some(LocalInviteEnd::Unanswered),
+            None => (now.since(self.since) >= INVITE_WINDOW_MS).then_some(LocalInviteEnd::Expired),
         }
     }
 }
@@ -116,7 +114,7 @@ fn link_actions(
 #[derive(Default)]
 pub(super) struct InviteState {
     /// A manager asked (and when) and the platform has not opened the invite yet.
-    asked: Option<(Inviter, u64)>,
+    asked: Option<(Inviter, At)>,
     open: Option<Open>,
     /// Ids spent on invites of this process (cancelled, expired or added): never reused.
     made: u8,
@@ -145,7 +143,7 @@ impl BabyHub {
     }
 
     /// A trusted manager, or the unlocked baby unit, asked for an invite.
-    pub(super) fn on_invite_request(&mut self, from: Inviter, now: u64, out: &mut Vec<HubAction>) {
+    pub(super) fn on_invite_request(&mut self, from: Inviter, now: At, out: &mut Vec<HubAction>) {
         if let Some(reason) = self.invite_refusal() {
             return self.refuse_invite(from, reason, out);
         }
@@ -196,7 +194,7 @@ impl BabyHub {
     pub(super) fn open_invite(
         &mut self,
         (by, config, invite): (Inviter, LinkConfig, String),
-        now: u64,
+        now: At,
         out: &mut Vec<HubAction>,
     ) {
         // No `running` check: stopping and starting clear `asked` (`reset_invite`), and a request
@@ -262,7 +260,7 @@ impl BabyHub {
             Inviter::BabyUnit => out.push(HubAction::Emit {
                 event: HubEvent::LocalInviteOffer {
                     invite: InviteText(invite),
-                    deadline_ms: since.saturating_add(INVITE_WINDOW_MS),
+                    deadline_ms: since.plus(INVITE_WINDOW_MS).0,
                 },
             }),
         }
@@ -270,12 +268,12 @@ impl BabyHub {
 
     /// An input for the pending link. Its microphone and probe actions are dropped: whatever the
     /// link does, nothing opens a sound path to the waiting device.
-    pub(super) fn drive_pending(&mut self, now: u64, input: LinkInput, out: &mut Vec<HubAction>) {
+    pub(super) fn drive_pending(&mut self, now: At, input: LinkInput, out: &mut Vec<HubAction>) {
         let Some(open) = self.invite.open.as_mut() else {
             return;
         };
         let id = open.id;
-        let actions = open.link.handle(now, input);
+        let actions = open.link.handle(now.0, input);
         let note = open.link.take_join_note();
         link_actions(
             id,
@@ -289,7 +287,7 @@ impl BabyHub {
         }
     }
 
-    fn on_join_note(&mut self, note: JoinNote, now: u64, out: &mut Vec<HubAction>) {
+    fn on_join_note(&mut self, note: JoinNote, now: At, out: &mut Vec<HubAction>) {
         let Some(by) = self.live_open().map(|o| o.by) else {
             return;
         };
@@ -310,7 +308,7 @@ impl BabyHub {
                         event: HubEvent::LocalInviteJoined {
                             device_name: name,
                             check,
-                            deadline_ms: now.saturating_add(INVITE_CONFIRM_MS),
+                            deadline_ms: now.plus(INVITE_CONFIRM_MS).0,
                         },
                     }),
                 }
@@ -322,7 +320,7 @@ impl BabyHub {
 
     /// The invite inputs: the platform's answer to `InviteNeeded` and the baby unit's own request,
     /// answer and alive sign.
-    pub(super) fn on_invite_input(&mut self, now: u64, input: HubInput, out: &mut Vec<HubAction>) {
+    pub(super) fn on_invite_input(&mut self, now: At, input: HubInput, out: &mut Vec<HubAction>) {
         match input {
             HubInput::OpenInvite { by, config, invite } => {
                 self.open_invite((by, config, invite.0), now, out);
@@ -337,7 +335,7 @@ impl BabyHub {
     }
 
     /// The sign that the baby unit's invite screen is in front on the unlocked kiosk.
-    fn on_local_alive(&mut self, now: u64) {
+    fn on_local_alive(&mut self, now: At) {
         if let Some(open) = self
             .invite
             .open
@@ -354,7 +352,7 @@ impl BabyHub {
         &mut self,
         from: Inviter,
         accept: Option<bool>,
-        now: u64,
+        now: At,
         out: &mut Vec<HubAction>,
     ) {
         let mine = self.live_open().filter(|o| o.by == from);
@@ -381,7 +379,7 @@ impl BabyHub {
     pub(super) fn end_invite(
         &mut self,
         reason: Option<InviteRefusal>,
-        now: u64,
+        now: At,
         out: &mut Vec<HubAction>,
     ) {
         self.end_invite_as(reason, local_reason(reason), now, out);
@@ -393,7 +391,7 @@ impl BabyHub {
         &mut self,
         reason: Option<InviteRefusal>,
         local: LocalInviteEnd,
-        now: u64,
+        now: At,
         out: &mut Vec<HubAction>,
     ) {
         if let Some((Inviter::BabyUnit, _)) = self.invite.asked.take() {
@@ -418,12 +416,12 @@ impl BabyHub {
         let released = if linger {
             Vec::new()
         } else {
-            open.link.release(now)
+            open.link.release(now.0)
         };
         link_actions(open.id, told.into_iter().chain(released), out);
         self.tell_ended(&open, reason, local, out);
         if linger {
-            open.lingering_until = Some(now.saturating_add(INVITE_DECLINE_LINGER_MS));
+            open.lingering_until = Some(now.plus(INVITE_DECLINE_LINGER_MS));
             self.invite.open = Some(open);
         }
         self.invite.made = self.invite.made.saturating_add(1);
@@ -453,7 +451,7 @@ impl BabyHub {
     }
 
     /// Releases the link that only lingers to tell a declined joiner, if there is one.
-    fn drop_lingering(&mut self, now: u64, out: &mut Vec<HubAction>) {
+    fn drop_lingering(&mut self, now: At, out: &mut Vec<HubAction>) {
         if self
             .invite
             .open
@@ -465,12 +463,12 @@ impl BabyHub {
         let Some(mut open) = self.invite.open.take() else {
             return;
         };
-        link_actions(open.id, open.link.release(now), out);
+        link_actions(open.id, open.link.release(now.0), out);
     }
 
     /// "Add": the pending link becomes a saved one and pins the held secret, exactly as a first
     /// pin is pinned; the platform persists it from the link's `ParentPinned` event.
-    fn add_invited(&mut self, now: u64, out: &mut Vec<HubAction>) {
+    fn add_invited(&mut self, now: At, out: &mut Vec<HubAction>) {
         // The window of the pin may be over by now: then nothing is added and nothing stays saved.
         if self
             .invite
@@ -487,7 +485,7 @@ impl BabyHub {
         // The other parents hear of it only now: a request or a refused device changed nothing.
         self.manage_changes = self.manage_changes.saturating_add(1);
         self.grow_to(id, open.link);
-        let full = self.places_full_for(id, now);
+        let full = self.places_full_for(id, now.0);
         let actions = self
             .run_link(id, |l| {
                 l.set_places_full(full);
@@ -506,7 +504,7 @@ impl BabyHub {
             },
         });
         for action in actions {
-            self.route(id, now, action, out);
+            self.route(id, now.0, action, out);
         }
     }
 
@@ -536,11 +534,11 @@ impl BabyHub {
     }
 
     /// Time limits and the inviter going away end the invite.
-    pub(super) fn lapse_invite(&mut self, now: u64, out: &mut Vec<HubAction>) {
+    pub(super) fn lapse_invite(&mut self, now: At, out: &mut Vec<HubAction>) {
         if self
             .invite
             .asked
-            .is_some_and(|(_, at)| now.saturating_sub(at) >= INVITE_BUILD_MS)
+            .is_some_and(|(_, at)| now.since(at) >= INVITE_BUILD_MS)
         {
             // The platform never built the invite; the inviter may ask again.
             self.invite.asked = None;
@@ -564,7 +562,7 @@ impl BabyHub {
 
     /// A parent: connected and still a manager. The baby unit: its screen reported in the last
     /// [`INVITE_ALIVE_MS`], so no parent has to be connected (the party case).
-    fn inviter_can_decide(&self, open: &Open, now: u64) -> bool {
+    fn inviter_can_decide(&self, open: &Open, now: At) -> bool {
         match open.by {
             Inviter::Parent(link) => {
                 self.is_open(link) && self.link(link).is_some_and(Link::is_manager)
@@ -574,7 +572,7 @@ impl BabyHub {
     }
 
     /// Forgets everything of the invite when monitoring starts or stops.
-    pub(super) fn reset_invite(&mut self, now: u64, out: &mut Vec<HubAction>) {
+    pub(super) fn reset_invite(&mut self, now: At, out: &mut Vec<HubAction>) {
         self.end_invite(None, now, out);
     }
 }
@@ -582,9 +580,9 @@ impl BabyHub {
 #[cfg(test)]
 impl BabyHub {
     /// The waiting device answers the pending link's heartbeats, as a real joiner does.
-    pub(crate) fn keep_pending_alive_for_test(&mut self, now: u64) {
+    pub(super) fn keep_pending_alive_for_test(&mut self, now: At) {
         if let Some(open) = self.invite.open.as_mut() {
-            open.link.keep_alive_for_test(now);
+            open.link.keep_alive_for_test(now.0);
         }
     }
 
