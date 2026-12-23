@@ -47,12 +47,11 @@ class BabyInviteLockTest : ShotBase() {
     private val app =
         AppState(role = Role.BABY, onboardingDone = true, paired = true, monitoring = true)
 
-    private fun ComposeUiTest.list(c: FakeAppController, gate: FakeGate) =
-        setContent {
-            CompositionLocalProvider(LocalUiEnv provides TestEnv, LocalUnlockGate provides gate) {
-                GuardedSleepTheme(Theme.DARK) { ManageParentsScreen(c, onBack = {}) }
-            }
+    private fun ComposeUiTest.list(c: FakeAppController, gate: FakeGate) = setContent {
+        CompositionLocalProvider(LocalUiEnv provides TestEnv, LocalUnlockGate provides gate) {
+            GuardedSleepTheme(Theme.DARK) { ManageParentsScreen(c, onBack = {}) }
         }
+    }
 
     // spec: parent-invite/baby-phone-without-a-screen-lock
     @Test
