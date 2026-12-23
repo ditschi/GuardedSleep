@@ -150,6 +150,14 @@ internal class Unit2(
 abstract class LinkHarness {
     @get:Rule val tmp = TemporaryFolder()
     internal val scheduler = ManualScheduler()
+
+    /** An invite gate of an unlocked device: the baby unit's lock never stands in the way. */
+    internal val unlockedGate =
+        object : org.guardedsleep.app.link.InviteGate {
+            override fun lock() = org.guardedsleep.app.link.InviteLock.UNLOCKED
+
+            override fun requestUnlock() = Unit
+        }
     internal val net = FakeNet(scheduler)
     internal val controllers = mutableListOf<LinkController>()
 

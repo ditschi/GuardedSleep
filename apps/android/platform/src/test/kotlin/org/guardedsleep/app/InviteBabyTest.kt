@@ -1,7 +1,5 @@
 package org.guardedsleep.app
 
-import org.guardedsleep.app.link.InviteGate
-import org.guardedsleep.app.link.InviteLock
 import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.InviteUi
 import org.guardedsleep.app.ui.model.LinkPhase
@@ -19,13 +17,6 @@ import org.junit.Test
  * linger. The core decides everything; the platform only carries it out.
  */
 class InviteBabyTest : LinkHarness() {
-    private val unlocked =
-        object : InviteGate {
-            override fun lock() = InviteLock.UNLOCKED
-
-            override fun requestUnlock() = Unit
-        }
-
     private class Scene(val baby: Unit2, val mum: Unit2, val lan: RecordingLan)
 
     private fun scene(second: Boolean = true): Scene {
@@ -37,7 +28,7 @@ class InviteBabyTest : LinkHarness() {
             baby.pairings.store(Role.BABY, ConnectionId("2")).save(savedPairing(2, "Mum's phone"))
         }
         baby.controller.chooseRole(Role.BABY)
-        val mum = unit("mum", Role.PARENT, UnitOptions(inviteGate = unlocked))
+        val mum = unit("mum", Role.PARENT, UnitOptions(inviteGate = unlockedGate))
         mum.pairings.store(Role.PARENT, ConnectionId("1")).save(savedPairing(1, "Baby"))
         mum.controller.chooseRole(Role.PARENT)
         baby.controller.startMonitoring()

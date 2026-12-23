@@ -1,7 +1,5 @@
 package org.guardedsleep.app
 
-import org.guardedsleep.app.link.InviteGate
-import org.guardedsleep.app.link.InviteLock
 import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.InviteUi
 import org.guardedsleep.app.ui.model.LinkPhase
@@ -10,13 +8,6 @@ import org.guardedsleep.app.ui.model.Role
 
 /** One rig for the baby unit's own invite: a baby unit, parents listening, a tablet that scans. */
 abstract class BabyInviteRig : LinkHarness() {
-    internal val unlocked =
-        object : InviteGate {
-            override fun lock() = InviteLock.UNLOCKED
-
-            override fun requestUnlock() = Unit
-        }
-
     /** One baby unit with [saved] saved parent devices; the first [listening] are started. */
     internal class Night(val baby: Unit2, val parents: List<Unit2>)
 
@@ -30,7 +21,7 @@ abstract class BabyInviteRig : LinkHarness() {
         baby.controller.chooseRole(Role.BABY)
         val parents =
             (1..listening).map {
-                unit("parent-$it", Role.PARENT, UnitOptions(inviteGate = unlocked)).also { p ->
+                unit("parent-$it", Role.PARENT, UnitOptions(inviteGate = unlockedGate)).also { p ->
                     p.pairings.store(Role.PARENT, ConnectionId("1")).save(savedPairing(it, "Baby"))
                     p.controller.chooseRole(Role.PARENT)
                 }
