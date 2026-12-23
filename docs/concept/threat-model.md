@@ -139,6 +139,13 @@ Two cases: a page that attacks the hosted web client, and a page that attacks th
 - **Stolen parent device and the sensitivity setting:** a pinned parent can set the threshold and hold of **its own link** on the baby device (`parent-adjusts-sensitivity`, AGENTS §9). A thief with an unlocked parent phone can therefore make that parent's alerts insensitive and blind that one link; it cannot change another parent's gate or any other baby setting (the message carries only those two fields, on a trusted, pinned link, size-bounded and rate limited). Mitigations: the risky chip stays on that parent's screen, the baby shows an "Own setting" chip per deviating parent until "Reset all parents", and forgetting the pairing on the baby deletes the parent's values. The link-loss alarm is unchanged. **Residual:** section 6.
 - Multi-parent: each parent device has its own pairing with its own PSK and pin, so losing one does not expose the others (`link-supervision` "Baby hub", AGENTS §9).
 
+### 3.6a Someone at the unlocked baby unit (S1, `baby-unit-invite`)
+
+A person who holds the unlocked baby unit during monitoring (babysitter, older sibling), also on a phone without a screen lock, can open "Add parent device" and add a listener (accepted by the owner, `baby-unit-invite` Q8).
+
+- **Mitigations:** the code is a QR only (no text, link or copy); it is single use, valid 5 minutes, and a burned invite ends it; the baby unit shows a check code and the new device's name and asks before it adds anything; the unit sends a 15 s alive sign while the code is in front, and leaving the front ends the invite; every connected parent device gets a name-free notice; the added device shows its add time on the row; where a screen lock exists the system unlock comes first.
+- **Residual:** nobody is connected at that moment, so nobody is told until a parent connects and reads the count; the nightly count resets when the app restarts. A person who already holds the unlocked unit can also stop monitoring, which is unchanged.
+
 ### 3.7 Supply chain
 
 - **Can do:** malicious dependency, tampered build, compromised CI or release signing, poisoned container image.

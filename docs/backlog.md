@@ -13,10 +13,6 @@ Owner, 2026-12-08: `alpha-connection-model`, `quiet-link-no-rtp` and `add-androi
 
 ## Planned
 
-### Baby unit: add a parent device during monitoring (`baby-unit-invite`)
-
-`PLANNED` (T0, owner 2026-12-19, step 3 of the same concept) "Add a parent device" on the unlocked baby during monitoring: a QR code only (no copyable text, O4), confirm with name and check code (D3), the invite machinery of `parent-invites-parent` with the baby as inviter (C1). Starts only after `parent-invites-parent` is archived.
-
 ### libwebrtc CVE decision by 2026-11-19
 
 `PLANNED` (deadline 2026-11-19, owner: project owner) Chrome 156 (156.0.8078.47, 2026-10-20) fixed **CVE-2026-113303**, a critical memory corruption in WebRTC (Chrome Releases post and NVD agree; the subcomponent is not public, so whether our audio/DTLS/SRTP/SCTP/ICE/SDP path is affected is unknown). `io.github.webrtc-sdk:android` 150.7871.01 (2026-08-31) predates it, and the vendor has published nothing newer. Per the libwebrtc patch policy (dev-toolchain spec; check recorded in the `swap-webrtc-sdk` design, which moves to `openspec/changes/archive/` on archive): if no vendor build carries the fix by 2026-11-19, propose a change that switches vendor, patch-builds libwebrtc, or disables the affected feature.
@@ -70,6 +66,7 @@ Concept and goals of ADR-013 are decided. The UX review of the ambient bar, the 
 
 Checks that need a human and real hardware. They do not block an archive; tick or delete an entry once done.
 
+- `PLANNED` Add a phone at the baby unit (from `baby-unit-invite` task 7.4): on the baby phone during monitoring, unlock it, open Parent devices and "Add parent device", and scan the code with a second phone's real camera in a dark room (the code is dim until "Make code brighter"). Run it with and without a screen lock on the baby phone, and once with a browser as the new device. Pass: the code scans, the confirmation shows the right name and check code, the added device appears with "Added today at …", and every connected parent gets the name-free notice.
 - `PLANNED` Connection alarm tone audibility (from `add-connection-alarm-tone`): on at least one Android phone, set the alarm volume to mid, put the phone on its speaker, and play each of the five tones (Classic, Low, Beacon, Rising, Chime) from Settings › Alerts › Connection alarm tone, both the preview and the test. Judge: each alarm tone is clearly audible from across a room and wakes you from a doze, the soft tone is noticeable but not startling, and Low stays audible when you hear high tones poorly. Repeat on a second, small-speaker phone if available; a tone that fails goes back to the recipe table in the change's design (400–1 200 Hz fundamentals, alarm peak ≥ 0.70).
 - `PLANNED` Quick Settings tile (from `add-quick-settings-tile` task 2.2, archived): on the emulator or a phone, add the "Pause" tile, check that it shows the parent session state and that a tap pauses noise alerts for 10 minutes (and on the lock screen asks to unlock first).
 - `PLANNED` Talk-back device spike (from `add-talk-back` task 2.1, archived; design §7 of that change): (a)–(c) are covered by the entry "Talk-back audible on real phones" below (from `alpha-field-test-feedback` task 7.2). Still open: (d) a connected Bluetooth headset, (e) whether the baby's playout runs outside a talk with an idle receiving line, its battery cost over 8 h and whether gate levels shift while playout runs, (f) the playback check's level rise for the chime at each volume level, with and without Bluetooth, with current and raw capture, to tune `TALK_HEARD_MIN_DB` and the chime's audible floor. Record results in the archived design §7 or a follow-up change.

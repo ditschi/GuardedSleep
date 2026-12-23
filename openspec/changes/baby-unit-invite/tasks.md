@@ -44,7 +44,7 @@ Briefs for the `implementer` sub-agent. Each slice is vertical (core → platfor
 
 ## 7. Close
 
-- [ ] 7.1 Gate: one step in the AC-12 pairing journey (Maestro, by test tags): the baby unit adds a second parent during monitoring; quick run with `GATE_MULTI_STEPS`
-- [ ] 7.2 Docs: `docs/concept/threat-model.md` (S1), AGENTS.md §9 "Remote pairing" row (baby-unit invite as the second exception), `docs/backlog.md` (delete the `baby-unit-invite` item), glossary rows in `openspec/glossary/parent-invite.md`; at archive, extend the Purpose of `openspec/specs/parent-invite/spec.md` by hand (a delta cannot change it): the baby unit may invite too
+- [x] 7.1 Gate: one step in the AC-12 pairing journey (Maestro, by test tags): the baby unit adds a second parent during monitoring; quick run with `GATE_MULTI_STEPS`
+- [x] 7.2 Docs: `docs/concept/threat-model.md` (S1), AGENTS.md §9 "Remote pairing" row (baby-unit invite as the second exception), `docs/backlog.md` (delete the `baby-unit-invite` item), glossary rows in `openspec/glossary/parent-invite.md`; at archive, extend the Purpose of `openspec/specs/parent-invite/spec.md` by hand (a delta cannot change it): the baby unit may invite too
 - [ ] 7.3 `refactor-scout` in diff mode, then `just spec-check`, `just mutants`, `just lint`, `just test` once
 - [ ] 7.4 Owner on a device: add a phone at the baby unit with a real camera in a dark room (added to "Manual tests" in `docs/backlog.md`)
