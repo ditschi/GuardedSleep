@@ -1,7 +1,10 @@
 import { get } from "svelte/store";
 import { describe, expect, it } from "vitest";
 // The Kotlin contract is the other half of the mirror; read as text so the two cannot drift apart.
-import kotlin from "../../../../android/ui-contract/src/main/kotlin/org/guardedsleep/app/ui/model/UiContract.kt?raw";
+import kotlinContract from "../../../../android/ui-contract/src/main/kotlin/org/guardedsleep/app/ui/model/UiContract.kt?raw";
+import kotlinConnection from "../../../../android/ui-contract/src/main/kotlin/org/guardedsleep/app/ui/model/ConnectionUi.kt?raw";
+// ConnectionUi lives in its own file (UiContract.kt grew past its size limit); search both as one.
+const kotlin = `${kotlinContract}\n${kotlinConnection}`;
 import { createFakeController } from "./fake-controller";
 import {
   defaultAppState,
@@ -227,6 +230,9 @@ const WEB_ONLY_FIELDS: Record<string, string[]> = {
 // Android keeps the project server disclosure on AppState; the web keeps it on SettingsState.
 const KOTLIN_ONLY_FIELDS: Record<string, string[]> = {
   AppState: ["projectServer"],
+  // The add time is the Android baby's "Added today at" line; the web baby is single-parent and
+  // memory-only, so it has no row for it.
+  ConnectionUi: ["addedAtMs"],
   // The web parent never starts a child state (`one-quiet-rule` (owner, 2026-12-20: the web parent only follows)):
   // the offer, its own state, the question and the note are Android only.
   ParentMonitorState: ["childGoOffered", "childState", "childQuestion", "childNote"],
