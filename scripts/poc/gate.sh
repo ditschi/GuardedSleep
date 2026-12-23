@@ -574,6 +574,8 @@ ac12() {
 	maestro_assert "$BABY" assert-verified-baby.yaml || fail AC-12 "baby UI not verified"
 	maestro_assert "$PARENT" assert-verified.yaml || fail AC-12 "parent UI not verified"
 	maestro_run "$PARENT" journey-test-alert.yaml || fail AC-12 "test alert did not reach the parent screen"
+	# baby-unit-invite: the unlocked baby unit shows its own invite code during monitoring and cancels it.
+	maestro_run "$BABY" journey-baby-add-parent.yaml || fail AC-12 "the baby unit did not show its invite code (journey-baby-add-parent)"
 	if [[ $RELEASE_MODE == 0 ]]; then
 		ac12_lock_screen || fail AC-12 "the monitor over the lock screen (assert-monitor-over-lock-screen) failed"
 	fi

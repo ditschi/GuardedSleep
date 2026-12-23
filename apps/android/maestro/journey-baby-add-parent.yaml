@@ -1,0 +1,45 @@
+# AC-12 step (baby only, `baby-unit-invite` 7.1): while monitoring, the unlocked baby unit opens Parent
+# devices, asks for its own invite code, sees the code and cancels; the list is back. By test tags only.
+appId: org.guardedsleep.app.dev
+---
+# DebugLaunchActivity only starts the service: bring the app's own screen to the front first.
+- runFlow: assert-verified-baby.yaml
+- runFlow: dismiss-system-dialogs.yaml
+# The kiosk opens on a hold of 500 ms and a slide up; a slow swipe is both. Without a kiosk the
+# controls are already there.
+- runFlow:
+    when:
+      visible:
+        id: "baby_kiosk_edge|baby_kiosk"
+    commands:
+      - swipe:
+          start: 50%, 85%
+          end: 50%, 35%
+          duration: 2500
+      - extendedWaitUntil:
+          visible:
+            id: "baby_manage_parents"
+          timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: "baby_manage_parents"
+    visibilityPercentage: 20
+    timeout: 20000
+- tapOn:
+    id: "baby_manage_parents"
+- extendedWaitUntil:
+    visible:
+      id: "baby_add_parent"
+    timeout: 15000
+- tapOn:
+    id: "baby_add_parent"
+- extendedWaitUntil:
+    visible:
+      id: "baby_invite_code"
+    timeout: 20000
+- tapOn:
+    id: "baby_invite_cancel"
+- extendedWaitUntil:
+    visible:
+      id: "baby_add_parent"
+    timeout: 10000
