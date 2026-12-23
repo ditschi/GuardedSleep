@@ -623,6 +623,8 @@
         "usedToday": "Used today",
         "usedYesterday": "Used yesterday",
         "usedDaysAgo": "{count, plural, one {Last used # day ago} other {Last used # days ago}}",
+        "addedToday": "Added today at {time}",
+        "addedYesterday": "Added yesterday at {time}",
         "forgotten": "{name} forgotten",
         "connectedLocked": "Connected now. You can forget it when it is not connected.",
         "letAnotherJoin": "Let another parent device join",

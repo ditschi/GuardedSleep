@@ -33,9 +33,9 @@ Briefs for the `implementer` sub-agent. Each slice is vertical (core → platfor
 
 ## 5. Slice: visible to the parents (parent-invite: added-at-the-baby-unit, babysitter-adds-her-own-phone; link-supervision: added-tonight, removed-and-pending-devices-stay-off-the-list)
 
-- [ ] 5.1 Red: DSL: the second parent device shows the notice without the name; core unit test that an add by the baby unit counts as a change; row line "Added today at 19:31" with the test clock (and the Q13 answer after midnight).
-- [ ] 5.2 Green: add time in `StoredPairing` (design D7), the row line, locale keys.
-- [ ] 5.3 Commit with the tests green
+- [x] 5.1 Red: DSL: the second parent device shows the notice without the name; core unit test that an add by the baby unit counts as a change; row line "Added today at 19:31" with the test clock (and the Q13 answer after midnight).
+- [x] 5.2 Green: add time in `StoredPairing` (design D7), the row line, locale keys.
+- [x] 5.3 Commit with the tests green
 
 ## 6. Slice: baby phone without a screen lock, web (parent-invite: no-parent-device-is-connected, a-parent-device-drops-while-the-code-shows, a-rejoin-window-is-open, over-the-system-lock-screen-failure-guard, baby-phone-without-a-screen-lock, web-baby, friend-joins-in-the-browser, camera-app-failure-guard)
 

@@ -592,6 +592,8 @@
         "usedToday": "Heute benutzt",
         "usedYesterday": "Gestern benutzt",
         "usedDaysAgo": "{count, plural, one {Zuletzt vor # Tag benutzt} other {Zuletzt vor # Tagen benutzt}}",
+        "addedToday": "Heute um {time} hinzugefügt",
+        "addedYesterday": "Gestern um {time} hinzugefügt",
         "forgotten": "{name} vergessen",
         "connectedLocked": "Gerade verbunden. Vergessen geht erst nach dem Trennen.",
         "letAnotherJoin": "Weiteres Elterngerät beitreten lassen",

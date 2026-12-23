@@ -130,6 +130,12 @@ data class StoredPairing(
      * the record; never sent, never logged.
      */
     val nameByUser: Boolean = false,
+    /**
+     * Baby: the wall-clock instant (epoch ms) this parent device was added during monitoring, by
+     * the baby unit's own invite or a parent's (`baby-unit-invite`); null for any other pairing.
+     * Display only (the row's "Added today at"); sealed with the record, never sent, never logged.
+     */
+    val addedAtMs: Long? = null,
 ) {
     /** Something that only a user start, a user stop or forgetting ends. */
     val hasSessionState: Boolean
@@ -258,6 +264,7 @@ class PairingStore(file: File, cipher: PairingCipher) {
                             )
                         },
                         o.optBoolean("nu", false),
+                        o.optLong("aa", -1L).takeIf { it >= 0 },
                     )
                 )
             }
@@ -286,6 +293,7 @@ class PairingStore(file: File, cipher: PairingCipher) {
         if (pairing.manager) o.put("mg", true)
         pairing.removedAtS?.let { o.put("ra", it) }
         if (pairing.nameByUser) o.put("nu", true)
+        pairing.addedAtMs?.let { o.put("aa", it) }
         pairing.ownGate?.let {
             o.put(
                 "g",
@@ -469,6 +477,8 @@ class SavedPairing(
     val lastUsedDay: Int? = null,
     /** Baby: the saved parent may manage this device; never part of [toString]. */
     val manager: Boolean = false,
+    /** Baby: when this parent device was added (epoch ms); never part of [toString]. */
+    val addedAtMs: Long? = null,
 ) {
     override fun toString(): String = "SavedPairing(id=$id, isDefault=$isDefault)"
 }
@@ -532,6 +542,7 @@ class RolePairings(
                 it == default,
                 stored?.lastUsedDay,
                 stored?.manager == true,
+                stored?.addedAtMs,
             )
         }
     }

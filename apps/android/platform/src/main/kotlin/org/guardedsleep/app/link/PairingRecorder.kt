@@ -19,6 +19,8 @@ internal class PairingRecorder(
     private val pairings: RolePairings,
     private val defaultNames: DefaultNames,
     private val onNamed: () -> Unit,
+    /** Wall-clock now (epoch ms), for the add time on the baby unit's list. */
+    private val wallMs: () -> Long = { System.currentTimeMillis() },
 ) {
     /**
      * The default name a record got at its first save because the peer's name was not known yet
@@ -53,6 +55,12 @@ internal class PairingRecorder(
         // The attempt is verified at this point, so the pairing is real.
         savePending(r, pending)
         return pending
+    }
+
+    /** The device was added during monitoring: its row says when (display only, sealed). */
+    fun markAdded(r: Run) {
+        val at = wallMs()
+        runCatching { r.store.update { it.copy(addedAtMs = at) } }
     }
 
     /** Writes the pending pairing as the stored record (the first verification happened). */

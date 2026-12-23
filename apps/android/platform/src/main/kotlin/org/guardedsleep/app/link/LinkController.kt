@@ -818,7 +818,8 @@ class LinkController(
 
     // ---- core thread -------------------------------------------------------------------------
 
-    private val recorder = PairingRecorder(pairings, defaultNames, onNamed = ::refreshApp)
+    private val recorder =
+        PairingRecorder(pairings, defaultNames, onNamed = ::refreshApp, wallMs = clock::wallMs)
 
     private val runHost =
         ControllerRunHost(
