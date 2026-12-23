@@ -20,12 +20,8 @@ internal class BabyInviteControl(
         model.clearInvite()
     }
 
-    fun inFront(front: Boolean) {
-        hub { it.inviteInFront(front, now()) }
-        // Leaving the front ends the invite at once; the core's silence rule is the backstop. The
-        // screen shows what the core said, so a refusal stays until it is dismissed.
-        if (!front) hub { it.answerLocalInvite(null, now()) }
-    }
+    /** Leaving the front ends the invite; the screen keeps a refusal until it is dismissed. */
+    fun inFront(front: Boolean) = hub { it.inviteInFront(front, now()) }
 
     private fun now() = ElapsedMs(clock.elapsedMs())
 

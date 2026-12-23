@@ -3,6 +3,7 @@ package org.guardedsleep.app.link
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
+import org.guardedsleep.app.ui.model.InviteUi
 import uniffi.guardedsleep_core.CoreBabyHub
 import uniffi.guardedsleep_core.HubAction
 import uniffi.guardedsleep_core.HubConfig
@@ -73,7 +74,7 @@ internal class HubCallbacks(
     /** The hub ended the tombstone of this seat (delivered, expired or dropped). */
     val onTombstoneEnded: (HubSeat) -> Unit = {},
     /** The baby unit's own invite moved on (`baby-unit-invite`): an offer, a joiner or an end. */
-    val onLocalInvite: (HubEvent) -> Unit = {},
+    val onLocalInvite: (InviteUi?) -> Unit = {},
 )
 
 /**
@@ -191,7 +192,8 @@ internal class BabyHubHost(
      */
     fun inviteInFront(front: Boolean, now: ElapsedMs) {
         inviteFront = front
-        if (front) alive(now)
+        // Leaving the front ends the invite at once; the core's silence rule is the backstop.
+        if (front) alive(now) else answerLocalInvite(null, now)
     }
 
     private fun alive(now: ElapsedMs) {
@@ -240,12 +242,12 @@ internal class BabyHubHost(
     /** One hub event; the actions it causes for the batch's origin come back. */
     private fun onEvent(e: HubEvent, batch: Routing): List<LinkAction> {
         if (e is HubEvent.InviteNeeded) return openInvite(e.by, batch)
-        if (!reportToPlatform(e) && !trackInvite(e)) batch.seen(e)
+        if (!reportToPlatform(e, batch.now) && !trackInvite(e)) batch.seen(e)
         return emptyList()
     }
 
     /** The events the platform persists or shows; false for any other. */
-    private fun reportToPlatform(e: HubEvent): Boolean {
+    private fun reportToPlatform(e: HubEvent, now: ULong): Boolean {
         when (e) {
             is HubEvent.Resume -> callbacks.onResume(e.links)
             is HubEvent.Status -> callbacks.onStatus(e.status)
@@ -255,7 +257,9 @@ internal class BabyHubHost(
             is HubEvent.ParentRemoved -> seats[e.link.toInt()]?.let(callbacks.onParentRemoved)
             is HubEvent.LocalInviteOffer,
             is HubEvent.LocalInviteJoined,
-            is HubEvent.LocalInviteEnded -> callbacks.onLocalInvite(e)
+            is HubEvent.LocalInviteEnded ->
+                // Mapped here: the raw event holds the invite text and the device name.
+                callbacks.onLocalInvite(LocalInviteView.after(e, now.toLong()))
             else -> return false
         }
         return true
