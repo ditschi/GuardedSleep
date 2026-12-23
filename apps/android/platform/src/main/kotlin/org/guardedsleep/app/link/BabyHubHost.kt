@@ -151,8 +151,7 @@ internal class BabyHubHost(
 
     /** "Reset all parents": every link follows the baby's default again (the core's rule). */
     fun resetAllParents(now: ElapsedMs) {
-        route(now.value.toULong(), 0u, hub.handle(now.value.toULong(), HubInput.ResetAllParents))
-            .forEach { deliver[0]?.invoke(it) }
+        route(now.value.toULong(), null, hub.handle(now.value.toULong(), HubInput.ResetAllParents))
     }
 
     /**
@@ -199,19 +198,23 @@ internal class BabyHubHost(
         send(HubInput.LocalInviteAlive, now)
     }
 
-    /** One hub input of the baby unit itself; what it causes for the runners goes out in order. */
+    /**
+     * One hub input of the baby unit itself: it has no link, so every action goes to the runner of
+     * its target, in order, and none is taken for a seat's own.
+     */
     private fun send(input: HubInput, now: ElapsedMs) {
         val ms = now.value.toULong()
-        route(ms, 0u, hub.handle(ms, input)).forEach { deliver[0]?.invoke(it) }
+        route(ms, null, hub.handle(ms, input))
     }
 
     /**
-     * The hub's actions for the runner of [origin] come back; the others go to their runners. Hub
+     * The hub's actions for the runner of [origin] come back; the others go to their runners. With no
+     * origin (an input of the baby unit itself) all go to their runners and nothing comes back. Hub
      * events are handled here, [seen] sees them too.
      */
     private fun route(
         now: ULong,
-        origin: LinkId,
+        origin: LinkId?,
         actions: List<HubAction>,
         seen: (HubEvent) -> Unit = {},
     ): List<LinkAction> {
@@ -229,7 +232,7 @@ internal class BabyHubHost(
         }
         val (target, action) = target(a) ?: return
         if (action is LinkAction.CloseMailbox) batch.closed += target.toInt()
-        if (target == batch.origin) batch.mine += action
+        if (batch.origin != null && target == batch.origin) batch.mine += action
         else deliver[target.toInt()]?.invoke(action)
     }
 
@@ -325,8 +328,8 @@ internal fun babyHubOrNull(
     return host
 }
 
-/** One batch of hub actions caused by [origin] at [now]: what comes back to it, and what closed. */
-private class Routing(val now: ULong, val origin: LinkId, val seen: (HubEvent) -> Unit) {
+/** One batch of hub actions caused by [origin] (none for the baby unit's own input) at [now]: what comes back to it, and what closed. */
+private class Routing(val now: ULong, val origin: LinkId?, val seen: (HubEvent) -> Unit) {
     val mine = ArrayList<LinkAction>()
     val closed = HashSet<Int>()
 }
