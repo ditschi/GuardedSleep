@@ -340,12 +340,9 @@ impl BabyHub {
 
     /// The sign that the baby unit's invite screen is in front on the unlocked kiosk.
     fn on_local_alive(&mut self, now: At) {
-        if let Some(open) = self
-            .invite
-            .open
-            .as_mut()
-            .filter(|o| o.by == Inviter::BabyUnit && o.lingering_until.is_none())
-        {
+        // Stamped on whatever is open: only a live baby-unit invite ever reads it (`screen_alive`
+        // in the answer and in `inviter_can_decide`), so a parent's or a lingering invite ignores it.
+        if let Some(open) = self.invite.open.as_mut() {
             open.alive_at = now;
         }
     }

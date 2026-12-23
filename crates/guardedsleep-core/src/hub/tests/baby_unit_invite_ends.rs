@@ -2,13 +2,16 @@
 //! the invite (refusal, timeout, lock, silence, stop) stores nothing and tells the joiner.
 
 use super::super::grace::REJOIN_WINDOW_MS;
-use super::super::invite::{INVITE_ALIVE_MS, INVITE_CONFIRM_MS, INVITE_WINDOW_MS, LocalInviteEnd};
-use super::super::test_support::{id, lose, sent, tick, trust};
+use super::super::invite::{
+    INVITE_ALIVE_EVERY_MS, INVITE_ALIVE_MS, INVITE_CONFIRM_MS, INVITE_WINDOW_MS, LocalInviteEnd,
+};
+use super::super::test_support::{events, id, link_config, lose, sent, tick, trust};
 use super::super::*;
 use super::baby_unit_invite::{GRANDMA, alive, answer, joined, local_ended, open_local};
 use super::invite::{
     DADS_PHONE, Pin, ask, assert_no_sound_path, hub_of, join, last_manage_changes, open,
 };
+use crate::protocol::InviteText;
 
 const NO_NAME: Pin = Pin {
     name: "  ",
@@ -261,4 +264,46 @@ fn an_add_at_the_baby_unit_counts_as_a_change_for_a_connected_non_manager_parent
     assert_eq!(hub.manage_changes, 1);
     let later = tick(&mut hub, 5_000);
     assert_eq!(last_manage_changes(&[done, later].concat(), id(1)), Some(1));
+}
+
+/// The screen signs every 5 s, a third of the 15 s the core waits: two lost signs keep the
+/// invite, the third missed one ends it.
+#[test]
+fn two_lost_alive_signs_keep_the_invite_and_the_third_ends_it() {
+    assert_eq!(INVITE_ALIVE_EVERY_MS, 5_000);
+    assert_eq!(INVITE_ALIVE_MS, 3 * INVITE_ALIVE_EVERY_MS);
+    let mut hub = hub_of(1);
+    open_local(&mut hub, 2_000);
+    join(&mut hub, GRANDMA);
+    alive(&mut hub, 7_000);
+    let kept = tick(&mut hub, 7_000 + 2 * INVITE_ALIVE_EVERY_MS);
+    assert_eq!(local_ended(&kept), None, "two missed signs are not enough");
+    let ended = tick(&mut hub, 7_000 + 3 * INVITE_ALIVE_EVERY_MS);
+    assert_eq!(local_ended(&ended), Some(LocalInviteEnd::Cancelled));
+}
+
+/// A parent whose link is gone before the platform answers `InviteNeeded` gets no invite open.
+#[test]
+fn an_invite_for_a_parent_that_dropped_meanwhile_is_not_opened() {
+    let mut hub = hub_of(1);
+    let needed = ask(&mut hub, DataMessage::InviteRequest, 2_000);
+    assert!(events(&needed).contains(&&HubEvent::InviteNeeded {
+        by: Inviter::Parent(id(0))
+    }));
+    lose(&mut hub, id(0));
+    let opened = hub.handle(
+        2_100,
+        HubInput::OpenInvite {
+            by: Inviter::Parent(id(0)),
+            config: link_config(40),
+            invite: InviteText("gsinvite".into()),
+        },
+    );
+    assert_eq!(hub.pending_invite(), None);
+    assert!(
+        !events(&opened)
+            .iter()
+            .any(|e| matches!(e, HubEvent::InviteOpened { .. })),
+        "{opened:?}"
+    );
 }

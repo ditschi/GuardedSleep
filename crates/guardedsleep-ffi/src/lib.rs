@@ -449,6 +449,19 @@ mod chain_tones {
 }
 
 #[cfg(test)]
+mod invite_constants {
+    #[test]
+    fn the_alive_interval_and_the_places_come_from_the_core() {
+        assert_eq!(
+            super::invite_alive_every_ms(),
+            guardedsleep_core::hub::INVITE_ALIVE_EVERY_MS
+        );
+        assert_eq!(super::invite_alive_every_ms(), 5_000);
+        assert_eq!(super::parent_places(), 2);
+    }
+}
+
+#[cfg(test)]
 mod saved_parent_links {
     #[test]
     fn a_baby_device_saves_ten_parent_links() {
