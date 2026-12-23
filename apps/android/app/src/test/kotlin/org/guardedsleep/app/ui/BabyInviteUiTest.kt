@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
@@ -147,7 +148,14 @@ class BabyInviteUiTest : ShotBase() {
         onNodeWithTag("baby_invite_dialog_title").assertTextEquals("Grandma's tablet wants to join")
         onNodeWithTag("invite_check").assertTextEquals("Code: 4821")
         onNodeWithTag("invite_check").assertContentDescriptionEquals("Code: 4 8 2 1")
-        val size = layoutOf("invite_check").layoutInput.style.fontSize
+        val layout = layoutOf("invite_check")
+        val size = layout.layoutInput.text.spanStyles.maxOf { it.item.fontSize.value }.sp
+        assertEquals(
+            "the label keeps the body style",
+            16f,
+            layout.layoutInput.style.fontSize.value,
+            4f,
+        )
         assertTrue("check code is ${size.value} sp", size.value >= 32f)
         onAllNodes(hasTestTag("invite_check")).assertCountEquals(1)
         onNodeWithTag("baby_invite_add").assertIsNotFocused()

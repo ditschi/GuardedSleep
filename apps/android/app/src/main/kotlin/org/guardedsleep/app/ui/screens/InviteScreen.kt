@@ -19,6 +19,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -218,18 +220,25 @@ private fun InviteRefusalUi.canTryAgain() =
         this == InviteRefusalUi.UNANSWERED ||
         this == InviteRefusalUi.BURNED
 
-/** The check code of a device that wants to join: one node, big, digits apart (design D4). */
+/**
+ * The check code of a device that wants to join: one node; the label stays in the body style, only
+ * the code is big with its digits apart (design D4). The code is styled where the catalogue string
+ * puts it, so the wording and the order of any locale stay as translated.
+ */
 @Composable
 private fun CheckCode(check: String) {
     val spoken = stringResource(R.string.native_ui_invite_check, check.toList().joinToString(" "))
+    val line = stringResource(R.string.native_ui_invite_check, check)
+    val big = SpanStyle(fontSize = CHECK_CODE_SP.sp, letterSpacing = CHECK_CODE_SPACING_EM.em)
+    val text = buildAnnotatedString {
+        append(line)
+        val at = line.lastIndexOf(check)
+        if (at >= 0) addStyle(big, at, at + check.length)
+    }
     Text(
-        stringResource(R.string.native_ui_invite_check, check),
+        text,
         Modifier.fillMaxWidth().testTag("invite_check").semantics { contentDescription = spoken },
-        style =
-            MaterialTheme.typography.headlineMedium.copy(
-                fontSize = CHECK_CODE_SP.sp,
-                letterSpacing = CHECK_CODE_SPACING_EM.em,
-            ),
+        style = MaterialTheme.typography.bodyLarge,
         color = LocalAppColors.current.secondaryText,
         textAlign = TextAlign.Center,
     )
