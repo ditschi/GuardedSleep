@@ -1,13 +1,9 @@
 package org.guardedsleep.app
 
-import org.guardedsleep.app.link.InviteGate
-import org.guardedsleep.app.link.InviteLock
-import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.InviteRefusalUi
 import org.guardedsleep.app.ui.model.InviteUi
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.ManageEntryUi
-import org.guardedsleep.app.ui.model.PairingPhase
 import org.guardedsleep.app.ui.model.ParentDeviceStatus
 import org.guardedsleep.app.ui.model.Role
 import org.junit.Assert.assertEquals
@@ -19,75 +15,7 @@ import org.junit.Test
  * scans it, the baby unit confirms. The core decides; the platform only forwards. Red until the
  * platform opens the invite (tasks 1.3).
  */
-class BabyUnitInviteTest : LinkHarness() {
-    private val unlocked =
-        object : InviteGate {
-            override fun lock() = InviteLock.UNLOCKED
-
-            override fun requestUnlock() = Unit
-        }
-
-    /** One baby unit with [saved] saved parent devices; the first [listening] are started. */
-    private class Night(val baby: Unit2, val parents: List<Unit2>)
-
-    private fun night(saved: Int, listening: Int): Night {
-        val baby = unit("baby", Role.BABY, UnitOptions(lan = RecordingLan()))
-        (1..saved).forEach {
-            baby.pairings
-                .store(Role.BABY, ConnectionId("$it"))
-                .save(savedPairing(it, "Parent $it", manager = it == 1))
-        }
-        baby.controller.chooseRole(Role.BABY)
-        val parents =
-            (1..listening).map {
-                unit("parent-$it", Role.PARENT, UnitOptions(inviteGate = unlocked)).also { p ->
-                    p.pairings.store(Role.PARENT, ConnectionId("1")).save(savedPairing(it, "Baby"))
-                    p.controller.chooseRole(Role.PARENT)
-                }
-            }
-        baby.controller.startMonitoring()
-        parents.forEach { it.controller.startMonitoring() }
-        parents.forEach {
-            await("connected") { it.controller.parent.value.link.phase == LinkPhase.CONNECTED }
-        }
-        // The baby unit's own hub starts on the runners' first tick, also with nobody listening.
-        scheduler.runUntilIdle()
-        return Night(baby, parents)
-    }
-
-    private fun Unit2.babyInvite() = controller.baby.value.invite
-
-    /** The baby unit shows its code; the third device scans it and waits for the answer. */
-    private fun scanned(n: Night): Unit2 {
-        n.baby.controller.addParentDevice()
-        await("the baby unit shows a code") { n.baby.babyInvite() is InviteUi.Showing }
-        // The code screen is composed and in front: it tells the core someone is looking.
-        n.baby.controller.babyInviteInFront(true)
-        val text = (n.baby.babyInvite() as InviteUi.Showing).text
-        val tablet = unit("tablet", Role.PARENT, UnitOptions(deviceName = "Grandma's tablet"))
-        tablet.controller.submitPairingCode(text)
-        await("the baby unit asks") { n.baby.babyInvite() is InviteUi.Joined }
-        return tablet
-    }
-
-    /**
-     * The person at the baby unit taps "Add". The tablet ends up paired when a place is free; with
-     * both places held it is saved but waits for a place.
-     */
-    private fun addsIt(n: Night, tablet: Unit2, placeFree: Boolean = true) {
-        val before = n.baby.pairings.savedIds(Role.BABY).size
-        n.baby.controller.answerBabyInvite(true)
-        await("the new device is saved") { n.baby.pairings.savedIds(Role.BABY).size == before + 1 }
-        if (placeFree) {
-            await("tablet paired", 8_000) {
-                tablet.controller.pairing.value?.phase == PairingPhase.PAIRED
-            }
-        }
-    }
-
-    private fun rowStatus(n: Night, place: Int) =
-        n.baby.controller.app.value.connections.getOrNull(place - 1)?.status
-
+class BabyUnitInviteTest : BabyInviteRig() {
     // spec: parent-invite/grandma-is-added-at-the-cot
     // spec: parent-invite/add
     @Test

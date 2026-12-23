@@ -25,7 +25,6 @@ import org.guardedsleep.app.ui.common.LocalOverKeyguard
 import org.guardedsleep.app.ui.common.LocalUnlockGate
 import org.guardedsleep.app.ui.common.SecureWindow
 import org.guardedsleep.app.ui.model.AppController
-import org.guardedsleep.app.ui.model.InviteUi
 import org.guardedsleep.app.ui.model.Role
 
 @OptIn(ExperimentalComposeUiApi::class)
@@ -64,9 +63,9 @@ class MainActivity : ComponentActivity() {
     private fun keepBabyInviteOutOfScreenshots(controller: AppController) {
         lifecycleScope.launch {
             controller.baby
-                .map { it.invite is InviteUi.Showing || it.invite is InviteUi.Joined }
+                .map { it.invite }
                 .distinctUntilChanged()
-                .collect { shown -> SecureWindow.set(window, "baby-invite", shown) }
+                .collect { invite -> SecureWindow.forBabyInvite(window, invite) }
         }
     }
 

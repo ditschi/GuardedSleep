@@ -20,9 +20,9 @@ Briefs for the `implementer` sub-agent. Each slice is vertical (core → platfor
 
 ## 3. Slice: ends of the invite (parent-invite: code-runs-out, baby-unit-locked-while-the-code-shows-failure, the-screen-stops-reporting-failure-guard, monitoring-stops-failure, app-restarts-failure, no-copy-no-share-failure-guard; pairing: no-copyable-text-while-monitoring)
 
-- [ ] 3.1 Red: core unit tests with the test clock (5 minutes, cancel, 15 s without the alive sign, "Add" with a stale sign or after a deadline stores nothing, stop of monitoring). Then Robolectric: the screen sends the alive sign while composed and the cancel on kiosk lock, screen off and leaving; no copy/share/save action; the window is secure (`SecureWindow`).
-- [ ] 3.2 Green: the cancel paths in the platform and the screen.
-- [ ] 3.3 Commit with the tests green
+- [x] 3.1 Red: core unit tests with the test clock (5 minutes, cancel, 15 s without the alive sign, "Add" with a stale sign or after a deadline stores nothing, stop of monitoring). Then Robolectric: the screen sends the alive sign while composed and the cancel on kiosk lock, screen off and leaving; no copy/share/save action; the window is secure (`SecureWindow`).
+- [x] 3.2 Green: the cancel paths in the platform and the screen.
+- [x] 3.3 Commit with the tests green
 
 ## 4. Slice: kiosk during an invite (device-setup: code-on-screen-for-a-minute, brightness-restored-after-the-invite, silent-invite-failure-guard)
 

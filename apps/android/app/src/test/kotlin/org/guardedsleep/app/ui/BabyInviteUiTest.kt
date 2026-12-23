@@ -10,6 +10,10 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import org.guardedsleep.app.ui.common.LocalUiEnv
 import org.guardedsleep.app.ui.model.AppState
 import org.guardedsleep.app.ui.model.BabyMonitorState
@@ -146,5 +150,35 @@ class BabyInviteUiTest : ShotBase() {
     fun aFullListOffersNoNewCode() = runComposeUiTest {
         screen(baby = BabyMonitorState(invite = InviteUi.Refused(InviteRefusalUi.FULL)))
         onNodeWithTag("baby_invite_new_code").assertDoesNotExist()
+    }
+
+    // spec: parent-invite/baby-unit-locked-while-the-code-shows-failure
+    @Test
+    fun theScreenLeavingTheFrontTellsTheControllerAndNothingMore() = runComposeUiTest {
+        val owner =
+            object : LifecycleOwner {
+                val registry = LifecycleRegistry.createUnsafe(this)
+                override val lifecycle: Lifecycle
+                    get() = registry
+            }
+        owner.registry.currentState = Lifecycle.State.RESUMED
+        val controller =
+            FakeAppController(
+                app = babyApp(),
+                baby = BabyMonitorState(invite = InviteUi.Showing("secret-text", 0L)),
+            )
+        setContent {
+            CompositionLocalProvider(
+                LocalUiEnv provides TestEnv,
+                LocalLifecycleOwner provides owner,
+            ) {
+                GuardedSleepTheme(Theme.DARK) { ManageParentsScreen(controller, onBack = {}) }
+            }
+        }
+        waitForIdle()
+        assertTrue(controller.calls.contains("babyInviteInFront true"))
+        runOnUiThread { owner.registry.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE) }
+        assertTrue(controller.calls.contains("babyInviteInFront false"))
+        assertTrue(controller.calls.none { it.startsWith("answerBabyInvite") })
     }
 }

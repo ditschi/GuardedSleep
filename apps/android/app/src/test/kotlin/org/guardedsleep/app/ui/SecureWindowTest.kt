@@ -3,6 +3,8 @@ package org.guardedsleep.app.ui
 import android.app.Activity
 import android.view.WindowManager
 import org.guardedsleep.app.ui.common.SecureWindow
+import org.guardedsleep.app.ui.model.InviteRefusalUi
+import org.guardedsleep.app.ui.model.InviteUi
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -35,6 +37,20 @@ class SecureWindowTest {
         SecureWindow.release(window, "dev-review")
         assertTrue(secure())
         SecureWindow.set(window, "main-secrets", false)
+        assertFalse(secure())
+    }
+
+    // spec: parent-invite/no-copy-no-share
+    @Test
+    fun theBabyUnitsCodeAndQuestionHoldTheFlagAndTheEndsReleaseIt() {
+        SecureWindow.forBabyInvite(window, InviteUi.Showing("secret-text", 0L))
+        assertTrue(secure())
+        SecureWindow.forBabyInvite(window, InviteUi.Joined("Grandma's tablet", "4821"))
+        assertTrue(secure())
+        SecureWindow.forBabyInvite(window, InviteUi.Refused(InviteRefusalUi.EXPIRED))
+        assertFalse(secure())
+        SecureWindow.forBabyInvite(window, InviteUi.Showing("secret-text", 0L))
+        SecureWindow.forBabyInvite(window, null)
         assertFalse(secure())
     }
 }
