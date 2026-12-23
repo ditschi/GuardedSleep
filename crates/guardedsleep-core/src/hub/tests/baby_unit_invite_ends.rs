@@ -3,12 +3,12 @@
 
 use super::super::grace::REJOIN_WINDOW_MS;
 use super::super::invite::{INVITE_ALIVE_MS, INVITE_CONFIRM_MS, INVITE_WINDOW_MS, LocalInviteEnd};
-use super::super::test_support::{id, lose, of_link, sent, tick, trust};
+use super::super::test_support::{id, lose, sent, tick, trust};
 use super::super::*;
 use super::baby_unit_invite::{GRANDMA, alive, answer, joined, local_ended, open_local};
-use super::invite::{DADS_PHONE, Pin, ask, hub_of, join, open};
-use crate::link::LinkAction;
-use crate::protocol::parse_data_message;
+use super::invite::{
+    DADS_PHONE, Pin, ask, assert_no_sound_path, hub_of, join, last_manage_changes, open,
+};
 
 const NO_NAME: Pin = Pin {
     name: "  ",
@@ -142,21 +142,7 @@ fn the_device_waiting_for_the_baby_unit_hears_nothing() {
         alive(&mut hub, now);
         seen.extend(tick(&mut hub, now));
     }
-    for action in of_link(&seen, id(1)) {
-        match action {
-            LinkAction::SetMicEnabled { .. } | LinkAction::ProbeTone { .. } => {
-                panic!("a sound path to the waiting device: {action:?}")
-            }
-            LinkAction::SendData { text, .. } => assert!(
-                !matches!(
-                    parse_data_message(text),
-                    Some(DataMessage::DeviceStatus(_) | DataMessage::NoiseAlert { .. })
-                ),
-                "{text}"
-            ),
-            _ => {}
-        }
-    }
+    assert_no_sound_path(&seen, id(1));
 }
 
 // spec: parent-invite/code-runs-out
@@ -274,13 +260,5 @@ fn an_add_at_the_baby_unit_counts_as_a_change_for_a_connected_non_manager_parent
     let done = answer(&mut hub, Some(true), 4_000);
     assert_eq!(hub.manage_changes, 1);
     let later = tick(&mut hub, 5_000);
-    let status = [done, later].concat();
-    let changes = sent(&status, id(1))
-        .into_iter()
-        .rev()
-        .find_map(|m| match m {
-            DataMessage::DeviceStatus(s) => Some(s),
-            _ => None,
-        });
-    assert_eq!(changes.and_then(|s| s.manage_changes), Some(1));
+    assert_eq!(last_manage_changes(&[done, later].concat(), id(1)), Some(1));
 }

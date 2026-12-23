@@ -6,6 +6,37 @@ use super::super::test_support::{events, id, link_config, of_link, sent, tick};
 use super::super::*;
 use crate::protocol::{InviteRefusal, InviteText, parse_data_message};
 
+/// A device that waits for an add hears no status, no alert and gets no microphone or probe.
+pub(super) fn assert_no_sound_path(seen: &[HubAction], link: LinkId) {
+    for action in of_link(seen, link) {
+        match action {
+            LinkAction::SetMicEnabled { .. } | LinkAction::ProbeTone { .. } => {
+                panic!("a sound path to the waiting device: {action:?}")
+            }
+            LinkAction::SendData { text, .. } => assert!(
+                !matches!(
+                    parse_data_message(text),
+                    Some(DataMessage::DeviceStatus(_) | DataMessage::NoiseAlert { .. })
+                ),
+                "{text}"
+            ),
+            _ => {}
+        }
+    }
+}
+
+/// The change counter in the last status a parent device was sent.
+pub(super) fn last_manage_changes(actions: &[HubAction], link: LinkId) -> Option<u8> {
+    sent(actions, link)
+        .into_iter()
+        .rev()
+        .find_map(|m| match m {
+            DataMessage::DeviceStatus(s) => Some(s),
+            _ => None,
+        })
+        .and_then(|s| s.manage_changes)
+}
+
 pub(super) fn hub_of(n: u8) -> BabyHub {
     let links = (0..n)
         .map(|i| {
@@ -357,15 +388,7 @@ fn only_an_added_device_counts_as_a_change_for_the_other_parents() {
     let done = ask(&mut hub, DataMessage::InviteConfirm { accept: true }, 4_000);
     assert_eq!(hub.manage_changes, 1);
     let later = tick(&mut hub, 5_000);
-    let status = [done, later].concat();
-    let last = sent(&status, id(0))
-        .into_iter()
-        .rev()
-        .find_map(|m| match m {
-            DataMessage::DeviceStatus(s) => Some(s),
-            _ => None,
-        });
-    assert_eq!(last.and_then(|s| s.manage_changes), Some(1));
+    assert_eq!(last_manage_changes(&[done, later].concat(), id(0)), Some(1));
 }
 
 // spec: parent-invite/dad-sees-it
@@ -463,19 +486,5 @@ fn a_joined_pending_link_still_gets_no_status_alert_or_microphone() {
         seen.extend(hub.handle(now, HubInput::AudioLevel { rms: 0.9 }));
         seen.extend(tick(&mut hub, now));
     }
-    for action in of_link(&seen, id(1)) {
-        match action {
-            LinkAction::SetMicEnabled { .. } | LinkAction::ProbeTone { .. } => {
-                panic!("a sound path to the waiting device: {action:?}")
-            }
-            LinkAction::SendData { text, .. } => assert!(
-                !matches!(
-                    parse_data_message(text),
-                    Some(DataMessage::DeviceStatus(_) | DataMessage::NoiseAlert { .. })
-                ),
-                "{text}"
-            ),
-            _ => {}
-        }
-    }
+    assert_no_sound_path(&seen, id(1));
 }
