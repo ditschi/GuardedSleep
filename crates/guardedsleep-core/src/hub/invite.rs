@@ -247,11 +247,12 @@ impl BabyHub {
         let Some(&Open { id, by, since, .. }) = self.invite.open.as_ref() else {
             return;
         };
+        // The platform starts the pending link's runner on this, whoever invited.
+        out.push(HubAction::Emit {
+            event: HubEvent::InviteOpened { link: id },
+        });
         match by {
             Inviter::Parent(link) => {
-                out.push(HubAction::Emit {
-                    event: HubEvent::InviteOpened { link: id },
-                });
                 let offer = DataMessage::InviteOffer {
                     invite: InviteText(invite),
                 };
@@ -437,14 +438,18 @@ impl BabyHub {
         out: &mut Vec<HubAction>,
     ) {
         let by = open.by;
-        let event = match by {
-            Inviter::Parent(_) => HubEvent::InviteEnded {
+        // The platform releases the pending link on this, whoever invited.
+        out.push(HubAction::Emit {
+            event: HubEvent::InviteEnded {
                 link: open.id,
                 added: false,
             },
-            Inviter::BabyUnit => HubEvent::LocalInviteEnded { reason: local },
-        };
-        out.push(HubAction::Emit { event });
+        });
+        if by == Inviter::BabyUnit {
+            out.push(HubAction::Emit {
+                event: HubEvent::LocalInviteEnded { reason: local },
+            });
+        }
         if let (Inviter::Parent(_), Some(reason)) = (by, reason) {
             self.refuse_invite(by, reason, out);
         }
@@ -493,16 +498,18 @@ impl BabyHub {
             })
             .unwrap_or_default();
         out.push(HubAction::Emit {
-            event: match by {
-                Inviter::Parent(_) => HubEvent::InviteEnded {
-                    link: id,
-                    added: true,
-                },
-                Inviter::BabyUnit => HubEvent::LocalInviteEnded {
-                    reason: LocalInviteEnd::Added,
-                },
+            event: HubEvent::InviteEnded {
+                link: id,
+                added: true,
             },
         });
+        if by == Inviter::BabyUnit {
+            out.push(HubAction::Emit {
+                event: HubEvent::LocalInviteEnded {
+                    reason: LocalInviteEnd::Added,
+                },
+            });
+        }
         for action in actions {
             self.route(id, now.0, action, out);
         }
