@@ -14,9 +14,9 @@ Briefs for the `implementer` sub-agent. Each slice is vertical (core → platfor
 
 ## 2. Slice: only the baby unit answers, refusals (parent-invite: a-stranger-scanned-a-photo-of-the-code-attack, two-devices-on-one-code-attack, a-parent-device-cannot-confirm-it-failure-guard, nameless-device-at-the-baby-unit-failure-guard, nobody-answers-failure, device-waiting-for-the-baby-unit-hears-nothing-failure-guard)
 
-- [ ] 2.1 Red: core unit tests: a parent's `invite_confirm` and `invite_cancel` are ignored for a baby-unit invite and `AnswerLocalInvite` for a parent's invite; decline, 2-minute timeout and burn store nothing and tell the joiner; the pending link gets no audio, alert or status. DSL for the visible sentences.
-- [ ] 2.2 Green: the rules in `hub/invite.rs`; refusal sentences and "Show new code" on the baby screen.
-- [ ] 2.3 Commit with the tests green
+- [x] 2.1 Red: core unit tests: a parent's `invite_confirm` and `invite_cancel` are ignored for a baby-unit invite and `AnswerLocalInvite` for a parent's invite; decline, 2-minute timeout and burn store nothing and tell the joiner; the pending link gets no audio, alert or status. DSL for the visible sentences.
+- [x] 2.2 Green: the rules in `hub/invite.rs`; refusal sentences and "Show new code" on the baby screen.
+- [x] 2.3 Commit with the tests green
 
 ## 3. Slice: ends of the invite (parent-invite: code-runs-out, baby-unit-locked-while-the-code-shows-failure, the-screen-stops-reporting-failure-guard, monitoring-stops-failure, app-restarts-failure, no-copy-no-share-failure-guard; pairing: no-copyable-text-while-monitoring)
 

@@ -28,7 +28,7 @@ None.
 ### Modified Capabilities
 
 - `parent-invite`: the baby unit may open and confirm an invite itself; one open invite across both kinds of inviter; the baby-unit invite screen and its ends.
-- `pairing`: "Invite shown by the baby unit" offers copyable text only outside monitoring.
+- `pairing`: a new requirement: no copyable invite text while monitoring, the one exception to "Invite shown by the baby unit".
 - `device-setup`: a new requirement for the kiosk during a baby-unit invite (auto-lock pause, low brightness with restore, silent), the one exception to the 30 s lock of "Baby kiosk".
 - `link-supervision`: the parent device row on the baby unit shows when a device was added.
 
