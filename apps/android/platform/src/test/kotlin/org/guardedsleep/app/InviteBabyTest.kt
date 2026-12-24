@@ -1,10 +1,5 @@
 package org.guardedsleep.app
 
-import java.util.concurrent.CopyOnWriteArrayList
-import org.guardedsleep.app.lan.LanAddress
-import org.guardedsleep.app.lan.LanHost
-import org.guardedsleep.app.link.InviteGate
-import org.guardedsleep.app.link.InviteLock
 import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.InviteUi
 import org.guardedsleep.app.ui.model.LinkPhase
@@ -22,34 +17,6 @@ import org.junit.Test
  * linger. The core decides everything; the platform only carries it out.
  */
 class InviteBabyTest : LinkHarness() {
-    private val unlocked =
-        object : InviteGate {
-            override fun lock() = InviteLock.UNLOCKED
-
-            override fun requestUnlock() = Unit
-        }
-
-    /** Records which admission handles are open, as the LAN listener would hold them. */
-    private class RecordingLan : LanHost {
-        val open = CopyOnWriteArrayList<String>()
-
-        override fun open(): LanAddress? = LanAddress("192.168.1.20", 47800)
-
-        override fun register(handle: String, psk: ByteArray) {
-            open += handle
-        }
-
-        override fun unregister(handle: String) {
-            open -= handle
-        }
-
-        override fun close() = open.clear()
-
-        override fun browse(onFound: (LanAddress) -> Unit, onFailed: () -> Unit) = Unit
-
-        override fun stopBrowse() = Unit
-    }
-
     private class Scene(val baby: Unit2, val mum: Unit2, val lan: RecordingLan)
 
     private fun scene(second: Boolean = true): Scene {
@@ -61,7 +28,7 @@ class InviteBabyTest : LinkHarness() {
             baby.pairings.store(Role.BABY, ConnectionId("2")).save(savedPairing(2, "Mum's phone"))
         }
         baby.controller.chooseRole(Role.BABY)
-        val mum = unit("mum", Role.PARENT, UnitOptions(inviteGate = unlocked))
+        val mum = unit("mum", Role.PARENT, UnitOptions(inviteGate = unlockedGate))
         mum.pairings.store(Role.PARENT, ConnectionId("1")).save(savedPairing(1, "Baby"))
         mum.controller.chooseRole(Role.PARENT)
         baby.controller.startMonitoring()

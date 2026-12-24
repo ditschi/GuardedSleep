@@ -48,8 +48,13 @@ import org.guardedsleep.app.ui.common.ControlLabel
 import org.guardedsleep.app.ui.common.Glyph
 import org.guardedsleep.app.ui.common.GlyphButton
 import org.guardedsleep.app.ui.common.GlyphLabel
+import org.guardedsleep.app.ui.common.LocalUiEnv
 import org.guardedsleep.app.ui.common.QuietButton
+import org.guardedsleep.app.ui.common.addedText
+import org.guardedsleep.app.ui.common.formatTime
 import org.guardedsleep.app.ui.common.lastUsedText
+import org.guardedsleep.app.ui.common.rememberWallNow
+import org.guardedsleep.app.ui.model.AddedClock
 import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.ConnectionUi
 import org.guardedsleep.app.ui.model.ParentDeviceStatus
@@ -220,8 +225,13 @@ private fun ConnectionTexts(spec: ConnectionRowSpec, key: String) {
             if (spec.connection.selected) MaterialTheme.colorScheme.primary
             else MaterialTheme.colorScheme.onSurfaceVariant,
     )
+    val env = LocalUiEnv.current
+    val resources = LocalResources.current
+    val addedAt = spec.connection.addedAtMs
+    val clock = AddedClock(addedAt, rememberWallNow().value, env.zone)
     Text(
-        lastUsedText(LocalResources.current, spec.connection.lastUsedDay, spec.today),
+        addedText(resources, clock, addedAt?.let { formatTime(it) } ?: "")
+            ?: lastUsedText(resources, spec.connection.lastUsedDay, spec.today),
         Modifier.semantics(mergeDescendants = true) {}.testTag("connection_last_used_$key"),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,

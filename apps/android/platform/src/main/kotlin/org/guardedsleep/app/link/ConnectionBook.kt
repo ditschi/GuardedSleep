@@ -100,6 +100,7 @@ internal class ConnectionBook(
                 connected = runs?.connectedNow(role, it.id) ?: false,
                 manager = it.manager,
                 status = if (role == Role.BABY) runs?.rowStatusOf(role, it.id) else null,
+                addedAtMs = it.addedAtMs,
             )
         }
     }

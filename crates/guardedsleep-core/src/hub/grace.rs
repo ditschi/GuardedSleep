@@ -28,12 +28,12 @@ pub const MAX_PARENT_REJOINS: u8 = 6;
 pub(super) struct At(pub u64);
 
 impl At {
-    fn plus(self, ms: u64) -> Self {
+    pub(super) fn plus(self, ms: u64) -> Self {
         Self(self.0.saturating_add(ms))
     }
 
     /// Milliseconds from `earlier` to this moment (zero when `earlier` is later).
-    fn since(self, earlier: Self) -> u64 {
+    pub(super) fn since(self, earlier: Self) -> u64 {
         self.0.saturating_sub(earlier.0)
     }
 }

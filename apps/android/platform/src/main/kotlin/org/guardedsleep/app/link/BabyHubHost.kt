@@ -2,17 +2,21 @@ package org.guardedsleep.app.link
 
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
+import org.guardedsleep.app.ui.model.InviteUi
 import uniffi.guardedsleep_core.CoreBabyHub
 import uniffi.guardedsleep_core.HubAction
 import uniffi.guardedsleep_core.HubConfig
 import uniffi.guardedsleep_core.HubEvent
 import uniffi.guardedsleep_core.HubInput
 import uniffi.guardedsleep_core.HubStatus
+import uniffi.guardedsleep_core.Inviter
 import uniffi.guardedsleep_core.LinkAction
 import uniffi.guardedsleep_core.LinkConfig
 import uniffi.guardedsleep_core.LinkId
 import uniffi.guardedsleep_core.LinkInput
 import uniffi.guardedsleep_core.LinkResume
+import uniffi.guardedsleep_core.inviteAliveEveryMs
 
 /**
  * What the baby hub asks of the platform for a parent-invites-parent invite
@@ -69,6 +73,8 @@ internal class HubCallbacks(
     val onTombstoneKept: (HubSeat, Long) -> Unit = { _, _ -> },
     /** The hub ended the tombstone of this seat (delivered, expired or dropped). */
     val onTombstoneEnded: (HubSeat) -> Unit = {},
+    /** The baby unit's own invite moved on (`baby-unit-invite`): an offer, a joiner or an end. */
+    val onLocalInvite: (InviteUi?) -> Unit = {},
 )
 
 /**
@@ -89,6 +95,13 @@ internal class BabyHubHost(
     /** Keyed by the core's link id: a pending link burns ids, so ids are not list positions. */
     private val deliver = ConcurrentHashMap<Int, (LinkAction) -> Unit>()
     private val open = AtomicInteger(configs.size)
+
+    /** The invite screen of the baby unit is in front; the alive sign is due while it is. */
+    @Volatile private var inviteFront = false
+    private val lastAliveMs = AtomicLong(0)
+
+    /** How often the screen in front tells the core it is there; the core owns the number. */
+    private val aliveEveryMs = inviteAliveEveryMs().toLong()
 
     /** Declined pending links the core has not released yet (the linger keeps their mailboxes). */
     private val declined = ConcurrentHashMap.newKeySet<Int>()
@@ -140,8 +153,7 @@ internal class BabyHubHost(
 
     /** "Reset all parents": every link follows the baby's default again (the core's rule). */
     fun resetAllParents(now: ElapsedMs) {
-        route(now.value.toULong(), 0u, hub.handle(now.value.toULong(), HubInput.ResetAllParents))
-            .forEach { deliver[0]?.invoke(it) }
+        route(now.value.toULong(), null, hub.handle(now.value.toULong(), HubInput.ResetAllParents))
     }
 
     /**
@@ -167,13 +179,45 @@ internal class BabyHubHost(
         route(now.value.toULong(), link, actions)
     }
 
+    /** The unlocked baby unit asks for an invite of its own (`baby-unit-invite`). */
+    fun requestLocalInvite(now: ElapsedMs) = send(HubInput.RequestLocalInvite, now)
+
+    /** The person at the baby unit answers: true adds, false declines, null cancels. */
+    fun answerLocalInvite(accept: Boolean?, now: ElapsedMs) =
+        send(HubInput.AnswerLocalInvite(accept), now)
+
     /**
-     * The hub's actions for the runner of [origin] come back; the others go to their runners. Hub
-     * events are handled here, [seen] sees them too.
+     * The invite screen is in front or not. While it is, the alive sign goes to the core now and
+     * then every [aliveEveryMs] on the runners' ticks; the core ends the invite when it stops.
+     */
+    fun inviteInFront(front: Boolean, now: ElapsedMs) {
+        inviteFront = front
+        // Leaving the front ends the invite at once; the core's silence rule is the backstop.
+        if (front) alive(now) else answerLocalInvite(null, now)
+    }
+
+    private fun alive(now: ElapsedMs) {
+        lastAliveMs.set(now.value)
+        send(HubInput.LocalInviteAlive, now)
+    }
+
+    /**
+     * One hub input of the baby unit itself: it has no link, so every action goes to the runner of
+     * its target, in order, and none is taken for a seat's own.
+     */
+    private fun send(input: HubInput, now: ElapsedMs) {
+        val ms = now.value.toULong()
+        route(ms, null, hub.handle(ms, input))
+    }
+
+    /**
+     * The hub's actions for the runner of [origin] come back; the others go to their runners. With
+     * no origin (an input of the baby unit itself) all go to their runners and nothing comes back.
+     * Hub events are handled here, [seen] sees them too.
      */
     private fun route(
         now: ULong,
-        origin: LinkId,
+        origin: LinkId?,
         actions: List<HubAction>,
         seen: (HubEvent) -> Unit = {},
     ): List<LinkAction> {
@@ -191,19 +235,19 @@ internal class BabyHubHost(
         }
         val (target, action) = target(a) ?: return
         if (action is LinkAction.CloseMailbox) batch.closed += target.toInt()
-        if (target == batch.origin) batch.mine += action
+        if (batch.origin != null && target == batch.origin) batch.mine += action
         else deliver[target.toInt()]?.invoke(action)
     }
 
     /** One hub event; the actions it causes for the batch's origin come back. */
     private fun onEvent(e: HubEvent, batch: Routing): List<LinkAction> {
         if (e is HubEvent.InviteNeeded) return openInvite(e.by, batch)
-        if (!reportToPlatform(e) && !trackInvite(e)) batch.seen(e)
+        if (!reportToPlatform(e, batch.now) && !trackInvite(e)) batch.seen(e)
         return emptyList()
     }
 
     /** The events the platform persists or shows; false for any other. */
-    private fun reportToPlatform(e: HubEvent): Boolean {
+    private fun reportToPlatform(e: HubEvent, now: ULong): Boolean {
         when (e) {
             is HubEvent.Resume -> callbacks.onResume(e.links)
             is HubEvent.Status -> callbacks.onStatus(e.status)
@@ -211,6 +255,11 @@ internal class BabyHubHost(
                 seats[e.link.toInt()]?.let { callbacks.onTombstoneKept(it, e.removedAtS.toLong()) }
             is HubEvent.TombstoneEnded -> seats[e.link.toInt()]?.let(callbacks.onTombstoneEnded)
             is HubEvent.ParentRemoved -> seats[e.link.toInt()]?.let(callbacks.onParentRemoved)
+            is HubEvent.LocalInviteOffer,
+            is HubEvent.LocalInviteJoined,
+            is HubEvent.LocalInviteEnded ->
+                // Mapped here: the raw event holds the invite text and the device name.
+                callbacks.onLocalInvite(LocalInviteView.after(e, now.toLong()))
             else -> return false
         }
         return true
@@ -227,7 +276,7 @@ internal class BabyHubHost(
     }
 
     /** A manager asked: the platform builds the pending link, the core opens it. */
-    private fun openInvite(by: LinkId, batch: Routing): List<LinkAction> {
+    private fun openInvite(by: Inviter, batch: Routing): List<LinkAction> {
         // No invite to offer: the core's own build window ends the request (inviter may ask again).
         val built = invites.build() ?: return emptyList()
         val actions = hub.handle(batch.now, HubInput.OpenInvite(by, built.config, built.text))
@@ -245,8 +294,12 @@ internal class BabyHubHost(
         }
 
     private inner class SeatCore(private val link: LinkId) : LinkCore {
-        override fun handle(nowMs: ULong, input: LinkInput): List<LinkAction> =
-            route(nowMs, link, hub.handleLink(nowMs, link, input))
+        override fun handle(nowMs: ULong, input: LinkInput): List<LinkAction> {
+            if (inviteFront && nowMs.toLong() - lastAliveMs.get() >= aliveEveryMs) {
+                alive(ElapsedMs(nowMs.toLong()))
+            }
+            return route(nowMs, link, hub.handleLink(nowMs, link, input))
+        }
 
         override fun reopenJoin(nowMs: ULong): List<LinkAction> =
             route(nowMs, link, hub.handle(nowMs, HubInput.ReopenJoin))
@@ -280,8 +333,11 @@ internal fun babyHubOrNull(
     return host
 }
 
-/** One batch of hub actions caused by [origin] at [now]: what comes back to it, and what closed. */
-private class Routing(val now: ULong, val origin: LinkId, val seen: (HubEvent) -> Unit) {
+/**
+ * One batch of hub actions caused by [origin] (none for the baby unit's own input) at [now]: what
+ * comes back to it, and what closed.
+ */
+private class Routing(val now: ULong, val origin: LinkId?, val seen: (HubEvent) -> Unit) {
     val mine = ArrayList<LinkAction>()
     val closed = HashSet<Int>()
 }

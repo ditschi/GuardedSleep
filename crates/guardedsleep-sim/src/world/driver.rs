@@ -3,6 +3,7 @@
 
 use super::hub_json::hub_event_json;
 use super::*;
+use guardedsleep_core::hub::Inviter;
 
 /// The wall clock, like a tick, says nothing about activity.
 pub(super) fn is_tick_input(input: &LinkInput) -> bool {
@@ -94,7 +95,7 @@ impl World {
 
     /// The platform's answer to `HubEvent::InviteNeeded`: the config of the scenario's invite
     /// peer and a fixed invite text (the real codec is the platform's, tested elsewhere).
-    fn open_invite_input(&self, h: usize, by: LinkId) -> Option<HubInput> {
+    fn open_invite_input(&self, h: usize, by: Inviter) -> Option<HubInput> {
         let ix = self.actors.iter().position(|a| a.invite_hub == Some(h))?;
         Some(HubInput::OpenInvite {
             by,

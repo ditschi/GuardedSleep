@@ -45,6 +45,7 @@ mod forget_tests;
 mod gate;
 mod grace;
 mod invite;
+pub use invite::{INVITE_ALIVE_EVERY_MS, Inviter, LocalInviteEnd};
 mod log;
 mod loud_child;
 mod manage;
@@ -139,10 +140,20 @@ pub enum HubInput {
     /// config (new PSK, new mailboxes) and the invite text that holds it. Ignored when nobody
     /// asked (`parent-invites-parent`).
     OpenInvite {
-        by: LinkId,
+        by: Inviter,
         config: LinkConfig,
         invite: crate::protocol::InviteText,
     },
+    /// The unlocked baby unit asks for an invite of its own (`baby-unit-invite`): the hub asks
+    /// the platform for one with `HubEvent::InviteNeeded { by: Inviter::BabyUnit }`.
+    RequestLocalInvite,
+    /// The baby unit's answer about its own invite: `Some(true)` adds the device that proved it,
+    /// `Some(false)` refuses it, `None` cancels. Needs a fresh `LocalInviteAlive`.
+    AnswerLocalInvite {
+        accept: Option<bool>,
+    },
+    /// The composed invite screen on the unlocked kiosk is in front (about every 5 s).
+    LocalInviteAlive,
     /// The baby device's switch "May manage this baby device" for one parent pairing: it takes
     /// effect on the running link at once and touches nothing else (`parent-manager-role`). Only
     /// the unlocked baby device sends it; no parent message maps to it.
@@ -246,7 +257,22 @@ pub enum HubEvent {
     ForgetRefused { link: LinkId },
     /// The manager link `by` asked to invite a parent device: the platform builds a fresh
     /// pairing and answers with `HubInput::OpenInvite` (`parent-invites-parent`).
-    InviteNeeded { by: LinkId },
+    InviteNeeded { by: Inviter },
+    /// The baby unit's own invite is open: show this invite text as a QR code until `deadline_ms`
+    /// (hub clock).
+    LocalInviteOffer {
+        invite: crate::protocol::InviteText,
+        deadline_ms: u64,
+    },
+    /// A device proved the baby unit's invite: show its name and check code, ask "Add" until
+    /// `deadline_ms`.
+    LocalInviteJoined {
+        device_name: String,
+        check: String,
+        deadline_ms: u64,
+    },
+    /// The baby unit's own invite is over.
+    LocalInviteEnded { reason: LocalInviteEnd },
     /// The invite is open: `link` is its pending link (not a saved one yet).
     InviteOpened { link: LinkId },
     /// The invite is over. `added`: the device was added and `link` is now a saved link whose
@@ -540,9 +566,10 @@ impl BabyHub {
             }
             HubInput::Link { link, input } => self.drive(link, now_ms, input, &mut out),
             HubInput::ForgetLink { link } => self.forget_link(link, now_ms, &mut out),
-            HubInput::OpenInvite { by, config, invite } => {
-                self.open_invite((by, config, invite.0), now_ms, &mut out);
-            }
+            input @ (HubInput::OpenInvite { .. }
+            | HubInput::RequestLocalInvite
+            | HubInput::AnswerLocalInvite { .. }
+            | HubInput::LocalInviteAlive) => self.on_invite_input(At(now_ms), input, &mut out),
         }
         self.settle(now_ms, &mut out);
         self.lapse_tombstones(now_ms, &mut out);
@@ -561,7 +588,7 @@ impl BabyHub {
         self.sync_other_parent(now_ms, out);
         self.sync_manage_info(now_ms, out);
         self.settle_child_state(now_ms, out);
-        self.lapse_invite(now_ms, out);
+        self.lapse_invite(At(now_ms), out);
         self.end_probe(now_ms, out);
     }
 
@@ -642,7 +669,7 @@ impl BabyHub {
         self.released_since.fill(None);
         self.parent_rejoins = 0;
         self.manage_changes = 0;
-        self.reset_invite(now_ms, out);
+        self.reset_invite(At(now_ms), out);
         if let Some(resume) = self.resume.take() {
             self.grace.resume(At(now_ms), &resume);
         }
@@ -658,7 +685,7 @@ impl BabyHub {
         if !self.running {
             return;
         }
-        self.reset_invite(now_ms, out);
+        self.reset_invite(At(now_ms), out);
         self.drive_all(now_ms, &LinkInput::Stop, out);
         self.running = false;
         self.waves.clear();
@@ -955,7 +982,7 @@ impl BabyHub {
             input,
             LinkInput::AudioLevel { .. } | LinkInput::AmbientFrames { .. }
         ) {
-            self.drive_pending(now, input.clone(), out);
+            self.drive_pending(At(now), input.clone(), out);
         }
     }
 
@@ -986,7 +1013,7 @@ impl BabyHub {
 
     fn drive(&mut self, id: LinkId, now: u64, input: LinkInput, out: &mut Vec<HubAction>) {
         if self.is_pending(id) {
-            return self.drive_pending(now, input, out);
+            return self.drive_pending(At(now), input, out);
         }
         // A forgotten member is gone and a tombstone takes no audio or status: nothing reaches it.
         if self.link(id).is_none() || self.tombstone_ignores(id, &input) {

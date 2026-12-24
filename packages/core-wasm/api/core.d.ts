@@ -261,7 +261,7 @@ export type HubAction = { type: "link"; link: LinkId; action: LinkAction } | { t
 /**
  * The hub's inputs. Link-local ids (mailbox, attempt) only travel inside [`HubInput::Link`].
  */
-export type HubInput = { type: "start"; entropy: number } | { type: "stop" } | { type: "tick" } | { type: "reopen_join" } | { type: "reset_all_parents" } | { type: "audio_level"; rms: number } | { type: "shared"; input: LinkInput } | { type: "forget_link"; link: LinkId } | { type: "open_invite"; by: LinkId; config: LinkConfig; invite: InviteText } | { type: "set_manager"; link: LinkId; manager: boolean } | { type: "set_saved_name"; link: LinkId; name: string } | { type: "link"; link: LinkId; input: LinkInput };
+export type HubInput = { type: "start"; entropy: number } | { type: "stop" } | { type: "tick" } | { type: "reopen_join" } | { type: "reset_all_parents" } | { type: "audio_level"; rms: number } | { type: "shared"; input: LinkInput } | { type: "forget_link"; link: LinkId } | { type: "open_invite"; by: Inviter; config: LinkConfig; invite: InviteText } | { type: "request_local_invite" } | { type: "answer_local_invite"; accept: boolean | null } | { type: "local_invite_alive" } | { type: "set_manager"; link: LinkId; manager: boolean } | { type: "set_saved_name"; link: LinkId; name: string } | { type: "link"; link: LinkId; input: LinkInput };
 
 /**
  * The kind of the baby's local ICE candidate of the selected pair (`quiet-link-no-rtp`): never
@@ -395,6 +395,11 @@ export type ChainToneKind = "soft" | "urgent";
 export type GateSource = "local" | "parent";
 
 /**
+ * Who opened an invite: a connected manager parent, or the unlocked baby unit itself.
+ */
+export type Inviter = { parent: LinkId } | "baby_unit";
+
+/**
  * Who talks to the child right now, from the recipient's point of view
  * (`device_status.talker`).
  */
@@ -442,6 +447,11 @@ export type TalkDenyReason = { kind: "off" } | { kind: "unsupported" } | { kind:
  * man in the middle cannot fake it.
  */
 export type InviteRefusal = "busy" | "full" | "unavailable" | "burned" | "expired" | "unnamed" | "unsupported";
+
+/**
+ * Why the baby unit's own invite ended.
+ */
+export type LocalInviteEnd = "added" | "declined" | "expired" | "unanswered" | "burned" | "busy" | "full" | "unnamed" | "unsupported" | "cancelled";
 
 /**
  * Why the hub let go of a link, when the reason is not the usual one.
@@ -673,7 +683,7 @@ export type Action = { type: "send_signaling"; text: string } | { type: "create_
 
 export type Dnd = "off" | "alarms_only" | "priority" | "total" | "unknown";
 
-export type HubEvent = { type: "status"; status: HubStatus } | { type: "link_released"; link: LinkId; reason?: ReleaseReason } | { type: "link_forgotten"; link: LinkId } | { type: "parent_removed"; link: LinkId } | { type: "tombstone_kept"; link: LinkId; removed_at_s: number } | { type: "tombstone_ended"; link: LinkId; reason: TombstoneEnd } | { type: "forget_refused"; link: LinkId } | { type: "invite_needed"; by: LinkId } | { type: "invite_opened"; link: LinkId } | { type: "invite_ended"; link: LinkId; added: boolean } | { type: "resume"; links: LinkResume[] };
+export type HubEvent = { type: "status"; status: HubStatus } | { type: "link_released"; link: LinkId; reason?: ReleaseReason } | { type: "link_forgotten"; link: LinkId } | { type: "parent_removed"; link: LinkId } | { type: "tombstone_kept"; link: LinkId; removed_at_s: number } | { type: "tombstone_ended"; link: LinkId; reason: TombstoneEnd } | { type: "forget_refused"; link: LinkId } | { type: "invite_needed"; by: Inviter } | { type: "local_invite_offer"; invite: InviteText; deadline_ms: number } | { type: "local_invite_joined"; device_name: string; check: string; deadline_ms: number } | { type: "local_invite_ended"; reason: LocalInviteEnd } | { type: "invite_opened"; link: LinkId } | { type: "invite_ended"; link: LinkId; added: boolean } | { type: "resume"; links: LinkResume[] };
 
 export type Input = { type: "signaling_open" } | { type: "signaling_message"; text: string } | { type: "signaling_closed" } | { type: "local_description"; sdp_type: string; sdp: string } | { type: "local_ice_candidate"; candidate: IceCandidate } | { type: "data_channel_open" } | { type: "data_channel_message"; text: string } | { type: "data_channel_closed" } | { type: "peer_connection_state"; state: string } | { type: "audio_level"; rms: number } | { type: "set_listen"; enabled: boolean } | { type: "request_probe" } | { type: "tick" } | { type: "close" };
 

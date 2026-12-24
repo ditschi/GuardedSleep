@@ -400,7 +400,11 @@
         "refusedBurned": "Zwei Geräte wollten beitreten. Fang noch einmal an.",
         "refusedExpired": "Einladung abgelaufen. Fang neu an.",
         "refusedUnnamed": "Dieses Gerät hat keinen Namen. Gib ihm am Gerät einen Namen und fang noch einmal an.",
-        "refusedUnsupported": "Die App auf diesem Gerät ist zu alt, um so beizutreten. Aktualisiere sie und fang noch einmal an."
+        "refusedUnsupported": "Die App auf diesem Gerät ist zu alt, um so beizutreten. Aktualisiere sie und fang noch einmal an.",
+        "babyScanHint": "Öffne GuardedSleep auf dem neuen Gerät und scanne diesen Code.",
+        "placesHint": "Zwei Geräte sind verbunden; mehr als zwei gehen nicht gleichzeitig.",
+        "refusedUnanswered": "Niemand hat bestätigt. Zeig einen neuen Code, um es noch einmal zu versuchen.",
+        "newCode": "Neuen Code zeigen"
       },
       "parent": {
         "allQuietSince": "Alles ruhig seit {time}",
@@ -588,6 +592,8 @@
         "usedToday": "Heute benutzt",
         "usedYesterday": "Gestern benutzt",
         "usedDaysAgo": "{count, plural, one {Zuletzt vor # Tag benutzt} other {Zuletzt vor # Tagen benutzt}}",
+        "addedToday": "Heute um {time} hinzugefügt",
+        "addedYesterday": "Gestern um {time} hinzugefügt",
         "forgotten": "{name} vergessen",
         "connectedLocked": "Gerade verbunden. Vergessen geht erst nach dem Trennen.",
         "letAnotherJoin": "Weiteres Elterngerät beitreten lassen",

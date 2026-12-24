@@ -17,6 +17,12 @@ appId: org.guardedsleep.app.dev
     id: "settings_gear"
 - tapOn:
     id: "settings_row_alerts"
+# The Alerts page is longer than the screen; the button sits below the fold.
+- scrollUntilVisible:
+    element:
+      id: "settings_test_alert"
+    visibilityPercentage: 20
+    timeout: 20000
 - tapOn:
     id: "settings_test_alert"
 - tapOn:
@@ -48,3 +54,15 @@ appId: org.guardedsleep.app.dev
     commands:
       - tapOn:
           id: "test_alert_paired_none"
+# The test ran from Settings > Alerts: go back to the monitor, where the next flows start.
+- repeat:
+    times: 3
+    while:
+      notVisible:
+        id: "parent_overflow"
+    commands:
+      - back
+- extendedWaitUntil:
+    visible:
+      id: "parent_overflow"
+    timeout: 10000

@@ -104,6 +104,7 @@ internal class InviteListener(
                             saved.pinnedSecret?.fill(0)
                             saved.pinnedSecret = null
                             r.pending = null
+                            recorder.markAdded(r)
                             host.connectionsChanged()
                         }
                 } finally {

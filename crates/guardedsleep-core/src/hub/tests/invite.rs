@@ -6,6 +6,37 @@ use super::super::test_support::{events, id, link_config, of_link, sent, tick};
 use super::super::*;
 use crate::protocol::{InviteRefusal, InviteText, parse_data_message};
 
+/// A device that waits for an add hears no status, no alert and gets no microphone or probe.
+pub(super) fn assert_no_sound_path(seen: &[HubAction], link: LinkId) {
+    for action in of_link(seen, link) {
+        match action {
+            LinkAction::SetMicEnabled { .. } | LinkAction::ProbeTone { .. } => {
+                panic!("a sound path to the waiting device: {action:?}")
+            }
+            LinkAction::SendData { text, .. } => assert!(
+                !matches!(
+                    parse_data_message(text),
+                    Some(DataMessage::DeviceStatus(_) | DataMessage::NoiseAlert { .. })
+                ),
+                "{text}"
+            ),
+            _ => {}
+        }
+    }
+}
+
+/// The change counter in the last status a parent device was sent.
+pub(super) fn last_manage_changes(actions: &[HubAction], link: LinkId) -> Option<u8> {
+    sent(actions, link)
+        .into_iter()
+        .rev()
+        .find_map(|m| match m {
+            DataMessage::DeviceStatus(s) => Some(s),
+            _ => None,
+        })
+        .and_then(|s| s.manage_changes)
+}
+
 pub(super) fn hub_of(n: u8) -> BabyHub {
     let links = (0..n)
         .map(|i| {
@@ -45,11 +76,13 @@ pub(super) fn ask(hub: &mut BabyHub, msg: DataMessage, now: u64) -> Vec<HubActio
 
 pub(super) fn open(hub: &mut BabyHub, now: u64) -> Vec<HubAction> {
     let needed = ask(hub, DataMessage::InviteRequest, now);
-    assert!(events(&needed).contains(&&HubEvent::InviteNeeded { by: id(0) }));
+    assert!(events(&needed).contains(&&HubEvent::InviteNeeded {
+        by: Inviter::Parent(id(0))
+    }));
     hub.handle(
         now,
         HubInput::OpenInvite {
-            by: id(0),
+            by: Inviter::Parent(id(0)),
             config: link_config(40),
             invite: InviteText("gsinvite".into()),
         },
@@ -168,13 +201,15 @@ fn the_added_device_is_pinned_only_after_the_inviter_confirms() {
 fn adding_after_the_pin_window_ended_stores_nothing() {
     let mut hub = hub_of(1);
     let needed = ask(&mut hub, DataMessage::InviteRequest, 2_000);
-    assert!(events(&needed).contains(&&HubEvent::InviteNeeded { by: id(0) }));
+    assert!(events(&needed).contains(&&HubEvent::InviteNeeded {
+        by: Inviter::Parent(id(0))
+    }));
     let mut config = link_config(40);
     config.pin_window_until_s = Some(100);
     hub.handle(
         2_000,
         HubInput::OpenInvite {
-            by: id(0),
+            by: Inviter::Parent(id(0)),
             config,
             invite: InviteText("gsinvite".into()),
         },
@@ -332,7 +367,9 @@ fn a_device_that_may_not_manage_gets_no_answer() {
         m,
         DataMessage::InviteRefused { .. } | DataMessage::InviteOffer { .. }
     )));
-    assert!(!events(&actions).contains(&&HubEvent::InviteNeeded { by: id(1) }));
+    assert!(!events(&actions).contains(&&HubEvent::InviteNeeded {
+        by: Inviter::Parent(id(1))
+    }));
     assert_eq!(hub.pending_invite(), None);
 }
 
@@ -351,15 +388,7 @@ fn only_an_added_device_counts_as_a_change_for_the_other_parents() {
     let done = ask(&mut hub, DataMessage::InviteConfirm { accept: true }, 4_000);
     assert_eq!(hub.manage_changes, 1);
     let later = tick(&mut hub, 5_000);
-    let status = [done, later].concat();
-    let last = sent(&status, id(0))
-        .into_iter()
-        .rev()
-        .find_map(|m| match m {
-            DataMessage::DeviceStatus(s) => Some(s),
-            _ => None,
-        });
-    assert_eq!(last.and_then(|s| s.manage_changes), Some(1));
+    assert_eq!(last_manage_changes(&[done, later].concat(), id(0)), Some(1));
 }
 
 // spec: parent-invite/dad-sees-it
@@ -385,7 +414,9 @@ fn a_request_over_a_link_that_never_proved_the_parent_secret_is_ignored() {
         .expect("a member")
         .baby_message_for_test(DataMessage::InviteRequest);
     let actions = tick(&mut hub, 2_000);
-    assert!(!events(&actions).contains(&&HubEvent::InviteNeeded { by: id(0) }));
+    assert!(!events(&actions).contains(&&HubEvent::InviteNeeded {
+        by: Inviter::Parent(id(0))
+    }));
     assert!(sent(&actions, id(0)).is_empty(), "no answer: {actions:?}");
     assert_eq!(hub.pending_invite(), None);
 }
@@ -395,14 +426,18 @@ fn a_request_over_a_link_that_never_proved_the_parent_secret_is_ignored() {
 fn a_platform_that_never_builds_the_invite_does_not_block_the_next_request() {
     let mut hub = hub_of(1);
     let first = ask(&mut hub, DataMessage::InviteRequest, 2_000);
-    assert!(events(&first).contains(&&HubEvent::InviteNeeded { by: id(0) }));
+    assert!(events(&first).contains(&&HubEvent::InviteNeeded {
+        by: Inviter::Parent(id(0))
+    }));
     tick(&mut hub, 2_000 + INVITE_BUILD_MS + 1);
     let again = ask(
         &mut hub,
         DataMessage::InviteRequest,
         3_000 + INVITE_BUILD_MS,
     );
-    assert!(events(&again).contains(&&HubEvent::InviteNeeded { by: id(0) }));
+    assert!(events(&again).contains(&&HubEvent::InviteNeeded {
+        by: Inviter::Parent(id(0))
+    }));
 }
 
 // spec: link-supervision/invite-window-ends
@@ -451,19 +486,5 @@ fn a_joined_pending_link_still_gets_no_status_alert_or_microphone() {
         seen.extend(hub.handle(now, HubInput::AudioLevel { rms: 0.9 }));
         seen.extend(tick(&mut hub, now));
     }
-    for action in of_link(&seen, id(1)) {
-        match action {
-            LinkAction::SetMicEnabled { .. } | LinkAction::ProbeTone { .. } => {
-                panic!("a sound path to the waiting device: {action:?}")
-            }
-            LinkAction::SendData { text, .. } => assert!(
-                !matches!(
-                    parse_data_message(text),
-                    Some(DataMessage::DeviceStatus(_) | DataMessage::NoiseAlert { .. })
-                ),
-                "{text}"
-            ),
-            _ => {}
-        }
-    }
+    assert_no_sound_path(&seen, id(1));
 }

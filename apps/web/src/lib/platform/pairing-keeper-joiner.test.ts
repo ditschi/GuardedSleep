@@ -28,6 +28,7 @@ function setup() {
 describe("joining device pairing keeper", () => {
   it("publishes the check code while connecting", () => {
     // spec: parent-invite/check-code-at-scan-time
+    // spec: parent-invite/friend-joins-in-the-browser
     const t = setup();
     t.keeper.showCheckCode(t.run, "4821");
     expect(get(t.pairingStore)).toMatchObject({ phase: "connecting", checkCode: "4821" });
@@ -35,6 +36,7 @@ describe("joining device pairing keeper", () => {
 
   it("fails with 'not accepted', ends the run and keeps nothing", () => {
     // spec: parent-invite/not-this-device
+    // spec: parent-invite/friend-joins-in-the-browser
     const t = setup();
     t.keeper.showCheckCode(t.run, "4821");
     t.keeper.inviteDeclined(t.run);

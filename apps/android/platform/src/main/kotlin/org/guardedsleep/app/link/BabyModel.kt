@@ -7,6 +7,7 @@ import org.guardedsleep.app.ui.model.BabyMonitorState
 import org.guardedsleep.app.ui.model.ConnectedNames
 import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.GateValuesUi
+import org.guardedsleep.app.ui.model.InviteUi
 import org.guardedsleep.app.ui.model.LastTalkUi
 import org.guardedsleep.app.ui.model.LinkHint
 import org.guardedsleep.app.ui.model.LinkPhase
@@ -22,6 +23,7 @@ import uniffi.guardedsleep_core.LinkEvent
 import uniffi.guardedsleep_core.LinkState
 import uniffi.guardedsleep_core.LinkStatus
 import uniffi.guardedsleep_core.gateWarning
+import uniffi.guardedsleep_core.parentPlaces
 
 /** Maps the core's status onto [BabyMonitorState]. The baby never alerts, so there is no sink. */
 class BabyModel(
@@ -195,6 +197,18 @@ class BabyModel(
         _state.value = _state.value.copy(removalNotice = manageChanges)
     }
 
+    /** The baby unit's own invite moved on (`baby-unit-invite`); the core decides every step. */
+    @Synchronized
+    fun onLocalInvite(invite: InviteUi?) {
+        _state.value = _state.value.copy(invite = invite)
+    }
+
+    /** The screen dismissed the baby unit's invite (or its refusal). */
+    @Synchronized
+    fun clearInvite() {
+        _state.value = _state.value.copy(invite = null)
+    }
+
     /** OK on the kiosk notice; it returns with the next change. */
     @Synchronized
     fun acknowledgeRemovalNotice() {
@@ -222,7 +236,9 @@ class BabyModel(
         connectedOrder = connectedOrder.filter { it in now } + now.filter { it !in connectedOrder }
         publishConnectedNames()
         val devices =
-            if (status.total >= 2u) ParentDevicesUi(status.connected.toInt(), PLACES) else null
+            if (status.total >= 2u)
+                ParentDevicesUi(status.connected.toInt(), parentPlaces().toInt())
+            else null
         _state.value = _state.value.copy(parentDevices = devices)
         publish()
     }
@@ -352,8 +368,6 @@ class BabyModel(
     )
 
     private companion object {
-        /** The places of a baby hub: parent devices connected at once (design section 6). */
-        const val PLACES = 2
         /** Same window as the core's `mic_silent` (30 s of digital silence). */
         const val MIC_SILENT_MS = 30_000L
     }

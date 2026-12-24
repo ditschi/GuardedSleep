@@ -238,6 +238,16 @@ describe("WebController: contract state from the core", () => {
     expect(t.core.types()).toContain("audio_level");
   });
 
+  // spec: parent-invite/web-baby
+  it("baby: the browser offers no add action and never opens an invite", async () => {
+    const t = setup();
+    await startBabyPairing(t);
+    t.controller.addParentDevice();
+    t.time.advance(250);
+    expect(get(t.controller.baby).invite).toBeNull();
+    expect(t.core.types().filter((x) => x.includes("invite"))).toEqual([]);
+  });
+
   it("baby: a browser reports its own device status, never a ringer", async () => {
     const t = setup();
     await startBabyPairing(t);

@@ -478,6 +478,22 @@ class FakeAppController(
         calls += "cancelInvite"
     }
 
+    override fun addParentDevice() {
+        calls += "addParentDevice"
+    }
+
+    override fun answerBabyInvite(accept: Boolean) {
+        calls += "answerBabyInvite $accept"
+    }
+
+    override fun cancelBabyInvite() {
+        calls += "cancelBabyInvite"
+    }
+
+    override fun babyInviteInFront(front: Boolean) {
+        calls += "babyInviteInFront $front"
+    }
+
     override fun confirmInvite(accept: Boolean) {
         calls += "confirmInvite $accept"
     }

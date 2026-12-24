@@ -431,7 +431,11 @@
         "refusedBurned": "Two devices tried to join. Start again.",
         "refusedExpired": "The invite ran out. Start again.",
         "refusedUnnamed": "That device has no name. Name it on that device and start again.",
-        "refusedUnsupported": "That device's app is too old to join this way. Update it and start again."
+        "refusedUnsupported": "That device's app is too old to join this way. Update it and start again.",
+        "babyScanHint": "Open GuardedSleep on the new device and scan this code.",
+        "placesHint": "Two devices are connected; only two can be at once.",
+        "refusedUnanswered": "Nobody confirmed. Show a new code to try again.",
+        "newCode": "Show new code"
       },
       "parent": {
         "allQuietSince": "All quiet since {time}",
@@ -619,6 +623,8 @@
         "usedToday": "Used today",
         "usedYesterday": "Used yesterday",
         "usedDaysAgo": "{count, plural, one {Last used # day ago} other {Last used # days ago}}",
+        "addedToday": "Added today at {time}",
+        "addedYesterday": "Added yesterday at {time}",
         "forgotten": "{name} forgotten",
         "connectedLocked": "Connected now. You can forget it when it is not connected.",
         "letAnotherJoin": "Let another parent device join",

@@ -33,6 +33,10 @@ object WriterAllowlist {
         "an invite is made by a manager parent for a second parent device, which the one-parent " +
             "journey host cannot stage (`parent-invites-parent`); proven by InviteGateTest and " +
             "InviteUiTest"
+    private const val BABY_INVITE =
+        "the baby unit's own invite needs a joining device on the other side, which the " +
+            "one-parent journey host cannot stage (`baby-unit-invite`); proven by " +
+            "BabyUnitInviteTest and BabyInviteUiTest"
     private const val QUIET_LINK =
         "comes from the core's quality rating or the ICE statistics; the fake media reports none " +
             "(`quiet-link-no-rtp`); proven by QuietLinkModelTest, IceStatsPollTest and QuietLinkUiTest"
@@ -85,6 +89,7 @@ object WriterAllowlist {
             "ParentMonitorState.link.slowDelaySeconds" to QUIET_LINK,
             "ParentMonitorState.peer.noSound" to QUIET_LINK,
             "ParentMonitorState.peer.sendLeakKbps" to QUIET_LINK,
+            "BabyMonitorState.invite" to BABY_INVITE,
             "BabyMonitorState.removalNotice" to MANAGER,
             "ParentMonitorState.places.answer" to MANAGER,
             "ParentMonitorState.places.capacity" to MANAGER,

@@ -59,6 +59,16 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** The baby unit's own invite code is a secret as well: its own reason on the same window. */
+    private fun keepBabyInviteOutOfScreenshots(controller: AppController) {
+        lifecycleScope.launch {
+            controller.baby
+                .map { it.invite }
+                .distinctUntilChanged()
+                .collect { invite -> SecureWindow.forBabyInvite(window, invite) }
+        }
+    }
+
     /** The invite lock port asks the resumed activity to unlock; nothing waits for the result. */
     private fun offerUnlockWhileResumed() {
         lifecycleScope.launch {
@@ -94,6 +104,7 @@ class MainActivity : ComponentActivity() {
                 }
         }
         keepSecretsOutOfScreenshots(controller)
+        keepBabyInviteOutOfScreenshots(controller)
         // Over the lock screen only while a session runs; no turn-screen-on, no keep-screen-on, so
         // the system timeout rules (`lock-screen-status`, design D4).
         val lockSurface = lockSurfaceProvider(this) ?: WindowLockSurface(this)

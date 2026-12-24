@@ -2,6 +2,8 @@
 //! (`test_support`); the simulation and the integration tests cover the same flows end to end.
 
 mod audio_tail;
+mod baby_unit_invite;
+mod baby_unit_invite_ends;
 mod child_state;
 mod child_state_edges;
 mod child_state_removal;

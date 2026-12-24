@@ -320,7 +320,11 @@ enum class OtherParentUi {
 }
 
 /** Parent devices connected right now, of those paired (touch-wake status of the baby unit). */
-data class ParentDevicesUi(val connected: Int, val total: Int)
+data class ParentDevicesUi(val connected: Int, val total: Int) {
+    /** Every place is taken (the core's place rule gives [total]). */
+    val full: Boolean
+        get() = connected >= total
+}
 
 /**
  * The screen-reader path to "staying" (`parent-alerts` "Staying with a screen reader"): the first
@@ -610,6 +614,12 @@ data class BabyMonitorState(
     val parentGates: List<ParentGateUi> = emptyList(),
     /** The slider is the default for new and unchanged parents, not for every link. */
     val thresholdIsDefault: Boolean = false,
+    /**
+     * The invite the unlocked baby unit opened itself (`baby-unit-invite`): its code, then the
+     * question whether the new device may join; null while none is open. Same type as the parent's,
+     * whose `toString` hides the invite text.
+     */
+    val invite: InviteUi? = null,
 )
 
 enum class PairingPhase {
@@ -864,48 +874,6 @@ enum class ParentDeviceStatus {
     /** "Allow" acts only on a released row; no other row offers it. */
     val offersAllow: Boolean
         get() = this == NOT_CONNECTED
-}
-
-/**
- * One saved connection (pairing) of the session role. The name is local and private: it is not part
- * of [toString], so it never reaches a log.
- */
-data class ConnectionUi(
-    /** The stable local id of the pairing. */
-    val id: ConnectionId,
-    /** The connection name; null while there is none (the UI shows a numbered default). */
-    val name: String?,
-    val isDefault: Boolean,
-    /** This is the connection monitoring uses (or will use) in this session. */
-    val selected: Boolean,
-    /**
-     * The local day (epoch day) of the last verified session, already clamped by the platform; null
-     * reads "Never used". Not part of [toString].
-     */
-    val lastUsedDay: Int? = null,
-    /**
-     * The baby hub has a verified link to this parent device right now; it cannot be forgotten then
-     * (`baby-hub-five-parents` §5). False on the parent side.
-     */
-    val connected: Boolean = false,
-    /**
-     * Baby side: this parent device may remove parent devices that are not connected
-     * (`parent-manager-role`). False on the parent side.
-     */
-    val manager: Boolean = false,
-    /**
-     * Baby side, while monitoring: what the hub says about this parent device (the core decides,
-     * `baby-parent-devices-list`). Null outside a baby session and on the parent side.
-     */
-    val status: ParentDeviceStatus? = null,
-) {
-    override fun toString(): String =
-        "ConnectionUi(id=$id, isDefault=$isDefault, selected=$selected, status=$status)"
-
-    companion object {
-        /** The longest connection name, counted in code points (`pairing` spec: 1 to 30). */
-        const val MAX_NAME_LENGTH = 30
-    }
 }
 
 data class AppState(
@@ -1272,6 +1240,25 @@ interface AppController {
 
     /** "Add" or "Not this device" for the joining device; "Add" only counts while unlocked. */
     fun confirmInvite(accept: Boolean)
+
+    /**
+     * "Add parent device" on the unlocked baby unit (`baby-unit-invite`): the core opens an invite
+     * with the baby unit as the inviter.
+     */
+    fun addParentDevice()
+
+    /** "Add" or "Not this device" for the new device that scanned the baby unit's code. */
+    fun answerBabyInvite(accept: Boolean)
+
+    /** Cancel, a lock, or the screen leaving the front: the baby unit's invite ends. */
+    fun cancelBabyInvite()
+
+    /**
+     * The code screen of the baby unit's invite is in front (true) or left the front (false). While
+     * it is, the platform tells the core every few seconds that someone is looking; the core ends
+     * the invite when that stops and never accepts a device without it.
+     */
+    fun babyInviteInFront(front: Boolean)
 
     /** OK on "A parent device was removed" (parent monitor or baby kiosk): the notice ends. */
     fun acknowledgeRemovalNotice()

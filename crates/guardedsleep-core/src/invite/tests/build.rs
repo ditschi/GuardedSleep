@@ -26,6 +26,15 @@ fn build_emits_the_documented_shape() {
     );
 }
 
+// spec: parent-invite/camera-app-failure-guard
+#[test]
+fn the_invite_text_is_no_link_a_camera_app_could_open() {
+    let text = build_invite(&psk(), &mailboxes(), NOW + 300, false).unwrap();
+    // A JSON document, not "scheme:rest": no phone offers to open a page for it.
+    assert!(text.starts_with('{'));
+    assert!(!text.contains("://"));
+}
+
 #[test]
 fn build_rejects_what_parse_would_reject() {
     assert_eq!(
