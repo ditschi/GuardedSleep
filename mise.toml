@@ -41,6 +41,17 @@ betterleaks = "1.9.0"
 # https://github.com/sourcefrog/cargo-mutants/releases/tag/v27.1.0 and https://mise.jdx.dev/dev-tools/backends/github.html
 "github:sourcefrog/cargo-mutants" = "27.1.0"
 
+# Fuzz runner for `just fuzz` and the nightly fuzz workflow (.github/workflows/fuzz.yml); it needs rustup
+# and the nightly of tools/nightly. Prebuilt release binary through the github backend (no host cargo
+# build). The release has no linux/arm64 or macOS arm64 asset, so `os` skips the tool there and `just fuzz`
+# prints SKIPPED. https://github.com/rust-fuzz/cargo-fuzz/releases/tag/0.13.2 and
+# https://mise.jdx.dev/configuration.html#tool-options
+"github:rust-fuzz/cargo-fuzz" = { version = "0.13.2", os = [
+  "linux/x64",
+  "macos/x64",
+  "windows/x64",
+] }
+
 # Rust test runner and TOML formatter. https://nexte.st/ and https://taplo.tamasfe.dev/
 "aqua:nextest-rs/nextest/cargo-nextest" = "0.9.148"
 taplo = "0.10.0"
