@@ -8,7 +8,7 @@ Let a parent speak to the child through the baby unit's loudspeaker while holdin
 
 ### Requirement: Push-to-talk
 
-The parent unit SHALL offer a talk button on the monitoring screen while the link is connected and the device is unlocked, and talk SHALL run only while the button is held, except for the screen-reader path of "Screen-reader talk". Pressing SHALL ask the baby unit for a talk; the microphone SHALL be sent only after the grant and only until release; releasing SHALL end the talk at once, also after the finger slid off.
+The parent unit SHALL offer a talk button on the monitoring screen while the link is connected and the device is unlocked or the monitoring screen shows over the lock screen (`lock-screen-status`), and talk SHALL run only while the button is held, except for the screen-reader path of "Screen-reader talk". Pressing SHALL ask the baby unit for a talk; the microphone SHALL be sent only after the grant and only until release; releasing SHALL end the talk at once, also after the finger slid off.
 
 #### Scenario: Parent reassures the child
 
@@ -51,7 +51,7 @@ The parent unit SHALL end a talk and close its microphone at once when the touch
 
 #### Scenario: Locked parent device (failure)
 
-- **WHEN** someone touches the screen of the parent device over its lock screen
+- **WHEN** someone touches the screen of the parent device over the system lock screen, with no monitoring screen shown over it
 - **THEN** no talk request is sent and the baby unit plays nothing
 
 ### Requirement: Microphone permission before the first talk
@@ -370,12 +370,17 @@ The parent unit SHALL request a talk only after the talk button was held for 500
 
 ### Requirement: Talk only while unlocked and in front
 
-The parent unit SHALL send a talk request only while the device is unlocked, the screen is on and the app is in front, on every path including the screen-reader path.
+The parent unit SHALL send a talk request only while the screen is on, the app is in front and the device is unlocked or the monitoring screen shows over the lock screen (`lock-screen-status`), on every path including the screen-reader path. Over the lock screen a talk that first needs the microphone permission SHALL ask for an unlock before the permission request.
 
 #### Scenario: Locked device with a screen reader (failure)
 
-- **WHEN** the "Start talking" action is invoked while the device is locked
+- **WHEN** the "Start talking" action is invoked while the device is locked and no monitoring screen shows over the lock screen
 - **THEN** no talk request is sent
+
+#### Scenario: Screen reader on the monitor over the lock screen
+
+- **WHEN** the "Start talking" action is invoked on the monitoring screen shown over the lock screen
+- **THEN** the talk starts as on the unlocked monitor
 
 ### Requirement: Screen-reader talk
 

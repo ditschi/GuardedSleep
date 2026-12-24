@@ -40,7 +40,7 @@ Resolved: the phase stays **alpha**. The Play closed test is called the "Testpro
 
 **Beta begins** when all four hold:
 
-1. the remaining alpha exit items are done (security review, threat model and `SECURITY.md`, hardware test rounds);
+1. the remaining alpha exit items are done (security review, threat model and `SECURITY.md`: done in `security-review-alpha`; hardware test rounds: open, tracked under "Manual tests" in `docs/backlog.md`);
 2. a 14-day Play closed test has run without a security incident;
 3. release builds are signed with the offline main key (D8);
 4. release builds signed with the main key are published as GitHub release APKs and in an own F-Droid release repository on GitHub Pages (beside the dev repository). IzzyOnDroid was dropped on 2026-12-11: its inclusion policy rejects apps written fully or in part with generative AI.

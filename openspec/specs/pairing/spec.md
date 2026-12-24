@@ -338,6 +338,11 @@ A parent device SHALL keep at most 5 saved baby devices and a baby unit at most 
 - **WHEN** a session runs with a connection named "Nursery" while the phone is locked
 - **THEN** no notification, lock-screen text, log line or text form of the pairing contains "Nursery"
 
+#### Scenario: Names stay off the monitor over the lock screen (failure guard)
+
+- **WHEN** a session runs with a connection named "Nursery" and the monitor, the kiosk or the alert screen shows over the lock screen
+- **THEN** that screen does not contain "Nursery", and the name shows again after an unlock
+
 ### Requirement: Security warnings are rate limited
 
 A sender refused by the pin SHALL raise a security warning, `unknown_parent_attempt` on the baby unit and `wrong_key_attempt` on the parent unit, at most once per 300 000 ms per device, whatever the key.

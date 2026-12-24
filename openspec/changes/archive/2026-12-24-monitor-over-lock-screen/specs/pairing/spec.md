@@ -4,7 +4,7 @@
 
 ### Requirement: Saved pairings and connection names
 
-A device SHALL keep at most 5 saved pairings per role, each stored and encrypted as an independent pairing. Every saved pairing SHALL have a local connection name of 1 to 30 characters that the user can change. The name SHALL be stored encrypted with its pairing and SHALL NOT be sent to any peer or relay, and it SHALL NOT appear on the lock screen, in a notification, in a log or in a text form of the pairing. Forgetting SHALL delete exactly one saved pairing.
+A parent device SHALL keep at most 5 saved baby devices and a baby unit at most 10 saved parent devices, each as an independent pairing. Every saved pairing SHALL have a local connection name of 1 to 30 characters that the user can change. The name SHALL be stored encrypted with its pairing and SHALL NOT be sent to any peer or relay, and it SHALL NOT appear on the lock screen, in a notification, in a log or in a text form of the pairing. Forgetting SHALL delete exactly one saved pairing.
 
 #### Scenario: Third baby device on a parent device
 
@@ -18,8 +18,8 @@ A device SHALL keep at most 5 saved pairings per role, each stored and encrypted
 
 #### Scenario: New pairing never replaces a saved one (failure)
 
-- **WHEN** a baby device with 5 saved parent devices is asked to pair another parent device
-- **THEN** it shows no code and keeps all 5 pairings until the user forgets one
+- **WHEN** a baby device with 10 saved parent devices is asked to pair another parent device
+- **THEN** it shows no code and keeps all 10 pairings until the user forgets one
 
 #### Scenario: Forget one parent device
 
