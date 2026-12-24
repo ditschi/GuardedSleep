@@ -28,4 +28,4 @@ Documents and light-track fixes only. No CI job, gate, skill or process rule is 
 
 - [x] 5.1 `docs/reviews/security-review-alpha.md` (method, findings, answers, residual risks); add it to `docs/reviews/README.md`.
 - [x] 5.2 Backlog: drop the line "In progress" for this change; keep the human audit `IDEA`.
-- [ ] 5.3 Mark beta entry condition 1 in `add-android-release` design once hardware rounds are also done; `openspec validate --all --strict`, then archive.
+- [ ] 5.3 Mark the security review part of beta entry condition 1 in `add-android-release` design (done 2026-12-24; the hardware rounds are tracked in "Manual tests" in `docs/backlog.md`, owner 2026-12-24, and no longer hold this change open); `openspec validate --all --strict`, then archive.
