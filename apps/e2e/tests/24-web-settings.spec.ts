@@ -26,6 +26,16 @@ async function checkLanguage(page: Page): Promise<void> {
   await page.getByTestId("settings_back").click();
 }
 
+/** About offers the source code (AGPL-3.0 §13). */
+async function checkSourceLink(page: Page): Promise<void> {
+  await page.getByTestId("settings_row_about").click();
+  const link = page.getByTestId("settings_source_link");
+  await expect(link).toHaveAttribute("href", /^https:\/\//);
+  await expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  await expectNoAxeViolations(page);
+  await page.getByTestId("settings_back").click();
+}
+
 /** Types a signaling address into the advanced field and presses Add. */
 async function addAddress(page: Page, url: string): Promise<void> {
   await page.getByTestId("settings_url_input").fill(url);
@@ -100,6 +110,7 @@ test("settings: theme survives a reload, language, addresses, sensitivity, forge
 
     await checkTheme(page);
     await checkLanguage(page);
+    await checkSourceLink(page);
     await checkAddresses(page);
     await checkTurn(page);
 

@@ -15,5 +15,9 @@ target="${1:-envelope_open}"
 [ $# -gt 0 ] && shift
 nightly="$(sed -n 's/^channel *= *"\(.*\)"/\1/p' tools/nightly/rust-toolchain.toml)"
 rustup toolchain list | grep -q "^$nightly" || rustup toolchain install "$nightly" --profile minimal
+# The cargo-fuzz release binary is linked against musl and would default --target to its own triple, whose
+# std the nightly does not install; fuzz for the triple of the nightly instead.
+# https://rust-fuzz.github.io/book/cargo-fuzz.html
+host="$(rustc "+$nightly" -vV | sed -n 's/^host: //p')"
 cd fuzz
-exec cargo "+$nightly" fuzz run "$target" "$@"
+exec cargo "+$nightly" fuzz run --target "$host" "$target" "$@"

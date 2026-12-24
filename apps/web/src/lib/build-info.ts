@@ -5,6 +5,9 @@ declare const __GS_VERSION__: string;
 declare const __GS_GIT_COMMIT__: string;
 declare const __GS_GIT_COMMIT_TIME__: string;
 
+/** Where users find the source of this software (AGPL-3.0 §13). A fork points this at its own. */
+export const SOURCE_URL = "https://github.com/ditschi/GuardedSleep";
+
 export interface BuildInfoParts {
   version: string;
   commit: string;

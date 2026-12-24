@@ -4,6 +4,8 @@ package org.guardedsleep.app.ui
 
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.AndroidComposeUiTest
@@ -264,6 +266,31 @@ class FlatSettingsTests : ShotBase() {
             onNodeWithTag("settings_connection_block").assertIsDisplayed()
             onNodeWithTag("settings_project_who").assertIsDisplayed()
             onNodeWithTag("settings_connection_switch_hint").assertIsDisplayed()
+        }
+
+    @Test
+    fun aboutOpensTheSourceCodeRepository() =
+        runAndroidComposeUiTest<ComponentActivity> {
+            val opened = mutableListOf<String>()
+            val uri =
+                object : UriHandler {
+                    override fun openUri(uri: String) {
+                        opened += uri
+                    }
+                }
+            setContent {
+                CompositionLocalProvider(
+                    LocalUiEnv provides TestEnv,
+                    LocalUriHandler provides uri,
+                ) {
+                    GuardedSleepRoot(FakeAppController(app = parentApp))
+                }
+            }
+            waitForIdle()
+            onNodeWithTag("settings_gear").performClick()
+            onNodeWithTag("settings_row_about").performScrollTo().performClick()
+            onNodeWithTag("settings_source_link").performScrollTo().performClick()
+            assertEquals(listOf("https://github.com/ditschi/GuardedSleep"), opened)
         }
 
     // spec: device-setup/release-build

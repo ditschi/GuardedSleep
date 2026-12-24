@@ -32,6 +32,26 @@ async fn serves_the_web_ui_with_spa_fallback_and_keeps_health_and_websocket() {
     std::fs::remove_dir_all(dir).unwrap();
 }
 
+#[tokio::test]
+async fn source_redirects_to_the_repository_with_and_without_the_web_ui() {
+    let dir = web_dir("source");
+    let serve_web = ["--serve-web", dir.to_str().unwrap()];
+    for args in [&[][..], &serve_web[..]] {
+        let srv = run(args, &NO_LIMITS).await;
+        for path in ["/source", "/signaling/source"] {
+            let (status, head, _) = http_get(srv.signaling_addr, path, &[]).await;
+            assert_eq!(status, 303, "{path}");
+            let head = head.to_ascii_lowercase();
+            assert!(
+                head.contains("location: https://github.com/ditschi/guardedsleep\r\n"),
+                "{path}: {head}"
+            );
+        }
+        srv.shutdown().await;
+    }
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
 /// The lower-cased line of the header `name` in the answer of `path` (status 200 expected).
 async fn response_header(addr: SocketAddr, path: &str, name: &str) -> String {
     let (status, head, _) = http_get(addr, path, &[]).await;
