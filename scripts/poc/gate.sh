@@ -291,6 +291,8 @@ save_full_logcats() {
 
 # shellcheck source=lib/maestro-driver-lost.sh
 source "$ROOT/scripts/poc/lib/maestro-driver-lost.sh"
+# shellcheck source=lib/keyguard.sh
+source "$ROOT/scripts/poc/lib/keyguard.sh"
 maestro_lost_driver() {
 	maestro_report_lost_driver "$OUT/maestro-$(basename "$2" .yaml)-$1.xml"
 }
@@ -472,15 +474,6 @@ lock_and_wake() { # power key off, then wake: the keyguard is up and the app sho
 	adb -s "$PARENT" shell input keyevent KEYCODE_WAKEUP
 	sleep 3
 }
-unlock_parent() {
-	adb -s "$PARENT" shell input keyevent KEYCODE_WAKEUP
-	sleep 1
-	adb -s "$PARENT" shell input swipe 540 1800 540 600 200
-	sleep 1
-	adb -s "$PARENT" shell input text "$LOCK_PIN"
-	adb -s "$PARENT" shell input keyevent KEYCODE_ENTER
-	sleep 2
-}
 lock_flow() { # phase
 	maestro_run "$PARENT" assert-monitor-over-lock-screen.yaml "PHASE=$1" "NAME=$LOCK_NAME"
 }
@@ -499,8 +492,10 @@ ac12_lock_screen() {
 	lock_flow prepare || return 1
 	lock_and_wake
 	lock_flow woken || return 1
-	unlock_parent
-	unlock_parent
+	unlock_with_pin "$PARENT" "$LOCK_PIN" || {
+		log "AC-12 lock screen: $PARENT did not unlock with the PIN"
+		return 1
+	}
 	clear_parent_pin
 	adb -s "$PARENT" shell am start -n "$PKG/org.guardedsleep.app.MainActivity" >/dev/null
 	return 0
