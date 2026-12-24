@@ -13,7 +13,7 @@
     type Theme,
     type TurnSaveError,
   } from "../lib/contract";
-  import { currentBuildInfo } from "../lib/build-info";
+  import { currentBuildInfo, SOURCE_URL } from "../lib/build-info";
   import { ENDONYMS, isLocale, LOCALES } from "../lib/i18n/bundles";
   import type { MessageKey } from "../lib/i18n/keys";
   import { locale, t } from "../lib/i18n/store";
@@ -465,6 +465,16 @@
         </p>
         <p class="gs-muted" data-testid="settings_font_credit">
           {$t("native.ui.settings.fontCredit")}
+        </p>
+        <p>
+          <a
+            href={SOURCE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="settings_source_link"
+          >
+            {$t("native.ui.settings.sourceCode")}
+          </a>
         </p>
       </div>
     {:else if page === "advanced"}

@@ -390,6 +390,7 @@ _build: _js-deps build-web verify-android
 
 build-web:
     pnpm run build
+    scripts/lib/web-size-check.sh
 
 # The project website (apps/site) alone: static output in apps/site/dist, base /GuardedSleep/.
 build-site:
