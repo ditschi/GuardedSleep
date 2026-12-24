@@ -1,0 +1,31 @@
+# Tasks
+
+Briefs for the `implementer` sub-agent. Each slice starts with a red test at the seam of the example map, marked `// spec: signaling-relay/<scenario-slug>`; the implementer stops after the red test and the planner confirms solid red before the green step.
+
+- **Layer rules:** the count lives in `guardedsleep-relay` (no clock, no I/O; it gets a day number); the server owns the wall clock, the switch and the log line; no room id in `DayTotal`, `RelayEffect`, `LogEvent` or any `Debug` output; no change to `ffi`, `wasm`, Android or web; no new dependency.
+- **Start:** the owner said to implement, and answered the open question of the example map; overlap check against open PRs for `relay/join.rs`, `hub.rs` and `config/cli.rs` (AGENTS.md §10.3); first command `git fetch && git rebase origin/main`.
+
+## 1. Slice: count per day (same-pairing-connects-five-times, baby-with-two-parent-devices, baby-waits-alone, session-over-midnight, restart-in-the-afternoon-failure)
+
+- [ ] 1.1 Red: `crates/guardedsleep-relay/src/relay/tests/daily.rs`: the five scenarios through `on_frame`, `on_close` and `roll_day` with an injected day; restart = a new `Relay`. Plus unit cases without a marker: v2 room not counted, a skipped day and a day that goes backwards make the new day incomplete, nothing is held when `roll_day` was never called.
+- [ ] 1.2 Green: `relay/daily.rs` (`UtcDay`, `DayTotal`, the set), `Relay::roll_day`, the insert in `seat()` after `add_member` (design D1, D2).
+- [ ] 1.3 After the owner's yes to the limit: add its scenario to the delta spec, then red and green for it with a small limit (design D5).
+- [ ] 1.4 Commit with the tests green
+
+## 2. Slice: switch and log line (line-at-midnight, no-identifier-in-the-logs-failure, own-server-without-the-setting, project-server-with-the-switch)
+
+- [ ] 2.1 Red: server tests with an injected day source and a captured log sink: 37 pairings and the exact line; one line for the day with the switch, none without; a known room id and a known client address give 0 hits, with `GS_LOG_EVENTS` on as well. Unit test of the date function with the dates of design D3.
+- [ ] 2.2 Green: `--count-pairings` / `GS_COUNT_PAIRINGS` in `config/cli.rs`, the day source and `roll_day` in `Hub::tick`, the date function and the line (design D2–D4).
+- [ ] 2.3 Commit with the tests green
+
+## 3. Texts and deployment (no scenario; planner)
+
+- [ ] 3.1 `docs/legal/privacy-policy.md`: replace "We do NOT collect analytics or usage data" with a sentence that the app sends no usage data; say in the project server section that the server counts active pairings per day, stores only date and number, and holds the random room ids in memory until 00:00 UTC for it; check "No user data is stored on any server" and the Play data table.
+- [ ] 3.2 `apps/site` privacy page in en, de, es and fr: the same statement; the FAQ and the landing page stay unless a sentence is no longer true.
+- [ ] 3.3 `docs/concept/threat-model.md` (data-flow row, room ids in memory until midnight, inflatable number), `AGENTS.md` §7.5 and `openspec/config.yaml` (one clarifying sentence).
+- [ ] 3.4 `docker/public-server`: variable in `compose.yaml` and `.env.template` (off), README: what the line means, how to read and save it before an update, and "publish the texts first, then switch on".
+
+## 4. Close
+
+- [ ] 4.1 `just spec-check`, `just mutants`, `just lint` and `just test` are green
+- [ ] 4.2 Owner: publish the German privacy policy, then set `GS_COUNT_PAIRINGS=1` on the project server at the start of the closed test (not a condition for archiving)
