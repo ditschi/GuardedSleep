@@ -13,13 +13,18 @@ ADR-020 §3, §4, §7 and §11 decide quality and security gates that are not bu
 - Size budgets for the WASM bundle and the APK (the core `.so` budget exists).
 - `secrecy`/`zeroize` for secret types; `SECURITY.md`; the AGPL §13 source link on server and web.
 
+## Scope cut (owner, 2026-12-24)
+
+The shared DTCG token file and the Roborazzi accessibility goldens with the overflow check were not built here; both are `IDEA` items under `dev-toolchain` in `docs/backlog.md`. The contrast floors are tested per scheme by `ui-appearance` (`ThemeTokensTest`). Everything else in the list above is built.
+
 ## Capabilities
 
 ### New Capabilities
 
 ### Modified Capabilities
 
-- `dev-toolchain`: design-token contrast, accessibility goldens, log canary, fuzzing, size budgets.
+- `dev-toolchain`: log canary, fuzzing, size budgets.
+- `signaling-relay`: the AGPL §13 source offer (`/source`, Settings link).
 
 ## Impact
 
