@@ -2,7 +2,7 @@
 
 Confirmed by the owner on 2026-12-24, except the last rule.
 
-**Active pairing:** a pairing whose baby device and parent device were in its room at the same time at least once on that UTC day. A baby with two parent devices has two pairings. The number of families is only an estimate from it.
+**Active pairing:** a pairing whose room became complete on that UTC day, that is, a device joined and then the baby device and the parent device were in it at the same time. A session that only continues over midnight does not count again. A baby with two parent devices has two pairings. The number of families is only an estimate from it.
 
 ## Rule: A pairing counts at most once per UTC day, once its baby and parent device are in the room together
 

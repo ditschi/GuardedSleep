@@ -24,8 +24,9 @@ Decision: counter in the relay. It inserts the room id into a set in `seat()` af
 The platform owns the clock. The server computes the day number (`unix seconds / 86400`) and calls `Relay::roll_day(day) -> Option<DayTotal>` before each `on_tick`. `DayTotal { day, count, incomplete }` holds no id. The first call turns counting on; the Android LAN listener never calls it, so no binding changes and the phone counts nothing.
 
 - The day in which the first call happens is incomplete.
-- Any change of the day number ends the day. The new day is complete only if it is the direct successor, so a suspended host or a corrected clock never yields a day that looks complete but is not.
+- Any change of the day number ends the day. The new day is complete only if it is the direct successor, so a suspended host or a corrected clock never yields a day that looks complete but is not. A clock that is set back can write the same date twice; the later line then carries `incomplete`.
 - A join in the up to 500 ms between midnight and the next tick counts for the old day. Accepted.
+- The line and the deletion happen at the first tick after midnight. If the host is suspended over midnight, the ids stay in memory until it wakes up. Accepted.
 
 ### D3 Output
 
@@ -39,11 +40,11 @@ The date needs a day number → `YYYY-MM-DD` conversion.
 
 ### D4 Switch
 
-`GS_COUNT_PAIRINGS` (clap flag `--count-pairings`, the same form as `GS_LOG_EVENTS`), default off. `docker/public-server/compose.yaml` passes `"${GS_COUNT_PAIRINGS:-0}"`, so self-hosters who copy the stack stay uncounted.
+`GS_COUNT_PAIRINGS` (clap flag `--count-pairings`, the same form as `GS_LOG_EVENTS`), default off. `docker/public-server/compose.yaml` passes `"${GS_COUNT_PAIRINGS:-0}"`, so self-hosters who copy the stack stay uncounted. An older image ignores the variable silently, so the server prints `pairing count: on` at the start, as it does for TURN. Local PC mode (`--local`) uses the same relay and would count too if someone set the switch there; accepted, because it is off by default.
 
 ### D5 Limit against made-up rooms
 
-Anyone can open rooms with invented ids (the relay cannot verify a pairing). The existing limits allow 10 new rooms a minute per address, so one address can add up to 14,400 a day.
+Anyone can open rooms with invented ids (the relay cannot verify a pairing). The existing limits allow 10 new rooms a minute per address (one IPv4 address or one IPv6 /64), so one address can add about 14,400 a day. Whoever holds an IPv6 /56 has 256 such addresses and reaches 100,000 in about 40 minutes. The marker `incomplete` can therefore be forced cheaply; pairing and monitoring do not suffer.
 
 - **Fixed limit of 100,000 ids a day, then `incomplete` (recommended, waits for the owner's answer in the example map).** Pros: memory stays near 10 MB. Cons: one more rule.
 - **No limit.** Pros: simplest. Cons: many addresses can grow the memory until midnight; the server also carries pairing and recovery.
@@ -53,12 +54,16 @@ The limit protects the server, not the number: the number can be inflated and is
 ### D6 Privacy position
 
 - The devices send nothing new; "Relay-visible data" in `signaling-mailboxes` does not change.
-- New: the room id of an ended session stays in memory until 00:00 UTC (at most 24 hours) instead of being dropped with the room. Whoever can read the server's memory could see which rooms were active that day. No address or time is kept with it.
-- Position: a daily server total without identifiers is not app telemetry in the sense of AGENTS §7.5, so there is no opt-in; §7.5 gets one clarifying sentence. The privacy policy must still say it, because "We do NOT collect analytics or usage data" would no longer be exact. This is not legal advice; the open controller question in the privacy policy stays with the owner.
+- New: the room id of an ended session stays in memory until the first tick after 00:00 UTC (at most about 24 hours, longer only if the host is suspended) instead of being dropped with the room. Whoever can read the server's memory could see which rooms were active that day. No address or time is kept with it.
+- Position: a daily server total without identifiers is not app telemetry in the sense of AGENTS §7.5, so there is no opt-in; §7.5 gets one narrow sentence: "A server-side daily total from data the server already receives, off by default and without a stored identifier, is not telemetry." The privacy policy must still say it, because "We do NOT collect analytics or usage data" would no longer be exact. This is not legal advice; the open controller question in the privacy policy stays with the owner.
 
 ### D7 Order
 
 Texts first, then the switch. The code ships switched off, so merging it changes no promise. The owner updates the published German policy and switches the project server on at the start of the closed test.
+
+## Review
+
+Security/Privacy and Critical Reviewer, one round (2026-12-24): no `CRITICAL`, five `IMPORTANT`, all accepted: the test seam is named (tasks 2.1, 2.2), `incomplete` covers clock jumps (spec), the definition matches the confirmed midnight example (example map), a server release is a task (4.2), and the missing texts are listed (3.1, 3.3, 3.4).
 
 ## Discarded alternatives
 

@@ -18,7 +18,7 @@ Tier: T0 (alpha). Existing numbers (Play Console, GitHub download counts) are us
 
 **Personas:** no visible change for Festtags-Eltern (A), Alltags-Eltern (B) or Hardware-Recycler (C). Users who run their own server are not counted, neither by the project nor on their own server unless they switch it on.
 
-**Review relevance:** touches the security model (room ids stay in server memory for up to 24 hours) and a public privacy promise, so Security/Privacy and Critical Reviewer apply. Architecture and the core safety logic do not change.
+**Review relevance:** touches the security model (room ids stay in server memory until the day changes) and a public privacy promise, so Security/Privacy and Critical Reviewer apply. Architecture and the core safety logic do not change.
 
 ## Capabilities
 

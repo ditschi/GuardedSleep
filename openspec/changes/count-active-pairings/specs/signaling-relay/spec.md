@@ -28,7 +28,7 @@ When counting is on, the relay SHALL count each pairing at most once per UTC day
 
 ### Requirement: Only the daily total leaves memory
 
-At the change of the UTC day the server SHALL write one log line with the date, the number of active pairings and, for a day that was not counted from its start, the marker `incomplete`, and SHALL then delete every id held for the count. It SHALL NOT write room ids, IP addresses or any other identifier for the count to a log, a disk or another host, and SHALL NOT save the count across a restart.
+At its first tick after the UTC day changes, the server SHALL write one log line with the date and the number of active pairings and SHALL then delete every id held for the count. It SHALL NOT write room ids, IP addresses or any other identifier for the count to a log, a disk or another host, and SHALL NOT save the count across a restart.
 
 #### Scenario: Line at midnight
 
@@ -39,6 +39,10 @@ At the change of the UTC day the server SHALL write one log line with the date, 
 
 - **WHEN** a test client with a known room id and a known IP address is counted and the day changes
 - **THEN** all server logs contain 0 hits for the room id and 0 hits for the IP address
+
+### Requirement: Incomplete days are marked
+
+The count line of a day that was not counted in full SHALL carry the marker `incomplete`. A day is not counted in full when counting started after the day began, or when the server's clock did not move from the previous day directly into it.
 
 #### Scenario: Restart in the afternoon (failure)
 
