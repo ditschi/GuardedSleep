@@ -339,12 +339,3 @@ fn the_utc_calendar_is_right_across_leap_days_and_centuries() {
         assert!(json.contains(expected), "{json}");
     }
 }
-
-#[test]
-fn a_day_number_is_written_as_a_calendar_date() {
-    let days = [0, 11_016, 20_828, 47_541];
-    assert_eq!(
-        days.map(civil_date),
-        ["1970-01-01", "2000-02-29", "2027-01-10", "2100-03-01"]
-    );
-}

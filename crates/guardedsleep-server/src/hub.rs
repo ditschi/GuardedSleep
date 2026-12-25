@@ -9,11 +9,10 @@ use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 use guardedsleep_core::pairing::AdmissionKey;
 use guardedsleep_relay::{
-    Admission, ClientKey, CloseReason, ConnId, Entropy, Relay, RelayConfig, RelayEffect, UtcDay,
+    Admission, ClientKey, CloseReason, ConnId, Entropy, Relay, RelayConfig, RelayEffect,
 };
 use tokio::sync::mpsc;
 
-use crate::count;
 use crate::turn::{CredentialId, TurnIssuer, UnixSeconds};
 
 /// Messages queued per socket before it counts as stalled and is dropped.
@@ -48,21 +47,8 @@ pub struct Hub {
     next_id: AtomicU64,
     start: Instant,
     log_events: bool,
-    /// Whether the relay is told the day, which turns its daily count of pairings on.
-    count_pairings: bool,
     /// Signs the credentials the relay asks for; `None` when TURN is not configured.
     turn: Option<TurnIssuer>,
-}
-
-/// The wall clock; `None` when it is set before 1970.
-fn unix_now() -> Option<UnixSeconds> {
-    let since_epoch = SystemTime::now().duration_since(UNIX_EPOCH).ok()?;
-    Some(UnixSeconds(since_epoch.as_secs()))
-}
-
-/// The running UTC day.
-fn today() -> Option<UtcDay> {
-    unix_now().map(|now| UtcDay(now.0 / 86_400))
 }
 
 /// Opaque key of a client address for every per-address limit (rates, connection and TURN
@@ -99,24 +85,8 @@ impl Hub {
             next_id: AtomicU64::new(1),
             start: Instant::now(),
             log_events,
-            count_pairings: false,
             turn,
         }
-    }
-
-    /// Turns the daily pairing count on; without it the relay is never told a day.
-    pub fn counting_pairings(mut self, on: bool) -> Self {
-        self.count_pairings = on;
-        self
-    }
-
-    /// Tells the relay which UTC day it is and returns the count line of a day that just ended.
-    pub fn tick_at(&self, day: UtcDay) -> Option<String> {
-        if !self.count_pairings {
-            return None;
-        }
-        let total = self.lock().relay.roll_day(day);
-        total.map(|t| count::line(&t))
     }
 
     fn now(&self) -> u64 {
@@ -161,12 +131,6 @@ impl Hub {
     }
 
     pub fn tick(&self) {
-        // The day before the clock, so that the relay's tick already counts into the new day. A
-        // clock before 1970 has no day; the relay keeps the one it has.
-        if let Some(line) = today().and_then(|day| self.tick_at(day)) {
-            // Not an event: the operator asked for it with its own switch.
-            eprintln!("{line}");
-        }
         let mut g = self.lock();
         let fx = g.relay.on_tick(self.now());
         self.dispatch(&mut g, fx);
@@ -237,10 +201,10 @@ impl Hub {
     /// means no TURN credential this time; the room works without it.
     fn ice_frame(&self) -> Option<String> {
         let issuer = self.turn.as_ref()?;
-        let now = unix_now()?;
+        let now = SystemTime::now().duration_since(UNIX_EPOCH).ok()?.as_secs();
         let mut id = [0u8; 16];
         getrandom::fill(&mut id).ok()?;
-        issuer.frame(now, CredentialId(id))
+        issuer.frame(UnixSeconds(now), CredentialId(id))
     }
 
     fn try_queue(&self, g: &mut Inner, conn: ConnId, out: Out, stalled: &mut Vec<ConnId>) {
@@ -268,17 +232,5 @@ mod tests {
         assert_ne!(client_key(v4), client_key(v4b));
         let mapped: IpAddr = "::ffff:192.0.2.7".parse().unwrap();
         assert_eq!(client_key(v4), client_key(mapped));
-    }
-
-    #[test]
-    fn today_is_the_utc_day_the_clock_is_in() {
-        let UtcDay(day) = today().unwrap();
-        let UnixSeconds(now) = unix_now().unwrap();
-        // One day of slack in case midnight falls between the two readings.
-        let start = day * 86_400;
-        assert!(
-            (start..start + 2 * 86_400).contains(&now),
-            "day {day}, clock {now}"
-        );
     }
 }

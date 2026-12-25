@@ -173,13 +173,13 @@ pub fn render_output_json(event: &OutputEvent, ts_ms: u64) -> String {
     }
 }
 
-/// `YYYY-MM-DD` of the day `days` after 1970-01-01 (proleptic Gregorian calendar).
-pub fn civil_date(days: u64) -> String {
-    // Howard Hinnant's civil-from-days algorithm, in unsigned arithmetic because the epoch is at 0
-    // and the clock never goes before it. It counts from 1 March of year 0 in eras of 400 years,
-    // which puts the leap day at the end of each year.
-    // https://howardhinnant.github.io/date_algorithms.html#civil_from_days
-    let z = days.saturating_add(719_468);
+/// `2026-12-05T03:12:05Z` for Unix milliseconds (whole seconds; proleptic Gregorian calendar).
+fn iso_utc(ms: u64) -> String {
+    let secs = ms / 1000;
+    let (days, rem) = (secs / 86_400, secs % 86_400);
+    // Days since 1970-01-01 to a civil date (Howard Hinnant's algorithm), in unsigned arithmetic
+    // because the epoch is at 0 and the clock never goes before it.
+    let z = days + 719_468;
     let era = z / 146_097;
     let doe = z % 146_097;
     let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
@@ -188,15 +188,8 @@ pub fn civil_date(days: u64) -> String {
     let day = doy - (153 * mp + 2) / 5 + 1;
     let month = if mp < 10 { mp + 3 } else { mp - 9 };
     let year = yoe + era * 400 + u64::from(month <= 2);
-    format!("{year:04}-{month:02}-{day:02}")
-}
-
-/// `2026-12-05T03:12:05Z` for Unix milliseconds (whole seconds; proleptic Gregorian calendar).
-fn iso_utc(ms: u64) -> String {
-    let secs = ms / 1000;
-    let (days, rem) = (secs / 86_400, secs % 86_400);
     let (h, m, s) = (rem / 3_600, rem % 3_600 / 60, rem % 60);
-    format!("{}T{h:02}:{m:02}:{s:02}Z", civil_date(days))
+    format!("{year:04}-{month:02}-{day:02}T{h:02}:{m:02}:{s:02}Z")
 }
 
 #[cfg(test)]

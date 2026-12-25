@@ -43,15 +43,13 @@ To set up a connection, the devices exchange sealed (encrypted and authenticated
 
 **No IP logs:** the project server logs no client IP addresses, neither in the signaling server, nor in the reverse proxy, nor in the TURN server. **No third party** is in the audio or alert path.
 
-**Daily count:** the project server counts how many pairings had both a baby and a parent device connected on a day (UTC). It stores only the date and that number, for example `2027-01-10 active_pairings=37`. To count each pairing once, it keeps the random room ids of the day in memory until 00:00 UTC, never in a log or a file. Your devices send nothing extra for this, and the number says nothing about a single pairing.
-
 **Your choices:** the app names the project server in setup and in the connection settings. The advanced switch "Only same Wi-Fi or my own server" stops the device from contacting the project server, its STUN and its TURN. You can run your own signaling server instead ([self-hosting](../../docker/stack/README.md)); a local mode on the same Wi-Fi without any server is planned.
 
 > **Owner decision needed:** whether the project server's operator acts as a data controller for the transient IP addresses and connection times it processes (this section says "keeps no IP logs"; the server privacy policy of `alpha-connection-model` task 10.3 must match it), the legal basis and retention to state here, the hoster as processor, and a link to that server policy and the imprint once `data/project-server.json` lists them.
 
 ## 3. Data We Do NOT Collect
 
-- The app sends no analytics or usage data; the project server only counts active pairings per day, as section 2 describes
+- We do NOT collect analytics or usage data
 - We do NOT use advertising or tracking
 - We do NOT transmit audio to any cloud service; a TURN relay forwards it only end-to-end encrypted
 - We do NOT store audio recordings (audio is processed in real-time and discarded)
@@ -84,7 +82,7 @@ We do not collect or store personal information of children, and no server can r
 
 - The pairing record (pairing key, parent secret, mailboxes) is encrypted with a key held in the **Android Keystore** (hardware-backed, not extractable); the web client keeps it in memory only, unless you turn on "Remember this browser" in Settings: then one pairing is stored in the browser's IndexedDB, encrypted (AES-256-GCM, non-extractable WebCrypto key), and deleted by turning the switch off, "Forget" or a role change
 - App settings are stored locally on the device
-- No user data is stored on any server; the project server keeps no IP logs, only a daily total of active pairings without an identifier
+- No user data is stored on any server; the project server keeps no IP logs
 - **Device lock:** Users should use the **operating system** screen lock (PIN, pattern, biometrics). The MVP app does not add a separate in-app lock (see [ADR-001](../../openspec/changes/archive/2026-04-15-adr-001-mvp-scope-poc-gate-and-authentication/design.md)).
 
 ## 7. Your Rights (GDPR)
@@ -124,8 +122,6 @@ For the Google Play Data Safety section:
 | Does your app share data with third parties?        | No                                     |
 | Does your app collect any of the listed data types? | No (no analytics, no ads, no tracking) |
 
-The daily count of active pairings (section 2) uses only what the project server already receives to connect the devices; the app sends no additional data for it.
-
 **Microphone on the parent unit (optional setting "Adapt alert volume to the room", off by default):** while the setting is on, the app accesses the microphone once per alert start for about one second, on the device only; Android shows its microphone indicator for that second and lists the access in the privacy dashboard. The measured level is held in memory until the alert ends. Nothing from this measurement is collected, shared, stored or sent to any server or to the baby unit. Data Safety answer: audio is accessed, not collected and not shared. Play foreground-service declaration for type `microphone`: see `docs/contributing/manual-release-testing.md`, section 5.
 
 ## DSFA (Data Protection Impact Assessment) -- Summary
@@ -136,5 +132,5 @@ The daily count of active pairings (section 2) uses only what the project server
 **Data subjects:** Children (audio), parents/caregivers (device data).
 **Risks:** Unauthorized access to audio stream, unauthorized pairing.
 **Mitigations:** End-to-end encryption, sealed signaling messages, QR code pairing with physical verification, Android Keystore for keys, no IP logs on the project server and an off switch for it, kiosk mode on baby unit, **OS-level device lock** recommended for parent device.
-**Residual risk:** Low. Content is processed only on the devices or end-to-end encrypted. The project server sees network addresses and connection times while connected and stores none of them; it holds the random room ids of a day in memory until 00:00 UTC and stores only the daily total of active pairings.
+**Residual risk:** Low. Content is processed only on the devices or end-to-end encrypted. The project server sees network addresses and connection times while connected and stores none of them.
 **Conclusion:** Processing is proportionate and adequately protected.
