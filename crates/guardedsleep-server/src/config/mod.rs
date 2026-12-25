@@ -191,6 +191,13 @@ mod tests {
     }
 
     #[test]
+    fn counting_pairings_is_off_unless_the_flag_asks_for_it() {
+        let parsed = |args: &[&str]| Cli::try_parse_from(args).ok().map(|c| c.count_pairings);
+        assert_eq!(parsed(&["x"]), Some(false));
+        assert_eq!(parsed(&["x", "--count-pairings"]), Some(true));
+    }
+
+    #[test]
     fn local_mode_needs_two_different_ports() {
         let same = Cli::parse_from(["x", "--local", "--port", "9000", "--ui-port", "9000"]);
         assert!(Config::new(same, Limits::from_pairs(&[])).is_err());

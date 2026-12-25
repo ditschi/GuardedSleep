@@ -14,9 +14,9 @@ Briefs for the `implementer` sub-agent. Each slice starts with a red test at the
 
 ## 2. Slice: switch and log line (line-at-midnight, no-identifier-in-the-logs-failure, own-server-without-the-setting, project-server-with-the-switch)
 
-- [ ] 2.1 Red: server tests through `Hub::tick_at(day)`, a new seam that returns the finished count line (`Hub::tick` passes the current day and prints the line; the Hub logs with `eprintln!` today), and for the 0-hits scenario the captured `stderr` of the built server binary or of a child test process: 37 pairings and the exact line; one line for the day with the switch, none without; a known room id and a known client address give 0 hits, with `GS_LOG_EVENTS` on as well. Unit test of the date function with the dates of design D3.
-- [ ] 2.2 Green: `--count-pairings` / `GS_COUNT_PAIRINGS` in `config/cli.rs`, `Hub::tick_at` with `roll_day`, the start line `pairing count: on`, the date function and the count line (design D2–D4).
-- [ ] 2.3 Commit with the tests green
+- [x] 2.1 Red: server tests through `Hub::tick_at(day)`, a new seam that returns the finished count line (`Hub::tick` passes the current day and prints the line; the Hub logs with `eprintln!` today), and for the 0-hits scenario the captured `stderr` of the built server binary or of a child test process: 37 pairings and the exact line; one line for the day with the switch, none without; a known room id and a known client address give 0 hits, with `GS_LOG_EVENTS` on as well. Unit test of the date function with the dates of design D3.
+- [x] 2.2 Green: `--count-pairings` / `GS_COUNT_PAIRINGS` in `config/cli.rs`, `Hub::tick_at` with `roll_day`, the start line `pairing count: on`, the date function and the count line (design D2–D4).
+- [x] 2.3 Commit with the tests green
 
 ## 3. Texts and deployment (no scenario; planner)
 
