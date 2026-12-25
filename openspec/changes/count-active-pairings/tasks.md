@@ -27,5 +27,5 @@ Briefs for the `implementer` sub-agent. Each slice starts with a red test at the
 
 ## 4. Close
 
-- [ ] 4.1 `just spec-check`, `just mutants`, `just lint` and `just test` are green
+- [x] 4.1 `just spec-check`, `just mutants`, `just lint` and `just test` are green
 - [ ] 4.2 Owner: release a new signaling server image and raise `SIGNALING_TAG` in the deployment, publish the German privacy policy, then set `GS_COUNT_PAIRINGS=1` on the project server at the start of the closed test (not a condition for archiving)
