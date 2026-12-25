@@ -46,8 +46,8 @@ The date needs a day number → `YYYY-MM-DD` conversion.
 
 Anyone can open rooms with invented ids (the relay cannot verify a pairing). The existing limits allow 10 new rooms a minute per address (one IPv4 address or one IPv6 /64), so one address can add about 14,400 a day. Whoever holds an IPv6 /56 has 256 such addresses and reaches 100,000 in about 40 minutes. The marker `incomplete` can therefore be forced cheaply; pairing and monitoring do not suffer.
 
-- **Fixed limit of 100,000 ids a day, then `incomplete` (recommended, waits for the owner's answer in the example map).** Pros: memory stays near 10 MB. Cons: one more rule.
-- **No limit.** Pros: simplest. Cons: many addresses can grow the memory until midnight; the server also carries pairing and recovery.
+- **Fixed limit of 100,000 ids a day, then `incomplete` (chosen, owner 2026-12-25).** Pros: memory stays near 10 MB. Cons: one more rule.
+- **No limit (rejected).** Pros: simplest. Cons: many addresses can grow the memory until midnight; the server also carries pairing and recovery.
 
 The limit protects the server, not the number: the number can be inflated and is an indication, not a proof.
 

@@ -42,12 +42,21 @@ At its first tick after the UTC day changes, the server SHALL write one log line
 
 ### Requirement: Incomplete days are marked
 
-The count line of a day that was not counted in full SHALL carry the marker `incomplete`. A day is not counted in full when counting started after the day began, or when the server's clock did not move from the previous day directly into it.
+The count line of a day that was not counted in full SHALL carry the marker `incomplete`. A day is not counted in full when counting started after the day began, when the server's clock did not move from the previous day directly into it, or when a pairing was left out because the limit of the count was reached.
 
 #### Scenario: Restart in the afternoon (failure)
 
 - **WHEN** 20 pairings were counted, the server restarts at 15:00 UTC and 12 pairings connect after it
 - **THEN** the line of that day reads `active_pairings=12 incomplete` after the date
+
+### Requirement: The count is limited per day
+
+The relay SHALL hold at most 100,000 ids for the count of one UTC day. Once it holds that many, it SHALL leave further pairings of that day out of the count and SHALL mark the day as incomplete. Reaching the limit SHALL NOT change how the relay admits devices or forwards messages.
+
+#### Scenario: Made-up rooms reach the limit (attack)
+
+- **WHEN** someone opens more than 100,000 made-up rooms, each with both roles, on one UTC day that was counted from its start
+- **THEN** the relay holds 100,000 ids for the count, the line of that day reads `active_pairings=100000 incomplete` after the date, and pairing and monitoring go on as before
 
 ### Requirement: Counting is off by default
 

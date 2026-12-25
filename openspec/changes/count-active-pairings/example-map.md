@@ -1,6 +1,6 @@
 # Example map
 
-Confirmed by the owner on 2026-12-24, except the last rule.
+Confirmed by the owner on 2026-12-24, the limit of the last rule on 2026-12-25.
 
 **Active pairing:** a pairing whose room became complete on that UTC day, that is, a device joined and then the baby device and the parent device were in it at the same time. A session that only continues over midnight does not count again. A baby with two parent devices has two pairings. The number of families is only an estimate from it.
 
@@ -70,11 +70,11 @@ Rust tests in `guardedsleep-server` (configuration and log output with an inject
 
 ### Examples
 
-- proposed (attack): someone opens more than 100,000 made-up rooms in one day → the server holds 100,000 ids, counts no further and writes `active_pairings=100000 incomplete`; pairing and monitoring go on as before
+- confirmed (attack): someone opens more than 100,000 made-up rooms in one day → the server holds 100,000 ids, counts no further and writes `active_pairings=100000 incomplete`; pairing and monitoring go on as before
 
 ### Questions
 
-- [ ] Found while writing the design: without a limit, made-up rooms fill the server's memory until midnight. Is 100,000 a day with the marker `incomplete` right? Recommended: yes (about 10 MB, far above the expected use).
+- [x] Without a limit, made-up rooms fill the server's memory until midnight. Is 100,000 a day with the marker `incomplete` right? Yes (about 10 MB, far above the expected use).
 
 ### Seam
 
