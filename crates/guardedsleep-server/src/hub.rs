@@ -54,10 +54,15 @@ pub struct Hub {
     turn: Option<TurnIssuer>,
 }
 
+/// The wall clock; `None` when it is set before 1970.
+fn unix_now() -> Option<UnixSeconds> {
+    let since_epoch = SystemTime::now().duration_since(UNIX_EPOCH).ok()?;
+    Some(UnixSeconds(since_epoch.as_secs()))
+}
+
 /// The running UTC day.
 fn today() -> Option<UtcDay> {
-    let since_epoch = SystemTime::now().duration_since(UNIX_EPOCH).ok()?;
-    Some(UtcDay(since_epoch.as_secs() / 86_400))
+    unix_now().map(|now| UtcDay(now.0 / 86_400))
 }
 
 /// Opaque key of a client address for every per-address limit (rates, connection and TURN
@@ -232,10 +237,10 @@ impl Hub {
     /// means no TURN credential this time; the room works without it.
     fn ice_frame(&self) -> Option<String> {
         let issuer = self.turn.as_ref()?;
-        let now = SystemTime::now().duration_since(UNIX_EPOCH).ok()?.as_secs();
+        let now = unix_now()?;
         let mut id = [0u8; 16];
         getrandom::fill(&mut id).ok()?;
-        issuer.frame(UnixSeconds(now), CredentialId(id))
+        issuer.frame(now, CredentialId(id))
     }
 
     fn try_queue(&self, g: &mut Inner, conn: ConnId, out: Out, stalled: &mut Vec<ConnId>) {

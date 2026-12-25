@@ -101,6 +101,10 @@ impl<E: Entropy> Relay<E> {
         Err(TOO_MANY_ROOMS.into())
     }
 
+    fn is_complete(&self, room_id: &str) -> bool {
+        self.rooms.get(room_id).is_some_and(Room::is_complete)
+    }
+
     fn seat(
         &mut self,
         conn: ConnId,
@@ -113,9 +117,9 @@ impl<E: Entropy> Relay<E> {
         if self.cfg.admission == Admission::Required && request.role == Role::Parent {
             self.make_room_for_parent(room_id, out);
         }
-        let was_complete = self.rooms.get(room_id).is_some_and(Room::is_complete);
+        let was_complete = self.is_complete(room_id);
         self.add_member(conn, &request, &client_id);
-        if self.rooms.get(room_id).is_some_and(Room::is_complete) {
+        if self.is_complete(room_id) {
             self.daily.record(room_id);
         }
         out.push(log(LogEvent::Joined(request.role)));
