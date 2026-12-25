@@ -56,4 +56,9 @@ pub struct Cli {
     /// Print relay events (connect, join, leave, close reason; never addresses or ids) to stderr.
     #[arg(long, env = "GS_LOG_EVENTS", value_parser = clap::builder::BoolishValueParser::new())]
     pub log_events: bool,
+
+    /// Count the pairings active per UTC day and log one number at midnight (no id, no address).
+    /// Off by default.
+    #[arg(long, env = "GS_COUNT_PAIRINGS", value_parser = clap::builder::BoolishValueParser::new())]
+    pub count_pairings: bool,
 }

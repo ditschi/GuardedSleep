@@ -42,6 +42,12 @@ fn announce_turn(cfg: &Config) {
     }
 }
 
+fn announce_count(cfg: &Config) {
+    if cfg.cli.count_pairings {
+        println!("pairing count: on");
+    }
+}
+
 fn announce_listeners(server: &RunningServer, local: bool) {
     if local {
         println!(
@@ -86,6 +92,7 @@ async fn main() {
     let cfg_opens_browser = cli.local && cli.serve_web.is_some() && !cli.no_open;
     let cfg = load_config(cli).unwrap_or_else(|e| fail(&e));
     announce_turn(&cfg);
+    announce_count(&cfg);
     let server = guardedsleep_server::start(cfg)
         .await
         .unwrap_or_else(|e| fail(&e.to_string()));

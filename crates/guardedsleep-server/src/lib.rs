@@ -24,6 +24,7 @@
 pub mod browser;
 mod candidates;
 pub mod config;
+mod count;
 pub mod csp;
 pub mod discovery;
 pub mod http;
@@ -146,11 +147,10 @@ fn spawn_ticker(hub: Arc<Hub>, mut stop: watch::Receiver<bool>) -> JoinHandle<()
 
 pub async fn start(cfg: Config) -> io::Result<RunningServer> {
     let cli = &cfg.cli;
-    let hub = Arc::new(Hub::new(
-        cfg.relay_config(),
-        cli.log_events,
-        cfg.ice.issuer(),
-    ));
+    let hub = Arc::new(
+        Hub::new(cfg.relay_config(), cli.log_events, cfg.ice.issuer())
+            .counting_pairings(cli.count_pairings),
+    );
     let (shutdown_tx, shutdown_rx) = watch::channel(false);
     let web = load_web(cli)?;
     let wiring = Wiring {
