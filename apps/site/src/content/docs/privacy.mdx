@@ -8,7 +8,7 @@ This is the privacy policy of the **GuardedSleep – Privacy Baby Monitor** app 
 ## The short version
 
 - Only your two paired devices can hear the audio or read the alerts. It is encrypted between them.
-- There is no account, no advertising, no analytics and no crash reporting, and no third-party SDK that collects data.
+- There is no account, no advertising, no analytics in the app and no crash reporting, and no third-party SDK that collects data.
 - To find each other over the internet, the devices use a signaling server. By default that is the project server. It sees network addresses and connection times while you are connected, never the sound, the alerts or the pairing key, and it keeps no IP logs. You can switch it off.
 
 ## Kept on your device only
@@ -41,6 +41,8 @@ To set up a connection, the devices exchange sealed (encrypted and authenticated
 
 The project server logs no client IP addresses: not in the signaling server, not in the reverse proxy, not in the TURN server. No third party is in the audio or alert path.
 
+**Daily count:** the project server counts how many pairings had both a baby and a parent device connected on a day (UTC). It stores only the date and that number, for example `2027-01-10 active_pairings=37`. To count each pairing once, it keeps the random room ids of the day in memory until 00:00 UTC, never in a log or a file. Your devices send nothing extra for this, and the number says nothing about a single pairing.
+
 **Your choices:** the app names the project server during setup and in the connection settings. The setting "Only same Wi-Fi or my own server" stops the device from contacting the project server, its STUN and its TURN. You can run your own signaling server instead.
 
 ## Optional alert outputs
@@ -49,7 +51,7 @@ On the **parent device only**, you can enter one MQTT broker and one webhook tha
 
 ## What we do not collect
 
-- No analytics or usage data, no crash reports.
+- No analytics or usage data from the app, no crash reports. The project server only counts active pairings per day, as described above.
 - No advertising or tracking, no Firebase, no Google Analytics.
 - No audio sent to any cloud service; a TURN relay forwards it only encrypted end to end.
 - No audio recordings.

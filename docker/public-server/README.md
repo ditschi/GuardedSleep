@@ -37,7 +37,7 @@ Audio flows only while the baby's room is loud or a parent listens. Per relayed 
 git pull && docker compose up -d
 ```
 
-Change `SIGNALING_TAG` (and `COTURN_TAG`, kept equal to `COTURN_IMAGE` in `tools/poc-images.env`) in `.env` to move to a new release; compose recreates only what changed. There is no automatic image update; the owner pulls.
+Change `SIGNALING_TAG` (and `COTURN_TAG`, kept equal to `COTURN_IMAGE` in `tools/poc-images.env`) in `.env` to move to a new release; compose recreates only what changed. There is no automatic image update; the owner pulls. With the daily pairing count on, save its lines first ("Daily pairing count").
 
 ## Firewall
 
@@ -158,7 +158,7 @@ For a proxy that cannot terminate TCP/TLS (a pure HTTP proxy, or a Traefik you d
 The project server logs no client IP addresses (AGENTS.md section 7, guardrails 1 and 6). What each part does:
 
 - **Traefik:** access log off, its own log at `ERROR` (homelab repository).
-- **signaling:** logs no addresses or room ids; the per-address limits live in memory only.
+- **signaling:** logs no addresses or room ids; the per-address limits live in memory only. With `GS_COUNT_PAIRINGS=1` the room ids of the day also stay in memory until 00:00 UTC, and one line per day holds the date and the total (see "Daily pairing count").
 - **coturn: logs nothing** (`--log-file=/dev/null --no-stdout-log`). coturn writes client and peer addresses at several levels, and a denied peer is an `ERROR` line with the peer's address (for example `A peer IP 10.x.x.x denied in the range ...`), and `--log-min-level` cannot go above `error`, so no level keeps addresses out; discarding the log does. Restarts and crash loops stay visible through `docker compose ps` and the monitoring below. To debug, put `TURN_LOG_FILE=stdout` into `.env`, run `docker compose up -d`, reproduce, then **remove it and run `docker compose up -d` again**: while it is set the logs contain addresses.
 - **web** (profile `web`, a separate origin only): the image's nginx runs with `access_log off` and its http error log on `/dev/null` (`docker/web/nginx.default.conf`), since nginx appends `client: <address>` to connection errors at every level. Only startup and worker messages reach stderr. Check: `docker logs <web container> 2>&1 | grep -cE '([0-9]{1,3}\.){3}[0-9]{1,3}|[0-9a-f]*:[0-9a-f]*:[0-9a-f:]+'` after a few requests with an `X-Forwarded-For` header, expect 0.
 - **Docker:** `json-file` logs capped at 10 MB times 3 files per container.
@@ -176,7 +176,7 @@ The same search runs locally against this compose file on every change, with a p
 
 ## Monitoring
 
-Uptime Kuma on the owner's Oracle host. Nothing about users is collected.
+Uptime Kuma on the owner's Oracle host. The monitors collect nothing about users.
 
 1. **Signaling:** an HTTP(s) monitor with a keyword on `https://gs.mydata.rocks/signaling/healthz`. The server answers `200` with the body `ok` under any path prefix; set the keyword to `ok` and the expected status to 200.
 2. **TURN, with an authenticated allocation** (a STUN or TCP check on 3478 would not notice a `TURN_SECRET` mismatch that breaks every relayed call). [`check-turn.sh`](check-turn.sh) runs one allocation with `turnutils_uclient` inside the coturn container, with a credential signed by the secret in `turnserver.conf` (the one coturn verifies with; the script also fails when `.env` holds a different `TURN_SECRET`, which is what the signaling container gets), and fails when coturn refuses it. In Uptime Kuma add a **Push** monitor, copy its push URL into `KUMA_PUSH_URL` in `.env`, set its heartbeat interval to 10 minutes (a silent host turns it red too) and add a cron entry on the host:
@@ -188,6 +188,22 @@ Uptime Kuma on the owner's Oracle host. Nothing about users is collected.
    The script pushes `up` or `down` itself; its exit status is 0 or 1 for any other scheduler. It reads only `.env` and `turnserver.conf` (no `docker inspect`); the push URL (a token) is never printed.
 
 3. **Allocation count (abuse):** coturn logs nothing and has no counter in this profile; one relay port is bound per allocation, so the count of bound relay ports is the allocation count: `ss -H -u -a -n 'sport >= :49160 and sport <= :49359' | wc -l`. Near 200 (`--total-quota`) means exhaustion; lower `TURN_MAX_LIVE_PER_ADDR` or the quotas. `check-turn.sh` does this count and warns at 80 % of the quota.
+
+## Daily pairing count
+
+Off by default. With `GS_COUNT_PAIRINGS=1` in `.env` the signaling server writes one line shortly after 00:00 UTC for the day that ended:
+
+```text
+2027-01-10 active_pairings=37
+2027-01-11 active_pairings=12 incomplete
+```
+
+The number is how many different rooms had both a baby and a parent device connected at some time that day; a baby with two parent devices counts as two pairings. `incomplete` marks a day that was not counted from start to end (a restart, a clock jump) or that reached the limit of 100,000 rooms; read it as "at least". Treat the number as an estimate: anyone can open rooms.
+
+1. **Publish the texts first, then switch on:** the published privacy policy must describe the count before the server counts.
+2. Set `GS_COUNT_PAIRINGS=1` in `.env` and run `docker compose up -d`. `docker compose logs signaling` then shows `pairing count: on`.
+3. Read the lines with `docker compose logs --no-color --no-log-prefix signaling | grep active_pairings`.
+4. **Save the lines before an update.** Recreating the container deletes its log: append the output of step 3 to a file of your own first. The day of the restart is `incomplete`, and the pairings counted before the restart are lost.
 
 ## Secret rotation
 
