@@ -269,4 +269,16 @@ mod tests {
         let mapped: IpAddr = "::ffff:192.0.2.7".parse().unwrap();
         assert_eq!(client_key(v4), client_key(mapped));
     }
+
+    #[test]
+    fn today_is_the_utc_day_the_clock_is_in() {
+        let UtcDay(day) = today().unwrap();
+        let UnixSeconds(now) = unix_now().unwrap();
+        // One day of slack in case midnight falls between the two readings.
+        let start = day * 86_400;
+        assert!(
+            (start..start + 2 * 86_400).contains(&now),
+            "day {day}, clock {now}"
+        );
+    }
 }
