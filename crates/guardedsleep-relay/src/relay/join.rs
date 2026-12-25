@@ -115,6 +115,9 @@ impl<E: Entropy> Relay<E> {
         }
         let was_complete = self.rooms.get(room_id).is_some_and(Room::is_complete);
         self.add_member(conn, &request, &client_id);
+        if self.rooms.get(room_id).is_some_and(Room::is_complete) {
+            self.daily.record(room_id);
+        }
         out.push(log(LogEvent::Joined(request.role)));
         let named_room = (self.cfg.admission == Admission::Open).then_some(room_id);
         let welcome = welcome_text(&client_id, named_room, &self.cfg.stun_urls);

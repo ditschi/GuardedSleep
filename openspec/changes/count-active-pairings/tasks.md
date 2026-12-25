@@ -7,10 +7,10 @@ Briefs for the `implementer` sub-agent. Each slice starts with a red test at the
 
 ## 1. Slice: count per day (same-pairing-connects-five-times, baby-with-two-parent-devices, baby-waits-alone, session-over-midnight, restart-in-the-afternoon-failure, made-up-rooms-reach-the-limit-attack)
 
-- [ ] 1.1 Red: `crates/guardedsleep-relay/src/relay/tests/daily.rs`: the five scenarios through `on_frame`, `on_close` and `roll_day` with an injected day; restart = a new `Relay`. Plus unit cases without a marker: v2 room not counted, a skipped day and a day that goes backwards make the new day incomplete, nothing is held when `roll_day` was never called.
-- [ ] 1.2 Green: `relay/daily.rs` (`UtcDay`, `DayTotal`, the set), `Relay::roll_day`, the insert in `seat()` after `add_member` (design D1, D2).
-- [ ] 1.3 Red, then green for the limit scenario with a small injected limit; a day that ends exactly at the limit carries no marker; the production limit is the constant 100,000 (design D5).
-- [ ] 1.4 Commit with the tests green
+- [x] 1.1 Red: `crates/guardedsleep-relay/src/relay/tests/daily.rs`: the five scenarios through `on_frame`, `on_close` and `roll_day` with an injected day; restart = a new `Relay`. Plus unit cases without a marker: v2 room not counted, a skipped day and a day that goes backwards make the new day incomplete, nothing is held when `roll_day` was never called.
+- [x] 1.2 Green: `relay/daily.rs` (`UtcDay`, `DayTotal`, the set), `Relay::roll_day`, the insert in `seat()` after `add_member` (design D1, D2).
+- [x] 1.3 Red, then green for the limit scenario with a small injected limit; a day that ends exactly at the limit carries no marker; the production limit is the constant 100,000 (design D5).
+- [x] 1.4 Commit with the tests green
 
 ## 2. Slice: switch and log line (line-at-midnight, no-identifier-in-the-logs-failure, own-server-without-the-setting, project-server-with-the-switch)
 
