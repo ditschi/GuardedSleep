@@ -14,8 +14,6 @@
 //!   (`ice_servers`); the relay itself holds no secret, hash or wall clock for it. Pass the address
 //!   group of the client (IPv4, or IPv6 /64) to [`Relay::on_connect_in_net`] for the per-address cap.
 //! - `now` is a monotonic millisecond clock supplied by the caller.
-//! - To count active pairings per UTC day, call [`Relay::roll_day`] before each tick; a platform
-//!   that never calls it counts nothing.
 
 #![forbid(unsafe_code)]
 // Untrusted input is parsed here: return errors instead of panicking (AGENTS.md section 5.3).
@@ -40,6 +38,6 @@ mod relay;
 
 pub use limiter::RateLimiter;
 pub use relay::{
-    Admission, ClientKey, CloseReason, ConnId, DayTotal, DeterministicEntropy, Entropy,
-    KeyTableFull, LogEvent, Millis, Relay, RelayConfig, RelayEffect, UtcDay,
+    Admission, ClientKey, CloseReason, ConnId, DeterministicEntropy, Entropy, KeyTableFull,
+    LogEvent, Millis, Relay, RelayConfig, RelayEffect,
 };

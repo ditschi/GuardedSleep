@@ -2,7 +2,6 @@
 
 mod admission;
 mod common;
-mod daily;
 mod frames;
 mod joining;
 mod limits;

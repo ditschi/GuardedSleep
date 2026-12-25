@@ -4,7 +4,6 @@
 
 mod common;
 
-use std::io::Read;
 use std::net::{SocketAddr, TcpListener};
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
@@ -27,16 +26,6 @@ fn free_port() -> u16 {
         .local_addr()
         .unwrap()
         .port()
-}
-
-/// Stops the server and returns all it wrote to the piped stdout and stderr.
-fn stop_and_read(server: &mut Guard) -> String {
-    let child = &mut server.0;
-    let _ = child.kill();
-    let (mut out, mut err) = (String::new(), String::new());
-    let _ = child.stdout.take().unwrap().read_to_string(&mut out);
-    let _ = child.stderr.take().unwrap().read_to_string(&mut err);
-    out + &err
 }
 
 async fn spawn_server() -> (Guard, SocketAddr) {
@@ -156,39 +145,20 @@ async fn no_turn_user_name_or_password_is_logged() {
     assert_eq!(seen.len(), 4, "the parent got one credential too");
     drop((baby, parent));
 
-    let output = stop_and_read(&mut server);
+    let child = &mut server.0;
+    let _ = child.kill();
+    let output = {
+        use std::io::Read;
+        let (mut out, mut err) = (String::new(), String::new());
+        let _ = child.stdout.take().unwrap().read_to_string(&mut out);
+        let _ = child.stderr.take().unwrap().read_to_string(&mut err);
+        out + &err
+    };
     assert!(
         output.contains("joined as baby"),
         "events were logged: {output}"
     );
     for needle in seen.iter().map(String::as_str).chain([secret]) {
         assert!(!output.contains(needle), "a TURN secret reached the log");
-    }
-}
-
-/// The setting reaches the built binary: "0" is off (compose.yaml passes it by default), and a
-/// counted pairing leaves neither its room id nor the client address in the output.
-#[tokio::test]
-async fn the_built_binary_announces_the_count_only_when_it_is_on() {
-    let room = "smokeSmokeSmokeSmoke22";
-    for (value, on) in [("0", false), ("1", true)] {
-        let (mut server, addr) = spawn_with(
-            &[("GS_LOG_EVENTS", "1"), ("GS_COUNT_PAIRINGS", value)],
-            Stdio::piped(),
-            Stdio::piped(),
-        )
-        .await;
-        let mut baby = Client::connect(addr, "/").await;
-        baby.send(hello("baby", room, 3)).await;
-        assert_eq!(baby.recv().await["type"], "welcome");
-        let mut parent = Client::connect(addr, "/").await;
-        parent.send(hello("parent", room, 3)).await;
-        assert_eq!(parent.recv().await["type"], "welcome");
-        drop((baby, parent));
-
-        let output = stop_and_read(&mut server);
-        let announced = output.lines().any(|l| l == "pairing count: on");
-        assert_eq!(announced, on, "GS_COUNT_PAIRINGS={value}: {output}");
-        assert!(!output.contains(room) && !output.contains("127.0.0.1"));
     }
 }

@@ -15,7 +15,6 @@ use serde_json::{Value, json};
 
 mod config;
 mod conns;
-mod daily;
 mod effects;
 mod entropy;
 mod frame;
@@ -30,14 +29,12 @@ mod tick;
 mod turn;
 
 pub use config::{Admission, RelayConfig};
-pub use daily::{DayTotal, UtcDay};
 pub use effects::{CloseReason, LogEvent, RelayEffect};
 pub use entropy::{DeterministicEntropy, Entropy};
 pub use ids::{ClientKey, ConnId, Millis};
 pub use keys::KeyTableFull;
 
 use conns::{Conn, ConnTable, Origin};
-use daily::DailyCount;
 use effects::{log, push_close, send};
 use ids::ClientId;
 use keys::AdmissionKeys;
@@ -54,7 +51,6 @@ pub struct Relay<E: Entropy> {
     keys: AdmissionKeys,
     limits: Limiters,
     turn: TurnLedger,
-    daily: DailyCount,
     last_liveness: Option<Millis>,
 }
 
@@ -63,7 +59,6 @@ impl<E: Entropy> Relay<E> {
         Self {
             limits: Limiters::new(&cfg),
             turn: TurnLedger::default(),
-            daily: DailyCount::default(),
             cfg,
             entropy,
             conns: ConnTable::default(),
