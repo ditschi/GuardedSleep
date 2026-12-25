@@ -210,5 +210,7 @@ fn the_debug_output_names_no_counted_room() {
     // The room itself is gone, so only the count still knows the id.
     leave(&mut h, ConnId(1));
     assert_eq!(h.relay.counted_ids(), 1);
-    assert!(!format!("{:?}", h.relay).contains(ROOM_V3));
+    let shown = format!("{:?}", h.relay);
+    assert!(!shown.contains(ROOM_V3));
+    assert!(shown.contains("CountedIds(1)"), "{shown}");
 }
