@@ -12,12 +12,14 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.ui.common.Body
 import org.guardedsleep.app.ui.common.ControlLabel
+import org.guardedsleep.app.ui.common.QuietButton
 import org.guardedsleep.app.ui.common.SecondaryButton
 import org.guardedsleep.app.ui.common.SoundReading
 import org.guardedsleep.app.ui.common.formatTime
@@ -365,8 +367,12 @@ internal fun LanguagePage(controller: AppController, s: SettingsState) {
     }
 }
 
+/** Where users find the source of this software (AGPL-3.0 §13). A fork points this at its own. */
+private const val SOURCE_URL = "https://github.com/ditschi/GuardedSleep"
+
 @Composable
 internal fun AboutPage(buildInfo: BuildInfo) {
+    val uri = LocalUriHandler.current
     Section(null, "settings_group_about") {
         Body(
             stringResource(
@@ -380,6 +386,13 @@ internal fun AboutPage(buildInfo: BuildInfo) {
         Body(
             stringResource(R.string.native_ui_settings_font_credit),
             tag = "settings_font_credit",
+        )
+        QuietButton(
+            ControlLabel(
+                stringResource(R.string.native_ui_settings_source_code),
+                "settings_source_link",
+            ),
+            { uri.openUri(SOURCE_URL) },
         )
     }
 }

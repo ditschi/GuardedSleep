@@ -1,0 +1,55 @@
+# Nightly fuzzing of the two parsers that take untrusted input first: the signaling envelope and the invite
+# (openspec add-quality-gates, "Fuzzing and size budgets"). New inputs turn up over time without any change
+# to the repo, so this runs on a schedule. Failures notify the owner through the normal Actions mail.
+name: fuzz
+
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: fuzz
+  cancel-in-progress: false
+
+env:
+  # mise.lock must cover every tool; an unlocked bump fails instead of installing unverified binaries.
+  # https://mise.jdx.dev/configuration/settings.html#locked
+  MISE_LOCKED: "1"
+  # A missing cargo-fuzz or rustup fails the job instead of printing SKIPPED.
+  GS_STRICT: "1"
+
+jobs:
+  fuzz:
+    name: fuzz (${{ matrix.target }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      # A crash in one target must not stop the other.
+      fail-fast: false
+      matrix:
+        target: [envelope_open, invite]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-mise
+        with:
+          install_args: just github:rust-fuzz/cargo-fuzz
+      # scripts/lib/fuzz.sh installs the nightly of tools/nightly with the runner's rustup.
+      - run: just fuzz "$TARGET" -- -max_total_time=300
+        env:
+          TARGET: ${{ matrix.target }}
+      # libFuzzer writes the crashing input here. https://rust-fuzz.github.io/book/cargo-fuzz/tutorial.html
+      - name: Upload crashing inputs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fuzz-artifacts-${{ matrix.target }}
+          path: fuzz/artifacts/${{ matrix.target }}/
+          if-no-files-found: ignore
+          retention-days: 30

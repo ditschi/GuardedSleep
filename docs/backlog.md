@@ -252,6 +252,8 @@ Checks that need a human and real hardware. They do not block an archive; tick o
 
 ### dev-toolchain
 
+- `IDEA` One DTCG-shaped token file (`tokens.json`) generated for Compose and CSS by the Rust generator, every status token with an icon id and a message key (from the archived `add-quality-gates` task 1.1, cut by the owner 2026-12-24). Today the two themes are written by hand and the contrast floors are tested on Android only (`ThemeTokensTest`).
+- `IDEA` Roborazzi accessibility check (`roborazzi-accessibility-check`) on 11 goldens (connected, alert, reconnecting, link lost, microphone denied, each in English at 100 % and German at 200 % font size on a small phone, plus a light-mode monitor) and a baseline-free text-overflow check (from the archived `add-quality-gates` task 1.2, cut by the owner 2026-12-24).
 - `IDEA` Kani proof for "alarm within T after link loss".
 - `IDEA` Extend the log canary beyond the PSK (finding C17 of `security-review-alpha`, accepted risk): also scan for the room id, the device names and the pairing proofs in every simulation and gate log.
 - `IDEA` Shared acceptance runner: execute the acceptance subset of `gs-scenario` files on `TestPhones` too, and align the `gs-scenario` action names with `openspec/glossary.md` (size M; decide after the first change that uses the Kotlin DSL, archived change `2026-11-29-add-spec-by-example-workflow` Q30/Q49).

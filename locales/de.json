@@ -656,6 +656,7 @@
         "gain": "Alarme extra laut: {percent} %",
         "version": "Version {version} ({commit}, {date})",
         "fontCredit": "Schriftart: Plus Jakarta Sans, SIL Open Font License 1.1",
+        "sourceCode": "Quellcode (AGPL-3.0-or-later)",
         "lastTest": "Letzter Test: {time}",
         "neverTested": "Noch nicht getestet",
         "theme": {

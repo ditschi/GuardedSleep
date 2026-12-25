@@ -7,13 +7,18 @@ use axum::extract::ws::WebSocketUpgrade;
 use axum::extract::ws::rejection::WebSocketUpgradeRejection;
 use axum::extract::{ConnectInfo, Request, State};
 use axum::http::{StatusCode, header};
-use axum::response::{IntoResponse, Response};
+use axum::response::{IntoResponse, Redirect, Response};
 use tower::ServiceExt;
 
 use super::origin::{client_ip, forwarded_for, origin_allowed};
 use super::response::{text, with_security_headers};
 use super::session::session;
 use super::{AppState, WebUi};
+
+/// Where `/source` sends users who interact with this server over a network (AGPL-3.0 §13,
+/// https://www.gnu.org/licenses/agpl-3.0.html#section13). An operator of a modified server points
+/// this at the source of that version.
+const SOURCE_URL: &str = "https://github.com/ditschi/GuardedSleep";
 
 pub(super) async fn endpoint(
     State(st): State<AppState>,
@@ -43,11 +48,16 @@ fn upgrade(st: AppState, peer: SocketAddr, ws: WebSocketUpgrade, req: &Request) 
         .on_upgrade(move |socket| session(socket, st, ip))
 }
 
-/// Everything that is not a WebSocket: the health probe, the static UI or the banner.
+/// Everything that is not a WebSocket: the health probe, the source offer, the static UI or the
+/// banner.
 async fn plain(st: AppState, req: Request) -> Response {
     let path = req.uri().path();
     if path == "/healthz" || path.ends_with("/healthz") {
         return text(StatusCode::OK, "ok\n");
+    }
+    // Under any prefix, like `/healthz`: a reverse proxy may forward `/signaling/source` as is.
+    if path == "/source" || path.ends_with("/source") {
+        return Redirect::to(SOURCE_URL).into_response();
     }
     match st.web {
         Some(web) => serve_web(web, req).await,

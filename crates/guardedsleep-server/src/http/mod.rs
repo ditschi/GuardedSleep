@@ -1,5 +1,5 @@
-//! HTTP surface: WebSocket signaling on any path, `/healthz`, the optional static web UI and, in
-//! local mode, the loopback-only admission-key registration.
+//! HTTP surface: WebSocket signaling on any path, `/healthz`, `/source` (AGPL-3.0 §13), the
+//! optional static web UI and, in local mode, the loopback-only admission-key registration.
 //!
 //! Like the Node server, WebSocket upgrades are accepted on any path so that a reverse proxy can
 //! route e.g. `/signaling` here without stripping the prefix, and `/healthz` answers under any

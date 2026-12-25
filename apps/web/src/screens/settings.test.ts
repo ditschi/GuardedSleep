@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { get } from "svelte/store";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import App from "../App.svelte";
+import { SOURCE_URL } from "../lib/build-info";
 import { createFakeController, type FakeController } from "../lib/contract/fake-controller";
 import { ENDONYMS, LOCALES } from "../lib/i18n/bundles";
 import { locale } from "../lib/i18n/store";
@@ -69,6 +70,16 @@ describe("S12 settings", () => {
     expect(await screen.findByTestId("settings_font_credit")).toHaveTextContent(
       "Plus Jakarta Sans, SIL Open Font License 1.1",
     );
+  });
+
+  it("offers the source code in the About group (AGPL-3.0 §13)", async () => {
+    open(c);
+    await openSettingsPage("about");
+    const link = await screen.findByTestId("settings_source_link");
+    expect(link).toHaveTextContent("Source code (AGPL-3.0-or-later)");
+    expect(link).toHaveAttribute("href", SOURCE_URL);
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
   });
 
   it("shows the build version in the About group", async () => {
