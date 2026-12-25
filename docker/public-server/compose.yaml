@@ -34,6 +34,8 @@ services:
       # of renewals and a reconnect burst of one household behind one NAT (14), see
       # openspec/changes/baby-hub-five-parents/design.md section 7. Older template value: 8.
       TURN_MAX_LIVE_PER_ADDR: "${TURN_MAX_LIVE_PER_ADDR:-16}"
+      # Daily count of active pairings, off by default (README, "Daily pairing count").
+      GS_COUNT_PAIRINGS: "${GS_COUNT_PAIRINGS:-0}"
     networks:
       - traefik
     read_only: true

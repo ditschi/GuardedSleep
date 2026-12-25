@@ -20,10 +20,10 @@ Briefs for the `implementer` sub-agent. Each slice starts with a red test at the
 
 ## 3. Texts and deployment (no scenario; planner)
 
-- [ ] 3.1 `docs/legal/privacy-policy.md`: replace "We do NOT collect analytics or usage data" with a sentence that the app sends no usage data; say in the project server section that the server counts active pairings per day, stores only date and number, and holds the random room ids in memory until 00:00 UTC for it; check "No user data is stored on any server", the residual-risk paragraph ("stores none of them") and the Play data table.
-- [ ] 3.2 `apps/site` privacy page in en, de, es and fr: the same statement; the FAQ and the landing page stay unless a sentence is no longer true.
-- [ ] 3.3 `docs/concept/threat-model.md` (data-flow row, attacker entry for room ids in memory until midnight and the inflatable number, and the line "no telemetry"), `AGENTS.md` §7.5 and `openspec/config.yaml` (the sentence of design D6).
-- [ ] 3.4 `docker/public-server`: variable in `compose.yaml` and `.env.template` (off), README: what the line means, how to read and save it before an update, and "publish the texts first, then switch on"; next to "the per-address limits live in memory only" also name the room ids held until midnight. `docs/contributing/signaling-server-docker.md`: the setting and the room ids in memory.
+- [x] 3.1 `docs/legal/privacy-policy.md`: replace "We do NOT collect analytics or usage data" with a sentence that the app sends no usage data; say in the project server section that the server counts active pairings per day, stores only date and number, and holds the random room ids in memory until 00:00 UTC for it; check "No user data is stored on any server", the residual-risk paragraph ("stores none of them") and the Play data table.
+- [x] 3.2 `apps/site` privacy page (English only; the other locales fall back to it): the same statement; the FAQ and the landing page stay unless a sentence is no longer true.
+- [x] 3.3 `docs/concept/threat-model.md` (data-flow row, attacker entry for room ids in memory until midnight and the inflatable number, and the line "no telemetry"), `AGENTS.md` §7.5 and `openspec/config.yaml` (the sentence of design D6).
+- [x] 3.4 `docker/public-server`: variable in `compose.yaml` and `.env.template` (off), README: what the line means, how to read and save it before an update, and "publish the texts first, then switch on"; next to "the per-address limits live in memory only" also name the room ids held until midnight. `docs/contributing/signaling-server-docker.md`: the setting and the room ids in memory.
 
 ## 4. Close
 

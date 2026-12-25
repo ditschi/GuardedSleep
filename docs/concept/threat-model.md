@@ -47,7 +47,7 @@ flowchart LR
 What each boundary carries:
 
 - **Baby <-> parent media:** WebRTC DTLS-SRTP and DataChannel. No custom transport crypto (§7.3). Media, alerts and heartbeats never pass a third party except an encrypted TURN the user entered or the project server's own TURN (§7.1).
-- **Signaling mailboxes (project server, own relays, LAN):** untrusted relays. Everything on them is a sealed XChaCha20-Poly1305 envelope (`signaling-mailboxes`). Room ids are HKDF-derived, not reversible to the PSK (`pairing`).
+- **Signaling mailboxes (project server, own relays, LAN):** untrusted relays. Everything on them is a sealed XChaCha20-Poly1305 envelope (`signaling-mailboxes`). Room ids are HKDF-derived, not reversible to the PSK (`pairing`). With the daily pairing count on (off by default; `signaling-relay`), the server also keeps the room ids of the day in memory until 00:00 UTC and writes one line with date and total.
 - **LAN listener (Android baby, phone and PC):** binds only while a session is active; admits only after a nonce challenge (`signaling-relay` "Relay admission", `offline-lan`).
 - **PC local mode:** web UI and API on loopback only, `Origin`/`Host` checked, per-run page token; the loopback bridge reaches only private LAN literals (`offline-lan`).
 - **Alert outputs:** one MQTT broker and one webhook, entered by the parent, copies of alert events only (`alert-outputs`, §7.1 exception).
@@ -84,6 +84,7 @@ Includes a compromised or coerced project server.
   - Anyone on the internet can obtain TURN credentials by joining a self-made two-member room; the public TURN server bounds this by quotas (6 allocations per credential, 200 in total, a per-session bandwidth cap) and a denied-peer list. Exhausting the quota makes parents behind symmetric NAT fail to connect, which supervision reports as link loss.
   - The operator can see IP addresses and usage times (disclosed to the user) and can deny service. The operator is the project owner. The no-logging rule is a promise backed by a host-log test, not a property a user can verify from outside.
   - A hostile relay or LAN candidate cannot crash or stall the link with frames: the core drops signaling frames above 64 KiB, caps `members` at 16 and answers `here` at most once per 5 s per peer. The Android client does not negotiate permessage-deflate and closes oversize frames with 1009. OkHttp buffers a whole message before the app sees it, so a counting socket layer under OkHttp fails the read once more than 1 MiB arrived between two complete messages, and the link drops like any other failure. The web client's browser WebSocket still buffers a whole message (accepted, section 7, A1).
+  - With the daily pairing count on, whoever can read the server's memory sees which room ids were active since 00:00 UTC, not only the current ones; no address or time is kept with them. The total is an estimate, not evidence: anyone can inflate it with self-made two-member rooms, and at 100,000 rooms a day the server stops counting and marks the day `incomplete`. It changes nothing for the rooms themselves.
   - A relay can force a call through TURN. Media stays encrypted; its volume and timing do not.
   - Before the first pairing, the invite is the only thing that protects the PSK (see 3.8).
 
@@ -107,7 +108,7 @@ Includes a compromised or coerced project server.
 - **Stopped by:**
   - Pairing material is encrypted under a Keystore key, never in Intents, Bundles, URLs, logs or saved UI state, and app backup is disabled (`pairing` "Encrypted storage"; AGENTS §7.2). Output secrets use their own Keystore alias and are excluded from backup (`alert-outputs` "Output secrets").
   - Release APKs contain no debug launch activity, audio-injection receiver or test hooks; a release-surface check fails the build otherwise, and compares permissions with an allow-list (`distribution`).
-  - No trackers; no telemetry (§7.5).
+  - No trackers; no telemetry (§7.5; the daily pairing count of the server is built from data it already receives).
   - The log canary fails CI if the PSK appears in any log in any encoding (§7.6).
 - **Residual:**
   - The pairing code (it contains the PSK) can be copied on purpose; it is marked sensitive and cleared after 60 s on Android and web, but clipboard managers and cross-device clipboard sync are outside our control.
