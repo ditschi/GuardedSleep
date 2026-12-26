@@ -210,3 +210,95 @@ fn a_worse_rating_applies_at_once() {
     m.on_ice_stats(end, &ice(10, 2));
     assert_eq!(m.rating(end).quality, LinkQuality::Poor);
 }
+
+/// One ICE report every interval from `start`, taken in turn from `pattern` as (sent, received),
+/// with heartbeats at 100 ms beside it. Returns the rating after each report.
+fn consent_reports(
+    m: &mut QualityModel,
+    start: u64,
+    reports: u64,
+    pattern: &[(u32, u32)],
+) -> Vec<LinkQuality> {
+    (start / INTERVAL..start / INTERVAL + reports)
+        .zip(pattern.iter().cycle())
+        .map(|(beat, &(sent, received))| {
+            let t = beat * INTERVAL;
+            beats(m, t, 1, 100);
+            m.on_ice_stats(t, &ice(sent, received));
+            m.rating(t).quality
+        })
+        .collect()
+}
+
+// spec: link-supervision/consent-reply-still-in-flight
+#[test]
+fn a_reply_that_arrives_in_the_next_report_stays_good() {
+    for pattern in [[(2, 1), (2, 3)], [(3, 2), (2, 3)]] {
+        let mut m = model();
+        let seen = consent_reports(&mut m, 0, 60, &pattern);
+        assert!(
+            seen.iter().all(|q| *q == LinkQuality::Good),
+            "{pattern:?}: {seen:?}"
+        );
+    }
+}
+
+// spec: link-supervision/consent-reply-still-in-flight
+#[test]
+fn a_single_report_with_one_reply_outstanding_stays_good() {
+    let mut m = model();
+    assert_eq!(
+        consent_reports(&mut m, 0, 1, &[(2, 1)]),
+        vec![LinkQuality::Good]
+    );
+}
+
+// spec: link-supervision/congested-mobile-cell
+#[test]
+fn half_of_the_replies_missing_turns_poor_within_80_s_on_a_good_link() {
+    let mut m = model();
+    consent_reports(&mut m, 0, 36, &[(2, 2)]);
+    let seen = consent_reports(&mut m, 36 * INTERVAL, 16, &[(2, 1)]);
+    assert_eq!(seen.first(), Some(&LinkQuality::Good), "{seen:?}");
+    assert_eq!(seen.last(), Some(&LinkQuality::Poor), "{seen:?}");
+}
+
+// spec: link-supervision/congested-mobile-cell
+#[test]
+fn no_reply_at_all_turns_poor_within_40_s_on_a_good_link() {
+    let mut m = model();
+    consent_reports(&mut m, 0, 36, &[(2, 2)]);
+    let seen = consent_reports(&mut m, 36 * INTERVAL, 8, &[(2, 0)]);
+    assert_eq!(seen.last(), Some(&LinkQuality::Poor), "{seen:?}");
+}
+
+// spec: link-supervision/congested-mobile-cell
+#[test]
+fn no_reply_from_the_start_is_poor_after_two_reports() {
+    let mut m = model();
+    assert_eq!(
+        consent_reports(&mut m, 0, 2, &[(2, 0)]),
+        vec![LinkQuality::Good, LinkQuality::Poor]
+    );
+}
+
+// spec: link-supervision/short-recovery
+#[test]
+fn a_link_that_lost_replies_turns_good_after_the_window_and_60_s() {
+    let mut m = model();
+    consent_reports(&mut m, 0, 24, &[(2, 0)]);
+    // Lost replies leave the 2-minute window; the 60 s rule applies on top.
+    let seen = consent_reports(&mut m, 24 * INTERVAL, 36, &[(2, 2)]);
+    assert_eq!(seen.first(), Some(&LinkQuality::Poor), "{seen:?}");
+    assert_eq!(seen.last(), Some(&LinkQuality::Good), "{seen:?}");
+}
+
+// spec: link-supervision/short-recovery
+#[test]
+fn lost_replies_say_nothing_once_the_reports_are_older_than_30_s() {
+    let mut m = model();
+    consent_reports(&mut m, 0, 4, &[(2, 0)]);
+    let last = 3 * INTERVAL;
+    let t = beats(&mut m, last + INTERVAL, 20, 100);
+    assert_eq!(m.rating(t).quality, LinkQuality::Good);
+}
