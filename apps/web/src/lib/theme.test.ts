@@ -323,6 +323,70 @@ describe("colour scheme tokens", () => {
   });
 });
 
+const SAFETY_HUES = { info: 213, warning: 25, alert: 5, caution: 45, ok: 146 } as const;
+
+/** Status colours in a scheme block are safety colours, not scheme colours. */
+const STATUS_TOKENS = new Set(["--gs-ok", "--gs-warn", "--gs-bad", "--gs-error", "--gs-on-error"]);
+
+/** "token: safety name" for every colour within 20 degrees of a safety hue; greys have no hue. */
+function nearSafetyHue(colours: ReadonlyMap<string, string>): string[] {
+  return [...colours].flatMap(([name, hex]) => {
+    if (STATUS_TOKENS.has(name) || !/^#[0-9a-f]{6}$/i.test(hex)) return [];
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [
+      number,
+      number,
+      number,
+    ];
+    const max = Math.max(r, g, b);
+    const chroma = max - Math.min(r, g, b);
+    if (chroma < 4) return [];
+    const sector =
+      max === r ? (g - b) / chroma : max === g ? 2 + (b - r) / chroma : 4 + (r - g) / chroma;
+    const hue = (sector * 60 + 360) % 360;
+    return Object.entries(SAFETY_HUES)
+      .filter(([, safety]) => Math.abs(((hue - safety + 540) % 360) - 180) < 20)
+      .map(([safety]) => `${name}: ${safety}`);
+  });
+}
+
+describe("Horizont tokens", () => {
+  // spec: ui-appearance/dusk-tokens
+  it("Dusk uses the Horizont tokens within the contrast floors", () => {
+    const dusk = tokens(':root[data-scheme="dusk"]');
+    expect(dusk.get("--gs-bg")).toBe("#0d0b16");
+    expect(dusk.get("--gs-on-bg")).toBe("#edeaf6");
+    expect(dusk.get("--gs-primary")).toBe("#b7a6f5");
+    for (const scheme of ["dusk", "day"]) {
+      const t = tokens(`:root[data-scheme="${scheme}"]`);
+      for (const surface of [
+        "bg",
+        "surface",
+        "surface-low",
+        "surface-variant",
+        "surface-highest",
+      ]) {
+        const on = t.get(`--gs-${surface}`)!;
+        expect(contrast(t.get("--gs-on-bg")!, on), surface).toBeGreaterThanOrEqual(7);
+        expect(contrast(t.get("--gs-on-surface-variant")!, on), surface).toBeGreaterThanOrEqual(
+          4.5,
+        );
+      }
+    }
+  });
+
+  // spec: ui-appearance/horizont-hues-keep-away-from-safety-hues
+  it.each(["dusk", "day"])("%s: no scheme colour lies within 20 degrees of a safety hue", (s) => {
+    expect(nearSafetyHue(tokens(`:root[data-scheme="${s}"]`))).toEqual([]);
+  });
+
+  // spec: ui-appearance/a-scheme-colour-near-info-blue-failure
+  it("a scheme colour near info blue fails the check", () => {
+    // Hue 200 degrees, 13 from info (213).
+    const colours = new Map([...tokens(':root[data-scheme="dusk"]'), ["--gs-added", "#0088cc"]]);
+    expect(nearSafetyHue(colours)).toEqual(["--gs-added: info"]);
+  });
+});
+
 /*
  * Cross-check of theme.css against the Compose theme (Theme.kt): the two hand-written token files
  * must carry the same colours. This test goes away once `add-quality-gates` generates both files
@@ -363,9 +427,16 @@ describe("theme.css matches Theme.kt", () => {
     ["--gs-on-surface-variant", "onSurfaceVariant"],
     ["--gs-outline", "outline"],
     ["--gs-border", "outlineVariant"],
+    ["--gs-primary", "primary"],
+    ["--gs-on-primary", "onPrimary"],
     ["--gs-primary-container", "primaryContainer"],
+    ["--gs-on-primary-container", "onPrimaryContainer"],
     ["--gs-secondary-container", "secondaryContainer"],
+    ["--gs-on-secondary-container", "onSecondaryContainer"],
+    ["--gs-tertiary", "tertiary"],
+    ["--gs-on-tertiary", "onTertiary"],
     ["--gs-tertiary-container", "tertiaryContainer"],
+    ["--gs-on-tertiary-container", "onTertiaryContainer"],
     ["--gs-error", "error"],
     ["--gs-on-error", "onError"],
   ];

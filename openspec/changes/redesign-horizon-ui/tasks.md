@@ -17,9 +17,9 @@ These are briefs for the `implementer` sub-agent.
 
 Scenarios: `ui-appearance/dusk-tokens`, `ui-appearance/horizont-hues-keep-away-from-safety-hues`, `ui-appearance/a-scheme-colour-near-info-blue-failure`
 
-- [ ] 1.1 Red: extend the Android token test and the web token test (Vitest on `theme.css`) with the three scenarios; the failure case feeds a colour of hue 200° into the check.
-- [ ] 1.2 Green: map the tokens of design D1 onto the Material slots in `Theme.kt` and the CSS variables in `theme.css`; derive Day from the same roles within the contrast floors; retire the teal `tertiary`. Add one test that compares the Kotlin and the CSS values, or generate both from one source, whichever is smaller.
-- [ ] 1.3 Re-record the screenshot baselines in the build image and commit with the tests green.
+- [x] 1.1 Red: extend the Android token test and the web token test (Vitest on `theme.css`) with the three scenarios; the failure case feeds a colour of hue 200° into the check.
+- [x] 1.2 Green: map the tokens of design D1 onto the Material slots in `Theme.kt` and the CSS variables in `theme.css`; derive Day from the same roles within the contrast floors; retire the teal `tertiary`. Add one test that compares the Kotlin and the CSS values, or generate both from one source, whichever is smaller.
+- [x] 1.3 Re-record the screenshot baselines in the build image and commit with the tests green.
 
 ## 2. Slice: two bundled typefaces
 

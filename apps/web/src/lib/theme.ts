@@ -28,8 +28,8 @@ export const THEME_STORAGE_KEY = "guardedsleep.theme";
 
 /** Browser chrome colour per theme (`<meta name="theme-color">`). */
 export const THEME_COLOR: Record<AppliedTheme, string> = {
-  dark: "#141218",
-  light: "#faf7f4",
+  dark: "#0d0b16",
+  light: "#f9f8fe",
   dim: "#000000",
 };
 
