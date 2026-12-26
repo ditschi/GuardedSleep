@@ -1,13 +1,9 @@
 package org.guardedsleep.app
 
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import org.guardedsleep.app.lan.LanAddress
-import org.guardedsleep.app.lan.LanHost
-import org.guardedsleep.app.link.NetworkWatcher
 import org.guardedsleep.app.pairing.PairingPayload
 import org.guardedsleep.app.pairing.PairingPayload.Companion.Result
-import org.guardedsleep.app.signaling.SignalingFactory
 import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.PairingPhase
 import org.guardedsleep.app.ui.model.Role
@@ -16,70 +12,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import uniffi.guardedsleep_core.LinkInput
 
-/** A recording [LanHost]: what the controller asked of the listener and the discovery. */
-internal class FakeLan(@Volatile var address: LanAddress? = LanAddress("192.168.1.20", 47800)) :
-    LanHost {
-    val calls = CopyOnWriteArrayList<String>()
-    @Volatile var found: ((LanAddress) -> Unit)? = null
-    @Volatile var failed: (() -> Unit)? = null
-    @Volatile private var bound = false
-
-    /** The handles the open listener admits; like [LanListener], a closed one keeps none. */
-    val admitted: MutableSet<String> = ConcurrentHashMap.newKeySet()
-
-    override fun open(): LanAddress? {
-        calls += "open"
-        if (address != null) bound = true
-        return address
-    }
-
-    override fun register(handle: String, psk: ByteArray) {
-        calls += "register"
-        if (bound) admitted += handle
-    }
-
-    override fun unregister(handle: String) {
-        calls += "unregister"
-        admitted -= handle
-    }
-
-    override fun babySignaling(network: SignalingFactory): SignalingFactory {
-        calls += "own"
-        return network
-    }
-
-    override fun close() {
-        calls += "close"
-        bound = false
-        admitted.clear()
-    }
-
-    override fun browse(onFound: (LanAddress) -> Unit, onFailed: () -> Unit) {
-        calls += "browse"
-        found = onFound
-        failed = onFailed
-    }
-
-    override fun stopBrowse() {
-        calls += "stopBrowse"
-    }
-}
-
-/** A [NetworkWatcher] the test fires by hand. */
-internal class FakeNetwork : NetworkWatcher {
-    @Volatile private var onAvailable: () -> Unit = {}
-
-    override fun start(onAvailable: () -> Unit) {
-        this.onAvailable = onAvailable
-    }
-
-    override fun stop() = Unit
-
-    fun changed() = onAvailable()
-}
-
 /** The controller's use of the LAN host (`add-offline-lan` 2.1 and 2.3). */
-class LanControllerTest : LinkHarness() {
+class LanControllerTest : LanHarness() {
     private fun inviteUrls(baby: Unit2): List<String> {
         val code = baby.controller.pairing.value!!.codePayload!!
         val ok = PairingPayload.parse(code, scheduler.wallMs()) as Result.Ok
@@ -214,87 +148,6 @@ class LanControllerTest : LinkHarness() {
         assertTrue("the baby takes the own one: ${lan.calls}", "own" in lan.calls)
     }
 
-    /** A baby unit whose address a test can move, with the inputs of its core. */
-    private inner class RoamingBaby(
-        name: String,
-        address: LanAddress? = LanAddress("192.168.1.20", 47800),
-    ) {
-        val lan = FakeLan(address)
-        private val net = FakeNetwork()
-        val taps = CopyOnWriteArrayList<LinkInput>()
-        val unit =
-            unit(name, Role.BABY, UnitOptions(lan = lan, network = net, inputTap = { taps += it }))
-
-        fun moveTo(host: String?) {
-            lan.address = host?.let { LanAddress(it, 47800) }
-            net.changed()
-            scheduler.runUntilIdle()
-        }
-    }
-
-    // spec: offline-lan/address-appears-after-the-start
-    @Test
-    fun monitoringStartedWithoutAnAddressOpensAndAdmitsWhenOneAppears() {
-        val hub = MonitoringHub(address = null)
-        assertEquals("nothing to tell yet: ${hub.taps}", 0, hub.taps.listeners().size)
-        hub.moveTo("192.168.1.77")
-        assertEquals(setOf("pairing-1", "pairing-2"), hub.lan.admitted.toSet())
-        assertEquals("each link is told to join: ${hub.taps}", 2, hub.joinedAt("192.168.1.77"))
-    }
-
-    // spec: offline-lan/address-appears-after-the-start
-    @Test
-    fun anInviteShownWithoutAnAddressAdmitsItsKeyWhenOneAppears() {
-        val roaming = RoamingBaby("lan-invite-late", address = null)
-        roaming.unit.controller.startPairing()
-        scheduler.runUntilIdle()
-        roaming.moveTo("192.168.1.77")
-        assertEquals("the invite's key: ${roaming.lan.calls}", 1, roaming.lan.admitted.size)
-        assertTrue(roaming.taps.listeners().any { it.host == "192.168.1.77" && it.join })
-    }
-
-    // spec: offline-lan/address-appears-after-the-session-ended
-    @Test
-    fun anAddressThatAppearsAfterMonitoringStoppedOpensNothing() {
-        val roaming = RoamingBaby("lan-late-stop", address = null)
-        val baby = roaming.unit
-        baby.pairings.store(Role.BABY, ConnectionId("1")).save(savedPairing(1, "Parent", true))
-        baby.controller.chooseRole(Role.BABY)
-        baby.controller.startMonitoring()
-        await("monitoring") { baby.controller.app.value.monitoring }
-        baby.controller.stopMonitoring()
-        scheduler.runUntilIdle()
-        roaming.moveTo("192.168.1.77")
-        assertEquals("close", roaming.lan.calls.last())
-    }
-
-    // spec: offline-lan/address-appears-after-the-session-ended
-    @Test
-    fun anAddressThatAppearsAfterTheInviteWasCancelledOpensNothing() {
-        val roaming = RoamingBaby("lan-late-cancel", address = null)
-        roaming.unit.controller.startPairing()
-        scheduler.runUntilIdle()
-        roaming.unit.controller.cancelPairing()
-        scheduler.runUntilIdle()
-        roaming.moveTo("192.168.1.77")
-        assertEquals("close", roaming.lan.calls.last())
-    }
-
-    private fun CopyOnWriteArrayList<LinkInput>.listeners() =
-        filterIsInstance<LinkInput.LanListener>()
-
-    /** A baby unit with two saved parent devices, so a monitoring run has two links. */
-    private fun babyWithTwoPairings(lan: FakeLan, net: FakeNetwork, taps: MutableList<LinkInput>) =
-        unit("lan-hub", Role.BABY, UnitOptions(lan = lan, network = net, inputTap = { taps += it }))
-            .also { baby ->
-                (1..2).forEach {
-                    baby.pairings
-                        .store(Role.BABY, ConnectionId("$it"))
-                        .save(savedPairing(it, "Parent $it", manager = it == 1))
-                }
-                baby.controller.chooseRole(Role.BABY)
-            }
-
     // spec: offline-lan/pairing-by-qr-code-without-internet
     @Test
     fun theFirstInviteRunTellsTheCoreToWaitOnItsOwnListener() {
@@ -339,27 +192,5 @@ class LanControllerTest : LinkHarness() {
             2,
             hub.joinedAt("192.168.1.77"),
         )
-    }
-
-    /** A monitoring baby unit with two saved parent devices, whose address a test can move. */
-    private inner class MonitoringHub(address: LanAddress?) {
-        val lan = FakeLan(address)
-        private val net = FakeNetwork()
-        val taps = CopyOnWriteArrayList<LinkInput>()
-
-        init {
-            val baby = babyWithTwoPairings(lan, net, taps)
-            baby.controller.startMonitoring()
-            await("monitoring") { baby.controller.app.value.monitoring }
-            scheduler.runUntilIdle()
-        }
-
-        fun moveTo(host: String) {
-            lan.address = LanAddress(host, 47800)
-            net.changed()
-            scheduler.runUntilIdle()
-        }
-
-        fun joinedAt(host: String) = taps.listeners().count { it.host == host && it.join }
     }
 }

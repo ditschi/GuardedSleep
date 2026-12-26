@@ -261,7 +261,10 @@ private constructor(
                         },
                     network =
                         object : NetworkWatcher {
-                            override fun start(onAvailable: () -> Unit) {
+                            override fun start(
+                                onAvailable: () -> Unit,
+                                onAddressesChanged: () -> Unit,
+                            ) {
                                 this@Phone.onAvailable = onAvailable
                             }
 

@@ -24,11 +24,14 @@ internal class LanSession(
     private var monitoring = false
     private var inviteSlot: ConnectionId? = null
 
-    /** The keys of invites not saved yet: the listener keeps none while it is closed. */
+    /** The listener has opened since the last close and holds this session's keys. */
+    private var keysAdmitted = false
+
+    /** The keys of showing invites: the listener keeps none while it is closed. */
     private val pendingKeys = mutableMapOf<ConnectionId, String>()
 
     /** The `ws://` entry for a new invite, or null without a private address (nothing is bound). */
-    @Synchronized fun inviteUrl(): String? = lan.open()?.wsUrl
+    @Synchronized fun inviteUrl(): String? = openAndAdmit()?.wsUrl
 
     /** Admits the joiner of the invite that carries [psk] (base64url). */
     @Synchronized
@@ -46,20 +49,28 @@ internal class LanSession(
     @Synchronized
     fun admitPending(run: Run, psk: String) {
         pendingKeys[run.slot] = psk
+        val address = openAndAdmit()
         register(run.slot, psk)
-        val address = lan.open() ?: return
-        run.runner.input(listenerAt(address))
+        address?.let { run.runner.input(listenerAt(it)) }
     }
 
     /**
-     * Opens the listener and admits every key of the session: it keeps none from before it was
-     * open. Null while the phone has no private address.
+     * Opens the listener. When it newly opened, admits every key of the session: it keeps none
+     * from before it was open. Null while the phone has no private address.
      */
     private fun openAndAdmit(): LanAddress? {
         val address = lan.open() ?: return null
-        if (monitoring) registerSaved()
-        pendingKeys.forEach { (slot, psk) -> register(slot, psk) }
+        if (!keysAdmitted) {
+            keysAdmitted = true
+            if (monitoring) registerSaved()
+            pendingKeys.forEach { (slot, psk) -> register(slot, psk) }
+        }
         return address
+    }
+
+    private fun close() {
+        keysAdmitted = false
+        lan.close()
     }
 
     private fun registerSaved() =
@@ -77,14 +88,20 @@ internal class LanSession(
     /** The invite ended (cancelled or expired): nothing stays open unless monitoring is. */
     @Synchronized
     fun inviteEnded() {
-        // The invite's key frees its admission slot, unless the invite became a saved pairing.
-        inviteSlot?.takeIf { it !in pairings.savedIds(Role.BABY) }?.let(::forgotten)
+        inviteSlot?.let(::released)
         inviteSlot = null
         if (!monitoringActive()) {
             listening = false
             pendingKeys.clear()
-            lan.close()
+            close()
         }
+    }
+
+    /** An invite's key frees its admission slot, unless the invite became a saved pairing. */
+    @Synchronized
+    fun released(slot: ConnectionId) {
+        pendingKeys.remove(slot)
+        if (slot !in pairings.savedIds(Role.BABY)) forgotten(slot)
     }
 
     /**
@@ -96,6 +113,8 @@ internal class LanSession(
         if (run.role != Role.BABY) return
         listening = true
         monitoring = true
+        // Open for an invite already: the saved pairings are still to be admitted.
+        keysAdmitted = false
         openAndAdmit()?.let { tell(run, listenerAt(it)) }
     }
 
@@ -135,7 +154,7 @@ internal class LanSession(
         monitoring = false
         pendingKeys.clear()
         run?.takeIf { it.role == Role.BABY }?.let { tell(it, LinkInput.LanListenerStopped) }
-        lan.close()
+        close()
     }
 
     @Synchronized

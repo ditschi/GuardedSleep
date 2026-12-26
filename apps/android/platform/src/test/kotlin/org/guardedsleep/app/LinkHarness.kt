@@ -240,7 +240,10 @@ abstract class LinkHarness {
                 network =
                     options.network
                         ?: object : NetworkWatcher {
-                            override fun start(onAvailable: () -> Unit) = Unit
+                            override fun start(
+                                onAvailable: () -> Unit,
+                                onAddressesChanged: () -> Unit,
+                            ) = Unit
 
                             override fun stop() = Unit
                         },
