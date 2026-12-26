@@ -155,12 +155,12 @@ Playwright at 1280 px and 800 px viewports.
 
 - confirmed: a device paired only as a baby device, with the parent devices "Anna's phone" (last used yesterday) and "Ben's phone", opens Home: the baby card shows the filled button "Start listening" under its header, and a tap starts the baby role exactly as a tap on the row "Anna's phone" does today.
 - confirmed: a device paired in both roles with the parent card as favourite: the parent card is first and unchanged, and the baby card below it carries the same button.
-- proposed (failure): the microphone permission is missing: the button reads "Allow microphone" and nothing starts until it is granted.
-- proposed (failure): no parent device is paired: the baby card shows no start button, only "Add parent device".
+- confirmed (failure): the microphone permission is missing: the button reads "Allow microphone" and nothing starts until it is granted.
+- confirmed (failure): no parent device is paired: the baby card shows no start button, only "Add parent device".
 
 ### Questions
 
-- [x] Q12 Does the baby card get the button "Start listening" (per card, not one pinned button for the whole screen), with everything else on Home as built? Yes: the owner saw both frames drawn and accepted them (2026-12-26). The two failure examples above were not drawn and stay proposed; the microphone case is already covered by `device-setup` "Baby unit permission gate before connecting".
+- [x] Q12 Does the baby card get the button "Start listening" (per card, not one pinned button for the whole screen), with everything else on Home as built? Yes: the owner saw both frames drawn and accepted them (2026-12-26). The owner confirmed the two failure examples above on 2026-12-26 ("yes, all seven").
 - [x] Q13 Does the baby role stay without automatic start? Yes, nothing changes there (owner, 2026-12-26).
 
 ### Seam
@@ -182,3 +182,14 @@ Kotlin acceptance DSL (what starts, in which role); Roborazzi snapshot of Home; 
 ### Seam
 
 Compose UI test of the permission screen with a fake permission state; the acceptance DSL does not cover system dialogs.
+
+## Owner decisions for the unattended run (2026-12-26)
+
+The owner answered "yes, all seven" to these, so that the change can be applied without further questions:
+
+- [x] Pull requests of this change merge by auto-merge (squash) once CI is green.
+- [x] The two font families may be downloaded from the official Google Fonts repository; on a licence or numeral problem Plus Jakarta Sans stays for the affected part.
+- [x] A `CRITICAL` finding of the Critical Reviewer against the connected line or the level 1 tint keeps the built variant for that point; the owner is told the next day.
+- [x] Day is derived from the Horizont roles by the contrast rules; it is not drawn.
+- [x] Order if the night is too short: tokens and typefaces, status bar and level 1, monitor and dock, start button, permissions, Settings symbols and logo, web two-column layout.
+- [x] On an unclear point three independent agents are asked and their common line is taken; a point that touches alert behaviour or the security model is not built and waits for the owner.

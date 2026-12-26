@@ -63,7 +63,7 @@ Scenarios: `web-client/wide-window`, `web-client/narrow-window`, `web-client/sou
 
 ## 7. Slice: start button on the baby role card
 
-Scenarios: `device-setup/baby-only-device`, `device-setup/both-roles-with-the-parent-card-first`
+Scenarios: `device-setup/baby-only-device`, `device-setup/both-roles-with-the-parent-card-first`, `device-setup/microphone-missing-on-the-baby-card-failure`, `device-setup/no-parent-device-paired-failure`
 
 - [ ] 7.1 Check first, read only: that starting the baby role with one pairing serves every saved parent device the same way (`RoleHomeScreens.kt`, the controller's start call, `multi-parent-pairings`). If it does not, stop and report before building the button.
 - [ ] 7.2 Red: an acceptance DSL test that the button starts the baby role exactly as the row of the last used parent device does; a Compose test for the button on both Home variants.
