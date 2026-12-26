@@ -26,7 +26,7 @@ impl Link {
             return;
         };
         if join {
-            self.join_listener(&entry.url, out);
+            self.join_listener(&entry, out);
         } else {
             self.keep_off_listener(&entry.url, out);
         }
@@ -43,16 +43,20 @@ impl Link {
         self.leave_listener(out);
     }
 
-    /// Moves the listener's mailbox to `url`; it opens on the normal backoff.
-    fn join_listener(&mut self, url: &str, out: &mut Vec<LinkAction>) {
-        if self.mb.current_listener().is_some_and(|m| m.url == url) {
+    /// Moves the listener's mailbox to `entry`; it opens on the normal backoff.
+    fn join_listener(&mut self, entry: &InviteMailbox, out: &mut Vec<LinkAction>) {
+        if self
+            .mb
+            .current_listener()
+            .is_some_and(|m| m.url == entry.url)
+        {
             return;
         }
         self.leave_listener(out);
-        if let Some(id) = self.mb.listener_slot(url) {
+        if let Some(id) = self.mb.listener_slot(entry) {
             self.close_relay(id, out);
         }
-        self.mb.set_listener(url);
+        self.mb.set_listener(entry);
     }
 
     fn leave_listener(&mut self, out: &mut Vec<LinkAction>) {

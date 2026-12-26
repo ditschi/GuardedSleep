@@ -1,5 +1,6 @@
 //! The mailbox set around the baby's own LAN listener entry: one LAN entry of the listener, the
 //! set capped at six, and the parent's merge dropping the stale address.
+// aihealth: disable=primitive_obsession -- the helpers take addresses, clock readings in ms and mailbox ids, as the inputs they feed do
 
 use super::common::*;
 use crate::invite::{InviteMailbox, MAX_MAILBOXES};
@@ -123,6 +124,16 @@ fn admit(l: &mut Link, now: u64, id: u32) {
     );
 }
 
+/// A baby admitted on its own listener at [`OWN`], with the id of that mailbox.
+fn baby_on_own_listener() -> (Link, u32) {
+    let mut l = started_baby(vec![relay("wss://relay.test")]);
+    let opens = opens_after(&mut l, 1, listener_at("192.168.1.20", true));
+    assert_eq!(opens, [OWN]);
+    let id = mailbox_of(&l, OWN);
+    admit(&mut l, 2_000, id);
+    (l, id)
+}
+
 #[test]
 fn a_configured_entry_of_the_own_address_is_the_one_own_mailbox() {
     // spec: offline-lan/both-units-meet-on-the-baby-s-listener
@@ -139,13 +150,7 @@ fn a_configured_entry_of_the_own_address_is_the_one_own_mailbox() {
 #[test]
 fn the_own_mailbox_moves_with_the_listener_and_keeps_its_id() {
     // spec: offline-lan/own-listener-moves-to-a-new-address
-    let mut l = started_baby(vec![relay("wss://relay.test")]);
-    assert_eq!(
-        opens_after(&mut l, 1, listener_at("192.168.1.20", true)),
-        [OWN]
-    );
-    let id = mailbox_of(&l, OWN);
-    admit(&mut l, 2_000, id);
+    let (mut l, id) = baby_on_own_listener();
     let moved = l.handle(3_000, listener_at("192.168.1.77", true));
     assert!(
         moved.contains(&LinkAction::CloseMailbox { id }),
@@ -162,13 +167,7 @@ fn the_own_mailbox_moves_with_the_listener_and_keeps_its_id() {
 #[test]
 fn a_stopped_listener_is_left_and_not_joined_again_until_it_is_back() {
     // spec: offline-lan/own-listener-stops
-    let mut l = started_baby(vec![relay("wss://relay.test")]);
-    assert_eq!(
-        opens_after(&mut l, 1, listener_at("192.168.1.20", true)),
-        [OWN]
-    );
-    let id = mailbox_of(&l, OWN);
-    admit(&mut l, 2_000, id);
+    let (mut l, id) = baby_on_own_listener();
     let stopped = l.handle(3_000, LinkInput::LanListenerStopped);
     assert!(
         stopped.contains(&LinkAction::CloseMailbox { id }),
@@ -218,13 +217,7 @@ fn the_own_listener_does_not_change_the_cause_of_a_server_outage() {
 #[test]
 fn a_server_that_refuses_the_version_is_reported_despite_the_own_listener() {
     // spec: offline-lan/own-listener-hides-no-server-outage
-    let mut l = started_baby(vec![relay("wss://relay.test")]);
-    assert_eq!(
-        opens_after(&mut l, 1, listener_at("192.168.1.20", true)),
-        [OWN]
-    );
-    let own = mailbox_of(&l, OWN);
-    admit(&mut l, 2_000, own);
+    let (mut l, _) = baby_on_own_listener();
     l.handle(3_000, LinkInput::MailboxOpened { id: 0 });
     let refused = json!({"type":"error","code":"UNSUPPORTED_PROTOCOL","message":"x"});
     frame(&mut l, at(3_001), 0, refused);

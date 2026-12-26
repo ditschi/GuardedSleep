@@ -11,6 +11,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::invite::InviteMailbox;
+
 use crate::ice::{RelayHost, RelayIce};
 use crate::protocol::Member;
 
@@ -325,10 +327,10 @@ impl MailboxSet {
             .find(|m| m.listener == ListenerRole::Current)
     }
 
-    /// The slot [`Self::set_listener`] takes for `url`: the mailbox of that address, otherwise one
+    /// The slot [`Self::set_listener`] takes for `entry`: the mailbox of its address, otherwise one
     /// the listener left. `None`: a new one.
-    pub fn listener_slot(&self, url: &str) -> Option<MailboxId> {
-        let same = self.relays.iter().find(|m| m.url == url);
+    pub fn listener_slot(&self, entry: &InviteMailbox) -> Option<MailboxId> {
+        let same = self.relays.iter().find(|m| m.url == entry.url);
         same.or_else(|| {
             self.relays
                 .iter()
@@ -337,13 +339,13 @@ impl MailboxSet {
         .map(|m| m.id)
     }
 
-    /// Makes `url` the one mailbox of the listener, with a fresh state. The caller closes the
+    /// Makes `entry` the one mailbox of the listener, with a fresh state. The caller closes the
     /// sockets of the current listener and of [`Self::listener_slot`] first.
-    pub fn set_listener(&mut self, url: &str) {
-        let slot = self.listener_slot(url);
+    pub fn set_listener(&mut self, entry: &InviteMailbox) {
+        let slot = self.listener_slot(entry);
         self.leave_listener();
         let id = slot.unwrap_or_else(|| u32::try_from(self.relays.len()).unwrap_or(u32::MAX));
-        let mut own = Mailbox::new(id, MailboxKind::Lan, url.to_owned());
+        let mut own = Mailbox::new(id, MailboxKind::Lan, entry.url.clone());
         own.listener = ListenerRole::Current;
         match self.relays.get_mut(id as usize) {
             Some(slot) => *slot = own,
