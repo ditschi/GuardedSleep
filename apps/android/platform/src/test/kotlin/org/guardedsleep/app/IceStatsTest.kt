@@ -34,7 +34,10 @@ class IceStatsTest {
 
     @Test
     fun theSelectedPairGivesRttCountersAndTheLocalCandidateType() {
-        assertEquals(IceCounters("P1", 42, 10, 9, CandidateType.RELAY), IceStatsParser.parse(selected))
+        assertEquals(
+            IceCounters("P1", 42, 10, 9, CandidateType.RELAY),
+            IceStatsParser.parse(selected),
+        )
     }
 
     @Test

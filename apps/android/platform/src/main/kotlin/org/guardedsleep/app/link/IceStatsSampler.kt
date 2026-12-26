@@ -6,8 +6,8 @@ import uniffi.guardedsleep_core.NetworkType
 
 /**
  * Turns the cumulative ICE counters of one attempt into the per-interval figures the core rates
- * (`LinkInput.IceStats`). The first reading of a selected pair, after a new [attempt] too, is only a
- * baseline: its totals count checks of before the interval.
+ * (`LinkInput.IceStats`). The first reading of a selected pair, after a new [attempt] too, is only
+ * a baseline: its totals count checks of before the interval.
  */
 class IceStatsSampler(private val network: () -> NetworkType?) {
     private var selected: Pair<UInt, String>? = null
