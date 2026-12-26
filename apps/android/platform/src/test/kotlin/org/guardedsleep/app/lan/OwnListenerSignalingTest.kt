@@ -1,10 +1,7 @@
 package org.guardedsleep.app.lan
 
-import java.io.InputStream
 import java.net.InetSocketAddress
-import java.net.ServerSocket
 import java.net.Socket
-import java.util.Base64
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.LinkedBlockingQueue
@@ -57,16 +54,19 @@ class OwnListenerSignalingTest {
 
         val parent = parent(address.port)
         val input = parent.getInputStream()
-        val nonce = field(checkNotNull(readFrame(input)), "nonce")
+        val nonce = field(checkNotNull(readServerFrame(input)), "nonce")
         writeFrame(parent, admit("parent", nonce))
-        assertTrue("the parent is welcomed", checkNotNull(readFrame(input)).contains("welcome"))
+        assertTrue(
+            "the parent is welcomed",
+            checkNotNull(readServerFrame(input)).contains("welcome"),
+        )
 
         writeFrame(parent, """{"type":"signal","payload":{"from":"parent"}}""")
         val atBaby = baby.awaitFrame("signal")
         assertTrue("the parent's signal reaches the baby: $atBaby", atBaby.contains("parent"))
         assertTrue(baby.transport.send(SignalingFrame(SIGNAL_FROM_BABY)))
-        var atParent = checkNotNull(readFrame(input))
-        while (!atParent.contains("\"signal\"")) atParent = checkNotNull(readFrame(input))
+        var atParent = checkNotNull(readServerFrame(input))
+        while (!atParent.contains("\"signal\"")) atParent = checkNotNull(readServerFrame(input))
         assertTrue("the baby's signal reaches the parent: $atParent", atParent.contains("baby"))
         assertEquals("no socket for the own address", emptyList<String>(), network.urls)
     }
@@ -133,9 +133,9 @@ class OwnListenerSignalingTest {
         listOf(keys.first(), keys.last()).forEach { key ->
             val parent = parent(address.port)
             val input = parent.getInputStream()
-            val nonce = field(checkNotNull(readFrame(input)), "nonce")
+            val nonce = field(checkNotNull(readServerFrame(input)), "nonce")
             writeFrame(parent, admit("parent", nonce, key))
-            assertTrue(checkNotNull(readFrame(input)).contains("welcome"))
+            assertTrue(checkNotNull(readServerFrame(input)).contains("welcome"))
         }
     }
 
@@ -150,9 +150,9 @@ class OwnListenerSignalingTest {
             babies.take(4).mapIndexed { i, (_, key) ->
                 val parent = parent(address.port, "127.0.0.${2 + i / 2}", upgraded = true)
                 val input = parent.getInputStream()
-                val nonce = field(checkNotNull(readFrame(input)), "nonce")
+                val nonce = field(checkNotNull(readServerFrame(input)), "nonce")
                 writeFrame(parent, admit("parent", nonce, key))
-                assertTrue(checkNotNull(readFrame(input)).contains("welcome"))
+                assertTrue(checkNotNull(readServerFrame(input)).contains("welcome"))
                 parent
             }
         (0 until 4).forEach { i ->
@@ -266,7 +266,7 @@ class OwnListenerSignalingTest {
 
     /** The first frame a new network socket from [from] gets. */
     private fun firstFrame(port: Int, from: String): String =
-        checkNotNull(readFrame(parent(port, from, upgraded = true).getInputStream()))
+        checkNotNull(readServerFrame(parent(port, from, upgraded = true).getInputStream()))
 
     private fun ownThreads(): Set<Thread> =
         Thread.getAllStackTraces().keys.filter { it.name == "lan-own" }.toSet()
@@ -378,21 +378,9 @@ class OwnListenerSignalingTest {
         s.bind(InetSocketAddress(from, 0))
         s.connect(InetSocketAddress("127.0.0.1", port), 1000)
         s.soTimeout = 7000
-        val key = Base64.getEncoder().encodeToString("the sample nonce".toByteArray())
-        s.getOutputStream()
-            .write(
-                ("GET / HTTP/1.1\r\nHost: 127.0.0.1\r\nUpgrade: websocket\r\n" +
-                        "Connection: Upgrade\r\nSec-WebSocket-Key: $key\r\n" +
-                        "Sec-WebSocket-Version: 13\r\n\r\n")
-                    .toByteArray()
-            )
+        requestUpgrade(s)
         if (upgraded) {
-            val head = StringBuilder()
-            while (!head.endsWith("\r\n\r\n")) {
-                val b = s.getInputStream().read()
-                check(b >= 0) { "no upgrade" }
-                head.append(b.toChar())
-            }
+            check(readHead(s.getInputStream()).endsWith("\r\n\r\n")) { "no upgrade" }
         }
         return s
     }
@@ -411,24 +399,6 @@ class OwnListenerSignalingTest {
                 )
         s.getOutputStream().write(head + ByteArray(4) + body)
     }
-
-    /** The text of the next server frame, or null when the socket ends. */
-    private fun readFrame(input: InputStream): String? {
-        val opcode = input.read()
-        var len = input.read()
-        if (opcode < 0 || len < 0) return null
-        if (len == 126) len = (input.read() shl 8) or input.read()
-        val payload = ByteArray(len)
-        var got = 0
-        while (got < len) {
-            val n = input.read(payload, got, len - got)
-            if (n < 0) return null
-            got += n
-        }
-        return String(payload, Charsets.UTF_8)
-    }
-
-    private fun freePort(): Int = ServerSocket(0).use { it.localPort }
 
     private companion object {
         const val WAIT_S = 3L

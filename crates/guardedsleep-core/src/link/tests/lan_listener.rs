@@ -34,20 +34,8 @@ fn the_parent_drops_the_stale_lan_entry_when_the_baby_sends_its_new_one() {
 
 /// A started baby with `mailboxes` that was told its listener is at 192.168.1.20:8787.
 fn listening_baby(mailboxes: Vec<InviteMailbox>) -> Link {
-    let mut c = cfg(Role::Baby);
-    c.mailboxes = mailboxes;
-    let mut l = Link::new(c).unwrap();
-    l.handle(0, LinkInput::Start { entropy: 1 });
-    let host = "192.168.1.20".into();
-    let join = false;
-    l.handle(
-        1,
-        LinkInput::LanListener {
-            host,
-            port: 8787,
-            join,
-        },
-    );
+    let mut l = started_baby(mailboxes);
+    l.handle(1, listener_at("192.168.1.20", false));
     l
 }
 
@@ -292,10 +280,7 @@ fn the_own_mailbox_opens_again_at_once_when_verification_is_lost() {
 #[test]
 fn the_own_listener_does_not_lift_the_update_required_hint() {
     // spec: offline-lan/own-listener-hides-no-server-outage
-    let mut c = cfg(Role::Baby);
-    c.mailboxes = vec![relay("wss://relay.test")];
-    let mut l = Link::new(c).unwrap();
-    l.handle(0, LinkInput::Start { entropy: 1 });
+    let mut l = started_baby(vec![relay("wss://relay.test")]);
     // A link that once verified keeps running and only shows the hint.
     l.outage.ever_verified = true;
     l.trust_for_test();

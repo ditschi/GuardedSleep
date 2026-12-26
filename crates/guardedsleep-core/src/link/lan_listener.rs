@@ -53,10 +53,11 @@ impl Link {
             return;
         }
         self.leave_listener(out);
-        if let Some(id) = self.mb.listener_slot(entry) {
+        let slot = self.mb.listener_slot(entry);
+        if let Some(id) = slot {
             self.close_relay(id, out);
         }
-        self.mb.set_listener(entry);
+        self.mb.set_listener(slot, entry);
     }
 
     fn leave_listener(&mut self, out: &mut Vec<LinkAction>) {

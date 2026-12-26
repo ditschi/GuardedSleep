@@ -339,11 +339,10 @@ impl MailboxSet {
         .map(|m| m.id)
     }
 
-    /// Makes `entry` the one mailbox of the listener, with a fresh state. The caller closes the
-    /// sockets of the current listener and of [`Self::listener_slot`] first.
-    pub fn set_listener(&mut self, entry: &InviteMailbox) {
-        let slot = self.listener_slot(entry);
-        self.leave_listener();
+    /// Makes `entry` the one mailbox of the listener, with a fresh state, in `slot`, the
+    /// [`Self::listener_slot`] of `entry`. The caller first leaves the current listener, so that a
+    /// former one never stays current, and closes the sockets of both.
+    pub fn set_listener(&mut self, slot: Option<MailboxId>, entry: &InviteMailbox) {
         let id = slot.unwrap_or_else(|| u32::try_from(self.relays.len()).unwrap_or(u32::MAX));
         let mut own = Mailbox::new(id, MailboxKind::Lan, entry.url.clone());
         own.listener = ListenerRole::Current;

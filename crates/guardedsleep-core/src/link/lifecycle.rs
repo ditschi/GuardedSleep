@@ -58,7 +58,8 @@ impl Link {
         // was not running.
         fresh.own_lan = self.own_lan.take();
         if let (Some(own), Some(_)) = (&fresh.own_lan, self.mb.current_listener()) {
-            fresh.mb.set_listener(own);
+            let slot = fresh.mb.listener_slot(own);
+            fresh.mb.set_listener(slot, own);
         }
         fresh.sync_session_pin();
         *self = fresh;
