@@ -2,22 +2,25 @@
 package org.guardedsleep.app.lan
 
 import android.content.Context
+import android.content.res.Configuration
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import java.net.InetAddress
 import java.util.concurrent.Executor
 import org.guardedsleep.app.net.MAX_PORT
 
 /**
  * Parent-side discovery of baby listeners (`add-offline-lan` 2.3): `_guardedsleep._tcp` through
- * [NsdManager]. It reports each resolved address once and never retries: rotation and budget are
- * the core's. TXT records are not read and nothing is logged.
+ * [NsdManager]. Rotation and budget are the core's; only an unanswered or failed resolve is tried
+ * again. TXT records are not read and nothing is logged.
  */
 internal class NsdBrowser(context: Context) : LanBrowser {
     private val manager = context.applicationContext.getSystemService(NsdManager::class.java)
     private var discovery: NsdManager.DiscoveryListener? = null
-    private val resolver = SerialResolver()
+    private val resolver = SerialResolver(manager?.let { resolveClients(context, it) })
 
     @Synchronized
     override fun start(onFound: (LanAddress) -> Unit, onFailed: () -> Unit) {
@@ -53,6 +56,19 @@ internal class NsdBrowser(context: Context) : LanBrowser {
 
     private companion object {
         const val SERVICE_TYPE = "_guardedsleep._tcp."
+
+        private var clients: RenewableClient<NsdManager>? = null
+
+        @Synchronized
+        fun resolveClients(context: Context, first: NsdManager): RenewableClient<NsdManager> {
+            val app = context.applicationContext
+            return clients ?: RenewableClient(first) { freshManager(app) }.also { clients = it }
+        }
+
+        // System services are cached per context, so only another context gives another client.
+        fun freshManager(app: Context): NsdManager? =
+            app.createConfigurationContext(Configuration(app.resources.configuration))
+                .getSystemService(NsdManager::class.java)
     }
 }
 
@@ -79,14 +95,31 @@ internal class FoundCaps {
 }
 
 /**
- * Resolves found services one at a time: `resolveService` allows one pending call on older APIs,
- * API 34 and newer use the service-info callback, which needs no queue.
+ * Resolves found services through a [ResolveQueue]: `resolveService` allows one pending call on
+ * older APIs, API 34 and newer use the service-info callback, which needs no queue.
  */
-private class SerialResolver {
-    private val pending = ArrayDeque<Pair<NsdServiceInfo, (LanAddress) -> Unit>>()
+private class SerialResolver(private val clients: RenewableClient<NsdManager>?) {
+    private class Found(
+        val nsd: NsdManager,
+        val info: NsdServiceInfo,
+        val onFound: (LanAddress) -> Unit,
+    )
+
     private val caps = FoundCaps()
     private val watchers = HashSet<Any>()
-    private var busy = false
+    private val timers = Handler(Looper.getMainLooper())
+    private val queue =
+        ResolveQueue<Found>(
+            caps,
+            { delayMs, run ->
+                val timer = Runnable(run)
+                timers.postDelayed(timer, delayMs)
+                val cancel = { timers.removeCallbacks(timer) }
+                cancel
+            },
+            { clients?.renew() },
+            ::resolveOne,
+        )
 
     // Bumped by clear(): a callback of an earlier browse sees another number and reports nothing.
     private var generation = 0
@@ -98,17 +131,14 @@ private class SerialResolver {
             watch(nsd, info, onFound)
             return
         }
-        if (!caps.hasQueueRoom(pending.size)) return
-        pending.addLast(info to onFound)
-        next(nsd)
+        queue.offer(Found(nsd, info, onFound))
     }
 
     @Synchronized
     fun clear(nsd: NsdManager?) {
         generation++
-        pending.clear()
+        queue.clear()
         caps.reset()
-        busy = false
         unregisterAll(nsd)
     }
 
@@ -122,32 +152,21 @@ private class SerialResolver {
         watchers.clear()
     }
 
-    private fun next(nsd: NsdManager) {
-        if (busy) return
-        val (info, onFound) = pending.removeFirstOrNull() ?: return
-        busy = true
-        val gen = generation
-        val done = {
-            synchronized(this) { if (gen == generation) busy = false }
-            if (gen == generation) next(nsd)
-        }
+    private fun resolveOne(found: Found, answer: ResolveAnswer) {
         @Suppress("DEPRECATION")
-        runCatching {
-            nsd.resolveService(
-                info,
-                object : NsdManager.ResolveListener {
-                    override fun onResolveFailed(info: NsdServiceInfo, code: Int) = done()
+        (clients?.current ?: found.nsd).resolveService(
+            found.info,
+            object : NsdManager.ResolveListener {
+                override fun onResolveFailed(info: NsdServiceInfo, code: Int) =
+                    answer.failed(busy = code == NsdManager.FAILURE_ALREADY_ACTIVE)
 
-                    override fun onServiceResolved(info: NsdServiceInfo) {
-                        if (synchronized(this@SerialResolver) { gen == generation }) {
-                            @Suppress("DEPRECATION") report(info.host, info.port, onFound)
-                        }
-                        done()
+                override fun onServiceResolved(info: NsdServiceInfo) {
+                    if (answer.resolved()) {
+                        @Suppress("DEPRECATION") report(info.host, info.port, found.onFound)
                     }
-                },
-            )
-        }
-            .onFailure { done() }
+                }
+            },
+        )
     }
 
     @android.annotation.SuppressLint("NewApi") // guarded by the SDK_INT check in resolve

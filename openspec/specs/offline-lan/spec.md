@@ -178,6 +178,11 @@ The baby unit SHALL send its current LAN address as the `l:` entry of the mailbo
 - **WHEN** the router restarts without internet and the baby unit gets a new address
 - **THEN** the parent unit finds the listener through discovery and monitoring recovers without re-pairing
 
+#### Scenario: Unanswered resolve
+
+- **WHEN** the system never answers the resolve of a discovered listener
+- **THEN** the parent unit gives it up after a bounded time, resolves the next one and tries the silent one again a bounded number of times
+
 ### Requirement: A discovered listener is proven by the peer
 
 The parent unit SHALL store a discovered listener's address only after the paired peer has sent an authenticated sealed message on it, because admission proves the client to the listener and never the listener to the client. A discovered listener that stays joined without such a message for about ten seconds SHALL be closed, and it SHALL NOT keep other candidates from being tried. The baby unit SHALL never open a socket to its own listener address.
