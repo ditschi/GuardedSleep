@@ -12,11 +12,19 @@ class ResolveQueueTest {
     private val started = ArrayList<String>()
     private val answers = ArrayList<ResolveAnswer>()
     private var stuck = 0
+
+    // How a renewal of the client ends; by default at once.
+    private var renewal: (() -> Unit) -> Unit = { done -> done() }
+    private val silent = SilentNames()
     private val queue =
         ResolveQueue<String>(
             FoundCaps(),
             { ms, run -> delayed(ms, run) },
-            { stuck++ },
+            { done ->
+                stuck++
+                renewal(done)
+            },
+            silent,
         ) { name, answer ->
             started.add(name)
             answers.add(answer)
@@ -105,7 +113,9 @@ class ResolveQueueTest {
     fun aRefusedCallIsRetriedAfterADelayWithoutSpinning() {
         var calls = 0
         val busy =
-            ResolveQueue<String>(FoundCaps(), { ms, run -> delayed(ms, run) }) { _, _ ->
+            ResolveQueue<String>(FoundCaps(), { ms, run -> delayed(ms, run) }, silent = silent) {
+                _,
+                _ ->
                 calls++
                 error("already active")
             }
@@ -131,6 +141,102 @@ class ResolveQueueTest {
         answers[0].failed()
         queue.offer("c")
         assertEquals(listOf("a", "c"), started)
+    }
+
+    // A browse that tried "silent" until it gave up, followed by the end of that browse.
+    private fun exhaustSilent() {
+        queue.offer("silent")
+        advance(ResolveQueue.TIMEOUT_MS * 10)
+        queue.clear()
+        started.clear()
+        answers.clear()
+    }
+
+    // spec: offline-lan/unanswered-resolve
+    @Test
+    fun aNameThatUsedUpItsAttemptsGetsOneInEveryLaterBrowse() {
+        exhaustSilent()
+        repeat(2) {
+            queue.offer("silent")
+            advance(ResolveQueue.TIMEOUT_MS * 10)
+            queue.clear()
+        }
+        assertEquals(listOf("silent", "silent"), started)
+    }
+
+    @Test
+    fun aNameThatTimedOutWaitsBehindTheOthers() {
+        exhaustSilent()
+        queue.offer("first")
+        queue.offer("silent")
+        queue.offer("baby")
+        answers.last().resolved()
+        answers.last().resolved()
+        assertEquals(listOf("first", "baby", "silent"), started)
+    }
+
+    @Test
+    fun anAnsweredNameIsForgotten() {
+        exhaustSilent()
+        queue.offer("silent")
+        answers.last().resolved()
+        queue.clear()
+        started.clear()
+        queue.offer("silent")
+        advance(ResolveQueue.TIMEOUT_MS * 10)
+        assertEquals(List(ResolveQueue.MAX_ATTEMPTS) { "silent" }, started)
+    }
+
+    @Test
+    fun anAnswerAfterTheBrowseEndedForgetsTheNameToo() {
+        queue.offer("late")
+        advance(ResolveQueue.TIMEOUT_MS)
+        queue.clear()
+        answers.first().resolved()
+        assertFalse(silent.timedOut(ServiceName("late")))
+    }
+
+    @Test
+    fun theMemoryOfSilentNamesIsBounded() {
+        repeat(SilentNames.MAX_NAMES + 1) { silent.record(ServiceName("n$it")) }
+        assertFalse(silent.timedOut(ServiceName("n0")))
+        assertTrue(silent.timedOut(ServiceName("n1")))
+        assertTrue(silent.timedOut(ServiceName("n${SilentNames.MAX_NAMES}")))
+    }
+
+    @Test
+    fun theNextResolveWaitsForTheNewClient() {
+        var renewed: (() -> Unit)? = null
+        renewal = { renewed = it }
+        queue.offer("silent")
+        queue.offer("baby")
+        advance(ResolveQueue.TIMEOUT_MS)
+        assertEquals(listOf("silent"), started)
+        renewed!!()
+        assertEquals(listOf("silent", "baby"), started)
+    }
+
+    @Test
+    fun aRenewalThatNeverEndsDoesNotStopTheQueue() {
+        renewal = {}
+        queue.offer("silent")
+        queue.offer("baby")
+        advance(ResolveQueue.TIMEOUT_MS * 2)
+        assertEquals(listOf("silent", "baby"), started)
+    }
+
+    @Test
+    fun aClearDuringARenewalStartsNothingOfTheOldBrowse() {
+        var renewed: (() -> Unit)? = null
+        renewal = { renewed = it }
+        queue.offer("silent")
+        queue.offer("baby")
+        advance(ResolveQueue.TIMEOUT_MS)
+        queue.clear()
+        renewed!!()
+        advance(ResolveQueue.TIMEOUT_MS * 10)
+        assertEquals(listOf("silent"), started)
+        assertTrue(timers.isEmpty())
     }
 
     @Test

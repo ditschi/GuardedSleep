@@ -5,23 +5,30 @@ internal fun interface Delayer {
     fun after(delayMs: Long, run: () -> Unit): () -> Unit
 }
 
+/** Why a resolve failed. */
+internal enum class ResolveFailure {
+    /** Refused because an earlier call is still pending. */
+    BUSY,
+    OTHER,
+}
+
 /** The outcome of one resolve attempt. */
 internal interface ResolveAnswer {
     /** True if the result is to be reported: once per item, never after [ResolveQueue.clear]. */
     fun resolved(): Boolean
 
-    /** [busy] if the call was refused because an earlier one is still pending. */
-    fun failed(busy: Boolean = false)
+    fun failed(failure: ResolveFailure = ResolveFailure.OTHER)
 }
 
 /**
  * Resolves items one at a time and never waits for ever: a resolve without an answer is given up
  * after [TIMEOUT_MS], and a given-up or failed item goes to the back of the queue until it had
- * [MAX_ATTEMPTS]. A late failure is ignored. A late success is still reported, because a slow
+ * [MAX_ATTEMPTS]; a name in [silent] waits behind the others and may get fewer. A late failure is
+ * ignored. A late success is still reported, because a slow
  * network answer is as good as a quick one, but it leaves the slot to the resolve that now has it.
  *
- * [onStuck] runs before the next resolve when one timed out or was refused as busy, see
- * [RenewableClient].
+ * [onStuck] runs when a resolve timed out or was refused as busy, see [RenewableClient]. The next
+ * resolve waits until it calls `done`, for [TIMEOUT_MS] at most.
  *
  * [resolve], [onStuck] and the timer of [delayer] run under the queue's lock; answers may come from
  * any thread.
@@ -29,10 +36,11 @@ internal interface ResolveAnswer {
 internal class ResolveQueue<T>(
     private val caps: FoundCaps,
     private val delayer: Delayer,
-    private val onStuck: () -> Unit = {},
+    private val onStuck: (done: () -> Unit) -> Unit = { it() },
+    private val silent: SilentNames = SilentNames(),
     private val resolve: (T, ResolveAnswer) -> Unit,
 ) {
-    private class Entry<T>(val item: T) {
+    private class Entry<T>(val item: T, val name: ServiceName) {
         var attempts = 0
         var reported = false
     }
@@ -40,49 +48,57 @@ internal class ResolveQueue<T>(
     private val pending = ArrayDeque<Entry<T>>()
 
     // Who holds the slot: an attempt or the pause after a failure. Null when it is free.
-    private var holder: Any? = null
+    private class Slot
+
+    private var holder: Slot? = null
     private var cancelTimer: () -> Unit = {}
 
-    // Bumped by clear(): a success of an earlier browse sees another number and reports nothing.
-    private var generation = 0
+    // Replaced by clear(): a success of an earlier browse sees another one and reports nothing.
+    private class Browse
 
+    private var browse = Browse()
+
+    /** [name] is what [silent] knows the item by; the default suits tests, whose items are names. */
     @Synchronized
-    fun offer(item: T) {
+    fun offer(item: T, name: ServiceName = ServiceName(item.toString())) {
         if (!caps.hasQueueRoom(pending.size)) return
-        pending.addLast(Entry(item))
+        pending.addLast(Entry(item, name))
         next()
     }
 
     @Synchronized
     fun clear() {
-        generation++
+        browse = Browse()
         pending.clear()
         release()
     }
 
     private fun next() {
         if (holder != null) return
-        val entry = pending.removeFirstOrNull() ?: return
-        val token = Any()
+        if (pending.isEmpty()) return
+        val answering = pending.indexOfFirst { !silent.timedOut(it.name) }
+        val entry = pending.removeAt(answering.coerceAtLeast(0))
+        val token = Slot()
         entry.attempts++
         hold(token, TIMEOUT_MS) {
-            onStuck()
-            retry(entry)
+            silent.record(entry.name)
+            afterStuck { retry(entry) }
         }
-        val gen = generation
+        val of = browse
         val answer =
             object : ResolveAnswer {
-                override fun resolved(): Boolean = succeeded(entry, token, gen)
+                override fun resolved(): Boolean = succeeded(entry, token, of)
 
-                override fun failed(busy: Boolean) = failed(entry, token, busy)
+                override fun failed(failure: ResolveFailure) = failed(entry, token, failure)
             }
         // Older Android refuses a call while a given-up one is still pending there.
         runCatching { resolve(entry.item, answer) }.onFailure { answer.failed() }
     }
 
     @Synchronized
-    private fun succeeded(entry: Entry<T>, token: Any, gen: Int): Boolean {
-        if (gen != generation) return false
+    private fun succeeded(entry: Entry<T>, token: Slot, of: Browse): Boolean {
+        silent.forget(entry.name)
+        if (of !== browse) return false
         // A retry of an already reported item still has to give its slot back.
         val first = !entry.reported
         entry.reported = true
@@ -96,19 +112,36 @@ internal class ResolveQueue<T>(
 
     // The pause keeps a system that refuses calls ("already active") from being asked in a loop.
     @Synchronized
-    private fun failed(entry: Entry<T>, token: Any, busy: Boolean) {
+    private fun failed(entry: Entry<T>, token: Slot, failure: ResolveFailure) {
         if (holder !== token) return
         release()
-        if (busy) onStuck()
-        hold(Any(), RETRY_DELAY_MS) { retry(entry) }
+        val pause = { hold(Slot(), RETRY_DELAY_MS) { retry(entry) } }
+        if (failure == ResolveFailure.BUSY) afterStuck(pause) else pause()
     }
 
     private fun retry(entry: Entry<T>) {
-        if (!entry.reported && entry.attempts < MAX_ATTEMPTS) pending.addLast(entry)
+        val spent = entry.attempts >= MAX_ATTEMPTS || silent.usedUp(entry.name)
+        if (!entry.reported && !spent) pending.addLast(entry)
+    }
+
+    /** Holds the slot until [onStuck] is done, then runs [proceed] and starts what is next. */
+    private fun afterStuck(proceed: () -> Unit) {
+        val token = Slot()
+        hold(token, TIMEOUT_MS, proceed)
+        onStuck {
+            synchronized(this) {
+                // Not if the client took too long or the browse was cleared meanwhile.
+                if (holder === token) {
+                    release()
+                    proceed()
+                    next()
+                }
+            }
+        }
     }
 
     /** Takes the slot for [delayMs] at most; then [expired] runs and the next item starts. */
-    private fun hold(token: Any, delayMs: Long, expired: () -> Unit) {
+    private fun hold(token: Slot, delayMs: Long, expired: () -> Unit) {
         holder = token
         cancelTimer =
             delayer.after(delayMs) {

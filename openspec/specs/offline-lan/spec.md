@@ -181,7 +181,7 @@ The baby unit SHALL send its current LAN address as the `l:` entry of the mailbo
 #### Scenario: Unanswered resolve
 
 - **WHEN** the system never answers the resolve of a discovered listener
-- **THEN** the parent unit gives it up after a bounded time, resolves the next one and tries the silent one again a bounded number of times
+- **THEN** it holds up no other listener, and the parent unit still picks it up when it answers later or on a bounded number of further tries
 
 ### Requirement: A discovered listener is proven by the peer
 
