@@ -1,6 +1,7 @@
 package org.guardedsleep.app.lan
 
 import java.util.concurrent.Executor
+import java.util.concurrent.RejectedExecutionException
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -136,6 +137,24 @@ class RenewableClientTest {
         failing.renew { done++ }
         failing.renew { done++ }
         assertEquals(0, failing.current)
+        assertEquals(2, done)
+    }
+
+    @Test
+    fun aBuildThatCannotBeStartedDoesNotStopLaterOnes() {
+        var broken = true
+        var done = 0
+        val builder = Executor {
+            if (broken) throw RejectedExecutionException("no thread")
+            it.run()
+        }
+        val client = RenewableClient(0, builder) { 1 }
+        client.renew { done++ }
+        assertEquals(0, client.current)
+        assertEquals(1, done)
+        broken = false
+        client.renew { done++ }
+        assertEquals(1, client.current)
         assertEquals(2, done)
     }
 

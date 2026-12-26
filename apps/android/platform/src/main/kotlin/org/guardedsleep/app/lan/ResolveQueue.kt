@@ -23,9 +23,11 @@ internal interface ResolveAnswer {
 /**
  * Resolves items one at a time and never waits for ever: a resolve without an answer is given up
  * after [TIMEOUT_MS], and a given-up or failed item goes to the back of the queue until it had
- * [MAX_ATTEMPTS]; a name in [silent] waits behind the others and may get fewer. A late failure is
- * ignored. A late success is still reported, because a slow
- * network answer is as good as a quick one, but it leaves the slot to the resolve that now has it.
+ * [MAX_ATTEMPTS]; a name in [silent] waits behind the others and may get fewer. It does not wait
+ * for ever, because a browse lasts as long as the parent run and new names can keep coming: after
+ * [MAX_PASSED_OVER] picks in a row that passed over a waiting silent name, the oldest one goes
+ * next. A late failure is ignored. A late success is still reported, because a slow network answer
+ * is as good as a quick one, but it leaves the slot to the resolve that now has it.
  *
  * [onStuck] runs when a resolve timed out or was refused as busy, see [RenewableClient]. The next
  * resolve waits until it calls `done`, for [TIMEOUT_MS] at most.
@@ -47,6 +49,9 @@ internal class ResolveQueue<T>(
 
     private val pending = ArrayDeque<Entry<T>>()
 
+    // Picks in a row that left a silent name waiting.
+    private var passedOver = 0
+
     // Who holds the slot: an attempt or the pause after a failure. Null when it is free.
     private class Slot
 
@@ -58,7 +63,9 @@ internal class ResolveQueue<T>(
 
     private var browse = Browse()
 
-    /** [name] is what [silent] knows the item by; the default suits tests, whose items are names. */
+    /**
+     * [name] is what [silent] knows the item by; the default suits tests, whose items are names.
+     */
     @Synchronized
     fun offer(item: T, name: ServiceName = ServiceName(item.toString())) {
         if (!caps.hasQueueRoom(pending.size)) return
@@ -70,14 +77,14 @@ internal class ResolveQueue<T>(
     fun clear() {
         browse = Browse()
         pending.clear()
+        passedOver = 0
         release()
     }
 
     private fun next() {
         if (holder != null) return
         if (pending.isEmpty()) return
-        val answering = pending.indexOfFirst { !silent.timedOut(it.name) }
-        val entry = pending.removeAt(answering.coerceAtLeast(0))
+        val entry = take()
         val token = Slot()
         entry.attempts++
         hold(token, TIMEOUT_MS) {
@@ -93,6 +100,20 @@ internal class ResolveQueue<T>(
             }
         // Older Android refuses a call while a given-up one is still pending there.
         runCatching { resolve(entry.item, answer) }.onFailure { answer.failed() }
+    }
+
+    /** Removes the entry that goes next from [pending], which is not empty. */
+    private fun take(): Entry<T> {
+        val silentOne = pending.indexOfFirst { silent.timedOut(it.name) }
+        val other = pending.indexOfFirst { !silent.timedOut(it.name) }
+        val passes = silentOne >= 0 && other >= 0 && passedOver < MAX_PASSED_OVER
+        passedOver = if (passes) passedOver + 1 else 0
+        val index =
+            when {
+                passes || silentOne < 0 -> other
+                else -> silentOne
+            }
+        return pending.removeAt(index)
     }
 
     @Synchronized
@@ -167,5 +188,6 @@ internal class ResolveQueue<T>(
         const val TIMEOUT_MS = 8_000L
         const val RETRY_DELAY_MS = 3_000L
         const val MAX_ATTEMPTS = 3
+        const val MAX_PASSED_OVER = 3
     }
 }

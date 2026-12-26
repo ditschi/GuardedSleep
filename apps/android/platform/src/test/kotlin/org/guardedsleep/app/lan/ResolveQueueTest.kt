@@ -175,6 +175,21 @@ class ResolveQueueTest {
         assertEquals(listOf("first", "baby", "silent"), started)
     }
 
+    // A browse lasts the whole parent run, and a rogue can advertise a new name before every pick.
+    @Test
+    fun newNamesPassOverASilentOneAtMostThreeTimesInARow() {
+        silent.record(ServiceName("baby"))
+        silent.record(ServiceName("cot"))
+        listOf("new 0", "baby", "cot").forEach(queue::offer)
+        repeat(8) {
+            queue.offer("new ${it + 1}")
+            answers.last().resolved()
+        }
+        val expected =
+            listOf("new 0", "new 1", "new 2", "new 3", "baby", "new 4", "new 5", "new 6", "cot")
+        assertEquals(expected, started)
+    }
+
     @Test
     fun anAnsweredNameIsForgotten() {
         exhaustSilent()

@@ -11,8 +11,8 @@ import java.util.concurrent.Executor
  * more may be made, the known ones are gone round: a client is free again only when its resolve is
  * answered late. The end of a browse frees none, because it cancels nothing in the system.
  *
- * [fresh] runs on [builder] and under no lock: making a client waits for the system service and may
- * throw, in which case the old one stays.
+ * [fresh] runs on [builder] and under no lock: making a client waits for the system service. If it
+ * throws, or [builder] cannot take the work, the old client stays and a later renewal tries again.
  */
 internal class RenewableClient<C : Any>(
     first: C,
@@ -38,7 +38,7 @@ internal class RenewableClient<C : Any>(
                 } else {
                     waiting.add(done)
                     if (waiting.size == 1) {
-                        { builder.execute(::make) }
+                        ::build
                     } else {
                         {}
                     }
@@ -47,8 +47,13 @@ internal class RenewableClient<C : Any>(
         then()
     }
 
-    private fun make() {
-        val client = runCatching(fresh).getOrNull()
+    private fun build() {
+        runCatching { builder.execute { settle(runCatching(fresh).getOrNull()) } }
+            .onFailure { settle(null) }
+    }
+
+    /** Takes [client] into use, if there is one, and releases whoever waits for it. */
+    private fun settle(client: C?) {
         val waiters =
             synchronized(this) {
                 if (client != null) {
@@ -61,8 +66,13 @@ internal class RenewableClient<C : Any>(
     }
 
     companion object {
-        // Each renewal leaves the old client behind with an idle thread of its own until the process
+        // Each renewal leaves the old client behind with an idle thread of its own until the
+        // process
         // ends, so up to 24 idle threads. Enough for eight silent names with three attempts each.
+        // After that the known clients are only gone round. If all of them are stuck, discovery on
+        // Android 13 and older finds nothing more until the process restarts. The stored LAN
+        // address
+        // and the other mailboxes are not affected: the core opens them without discovery.
         const val MAX_RENEWALS = 24
     }
 }

@@ -74,7 +74,9 @@ internal class NsdBrowser(context: Context) : LanBrowser {
 }
 
 // Off the main thread; a short-lived thread per new client, of which there are few.
-private val clientBuilder = Executor { thread(name = "gs-nsd-client", isDaemon = true) { it.run() } }
+private val clientBuilder = Executor {
+    thread(name = "gs-nsd-client", isDaemon = true) { it.run() }
+}
 
 // System services are cached per context, so only another context gives another client.
 internal fun freshNsdManager(app: Context): NsdManager? =

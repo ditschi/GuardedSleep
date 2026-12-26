@@ -33,8 +33,7 @@ internal class SilentNames {
      * gives it one attempt.
      */
     @Synchronized
-    fun usedUp(name: ServiceName): Boolean =
-        (timeouts[name] ?: 0) >= ResolveQueue.MAX_ATTEMPTS
+    fun usedUp(name: ServiceName): Boolean = (timeouts[name] ?: 0) >= ResolveQueue.MAX_ATTEMPTS
 
     companion object {
         const val MAX_NAMES = 64
