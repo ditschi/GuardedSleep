@@ -82,14 +82,16 @@ internal class ResolveQueue<T>(
 
     @Synchronized
     private fun succeeded(entry: Entry<T>, token: Any, gen: Int): Boolean {
-        if (gen != generation || entry.reported) return false
+        if (gen != generation) return false
+        // A retry of an already reported item still has to give its slot back.
+        val first = !entry.reported
         entry.reported = true
         pending.remove(entry)
         if (holder === token) {
             release()
             next()
         }
-        return true
+        return first
     }
 
     // The pause keeps a system that refuses calls ("already active") from being asked in a loop.

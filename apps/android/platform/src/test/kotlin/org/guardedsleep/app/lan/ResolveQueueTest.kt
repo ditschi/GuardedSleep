@@ -11,10 +11,12 @@ class ResolveQueueTest {
     private val timers = ArrayList<Pair<Long, () -> Unit>>()
     private val started = ArrayList<String>()
     private val answers = ArrayList<ResolveAnswer>()
+    private var stuck = 0
     private val queue =
         ResolveQueue<String>(
             FoundCaps(),
             { ms, run -> delayed(ms, run) },
+            { stuck++ },
         ) { name, answer ->
             started.add(name)
             answers.add(answer)
@@ -69,8 +71,11 @@ class ResolveQueueTest {
     fun aRetryAfterALateSuccessReportsNothing() {
         queue.offer("a")
         advance(ResolveQueue.TIMEOUT_MS)
+        queue.offer("b")
         assertTrue(answers[0].resolved())
         assertFalse(answers[1].resolved())
+        assertEquals(listOf("a", "a", "b"), started)
+        assertEquals(1, stuck)
     }
 
     // spec: offline-lan/unanswered-resolve

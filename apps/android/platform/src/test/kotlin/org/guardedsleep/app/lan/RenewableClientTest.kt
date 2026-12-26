@@ -76,9 +76,22 @@ class RenewableClientTest {
         queue.offer("silent again")
         runTimers()
         assertEquals(RenewableClient.MAX_RENEWALS, created)
-        // At the cap the retries go on with the last client.
-        assertEquals(clients.current, asked.last())
+        // At the cap the retries go on, with the known clients only.
         assertEquals(RenewableClient.MAX_RENEWALS + 1, asked.distinct().size)
+    }
+
+    @Test
+    fun atTheCapTheKnownClientsAreGoneRoundAndNoNewOneIsMade() {
+        var made = 0
+        val numbered = RenewableClient(0) { ++made }
+        repeat(RenewableClient.MAX_RENEWALS) { numbered.renew() }
+        val next =
+            List(3) {
+                numbered.renew()
+                numbered.current
+            }
+        assertEquals(listOf(0, 1, 2), next)
+        assertEquals(RenewableClient.MAX_RENEWALS, made)
     }
 
     @Test
