@@ -255,12 +255,19 @@ fn a_single_report_with_one_reply_outstanding_stays_good() {
     );
 }
 
+/// A model after 3 minutes with every reply; the next report is due at `GOOD_END`.
+fn good_model() -> QualityModel {
+    let mut m = model();
+    consent_reports(&mut m, 0, 36, &[(2, 2)]);
+    m
+}
+
+const GOOD_END: u64 = 36 * INTERVAL;
+
 // spec: link-supervision/congested-mobile-cell
 #[test]
 fn half_of_the_replies_missing_turns_poor_within_80_s_on_a_good_link() {
-    let mut m = model();
-    consent_reports(&mut m, 0, 36, &[(2, 2)]);
-    let seen = consent_reports(&mut m, 36 * INTERVAL, 16, &[(2, 1)]);
+    let seen = consent_reports(&mut good_model(), GOOD_END, 16, &[(2, 1)]);
     assert_eq!(seen.first(), Some(&LinkQuality::Good), "{seen:?}");
     assert_eq!(seen.last(), Some(&LinkQuality::Poor), "{seen:?}");
 }
@@ -268,9 +275,7 @@ fn half_of_the_replies_missing_turns_poor_within_80_s_on_a_good_link() {
 // spec: link-supervision/congested-mobile-cell
 #[test]
 fn no_reply_at_all_turns_poor_within_40_s_on_a_good_link() {
-    let mut m = model();
-    consent_reports(&mut m, 0, 36, &[(2, 2)]);
-    let seen = consent_reports(&mut m, 36 * INTERVAL, 8, &[(2, 0)]);
+    let seen = consent_reports(&mut good_model(), GOOD_END, 8, &[(2, 0)]);
     assert_eq!(seen.last(), Some(&LinkQuality::Poor), "{seen:?}");
 }
 
@@ -308,27 +313,21 @@ fn lost_replies_say_nothing_once_the_reports_are_older_than_30_s() {
 // spec: link-supervision/consent-replies-stop
 #[test]
 fn replies_that_stop_after_a_full_good_window_are_poor_within_15_s() {
-    let mut m = model();
-    consent_reports(&mut m, 0, 36, &[(2, 2)]);
-    let seen = consent_reports(&mut m, 36 * INTERVAL, 3, &[(2, 0)]);
+    let seen = consent_reports(&mut good_model(), GOOD_END, 3, &[(2, 0)]);
     assert_eq!(seen.last(), Some(&LinkQuality::Poor), "{seen:?}");
 }
 
 // spec: link-supervision/consent-replies-stop
 #[test]
 fn a_30_s_gap_in_the_replies_is_poor() {
-    let mut m = model();
-    consent_reports(&mut m, 0, 36, &[(2, 2)]);
-    let seen = consent_reports(&mut m, 36 * INTERVAL, 6, &[(2, 0)]);
+    let seen = consent_reports(&mut good_model(), GOOD_END, 6, &[(2, 0)]);
     assert_eq!(seen.last(), Some(&LinkQuality::Poor), "{seen:?}");
 }
 
 // spec: link-supervision/congested-mobile-cell
 #[test]
 fn half_of_the_replies_missing_turns_poor_within_30_s_on_a_good_link() {
-    let mut m = model();
-    consent_reports(&mut m, 0, 36, &[(2, 2)]);
-    let seen = consent_reports(&mut m, 36 * INTERVAL, 6, &[(2, 1)]);
+    let seen = consent_reports(&mut good_model(), GOOD_END, 6, &[(2, 1)]);
     assert_eq!(seen.first(), Some(&LinkQuality::Good), "{seen:?}");
     assert_eq!(seen.last(), Some(&LinkQuality::Poor), "{seen:?}");
 }

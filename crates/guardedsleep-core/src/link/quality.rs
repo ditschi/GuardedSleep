@@ -224,7 +224,8 @@ impl QualityModel {
         }
     }
 
-    fn raw_class(&self, now_ms: u64) -> Class {
+    /// Too few consent replies over the 2-minute window or over the last 30 s.
+    fn consent_poor(&self, now_ms: u64) -> bool {
         let fresh = |t: u64| now_ms.saturating_sub(t) <= READING_MAX_AGE_MS;
         let long_lost = self.consent.back().is_some_and(|(t, _, _)| fresh(*t))
             && consent_lost(self.consent.iter(), 0);
@@ -234,7 +235,12 @@ impl QualityModel {
             .consent
             .iter()
             .filter(|(t, _, _)| now_ms.saturating_sub(*t) < CONSENT_SHORT_WINDOW_MS);
-        let consent_poor = long_lost || consent_lost(recent, 1);
+        long_lost || consent_lost(recent, 1)
+    }
+
+    fn raw_class(&self, now_ms: u64) -> Class {
+        let fresh = |t: u64| now_ms.saturating_sub(t) <= READING_MAX_AGE_MS;
+        let consent_poor = self.consent_poor(now_ms);
         let loss_poor = self
             .rtp_loss
             .is_some_and(|(t, f)| f >= POOR_RTP_LOSS && fresh(t));
