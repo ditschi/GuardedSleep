@@ -64,6 +64,8 @@ const POOR_P90_MS: u64 = 2_000;
 const POOR_LATE_COUNT: usize = 2;
 /// Fewer consent replies than this share of the checks sent are poor.
 const MIN_CONSENT_SHARE: f64 = 0.7;
+/// Fewer checks than this give no verdict: with 4, one reply still in flight is 75 %.
+const MIN_CONSENT_CHECKS: u32 = 4;
 /// RTP loss from this fraction on is poor.
 const POOR_RTP_LOSS: f64 = 0.10;
 /// ICE and RTP readings older than this say nothing about the link now.
@@ -78,7 +80,9 @@ pub struct QualityModel {
     samples: VecDeque<(u64, u64)>,
     /// Late heartbeats: time and how many milliseconds beyond the interval the gap was.
     late: VecDeque<(u64, u64)>,
-    consent: Option<(u64, bool)>,
+    /// ICE consent reports: time, checks sent and replies received. A reply can land in the next
+    /// report, so only the sums over the window say anything.
+    consent: VecDeque<(u64, u32, u32)>,
     rtp_loss: Option<(u64, f64)>,
     path: Option<(Option<CandidateType>, Option<NetworkType>)>,
     shown: Class,
@@ -118,7 +122,7 @@ impl QualityModel {
             last_heartbeat: None,
             samples: VecDeque::new(),
             late: VecDeque::new(),
-            consent: None,
+            consent: VecDeque::new(),
             rtp_loss: None,
             path: None,
             shown: Class::Good,
@@ -149,9 +153,9 @@ impl QualityModel {
         if let Some(rtt) = stats.rtt_ms {
             self.samples.push_back((now_ms, rtt));
         }
-        if stats.consent_sent > 0 {
-            let share = f64::from(stats.consent_received) / f64::from(stats.consent_sent);
-            self.consent = Some((now_ms, share < MIN_CONSENT_SHARE));
+        if stats.consent_sent > 0 || stats.consent_received > 0 {
+            self.consent
+                .push_back((now_ms, stats.consent_sent, stats.consent_received));
         }
         if stats.local_candidate_type.is_some() || stats.network.is_some() {
             self.path = Some((stats.local_candidate_type, stats.network));
@@ -193,6 +197,7 @@ impl QualityModel {
         let from = now_ms.saturating_sub(WINDOW_MS);
         self.samples.retain(|(t, _)| *t >= from);
         self.late.retain(|(t, _)| *t >= from);
+        self.consent.retain(|(t, _, _)| *t >= from);
         let raw = self.raw_class(now_ms);
         if raw.severity() >= self.shown.severity() {
             self.shown = raw;
@@ -208,7 +213,8 @@ impl QualityModel {
 
     fn raw_class(&self, now_ms: u64) -> Class {
         let fresh = |t: u64| now_ms.saturating_sub(t) <= READING_MAX_AGE_MS;
-        let consent_poor = self.consent.is_some_and(|(t, poor)| poor && fresh(t));
+        let consent_poor =
+            self.consent.back().is_some_and(|(t, _, _)| fresh(*t)) && self.consent_lost();
         let loss_poor = self
             .rtp_loss
             .is_some_and(|(t, f)| f >= POOR_RTP_LOSS && fresh(t));
@@ -225,6 +231,14 @@ impl QualityModel {
         let delay_ms = p90.max(late_excess);
         let seconds = u32::try_from(delay_ms.div_ceil(1_000)).unwrap_or(u32::MAX);
         Class::Slow(seconds.max(1))
+    }
+
+    /// Whether the replies over the window are below the share of the checks sent.
+    fn consent_lost(&self) -> bool {
+        let (sent, received) = self.consent.iter().fold((0u32, 0u32), |(s, r), c| {
+            (s.saturating_add(c.1), r.saturating_add(c.2))
+        });
+        sent >= MIN_CONSENT_CHECKS && f64::from(received) / f64::from(sent) < MIN_CONSENT_SHARE
     }
 
     /// The 90th percentile (nearest rank) of the round-trip samples; 0 without samples.

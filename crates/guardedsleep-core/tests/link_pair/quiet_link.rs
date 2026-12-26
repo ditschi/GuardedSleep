@@ -118,15 +118,47 @@ fn a_quiet_minute_on_a_good_network_gives_no_quality_warning() {
     }
     let q = qualities(&w, PARENT, mark);
     assert!(q.iter().all(|q| *q == LinkQuality::Good), "{q:?}");
-    // A positive control in the same run: the same input with lost consent does warn.
-    w.input(
-        PARENT,
-        LinkInput::IceStats {
-            attempt,
-            stats: stats(Some(40), 10, 1),
-        },
-    );
+    // A positive control in the same run: the same input with lost consent does warn, once the
+    // loss outweighs the good minute in the window.
+    for _ in 0..8 {
+        w.advance(5_000);
+        w.input(
+            PARENT,
+            LinkInput::IceStats {
+                attempt,
+                stats: stats(Some(40), 10, 1),
+            },
+        );
+    }
     assert_eq!(qualities(&w, PARENT, mark).last(), Some(&LinkQuality::Poor));
+}
+
+#[test]
+fn lost_consent_replies_of_a_former_connection_do_not_count() {
+    // spec: link-supervision/consent-reply-still-in-flight
+    let mut w = World::connected();
+    w.advance(3_000);
+    let attempt = live(&w, PARENT);
+    let report = |w: &mut World, attempt, received| {
+        w.input(
+            PARENT,
+            LinkInput::IceStats {
+                attempt,
+                stats: stats(Some(40), 10, received),
+            },
+        );
+    };
+    report(&mut w, attempt, 0);
+    w.set_net(PARENT, false);
+    w.advance(20_000);
+    w.set_net(PARENT, true);
+    w.advance(30_000);
+    let next = live(&w, PARENT);
+    assert_ne!(next, attempt, "a new attempt connected");
+    let mark = w.mark(PARENT);
+    report(&mut w, next, 8);
+    let q = qualities(&w, PARENT, mark);
+    assert!(q.iter().all(|q| *q == LinkQuality::Good), "{q:?}");
 }
 
 #[test]
