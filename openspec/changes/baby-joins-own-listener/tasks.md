@@ -20,8 +20,8 @@ Scenarios: `both-units-meet-on-the-baby-s-listener`, `pairing-by-qr-code-without
 
 ## 3. Checks
 
-- [ ] 3.1 Security review of the diff
-- [ ] 3.2 `just test-affected`, `just lint-code`, `just fmt-check`, `just spec-check`
+- [x] 3.1 Security review of the diff
+- [x] 3.2 `just test-affected`, `just lint-code`, `just fmt-check`, `just spec-check`
 - [ ] 3.3 Owner confirms the examples
 - [ ] 3.4 Hardware: two phones connect and pair on a Wi-Fi without internet
 
