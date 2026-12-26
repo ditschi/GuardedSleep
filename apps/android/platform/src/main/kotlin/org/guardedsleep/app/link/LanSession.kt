@@ -19,15 +19,22 @@ internal class LanSession(
     private val pairings: RolePairings,
     private val monitoringActive: () -> Boolean,
 ) {
-    @Volatile private var listening = false
-    @Volatile private var inviteSlot: ConnectionId? = null
+    /** A session wants the listener, whether or not the phone has an address for it yet. */
+    private var listening = false
+    private var monitoring = false
+    private var inviteSlot: ConnectionId? = null
+
+    /** The keys of invites not saved yet: the listener keeps none while it is closed. */
+    private val pendingKeys = mutableMapOf<ConnectionId, String>()
 
     /** The `ws://` entry for a new invite, or null without a private address (nothing is bound). */
-    fun inviteUrl(): String? = lan.open()?.wsUrl
+    @Synchronized fun inviteUrl(): String? = lan.open()?.wsUrl
 
     /** Admits the joiner of the invite that carries [psk] (base64url). */
+    @Synchronized
     fun registerInvite(slot: ConnectionId, psk: String) {
         inviteSlot = slot
+        pendingKeys[slot] = psk
         register(slot, psk)
     }
 
@@ -36,45 +43,64 @@ internal class LanSession(
     }
 
     /** Admits the pending link of a hub invite and tells its core where this phone listens. */
+    @Synchronized
     fun admitPending(run: Run, psk: String) {
+        pendingKeys[run.slot] = psk
         register(run.slot, psk)
         val address = lan.open() ?: return
         run.runner.input(listenerAt(address))
     }
 
+    /**
+     * Opens the listener and admits every key of the session: it keeps none from before it was
+     * open. Null while the phone has no private address.
+     */
+    private fun openAndAdmit(): LanAddress? {
+        val address = lan.open() ?: return null
+        if (monitoring) registerSaved()
+        pendingKeys.forEach { (slot, psk) -> register(slot, psk) }
+        return address
+    }
+
+    private fun registerSaved() =
+        pairings.savedIds(Role.BABY).forEach { slot ->
+            val loaded = pairings.store(Role.BABY, slot).loadResult() as? PairingLoad.Loaded
+            loaded?.let { register(slot, it.pairing.pskB64url) }
+        }
+
     /** The first invite's run, with monitoring not on yet: it waits on the listener too. */
     private fun inviteStarted(run: Run) {
-        val address = lan.open() ?: return
         listening = true
-        tell(run, listenerAt(address))
+        openAndAdmit()?.let { tell(run, listenerAt(it)) }
     }
 
     /** The invite ended (cancelled or expired): nothing stays open unless monitoring is. */
+    @Synchronized
     fun inviteEnded() {
         // The invite's key frees its admission slot, unless the invite became a saved pairing.
         inviteSlot?.takeIf { it !in pairings.savedIds(Role.BABY) }?.let(::forgotten)
         inviteSlot = null
         if (!monitoringActive()) {
             listening = false
+            pendingKeys.clear()
             lan.close()
         }
     }
 
     /**
      * Baby monitoring runs: open, admit every saved parent pairing and tell the core where we are.
+     * Without an address yet, [networkChanged] does it once there is one.
      */
+    @Synchronized
     fun monitoringStarted(run: Run) {
         if (run.role != Role.BABY) return
-        val address = lan.open() ?: return
         listening = true
-        pairings.savedIds(Role.BABY).forEach { slot ->
-            val loaded = pairings.store(Role.BABY, slot).loadResult() as? PairingLoad.Loaded
-            loaded?.let { register(slot, it.pairing.pskB64url) }
-        }
-        tell(run, listenerAt(address))
+        monitoring = true
+        openAndAdmit()?.let { tell(run, listenerAt(it)) }
     }
 
     /** A run started: the parent browses, the baby listens while it monitors or shows a code. */
+    @Synchronized
     fun runStarted(run: Run, monitoring: Boolean) {
         when {
             run.role == Role.PARENT -> browse(run)
@@ -96,19 +122,27 @@ internal class LanSession(
     }
 
     /** The default network changed: the core learns the new address, or that none is left. */
+    @Synchronized
     fun networkChanged(run: Run) {
         if (!listening || run.role != Role.BABY) return
-        tell(run, lan.open()?.let(::listenerAt) ?: LinkInput.LanListenerStopped)
+        tell(run, openAndAdmit()?.let(::listenerAt) ?: LinkInput.LanListenerStopped)
     }
 
     /** Monitoring stopped: the baby's [run], if any, hears first, then the listener closes. */
+    @Synchronized
     fun monitoringStopped(run: Run?) {
         listening = false
+        monitoring = false
+        pendingKeys.clear()
         run?.takeIf { it.role == Role.BABY }?.let { tell(it, LinkInput.LanListenerStopped) }
         lan.close()
     }
 
-    fun forgotten(slot: ConnectionId) = lan.unregister(handleOf(slot))
+    @Synchronized
+    fun forgotten(slot: ConnectionId) {
+        pendingKeys.remove(slot)
+        lan.unregister(handleOf(slot))
+    }
 
     private fun handleOf(slot: ConnectionId) = "pairing-${slot.value}"
 
