@@ -66,6 +66,10 @@ impl Link {
         }
     }
 
+    pub(super) fn is_own_address(&self, url: &str) -> bool {
+        self.own_lan.as_ref().is_some_and(|own| own.url == url)
+    }
+
     /// Without a path into the listener, `may_open` refuses its address: a socket the pairing's
     /// own set had opened there is closed too.
     fn keep_off_listener(&mut self, url: &str, out: &mut Vec<LinkAction>) {

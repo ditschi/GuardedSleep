@@ -323,3 +323,14 @@ fn a_listener_only_baby_names_no_unreachable_lan() {
     };
     assert_eq!(cause(true), cause(false));
 }
+
+#[test]
+fn a_baby_told_before_its_start_keeps_off_an_address_it_has_no_path_into() {
+    // spec: offline-lan/pc-baby-unit-keeps-off-its-own-address
+    let mut c = cfg(Role::Baby);
+    c.mailboxes = vec![relay("wss://relay.test"), lan(OWN)];
+    let mut l = Link::new(c).unwrap();
+    assert!(l.handle(0, listener_at("192.168.1.20", false)).is_empty());
+    let started = l.handle(1, LinkInput::Start { entropy: 1 });
+    assert_eq!(opened(&started), ["wss://relay.test"]);
+}

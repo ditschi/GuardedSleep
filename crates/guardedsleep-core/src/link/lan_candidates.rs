@@ -52,10 +52,9 @@ impl Link {
         // The baby hosts its own listener address. Unless the platform offers a path into it
         // (then it is the listener's mailbox), the baby keeps off it: a PC already waits on the
         // same relay over loopback.
-        let own_address = self.own_lan.as_ref().is_some_and(|own| own.url == m.url);
         match m.listener {
             ListenerRole::Former => return false,
-            ListenerRole::None if own_address => return false,
+            ListenerRole::None if self.is_own_address(&m.url) => return false,
             _ => {}
         }
         // A candidate that joined but proved nothing is no working path: it must not hold the

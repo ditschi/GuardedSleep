@@ -23,7 +23,8 @@ use crate::time::MonoMs;
 enum Route {
     /// The mode takes no such input.
     Drop,
-    /// A setting of the baby platform: taken before `start` too, and no timer runs for it.
+    /// A setting or the listener report of the baby platform: taken before `start` too, and no
+    /// timer runs for it.
     Settings,
     Run,
 }
@@ -91,6 +92,15 @@ impl Link {
         let starting = matches!(input, LinkInput::Start { .. });
         match &self.mode {
             Mode::Idle if input.is_talk_setting() => Route::Settings,
+            // Recorded only: every socket is closed, so nothing is opened or sent before `start`.
+            Mode::Idle
+                if matches!(
+                    input,
+                    LinkInput::LanListener { .. } | LinkInput::LanListenerStopped
+                ) =>
+            {
+                Route::Settings
+            }
             Mode::Idle if starting => Route::Run,
             Mode::Failed(_) if matches!(input, LinkInput::Stop) => Route::Run,
             // A parent that was told "places full" is stopped, like an idle one: the user may start it

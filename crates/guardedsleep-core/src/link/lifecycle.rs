@@ -7,7 +7,7 @@ use super::event::{LinkEvent, emit};
 use super::rng::SplitMix64;
 use super::secret::SecretBytes;
 use super::state::{Link, Mode};
-use crate::mailbox::MailboxState;
+use crate::mailbox::{ListenerRole, MailboxState};
 use crate::protocol::{DataMessage, Role, SignalPayload};
 
 impl Link {
@@ -54,11 +54,24 @@ impl Link {
         fresh.trust.last_parent_warn = self.trust.last_parent_warn;
         fresh.trust.check = self.trust.check.take();
         fresh.talk = self.talk.carry_over();
+        // The platform reports its listener only when it starts or moves, maybe while this link
+        // was not running.
+        fresh.own_lan = self.own_lan.take();
+        if let (Some(own), Some(_)) = (&fresh.own_lan, self.mb.current_listener()) {
+            fresh.mb.set_listener(own);
+        }
         fresh.sync_session_pin();
         *self = fresh;
         self.show_check_code(entropy, out);
         for id in self.relay_ids() {
-            self.open_relay(id, out);
+            // The own address without a path into the listener stays closed, see `may_open`.
+            let kept_off = self
+                .mb
+                .get(id)
+                .is_some_and(|m| m.listener == ListenerRole::None && self.is_own_address(&m.url));
+            if !kept_off {
+                self.open_relay(id, out);
+            }
         }
     }
 
