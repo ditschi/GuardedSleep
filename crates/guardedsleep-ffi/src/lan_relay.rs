@@ -7,16 +7,20 @@ use std::sync::{Arc, Mutex};
 
 use chacha20::ChaCha20Rng;
 use chacha20::rand_core::{Rng, SeedableRng};
+use guardedsleep_core::hub::MAX_SAVED_PARENT_LINKS;
 use guardedsleep_core::pairing::derive_admission_key;
 use guardedsleep_relay::{Admission, ClientKey, ConnId, Entropy, Relay, RelayConfig, RelayEffect};
 use zeroize::Zeroize;
 
-/// Connections of the whole listener; a phone serves a parent or two.
-const MAX_CONNECTIONS: usize = 8;
+/// Network connections; a phone serves a parent or two. The platform enforces this for sockets.
+const MAX_NETWORK_CONNECTIONS: usize = 8;
 /// Connections per peer address group.
 const MAX_PER_CLIENT: usize = 4;
-/// 5 saved parent pairings plus one open invite (AGENTS.md section 9, multi-parent).
-const MAX_ADMISSION_KEYS: usize = 6;
+/// Every saved parent pairing plus one open invite (AGENTS.md section 9, multi-parent).
+const MAX_ADMISSION_KEYS: usize = MAX_SAVED_PARENT_LINKS + 1;
+/// The relay's total: the network's connections plus one seat per key for the baby's own link in
+/// the process, so that neither side can take the other's places.
+const MAX_CONNECTIONS: usize = MAX_NETWORK_CONNECTIONS + MAX_ADMISSION_KEYS;
 /// Length of the seed the platform draws from its secure random source.
 const SEED_LEN: usize = 32;
 
@@ -188,15 +192,33 @@ mod tests {
     }
 
     #[test]
-    fn five_saved_pairings_and_an_invite_fit_a_seventh_key_does_not() {
+    fn every_saved_pairing_and_an_invite_fit_one_more_key_does_not() {
         let r = relay();
-        for i in 0..6 {
+        let fits = u8::try_from(MAX_SAVED_PARENT_LINKS + 1).unwrap();
+        for i in 0..fits {
             r.register(format!("h{i}"), vec![i + 1; 32]).unwrap();
         }
         assert!(matches!(
-            r.register("h6".into(), vec![9; 32]),
+            r.register("one-more".into(), vec![99; 32]),
             Err(LanRelayError::KeyRefused)
         ));
+    }
+
+    #[test]
+    fn a_seat_per_key_fits_beside_the_eight_network_connections() {
+        let r = relay();
+        let seats = u64::try_from(8 + MAX_SAVED_PARENT_LINKS + 1).unwrap();
+        for c in 1..=seats {
+            let out = r.on_connect(c, c, 0);
+            assert!(!closes(&out, c), "connection {c} of {seats} refused");
+        }
+        assert!(closes(&r.on_connect(seats + 1, seats + 1, 0), seats + 1));
+    }
+
+    fn closes(effects: &[LanRelayEffect], id: u64) -> bool {
+        effects
+            .iter()
+            .any(|e| matches!(e, LanRelayEffect::Close { conn, .. } if *conn == id))
     }
 
     #[test]

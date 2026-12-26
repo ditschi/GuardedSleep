@@ -16,7 +16,7 @@
 
 The Android signaling factory recognises the listener's own address and returns a transport that feeds the listener's relay directly.
 
-- **Pros:** no socket, thread or cleartext hop; the caps on network connections stay as they are, although a baby unit can serve ten saved pairings; the existing rule "never open a socket to its own address" stays true.
+- **Pros:** no socket, thread or cleartext hop; the caps on network connections stay as they are: the relay holds the network's eight plus one own seat per admission key, so the listener enforces the eight for sockets itself, and the key limit is every saved parent pairing (ten) plus one open invite; the existing rule "never open a socket to its own address" stays true.
 - **Cons:** the relay session handles two kinds of connection.
 - **Recommendation:** this one.
 

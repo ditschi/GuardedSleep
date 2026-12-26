@@ -95,7 +95,7 @@ internal class OwnConnection(
         val bytes = text.toByteArray().size
         val frames = queuedFrames.incrementAndGet()
         if (frames > MAX_QUEUED_FRAMES || queuedBytes.addAndGet(bytes) > MAX_QUEUED_BYTES) {
-            events.clear()
+            // What is queued stays: clearing could take away a Closed another thread just added.
             drop()
         } else {
             events.add(Event.Message(text, bytes))

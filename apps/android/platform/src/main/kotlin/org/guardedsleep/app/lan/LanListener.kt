@@ -12,6 +12,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.ScheduledExecutorService
+import java.util.concurrent.Semaphore
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
@@ -166,6 +167,10 @@ private class Session(
     private val pools =
         SlotPools(MAX_AUTHENTICATED, MAX_PER_PEER, MAX_PRE_AUTH, MAX_PRE_AUTH_PER_SOURCE)
 
+    // The relay has room for these beside one seat per key for the connections inside the process
+    // (`lan_relay.rs`), so the limit on the network is held here.
+    private val networkSeats = Semaphore(MAX_NETWORK)
+
     // A sequential id per peer address replaces String.hashCode(): no collisions, and the relay
     // never sees an address-derived value.
     private val clientIds = ConcurrentHashMap<String, ULong>()
@@ -267,11 +272,14 @@ private class Session(
     }
 
     private fun serve(id: Long, conn: LanConnection, peer: String, acceptedAt: Long) {
+        var seated = false
         try {
             if (!conn.handshake(clock)) return
             // The 5 s admission limit counts from the accept, not from the finished upgrade.
             val client = clientIds.computeIfAbsent(peer) { nextClient.incrementAndGet().toULong() }
-            apply(relay.onConnect(id.toULong(), client, acceptedAt.toULong()))
+            seated = networkSeats.tryAcquire()
+            if (seated) apply(relay.onConnect(id.toULong(), client, acceptedAt.toULong()))
+            else conn.closeWith(CLOSE_POLICY, "server full")
             readFrames(id, conn)
         } catch (_: IOException) {
             // The peer went away; the relay learns it below.
@@ -280,6 +288,8 @@ private class Session(
             conn.close()
             pools.leave(id)
             runCatching { apply(relay.onClose(id.toULong())) }
+            // After the relay let go, so it never holds more sockets than there are seats.
+            if (seated) networkSeats.release()
         }
     }
 
@@ -342,12 +352,14 @@ private class Session(
 
     private companion object {
         const val TICK_MS = 1_000L
+        const val MAX_NETWORK = 8
         const val MAX_AUTHENTICATED = 8
         const val MAX_PER_PEER = 4
         const val MAX_PRE_AUTH = 8
         const val MAX_PRE_AUTH_PER_SOURCE = 2
         const val ACCEPT_BACKOFF_MS = 100L
         const val CLOSE_NORMAL = 1000
+        const val CLOSE_POLICY = 1008
 
         fun daemon(r: Runnable, name: String): Thread = Thread(r, name).apply { isDaemon = true }
     }

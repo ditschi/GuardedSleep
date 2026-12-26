@@ -6,8 +6,10 @@ import java.net.ServerSocket
 import java.net.Socket
 import java.util.Base64
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 import org.guardedsleep.app.net.GuardedConnections
@@ -119,9 +121,8 @@ class OwnListenerSignalingTest {
     @Test
     fun theBabyLinksOfEveryKeyTheRelayTakesJoinAtOnce() {
         val address = checkNotNull(listener.open())
-        val keys = (1..MAX_KEYS).map { n -> ByteArray(32) { (n * 3 + it).toByte() } }
-        keys.forEachIndexed { i, key -> listener.register("pairing-${i + 1}", key) }
-        val babies = keys.map { Member(urlOf(address)) to it }
+        val babies = registeredBabies(address)
+        val keys = babies.map { it.second }
         // All of them are connected and unadmitted before the first answers.
         val nonces = babies.map { (baby, _) -> field(baby.awaitFrame("challenge"), "nonce") }
         babies.zip(nonces).forEach { (baby, nonce) ->
@@ -136,6 +137,83 @@ class OwnListenerSignalingTest {
             writeFrame(parent, admit("parent", nonce, key))
             assertTrue(checkNotNull(readFrame(input)).contains("welcome"))
         }
+    }
+
+    // spec: offline-lan/both-units-meet-on-the-baby-s-listener
+    @Test
+    fun ownConnectionsTakeNoSeatFromTheNetworksEight() {
+        val address = checkNotNull(listener.open())
+        val babies = registeredBabies(address)
+        babies.forEach { (baby, key) -> baby.admit(key) }
+        // Four admitted parents and four silent sockets: eight from the network.
+        val admitted =
+            babies.take(4).mapIndexed { i, (_, key) ->
+                val parent = parent(address.port, "127.0.0.${2 + i / 2}", upgraded = true)
+                val input = parent.getInputStream()
+                val nonce = field(checkNotNull(readFrame(input)), "nonce")
+                writeFrame(parent, admit("parent", nonce, key))
+                assertTrue(checkNotNull(readFrame(input)).contains("welcome"))
+                parent
+            }
+        (0 until 4).forEach { i ->
+            val first = firstFrame(address.port, "127.0.0.${4 + i / 2}")
+            assertTrue("a challenge: $first", first.contains("\"challenge\""))
+        }
+        val ninth = firstFrame(address.port, "127.0.0.6")
+        assertTrue("refused: $ninth", ninth.contains("server full"))
+        // A seat that is given back is taken again; the listener sees the leave a moment later.
+        admitted.first().close()
+        val again =
+            (1..30).any {
+                Thread.sleep(100)
+                firstFrame(address.port, "127.0.0.7").contains("\"challenge\"")
+            }
+        assertTrue("a challenge after a leave", again)
+    }
+
+    // spec: offline-lan/both-units-meet-on-the-baby-s-listener
+    @Test
+    fun aFloodOfUnauthenticatedSocketsNeverKeepsAnOwnConnectionOut() {
+        val address = openRegistered()
+        listOf("127.0.0.2", "127.0.0.3", "127.0.0.4", "127.0.0.5").forEach { ip ->
+            repeat(2) { firstFrame(address.port, ip) }
+        }
+        Member(urlOf(address)).admit()
+    }
+
+    @Test
+    fun anOverflowEndsWithOneClosedAndNoThreadLeft() {
+        val before = ownThreads()
+        val port = FloodingPort()
+        val closed = AtomicInteger()
+        val release = CountDownLatch(1)
+        val done = CountDownLatch(1)
+        val connection =
+            OwnConnection(
+                port,
+                object : SignalingListener {
+                    override fun onOpened() {
+                        release.await(WAIT_S, TimeUnit.SECONDS)
+                    }
+
+                    override fun onMessage(frame: SignalingFrame) = Unit
+
+                    override fun onClosed() {
+                        closed.incrementAndGet()
+                        done.countDown()
+                    }
+                },
+            )
+        connection.open()
+        val started = ownThreads() - before
+        repeat(200) { connection.deliver("x") }
+        release.countDown()
+        assertTrue("closed", done.await(WAIT_S, TimeUnit.SECONDS))
+        connection.close()
+        started.forEach { it.join(WAIT_S * 1000) }
+        assertEquals("no thread left", emptyList<Thread>(), started.filter { it.isAlive })
+        assertEquals(1, closed.get())
+        assertEquals(1, port.disconnects.get())
     }
 
     // spec: offline-lan/own-listener-stops
@@ -179,6 +257,36 @@ class OwnListenerSignalingTest {
         assertNotEquals(emptyList<String>(), network.urls)
     }
 
+    /** A baby link per admission key the relay takes, each with its own key. */
+    private fun registeredBabies(address: LanAddress): List<Pair<Member, ByteArray>> {
+        val keys = (1..MAX_KEYS).map { n -> ByteArray(32) { (n * 3 + it).toByte() } }
+        keys.forEachIndexed { i, key -> listener.register("pairing-${i + 1}", key) }
+        return keys.map { Member(urlOf(address)) to it }
+    }
+
+    /** The first frame a new network socket from [from] gets. */
+    private fun firstFrame(port: Int, from: String): String =
+        checkNotNull(readFrame(parent(port, from, upgraded = true).getInputStream()))
+
+    private fun ownThreads(): Set<Thread> =
+        Thread.getAllStackTraces().keys.filter { it.name == "lan-own" }.toSet()
+
+    private class FloodingPort : RelayPort {
+        val disconnects = AtomicInteger()
+
+        override fun newId() = 1L
+
+        override fun connect(id: Long, peer: RelayPeer) = true
+
+        override fun frame(id: Long, text: String) = Unit
+
+        override fun pong(id: Long) = Unit
+
+        override fun disconnect(id: Long) {
+            disconnects.incrementAndGet()
+        }
+    }
+
     private fun openRegistered(): LanAddress {
         val address = checkNotNull(listener.open()) { "a listener address" }
         listener.register("pairing-1", psk)
@@ -217,9 +325,9 @@ class OwnListenerSignalingTest {
 
         fun awaitClosed() = closed.poll(WAIT_S, TimeUnit.SECONDS) != null
 
-        fun admit() {
+        fun admit(key: ByteArray = psk) {
             val nonce = field(awaitFrame("challenge"), "nonce")
-            assertTrue(transport.send(SignalingFrame(admit("baby", nonce))))
+            assertTrue(transport.send(SignalingFrame(admit("baby", nonce, key))))
             awaitFrame("welcome")
         }
     }
@@ -260,7 +368,11 @@ class OwnListenerSignalingTest {
     }
 
     /** A network client of the listener, upgraded to a WebSocket. */
-    private fun parent(port: Int, from: String = "127.0.0.1"): Socket {
+    private fun parent(
+        port: Int,
+        from: String = "127.0.0.1",
+        upgraded: Boolean = from == "127.0.0.1",
+    ): Socket {
         val s = Socket()
         sockets += s
         s.bind(InetSocketAddress(from, 0))
@@ -274,7 +386,7 @@ class OwnListenerSignalingTest {
                         "Sec-WebSocket-Version: 13\r\n\r\n")
                     .toByteArray()
             )
-        if (from == "127.0.0.1") {
+        if (upgraded) {
             val head = StringBuilder()
             while (!head.endsWith("\r\n\r\n")) {
                 val b = s.getInputStream().read()
@@ -321,7 +433,7 @@ class OwnListenerSignalingTest {
     private companion object {
         const val WAIT_S = 3L
         /** The admission keys of the LAN relay (`lan_relay.rs`). */
-        const val MAX_KEYS = 6
+        const val MAX_KEYS = 11
         const val SIGNAL_FROM_BABY = """{"type":"signal","payload":{"from":"baby"}}"""
     }
 }
