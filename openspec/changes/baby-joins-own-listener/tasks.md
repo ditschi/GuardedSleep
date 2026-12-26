@@ -24,3 +24,12 @@ Scenarios: `both-units-meet-on-the-baby-s-listener`, `pairing-by-qr-code-without
 - [ ] 3.2 `just test-affected`, `just lint-code`, `just fmt-check`, `just spec-check`
 - [ ] 3.3 Owner confirms the examples
 - [ ] 3.4 Hardware: two phones connect and pair on a Wi-Fi without internet
+
+## 4. Slice: review leftovers
+
+Scenarios: `address-appears-after-the-start`, `address-appears-after-the-session-ended`, `pc-baby-unit-keeps-off-its-own-address`
+
+- [x] 4.1 Android: open and admit once a private address appears
+- [x] 4.2 Core: the recovery check leaves the own address out
+- [x] 4.3 Android: the relay's effects are delivered in call order
+- [x] 4.4 Spec: a verified connection leaves the own mailbox too

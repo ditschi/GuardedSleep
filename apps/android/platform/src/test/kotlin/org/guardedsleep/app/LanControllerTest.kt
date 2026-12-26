@@ -253,7 +253,7 @@ class LanControllerTest : LinkHarness() {
         assertTrue(roaming.taps.listeners().any { it.host == "192.168.1.77" && it.join })
     }
 
-    // spec: offline-lan/monitoring-stops
+    // spec: offline-lan/address-appears-after-the-session-ended
     @Test
     fun anAddressThatAppearsAfterMonitoringStoppedOpensNothing() {
         val roaming = RoamingBaby("lan-late-stop", address = null)
@@ -268,7 +268,7 @@ class LanControllerTest : LinkHarness() {
         assertEquals("close", roaming.lan.calls.last())
     }
 
-    // spec: offline-lan/monitoring-stops
+    // spec: offline-lan/address-appears-after-the-session-ended
     @Test
     fun anAddressThatAppearsAfterTheInviteWasCancelledOpensNothing() {
         val roaming = RoamingBaby("lan-late-cancel", address = null)
