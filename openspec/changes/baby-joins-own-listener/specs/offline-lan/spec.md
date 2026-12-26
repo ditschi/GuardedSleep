@@ -46,12 +46,18 @@ A baby unit whose platform does not offer the path inside the process (the PC in
 
 ### Requirement: The listener opens once the phone has an address
 
-A baby unit that has no private address when monitoring or an invite starts SHALL open the listener once the network brings one, and SHALL then admit every saved parent unit and the invite that is showing. Once monitoring has stopped or the invite has ended, a change of the network SHALL open nothing.
+A baby unit without a private address when monitoring or an invite starts SHALL open the listener once the network has one. With monitoring it SHALL then admit every saved parent unit and a showing invite; an invite without monitoring admits only that invite. Once monitoring has stopped or the invite has ended, a change of the network SHALL open nothing.
 
 #### Scenario: Address appears after the start
 
-- **WHEN** monitoring or an invite starts while the phone has no private address, and the network brings one later
-- **THEN** the listener opens, admits every saved parent unit and the invite that is showing, and the baby unit waits there
+- **WHEN** monitoring starts while the phone has no private address, and the network brings one later
+- **THEN** the listener opens, admits every saved parent unit and an invite that is showing, and the baby unit waits there
+- **AND** for an invite shown without monitoring, it admits only that invite
+
+#### Scenario: Address arrives after the network
+
+- **WHEN** the network is reported before its private address, which follows without a new network
+- **THEN** the listener opens when the address is there
 
 #### Scenario: Address appears after the session ended
 
