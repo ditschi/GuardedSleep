@@ -70,6 +70,9 @@ const MIN_CONSENT_CHECKS: u32 = 4;
 const POOR_RTP_LOSS: f64 = 0.10;
 /// ICE and RTP readings older than this say nothing about the link now.
 const READING_MAX_AGE_MS: u64 = 30_000;
+/// The short consent window, six 5 s reports: the 2-minute sums need about 40 s to see that the
+/// replies stopped and never see a 30 s gap.
+const CONSENT_SHORT_WINDOW_MS: u64 = 30_000;
 
 /// The model over a 2-minute window.
 #[derive(Debug, Clone)]
@@ -81,12 +84,22 @@ pub struct QualityModel {
     /// Late heartbeats: time and how many milliseconds beyond the interval the gap was.
     late: VecDeque<(u64, u64)>,
     /// ICE consent reports: time, checks sent and replies received. A reply can land in the next
-    /// report, so only the sums over the window say anything.
+    /// report, so only sums over several reports say anything.
     consent: VecDeque<(u64, u32, u32)>,
     rtp_loss: Option<(u64, f64)>,
     path: Option<(Option<CandidateType>, Option<NetworkType>)>,
     shown: Class,
     better_since: Option<u64>,
+}
+
+/// Whether the replies of `reports`, plus `in_flight` ones still on their way, are below the share
+/// of the checks sent.
+fn consent_lost<'a>(reports: impl Iterator<Item = &'a (u64, u32, u32)>, in_flight: u32) -> bool {
+    let (sent, received) = reports.fold((0u32, 0u32), |(s, r), c| {
+        (s.saturating_add(c.1), r.saturating_add(c.2))
+    });
+    sent >= MIN_CONSENT_CHECKS
+        && f64::from(received.saturating_add(in_flight)) / f64::from(sent) < MIN_CONSENT_SHARE
 }
 
 /// The rating before the hysteresis, ordered from best to worst.
@@ -213,8 +226,15 @@ impl QualityModel {
 
     fn raw_class(&self, now_ms: u64) -> Class {
         let fresh = |t: u64| now_ms.saturating_sub(t) <= READING_MAX_AGE_MS;
-        let consent_poor =
-            self.consent.back().is_some_and(|(t, _, _)| fresh(*t)) && self.consent_lost();
+        let long_lost = self.consent.back().is_some_and(|(t, _, _)| fresh(*t))
+            && consent_lost(self.consent.iter(), 0);
+        // The short window has few checks, so the one reply that may still be in flight counts
+        // as received.
+        let recent = self
+            .consent
+            .iter()
+            .filter(|(t, _, _)| now_ms.saturating_sub(*t) < CONSENT_SHORT_WINDOW_MS);
+        let consent_poor = long_lost || consent_lost(recent, 1);
         let loss_poor = self
             .rtp_loss
             .is_some_and(|(t, f)| f >= POOR_RTP_LOSS && fresh(t));
@@ -231,14 +251,6 @@ impl QualityModel {
         let delay_ms = p90.max(late_excess);
         let seconds = u32::try_from(delay_ms.div_ceil(1_000)).unwrap_or(u32::MAX);
         Class::Slow(seconds.max(1))
-    }
-
-    /// Whether the replies over the window are below the share of the checks sent.
-    fn consent_lost(&self) -> bool {
-        let (sent, received) = self.consent.iter().fold((0u32, 0u32), |(s, r), c| {
-            (s.saturating_add(c.1), r.saturating_add(c.2))
-        });
-        sent >= MIN_CONSENT_CHECKS && f64::from(received) / f64::from(sent) < MIN_CONSENT_SHARE
     }
 
     /// The 90th percentile (nearest rank) of the round-trip samples; 0 without samples.
