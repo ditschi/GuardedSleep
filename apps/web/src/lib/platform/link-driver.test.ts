@@ -678,7 +678,7 @@ describe("LinkDriver talk-back actions", () => {
         local_candidate_type: "relay" as const,
         network: null,
       },
-      counters: { sent: 2, received: 2 },
+      counters: { pair: "p", sent: 2, received: 2 },
     };
 
     // spec: link-supervision/browser-without-ice-statistics

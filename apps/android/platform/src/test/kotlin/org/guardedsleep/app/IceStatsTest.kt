@@ -34,7 +34,7 @@ class IceStatsTest {
 
     @Test
     fun theSelectedPairGivesRttCountersAndTheLocalCandidateType() {
-        assertEquals(IceCounters(42, 10, 9, CandidateType.RELAY), IceStatsParser.parse(selected))
+        assertEquals(IceCounters("P1", 42, 10, 9, CandidateType.RELAY), IceStatsParser.parse(selected))
     }
 
     @Test
@@ -52,12 +52,22 @@ class IceStatsTest {
         assertNull(IceStatsParser.parse(emptyList()))
     }
 
+    private fun counters(sent: Long, received: Long, pair: String = "P1", rttMs: Long? = null) =
+        IceCounters(pair, rttMs, sent, received, CandidateType.HOST)
+
+    @Test
+    fun theConsentCounterOfChromeIsPreferredOverTheRequestCounter() {
+        val stats = selected.map {
+            if (it.id != "P1") it else it.copy(members = it.members + ("consentRequestsSent" to 5L))
+        }
+        assertEquals(5L, IceStatsParser.parse(stats)?.requestsSent)
+    }
+
     @Test
     fun theSamplerTurnsCumulativeCountersIntoDeltasPerInterval() {
         val sampler = IceStatsSampler { NetworkType.CELLULAR }
-        val first = sampler.sample(IceCounters(40, 10, 10, CandidateType.HOST), attempt = 1u)
-        assertEquals(10u, first?.consentSent)
-        val second = sampler.sample(IceCounters(45, 20, 19, CandidateType.HOST), attempt = 1u)
+        sampler.sample(counters(10, 10), attempt = 1u)
+        val second = sampler.sample(counters(20, 19, rttMs = 45), attempt = 1u)
         assertEquals(10u, second?.consentSent)
         assertEquals(9u, second?.consentReceived)
         assertEquals(45UL, second?.rttMs)
@@ -66,10 +76,25 @@ class IceStatsTest {
     }
 
     @Test
+    fun theFirstReadingOfAPairIsABaselineAndCountsNothing() {
+        val sampler = IceStatsSampler { null }
+        val first = sampler.sample(counters(10, 4, rttMs = 40), attempt = 1u)
+        assertEquals(0u to 0u, first?.consentSent to first?.consentReceived)
+        assertEquals(40UL, first?.rttMs)
+        sampler.sample(counters(12, 6), attempt = 1u)
+        val switched = sampler.sample(counters(50, 30, pair = "P2"), attempt = 1u)
+        assertEquals(0u to 0u, switched?.consentSent to switched?.consentReceived)
+        val after = sampler.sample(counters(52, 31, pair = "P2"), attempt = 1u)
+        assertEquals(2u to 1u, after?.consentSent to after?.consentReceived)
+        val nextAttempt = sampler.sample(counters(60, 40, pair = "P2"), attempt = 2u)
+        assertEquals(0u to 0u, nextAttempt?.consentSent to nextAttempt?.consentReceived)
+    }
+
+    @Test
     fun aCounterThatGoesBackwardsIsClampedToZero() {
         val sampler = IceStatsSampler { null }
-        sampler.sample(IceCounters(null, 20, 20, null), attempt = 1u)
-        val s = sampler.sample(IceCounters(null, 5, 3, null), attempt = 1u)
+        sampler.sample(counters(20, 20), attempt = 1u)
+        val s = sampler.sample(counters(5, 3), attempt = 1u)
         assertEquals(0u, s?.consentSent)
         assertEquals(0u, s?.consentReceived)
     }
