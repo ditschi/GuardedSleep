@@ -215,11 +215,19 @@ pub enum LinkInput {
     /// Baby: the platform's LAN signaling listener is up at `host:port` (an IP literal), or has a
     /// new address. The core sends it to the parent as the `l:` entry of the mailbox update after
     /// each verification and whenever it changes while verified. Only RFC 1918 and unique-local
-    /// addresses are accepted. The baby's configured mailboxes must not name the listener itself:
-    /// this input is its only source (`offline-lan`, "Recovery after a LAN address change").
+    /// addresses are accepted. The baby's configured mailboxes need not name the listener: this
+    /// input is its source (`offline-lan`, "Recovery after a LAN address change").
+    ///
+    /// With `join` the core also keeps one mailbox of its own at this address, so a parent meets
+    /// the baby in the listener's room without internet (`offline-lan`, "The Android baby unit
+    /// waits on its own listener"). It is opened only if the platform can reach its own listener
+    /// without a socket; without `join` the core never opens the address.
     LanListener {
         host: String,
         port: u16,
+        /// The platform offers a path into its own listener, so the core keeps a mailbox there.
+        #[serde(default)]
+        join: bool,
     },
     /// Baby: the LAN listener stopped. The parent keeps the last address it was told; the next
     /// `LanListener` replaces it.

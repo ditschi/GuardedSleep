@@ -6,7 +6,7 @@ use super::constants::{LEVEL1_MS, LEVEL3_MS, MEDIA_BLOCKED_AFTER, UNREACHABLE_AF
 use super::event::{LinkEvent, emit};
 use super::state::{Link, Mode};
 use super::status::{AlertMode, LinkState, LinkStatus};
-use crate::mailbox::MailboxKind;
+use crate::mailbox::{ListenerRole, MailboxKind};
 use crate::protocol::Role;
 
 /// The cause key of a baby with no place left (`places_full`).
@@ -64,14 +64,28 @@ impl Link {
         self.natural_level()
     }
 
+    /// Every mailbox of the pairing is a LAN address. The listener the baby appended is none of
+    /// the pairing's.
+    fn only_lan_pairing(&self) -> bool {
+        let mut pairing = self
+            .mb
+            .relays
+            .iter()
+            .filter(|m| {
+                m.listener == ListenerRole::None
+                    || self.cfg.mailboxes.iter().any(|c| c.url == m.url)
+            })
+            .peekable();
+        pairing.peek().is_some() && pairing.all(|m| m.kind == MailboxKind::Lan)
+    }
+
     /// The troubleshooter hint of level 2, most likely cause first.
     fn cause(&self) -> Option<String> {
-        let cause = if !self.mb.relays.iter().any(|m| m.is_joined()) {
+        let cause = if !self.mb.servers().any(|m| m.is_joined()) {
             // Only when the pairing has no internet relay at all is the user on a purely local
             // path, so the advice differs (changed address, client isolation) from "check the
             // internet". Mixed pairings are the norm and keep the internet advice.
-            let relays = &self.mb.relays;
-            if !relays.is_empty() && relays.iter().all(|m| m.kind == MailboxKind::Lan) {
+            if self.only_lan_pairing() {
                 "lan_unreachable"
             } else {
                 "server_unreachable"

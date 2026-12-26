@@ -1,0 +1,78 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "lan-meet-on-own-listener",
+  "description": "No internet server for the whole run. The baby's own set names no LAN address, as on Android: it learns its listener's address from the platform and joins the relay there (`join`). The parent knows the address and meets it.",
+  "seed": 1,
+  "lan_relays": [
+    {
+      "relay": 1,
+      "address": "192.168.1.20:8787"
+    }
+  ],
+  "peers": [
+    {
+      "id": "baby",
+      "role": "baby",
+      "mailboxes": [
+        {
+          "kind": "relay",
+          "url": "wss://relay-0.invalid"
+        }
+      ]
+    },
+    {
+      "id": "parent",
+      "role": "parent",
+      "mailboxes": [
+        {
+          "kind": "relay",
+          "url": "wss://relay-0.invalid"
+        },
+        {
+          "kind": "lan",
+          "url": "ws://192.168.1.20:8787"
+        }
+      ]
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "signaling_down",
+      "relay": 0
+    },
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 1,
+      "do": "input",
+      "peer": "baby",
+      "input": {
+        "type": "lan_listener",
+        "host": "192.168.1.20",
+        "port": 8787,
+        "join": true
+      }
+    },
+    {
+      "at": 120000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent",
+      "state": "connected",
+      "at_ms": 115000
+    },
+    {
+      "peer": "baby",
+      "state": "connected",
+      "at_ms": 115000
+    }
+  ],
+  "spec": "offline-lan/both-units-meet-on-the-baby-s-listener",
+  "relay_count": 1
+}

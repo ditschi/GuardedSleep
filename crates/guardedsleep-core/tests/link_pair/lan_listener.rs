@@ -10,6 +10,7 @@ fn listener(host: &str, port: u16) -> LinkInput {
     LinkInput::LanListener {
         host: host.into(),
         port,
+        join: false,
     }
 }
 

@@ -6,9 +6,9 @@ Briefs for the `implementer` sub-agent. Each slice starts with a red test with t
 
 Scenarios: `both-units-meet-on-the-baby-s-listener`, `own-listener-moves-to-a-new-address`, `own-listener-stops`, `own-listener-hides-no-server-outage`, `pc-baby-unit-keeps-off-its-own-address`
 
-- [ ] 1.1 Red: simulation scenario and core tests
-- [ ] 1.2 Green: `join` on the listener input, own mailbox in the core, façades and API snapshots
-- [ ] 1.3 Commit
+- [x] 1.1 Red: simulation scenario and core tests
+- [x] 1.2 Green: `join` on the listener input, own mailbox in the core, façades and API snapshots
+- [x] 1.3 Commit
 
 ## 2. Slice: the Android baby joins inside the process
 

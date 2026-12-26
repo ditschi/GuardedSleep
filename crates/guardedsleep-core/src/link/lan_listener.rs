@@ -10,31 +10,65 @@ use crate::protocol::Role;
 
 impl Link {
     /// Baby: records the listener address and, while verified, tells the parent at once. While
-    /// not verified `send_app` drops the message and the next verification sends it.
-    pub(super) fn on_lan_listener(&mut self, host: &str, port: u16, out: &mut Vec<LinkAction>) {
+    /// not verified `send_app` drops the message and the next verification sends it. With `join`
+    /// the address is also a mailbox of this link, so a parent meets the baby there.
+    pub(super) fn on_lan_listener(
+        &mut self,
+        listener: (&str, u16),
+        join: bool,
+        out: &mut Vec<LinkAction>,
+    ) {
         if self.cfg.role != Role::Baby {
             return;
         }
+        let (host, port) = listener;
         let Some(entry) = lan_entry(host, port, self.cfg.allow_dev_loopback) else {
             return;
         };
+        if join {
+            self.join_listener(&entry.url, out);
+        } else {
+            self.keep_off_listener(&entry.url, out);
+        }
         if self.own_lan.as_ref() == Some(&entry) {
             return;
         }
-        // A socket that was opened to this very address (it came from the pairing's own set)
-        // only reaches ourselves.
-        let own_url = entry.url.clone();
         self.own_lan = Some(entry);
-        if let Some(id) = self
-            .mb
-            .relays
-            .iter()
-            .find(|m| m.url == own_url)
-            .map(|m| m.id)
-        {
+        self.send_mailbox_update(out);
+    }
+
+    /// Baby: the listener stopped, so its room is gone.
+    pub(super) fn on_lan_listener_stopped(&mut self, out: &mut Vec<LinkAction>) {
+        self.own_lan = None;
+        self.leave_listener(out);
+    }
+
+    /// Moves the listener's mailbox to `url`; it opens on the normal backoff.
+    fn join_listener(&mut self, url: &str, out: &mut Vec<LinkAction>) {
+        if self.mb.current_listener().is_some_and(|m| m.url == url) {
+            return;
+        }
+        self.leave_listener(out);
+        if let Some(id) = self.mb.listener_slot(url) {
             self.close_relay(id, out);
         }
-        self.send_mailbox_update(out);
+        self.mb.set_listener(url);
+    }
+
+    fn leave_listener(&mut self, out: &mut Vec<LinkAction>) {
+        if let Some(id) = self.mb.current_listener().map(|m| m.id) {
+            self.close_relay(id, out);
+            self.mb.leave_listener();
+        }
+    }
+
+    /// Without a path into the listener, `may_open` refuses its address: a socket the pairing's
+    /// own set had opened there is closed too.
+    fn keep_off_listener(&mut self, url: &str, out: &mut Vec<LinkAction>) {
+        self.leave_listener(out);
+        if let Some(id) = self.mb.relays.iter().find(|m| m.url == url).map(|m| m.id) {
+            self.close_relay(id, out);
+        }
     }
 
     /// The mailbox set the baby tells the parent about: its own listener first (it is the entry

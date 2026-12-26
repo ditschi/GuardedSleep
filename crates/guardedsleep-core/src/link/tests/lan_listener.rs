@@ -4,8 +4,9 @@
 use super::common::*;
 use crate::invite::{InviteMailbox, MAX_MAILBOXES};
 use crate::link::*;
-use crate::mailbox::MailboxKind;
+use crate::mailbox::{MailboxKind, MailboxState};
 use crate::protocol::Role;
+use serde_json::json;
 
 fn lan(url: &str) -> InviteMailbox {
     InviteMailbox {
@@ -37,7 +38,15 @@ fn listening_baby(mailboxes: Vec<InviteMailbox>) -> Link {
     let mut l = Link::new(c).unwrap();
     l.handle(0, LinkInput::Start { entropy: 1 });
     let host = "192.168.1.20".into();
-    l.handle(1, LinkInput::LanListener { host, port: 8787 });
+    let join = false;
+    l.handle(
+        1,
+        LinkInput::LanListener {
+            host,
+            port: 8787,
+            join,
+        },
+    );
     l
 }
 
@@ -56,4 +65,268 @@ fn a_full_set_keeps_the_listener_and_drops_the_last_entry() {
 fn the_same_address_twice_is_one_entry() {
     let set = listening_baby(vec![lan("ws://192.168.1.20:8787")]).update_set();
     assert_eq!(set, vec![lan("ws://192.168.1.20:8787")]);
+}
+
+const OWN: &str = "ws://192.168.1.20:8787";
+const MOVED: &str = "ws://192.168.1.77:8787";
+
+/// The listener of the baby at `ip`, with or without a path into it.
+fn listener_at(ip: &str, join: bool) -> LinkInput {
+    LinkInput::LanListener {
+        host: ip.into(),
+        port: 8787,
+        join,
+    }
+}
+
+fn started_baby(mailboxes: Vec<InviteMailbox>) -> Link {
+    let mut c = cfg(Role::Baby);
+    c.mailboxes = mailboxes;
+    let mut l = Link::new(c).unwrap();
+    l.handle(0, LinkInput::Start { entropy: 1 });
+    l
+}
+
+/// Feeds `input` at `now` and lets one more second pass: every address that was opened.
+fn opens_after(l: &mut Link, now: u64, input: LinkInput) -> Vec<String> {
+    let mut actions = l.handle(now, input);
+    actions.extend(l.handle(now + 1_000, LinkInput::Tick));
+    opened(&actions)
+}
+
+/// The id of the mailbox of `url`.
+fn mailbox_of(l: &Link, url: &str) -> u32 {
+    let found: Vec<u32> =
+        l.mb.relays
+            .iter()
+            .filter(|m| m.url == url)
+            .map(|m| m.id)
+            .collect();
+    assert_eq!(found.len(), 1, "one mailbox for {url}");
+    found[0]
+}
+
+/// The socket of mailbox `id` opens and the listener admits the baby.
+fn admit(l: &mut Link, now: u64, id: u32) {
+    l.handle(now, LinkInput::MailboxOpened { id });
+    frame(
+        l,
+        at(now),
+        id,
+        json!({"type":"challenge","nonce":"AAAAAAAAAAAAAAAAAAAAAA"}),
+    );
+    frame(l, at(now), id, json!({"type":"welcome","clientId":"own"}));
+    assert_eq!(
+        l.mb.get(id).map(|m| m.state),
+        Some(MailboxState::Joined),
+        "admitted on its own listener"
+    );
+}
+
+#[test]
+fn a_configured_entry_of_the_own_address_is_the_one_own_mailbox() {
+    // spec: offline-lan/both-units-meet-on-the-baby-s-listener
+    let mut l = started_baby(vec![relay("wss://relay.test"), lan(OWN)]);
+    l.handle(1, listener_at("192.168.1.20", true));
+    let id = mailbox_of(&l, OWN);
+    assert_ne!(
+        l.mb.get(id).map(|m| m.state),
+        Some(MailboxState::Closed),
+        "it is opened, not refused as our own address"
+    );
+}
+
+#[test]
+fn the_own_mailbox_moves_with_the_listener_and_keeps_its_id() {
+    // spec: offline-lan/own-listener-moves-to-a-new-address
+    let mut l = started_baby(vec![relay("wss://relay.test")]);
+    assert_eq!(
+        opens_after(&mut l, 1, listener_at("192.168.1.20", true)),
+        [OWN]
+    );
+    let id = mailbox_of(&l, OWN);
+    admit(&mut l, 2_000, id);
+    let moved = l.handle(3_000, listener_at("192.168.1.77", true));
+    assert!(
+        moved.contains(&LinkAction::CloseMailbox { id }),
+        "{moved:?}"
+    );
+    let mut actions = moved;
+    actions.extend(l.handle(4_000, LinkInput::Tick));
+    assert_eq!(opened(&actions), [MOVED]);
+    assert_eq!(mailbox_of(&l, MOVED), id, "the own slot is reused");
+    assert_eq!(l.mb.relays.len(), 2, "no entry is left behind");
+    assert!(!opens_after(&mut l, 60_000, LinkInput::Tick).contains(&OWN.to_owned()));
+}
+
+#[test]
+fn a_stopped_listener_is_left_and_not_joined_again_until_it_is_back() {
+    // spec: offline-lan/own-listener-stops
+    let mut l = started_baby(vec![relay("wss://relay.test")]);
+    assert_eq!(
+        opens_after(&mut l, 1, listener_at("192.168.1.20", true)),
+        [OWN]
+    );
+    let id = mailbox_of(&l, OWN);
+    admit(&mut l, 2_000, id);
+    let stopped = l.handle(3_000, LinkInput::LanListenerStopped);
+    assert!(
+        stopped.contains(&LinkAction::CloseMailbox { id }),
+        "{stopped:?}"
+    );
+    for now in (4_000..600_000).step_by(1_000) {
+        let out = l.handle(now, LinkInput::Tick);
+        assert!(!opened(&out).contains(&OWN.to_owned()), "at {now}");
+    }
+    assert!(
+        opens_after(&mut l, 600_000, listener_at("192.168.1.20", true)).contains(&OWN.to_owned())
+    );
+}
+
+/// A baby whose relay never answers, with the listener joined if `join`, after `until` ms.
+fn baby_without_server(join: bool, until: u64) -> Link {
+    let mut l = started_baby(vec![relay("wss://relay.test")]);
+    let opens = opens_after(&mut l, 1, listener_at("192.168.1.20", join));
+    assert_eq!(opens.contains(&OWN.to_owned()), join, "{opens:?}");
+    if join {
+        let id = mailbox_of(&l, OWN);
+        admit(&mut l, 2_000, id);
+        // The listener keeps answering, so its mailbox is still joined at `until`.
+        for now in [20_000, 45_000] {
+            frame(&mut l, at(now), id, json!({"type":"pong"}));
+            l.handle(now, LinkInput::Tick);
+        }
+    }
+    l.handle(until, LinkInput::Tick);
+    if join {
+        let id = mailbox_of(&l, OWN);
+        assert_eq!(l.mb.get(id).map(|m| m.state), Some(MailboxState::Joined));
+    }
+    l
+}
+
+#[test]
+fn the_own_listener_does_not_change_the_cause_of_a_server_outage() {
+    // spec: offline-lan/own-listener-hides-no-server-outage
+    let without = baby_without_server(false, 61_000);
+    let with = baby_without_server(true, 61_000);
+    let cause = |l: &Link| l.status().unwrap().cause.clone();
+    assert_eq!(cause(&without).as_deref(), Some("server_unreachable"));
+    assert_eq!(cause(&with), cause(&without));
+}
+
+#[test]
+fn a_server_that_refuses_the_version_is_reported_despite_the_own_listener() {
+    // spec: offline-lan/own-listener-hides-no-server-outage
+    let mut l = started_baby(vec![relay("wss://relay.test")]);
+    assert_eq!(
+        opens_after(&mut l, 1, listener_at("192.168.1.20", true)),
+        [OWN]
+    );
+    let own = mailbox_of(&l, OWN);
+    admit(&mut l, 2_000, own);
+    l.handle(3_000, LinkInput::MailboxOpened { id: 0 });
+    let refused = json!({"type":"error","code":"UNSUPPORTED_PROTOCOL","message":"x"});
+    frame(&mut l, at(3_001), 0, refused);
+    let status = l.status().unwrap();
+    assert_eq!(status.state, LinkState::FailedNeedsUser);
+    assert_eq!(status.key.as_deref(), Some("update_required"));
+}
+
+#[test]
+fn the_own_listener_is_no_proof_of_a_recovery_path() {
+    // spec: offline-lan/own-listener-hides-no-server-outage
+    let mut l = started_baby(vec![relay("wss://relay.test")]);
+    l.handle(1, listener_at("192.168.1.20", true));
+    let own = mailbox_of(&l, OWN);
+    admit(&mut l, 2_000, own);
+    l.trust_for_test();
+    let due = 2_000 + 31 * 60 * 1000;
+    l.keep_alive_for_test(due);
+    let check = l.handle(due, LinkInput::Tick);
+    assert_eq!(opened(&check), ["wss://relay.test"], "{check:?}");
+    // Only the server is asked; it does not answer.
+    l.keep_alive_for_test(due + 11_000);
+    let verdict = events(l.handle(due + 11_000, LinkInput::Tick));
+    assert!(
+        verdict.iter().any(|e| matches!(
+            e,
+            LinkEvent::Hint { key, active: true } if key == "recovery_path_unavailable"
+        )),
+        "{verdict:?}"
+    );
+}
+
+#[test]
+fn a_platform_without_a_path_never_opens_its_own_address() {
+    // spec: offline-lan/pc-baby-unit-keeps-off-its-own-address
+    for set in [
+        vec![relay("wss://relay.test")],
+        vec![relay("wss://relay.test"), lan(OWN)],
+    ] {
+        let mut l = started_baby(set);
+        // A configured own address was opened before the listener was known: it is closed.
+        l.handle(1, listener_at("192.168.1.20", false));
+        for now in (2_000..120_000).step_by(1_000) {
+            let out = l.handle(now, LinkInput::Tick);
+            assert!(!opened(&out).contains(&OWN.to_owned()), "at {now}");
+        }
+    }
+}
+
+#[test]
+fn the_own_mailbox_opens_again_at_once_when_verification_is_lost() {
+    // spec: offline-lan/both-units-meet-on-the-baby-s-listener
+    let mut l = started_baby(vec![relay("wss://relay.test")]);
+    l.handle(1, listener_at("192.168.1.20", true));
+    let own = mailbox_of(&l, OWN);
+    // Two failures: the next try would wait on the backoff.
+    for now in [2_000, 20_000] {
+        l.handle(now - 1, LinkInput::Tick);
+        let reason = "x".into();
+        l.handle(now, LinkInput::MailboxClosed { id: own, reason });
+    }
+    l.handle(40_000, LinkInput::Tick);
+    admit(&mut l, 40_000, own);
+    l.trust_for_test();
+    assert_eq!(l.mb.get(own).map(|m| m.state), Some(MailboxState::Closed));
+    let mut lost = l.lose_for_test();
+    lost.extend(l.handle(40_001, LinkInput::Tick));
+    assert!(opened(&lost).contains(&OWN.to_owned()), "{lost:?}");
+    assert_eq!(l.mb.get(own).map(|m| m.failures), Some(0));
+}
+
+#[test]
+fn the_own_listener_does_not_lift_the_update_required_hint() {
+    // spec: offline-lan/own-listener-hides-no-server-outage
+    let mut c = cfg(Role::Baby);
+    c.mailboxes = vec![relay("wss://relay.test")];
+    let mut l = Link::new(c).unwrap();
+    l.handle(0, LinkInput::Start { entropy: 1 });
+    // A link that once verified keeps running and only shows the hint.
+    l.outage.ever_verified = true;
+    l.trust_for_test();
+    l.lose_for_test();
+    l.handle(1, LinkInput::Tick);
+    l.handle(1, LinkInput::MailboxOpened { id: 0 });
+    let refused = json!({"type":"error","code":"UNSUPPORTED_PROTOCOL","message":"x"});
+    frame(&mut l, at(2), 0, refused);
+    let hint = |l: &Link| l.status().unwrap().cause.clone();
+    assert_eq!(hint(&l).as_deref(), Some("update_required"));
+    l.handle(3, listener_at("192.168.1.20", true));
+    let own = mailbox_of(&l, OWN);
+    admit(&mut l, 4, own);
+    assert_eq!(hint(&l).as_deref(), Some("update_required"));
+}
+
+#[test]
+fn a_listener_only_baby_names_no_unreachable_lan() {
+    // spec: offline-lan/own-listener-hides-no-server-outage
+    let cause = |join| {
+        let mut l = started_baby(Vec::new());
+        l.handle(1, listener_at("192.168.1.20", join));
+        l.handle(61_000, LinkInput::Tick);
+        l.status().unwrap().cause.clone()
+    };
+    assert_eq!(cause(true), cause(false));
 }

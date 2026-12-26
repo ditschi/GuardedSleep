@@ -6,7 +6,7 @@ use super::LinkAction;
 use super::event::{LinkEvent, emit};
 use super::state::Link;
 use crate::invite::{InviteMailbox, MAX_MAILBOXES, validate_mailboxes};
-use crate::mailbox::{MailboxId, MailboxKind, Sighting};
+use crate::mailbox::{ListenerRole, MailboxId, MailboxKind, Sighting};
 use crate::protocol::Role;
 
 /// The canonical `l:` entry of a reported address, only if it is an RFC 1918 or unique-local
@@ -49,9 +49,14 @@ impl Link {
         let Some(m) = self.mb.get(id) else {
             return false;
         };
-        // The baby hosts its own listener address; a socket to it would only reach itself.
-        if self.own_lan.as_ref().is_some_and(|own| own.url == m.url) {
-            return false;
+        // The baby hosts its own listener address. Unless the platform offers a path into it
+        // (then it is the listener's mailbox), the baby keeps off it: a PC already waits on the
+        // same relay over loopback.
+        let own_address = self.own_lan.as_ref().is_some_and(|own| own.url == m.url);
+        match m.listener {
+            ListenerRole::Former => return false,
+            ListenerRole::None if own_address => return false,
+            _ => {}
         }
         // A candidate that joined but proved nothing is no working path: it must not hold the
         // others back (a rogue advertiser could stay joined for ever).

@@ -132,7 +132,14 @@ fn the_baby_never_opens_its_own_listener_address() {
     let start = l.handle(0, LinkInput::Start { entropy: 1 });
     // The platform learns its address after the first sockets opened: that one closes.
     let host = "192.168.1.30".to_owned();
-    let own = l.handle(1, LinkInput::LanListener { host, port: 8787 });
+    let own = l.handle(
+        1,
+        LinkInput::LanListener {
+            host,
+            port: 8787,
+            join: false,
+        },
+    );
     if let Some(id) = open_id(&start, A) {
         assert!(
             own.iter()

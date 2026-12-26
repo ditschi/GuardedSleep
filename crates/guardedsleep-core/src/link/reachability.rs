@@ -43,7 +43,7 @@ impl Link {
     }
 
     fn probe_due(&self) -> bool {
-        if self.mb.relays.is_empty() || !self.mb.all_closed() {
+        if self.mb.servers().next().is_none() || !self.mb.all_closed() {
             return false;
         }
         self.now >= self.probe.next_at
@@ -53,7 +53,8 @@ impl Link {
         if !self.probe_due() {
             return;
         }
-        let ids = self.relay_ids();
+        // The baby's own listener is always reachable, so it is not asked.
+        let ids: Vec<MailboxId> = self.mb.servers().map(|m| m.id).collect();
         for &id in &ids {
             self.open_relay(id, out);
         }
