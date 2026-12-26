@@ -319,3 +319,72 @@ fn a_baby_told_before_its_start_keeps_off_an_address_it_has_no_path_into() {
     let started = l.handle(1, LinkInput::Start { entropy: 1 });
     assert_eq!(opened(&started), ["wss://relay.test"]);
 }
+
+/// The clock at which a link verified at 2 s checks its mailboxes.
+const CHECK_DUE: u64 = 2_000 + 31 * 60 * 1000;
+
+/// A PC baby (no path into its listener, told it is at [`OWN`]) whose verified link just reached
+/// the reachability check: the link and what the check opened.
+fn pc_baby_at_its_check(mailboxes: Vec<InviteMailbox>) -> (Link, Vec<String>) {
+    let mut l = started_baby(mailboxes);
+    l.handle(1, listener_at("192.168.1.20", false));
+    l.trust_for_test();
+    l.keep_alive_for_test(CHECK_DUE);
+    let check = l.handle(CHECK_DUE, LinkInput::Tick);
+    (l, opened(&check))
+}
+
+/// The recovery hint as the link reports it once an unanswered check has run out.
+fn recovery_hints_after_the_check(l: &mut Link) -> Vec<bool> {
+    l.keep_alive_for_test(CHECK_DUE + 11_000);
+    events(l.handle(CHECK_DUE + 11_000, LinkInput::Tick))
+        .into_iter()
+        .filter_map(|e| match e {
+            LinkEvent::Hint { key, active } if key == "recovery_path_unavailable" => Some(active),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn a_pc_baby_does_not_check_its_own_address() {
+    // spec: offline-lan/pc-baby-unit-keeps-off-its-own-address
+    let (mut l, asked) = pc_baby_at_its_check(vec![relay("wss://relay.test"), lan(OWN)]);
+    assert_eq!(asked, ["wss://relay.test"]);
+    assert_eq!(recovery_hints_after_the_check(&mut l), [true]);
+}
+
+#[test]
+fn a_pc_baby_with_only_its_own_address_runs_no_check() {
+    // spec: offline-lan/pc-baby-unit-keeps-off-its-own-address
+    let (mut l, asked) = pc_baby_at_its_check(vec![lan(OWN)]);
+    assert!(asked.is_empty(), "{asked:?}");
+    assert!(recovery_hints_after_the_check(&mut l).is_empty());
+}
+
+#[test]
+fn a_check_does_not_wait_for_an_address_that_became_the_own_one() {
+    // spec: offline-lan/pc-baby-unit-keeps-off-its-own-address
+    let (mut l, asked) = pc_baby_at_its_check(vec![relay("wss://relay.test"), lan(MOVED)]);
+    assert_eq!(asked, ["wss://relay.test", MOVED]);
+    l.handle(CHECK_DUE + 1, listener_at("192.168.1.77", false));
+    let id = mailbox_of(&l, "wss://relay.test");
+    let reason = "refused".to_owned();
+    let verdict = events(l.handle(CHECK_DUE + 2, LinkInput::MailboxClosed { id, reason }));
+    assert!(
+        verdict.iter().any(|e| matches!(
+            e,
+            LinkEvent::Hint { key, active: true } if key == "recovery_path_unavailable"
+        )),
+        "the server alone decides: {verdict:?}"
+    );
+}
+
+#[test]
+fn a_check_of_nothing_but_the_new_own_address_is_dropped() {
+    // spec: offline-lan/pc-baby-unit-keeps-off-its-own-address
+    let (mut l, asked) = pc_baby_at_its_check(vec![lan(MOVED)]);
+    assert_eq!(asked, [MOVED]);
+    l.handle(CHECK_DUE + 1, listener_at("192.168.1.77", false));
+    assert!(recovery_hints_after_the_check(&mut l).is_empty());
+}

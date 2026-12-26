@@ -42,8 +42,38 @@ impl Link {
         }
     }
 
+    /// The mailboxes a check asks: the servers, without this baby's own listener address. It
+    /// would answer itself and say nothing about a way back.
+    fn asked(&self) -> impl Iterator<Item = MailboxId> {
+        self.mb
+            .servers()
+            .filter(|m| !self.is_own_address(&m.url))
+            .map(|m| m.id)
+    }
+
+    /// The listener moved while a check runs: it no longer waits for an address that is now the
+    /// own one (its socket is closed, so no failure would come). With nothing else to ask, the
+    /// check ends without a verdict.
+    pub(super) fn keep_probe_off_own_address(&mut self, out: &mut Vec<LinkAction>) {
+        let asked: Vec<MailboxId> = self.asked().collect();
+        let Some(p) = self.probe.running.as_mut() else {
+            return;
+        };
+        let waited = p.pending.len();
+        p.pending.retain(|id| asked.contains(id));
+        if p.pending.len() == waited || !p.pending.is_empty() {
+            return;
+        }
+        let ok = p.ok;
+        if asked.is_empty() {
+            self.probe.running = None;
+        } else {
+            self.finish_probe(ok, out);
+        }
+    }
+
     fn probe_due(&self) -> bool {
-        if self.mb.servers().next().is_none() || !self.mb.all_closed() {
+        if self.asked().next().is_none() || !self.mb.all_closed() {
             return false;
         }
         self.now >= self.probe.next_at
@@ -53,8 +83,7 @@ impl Link {
         if !self.probe_due() {
             return;
         }
-        // The baby's own listener is always reachable, so it is not asked.
-        let ids: Vec<MailboxId> = self.mb.servers().map(|m| m.id).collect();
+        let ids: Vec<MailboxId> = self.asked().collect();
         for &id in &ids {
             self.open_relay(id, out);
         }

@@ -34,6 +34,7 @@ impl Link {
             return;
         }
         self.own_lan = Some(entry);
+        self.keep_probe_off_own_address(out);
         self.send_mailbox_update(out);
     }
 
