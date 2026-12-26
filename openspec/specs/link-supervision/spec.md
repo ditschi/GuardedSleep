@@ -1072,6 +1072,11 @@ The core SHALL rate a verified link as `good`, `slow` with an expected alert del
 - **WHEN** a `slow` link returns to fast heartbeats for 30 s
 - **THEN** it stays rated `slow` until 60 s have passed
 
+#### Scenario: Consent reply still in flight
+
+- **WHEN** for some minutes the 5 s reports alternate between 2 consent checks with 1 reply and 2 checks with 3 replies
+- **THEN** the link stays rated `good`
+
 ### Requirement: Places full
 
 When 2 places are held, the hub SHALL answer a further parent link whose pairing proof verified with a "places full" outcome bound to that attempt and authenticated with the parent's pinned secret, and SHALL then close that link's window. At a first connection after pairing, the baby unit SHALL keep the pin and answer "places full" instead of confirming it. A parent SHALL accept it only after verifying it for the current attempt. Any other attempt SHALL receive no "places full".
