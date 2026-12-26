@@ -1,0 +1,92 @@
+package org.guardedsleep.app.lan
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+/** The resolve queue against Android 10, where a hung resolve blocks its client for ever. */
+class RenewableClientTest {
+    /** A resolve of a "silent" name is never answered; later ones are refused as busy. */
+    private inner class Android10Client {
+        private var hung = false
+
+        fun resolve(name: String, answer: ResolveAnswer) {
+            asked.add(this)
+            when {
+                hung -> answer.failed(busy = true)
+                name.startsWith("silent") -> {
+                    hung = true
+                    silent.add(answer)
+                }
+                answer.resolved() -> found.add(name)
+            }
+        }
+    }
+
+    private var created = 0
+    private val asked = ArrayList<Android10Client>()
+    private val silent = ArrayList<ResolveAnswer>()
+    private val found = ArrayList<String>()
+    private val timers = ArrayList<() -> Unit>()
+    private val clients =
+        RenewableClient(Android10Client()) {
+            created++
+            Android10Client()
+        }
+    private val queue =
+        ResolveQueue<String>(
+            FoundCaps(),
+            { _, run ->
+                timers.add(run)
+                val cancel: () -> Unit = { timers.remove(run) }
+                cancel
+            },
+            clients::renew,
+        ) { name, answer ->
+            clients.current.resolve(name, answer)
+        }
+
+    private fun runTimers() {
+        while (timers.isNotEmpty()) timers.removeAt(0)()
+    }
+
+    // spec: offline-lan/unanswered-resolve
+    @Test
+    fun aSecondListenerIsStillFoundAfterAHungResolve() {
+        queue.offer("silent")
+        queue.offer("baby")
+        runTimers()
+        assertEquals(listOf("baby"), found)
+    }
+
+    @Test
+    fun aNewBrowseDuringAHungResolveFindsTheListener() {
+        queue.offer("silent")
+        queue.clear()
+        queue.offer("baby")
+        runTimers()
+        assertEquals(listOf("baby"), found)
+        assertEquals(1, created)
+    }
+
+    @Test
+    fun theClientsAreRenewedAtMostTheCappedNumberOfTimes() {
+        repeat(RenewableClient.MAX_RENEWALS) { queue.offer("silent $it") }
+        runTimers()
+        queue.clear()
+        queue.offer("silent again")
+        runTimers()
+        assertEquals(RenewableClient.MAX_RENEWALS, created)
+        // At the cap the retries go on with the last client.
+        assertEquals(clients.current, asked.last())
+        assertEquals(RenewableClient.MAX_RENEWALS + 1, asked.distinct().size)
+    }
+
+    @Test
+    fun aLateFailureOfAGivenUpResolveRenewsNothing() {
+        queue.offer("silent")
+        runTimers()
+        val before = created
+        silent.first().failed(busy = true)
+        assertEquals(before, created)
+    }
+}

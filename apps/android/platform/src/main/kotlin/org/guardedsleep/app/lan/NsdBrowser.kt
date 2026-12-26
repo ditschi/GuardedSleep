@@ -2,6 +2,7 @@
 package org.guardedsleep.app.lan
 
 import android.content.Context
+import android.content.res.Configuration
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.os.Build
@@ -19,7 +20,7 @@ import org.guardedsleep.app.net.MAX_PORT
 internal class NsdBrowser(context: Context) : LanBrowser {
     private val manager = context.applicationContext.getSystemService(NsdManager::class.java)
     private var discovery: NsdManager.DiscoveryListener? = null
-    private val resolver = SerialResolver()
+    private val resolver = SerialResolver(manager?.let { resolveClients(context, it) })
 
     @Synchronized
     override fun start(onFound: (LanAddress) -> Unit, onFailed: () -> Unit) {
@@ -55,6 +56,19 @@ internal class NsdBrowser(context: Context) : LanBrowser {
 
     private companion object {
         const val SERVICE_TYPE = "_guardedsleep._tcp."
+
+        private var clients: RenewableClient<NsdManager>? = null
+
+        @Synchronized
+        fun resolveClients(context: Context, first: NsdManager): RenewableClient<NsdManager> {
+            val app = context.applicationContext
+            return clients ?: RenewableClient(first) { freshManager(app) }.also { clients = it }
+        }
+
+        // System services are cached per context, so only another context gives another client.
+        fun freshManager(app: Context): NsdManager? =
+            app.createConfigurationContext(Configuration(app.resources.configuration))
+                .getSystemService(NsdManager::class.java)
     }
 }
 
@@ -84,7 +98,7 @@ internal class FoundCaps {
  * Resolves found services through a [ResolveQueue]: `resolveService` allows one pending call on
  * older APIs, API 34 and newer use the service-info callback, which needs no queue.
  */
-private class SerialResolver {
+private class SerialResolver(private val clients: RenewableClient<NsdManager>?) {
     private class Found(
         val nsd: NsdManager,
         val info: NsdServiceInfo,
@@ -103,6 +117,7 @@ private class SerialResolver {
                 val cancel = { timers.removeCallbacks(timer) }
                 cancel
             },
+            { clients?.renew() },
             ::resolveOne,
         )
 
@@ -139,10 +154,11 @@ private class SerialResolver {
 
     private fun resolveOne(found: Found, answer: ResolveAnswer) {
         @Suppress("DEPRECATION")
-        found.nsd.resolveService(
+        (clients?.current ?: found.nsd).resolveService(
             found.info,
             object : NsdManager.ResolveListener {
-                override fun onResolveFailed(info: NsdServiceInfo, code: Int) = answer.failed()
+                override fun onResolveFailed(info: NsdServiceInfo, code: Int) =
+                    answer.failed(busy = code == NsdManager.FAILURE_ALREADY_ACTIVE)
 
                 override fun onServiceResolved(info: NsdServiceInfo) {
                     if (answer.resolved()) {

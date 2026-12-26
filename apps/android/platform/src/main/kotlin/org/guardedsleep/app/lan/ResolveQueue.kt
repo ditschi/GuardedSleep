@@ -10,7 +10,8 @@ internal interface ResolveAnswer {
     /** True if the result is to be reported: once per item, never after [ResolveQueue.clear]. */
     fun resolved(): Boolean
 
-    fun failed()
+    /** [busy] if the call was refused because an earlier one is still pending. */
+    fun failed(busy: Boolean = false)
 }
 
 /**
@@ -19,12 +20,16 @@ internal interface ResolveAnswer {
  * [MAX_ATTEMPTS]. A late failure is ignored. A late success is still reported, because a slow
  * network answer is as good as a quick one, but it leaves the slot to the resolve that now has it.
  *
- * [resolve] and the timer of [delayer] run under the queue's lock; answers may come from any
- * thread.
+ * [onStuck] runs before the next resolve when one timed out or was refused as busy, see
+ * [RenewableClient].
+ *
+ * [resolve], [onStuck] and the timer of [delayer] run under the queue's lock; answers may come from
+ * any thread.
  */
 internal class ResolveQueue<T>(
     private val caps: FoundCaps,
     private val delayer: Delayer,
+    private val onStuck: () -> Unit = {},
     private val resolve: (T, ResolveAnswer) -> Unit,
 ) {
     private class Entry<T>(val item: T) {
@@ -60,13 +65,16 @@ internal class ResolveQueue<T>(
         val entry = pending.removeFirstOrNull() ?: return
         val token = Any()
         entry.attempts++
-        hold(token, TIMEOUT_MS) { retry(entry) }
+        hold(token, TIMEOUT_MS) {
+            onStuck()
+            retry(entry)
+        }
         val gen = generation
         val answer =
             object : ResolveAnswer {
                 override fun resolved(): Boolean = succeeded(entry, token, gen)
 
-                override fun failed() = failed(entry, token)
+                override fun failed(busy: Boolean) = failed(entry, token, busy)
             }
         // Older Android refuses a call while a given-up one is still pending there.
         runCatching { resolve(entry.item, answer) }.onFailure { answer.failed() }
@@ -86,9 +94,10 @@ internal class ResolveQueue<T>(
 
     // The pause keeps a system that refuses calls ("already active") from being asked in a loop.
     @Synchronized
-    private fun failed(entry: Entry<T>, token: Any) {
+    private fun failed(entry: Entry<T>, token: Any, busy: Boolean) {
         if (holder !== token) return
         release()
+        if (busy) onStuck()
         hold(Any(), RETRY_DELAY_MS) { retry(entry) }
     }
 
