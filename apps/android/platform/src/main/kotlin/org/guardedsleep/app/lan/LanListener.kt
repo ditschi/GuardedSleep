@@ -163,6 +163,7 @@ private class Session(
     private val peerAllowed: (String) -> Boolean,
 ) : RelayPort {
     private val conns = ConcurrentHashMap<Long, RelayPeer>()
+    private val order = RelayOrder(::deliver)
     private val ids = AtomicLong()
     private val pools =
         SlotPools(MAX_AUTHENTICATED, MAX_PER_PEER, MAX_PRE_AUTH, MAX_PRE_AUTH_PER_SOURCE)
@@ -185,7 +186,7 @@ private class Session(
         daemon(::acceptLoop, "lan-accept").start()
         ticker.scheduleWithFixedDelay(
             {
-                runCatching { apply(relay.onTick(clock().toULong())) }
+                runCatching { order.run { relay.onTick(clock().toULong()) } }
                 conns.values.forEach { it.closeIfOverdue(clock()) }
             },
             TICK_MS,
@@ -195,7 +196,7 @@ private class Session(
     }
 
     /** Drops the key of [handle] and closes the sockets that were admitted under it. */
-    fun revoke(handle: String) = apply(relay.unregister(handle))
+    fun revoke(handle: String) = order.run { relay.unregister(handle) }
 
     fun stop() {
         stopped = true
@@ -217,18 +218,19 @@ private class Session(
             return false
         }
         val client = nextClient.incrementAndGet().toULong()
-        apply(relay.onConnect(id.toULong(), client, clock().toULong()))
+        order.run { relay.onConnect(id.toULong(), client, clock().toULong()) }
         return true
     }
 
-    override fun frame(id: Long, text: String) =
-        apply(relay.onFrame(id.toULong(), text, clock().toULong()))
+    override fun frame(id: Long, text: String) = order.run {
+        relay.onFrame(id.toULong(), text, clock().toULong())
+    }
 
     override fun pong(id: Long) = relay.onPong(id.toULong())
 
     override fun disconnect(id: Long) {
         conns.remove(id)
-        runCatching { apply(relay.onClose(id.toULong())) }
+        runCatching { order.run { relay.onClose(id.toULong()) } }
     }
 
     private fun acceptLoop() {
@@ -278,8 +280,11 @@ private class Session(
             // The 5 s admission limit counts from the accept, not from the finished upgrade.
             val client = clientIds.computeIfAbsent(peer) { nextClient.incrementAndGet().toULong() }
             seated = networkSeats.tryAcquire()
-            if (seated) apply(relay.onConnect(id.toULong(), client, acceptedAt.toULong()))
-            else conn.closeWith(CLOSE_POLICY, "server full")
+            if (seated) {
+                order.run { relay.onConnect(id.toULong(), client, acceptedAt.toULong()) }
+            } else {
+                conn.closeWith(CLOSE_POLICY, "server full")
+            }
             readFrames(id, conn)
         } catch (_: IOException) {
             // The peer went away; the relay learns it below.
@@ -287,7 +292,7 @@ private class Session(
             conns.remove(id)
             conn.close()
             pools.leave(id)
-            runCatching { apply(relay.onClose(id.toULong())) }
+            runCatching { order.run { relay.onClose(id.toULong()) } }
             // After the relay let go, so it never holds more sockets than there are seats.
             if (seated) networkSeats.release()
         }
@@ -318,15 +323,16 @@ private class Session(
             conn.closeWith(WsCodec.CLOSE_BAD_DATA, "")
             return false
         }
-        val effects = relay.onFrame(id.toULong(), decoded, clock().toULong())
-        // Only the relay's own word moves a socket to the authenticated pool: a frame that merely
-        // drew no close (an error frame for a stray `signal`, say) proves nothing.
-        if (relay.isAdmitted(id.toULong()) && !pools.promote(id)) {
-            conn.closeWith(CLOSE_NORMAL, "")
-            return false
+        var full = false
+        order.run {
+            val effects = relay.onFrame(id.toULong(), decoded, clock().toULong())
+            // Only the relay's own word moves a socket to the authenticated pool: a frame that
+            // merely drew no close (an error frame for a stray `signal`, say) proves nothing.
+            full = relay.isAdmitted(id.toULong()) && !pools.promote(id)
+            if (full) emptyList() else effects
         }
-        apply(effects)
-        return true
+        if (full) conn.closeWith(CLOSE_NORMAL, "")
+        return !full
     }
 
     private fun strictUtf8(bytes: ByteArray): String? = runCatching {
@@ -338,15 +344,13 @@ private class Session(
     }
         .getOrNull()
 
-    /** The relay's effects, in order; a connection that is gone is skipped. */
-    private fun apply(effects: List<LanRelayEffect>) {
-        for (effect in effects) {
-            when (effect) {
-                is LanRelayEffect.Send -> conns[effect.conn.toLong()]?.deliver(effect.text)
-                is LanRelayEffect.Ping -> conns[effect.conn.toLong()]?.ping()
-                is LanRelayEffect.Close ->
-                    conns[effect.conn.toLong()]?.closeWith(effect.code.toInt(), effect.reason)
-            }
+    /** One effect of the relay; a connection that is gone is skipped. Only enqueues. */
+    private fun deliver(effect: LanRelayEffect) {
+        when (effect) {
+            is LanRelayEffect.Send -> conns[effect.conn.toLong()]?.deliver(effect.text)
+            is LanRelayEffect.Ping -> conns[effect.conn.toLong()]?.ping()
+            is LanRelayEffect.Close ->
+                conns[effect.conn.toLong()]?.closeWith(effect.code.toInt(), effect.reason)
         }
     }
 
