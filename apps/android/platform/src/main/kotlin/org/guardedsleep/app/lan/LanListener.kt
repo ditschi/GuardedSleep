@@ -16,6 +16,9 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import org.guardedsleep.app.net.GuardedConnections
+import org.guardedsleep.app.signaling.SignalingFactory
+import org.guardedsleep.app.signaling.SignalingListener
+import org.guardedsleep.app.signaling.SignalingTransport
 import uniffi.guardedsleep_core.LanRelay
 import uniffi.guardedsleep_core.LanRelayEffect
 
@@ -39,8 +42,29 @@ class LanListener(
     private val random = SecureRandom()
     private var session: Session? = null
 
+    /** The URL last given out, and every one of this process: a stale own one opens no socket. */
+    private var currentUrl: String? = null
+    private val givenUrls = mutableSetOf<String>()
+
     @Synchronized
     override fun open(): LanAddress? {
+        val address = bound()
+        currentUrl = address?.wsUrl
+        currentUrl?.let { givenUrls += it }
+        return address
+    }
+
+    override fun babySignaling(network: SignalingFactory): SignalingFactory =
+        OwnListenerSignaling(this, network)
+
+    /** The connection inside the process for an own [url]; null for any other address. */
+    @Synchronized
+    internal fun ownTransport(url: String, listener: SignalingListener): SignalingTransport? {
+        if (url !in givenUrls) return null
+        return OwnConnection(session?.takeIf { url == currentUrl }, listener)
+    }
+
+    private fun bound(): LanAddress? {
         session?.let {
             // The socket stays bound on every interface; only the host we name can change.
             return hostAddress()?.let { host -> LanAddress(host, it.address.port) }
@@ -76,6 +100,7 @@ class LanListener(
     override fun close() {
         val closing = session ?: return
         session = null
+        currentUrl = null
         advertiser.stop()
         closing.stop()
         locks.release()
@@ -135,8 +160,8 @@ private class Session(
     val relay: LanRelay,
     private val clock: () -> Long,
     private val peerAllowed: (String) -> Boolean,
-) {
-    private val conns = ConcurrentHashMap<Long, LanConnection>()
+) : RelayPort {
+    private val conns = ConcurrentHashMap<Long, RelayPeer>()
     private val ids = AtomicLong()
     private val pools =
         SlotPools(MAX_AUTHENTICATED, MAX_PER_PEER, MAX_PRE_AUTH, MAX_PRE_AUTH_PER_SOURCE)
@@ -171,8 +196,34 @@ private class Session(
         stopped = true
         ticker.shutdownNow()
         runCatching { server.close() }
-        conns.values.forEach { it.close() }
+        conns.values.forEach { it.drop() }
         conns.clear()
+    }
+
+    override fun newId(): Long = ids.incrementAndGet()
+
+    // Each connection inside the process is a client of its own: the baby's links of one listener
+    // must not share the relay's per-client cap and attempt budget.
+    override fun connect(id: Long, peer: RelayPeer): Boolean {
+        conns[id] = peer
+        // Checked after the insert, as in [admit].
+        if (stopped) {
+            conns.remove(id)
+            return false
+        }
+        val client = nextClient.incrementAndGet().toULong()
+        apply(relay.onConnect(id.toULong(), client, clock().toULong()))
+        return true
+    }
+
+    override fun frame(id: Long, text: String) =
+        apply(relay.onFrame(id.toULong(), text, clock().toULong()))
+
+    override fun pong(id: Long) = relay.onPong(id.toULong())
+
+    override fun disconnect(id: Long) {
+        conns.remove(id)
+        runCatching { apply(relay.onClose(id.toULong())) }
     }
 
     private fun acceptLoop() {
@@ -204,7 +255,7 @@ private class Session(
         val conn = LanConnection(socket, clock)
         conns[id] = conn
         val source = sourceOf(socket.inetAddress)
-        pools.enter(id, source).forEach { conns.remove(it)?.close() }
+        pools.enter(id, source).forEach { conns.remove(it)?.drop() }
         // Checked after the insert: stop() either closes this connection or is seen here.
         if (stopped) {
             conns.remove(id)
@@ -281,10 +332,8 @@ private class Session(
     private fun apply(effects: List<LanRelayEffect>) {
         for (effect in effects) {
             when (effect) {
-                is LanRelayEffect.Send ->
-                    conns[effect.conn.toLong()]?.send(WsCodec.TEXT, effect.text.toByteArray())
-                is LanRelayEffect.Ping ->
-                    conns[effect.conn.toLong()]?.send(WsCodec.PING, ByteArray(0))
+                is LanRelayEffect.Send -> conns[effect.conn.toLong()]?.deliver(effect.text)
+                is LanRelayEffect.Ping -> conns[effect.conn.toLong()]?.ping()
                 is LanRelayEffect.Close ->
                     conns[effect.conn.toLong()]?.closeWith(effect.code.toInt(), effect.reason)
             }
@@ -311,7 +360,7 @@ private class Session(
 internal class LanConnection(
     private val socket: Socket,
     private val clock: () -> Long = { System.nanoTime() / 1_000_000L },
-) {
+) : RelayPeer {
     val input: InputStream = socket.getInputStream()
     private val output = socket.getOutputStream()
     private val queue = LinkedBlockingQueue<Any>()
@@ -358,10 +407,18 @@ internal class LanConnection(
         return sb.toString()
     }
 
-    fun send(opcode: Int, payload: ByteArray) = enqueue(WsCodec.encode(opcode, payload))
+    fun send(opcode: Int, payload: ByteArray) {
+        enqueue(WsCodec.encode(opcode, payload))
+    }
+
+    override fun deliver(text: String) = send(WsCodec.TEXT, text.toByteArray())
+
+    override fun ping() = send(WsCodec.PING, ByteArray(0))
+
+    override fun drop() = close()
 
     /** A close frame once the queue before it is written, then the socket. */
-    fun closeWith(code: Int, reason: String) {
+    override fun closeWith(code: Int, reason: String) {
         hardCloseAt = clock() + CLOSE_GRACE_MS
         if (enqueue(WsCodec.encode(WsCodec.CLOSE, WsCodec.closePayload(code, reason)))) {
             queue.add(CloseAfter)
@@ -372,7 +429,7 @@ internal class LanConnection(
      * Called by the ticker: a close that is still queued [CLOSE_GRACE_MS] after [closeWith] means
      * the peer stopped reading, so the socket closes now (this also frees the blocked writer).
      */
-    fun closeIfOverdue(now: Long) {
+    override fun closeIfOverdue(now: Long) {
         val deadline = hardCloseAt
         if (deadline != 0L && now >= deadline) close()
     }

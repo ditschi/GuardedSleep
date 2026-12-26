@@ -1,7 +1,13 @@
 package org.guardedsleep.app.lan
 
+import org.guardedsleep.app.signaling.SignalingFactory
+
 /** A private LAN address and port, as shown in an invite or found by discovery. */
-data class LanAddress(val host: String, val port: Int)
+data class LanAddress(val host: String, val port: Int) {
+    /** The entry the core builds from this address. */
+    val wsUrl: String
+        get() = if (':' in host) "ws://[$host]:$port" else "ws://$host:$port"
+}
 
 /**
  * The phone's side of the offline LAN (`add-offline-lan` 2.1 and 2.3): the baby listener and the
@@ -19,6 +25,12 @@ interface LanHost {
 
     /** Baby: stops admitting joiners under [handle] (a forgotten pairing). */
     fun unregister(handle: String) = Unit
+
+    /**
+     * The signaling factory of the baby's runners: one that also joins this listener from inside
+     * the process. The parent's runners use [network] as it is.
+     */
+    fun babySignaling(network: SignalingFactory): SignalingFactory = network
 
     /** Baby: closes the listener, withdraws the advertisement, releases the locks. */
     fun close()

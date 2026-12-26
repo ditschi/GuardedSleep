@@ -14,9 +14,9 @@ Scenarios: `both-units-meet-on-the-baby-s-listener`, `own-listener-moves-to-a-ne
 
 Scenarios: `both-units-meet-on-the-baby-s-listener`, `pairing-by-qr-code-without-internet`
 
-- [ ] 2.1 Red: JVM tests over `LanListener` and the controller
-- [ ] 2.2 Green: in-process connection, signaling factory, listener input for the invite run and for every link of the hub
-- [ ] 2.3 Commit
+- [x] 2.1 Red: JVM tests over `LanListener` and the controller
+- [x] 2.2 Green: in-process connection, signaling factory, listener input for the invite run and for every link of the hub
+- [x] 2.3 Commit
 
 ## 3. Checks
 

@@ -19,7 +19,8 @@ import uniffi.guardedsleep_core.NetworkType
 
 /** What every runner of a run shares with the controller. */
 internal class RunnerDeps(
-    val signaling: SignalingFactory,
+    /** A baby also joins its own listener, a parent only reaches the network. */
+    val signaling: (Role) -> SignalingFactory,
     val clock: Clock,
     val random: SecureRandom,
     val inputTap: (LinkInput) -> Unit,
@@ -183,7 +184,7 @@ internal class RunnerAssembly(
         val role = primary.role
         return LinkRunner(
             config = cfg,
-            signaling = deps.signaling,
+            signaling = deps.signaling(role),
             mediaFactory = { shared.engine.value },
             clock = deps.clock,
             executor = shared.executor,
