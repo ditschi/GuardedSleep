@@ -5,14 +5,16 @@ import android.content.Context
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import java.net.InetAddress
 import java.util.concurrent.Executor
 import org.guardedsleep.app.net.MAX_PORT
 
 /**
  * Parent-side discovery of baby listeners (`add-offline-lan` 2.3): `_guardedsleep._tcp` through
- * [NsdManager]. It reports each resolved address once and never retries: rotation and budget are
- * the core's. TXT records are not read and nothing is logged.
+ * [NsdManager]. Rotation and budget are the core's; only an unanswered or failed resolve is tried
+ * again. TXT records are not read and nothing is logged.
  */
 internal class NsdBrowser(context: Context) : LanBrowser {
     private val manager = context.applicationContext.getSystemService(NsdManager::class.java)
@@ -79,14 +81,30 @@ internal class FoundCaps {
 }
 
 /**
- * Resolves found services one at a time: `resolveService` allows one pending call on older APIs,
- * API 34 and newer use the service-info callback, which needs no queue.
+ * Resolves found services through a [ResolveQueue]: `resolveService` allows one pending call on
+ * older APIs, API 34 and newer use the service-info callback, which needs no queue.
  */
 private class SerialResolver {
-    private val pending = ArrayDeque<Pair<NsdServiceInfo, (LanAddress) -> Unit>>()
+    private class Found(
+        val nsd: NsdManager,
+        val info: NsdServiceInfo,
+        val onFound: (LanAddress) -> Unit,
+    )
+
     private val caps = FoundCaps()
     private val watchers = HashSet<Any>()
-    private var busy = false
+    private val timers = Handler(Looper.getMainLooper())
+    private val queue =
+        ResolveQueue<Found>(
+            caps,
+            { delayMs, run ->
+                val timer = Runnable(run)
+                timers.postDelayed(timer, delayMs)
+                val cancel = { timers.removeCallbacks(timer) }
+                cancel
+            },
+            ::resolveOne,
+        )
 
     // Bumped by clear(): a callback of an earlier browse sees another number and reports nothing.
     private var generation = 0
@@ -98,17 +116,14 @@ private class SerialResolver {
             watch(nsd, info, onFound)
             return
         }
-        if (!caps.hasQueueRoom(pending.size)) return
-        pending.addLast(info to onFound)
-        next(nsd)
+        queue.offer(Found(nsd, info, onFound))
     }
 
     @Synchronized
     fun clear(nsd: NsdManager?) {
         generation++
-        pending.clear()
+        queue.clear()
         caps.reset()
-        busy = false
         unregisterAll(nsd)
     }
 
@@ -122,32 +137,20 @@ private class SerialResolver {
         watchers.clear()
     }
 
-    private fun next(nsd: NsdManager) {
-        if (busy) return
-        val (info, onFound) = pending.removeFirstOrNull() ?: return
-        busy = true
-        val gen = generation
-        val done = {
-            synchronized(this) { if (gen == generation) busy = false }
-            if (gen == generation) next(nsd)
-        }
+    private fun resolveOne(found: Found, answer: ResolveAnswer) {
         @Suppress("DEPRECATION")
-        runCatching {
-            nsd.resolveService(
-                info,
-                object : NsdManager.ResolveListener {
-                    override fun onResolveFailed(info: NsdServiceInfo, code: Int) = done()
+        found.nsd.resolveService(
+            found.info,
+            object : NsdManager.ResolveListener {
+                override fun onResolveFailed(info: NsdServiceInfo, code: Int) = answer.failed()
 
-                    override fun onServiceResolved(info: NsdServiceInfo) {
-                        if (synchronized(this@SerialResolver) { gen == generation }) {
-                            @Suppress("DEPRECATION") report(info.host, info.port, onFound)
-                        }
-                        done()
+                override fun onServiceResolved(info: NsdServiceInfo) {
+                    if (answer.resolved()) {
+                        @Suppress("DEPRECATION") report(info.host, info.port, found.onFound)
                     }
-                },
-            )
-        }
-            .onFailure { done() }
+                }
+            },
+        )
     }
 
     @android.annotation.SuppressLint("NewApi") // guarded by the SDK_INT check in resolve
