@@ -55,8 +55,8 @@ internal class LanSession(
     }
 
     /**
-     * Opens the listener. When it newly opened, admits every key of the session: it keeps none
-     * from before it was open. Null while the phone has no private address.
+     * Opens the listener. When it newly opened, admits every key of the session: it keeps none from
+     * before it was open. Null while the phone has no private address.
      */
     private fun openAndAdmit(): LanAddress? {
         val address = lan.open() ?: return null
