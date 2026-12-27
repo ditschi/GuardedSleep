@@ -38,7 +38,9 @@ test("wide window: the alert fills the screen, the monitor bar lines up with its
     const headline = await parent.getByTestId("parent_headline").boundingBox();
     // The headline carries a small inner padding of its own.
     expect(Math.abs((headline?.x ?? 0) - (bar?.x ?? 99))).toBeLessThanOrEqual(8);
-    expect(bar?.width).toBeLessThan(600);
+    // From 960 px the monitor has two columns in a content area of at most 60rem (`web-client`
+    // "Two-column monitor in a wide window"); the bar spans that area, not the window.
+    expect(bar?.width).toBeLessThanOrEqual(960);
   });
 });
 

@@ -57,26 +57,26 @@ Scenarios: `ui-appearance/quiet-night`, `ui-appearance/sound-above-the-alarm-lin
 
 Scenarios: `web-client/wide-window`, `web-client/narrow-window`, `web-client/sound-gate-in-a-wide-window-failure`
 
-- [ ] 6.1 Red: Playwright at 1280 px and 800 px viewports (column positions, the right column 320 px, the gate covering both columns).
-- [ ] 6.2 Green: the layout in `screens.css` and the parent screen from 960 px.
-- [ ] 6.3 Commit with the tests green.
+- [x] 6.1 Red: Playwright at 1280 px and 800 px viewports (column positions, the right column 320 px, the gate covering both columns).
+- [x] 6.2 Green: the layout in `screens.css` and the parent screen from 960 px.
+- [x] 6.3 Commit with the tests green.
 
 ## 7. Slice: start button on the baby role card
 
 Scenarios: `device-setup/baby-only-device`, `device-setup/both-roles-with-the-parent-card-first`, `device-setup/microphone-missing-on-the-baby-card-failure`, `device-setup/no-parent-device-paired-failure`
 
-- [ ] 7.1 Check first, read only: that starting the baby role with one pairing serves every saved parent device the same way (`RoleHomeScreens.kt`, the controller's start call, `multi-parent-pairings`). If it does not, stop and report before building the button.
-- [ ] 7.2 Red: an acceptance DSL test that the button starts the baby role exactly as the row of the last used parent device does; a Compose test for the button on both Home variants.
-- [ ] 7.3 Green: the button in `HomeRoleCard.kt` with its copy key and test tag; nothing else on Home changes. Web: the same button on the saved baby row.
-- [ ] 7.4 Commit with the tests green.
+- [x] 7.1 Check first, read only: that starting the baby role with one pairing serves every saved parent device the same way (`RoleHomeScreens.kt`, the controller's start call, `multi-parent-pairings`). If it does not, stop and report before building the button.
+- [x] 7.2 Red: an acceptance DSL test that the button starts the baby role exactly as the row of the last used parent device does; a Compose test for the button on both Home variants.
+- [x] 7.3 Green: the button in `HomeRoleCard.kt` with its copy key and test tag; nothing else on Home changes. Web: the same button on the saved baby row.
+- [x] 7.4 Commit with the tests green.
 
 ## 8. Slice: permissions one by one
 
 Scenarios: `device-setup/allow-all` (the kept title; it now asserts that the button is gone), `device-setup/one-row-at-a-time`, `device-setup/continue-with-rows-open-failure`
 
-- [ ] 8.1 Red: Compose tests of `PermissionsScreen` with a fake permission state: no control with the tag `permissions_allow_all`, a count line "2 of 6 allowed", one row opening only its own request, and Continue with four rows open.
-- [ ] 8.2 Green: remove "Allow all" and its sequence, add the count line and its copy key, keep the six rows, the order before the role choice and "Later". Remove the unused copy key from every locale.
-- [ ] 8.3 Commit with the tests green.
+- [x] 8.1 Red: Compose tests of `PermissionsScreen` with a fake permission state: no control with the tag `permissions_allow_all`, a count line "2 of 6 allowed", one row opening only its own request, and Continue with four rows open.
+- [x] 8.2 Green: remove "Allow all" and its sequence, add the count line and its copy key, keep the six rows, the order before the role choice and "Later". Remove the unused copy key from every locale.
+- [x] 8.3 Commit with the tests green.
 
 ## 9. Slice: Settings symbols and the brand mark
 

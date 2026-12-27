@@ -419,6 +419,41 @@
     margin-inline: auto;
     padding: var(--gs-space-1) var(--gs-space-4) 0;
   }
+  /* Below 960 px the monitor's two wrappers take no box: the column as on a phone. */
+  .gs-monitor__main,
+  .gs-monitor__side {
+    display: contents;
+  }
+  /* Wide window: state and strip left, the controls in a 320 px column, the status bar across. */
+  @media (min-width: 960px) {
+    .gs-screen--monitor {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) min(20rem, 40%);
+      grid-template-rows: 1fr;
+      max-width: 60rem;
+    }
+    main:has(.gs-screen--monitor) .gs-statusbar-slot {
+      max-width: 60rem;
+    }
+    .gs-monitor__main,
+    .gs-monitor__side {
+      display: flex;
+      flex-direction: column;
+      gap: var(--gs-space-4);
+      min-width: 0;
+    }
+    .gs-monitor__side {
+      grid-column: 2;
+      justify-content: flex-end;
+    }
+    /* The sound gate covers both columns; the controls stay in their column below it. */
+    .gs-screen--monitor:has(.gs-sound-gate) {
+      grid-template-rows: 1fr auto;
+    }
+    .gs-screen--monitor:has(.gs-sound-gate) .gs-monitor__main {
+      grid-column: 1 / -1;
+    }
+  }
   .gs-headline {
     font-family: var(--gs-font-display);
     padding-inline: var(--gs-space-1);
