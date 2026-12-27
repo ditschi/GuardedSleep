@@ -194,7 +194,9 @@ class PermissionsTests : ShotBase() {
         onNodeWithTag("role_title").assertIsDisplayed()
     }
 
-    /** A screen's lifecycle that the test pauses and resumes, as a trip to a system setting does. */
+    /**
+     * A screen's lifecycle that the test pauses and resumes, as a trip to a system setting does.
+     */
     private class Resumable : LifecycleOwner {
         private val registry = LifecycleRegistry.createUnsafe(this)
         override val lifecycle: Lifecycle = registry
