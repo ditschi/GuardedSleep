@@ -289,6 +289,7 @@
         "listBabies": "Paired baby devices",
         "listParents": "Paired parent devices",
         "startConnection": "Start {name}",
+        "startBaby": "Start as baby device",
         "privacy": "Sound is encrypted between your devices. No account, no cloud recording."
       },
       "baby": {
@@ -1116,7 +1117,7 @@
       "permissions": {
         "title": "Allow what GuardedSleep needs",
         "intro": "Do this once now, so nothing interrupts you later. You can put any item off.",
-        "allowAll": "Allow all",
+        "count": "{allowed} of {total} allowed",
         "mic": {
           "title": "Microphone",
           "why": "Lets the baby device hear the room, and lets you talk to your child from the parent device."

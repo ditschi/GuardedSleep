@@ -246,6 +246,7 @@
       },
       "home": {
         "startConnection": "Iniciar {name}",
+        "startBaby": "Iniciar como dispositivo do bebê",
         "privacy": "O som é criptografado entre os seus dispositivos. Sem conta, sem gravação na nuvem."
       },
       "baby": {
@@ -1010,7 +1011,7 @@
       "permissions": {
         "title": "Permitir o que o GuardedSleep precisa",
         "intro": "Faça isto uma vez agora e nada o vai interromper depois. Pode adiar qualquer item.",
-        "allowAll": "Permitir tudo",
+        "count": "{allowed} de {total} permitidos",
         "mic": {
           "title": "Microfone",
           "why": "Permite que o aparelho do bebê oiça o quarto e que fale com o seu filho a partir do aparelho dos pais."

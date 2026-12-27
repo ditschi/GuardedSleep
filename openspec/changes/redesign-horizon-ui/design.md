@@ -55,7 +55,7 @@ The existing strip component is restyled: full width, a floor fill under the lin
 
 ### D4 Dock with fixed places
 
-Listen (left) and Talk (right) in one row, Quiet as a full-width bar below. State changes restyle a control (filled, dimmed, other label); they never move or remove it. Child-state controls keep the places `parent-alerts` gives them (state card, question, More).
+Listen (left) and Talk (right) in one row, Quiet as a full-width bar below, the outlined "Stop monitoring" under it (`device-setup` "Stopping monitoring on the parent" stays), and More as a button at the end of the status bar on the monitor. State changes restyle a control (filled, dimmed, other label); they never move or remove it. Child-state controls keep the places `parent-alerts` gives them (state card, question, More).
 
 ### D5 Level 1 tints the monitor
 
@@ -76,11 +76,11 @@ Crescent r 29 at (54, 54) with a bite r 22.5 at (65.5, 43), a longer wave with r
 
 From 960 px window width the parent monitor uses two columns (state and strip left, controls right, fixed 320 px); below that it is the phone layout. Banner order, status bar and gates are the same components.
 
-### D9 Home keeps the role cards; the baby card gets "Start listening"
+### D9 Home keeps the role cards; the baby card gets "Start as baby device"
 
 Three independent reviews (2026-12-26; baby-device, night-safety and simplicity lenses) compared the built Home with the mockup's Home for parent-only, baby-only, two-role, unpaired and web devices. All three rejected the mockup's Home and found one gap in the built one: a baby device has no control that says "start"; it starts by a tap on a row named after a parent device.
 
-- **Option A (recommended): built Home restyled, plus a filled "Start listening" button under the baby card's header** (web: on the saved baby row). It does what a row tap does today, with the last used parent pairing. Pros: one labelled tap on a nursery device; no rule of `device-setup` is removed; no special case per device type. Cons: on a two-role device with the parent card first, the button can lie below the fold.
+- **Option A (recommended): built Home restyled, plus a filled "Start as baby device" button under the baby card's header** (web: on the saved baby row). It does what a row tap does today, with the last used parent pairing. Pros: one labelled tap on a nursery device; no rule of `device-setup` is removed; no special case per device type. Cons: on a two-role device with the parent card first, the button can lie below the fold.
 - Option B: one pinned button for the default role only ("Monitor {name}" or "Start listening here") plus a line "This device is not monitoring". Pros: thumb reach; says plainly that nothing runs. Cons: takes height at 200 % text; after a confirmed Stop the button lies under the finger; on a two-role device habit starts the wrong role.
 - No automatic start for the baby role in any option: the microphone would open when an adult only wanted to pair or manage.
 

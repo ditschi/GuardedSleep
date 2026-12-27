@@ -246,6 +246,7 @@
       },
       "home": {
         "startConnection": "Start {name}",
+        "startBaby": "Start som babyenhed",
         "privacy": "Lyden er krypteret mellem dine enheder. Ingen konto, ingen optagelse i skyen."
       },
       "baby": {
@@ -1010,7 +1011,7 @@
       "permissions": {
         "title": "Tillad det, GuardedSleep har brug for",
         "intro": "Gør det én gang nu, så bliver du ikke afbrudt senere. Du kan udsætte hvert punkt.",
-        "allowAll": "Tillad alle",
+        "count": "{allowed} af {total} tilladt",
         "mic": {
           "title": "Mikrofon",
           "why": "Lader babyenheden høre rummet og lader dig tale til dit barn fra forældreenheden."
