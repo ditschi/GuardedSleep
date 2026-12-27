@@ -25,6 +25,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -32,6 +33,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.ui.model.ListenMode
@@ -180,7 +184,7 @@ fun ListenButton(
     onMode: (ListenMode) -> Unit,
     modifier: Modifier = Modifier,
     tag: String = "parent_listen",
-    compact: Boolean = false,
+    style: ListenStyle = ListenStyle.FULL,
 ) {
     val view = ListenView.of(listen)
     val words = ListenWords.getValue(view)
@@ -191,19 +195,43 @@ fun ListenButton(
             else R.string.native_ui_listen_state_off
         )
     val next = if (listen.mode == ListenMode.OFF) ListenMode.ON else ListenMode.OFF
-    Row(
+    val base =
         modifier
             .fillMaxWidth()
-            .heightIn(min = if (compact) PrimaryHeight else 80.dp)
-            .background(palette.container, RoundedCornerShape(28.dp))
+            .heightIn(min = style.minHeight)
+            .background(palette.container, RoundedCornerShape(style.corner))
             .clickable(
                 enabled = listen.connected,
                 role = Role.Button,
                 onClick = gated { onMode(next) },
             )
             .semantics(mergeDescendants = true) { stateDescription = state }
-            .padding(horizontal = 20.dp, vertical = 10.dp)
-            .testTag(tag),
+            .padding(horizontal = style.sidePadding, vertical = 10.dp)
+            .testTag(tag)
+    val glyph = if (listen.on) Glyph.STOP else Glyph.HEADPHONES
+    val face = ListenFace(words, palette, glyph)
+    if (style == ListenStyle.DOCK) {
+        ListenTile(face, base)
+    } else {
+        ListenRow(face, base, compact = style == ListenStyle.COMPACT)
+    }
+}
+
+/** Where Listen stands: the large bar, the alert screen's short one, or half of the dock's row. */
+enum class ListenStyle(val minHeight: Dp, val corner: Dp, val sidePadding: Dp) {
+    FULL(80.dp, 28.dp, 20.dp),
+    COMPACT(PrimaryHeight, 28.dp, 20.dp),
+    DOCK(96.dp, 22.dp, 8.dp),
+}
+
+/** What Listen shows in its current state, in either layout. */
+private data class ListenFace(val words: ListenTexts, val palette: ListenPalette, val glyph: Glyph)
+
+@Composable
+private fun ListenRow(face: ListenFace, modifier: Modifier, compact: Boolean) {
+    val (words, palette, glyph) = face
+    Row(
+        modifier,
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
@@ -226,7 +254,37 @@ fun ListenButton(
             Modifier.size(52.dp).background(palette.knobBg, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            GlyphIcon(if (listen.on) Glyph.STOP else Glyph.HEADPHONES, palette.knobFg, size = 28.dp)
+            GlyphIcon(glyph, palette.knobFg, size = 28.dp)
         }
+    }
+}
+
+/** Icon above the words, like Talk beside it. The line count is fixed so the dock never jumps. */
+@Composable
+private fun ListenTile(face: ListenFace, modifier: Modifier) {
+    val (words, palette, glyph) = face
+    val lines = if (LocalDensity.current.fontScale >= 1.5f) 3 else 2
+    Column(
+        modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        GlyphIcon(glyph, palette.content, size = 26.dp)
+        Text(
+            stringResource(words.label),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            color = palette.content,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            stringResource(words.sub),
+            style = MaterialTheme.typography.bodySmall,
+            color = palette.content,
+            textAlign = TextAlign.Center,
+            minLines = lines,
+            maxLines = lines,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }

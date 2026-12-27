@@ -68,7 +68,8 @@ class MonitorTests : ShotBase() {
     fun allQuietSinceShowsWhileConnectedAndQuiet() = runComposeUiTest {
         val c = connected(ParentMonitorState(quietSinceWallMs = WALL - 3_600_000L))
         show { ParentMonitorScreen(c, {}) }
-        headline(str(R.string.native_ui_parent_all_quiet_since, "").trim())
+        headline(str(R.string.native_ui_parent_all_quiet))
+        onNodeWithTag("parent_headline_since").assertIsDisplayed()
         onNodeWithTag("parent_strip_alert_line").assertIsDisplayed()
     }
 
@@ -207,10 +208,12 @@ class MonitorTests : ShotBase() {
     // ---- dock (3.2) -----------------------------------------------------------------------
 
     @Test
-    fun theDockOffersListenTalkPauseAndMoreAtLeast72dpHigh() = runComposeUiTest {
+    fun theDockOffersListenTalkAndQuietAtLeast72dpHighAndTheBarOffersMore() = runComposeUiTest {
         val c = connected()
         show { ParentMonitorScreen(c, {}) }
-        listOf("parent_talk", "alert_pause_button", "parent_overflow").forEach {
+        val more = onNodeWithTag("parent_overflow").assertIsDisplayed().getUnclippedBoundsInRoot()
+        assertTrue(more.bottom - more.top >= 48.dp)
+        listOf("parent_talk", "alert_pause_button").forEach {
             val h =
                 onNodeWithTag(it).assertIsDisplayed().getUnclippedBoundsInRoot().let { b ->
                     b.bottom - b.top

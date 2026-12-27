@@ -14,6 +14,7 @@ import androidx.compose.ui.test.runComposeUiTest
 import org.guardedsleep.app.ui.common.BatteryReading
 import org.guardedsleep.app.ui.common.LocalUiEnv
 import org.guardedsleep.app.ui.common.StatusBar
+import org.guardedsleep.app.ui.common.StatusBarEnd
 import org.guardedsleep.app.ui.model.Theme
 import org.guardedsleep.app.ui.theme.GuardedSleepTheme
 import org.junit.Assert.assertTrue
@@ -26,7 +27,9 @@ import org.junit.Test
 class StatusBarBatteryTests : ShotBase() {
     private fun ComposeUiTest.bar(battery: BatteryReading?) = setContent {
         CompositionLocalProvider(LocalUiEnv provides TestEnv) {
-            GuardedSleepTheme(Theme.DARK) { StatusBar(Connected, "Nursery", babyBattery = battery) }
+            GuardedSleepTheme(Theme.DARK) {
+                StatusBar(Connected, "Nursery", end = StatusBarEnd(battery))
+            }
         }
     }
 

@@ -19,9 +19,13 @@
    * one symbol, the same in every appearance mode; every stage uses the fixed safety colours. Only the
    * stage words are a live region, the ticking duration beside them never is.
    */
-  type Props = { testid?: string };
+  type Props = {
+    testid?: string;
+    /** Given on the monitor only: "More" at the end of the bar. */
+    onmore?: () => void;
+  };
 
-  let { testid = "parent_bar" }: Props = $props();
+  let { testid = "parent_bar", onmore }: Props = $props();
 
   const { app, parent } = useController();
 
@@ -75,5 +79,16 @@
         })}
       </span>
     </span>
+  {/if}
+  {#if onmore}
+    <button
+      type="button"
+      class="gs-status-bar__more"
+      data-testid="parent_overflow"
+      aria-label={$t("native.ui.common.more")}
+      onclick={onmore}
+    >
+      <Glyph name="more" />
+    </button>
   {/if}
 </div>

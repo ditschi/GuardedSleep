@@ -336,23 +336,14 @@ private fun noContactText(headline: Headline.NoContactKind): String =
 @Composable
 private fun soundText(headline: Headline.SoundKind): String =
     when (headline) {
-        is Headline.SoundSince ->
-            stringResource(R.string.native_ui_parent_sound_since, formatTime(headline.sinceWallMs))
+        is Headline.SoundSince -> stringResource(R.string.native_ui_parent_sound_detected)
     }
 
 @Composable
 private fun calmText(headline: Headline.CalmKind): String =
     when (headline) {
-        is Headline.RoomActive ->
-            stringResource(
-                R.string.native_ui_parent_room_active_since,
-                formatTime(headline.sinceWallMs),
-            )
-        is Headline.AllQuiet ->
-            stringResource(
-                R.string.native_ui_parent_all_quiet_since,
-                formatTime(headline.sinceWallMs),
-            )
+        is Headline.RoomActive -> stringResource(R.string.native_ui_parent_room_active)
+        is Headline.AllQuiet -> stringResource(R.string.native_ui_parent_all_quiet)
         is Headline.SoundAt ->
             stringResource(
                 R.string.native_ui_parent_sound_at,
@@ -362,10 +353,19 @@ private fun calmText(headline: Headline.CalmKind): String =
         Headline.Monitoring -> stringResource(R.string.native_ui_parent_monitoring_now)
     }
 
+/** The time that stands below the state words, for the states that have lasted since one. */
+private fun headlineSince(headline: Headline): Long? =
+    when (headline) {
+        is Headline.SoundSince -> headline.sinceWallMs
+        is Headline.RoomActive -> headline.sinceWallMs
+        is Headline.AllQuiet -> headline.sinceWallMs
+        else -> null
+    }
+
 /**
- * The hero: one line that says what the monitor knows, then how long it has been watching. Never
- * "All quiet" while disconnected, while the microphone is silent or when the report is incomplete
- * (the model leaves [ParentMonitorState.quietSinceWallMs] null then).
+ * The hero: what the monitor knows as the largest words, since when, then how long it has watched.
+ * Never "All quiet" while disconnected, while the microphone is silent or when the report is
+ * incomplete (the model leaves [ParentMonitorState.quietSinceWallMs] null then).
  */
 @Composable
 internal fun Hero(p: ParentMonitorState, elapsed: Long, wall: Long) {
@@ -380,11 +380,19 @@ internal fun Hero(p: ParentMonitorState, elapsed: Long, wall: Long) {
                     if (headline is Headline.RoomActive) "room_activity" else "parent_headline"
                 )
                 .semantics { heading() },
-            style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+            style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
             color =
                 if (headline is Headline.SoundSince) colors.bad
                 else MaterialTheme.colorScheme.onBackground,
         )
+        headlineSince(headline)?.let {
+            Text(
+                stringResource(R.string.native_ui_noise_alert_counter_label, formatTime(it)),
+                Modifier.testTag("parent_headline_since"),
+                style = MaterialTheme.typography.titleLarge,
+                color = colors.secondaryText,
+            )
+        }
         val since = p.monitoringSinceElapsedMs
         if (connected && since != null) {
             Text(

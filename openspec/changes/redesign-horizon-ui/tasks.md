@@ -33,25 +33,25 @@ Scenarios: `ui-appearance/headline-and-running-text`, `ui-appearance/script-the-
 
 Scenarios: `connection-status/normal-night`, `connection-status/green-in-every-scheme`, `connection-status/not-connected-keeps-the-filled-bar-failure`, `ui-appearance/green-bar-at-night`, `connection-status/poor-quality-while-connected`, `connection-status/slow-link`, `connection-status/other-parent-leaves`
 
-- [ ] 3.1 Red: Roborazzi snapshots and a Compose test of the bar in Dusk, Day and night mode (no frame and fill when connected, the fixed green on the symbol), plus the filled orange bar at 25 s; Vitest for the web bar classes.
-- [ ] 3.2 Green: restyle `StatusBar` in both clients; only the connected state changes.
-- [ ] 3.3 Commit with the tests green.
+- [x] 3.1 Red: Roborazzi snapshots and a Compose test of the bar in Dusk, Day and night mode (no frame and fill when connected, the fixed green on the symbol), plus the filled orange bar at 25 s; Vitest for the web bar classes.
+- [x] 3.2 Green: restyle `StatusBar` in both clients; only the connected state changes.
+- [x] 3.3 Commit with the tests green.
 
 ## 4. Slice: level 1 tints the monitor
 
 Scenarios: `connection-status/outage-reaches-level-1`, `connection-status/outage-reaches-level-2`, `connection-status/level-1-at-night-failure`, `connection-status/link-back-during-level-1`, `connection-status/never-connected-in-this-run`, `connection-status/quiet-runs-when-level-1-starts`, `connection-status/tinted-monitor-next-to-the-battery-alert-failure`
 
-- [ ] 4.1 Red: acceptance DSL tests that drive the link to 25 s, 70 s and back at 40 s and read what the monitor model shows (add the verbs to `openspec/glossary/connection-status.md` and its `Acceptance` file); a Compose test for the palette in night mode; Vitest for the web view model.
-- [ ] 4.2 Green: add the warning monitor palette to the safety tokens (outside the schemes), the framed headline with the outage time, the dimmed Listen and Talk; add the copy keys for the headline in `locales/`. No sound, no vibration, no change to level 2.
-- [ ] 4.3 Web: the same in the Svelte parent screen. Commit with the tests green.
+- [x] 4.1 Red: acceptance DSL tests that drive the link to 25 s, 70 s and back at 40 s and read what the monitor model shows (add the verbs to `openspec/glossary/connection-status.md` and its `Acceptance` file); a Compose test for the palette in night mode; Vitest for the web view model.
+- [x] 4.2 Green: add the warning monitor palette to the safety tokens (outside the schemes), the framed headline with the outage time, the dimmed Listen and Talk; add the copy keys for the headline in `locales/`. No sound, no vibration, no change to level 2.
+- [x] 4.3 Web: the same in the Svelte parent screen. Commit with the tests green.
 
 ## 5. Slice: state words, sound strip and the fixed dock
 
 Scenarios: `ui-appearance/quiet-night`, `ui-appearance/sound-above-the-alarm-line`, `ui-appearance/no-level-data-failure`, `ui-appearance/calm-monitor-dock`, `ui-appearance/dock-during-a-noise-alert`, `ui-appearance/dock-while-quiet-runs`, `ui-appearance/dock-at-200-text-failure`, `ui-appearance/stop-and-more-keep-their-own-places`, `ui-appearance/microphone-hears-nothing-under-the-new-headline-failure`
 
-- [ ] 5.1 Red: a Compose test that compares the bounds of the test tags of Listen, Talk and Quiet on the calm monitor, during a noise alert, while Quiet runs and at font scale 2.0; snapshots of the strip with fixed data (quiet, above the line, no data); Vitest for the strip's path builder.
-- [ ] 5.2 Green: restyle `SoundStrip` (full width, floor fill, labelled dashed line, filled shape above the line) and the monitor headline; rebuild the dock so the three controls keep their bounds; the child-state controls stay where they are; "Stop monitoring" stays an outlined button under Quiet and More moves to a button at the end of the status bar (monitor only).
-- [ ] 5.3 Web: the same strip and dock in the Svelte parent screen, with a Playwright bounds check. Commit with the tests green.
+- [x] 5.1 Red: a Compose test that compares the bounds of the test tags of Listen, Talk and Quiet on the calm monitor, during a noise alert, while Quiet runs and at font scale 2.0; snapshots of the strip with fixed data (quiet, above the line, no data); Vitest for the strip's path builder.
+- [x] 5.2 Green: restyle `SoundStrip` (full width, floor fill, labelled dashed line, filled shape above the line) and the monitor headline; rebuild the dock so the three controls keep their bounds; the child-state controls stay where they are; "Stop monitoring" stays an outlined button under Quiet and More moves to a button at the end of the status bar (monitor only).
+- [x] 5.3 Web: the same strip and dock in the Svelte parent screen, with a Playwright bounds check. Commit with the tests green.
 
 ## 6. Slice: two-column monitor in a wide browser window
 
