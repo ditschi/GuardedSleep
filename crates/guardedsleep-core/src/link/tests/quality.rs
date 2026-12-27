@@ -1,6 +1,8 @@
 //! The link quality model: thresholds, the 2-minute window and the 60 s hysteresis
 //! (`quiet-link-no-rtp`, `link-supervision`).
 
+use proptest::prelude::*;
+
 use crate::link::{IceStats, LinkQuality, QualityCause, QualityModel};
 use crate::protocol::{CandidateType, NetworkType};
 
@@ -253,12 +255,19 @@ fn a_single_report_with_one_reply_outstanding_stays_good() {
     );
 }
 
+/// A model after 3 minutes with every reply; the next report is due at `GOOD_END`.
+fn good_model() -> QualityModel {
+    let mut m = model();
+    consent_reports(&mut m, 0, 36, &[(2, 2)]);
+    m
+}
+
+const GOOD_END: u64 = 36 * INTERVAL;
+
 // spec: link-supervision/congested-mobile-cell
 #[test]
 fn half_of_the_replies_missing_turns_poor_within_80_s_on_a_good_link() {
-    let mut m = model();
-    consent_reports(&mut m, 0, 36, &[(2, 2)]);
-    let seen = consent_reports(&mut m, 36 * INTERVAL, 16, &[(2, 1)]);
+    let seen = consent_reports(&mut good_model(), GOOD_END, 16, &[(2, 1)]);
     assert_eq!(seen.first(), Some(&LinkQuality::Good), "{seen:?}");
     assert_eq!(seen.last(), Some(&LinkQuality::Poor), "{seen:?}");
 }
@@ -266,9 +275,7 @@ fn half_of_the_replies_missing_turns_poor_within_80_s_on_a_good_link() {
 // spec: link-supervision/congested-mobile-cell
 #[test]
 fn no_reply_at_all_turns_poor_within_40_s_on_a_good_link() {
-    let mut m = model();
-    consent_reports(&mut m, 0, 36, &[(2, 2)]);
-    let seen = consent_reports(&mut m, 36 * INTERVAL, 8, &[(2, 0)]);
+    let seen = consent_reports(&mut good_model(), GOOD_END, 8, &[(2, 0)]);
     assert_eq!(seen.last(), Some(&LinkQuality::Poor), "{seen:?}");
 }
 
@@ -301,4 +308,51 @@ fn lost_replies_say_nothing_once_the_reports_are_older_than_30_s() {
     let last = 3 * INTERVAL;
     let t = beats(&mut m, last + INTERVAL, 20, 100);
     assert_eq!(m.rating(t).quality, LinkQuality::Good);
+}
+
+// spec: link-supervision/consent-replies-stop
+#[test]
+fn replies_that_stop_after_a_full_good_window_are_poor_within_15_s() {
+    let seen = consent_reports(&mut good_model(), GOOD_END, 3, &[(2, 0)]);
+    assert_eq!(seen.last(), Some(&LinkQuality::Poor), "{seen:?}");
+}
+
+// spec: link-supervision/consent-replies-stop
+#[test]
+fn a_30_s_gap_in_the_replies_is_poor() {
+    let seen = consent_reports(&mut good_model(), GOOD_END, 6, &[(2, 0)]);
+    assert_eq!(seen.last(), Some(&LinkQuality::Poor), "{seen:?}");
+}
+
+// spec: link-supervision/congested-mobile-cell
+#[test]
+fn half_of_the_replies_missing_turns_poor_within_30_s_on_a_good_link() {
+    let seen = consent_reports(&mut good_model(), GOOD_END, 6, &[(2, 1)]);
+    assert_eq!(seen.first(), Some(&LinkQuality::Good), "{seen:?}");
+    assert_eq!(seen.last(), Some(&LinkQuality::Poor), "{seen:?}");
+}
+
+proptest! {
+    // spec: link-supervision/consent-reply-still-in-flight
+    /// Whichever checks are answered only in the next report, one at a time, at every phase and
+    /// window edge the link stays good.
+    #[test]
+    fn one_reply_in_flight_at_any_report_stays_good(
+        late in proptest::collection::vec(any::<bool>(), 1..80),
+        checks in 2u32..4,
+    ) {
+        let mut carried = 0;
+        let pattern: Vec<(u32, u32)> = late
+            .iter()
+            .map(|&late| {
+                let out = u32::from(late);
+                let received = checks - out + carried;
+                carried = out;
+                (checks, received)
+            })
+            .collect();
+        let mut m = model();
+        let seen = consent_reports(&mut m, 0, pattern.len() as u64, &pattern);
+        prop_assert!(seen.iter().all(|q| *q == LinkQuality::Good), "{pattern:?}: {seen:?}");
+    }
 }

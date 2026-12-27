@@ -6,22 +6,20 @@ import uniffi.guardedsleep_core.NetworkType
 
 /**
  * Turns the cumulative ICE counters of one attempt into the per-interval figures the core rates
- * (`LinkInput.IceStats`). A new [attempt] starts from zero.
+ * (`LinkInput.IceStats`). The first reading of a selected pair, after a new [attempt] too, is only
+ * a baseline: its totals count checks of before the interval.
  */
 class IceStatsSampler(private val network: () -> NetworkType?) {
-    private var attempt: UInt? = null
+    private var selected: Pair<UInt, String>? = null
     private val sent = Delta()
     private val received = Delta()
 
     fun sample(counters: IceCounters?, attempt: UInt): IceStats? {
-        if (this.attempt != attempt) {
-            this.attempt = attempt
-            sent.reset()
-            received.reset()
-        }
         counters ?: return null
-        val dSent = sent.of(counters.requestsSent)
-        val dReceived = received.of(counters.responsesReceived)
+        val baseline = selected != attempt to counters.pairId
+        selected = attempt to counters.pairId
+        val dSent = sent.of(counters.requestsSent).takeUnless { baseline } ?: 0
+        val dReceived = received.of(counters.responsesReceived).takeUnless { baseline } ?: 0
         return IceStats(
             rttMs = counters.rttMs?.coerceAtLeast(0)?.toULong(),
             consentSent = dSent.toUInt(),
@@ -60,9 +58,5 @@ private class Delta {
         val delta = (total - last).coerceAtLeast(0)
         last = total
         return delta
-    }
-
-    fun reset() {
-        last = 0
     }
 }
