@@ -246,6 +246,7 @@
       },
       "home": {
         "startConnection": "Mulai {name}",
+        "startBaby": "Mulai sebagai perangkat bayi",
         "privacy": "Suara dienkripsi antar perangkat Anda. Tanpa akun, tanpa rekaman di cloud."
       },
       "baby": {

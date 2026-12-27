@@ -246,6 +246,7 @@
       },
       "home": {
         "startConnection": "Iniciar {name}",
+        "startBaby": "Iniciar como dispositivo do bebê",
         "privacy": "O som é criptografado entre os seus dispositivos. Sem conta, sem gravação na nuvem."
       },
       "baby": {

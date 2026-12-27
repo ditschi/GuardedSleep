@@ -2,6 +2,7 @@
 
 package org.guardedsleep.app.ui.screens
 
+import android.Manifest
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -48,6 +50,7 @@ import org.guardedsleep.app.ui.common.GlyphIcon
 import org.guardedsleep.app.ui.common.QuietButton
 import org.guardedsleep.app.ui.common.connectionLabel
 import org.guardedsleep.app.ui.common.rememberMicrophoneGranted
+import org.guardedsleep.app.ui.common.rememberPermissionRequest
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.ConnectionUi
 import org.guardedsleep.app.ui.model.Role
@@ -84,6 +87,7 @@ internal fun HomeRoleCard(controller: AppController, spec: HomeRoleSpec, dialogs
         container = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         RoleCardHeader(controller, spec, dialogs)
+        if (spec.role == Role.BABY && hasRows) BabyStartButton(controller, spec.connections)
         RoleCardRows(controller, spec, dialogs)
         // Read before the button: at the cap it explains why the button opens a sheet.
         if (full) CapLine(spec.cap, key)
@@ -105,6 +109,37 @@ private fun RoleCardRows(controller: AppController, spec: HomeRoleSpec, dialogs:
     if (hasRows && !micBlocked) RoleList(controller, spec, dialogs)
     if (hasRows && spec.riskyDefault) RiskyDefaultLine()
 }
+
+/**
+ * "Start as baby device" (`device-setup` "Start button on the baby role card"): what a tap on the
+ * row of the last used parent device does. Without the microphone it asks for it instead. The
+ * permission is read here: the state's `microphoneNeeded` speaks for the current role only.
+ */
+@Composable
+private fun BabyStartButton(controller: AppController, connections: List<ConnectionUi>) {
+    val granted = rememberMicrophoneGranted()
+    val askForMicrophone = rememberPermissionRequest(Manifest.permission.RECORD_AUDIO)
+    Button(
+        onClick = {
+            if (granted) controller.startConnection(Role.BABY, lastUsed(connections).id)
+            else askForMicrophone()
+        },
+        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("home_baby_start"),
+    ) {
+        Text(
+            stringResource(
+                if (granted) R.string.native_ui_home_start_baby
+                else R.string.native_ui_talk_perm_allow
+            )
+        )
+    }
+}
+
+/** The last session is kept by day only, so among equals the selected row wins. */
+private fun lastUsed(connections: List<ConnectionUi>): ConnectionUi =
+    connections.maxWith(
+        compareBy<ConnectionUi> { it.lastUsedDay ?: Int.MIN_VALUE }.thenBy { it.selected }
+    )
 
 @Composable
 private fun RiskyDefaultLine() {

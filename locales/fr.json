@@ -246,6 +246,7 @@
       },
       "home": {
         "startConnection": "Démarrer {name}",
+        "startBaby": "Démarrer comme appareil bébé",
         "privacy": "Le son est chiffré entre vos appareils. Pas de compte, pas d'enregistrement dans le cloud."
       },
       "baby": {

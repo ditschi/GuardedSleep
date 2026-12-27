@@ -246,6 +246,7 @@
       },
       "home": {
         "startConnection": "Avvia {name}",
+        "startBaby": "Avvia come dispositivo del bambino",
         "privacy": "L'audio è cifrato tra i tuoi dispositivi. Nessun account, nessuna registrazione nel cloud."
       },
       "baby": {

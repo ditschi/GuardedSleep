@@ -246,6 +246,7 @@
       },
       "home": {
         "startConnection": "{name}を開始",
+        "startBaby": "ベビー側として開始",
         "privacy": "音声は端末間で暗号化されます。アカウント不要、クラウドへの録音もありません。"
       },
       "baby": {

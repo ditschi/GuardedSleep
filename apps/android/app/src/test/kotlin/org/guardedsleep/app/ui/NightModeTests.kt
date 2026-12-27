@@ -2,6 +2,8 @@
 
 package org.guardedsleep.app.ui
 
+import android.Manifest
+import android.app.Application
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -21,6 +23,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.runAndroidComposeUiTest
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.test.core.app.ApplicationProvider
 import org.guardedsleep.app.fixtures.ConnectionUi
 import org.guardedsleep.app.ui.common.LocalUiEnv
 import org.guardedsleep.app.ui.common.StatusBar
@@ -46,6 +49,7 @@ import org.guardedsleep.app.ui.theme.SafetyColors
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Test
+import org.robolectric.Shadows.shadowOf
 
 /**
  * Night mode (`ui-appearance` "Night mode", "Night mode never hides safety signals"): the Display
@@ -310,6 +314,9 @@ class NightModeTests : ShotBase() {
 
     @Test
     fun emberShots() {
+        // The shot shows the baby card with the microphone allowed, the normal case.
+        shadowOf(ApplicationProvider.getApplicationContext<Application>())
+            .grantPermissions(Manifest.permission.RECORD_AUDIO)
         shot("home/returning_ember", ShotLook(scheme = AppScheme.EMBER)) {
             HomeScreen(
                 FakeAppController(

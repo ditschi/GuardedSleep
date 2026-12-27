@@ -246,6 +246,7 @@
       },
       "home": {
         "startConnection": "Start {name}",
+        "startBaby": "Uruchom jako urządzenie dziecka",
         "privacy": "Dźwięk jest szyfrowany między Twoimi urządzeniami. Bez konta, bez nagrywania w chmurze."
       },
       "baby": {

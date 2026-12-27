@@ -258,6 +258,7 @@
         "listBabies": "Gekoppelte Babygeräte",
         "listParents": "Gekoppelte Elterngeräte",
         "startConnection": "{name} starten",
+        "startBaby": "Als Babygerät starten",
         "privacy": "Der Ton ist zwischen deinen Geräten verschlüsselt. Kein Konto, keine Aufnahme in der Cloud."
       },
       "baby": {

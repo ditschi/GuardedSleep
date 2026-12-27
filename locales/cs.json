@@ -246,6 +246,7 @@
       },
       "home": {
         "startConnection": "Spustit {name}",
+        "startBaby": "Spustit jako dětské zařízení",
         "privacy": "Zvuk je mezi vašimi zařízeními šifrovaný. Žádný účet, žádné nahrávání v cloudu."
       },
       "baby": {

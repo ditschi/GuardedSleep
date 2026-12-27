@@ -246,6 +246,7 @@
       },
       "home": {
         "startConnection": "Start {name}",
+        "startBaby": "Start som babyenhed",
         "privacy": "Lyden er krypteret mellem dine enheder. Ingen konto, ingen optagelse i skyen."
       },
       "baby": {

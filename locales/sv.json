@@ -246,6 +246,7 @@
       },
       "home": {
         "startConnection": "Starta {name}",
+        "startBaby": "Starta som babyenhet",
         "privacy": "Ljudet är krypterat mellan dina enheter. Inget konto, ingen inspelning i molnet."
       },
       "baby": {

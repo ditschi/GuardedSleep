@@ -246,6 +246,7 @@
       },
       "home": {
         "startConnection": "开始{name}",
+        "startBaby": "作为宝宝端设备启动",
         "privacy": "声音在您的设备之间加密传输。无需账号，不在云端录音。"
       },
       "baby": {

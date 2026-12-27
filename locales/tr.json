@@ -246,6 +246,7 @@
       },
       "home": {
         "startConnection": "{name} başlat",
+        "startBaby": "Bebek cihazı olarak başlat",
         "privacy": "Ses cihazlarınız arasında şifrelenir. Hesap yok, bulutta kayıt yok."
       },
       "baby": {

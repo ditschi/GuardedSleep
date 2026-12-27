@@ -246,6 +246,7 @@
       },
       "home": {
         "startConnection": "Pornește {name}",
+        "startBaby": "Pornește ca dispozitiv pentru bebeluș",
         "privacy": "Sunetul este criptat între dispozitivele tale. Fără cont, fără înregistrare în cloud."
       },
       "baby": {

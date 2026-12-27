@@ -246,6 +246,7 @@
       },
       "home": {
         "startConnection": "{name} 시작",
+        "startBaby": "아기 기기로 시작",
         "privacy": "소리는 기기 사이에서 암호화돼요. 계정도, 클라우드 녹음도 없어요."
       },
       "baby": {
