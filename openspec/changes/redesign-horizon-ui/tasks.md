@@ -82,7 +82,7 @@ Scenarios: `device-setup/allow-all` (the kept title; it now asserts that the but
 
 Scenarios: `ui-appearance/parent-settings-list`, `ui-appearance/mark-outside-the-app`, `ui-appearance/mark-in-the-app`
 
-- [ ] 9.1 Red: a snapshot and a Compose test of the Settings list (a symbol of at least 20 dp per row, order unchanged); a test that the generated brand assets match their sources; a snapshot of Home and the role screen with the mark at 28 dp and of the monitor without it.
+- [x] 9.1 Red: a snapshot and a Compose test of the Settings list (a symbol of at least 20 dp per row, order unchanged); a test that the generated brand assets match their sources; a snapshot of Home and the role screen with the mark at 28 dp and of the monitor without it.
 - [x] 9.2 Green: leading symbols in `SettingsOverview.kt` and the web settings rows; variant A in `docs/brand/src` (design D7) and every asset regenerated from it (launcher, monochrome, notification, PWA, favicon, splash, `apps/site`); the mark on Home and the role screen.
 - [x] 9.3 Update `docs/technical/ui-design.md` and `docs/brand/palette.md` to the new tokens, typefaces and mark. Commit with the tests green.
 
