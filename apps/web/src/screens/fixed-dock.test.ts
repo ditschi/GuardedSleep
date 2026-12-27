@@ -2,8 +2,12 @@ import { screen, waitFor } from "@testing-library/svelte";
 import { fireEvent } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { type FakeController } from "../lib/contract/fake-controller";
-import { elapsedAt } from "../lib/time";
-import { open, parentController, resetScreenAfterEach } from "../test/screen-fixtures";
+import {
+  open,
+  parentController,
+  reportListening,
+  resetScreenAfterEach,
+} from "../test/screen-fixtures";
 
 resetScreenAfterEach();
 
@@ -39,11 +43,7 @@ describe("parent monitor dock", () => {
   it("keeps Listen in place while it runs and shows its line above the dock", async () => {
     open("/parent", c);
     await screen.findByTestId("parent_listen");
-    c.parent.update((p) => ({
-      ...p,
-      listen: "on",
-      listenUntilElapsedMs: elapsedAt(Date.now() + 30_000),
-    }));
+    reportListening(c, 30_000);
     const line = await screen.findByTestId("listen_line");
     const listen = screen.getByTestId("parent_listen");
     expect(listen.closest(".gs-dock__row")).not.toBeNull();

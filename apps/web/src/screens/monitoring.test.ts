@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type LinkUi } from "../lib/contract";
 import { type FakeController } from "../lib/contract/fake-controller";
 import {
+  reportListening,
   babyController,
   babyFailsWith,
   clickExpectingCall,
@@ -364,11 +365,7 @@ describe("S09 parent monitor", () => {
   it("sends +1 min and Stop to the controller", async () => {
     open("/parent", c);
     await screen.findByTestId("parent_listen");
-    c.parent.update((p) => ({
-      ...p,
-      listen: "on",
-      listenUntilElapsedMs: elapsedAt(Date.now() + 30_000),
-    }));
+    reportListening(c, 30_000);
     await fireEvent.click(await screen.findByTestId("listen_extend_button"));
     expect(c.calls).toContainEqual(["extendListen"]);
     await fireEvent.click(screen.getByTestId("listen_stop_button"));
