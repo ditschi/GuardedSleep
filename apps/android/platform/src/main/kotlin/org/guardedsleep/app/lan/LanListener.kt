@@ -12,10 +12,14 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.ScheduledExecutorService
+import java.util.concurrent.Semaphore
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import org.guardedsleep.app.net.GuardedConnections
+import org.guardedsleep.app.signaling.SignalingFactory
+import org.guardedsleep.app.signaling.SignalingListener
+import org.guardedsleep.app.signaling.SignalingTransport
 import uniffi.guardedsleep_core.LanRelay
 import uniffi.guardedsleep_core.LanRelayEffect
 
@@ -39,8 +43,29 @@ class LanListener(
     private val random = SecureRandom()
     private var session: Session? = null
 
+    /** The address last given out, and all of this process: a stale own one opens no socket. */
+    private var current: LanEndpoint? = null
+    private val given = mutableSetOf<LanEndpoint>()
+
     @Synchronized
     override fun open(): LanAddress? {
+        val address = bound()
+        current = address?.let { LanEndpoint.of(it.wsUrl) }
+        current?.let { given += it }
+        return address
+    }
+
+    override fun babySignaling(network: SignalingFactory): SignalingFactory =
+        OwnListenerSignaling(this, network)
+
+    /** The connection inside the process for an own [url]; null for any other address. */
+    @Synchronized
+    internal fun ownTransport(url: String, listener: SignalingListener): SignalingTransport? {
+        val own = LanEndpoint.of(url)?.takeIf { it in given } ?: return null
+        return OwnConnection(session?.takeIf { own == current }, listener)
+    }
+
+    private fun bound(): LanAddress? {
         session?.let {
             // The socket stays bound on every interface; only the host we name can change.
             return hostAddress()?.let { host -> LanAddress(host, it.address.port) }
@@ -76,6 +101,7 @@ class LanListener(
     override fun close() {
         val closing = session ?: return
         session = null
+        current = null
         advertiser.stop()
         closing.stop()
         locks.release()
@@ -135,11 +161,16 @@ private class Session(
     val relay: LanRelay,
     private val clock: () -> Long,
     private val peerAllowed: (String) -> Boolean,
-) {
-    private val conns = ConcurrentHashMap<Long, LanConnection>()
+) : RelayPort {
+    private val conns = ConcurrentHashMap<Long, RelayPeer>()
+    private val order = RelayOrder(::deliver)
     private val ids = AtomicLong()
     private val pools =
         SlotPools(MAX_AUTHENTICATED, MAX_PER_PEER, MAX_PRE_AUTH, MAX_PRE_AUTH_PER_SOURCE)
+
+    // The relay has room for these beside one seat per key for the connections inside the process
+    // (`lan_relay.rs`), so the limit on the network is held here.
+    private val networkSeats = Semaphore(MAX_NETWORK)
 
     // A sequential id per peer address replaces String.hashCode(): no collisions, and the relay
     // never sees an address-derived value.
@@ -155,7 +186,7 @@ private class Session(
         daemon(::acceptLoop, "lan-accept").start()
         ticker.scheduleWithFixedDelay(
             {
-                runCatching { apply(relay.onTick(clock().toULong())) }
+                runCatching { order.run { relay.onTick(clock().toULong()) } }
                 conns.values.forEach { it.closeIfOverdue(clock()) }
             },
             TICK_MS,
@@ -165,14 +196,41 @@ private class Session(
     }
 
     /** Drops the key of [handle] and closes the sockets that were admitted under it. */
-    fun revoke(handle: String) = apply(relay.unregister(handle))
+    fun revoke(handle: String) = order.run { relay.unregister(handle) }
 
     fun stop() {
         stopped = true
         ticker.shutdownNow()
         runCatching { server.close() }
-        conns.values.forEach { it.close() }
+        conns.values.forEach { it.drop() }
         conns.clear()
+    }
+
+    override fun newId(): Long = ids.incrementAndGet()
+
+    // Each connection inside the process is a client of its own: the baby's links of one listener
+    // must not share the relay's per-client cap and attempt budget.
+    override fun connect(id: Long, peer: RelayPeer): Boolean {
+        conns[id] = peer
+        // Checked after the insert, as in [admit].
+        if (stopped) {
+            conns.remove(id)
+            return false
+        }
+        val client = nextClient.incrementAndGet().toULong()
+        order.run { relay.onConnect(id.toULong(), client, clock().toULong()) }
+        return true
+    }
+
+    override fun frame(id: Long, text: String) = order.run {
+        relay.onFrame(id.toULong(), text, clock().toULong())
+    }
+
+    override fun pong(id: Long) = relay.onPong(id.toULong())
+
+    override fun disconnect(id: Long) {
+        conns.remove(id)
+        runCatching { order.run { relay.onClose(id.toULong()) } }
     }
 
     private fun acceptLoop() {
@@ -204,7 +262,7 @@ private class Session(
         val conn = LanConnection(socket, clock)
         conns[id] = conn
         val source = sourceOf(socket.inetAddress)
-        pools.enter(id, source).forEach { conns.remove(it)?.close() }
+        pools.enter(id, source).forEach { conns.remove(it)?.drop() }
         // Checked after the insert: stop() either closes this connection or is seen here.
         if (stopped) {
             conns.remove(id)
@@ -216,11 +274,17 @@ private class Session(
     }
 
     private fun serve(id: Long, conn: LanConnection, peer: String, acceptedAt: Long) {
+        var seated = false
         try {
             if (!conn.handshake(clock)) return
             // The 5 s admission limit counts from the accept, not from the finished upgrade.
             val client = clientIds.computeIfAbsent(peer) { nextClient.incrementAndGet().toULong() }
-            apply(relay.onConnect(id.toULong(), client, acceptedAt.toULong()))
+            seated = networkSeats.tryAcquire()
+            if (seated) {
+                order.run { relay.onConnect(id.toULong(), client, acceptedAt.toULong()) }
+            } else {
+                conn.closeWith(CLOSE_POLICY, "server full")
+            }
             readFrames(id, conn)
         } catch (_: IOException) {
             // The peer went away; the relay learns it below.
@@ -228,7 +292,9 @@ private class Session(
             conns.remove(id)
             conn.close()
             pools.leave(id)
-            runCatching { apply(relay.onClose(id.toULong())) }
+            runCatching { order.run { relay.onClose(id.toULong()) } }
+            // After the relay let go, so it never holds more sockets than there are seats.
+            if (seated) networkSeats.release()
         }
     }
 
@@ -257,15 +323,16 @@ private class Session(
             conn.closeWith(WsCodec.CLOSE_BAD_DATA, "")
             return false
         }
-        val effects = relay.onFrame(id.toULong(), decoded, clock().toULong())
-        // Only the relay's own word moves a socket to the authenticated pool: a frame that merely
-        // drew no close (an error frame for a stray `signal`, say) proves nothing.
-        if (relay.isAdmitted(id.toULong()) && !pools.promote(id)) {
-            conn.closeWith(CLOSE_NORMAL, "")
-            return false
+        var full = false
+        order.run {
+            val effects = relay.onFrame(id.toULong(), decoded, clock().toULong())
+            // Only the relay's own word moves a socket to the authenticated pool: a frame that
+            // merely drew no close (an error frame for a stray `signal`, say) proves nothing.
+            full = relay.isAdmitted(id.toULong()) && !pools.promote(id)
+            if (full) emptyList() else effects
         }
-        apply(effects)
-        return true
+        if (full) conn.closeWith(CLOSE_NORMAL, "")
+        return !full
     }
 
     private fun strictUtf8(bytes: ByteArray): String? = runCatching {
@@ -277,28 +344,26 @@ private class Session(
     }
         .getOrNull()
 
-    /** The relay's effects, in order; a connection that is gone is skipped. */
-    private fun apply(effects: List<LanRelayEffect>) {
-        for (effect in effects) {
-            when (effect) {
-                is LanRelayEffect.Send ->
-                    conns[effect.conn.toLong()]?.send(WsCodec.TEXT, effect.text.toByteArray())
-                is LanRelayEffect.Ping ->
-                    conns[effect.conn.toLong()]?.send(WsCodec.PING, ByteArray(0))
-                is LanRelayEffect.Close ->
-                    conns[effect.conn.toLong()]?.closeWith(effect.code.toInt(), effect.reason)
-            }
+    /** One effect of the relay; a connection that is gone is skipped. Only enqueues. */
+    private fun deliver(effect: LanRelayEffect) {
+        when (effect) {
+            is LanRelayEffect.Send -> conns[effect.conn.toLong()]?.deliver(effect.text)
+            is LanRelayEffect.Ping -> conns[effect.conn.toLong()]?.ping()
+            is LanRelayEffect.Close ->
+                conns[effect.conn.toLong()]?.closeWith(effect.code.toInt(), effect.reason)
         }
     }
 
     private companion object {
         const val TICK_MS = 1_000L
+        const val MAX_NETWORK = 8
         const val MAX_AUTHENTICATED = 8
         const val MAX_PER_PEER = 4
         const val MAX_PRE_AUTH = 8
         const val MAX_PRE_AUTH_PER_SOURCE = 2
         const val ACCEPT_BACKOFF_MS = 100L
         const val CLOSE_NORMAL = 1000
+        const val CLOSE_POLICY = 1008
 
         fun daemon(r: Runnable, name: String): Thread = Thread(r, name).apply { isDaemon = true }
     }
@@ -311,7 +376,7 @@ private class Session(
 internal class LanConnection(
     private val socket: Socket,
     private val clock: () -> Long = { System.nanoTime() / 1_000_000L },
-) {
+) : RelayPeer {
     val input: InputStream = socket.getInputStream()
     private val output = socket.getOutputStream()
     private val queue = LinkedBlockingQueue<Any>()
@@ -358,10 +423,18 @@ internal class LanConnection(
         return sb.toString()
     }
 
-    fun send(opcode: Int, payload: ByteArray) = enqueue(WsCodec.encode(opcode, payload))
+    fun send(opcode: Int, payload: ByteArray) {
+        enqueue(WsCodec.encode(opcode, payload))
+    }
+
+    override fun deliver(text: String) = send(WsCodec.TEXT, text.toByteArray())
+
+    override fun ping() = send(WsCodec.PING, ByteArray(0))
+
+    override fun drop() = close()
 
     /** A close frame once the queue before it is written, then the socket. */
-    fun closeWith(code: Int, reason: String) {
+    override fun closeWith(code: Int, reason: String) {
         hardCloseAt = clock() + CLOSE_GRACE_MS
         if (enqueue(WsCodec.encode(WsCodec.CLOSE, WsCodec.closePayload(code, reason)))) {
             queue.add(CloseAfter)
@@ -372,7 +445,7 @@ internal class LanConnection(
      * Called by the ticker: a close that is still queued [CLOSE_GRACE_MS] after [closeWith] means
      * the peer stopped reading, so the socket closes now (this also frees the blocked writer).
      */
-    fun closeIfOverdue(now: Long) {
+    override fun closeIfOverdue(now: Long) {
         val deadline = hardCloseAt
         if (deadline != 0L && now >= deadline) close()
     }
@@ -423,8 +496,6 @@ internal class LanConnection(
     private companion object {
         const val HEAD_TIMEOUT_MS = 5_000L
         const val CLOSE_GRACE_MS = 2_000L
-        const val MAX_QUEUED_FRAMES = 64
-        const val MAX_QUEUED_BYTES = 256 * 1024
     }
 }
 

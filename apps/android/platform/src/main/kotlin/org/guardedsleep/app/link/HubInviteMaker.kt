@@ -43,8 +43,5 @@ internal class HubInviteMaker(private val parts: InviteMakerParts) : InviteMaker
         run.pending?.let { parts.lanSession.admitPending(run, it.psk) }
     }
 
-    override fun release(run: Run) {
-        // A pending key frees its admission slot; a saved pairing keeps its own.
-        if (run.slot !in parts.pairings.savedIds(Role.BABY)) parts.lanSession.forgotten(run.slot)
-    }
+    override fun release(run: Run) = parts.lanSession.released(run.slot)
 }

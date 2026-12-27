@@ -15,6 +15,7 @@ mod invite_places;
 mod local_gate_window;
 mod loud_child;
 mod manager;
+mod own_listener;
 mod per_link_gates;
 mod probe;
 mod re_report;

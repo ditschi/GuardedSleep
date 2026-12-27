@@ -5,10 +5,13 @@
 //! `mailbox_opened`, `mailbox_closed` and `mailbox_frame` back. A platform never reconnects, fails
 //! over or retries a mailbox on its own.
 //!
-//! The set holds one mailbox per `relay` entry of the pairing (JSON text frames of the relay
-//! protocol; the mailbox id is its position). The LAN listener joins with `add-offline-lan`.
+//! The set holds one mailbox per entry of the pairing (JSON text frames of the relay protocol;
+//! the mailbox id is its position), plus the baby's own LAN listener when the platform offers a
+//! path into it ([`ListenerRole`]). Entries are never removed, so an id stays valid.
 
 use serde::{Deserialize, Serialize};
+
+use crate::invite::InviteMailbox;
 
 use crate::ice::{RelayHost, RelayIce};
 use crate::protocol::Member;
@@ -38,12 +41,26 @@ pub enum MailboxState {
     Joined,
 }
 
+/// Whether a mailbox is the baby's own LAN listener. The listener is always reachable, so it
+/// carries the peer like any mailbox but proves nothing about signaling or the recovery path
+/// (`offline-lan`, "The Android baby unit waits on its own listener").
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ListenerRole {
+    /// A mailbox of the pairing.
+    None,
+    /// The listener's address now.
+    Current,
+    /// An address the listener had: never opened, and reused for the next address.
+    Former,
+}
+
 /// One relay-protocol mailbox with the state its protocol needs: transport state, backoff, room
 /// membership on this relay and what the core learned from the peer on it.
 #[derive(Debug)]
 pub(crate) struct Mailbox {
     pub id: MailboxId,
     pub kind: MailboxKind,
+    pub listener: ListenerRole,
     /// The address the platform opens for this mailbox (one `r:` or `l:` entry of the pairing).
     pub url: String,
     pub state: MailboxState,
@@ -84,6 +101,7 @@ impl Mailbox {
         Self {
             id,
             kind,
+            listener: ListenerRole::None,
             host: if kind == MailboxKind::Relay {
                 RelayHost::of_mailbox(&url)
             } else {
@@ -292,6 +310,55 @@ impl MailboxSet {
             m.tried_at = Some(now);
         }
         true
+    }
+
+    /// The mailboxes of the pairing's signaling: all but the baby's own listener. Only these say
+    /// whether a server or a recovery path works.
+    pub fn servers(&self) -> impl Iterator<Item = &Mailbox> {
+        self.relays
+            .iter()
+            .filter(|m| m.listener == ListenerRole::None)
+    }
+
+    /// The mailbox of the listener's address now.
+    pub fn current_listener(&self) -> Option<&Mailbox> {
+        self.relays
+            .iter()
+            .find(|m| m.listener == ListenerRole::Current)
+    }
+
+    /// The slot [`Self::set_listener`] takes for `entry`: the mailbox of its address, otherwise one
+    /// the listener left. `None`: a new one.
+    pub fn listener_slot(&self, entry: &InviteMailbox) -> Option<MailboxId> {
+        let same = self.relays.iter().find(|m| m.url == entry.url);
+        same.or_else(|| {
+            self.relays
+                .iter()
+                .find(|m| m.listener == ListenerRole::Former)
+        })
+        .map(|m| m.id)
+    }
+
+    /// Makes `entry` the one mailbox of the listener, with a fresh state, in `slot`, the
+    /// [`Self::listener_slot`] of `entry`. The caller first leaves the current listener, so that a
+    /// former one never stays current, and closes the sockets of both.
+    pub fn set_listener(&mut self, slot: Option<MailboxId>, entry: &InviteMailbox) {
+        let id = slot.unwrap_or_else(|| u32::try_from(self.relays.len()).unwrap_or(u32::MAX));
+        let mut own = Mailbox::new(id, MailboxKind::Lan, entry.url.clone());
+        own.listener = ListenerRole::Current;
+        match self.relays.get_mut(id as usize) {
+            Some(slot) => *slot = own,
+            None => self.relays.push(own),
+        }
+    }
+
+    /// The listener is gone from its address.
+    pub fn leave_listener(&mut self) {
+        for m in &mut self.relays {
+            if m.listener == ListenerRole::Current {
+                m.listener = ListenerRole::Former;
+            }
+        }
     }
 
     /// A joined mailbox that is no unconfirmed candidate: the pairing has a proven path.

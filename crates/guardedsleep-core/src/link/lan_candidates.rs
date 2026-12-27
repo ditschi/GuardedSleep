@@ -6,7 +6,7 @@ use super::LinkAction;
 use super::event::{LinkEvent, emit};
 use super::state::Link;
 use crate::invite::{InviteMailbox, MAX_MAILBOXES, validate_mailboxes};
-use crate::mailbox::{MailboxId, MailboxKind, Sighting};
+use crate::mailbox::{ListenerRole, MailboxId, MailboxKind, Sighting};
 use crate::protocol::Role;
 
 /// The canonical `l:` entry of a reported address, only if it is an RFC 1918 or unique-local
@@ -49,8 +49,7 @@ impl Link {
         let Some(m) = self.mb.get(id) else {
             return false;
         };
-        // The baby hosts its own listener address; a socket to it would only reach itself.
-        if self.own_lan.as_ref().is_some_and(|own| own.url == m.url) {
+        if m.listener == ListenerRole::Former || self.keeps_closed(m) {
             return false;
         }
         // A candidate that joined but proved nothing is no working path: it must not hold the

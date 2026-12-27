@@ -66,12 +66,13 @@ impl Link {
 
     /// The troubleshooter hint of level 2, most likely cause first.
     fn cause(&self) -> Option<String> {
-        let cause = if !self.mb.relays.iter().any(|m| m.is_joined()) {
+        let cause = if !self.mb.servers().any(|m| m.is_joined()) {
             // Only when the pairing has no internet relay at all is the user on a purely local
             // path, so the advice differs (changed address, client isolation) from "check the
             // internet". Mixed pairings are the norm and keep the internet advice.
-            let relays = &self.mb.relays;
-            if !relays.is_empty() && relays.iter().all(|m| m.kind == MailboxKind::Lan) {
+            // The listener the baby appended is not in the configured set.
+            let set = &self.cfg.mailboxes;
+            if !set.is_empty() && set.iter().all(|m| m.kind == MailboxKind::Lan) {
                 "lan_unreachable"
             } else {
                 "server_unreachable"

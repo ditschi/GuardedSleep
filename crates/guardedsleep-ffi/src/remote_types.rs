@@ -570,6 +570,8 @@ pub enum LinkInput {
     LanListener {
         host: String,
         port: u16,
+        #[uniffi(default = false)]
+        join: bool,
     },
     /// Baby: the LAN listener stopped.
     LanListenerStopped,

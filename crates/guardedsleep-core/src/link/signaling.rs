@@ -10,7 +10,7 @@ use super::constants::{
 use super::inbound::Origin;
 use super::presence::take_fresh_peers;
 use super::state::Link;
-use crate::mailbox::{MailboxId, MailboxKind, MailboxState};
+use crate::mailbox::{ListenerRole, MailboxId, MailboxKind, MailboxState};
 use crate::pairing::{AdmissionChallenge, admission_mac, derive_admission_key};
 use crate::protocol::{
     IceServersFrame, Member, ServerMessage, encode_admit, encode_hello, encode_ping,
@@ -257,7 +257,10 @@ impl Link {
         m.client_id = Some(client_id);
         m.failures = 0;
         m.unsupported = false;
-        self.outage.update_required = false;
+        // Our own listener speaking our version says nothing about the servers.
+        if m.listener == ListenerRole::None {
+            self.outage.update_required = false;
+        }
     }
 
     /// The room of relay `id` changed: note the members, announce ourselves to new ones and
@@ -382,7 +385,11 @@ impl Link {
         }
         // One relay of several that is too old or too new says nothing about the others: the
         // link is only unsupported when every relay of the pairing refuses it.
-        let all = self.mb.relays.iter().all(|m| m.unsupported);
+        let server = self
+            .mb
+            .get(id)
+            .is_some_and(|m| m.listener == ListenerRole::None);
+        let all = server && self.mb.servers().all(|m| m.unsupported);
         if !self.outage.ever_verified && all {
             self.terminal("update_required", out);
             return;

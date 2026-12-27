@@ -94,10 +94,14 @@ internal class RunLifecycle(private val parts: RunParts, private val surfaces: R
 
     private fun startRunners(r: Run) {
         val runner = r.runner
-        parts.network.start {
-            runner.input(LinkInput.NetworkAvailable)
-            parts.lanSession.networkChanged(r)
-        }
+        parts.network.start(
+            onAvailable = {
+                runner.input(LinkInput.NetworkAvailable)
+                parts.lanSession.networkChanged(r)
+            },
+            // An address is no new network: only the listener follows it.
+            onAddressesChanged = { parts.lanSession.networkChanged(r) },
+        )
         // The other seats first: the hub's actions for them arrive once the primary starts it.
         r.extras.forEach { it.runner.start() }
         runner.start()

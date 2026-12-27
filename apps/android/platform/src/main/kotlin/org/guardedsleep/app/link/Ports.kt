@@ -15,7 +15,11 @@ interface MonitorHost {
 
 /** Reports when the default network changed or came back (the core retries immediately). */
 interface NetworkWatcher {
-    fun start(onAvailable: () -> Unit)
+    /**
+     * [onAvailable]: a default network appeared. [onAddressesChanged]: the addresses of the default
+     * network changed (DHCP may answer after the network is there).
+     */
+    fun start(onAvailable: () -> Unit, onAddressesChanged: () -> Unit)
 
     fun stop()
 

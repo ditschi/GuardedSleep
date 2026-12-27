@@ -147,7 +147,7 @@ internal class Run(
     lateinit var runner: LinkRunner
 
     /** Baby with several parent pairings: the runs of the other pairings under the same hub. */
-    var extras: List<Run> = emptyList()
+    @Volatile var extras: List<Run> = emptyList()
 
     /** The primary and its extras: every link the baby session serves. */
     val allLinks: List<Run>

@@ -54,11 +54,20 @@ impl Link {
         fresh.trust.last_parent_warn = self.trust.last_parent_warn;
         fresh.trust.check = self.trust.check.take();
         fresh.talk = self.talk.carry_over();
+        // The platform reports its listener only when it starts or moves, maybe while this link
+        // was not running.
+        fresh.own_lan = self.own_lan.take();
+        if let (Some(own), Some(_)) = (&fresh.own_lan, self.mb.current_listener()) {
+            let slot = fresh.mb.listener_slot(own);
+            fresh.mb.set_listener(slot, own);
+        }
         fresh.sync_session_pin();
         *self = fresh;
         self.show_check_code(entropy, out);
         for id in self.relay_ids() {
-            self.open_relay(id, out);
+            if !self.mb.get(id).is_some_and(|m| self.keeps_closed(m)) {
+                self.open_relay(id, out);
+            }
         }
     }
 

@@ -84,6 +84,7 @@ fn nothing_but_the_proofs_is_sent_while_the_parent_is_unproven() {
         LinkInput::LanListener {
             host: "192.168.1.20".into(),
             port: 8787,
+            join: false,
         },
     );
     w.advance(1_000);

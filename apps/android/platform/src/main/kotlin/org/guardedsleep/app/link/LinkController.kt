@@ -642,7 +642,7 @@ class LinkController(
     private val runnerAssembly by lazy {
         RunnerAssembly(
             RunnerDeps(
-                signaling,
+                { if (it == Role.BABY) lan.babySignaling(signaling) else signaling },
                 clock,
                 random,
                 inputTap,
