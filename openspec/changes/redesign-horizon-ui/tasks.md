@@ -33,9 +33,9 @@ Scenarios: `ui-appearance/headline-and-running-text`, `ui-appearance/script-the-
 
 Scenarios: `connection-status/normal-night`, `connection-status/green-in-every-scheme`, `connection-status/not-connected-keeps-the-filled-bar-failure`, `ui-appearance/green-bar-at-night`, `connection-status/poor-quality-while-connected`, `connection-status/slow-link`, `connection-status/other-parent-leaves`
 
-- [ ] 3.1 Red: Roborazzi snapshots and a Compose test of the bar in Dusk, Day and night mode (no frame and fill when connected, the fixed green on the symbol), plus the filled orange bar at 25 s; Vitest for the web bar classes.
-- [ ] 3.2 Green: restyle `StatusBar` in both clients; only the connected state changes.
-- [ ] 3.3 Commit with the tests green.
+- [x] 3.1 Red: Roborazzi snapshots and a Compose test of the bar in Dusk, Day and night mode (no frame and fill when connected, the fixed green on the symbol), plus the filled orange bar at 25 s; Vitest for the web bar classes.
+- [x] 3.2 Green: restyle `StatusBar` in both clients; only the connected state changes.
+- [x] 3.3 Commit with the tests green.
 
 ## 4. Slice: level 1 tints the monitor
 

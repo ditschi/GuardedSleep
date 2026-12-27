@@ -45,6 +45,7 @@ import org.guardedsleep.app.ui.theme.GuardedSleepTheme
 import org.guardedsleep.app.ui.theme.SafetyColors
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -116,7 +117,9 @@ class NightModeTests : ShotBase() {
     @Test
     fun theConnectedBarKeepsTheSafetyGreenInNightMode() = runComposeUiTest {
         showEmber { StatusBar(Connected, "Nursery") }
-        assertSameColor(SafetyColors.okContainer, barColor())
+        assertNotEquals(SafetyColors.okContainer.toArgb(), barColor().toArgb())
+        val symbol = onNodeWithTag("parent_bar_symbol", useUnmergedTree = true)
+        assertTrue("the symbol is not the safety green", symbol.hasPixel(SafetyColors.ok))
     }
 
     // ---- the root picks the scheme

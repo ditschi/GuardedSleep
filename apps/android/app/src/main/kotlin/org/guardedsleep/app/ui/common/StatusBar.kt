@@ -65,25 +65,28 @@ private fun statusPresentation(
     )
 }
 
-/** Background and foreground of the bar, always from the fixed safety colours. */
+/** The bar's colours; [fill] is null for the connected bar, which lies on the surface. */
+private class BarColors(val fill: Color?, val symbol: Color, val words: Color = symbol)
+
+/** Stages take the fixed safety colours; connected is a line with a green symbol. */
 @Composable
-private fun statusColors(style: StatusStyle): Pair<Color, Color> {
+private fun statusColors(style: StatusStyle): BarColors {
     val safety = LocalSafetyColors.current
     return when (style) {
-        StatusStyle.CALM -> safety.okContainer to safety.ok
-        StatusStyle.INFO -> safety.infoContainer to safety.info
-        StatusStyle.WARN -> safety.warnContainer to safety.warn
-        StatusStyle.ALERT -> safety.alertContainer to safety.alert
-        StatusStyle.GREY -> safety.greyContainer to safety.onGrey
+        StatusStyle.CALM -> BarColors(null, safety.ok, MaterialTheme.colorScheme.onBackground)
+        StatusStyle.INFO -> BarColors(safety.infoContainer, safety.info)
+        StatusStyle.WARN -> BarColors(safety.warnContainer, safety.warn)
+        StatusStyle.ALERT -> BarColors(safety.alertContainer, safety.alert)
+        StatusStyle.GREY -> BarColors(safety.greyContainer, safety.onGrey)
     }
 }
 
 /**
  * The parent's status bar: one component for every parent screen while monitoring
- * (`connection-status` "Parent ambient bar" and "Ambient bar per level"). Connected is neutral with
- * a green frame and background and one symbol (`parent-bar`), the same green in every appearance
- * mode. Every colour comes from the fixed safety colours, never from the scheme. Test tag
- * `parent_bar`, symbol `parent_bar_symbol`.
+ * (`connection-status` "Parent ambient bar" and "Ambient bar per level"). Connected is a line on the
+ * surface, without frame and fill: the words in the scheme's text colour, one symbol in the fixed
+ * safety green, the same in every appearance mode. Every other state is filled with its fixed safety
+ * colour, so a filled bar always means a change. Test tag `parent_bar`, symbol `parent_bar_symbol`.
  */
 @Composable
 fun StatusBar(
@@ -96,7 +99,7 @@ fun StatusBar(
     babyBattery: BatteryReading? = null,
 ) {
     val view = statusPresentation(link, name, backgroundProtection)
-    val (bg, fg) = statusColors(view.style)
+    val colors = statusColors(view.style)
     val shape = RoundedCornerShape(16.dp)
     val pulse = if (view.loud) pulseAlpha(0.8f, 1f, 2500) else 1f
     Row(
@@ -107,10 +110,10 @@ fun StatusBar(
             .testTag(tag)
             .semantics { view.stateWord?.let { stateDescription = it } }
             .alpha(pulse)
-            .background(bg, shape)
+            .then(colors.fill?.let { Modifier.background(it, shape) } ?: Modifier)
             .then(
-                if (view.style == StatusStyle.WARN || view.style == StatusStyle.CALM)
-                    Modifier.border(BorderStroke(2.dp, fg), shape)
+                if (view.style == StatusStyle.WARN)
+                    Modifier.border(BorderStroke(2.dp, colors.symbol), shape)
                 else Modifier
             )
             .heightIn(min = 52.dp)
@@ -118,10 +121,10 @@ fun StatusBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(11.dp),
     ) {
-        StatusBarIcons(view, fg, tag)
-        StatusBarWords(view, fg, Modifier.weight(1f))
-        if (babyBattery != null) BabyBatteryLabel(babyBattery, fg)
-        if (view.loud) OutageDuration(link, fg)
+        StatusBarIcons(view, colors.symbol, tag)
+        StatusBarWords(view, colors.words, Modifier.weight(1f))
+        if (babyBattery != null) BabyBatteryLabel(babyBattery, colors.words)
+        if (view.loud) OutageDuration(link, colors.words)
     }
 }
 

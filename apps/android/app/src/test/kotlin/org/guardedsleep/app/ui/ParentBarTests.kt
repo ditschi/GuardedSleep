@@ -3,8 +3,12 @@
 package org.guardedsleep.app.ui
 
 import android.app.Application
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
@@ -24,8 +28,13 @@ import kotlin.math.min
 import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.ui.common.LocalUiEnv
 import org.guardedsleep.app.ui.common.StatusBar
+import org.guardedsleep.app.ui.model.LinkPhase
+import org.guardedsleep.app.ui.model.LinkUi
 import org.guardedsleep.app.ui.model.Theme
 import org.guardedsleep.app.ui.theme.AppScheme
+import org.guardedsleep.app.ui.theme.DayScheme
+import org.guardedsleep.app.ui.theme.DuskScheme
+import org.guardedsleep.app.ui.theme.EmberScheme
 import org.guardedsleep.app.ui.theme.GuardedSleepTheme
 import org.guardedsleep.app.ui.theme.SafetyColors
 import org.junit.Assert.assertEquals
@@ -33,10 +42,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The green parent bar (`connection-status` "Parent ambient bar", `ui-appearance` "Night mode never
- * hides safety signals"): frame and background come from the fixed safety colours in every scheme,
- * one symbol, and the state is readable without colour. The bar is found by `parent_bar` (the new
- * id) or by its former `status_bar`, so the colour checks fail on the colour, not on the id.
+ * The parent bar (`connection-status` "Parent ambient bar", `ui-appearance` "Night mode never hides
+ * safety signals"): connected it is a line on the scheme surface with the fixed green on its one
+ * symbol; every other state keeps its filled safety colour. In every state the state is readable without colour. The bar is found by `parent_bar` or by
+ * its former `status_bar`.
  */
 class ParentBarTests : ShotBase() {
     private val bar = hasTestTag("parent_bar") or hasTestTag("status_bar")
@@ -75,32 +84,54 @@ class ParentBarTests : ShotBase() {
         return (hi + 0.05) / (lo + 0.05)
     }
 
+    /** The bar on the scheme surface, as the monitor shows it. */
+    private fun ComposeUiTest.showOnSurface(
+        theme: Theme,
+        scheme: AppScheme?,
+        surface: (Color) -> Unit = {},
+        state: LinkUi = Connected,
+    ) = showIn(theme, scheme) {
+        val color = MaterialTheme.colorScheme.background
+        surface(color)
+        Box(Modifier.background(color)) { StatusBar(state, "Nursery") }
+    }
+
+    /** No frame, no fill, and the fixed green on the symbol. */
+    private fun assertLineOnSurface(theme: Theme, scheme: AppScheme?) = runComposeUiTest {
+        var surface = Color.Unspecified
+        showOnSurface(theme, scheme, { surface = it })
+        val node = onNode(bar)
+        assertEquals("$scheme fill", argb(surface), argb(node.background()))
+        assertEquals("$scheme frame", argb(surface), argb(node.frame()))
+        assertTrue(
+            "$scheme symbol",
+            onNode(hasTestTag("parent_bar_symbol"), useUnmergedTree = true).hasPixel(SafetyColors.ok),
+        )
+    }
+
     // spec: connection-status/normal-night
     @Test
-    fun theConnectedBarHasTheGreenFrameAndBackgroundFromTheSafetyColours() = runComposeUiTest {
-        showIn(Theme.DARK, null) { StatusBar(Connected, "Nursery") }
-        val node = onNode(bar)
-        assertEquals(argb(SafetyColors.okContainer), argb(node.background()))
-        assertEquals(argb(SafetyColors.ok), argb(node.frame()))
-    }
+    fun theConnectedBarIsALineOnTheSurfaceWithAGreenSymbol() =
+        assertLineOnSurface(Theme.DARK, null)
 
     // spec: connection-status/green-in-every-scheme
     @Test
-    fun theGreenIsTheSameInDuskDayAndNightMode() {
-        val schemes =
-            listOf(
-                Theme.DARK to AppScheme.DUSK,
-                Theme.LIGHT to AppScheme.DAY,
-                Theme.DARK to AppScheme.EMBER,
-            )
-        for ((theme, scheme) in schemes) {
-            runComposeUiTest {
-                showIn(theme, scheme) { StatusBar(Connected, "Nursery") }
-                val node = onNode(bar)
-                assertEquals("$scheme", argb(SafetyColors.okContainer), argb(node.background()))
-                assertEquals("$scheme", argb(SafetyColors.ok), argb(node.frame()))
-            }
-        }
+    fun theGreenSymbolIsTheSameInDuskAndDay() {
+        assertLineOnSurface(Theme.DARK, AppScheme.DUSK)
+        assertLineOnSurface(Theme.LIGHT, AppScheme.DAY)
+    }
+
+    // spec: ui-appearance/green-bar-at-night
+    @Test
+    fun theGreenSymbolStaysInNightMode() = assertLineOnSurface(Theme.DARK, AppScheme.EMBER)
+
+    // spec: connection-status/not-connected-keeps-the-filled-bar-failure
+    @Test
+    fun atLevelOneTheBarKeepsItsFilledOrangeAndFrame() = runComposeUiTest {
+        showOnSurface(Theme.DARK, null, state = link(LinkPhase.RECONNECTING, 1, 25_000))
+        val node = onNode(bar)
+        assertEquals(argb(SafetyColors.warnContainer), argb(node.background()))
+        assertEquals(argb(SafetyColors.warn), argb(node.frame()))
     }
 
     // spec: connection-status/normal-night
@@ -112,8 +143,10 @@ class ParentBarTests : ShotBase() {
 
     // spec: connection-status/colour-blind-parent-at-the-bedside
     @Test
-    fun theWordsOnTheGreenReadAtLeastSevenToOne() {
-        assertTrue(contrast(SafetyColors.ok, SafetyColors.okContainer) >= 7.0)
+    fun theWordsOnTheSurfaceReadAtLeastSevenToOne() {
+        for (scheme in listOf(DuskScheme, DayScheme, EmberScheme)) {
+            assertTrue(contrast(scheme.onBackground, scheme.background) >= 7.0)
+        }
     }
 
     // spec: connection-status/colour-blind-parent-at-the-bedside

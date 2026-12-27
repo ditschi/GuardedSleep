@@ -7,32 +7,20 @@ import { open, parentController, resetScreenAfterEach } from "../test/screen-fix
 
 resetScreenAfterEach();
 
-// The green parent bar (`connection-status` "Parent ambient bar"): green frame and background from
-// the fixed safety colours, one symbol, the state readable without colour. jsdom applies no CSS, so
+// The parent bar (`connection-status` "Parent ambient bar"): connected a line on the surface with the
+// fixed green on its one symbol, otherwise filled; the state readable without colour. jsdom applies no CSS, so
 // the stylesheets are read as text, as the night-mode tests do.
 const root = process.cwd();
 const components = readFileSync(resolve(root, "src/lib/ui/components.css"), "utf8");
-const theme = readFileSync(resolve(root, "src/lib/ui/theme.css"), "utf8");
 
-function okRule(): string {
-  const rules = [...components.matchAll(/\.gs-status-bar\[data-tone="ok"\]\s*\{([^}]*)\}/g)];
+function toneRule(tone: string, child = ""): string {
+  const selector = `\\.gs-status-bar\\[data-tone="${tone}"\\]${child}\\s*\\{([^}]*)\\}`;
+  const rules = [...components.matchAll(new RegExp(selector, "g"))];
   return rules.map((m) => m[1] ?? "").join("\n");
 }
 
-function hex(token: string): [number, number, number] {
-  const m = new RegExp(`${token}:\\s*#([0-9a-f]{6})`).exec(theme);
-  expect(m, token).not.toBeNull();
-  const v = m?.[1] ?? "000000";
-  return [0, 2, 4].map((i) => parseInt(v.slice(i, i + 2), 16)) as [number, number, number];
-}
-
-function luminance([r, g, b]: [number, number, number]): number {
-  const lin = (v: number) => {
-    const s = v / 255;
-    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-  };
-  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
-}
+const okRule = () => toneRule("ok");
+const okGlyphRule = () => toneRule("ok", "\\s*>\\s*\\.gs-glyph");
 
 describe("parent bar, connected", () => {
   let c: FakeController;
@@ -57,19 +45,30 @@ describe("parent bar, connected", () => {
     expect(bar.querySelector(".gs-status-bar__dot")).toBeNull();
   });
 
-  // spec: connection-status/green-in-every-scheme
-  it("takes frame and background from the fixed safety colours only", () => {
+  // spec: connection-status/normal-night
+  it("is a line on the surface, without frame and fill", () => {
     const rule = okRule();
-    expect(rule).toMatch(/background:\s*var\(--safety-ok-container\)/);
-    expect(rule).toMatch(/box-shadow:\s*inset 0 0 0 2px var\(--safety-ok\)/);
-    expect(rule).not.toContain("--gs-");
+    expect(rule).toMatch(/background:\s*(transparent|none)/);
+    expect(rule).not.toMatch(/box-shadow:\s*inset/);
+    expect(rule).not.toContain("--safety-ok-container");
+  });
+
+  // spec: connection-status/green-in-every-scheme
+  // spec: ui-appearance/green-bar-at-night
+  it("takes the green of its symbol from the fixed safety colour only", () => {
+    expect(okGlyphRule()).toMatch(/(^|[\s;])color:\s*var\(--safety-ok\)/);
+    expect(okGlyphRule()).not.toContain("--gs-");
   });
 
   // spec: connection-status/colour-blind-parent-at-the-bedside
-  it("reads at least 7:1 between the words and the green background", () => {
-    const [fg, bg] = [luminance(hex("--safety-ok")), luminance(hex("--safety-ok-container"))];
-    const ratio = (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05);
-    expect(ratio).toBeGreaterThanOrEqual(7);
-    expect(okRule()).toMatch(/(^|[\s;])color:\s*var\(--safety-ok\)/);
+  it("writes the words in the scheme's text colour", () => {
+    expect(okRule()).toMatch(/(^|[\s;])color:\s*var\(--gs-on-bg\)/);
+  });
+
+  // spec: connection-status/not-connected-keeps-the-filled-bar-failure
+  it("keeps the filled orange bar with its frame below the connected state", () => {
+    const rule = toneRule("orange");
+    expect(rule).toMatch(/background:\s*var\(--safety-warn-container\)/);
+    expect(rule).toMatch(/box-shadow:\s*inset 0 0 0 2px var\(--safety-warn\)/);
   });
 });

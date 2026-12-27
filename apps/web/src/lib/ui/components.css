@@ -98,9 +98,9 @@
 
   /*
    * Status bar (redesign-calm-ui design section 6): a rounded bar of at least 52 dp that grows with
-   * the text. Connected is neutral with a green dot, so a coloured bar always means a change. The
-   * colours of the other stages are the fixed safety colours; no scheme overrides them.
-   * Tones: ok (neutral, connected), info (blue), orange (outline), bad (red), neutral (grey).
+   * the text. Connected is a line on the surface with a green symbol, so a filled bar always means a
+   * change. The colours of the other stages are the fixed safety colours; no scheme overrides them.
+   * Tones: ok (line, connected), info (blue), orange (outline), bad (red), neutral (grey).
    */
   .gs-status-bar {
     display: flex;
@@ -115,9 +115,12 @@
     font-weight: 600;
   }
   .gs-status-bar[data-tone="ok"] {
-    background: var(--safety-ok-container);
+    background: transparent;
+    color: var(--gs-on-bg);
+  }
+  /* The status symbol only; the battery glyphs beside it keep the text colour. */
+  .gs-status-bar[data-tone="ok"] > .gs-glyph {
     color: var(--safety-ok);
-    box-shadow: inset 0 0 0 2px var(--safety-ok);
   }
   .gs-status-bar[data-tone="info"] {
     background: var(--safety-info-container);
