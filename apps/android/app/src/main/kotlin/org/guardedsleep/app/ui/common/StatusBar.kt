@@ -83,10 +83,11 @@ private fun statusColors(style: StatusStyle): BarColors {
 
 /**
  * The parent's status bar: one component for every parent screen while monitoring
- * (`connection-status` "Parent ambient bar" and "Ambient bar per level"). Connected is a line on the
- * surface, without frame and fill: the words in the scheme's text colour, one symbol in the fixed
- * safety green, the same in every appearance mode. Every other state is filled with its fixed safety
- * colour, so a filled bar always means a change. Test tag `parent_bar`, symbol `parent_bar_symbol`.
+ * (`connection-status` "Parent ambient bar" and "Ambient bar per level"). Connected is a line on
+ * the surface, without frame and fill: the words in the scheme's text colour, one symbol in the
+ * fixed safety green, the same in every appearance mode. Every other state is filled with its fixed
+ * safety colour, so a filled bar always means a change. Test tag `parent_bar`, symbol
+ * `parent_bar_symbol`.
  */
 @Composable
 fun StatusBar(

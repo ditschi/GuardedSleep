@@ -44,8 +44,8 @@ import org.junit.Test
 /**
  * The parent bar (`connection-status` "Parent ambient bar", `ui-appearance` "Night mode never hides
  * safety signals"): connected it is a line on the scheme surface with the fixed green on its one
- * symbol; every other state keeps its filled safety colour. In every state the state is readable without colour. The bar is found by `parent_bar` or by
- * its former `status_bar`.
+ * symbol; every other state keeps its filled safety colour. In every state the state is readable
+ * without colour. The bar is found by `parent_bar` or by its former `status_bar`.
  */
 class ParentBarTests : ShotBase() {
     private val bar = hasTestTag("parent_bar") or hasTestTag("status_bar")
@@ -90,11 +90,12 @@ class ParentBarTests : ShotBase() {
         scheme: AppScheme?,
         surface: (Color) -> Unit = {},
         state: LinkUi = Connected,
-    ) = showIn(theme, scheme) {
-        val color = MaterialTheme.colorScheme.background
-        surface(color)
-        Box(Modifier.background(color)) { StatusBar(state, "Nursery") }
-    }
+    ) =
+        showIn(theme, scheme) {
+            val color = MaterialTheme.colorScheme.background
+            surface(color)
+            Box(Modifier.background(color)) { StatusBar(state, "Nursery") }
+        }
 
     /** No frame, no fill, and the fixed green on the symbol. */
     private fun assertLineOnSurface(theme: Theme, scheme: AppScheme?) = runComposeUiTest {
@@ -105,14 +106,14 @@ class ParentBarTests : ShotBase() {
         assertEquals("$scheme frame", argb(surface), argb(node.frame()))
         assertTrue(
             "$scheme symbol",
-            onNode(hasTestTag("parent_bar_symbol"), useUnmergedTree = true).hasPixel(SafetyColors.ok),
+            onNode(hasTestTag("parent_bar_symbol"), useUnmergedTree = true)
+                .hasPixel(SafetyColors.ok),
         )
     }
 
     // spec: connection-status/normal-night
     @Test
-    fun theConnectedBarIsALineOnTheSurfaceWithAGreenSymbol() =
-        assertLineOnSurface(Theme.DARK, null)
+    fun theConnectedBarIsALineOnTheSurfaceWithAGreenSymbol() = assertLineOnSurface(Theme.DARK, null)
 
     // spec: connection-status/green-in-every-scheme
     @Test
@@ -122,8 +123,7 @@ class ParentBarTests : ShotBase() {
     }
 
     // spec: ui-appearance/green-bar-at-night
-    @Test
-    fun theGreenSymbolStaysInNightMode() = assertLineOnSurface(Theme.DARK, AppScheme.EMBER)
+    @Test fun theGreenSymbolStaysInNightMode() = assertLineOnSurface(Theme.DARK, AppScheme.EMBER)
 
     // spec: connection-status/not-connected-keeps-the-filled-bar-failure
     @Test
