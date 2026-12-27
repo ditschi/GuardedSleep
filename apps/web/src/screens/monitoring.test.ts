@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type LinkUi } from "../lib/contract";
 import { type FakeController } from "../lib/contract/fake-controller";
 import {
+  reportListening,
   babyController,
   babyFailsWith,
   clickExpectingCall,
@@ -176,7 +177,8 @@ describe("S09 parent monitor", () => {
     expect(bar).toHaveTextContent("Connected · Nursery");
     expect(bar).toHaveAttribute("data-tone", "ok");
     expect(bar.querySelector("svg")).not.toBeNull();
-    expect(screen.getByTestId("parent_headline")).toHaveTextContent(/All quiet since \d/);
+    expect(screen.getByTestId("parent_headline")).toHaveTextContent("All quiet");
+    expect(screen.getByTestId("parent_headline_since")).toHaveTextContent(/since \d/);
     expect(screen.getByTestId("parent_meter")).toHaveAccessibleName("Sound level: quiet");
     expect(screen.getByTestId("parent_banner_browser_keep_open")).toHaveTextContent(
       "Keep this page open and the screen on",
@@ -356,18 +358,14 @@ describe("S09 parent monitor", () => {
     expect(await screen.findByTestId("listen_line")).toHaveTextContent(/Listening, (5[5-9]|60) s/);
     expect(screen.getByTestId("listen_extend_button")).toHaveTextContent("+1 min");
     expect(screen.getByTestId("listen_stop_button")).toHaveTextContent("Stop");
-    expect(screen.queryByTestId("parent_listen")).toBeNull();
+    expect(screen.getByTestId("parent_listen")).toHaveAttribute("data-listen", "on");
   });
 
   // spec: audio-monitoring/extending-listen
   it("sends +1 min and Stop to the controller", async () => {
     open("/parent", c);
     await screen.findByTestId("parent_listen");
-    c.parent.update((p) => ({
-      ...p,
-      listen: "on",
-      listenUntilElapsedMs: elapsedAt(Date.now() + 30_000),
-    }));
+    reportListening(c, 30_000);
     await fireEvent.click(await screen.findByTestId("listen_extend_button"));
     expect(c.calls).toContainEqual(["extendListen"]);
     await fireEvent.click(screen.getByTestId("listen_stop_button"));
@@ -403,7 +401,7 @@ describe("S09 parent monitor", () => {
     c.soundUnlocked.set(false);
     open("/parent", c);
     await screen.findByTestId("sound_gate");
-    await fireEvent.pointerDown(screen.getByTestId("parent_overflow"));
+    await fireEvent.click(screen.getByTestId("parent_overflow"));
     expect(c.calls).toContainEqual(["unlockSound"]);
     await waitFor(() => expect(screen.queryByTestId("sound_gate")).toBeNull());
   });
@@ -673,7 +671,10 @@ describe("room activity on the monitor", () => {
     const since = activeSince();
     const { c, line } = await openActive(since);
     // Selected by id; the time is built with the formatter the screen uses, not matched as copy.
-    expect(line).toHaveTextContent(formatClock(since, get(locale)));
+    expect(line).toHaveTextContent("Activity in the room");
+    expect(screen.getByTestId("parent_headline_since")).toHaveTextContent(
+      formatClock(since, get(locale)),
+    );
     expect(screen.queryByTestId("parent_headline")).toBeNull();
     expect(c.calls.map((x) => x[0])).not.toContain("stopAlertSound");
   });

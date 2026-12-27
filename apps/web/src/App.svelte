@@ -23,6 +23,7 @@
   import RoleScreen from "./screens/RoleScreen.svelte";
   import SettingsScreen from "./screens/SettingsScreen.svelte";
   import StatusBar from "./lib/ui/StatusBar.svelte";
+  import { monitorMore } from "./lib/ui/monitor-more";
 
   let { controller, scanner }: { controller: AppController; scanner?: CodeScanner } = $props();
 
@@ -112,7 +113,9 @@
 <main id="main" bind:this={main}>
   {#if $app.role === "parent" && $app.monitoring && !$parent.placesFull && !$parent.removed && ($route.id === "parent" || $route.id === "settings")}
     <!-- Every parent screen shows the status bar while monitoring, Settings and sheets included. -->
-    <div class="gs-statusbar-slot"><StatusBar /></div>
+    <div class="gs-statusbar-slot">
+      <StatusBar onmore={$route.id === "parent" ? ($monitorMore ?? undefined) : undefined} />
+    </div>
   {/if}
   {#if $route.id === "role"}
     <RoleScreen />

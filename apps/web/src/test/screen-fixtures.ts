@@ -25,6 +25,12 @@ export async function openAdvancedPage(): Promise<void> {
   await fireEvent.click(await screen.findByTestId("advanced_warning_continue"));
 }
 
+/** The controller reports a running Listen with `leftMs` to go. */
+export function reportListening(controller: FakeController, leftMs: number): void {
+  const listenUntilElapsedMs = elapsedAt(Date.now() + leftMs);
+  controller.parent.update((p) => ({ ...p, listen: "on", listenUntilElapsedMs }));
+}
+
 export const link = (over: Partial<LinkUi>): LinkUi => ({ ...defaultLinkUi(), ...over });
 
 export function babyController(): FakeController {

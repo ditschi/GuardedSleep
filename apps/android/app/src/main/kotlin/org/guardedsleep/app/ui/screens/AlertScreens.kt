@@ -29,6 +29,7 @@ import org.guardedsleep.app.ui.common.AlertTemplate
 import org.guardedsleep.app.ui.common.ControlLabel
 import org.guardedsleep.app.ui.common.Glyph
 import org.guardedsleep.app.ui.common.ListenButton
+import org.guardedsleep.app.ui.common.ListenStyle
 import org.guardedsleep.app.ui.common.ListenUi
 import org.guardedsleep.app.ui.common.QuietButton
 import org.guardedsleep.app.ui.common.ScreenRoot
@@ -199,7 +200,7 @@ private fun NoiseQuietControls(
             ListenUi(p.listen, p.linkConnected()),
             { controller.setListen(it) },
             tag = "alert_listen",
-            compact = true,
+            style = ListenStyle.COMPACT,
         )
         PauseButton(controller, onClose)
         QuietButton(

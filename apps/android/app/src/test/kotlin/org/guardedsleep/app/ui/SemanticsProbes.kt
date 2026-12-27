@@ -19,6 +19,15 @@ internal fun SemanticsNodeInteraction.dominantColor(): Color {
     return Color(counts.maxByOrNull { it.value }?.key ?: 0)
 }
 
+/** Whether any pixel of the node has exactly this colour. */
+internal fun SemanticsNodeInteraction.hasPixel(color: Color): Boolean {
+    val image = captureToImage().toPixelMap()
+    val wanted = color.toArgb()
+    return (0 until image.width).any { x ->
+        (0 until image.height).any { y -> image[x, y].toArgb() == wanted }
+    }
+}
+
 /** Every text, editable text and content description below the nodes, in the unmerged tree. */
 internal fun allTextsBelow(roots: List<SemanticsNode>): List<String> {
     val out = mutableListOf<String>()

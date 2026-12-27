@@ -2,10 +2,14 @@
 
 package org.guardedsleep.app.ui.screens
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -15,6 +19,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.guardedsleep.app.contract.R
@@ -24,15 +30,15 @@ import org.guardedsleep.app.ui.common.BannerStack
 import org.guardedsleep.app.ui.common.Body
 import org.guardedsleep.app.ui.common.ButtonTone
 import org.guardedsleep.app.ui.common.ControlLabel
-import org.guardedsleep.app.ui.common.DockTile
-import org.guardedsleep.app.ui.common.DockTileSpec
-import org.guardedsleep.app.ui.common.DockTiles
 import org.guardedsleep.app.ui.common.Glyph
 import org.guardedsleep.app.ui.common.GlyphIcon
 import org.guardedsleep.app.ui.common.ListenButton
+import org.guardedsleep.app.ui.common.ListenStyle
 import org.guardedsleep.app.ui.common.ListenUi
 import org.guardedsleep.app.ui.common.MetaLine
 import org.guardedsleep.app.ui.common.PrimaryButton
+import org.guardedsleep.app.ui.common.QuietBar
+import org.guardedsleep.app.ui.common.QuietBarSpec
 import org.guardedsleep.app.ui.common.QuietButton
 import org.guardedsleep.app.ui.common.RestoredCard
 import org.guardedsleep.app.ui.common.SecondaryButton
@@ -45,12 +51,16 @@ import org.guardedsleep.app.ui.common.TalkStatusActions
 import org.guardedsleep.app.ui.common.TalkStatusView
 import org.guardedsleep.app.ui.common.TalkTile
 import org.guardedsleep.app.ui.common.formatClock
+import org.guardedsleep.app.ui.common.formatDurationWords
+import org.guardedsleep.app.ui.common.formatTime
+import org.guardedsleep.app.ui.common.outageStartElapsedMs
 import org.guardedsleep.app.ui.common.peerDisplayName
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.ListenMode
 import org.guardedsleep.app.ui.model.OtherParentUi
 import org.guardedsleep.app.ui.model.SilenceStatus
+import org.guardedsleep.app.ui.theme.SafetyColors
 import org.guardedsleep.app.ui.theme.StateColors
 
 /**
@@ -71,12 +81,57 @@ internal fun ColumnScope.MonitorMiddle(
         ),
         tag = "monitor_monitored_name",
     )
+    if (frame.linkWarned) LinkWarningBox(frame)
     MiddleCards(frame, controller, ui)
     MiddleStatus(frame, ui, bars)
     ConnectionActions(frame, controller, ui)
     ManageEntry(frame.p.manageEntry, controller, ui)
     SensitivityEntry(frame.p.sensitivity, controller)
     InviteEntry(frame.p.inviteEntry, controller)
+}
+
+/** The framed headline of the tinted monitor (`connection-status` level 1). */
+@Composable
+private fun LinkWarningBox(frame: MonitorFrame) {
+    val palette = SafetyColors.linkWarning
+    val down =
+        (frame.elapsed - (frame.p.link.outageStartElapsedMs() ?: frame.elapsed)).coerceAtLeast(0L)
+    AppCard(
+        Modifier.border(2.dp, palette.accent, MaterialTheme.shapes.medium)
+            .testTag("parent_warning"),
+        container = palette.raised,
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            GlyphIcon(Glyph.EXCLAIM, palette.accent)
+            Text(
+                stringResource(R.string.native_ui_conn_alert_cant_hear),
+                Modifier.testTag("parent_warning_line"),
+                color = palette.text,
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        }
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            GlyphIcon(Glyph.BROKEN_LINK, palette.accent, Modifier.testTag("parent_warning_symbol"))
+            Text(
+                stringResource(R.string.native_ui_status_no_connection),
+                Modifier.testTag("parent_warning_headline").semantics { heading() },
+                color = palette.text,
+                style = MaterialTheme.typography.headlineMedium,
+            )
+        }
+        Text(
+            formatDurationWords(down),
+            Modifier.testTag("parent_warning_duration"),
+            color = palette.muted,
+            style = MaterialTheme.typography.titleMedium,
+        )
+    }
 }
 
 @Composable
@@ -285,7 +340,7 @@ private fun AckControls(frame: MonitorFrame, controller: AppController) {
     }
 }
 
-/** The pinned dock: talk status, Listen, the Talk, Quiet and More tiles, then Stop. */
+/** The pinned dock: talk status, Listen beside Talk, Quiet below them, then Stop. */
 @Composable
 internal fun ColumnScope.MonitorDock(
     frame: MonitorFrame,
@@ -309,9 +364,16 @@ internal fun ColumnScope.MonitorDock(
             onCoachDismiss = { controller.dismissTalkCoach() },
         ),
     )
-    ListenButton(ListenUi(p.listen, frame.connected), { controller.setListen(it) })
-    DockRow(frame, controller, ui)
-    // The one Stop entry: always on screen, outlined (secondary to Listen and the tiles), and it
+    ListenTalkRow(frame, controller, ui)
+    QuietBar(
+        QuietBarSpec(
+            until = p.pause?.takeIf { frame.paused }?.let { formatTime(it.untilWallMs) },
+            urgent = p.noiseAlertActive,
+        ),
+        // One tap starts Quiet for 10 minutes; the banner extends or ends it.
+        { if (!frame.paused) controller.startPause() },
+    )
+    // The one Stop entry: always on screen, outlined (secondary to the three controls), and it
     // only opens the confirmation (`device-setup` "Stopping monitoring on the parent").
     SecondaryButton(
         ControlLabel(stringResource(R.string.native_ui_parent_stop), "parent_stop"),
@@ -321,10 +383,19 @@ internal fun ColumnScope.MonitorDock(
     )
 }
 
-/** Unequal widths keep every one-line label whole: "Pause noise alerts" is the longest. */
+/** Listen at the bottom left, Talk at the bottom right, both as high as the higher one. */
 @Composable
-private fun DockRow(frame: MonitorFrame, controller: AppController, ui: MonitorUi) {
-    DockTiles { w ->
+private fun ListenTalkRow(frame: MonitorFrame, controller: AppController, ui: MonitorUi) {
+    Row(
+        Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        ListenButton(
+            ListenUi(frame.p.listen, frame.connected),
+            { controller.setListen(it) },
+            Modifier.weight(1f).fillMaxHeight(),
+            style = ListenStyle.DOCK,
+        )
         TalkTile(
             frame.p,
             frame.clocks,
@@ -335,29 +406,7 @@ private fun DockRow(frame: MonitorFrame, controller: AppController, ui: MonitorU
                 },
                 onHint = { ui.talkHint = it },
             ),
-            modifier = w(1.2f),
-        )
-        DockTile(
-            DockTileSpec(
-                Glyph.PAUSE,
-                stringResource(R.string.native_ui_pause_chip),
-                stringResource(R.string.native_ui_pause_chip),
-                "alert_pause_button",
-                active = frame.paused,
-            ),
-            // One tap starts Quiet for 10 minutes; the banner extends or ends it.
-            { if (!frame.paused) controller.startPause() },
-            w(1.4f),
-        )
-        DockTile(
-            DockTileSpec(
-                Glyph.DOTS,
-                stringResource(R.string.native_ui_common_more),
-                stringResource(R.string.native_ui_common_more),
-                "parent_overflow",
-            ),
-            { ui.sheet = ParentSheet.MORE },
-            w(0.8f),
+            modifier = Modifier.weight(1f).fillMaxHeight(),
         )
     }
 }
