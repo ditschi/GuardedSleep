@@ -43,7 +43,7 @@ class LanListener(
     private val random = SecureRandom()
     private var session: Session? = null
 
-    /** The address last given out, and every one of this process: a stale own one opens no socket. */
+    /** The address last given out, and all of this process: a stale own one opens no socket. */
     private var current: LanEndpoint? = null
     private val given = mutableSetOf<LanEndpoint>()
 
