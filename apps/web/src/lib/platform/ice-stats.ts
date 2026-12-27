@@ -5,6 +5,8 @@ type Stat = Record<string, unknown>;
 
 /** Consent counters of the selected pair, kept to turn totals into per-interval counts. */
 export interface ConsentCounters {
+  /** The selected pair's stats id; it never leaves the platform layer. */
+  pair: string;
   sent: number;
   received: number;
 }
@@ -42,6 +44,7 @@ function networkOf(type: string | null): NetworkType | null {
  * The statistics of the selected candidate pair for the core, every 5 s. Candidate addresses are
  * never read, only the candidate type. Null when the browser has no selected pair; a pair with
  * missing fields gives nulls and zero counts instead. `previous` are the totals of the last report.
+ * The first reading of a pair is only a baseline: it counts nothing.
  */
 export function iceStatsOf(
   report: RTCStatsReport,
@@ -57,14 +60,15 @@ export function iceStatsOf(
   const local = report.get(String(pair.localCandidateId)) as Stat | undefined;
   const sent = num(pair.consentRequestsSent) ?? num(pair.requestsSent);
   const received = num(pair.responsesReceived);
-  const counters = { sent: sent ?? 0, received: received ?? 0 };
+  const counters = { pair: String(pairId), sent: sent ?? 0, received: received ?? 0 };
+  const since = previous?.pair === counters.pair ? previous : counters;
   const rtt = num(pair.currentRoundTripTime);
   return {
     counters,
     stats: {
       rtt_ms: rtt === null ? null : Math.round(rtt * 1000),
-      consent_sent: Math.max(0, counters.sent - (previous?.sent ?? 0)),
-      consent_received: Math.max(0, counters.received - (previous?.received ?? 0)),
+      consent_sent: Math.max(0, counters.sent - since.sent),
+      consent_received: Math.max(0, counters.received - since.received),
       local_candidate_type: candidateTypeOf(local),
       network: networkOf(network),
     },

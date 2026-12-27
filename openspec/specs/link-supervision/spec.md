@@ -1060,7 +1060,7 @@ The core SHALL rate a verified link as `good`, `slow` with an expected alert del
 
 ### Requirement: Link quality thresholds
 
-`good` SHALL need a p90 round-trip time below 400 ms and no late heartbeat. `poor` SHALL follow from a p90 above 2 s, two late heartbeats, consent replies below 70 % or RTP loss of 10 % or more. Everything between SHALL be `slow`. A better rating SHALL apply only after 60 s in it; a worse one at once.
+`good` SHALL need a p90 round-trip time below 400 ms and no late heartbeat. `poor` SHALL follow from a p90 above 2 s, two late heartbeats, consent replies below 70 % (over the 2-minute window, or over the last 30 s with one reply allowed to be in flight) or RTP loss of 10 % or more. Everything between SHALL be `slow`. A better rating SHALL apply only after 60 s in it; a worse one at once.
 
 #### Scenario: Congested mobile cell
 
@@ -1076,6 +1076,11 @@ The core SHALL rate a verified link as `good`, `slow` with an expected alert del
 
 - **WHEN** for some minutes the 5 s reports alternate between 2 consent checks with 1 reply and 2 checks with 3 replies
 - **THEN** the link stays rated `good`
+
+#### Scenario: Consent replies stop
+
+- **WHEN** after 2 minutes in which every consent check was answered, no reply arrives any more
+- **THEN** the link is rated `poor` within 15 s
 
 ### Requirement: Places full
 
