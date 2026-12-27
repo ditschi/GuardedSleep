@@ -258,6 +258,7 @@
         "listBabies": "Gekoppelte Babygeräte",
         "listParents": "Gekoppelte Elterngeräte",
         "startConnection": "{name} starten",
+        "startBaby": "Als Babygerät starten",
         "privacy": "Der Ton ist zwischen deinen Geräten verschlüsselt. Kein Konto, keine Aufnahme in der Cloud."
       },
       "baby": {
@@ -1069,7 +1070,7 @@
       "permissions": {
         "title": "Erlauben, was GuardedSleep braucht",
         "intro": "Einmal jetzt erledigen, dann stört später nichts. Jeden Punkt kannst du auf später verschieben.",
-        "allowAll": "Alles erlauben",
+        "count": "{allowed} von {total} erlaubt",
         "mic": {
           "title": "Mikrofon",
           "why": "Damit das Babygerät den Raum hört und du vom Elterngerät aus zu deinem Kind sprechen kannst."

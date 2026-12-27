@@ -55,6 +55,22 @@ describe("iceStatsOf", () => {
     expect(second?.stats).toMatchObject({ consent_sent: 2, consent_received: 2 });
   });
 
+  it("takes the first reading as a baseline that counts nothing", () => {
+    const first = iceStatsOf(selectedPair({ requestsSent: 10, responsesReceived: 4 }), null, null);
+    expect(first?.stats).toMatchObject({ consent_sent: 0, consent_received: 0 });
+  });
+
+  it("takes the first reading of another selected pair as a baseline", () => {
+    const first = iceStatsOf(selectedPair({ requestsSent: 10, responsesReceived: 9 }), null, null);
+    const other = report({
+      t: { type: "transport", selectedCandidatePairId: "q" },
+      q: { type: "candidate-pair", requestsSent: 50, responsesReceived: 30 },
+    });
+    const switched = iceStatsOf(other, first?.counters ?? null, null);
+    expect(switched?.stats).toMatchObject({ consent_sent: 0, consent_received: 0 });
+    expect(switched?.counters).toMatchObject({ sent: 50, received: 30 });
+  });
+
   it("prefers Chrome's consent counter over the generic request counter", () => {
     const r = iceStatsOf(selectedPair({ consentRequestsSent: 5, requestsSent: 50 }), null, null);
     const next = iceStatsOf(

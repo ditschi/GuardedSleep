@@ -44,6 +44,16 @@ function homeController(role: Role, name: string | null = "Grandma's"): FakeCont
   return c;
 }
 
+/** Opens Home of `role` with a controller whose start call turns monitoring on. */
+function openHomeAndWatchStart(role: Role) {
+  const c = homeController(role);
+  const start = vi.spyOn(c, "startConnection").mockImplementation(() => {
+    c.app.update((s) => ({ ...s, monitoring: true }));
+  });
+  open("/", c);
+  return start;
+}
+
 const rowId = (role: Role): string => `connection_row_${role}_${ID}`;
 
 describe("the connection row on the role screen", () => {
@@ -177,14 +187,25 @@ describe("the connection row on the role screen", () => {
   });
 
   it("a tap on the name starts the connection and opens the monitor of that role", async () => {
-    const c = homeController("parent");
-    const start = vi.spyOn(c, "startConnection").mockImplementation(() => {
-      c.app.update((s) => ({ ...s, monitoring: true }));
-    });
-    open("/", c);
+    const start = openHomeAndWatchStart("parent");
     await fireEvent.click(await screen.findByTestId(`connection_start_parent_${ID}`));
     expect(start).toHaveBeenCalledWith("parent", ID);
     await waitFor(() => expect(window.location.pathname).toBe("/parent"));
+  });
+
+  it("the saved baby row carries a start button that does what a tap on the row does", async () => {
+    const start = openHomeAndWatchStart("baby");
+    const button = await screen.findByTestId("home_baby_start");
+    expect(button).toHaveTextContent("Start as baby device");
+    await fireEvent.click(button);
+    expect(start).toHaveBeenCalledWith("baby", ID);
+    await waitFor(() => expect(window.location.pathname).toBe("/baby"));
+  });
+
+  it("has no start button without a saved parent device", async () => {
+    open("/", homeController("parent"));
+    await screen.findByTestId(rowId("parent"));
+    expect(screen.queryByTestId("home_baby_start")).toBeNull();
   });
 
   it("Forget forgets exactly this connection and moves the focus to the heading", async () => {

@@ -1,5 +1,8 @@
 package org.guardedsleep.app.ui
 
+import android.Manifest
+import android.app.Application
+import androidx.test.core.app.ApplicationProvider
 import org.guardedsleep.app.fixtures.ConnectionUi
 import org.guardedsleep.app.ui.model.AlertOutput
 import org.guardedsleep.app.ui.model.AppState
@@ -13,6 +16,7 @@ import org.guardedsleep.app.ui.screens.SettingsCallbacks
 import org.guardedsleep.app.ui.screens.SettingsPage
 import org.guardedsleep.app.ui.screens.SettingsScreen
 import org.junit.Test
+import org.robolectric.Shadows.shadowOf
 
 class HomeSettingsShots : ShotBase() {
     private val parentApp =
@@ -27,6 +31,8 @@ class HomeSettingsShots : ShotBase() {
 
     @Test
     fun home() {
+        // The baby card with the microphone allowed, the normal case.
+        microphone(allowed = true)
         // Frame 01: a returning user with two parent connections and one baby connection.
         val returning =
             AppState(
@@ -52,6 +58,8 @@ class HomeSettingsShots : ShotBase() {
         shot("home/returning_font2", ShotLook(fontScale = 2f)) {
             HomeScreen(FakeAppController(app = returning), {})
         }
+        // The shots without a paired parent device keep the microphone warning in the set.
+        microphone(allowed = false)
         // One role only: the other role's card offers only its add button.
         shot("home/parent_only") {
             HomeScreen(
@@ -65,7 +73,9 @@ class HomeSettingsShots : ShotBase() {
                 {},
             )
         }
+        microphone(allowed = true)
         roleCardShots(returning)
+        microphone(allowed = false)
         // Nothing saved yet (the first-start choice was made, the pairing cancelled).
         shot("home/empty") {
             HomeScreen(
@@ -82,6 +92,12 @@ class HomeSettingsShots : ShotBase() {
                 autoScanned = true,
             )
         }
+    }
+
+    private fun microphone(allowed: Boolean) {
+        val app = shadowOf(ApplicationProvider.getApplicationContext<Application>())
+        if (allowed) app.grantPermissions(Manifest.permission.RECORD_AUDIO)
+        else app.denyPermissions(Manifest.permission.RECORD_AUDIO)
     }
 
     private fun roleCardShots(returning: AppState) {

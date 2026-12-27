@@ -10,6 +10,8 @@ data class RawStat(val id: String, val type: String, val members: Map<String, An
  * candidate is kept: addresses never leave the stats report.
  */
 data class IceCounters(
+    /** Stays inside the platform layer: it only tells the sampler that the pair changed. */
+    val pairId: String,
     val rttMs: Long?,
     val requestsSent: Long,
     val responsesReceived: Long,
@@ -24,14 +26,20 @@ object IceStatsParser {
         val byId = stats.associateBy { it.id }
         val pairId =
             stats.firstOrNull { it.type == "transport" }?.members?.get("selectedCandidatePairId")
-        val pair = (pairId as? String)?.let(byId::get) ?: return null
+                as? String ?: return null
+        val pair = byId[pairId] ?: return null
         val local = (pair.members["localCandidateId"] as? String)?.let(byId::get)
         return IceCounters(
+            pairId = pairId,
             rttMs =
                 (pair.members["currentRoundTripTime"] as? Number)?.let {
                     Math.round(it.toDouble() * 1000)
                 },
-            requestsSent = (pair.members["requestsSent"] as? Number)?.toLong() ?: 0L,
+            // Some libwebrtc versions count only the checks before the first reply in
+            // `requestsSent`; the consent checks after it have their own counter.
+            requestsSent =
+                ((pair.members["consentRequestsSent"] ?: pair.members["requestsSent"]) as? Number)
+                    ?.toLong() ?: 0L,
             responsesReceived = (pair.members["responsesReceived"] as? Number)?.toLong() ?: 0L,
             localCandidate = candidateType(local?.members?.get("candidateType") as? String),
         )

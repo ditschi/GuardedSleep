@@ -246,6 +246,7 @@
       },
       "home": {
         "startConnection": "Start {name}",
+        "startBaby": "Uruchom jako urządzenie dziecka",
         "privacy": "Dźwięk jest szyfrowany między Twoimi urządzeniami. Bez konta, bez nagrywania w chmurze."
       },
       "baby": {
@@ -1014,7 +1015,7 @@
       "permissions": {
         "title": "Zezwól na to, czego potrzebuje GuardedSleep",
         "intro": "Zrób to raz teraz, a nic nie przerwie Ci później. Każdy punkt możesz odłożyć.",
-        "allowAll": "Zezwól na wszystko",
+        "count": "Dozwolone: {allowed} z {total}",
         "mic": {
           "title": "Mikrofon",
           "why": "Pozwala urządzeniu dziecka słyszeć pokój, a Tobie mówić do dziecka z urządzenia rodzica."

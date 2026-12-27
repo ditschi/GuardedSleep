@@ -277,7 +277,7 @@ class SetupShots : ShotBase() {
                         else RowState.TODO
                     },
                     setOf("dnd"),
-                    org.guardedsleep.app.ui.screens.PermissionActions({}, {}, {}, {}),
+                    org.guardedsleep.app.ui.screens.PermissionActions({}, {}, {}),
                 )
             }
         }

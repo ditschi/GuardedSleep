@@ -4,6 +4,7 @@
   import { t } from "../lib/i18n/store";
   import { link } from "../lib/router";
   import { useRouter } from "../lib/router-context";
+  import Button from "../lib/ui/Button.svelte";
   import ConnectionRow from "../lib/ui/ConnectionRow.svelte";
   import Glyph from "../lib/ui/Glyph.svelte";
   import ScreenHeader from "../lib/ui/ScreenHeader.svelte";
@@ -83,6 +84,19 @@
           onforgotten={focusHeading}
           onstarted={() => (startRequested = true)}
         />
+        <!-- A baby device has no other control that says "start"; it does what its row does. -->
+        {#if role === "baby"}
+          <Button
+            block
+            testid="home_baby_start"
+            onclick={() => {
+              controller.startConnection(role, connection.id);
+              startRequested = true;
+            }}
+          >
+            {$t("native.ui.home.startBaby")}
+          </Button>
+        {/if}
       {/each}
     </section>
   {/if}

@@ -246,6 +246,7 @@
       },
       "home": {
         "startConnection": "{name} 시작",
+        "startBaby": "아기 기기로 시작",
         "privacy": "소리는 기기 사이에서 암호화돼요. 계정도, 클라우드 녹음도 없어요."
       },
       "baby": {
@@ -1014,7 +1015,7 @@
       "permissions": {
         "title": "GuardedSleep에 필요한 권한 허용",
         "intro": "지금 한 번에 해 두면 나중에 방해받지 않습니다. 어떤 항목이든 나중으로 미룰 수 있습니다.",
-        "allowAll": "모두 허용",
+        "count": "{total}개 중 {allowed}개 허용됨",
         "mic": {
           "title": "마이크",
           "why": "아기 기기가 방의 소리를 듣고, 부모 기기에서 아이에게 말할 수 있게 합니다."

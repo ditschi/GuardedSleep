@@ -58,6 +58,35 @@ class ConnectionRowJourneyTest : JourneyHost() {
         assertEquals(chosen, phones.parent.app.value.connections.single { it.selected }.id.value)
     }
 
+    // spec: device-setup/baby-only-device
+    @Test
+    fun theStartButtonStartsTheBabyRoleExactlyAsTheRowOfTheLastUsedParentDeviceDoes() {
+        chooseRoleAndFinishSetup(Device.BABY, Role.BABY)
+        awaitShown(Device.BABY, "baby_pair_cancel")
+        tap(Device.BABY, "baby_pair_cancel")
+        // The second saved parent device is the last used one, not the default. The days lie before
+        // the fake clock's today, else the platform reads them as never used.
+        phones.seedSavedPairings(Role.BABY, 2, lastUsedDays = listOf(19_000, 19_001))
+        restart(Device.BABY)
+        awaitShown(Device.BABY, "home_baby_start")
+        val lastUsed = phones.baby.app.value.connections[1].id.value
+
+        tap(Device.BABY, "connection_row_baby_$lastUsed")
+        stepUntil("the row started") { phones.baby.app.value.monitoring }
+        val byRow = phones.baby.app.value
+        stopMonitoring(Device.BABY)
+        awaitShown(Device.BABY, "home_baby_start")
+
+        tap(Device.BABY, "home_baby_start")
+        stepUntil("the button started") { phones.baby.app.value.monitoring }
+        val byButton = phones.baby.app.value
+
+        assertEquals(byRow.role, byButton.role)
+        assertEquals(byRow.connections, byButton.connections)
+        assertEquals(byRow.peerName, byButton.peerName)
+        assertEquals(lastUsed, byButton.connections.single { it.selected }.id.value)
+    }
+
     // spec: device-setup/travelling
     @Test
     fun aTapOnAnotherRowStartsItForThisSessionOnlyAndKeepsTheDefault() {
