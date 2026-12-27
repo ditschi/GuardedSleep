@@ -412,290 +412,307 @@
     onpointerdowncapture={unlockOnFirstTap}
     onkeydowncapture={unlockOnFirstTap}
   >
-    <!-- Tool row: the DOM order is the tab order (black screen, then settings); the gear is
+    <!-- Two wrappers for the wide window's two columns; below 960 px they are `display: contents`,
+         so the phone layout stays one column in this DOM order. -->
+    <div class="gs-monitor__main">
+      <!-- Tool row: the DOM order is the tab order (black screen, then settings); the gear is
          laid out first and stays fixed. The alert setting chip sits under it. -->
-    <div class="gs-tools" data-testid="parent_tools">
-      <button
-        type="button"
-        class="gs-chip-btn"
-        data-testid="parent_black_open"
-        onclick={() => (blackOpen = true)}
-      >
-        <Glyph name="cover" />
-        <span>{$t("webScreens.blackScreen.open")}</span>
-      </button>
-      <button
-        type="button"
-        class="gs-icon-btn gs-tools__gear"
-        data-testid="settings_gear"
-        aria-label={$t("native.ui.common.settings")}
-        onclick={() => router.navigate("/settings")}
-      >
-        <Glyph name="settings" />
-      </button>
-    </div>
-
-    {#if statusLine?.kind === "other_child"}
-      <div class="gs-status-line" role="status" data-testid="other_child_state">
-        <p>{statusLineText}</p>
-        <Button variant="text" testid="other_child_alerts_on" onclick={() => controller.alertsOn()}>
-          {$t("webScreens.parent.alertsOn")}
-        </Button>
-      </div>
-    {:else if statusLine?.kind === "child_end"}
-      <p class="gs-status-line" role="status" data-testid="other_child_note">{statusLineText}</p>
-    {:else if pauseEndedNoteShows($parent, $everySecond.wallMs)}
-      <p class="gs-status-line" data-testid="pause_ended_note">
-        {pauseEndedNoteText}
-      </p>
-    {:else if statusLineText !== null}
-      <p class="gs-status-line" data-testid="status_line">{statusLineText}</p>
-    {/if}
-
-    {#if linkWarning !== null}
-      <div class="gs-link-warning" data-testid="parent_warning">
-        <p class="gs-link-warning__line">
-          <Glyph name="alert" />
-          <span data-testid="parent_warning_line">{$t("native.ui.connAlert.cantHear")}</span>
-        </p>
-        <h2 class="gs-link-warning__headline">
-          <Glyph name="linkOff" />
-          <span data-testid="parent_warning_headline">{$t("native.ui.status.noConnection")}</span>
-        </h2>
-        <p data-testid="parent_warning_duration">{formatDurationWords($t, linkWarning)}</p>
-      </div>
-    {/if}
-
-    <BannerStack ontest={() => (probeOpen = true)} />
-    <LinkLines />
-
-    {#if $parent.restoredAfterMs !== null}
-      <!-- Until OK: the card never dismisses itself, a new outage replaces it. -->
-      <RestoredCard restoredAfterMs={$parent.restoredAfterMs} />
-    {:else if missedText}
-      <Card tone="variant" testid="card_missed_events">
-        <p>{missedText}</p>
-        <Button variant="text" onclick={() => controller.dismissMissedEvents()}>
-          {$t("webShell.dismiss")}
-        </Button>
-      </Card>
-    {/if}
-
-    {#if !$soundUnlocked}
-      <!-- Browsers keep audio locked until a tap: the gate covers the monitor (the status bar
-           above and the dock below stay), and the first tap on any control also unlocks. -->
-      <SoundGate onunlock={unlockSound} />
-    {:else if gateStage !== "ready"}
-      <LaptopParentGate
-        stage={gateStage}
-        played={tonePlayed}
-        notHeard={toneNotHeard}
-        onplay={playTone}
-        onheard={() => toneAnswer(true)}
-        onnotheard={() => toneAnswer(false)}
-      />
-    {:else}
-      {#if localMode}
-        <Card tone="variant" testid="laptop_started">
-          <p role="status">{$t("webScreens.laptop.started")}</p>
-          <p data-testid="laptop_power_note">{$t("webScreens.laptop.powerNote")}</p>
-        </Card>
-      {/if}
-      <div class="gs-hero">
-        <h1
-          tabindex="-1"
-          data-route-heading
-          class="gs-headline"
-          data-testid={headline.kind === "room_active" ? "room_activity" : "parent_headline"}
+      <div class="gs-tools" data-testid="parent_tools">
+        <button
+          type="button"
+          class="gs-chip-btn"
+          data-testid="parent_black_open"
+          onclick={() => (blackOpen = true)}
         >
-          {stateWords?.words ?? headlineText}
-        </h1>
-        {#if stateWords}
-          <p class="gs-hero__since" data-testid="parent_headline_since">{stateWords.since}</p>
-        {/if}
-        <p class="gs-hero__sub" data-testid="monitor_monitored_name">
-          {$t("native.ui.monitor.monitoring", {
-            name: connectionName($app.peerName) ?? $t("native.ui.common.babyUnitDefault"),
-          })}
-        </p>
-        {#if monitoringFor !== null}
-          <p class="gs-hero__sub" data-testid="parent_monitoring_for">
-            {$t("native.ui.monitor.monitoringFor", { duration: monitoringFor })}
-          </p>
-        {/if}
+          <Glyph name="cover" />
+          <span>{$t("webScreens.blackScreen.open")}</span>
+        </button>
+        <button
+          type="button"
+          class="gs-icon-btn gs-tools__gear"
+          data-testid="settings_gear"
+          aria-label={$t("native.ui.common.settings")}
+          onclick={() => router.navigate("/settings")}
+        >
+          <Glyph name="settings" />
+        </button>
       </div>
 
-      {#if $parent.connectionPrompt && !connected}
-        <!-- The core's 5-minute question (`chain_prompt`): the status bar keeps its orange state,
-             this card only asks. Keep trying restarts the chain in the core. -->
-        <Card tone="variant" testid="parent_connection_prompt">
-          <h2 class="gs-card__title">{$t("native.notif.promptTitle")}</h2>
-          <p>{$t("native.notif.promptText")}</p>
-          <p data-testid="parent_prompt_baby_hint">{$t("native.ui.troubleshoot.babyDeviceHint")}</p>
+      {#if statusLine?.kind === "other_child"}
+        <div class="gs-status-line" role="status" data-testid="other_child_state">
+          <p>{statusLineText}</p>
           <Button
             variant="text"
-            testid="parent_prompt_keep_trying"
-            onclick={() => controller.keepTrying()}
+            testid="other_child_alerts_on"
+            onclick={() => controller.alertsOn()}
           >
-            {$t("native.notif.actionKeepTrying")}
+            {$t("webScreens.parent.alertsOn")}
           </Button>
-          <Button variant="text" testid="parent_prompt_stop" onclick={stop}>
-            {$t("native.notif.actionStopMonitoring")}
+        </div>
+      {:else if statusLine?.kind === "child_end"}
+        <p class="gs-status-line" role="status" data-testid="other_child_note">{statusLineText}</p>
+      {:else if pauseEndedNoteShows($parent, $everySecond.wallMs)}
+        <p class="gs-status-line" data-testid="pause_ended_note">
+          {pauseEndedNoteText}
+        </p>
+      {:else if statusLineText !== null}
+        <p class="gs-status-line" data-testid="status_line">{statusLineText}</p>
+      {/if}
+
+      {#if linkWarning !== null}
+        <div class="gs-link-warning" data-testid="parent_warning">
+          <p class="gs-link-warning__line">
+            <Glyph name="alert" />
+            <span data-testid="parent_warning_line">{$t("native.ui.connAlert.cantHear")}</span>
+          </p>
+          <h2 class="gs-link-warning__headline">
+            <Glyph name="linkOff" />
+            <span data-testid="parent_warning_headline">{$t("native.ui.status.noConnection")}</span>
+          </h2>
+          <p data-testid="parent_warning_duration">{formatDurationWords($t, linkWarning)}</p>
+        </div>
+      {/if}
+
+      <BannerStack ontest={() => (probeOpen = true)} />
+      <LinkLines />
+
+      {#if $parent.restoredAfterMs !== null}
+        <!-- Until OK: the card never dismisses itself, a new outage replaces it. -->
+        <RestoredCard restoredAfterMs={$parent.restoredAfterMs} />
+      {:else if missedText}
+        <Card tone="variant" testid="card_missed_events">
+          <p>{missedText}</p>
+          <Button variant="text" onclick={() => controller.dismissMissedEvents()}>
+            {$t("webShell.dismiss")}
           </Button>
         </Card>
       {/if}
 
-      {#if $parent.link.phase === "connecting"}
-        <!-- Wrong place: before the first connection of a run, one tap. The prompt's "Stop monitoring"
+      {#if !$soundUnlocked}
+        <!-- Browsers keep audio locked until a tap: the gate covers the monitor (the status bar
+           above and the dock below stay), and the first tap on any control also unlocks. -->
+        <SoundGate onunlock={unlockSound} />
+      {:else if gateStage !== "ready"}
+        <LaptopParentGate
+          stage={gateStage}
+          played={tonePlayed}
+          notHeard={toneNotHeard}
+          onplay={playTone}
+          onheard={() => toneAnswer(true)}
+          onnotheard={() => toneAnswer(false)}
+        />
+      {:else}
+        {#if localMode}
+          <Card tone="variant" testid="laptop_started">
+            <p role="status">{$t("webScreens.laptop.started")}</p>
+            <p data-testid="laptop_power_note">{$t("webScreens.laptop.powerNote")}</p>
+          </Card>
+        {/if}
+        <div class="gs-hero">
+          <h1
+            tabindex="-1"
+            data-route-heading
+            class="gs-headline"
+            data-testid={headline.kind === "room_active" ? "room_activity" : "parent_headline"}
+          >
+            {stateWords?.words ?? headlineText}
+          </h1>
+          {#if stateWords}
+            <p class="gs-hero__since" data-testid="parent_headline_since">{stateWords.since}</p>
+          {/if}
+          <p class="gs-hero__sub" data-testid="monitor_monitored_name">
+            {$t("native.ui.monitor.monitoring", {
+              name: connectionName($app.peerName) ?? $t("native.ui.common.babyUnitDefault"),
+            })}
+          </p>
+          {#if monitoringFor !== null}
+            <p class="gs-hero__sub" data-testid="parent_monitoring_for">
+              {$t("native.ui.monitor.monitoringFor", { duration: monitoringFor })}
+            </p>
+          {/if}
+        </div>
+
+        {#if $parent.connectionPrompt && !connected}
+          <!-- The core's 5-minute question (`chain_prompt`): the status bar keeps its orange state,
+             this card only asks. Keep trying restarts the chain in the core. -->
+          <Card tone="variant" testid="parent_connection_prompt">
+            <h2 class="gs-card__title">{$t("native.notif.promptTitle")}</h2>
+            <p>{$t("native.notif.promptText")}</p>
+            <p data-testid="parent_prompt_baby_hint">
+              {$t("native.ui.troubleshoot.babyDeviceHint")}
+            </p>
+            <Button
+              variant="text"
+              testid="parent_prompt_keep_trying"
+              onclick={() => controller.keepTrying()}
+            >
+              {$t("native.notif.actionKeepTrying")}
+            </Button>
+            <Button variant="text" testid="parent_prompt_stop" onclick={stop}>
+              {$t("native.notif.actionStopMonitoring")}
+            </Button>
+          </Card>
+        {/if}
+
+        {#if $parent.link.phase === "connecting"}
+          <!-- Wrong place: before the first connection of a run, one tap. The prompt's "Stop monitoring"
              also ends without a confirmation, like the notification action. -->
-        <Button
-          variant="text"
-          testid="parent_choose_other_connection"
-          onclick={() => {
-            controller.chooseAnotherConnection();
-            router.navigate("/");
-          }}
-        >
-          {$t("native.ui.connAlert.wrongConnection")}
-        </Button>
-      {/if}
-      {#if !connected && ($parent.link.phase === "connecting" || $parent.link.phase === "reconnecting")}
-        <Button variant="text" testid="parent_help_reconnect" onclick={() => (helpOpen = true)}>
-          {$t("native.ui.help.reconnect.open")}
-        </Button>
+          <Button
+            variant="text"
+            testid="parent_choose_other_connection"
+            onclick={() => {
+              controller.chooseAnotherConnection();
+              router.navigate("/");
+            }}
+          >
+            {$t("native.ui.connAlert.wrongConnection")}
+          </Button>
+        {/if}
+        {#if !connected && ($parent.link.phase === "connecting" || $parent.link.phase === "reconnecting")}
+          <Button variant="text" testid="parent_help_reconnect" onclick={() => (helpOpen = true)}>
+            {$t("native.ui.help.reconnect.open")}
+          </Button>
+        {/if}
+
+        <SoundStrip
+          level={$parent.level}
+          look={stripState}
+          threshold={$parent.babyThreshold}
+          label={stripLabel}
+          testid="parent_meter"
+        />
+
+        {#if $parent.reReportCue}
+          <!-- A re-report of the running event: neutral, polite, gone after a few seconds. -->
+          <p class="gs-meta" role="status" data-testid="rereport_cue">
+            {$t("webScreens.parent.rereportCue")}
+          </p>
+        {/if}
+
+        {#if connected || $settings.lastTestWallMs !== null}
+          <p class="gs-meta" data-testid="parent_meta">
+            {#if connected}
+              <span data-testid="parent_silence_state">{$t(silenceStateKey($parent.peer))}</span>
+              {#if $parent.peer.silence === "silent" && !$parent.peer.isWebClient}
+                <!-- One line wherever Quiet mode shows (`device-setup` "Quiet mode explanation"); a
+                   browser baby reports its silence as unknown and shows none. -->
+                <span data-testid="quiet_explainer">{$t("native.ui.silence.explainer")}</span>
+              {/if}
+              <span data-testid="parent_silence_caveat">{$t(notes.caveatKey)}</span>
+              {#if notes.nextAlarm !== null}
+                <span data-testid="parent_silence_next_alarm">{notes.nextAlarm}</span>
+              {/if}
+            {/if}
+            {#if $settings.lastTestWallMs !== null}
+              <span data-testid="parent_last_test">
+                {$t("native.ui.monitor.alertsTested", {
+                  time: formatClock($settings.lastTestWallMs, $locale),
+                })}
+              </span>
+            {/if}
+          </p>
+        {/if}
+
+        {#if $parent.otherParent !== null}
+          <!-- A quiet line: it never changes the ambient bar, which shows this parent's own link. -->
+          <p class="gs-meta" data-testid="other_parent_line">
+            {$t(
+              $parent.otherParent === "connected"
+                ? "native.ui.monitor.otherParentConnected"
+                : "native.ui.monitor.otherParentAbsent",
+            )}
+          </p>
+        {/if}
       {/if}
 
-      <SoundStrip
-        level={$parent.level}
-        look={stripState}
-        threshold={$parent.babyThreshold}
-        label={stripLabel}
-        testid="parent_meter"
+      <SensitivityControl />
+
+      <div class="gs-fill"></div>
+
+      {#if connected && !$settings.talkCoachSeen}
+        <Card tone="variant" testid="coach_talk">
+          <p>{$t("webScreens.talk.coach")}</p>
+          <Button
+            variant="text"
+            testid="coach_talk_dismiss"
+            onclick={() => controller.dismissTalkCoach()}
+          >
+            {$t("native.ui.common.ok")}
+          </Button>
+        </Card>
+      {/if}
+    </div>
+
+    <div class="gs-monitor__side">
+      <TalkStatus
+        talk={$parent}
+        web={$webTalk}
+        nowMs={$everySecond.elapsedMs}
+        hint={talkHint}
+        onkeeplisten={() => controller.setListen("on")}
       />
 
-      {#if $parent.reReportCue}
-        <!-- A re-report of the running event: neutral, polite, gone after a few seconds. -->
-        <p class="gs-meta" role="status" data-testid="rereport_cue">
-          {$t("webScreens.parent.rereportCue")}
-        </p>
-      {/if}
-
-      {#if connected || $settings.lastTestWallMs !== null}
-        <p class="gs-meta" data-testid="parent_meta">
-          {#if connected}
-            <span data-testid="parent_silence_state">{$t(silenceStateKey($parent.peer))}</span>
-            {#if $parent.peer.silence === "silent" && !$parent.peer.isWebClient}
-              <!-- One line wherever Quiet mode shows (`device-setup` "Quiet mode explanation"); a
-                   browser baby reports its silence as unknown and shows none. -->
-              <span data-testid="quiet_explainer">{$t("native.ui.silence.explainer")}</span>
-            {/if}
-            <span data-testid="parent_silence_caveat">{$t(notes.caveatKey)}</span>
-            {#if notes.nextAlarm !== null}
-              <span data-testid="parent_silence_next_alarm">{notes.nextAlarm}</span>
-            {/if}
-          {/if}
-          {#if $settings.lastTestWallMs !== null}
-            <span data-testid="parent_last_test">
-              {$t("native.ui.monitor.alertsTested", {
-                time: formatClock($settings.lastTestWallMs, $locale),
-              })}
-            </span>
-          {/if}
-        </p>
-      {/if}
-
-      {#if $parent.otherParent !== null}
-        <!-- A quiet line: it never changes the ambient bar, which shows this parent's own link. -->
-        <p class="gs-meta" data-testid="other_parent_line">
-          {$t(
-            $parent.otherParent === "connected"
-              ? "native.ui.monitor.otherParentConnected"
-              : "native.ui.monitor.otherParentAbsent",
-          )}
-        </p>
-      {/if}
-    {/if}
-
-    <SensitivityControl />
-
-    <div class="gs-fill"></div>
-
-    {#if connected && !$settings.talkCoachSeen}
-      <Card tone="variant" testid="coach_talk">
-        <p>{$t("webScreens.talk.coach")}</p>
-        <Button
-          variant="text"
-          testid="coach_talk_dismiss"
-          onclick={() => controller.dismissTalkCoach()}
-        >
-          {$t("native.ui.common.ok")}
-        </Button>
-      </Card>
-    {/if}
-
-    <TalkStatus
-      talk={$parent}
-      web={$webTalk}
-      nowMs={$everySecond.elapsedMs}
-      hint={talkHint}
-      onkeeplisten={() => controller.setListen("on")}
-    />
-
-    <div class="gs-dock">
-      {#if $parent.listen === "on" && $parent.listenUntilElapsedMs !== null}
-        <ListenLine
-          untilElapsedMs={$parent.listenUntilElapsedMs}
-          nowMs={$everySecond.elapsedMs}
-          onextend={() => controller.extendListen()}
-          onstop={() => controller.setListen("off")}
-        />
-      {/if}
-      <div class="gs-dock__row">
-        <div class="gs-dock__cell">
-          <ListenButton
-            enabled={connected}
-            on={$parent.listen === "on"}
-            variant="dock"
-            onstart={() => controller.setListen("on")}
-            onstop={() => controller.setListen("off")}
-            testid="parent_listen"
-          />
-        </div>
-        <div class="gs-dock__cell">
-          <TalkButton
-            talk={$parent}
-            web={$webTalk}
+      <div class="gs-dock">
+        {#if $parent.listen === "on" && $parent.listenUntilElapsedMs !== null}
+          <ListenLine
+            untilElapsedMs={$parent.listenUntilElapsedMs}
             nowMs={$everySecond.elapsedMs}
-            nowWallMs={$everySecond.wallMs}
-            bind:hint={talkHint}
-            onpress={() => controller.setTalk(true)}
-            onrelease={() => controller.setTalk(false)}
+            onextend={() => controller.extendListen()}
+            onstop={() => controller.setListen("off")}
           />
+        {/if}
+        <div class="gs-dock__row">
+          <div class="gs-dock__cell">
+            <ListenButton
+              enabled={connected}
+              on={$parent.listen === "on"}
+              variant="dock"
+              onstart={() => controller.setListen("on")}
+              onstop={() => controller.setListen("off")}
+              testid="parent_listen"
+            />
+          </div>
+          <div class="gs-dock__cell">
+            <TalkButton
+              talk={$parent}
+              web={$webTalk}
+              nowMs={$everySecond.elapsedMs}
+              nowWallMs={$everySecond.wallMs}
+              bind:hint={talkHint}
+              onpress={() => controller.setTalk(true)}
+              onrelease={() => controller.setTalk(false)}
+            />
+          </div>
         </div>
-      </div>
-      <button
-        type="button"
-        class="gs-quiet"
-        data-paused={pauseActive || undefined}
-        data-urgent={$parent.noiseAlertActive || undefined}
-        data-testid="alert_pause_button"
-        aria-pressed={pauseActive}
-        onclick={() => {
-          if (!pauseActive) controller.startPause();
-        }}
-      >
-        <Glyph name="pauseZ" />
-        {pauseActive && $parent.pause
-          ? $t("native.ui.pause.quietUntil", {
-              time: formatClock($parent.pause.untilWallMs, $locale),
-            })
-          : $t("native.ui.pause.chip")}
-      </button>
-      <!-- The one Stop entry: always in view and outlined, so it is secondary to Listen, Talk and
+        <button
+          type="button"
+          class="gs-quiet"
+          data-paused={pauseActive || undefined}
+          data-urgent={$parent.noiseAlertActive || undefined}
+          data-testid="alert_pause_button"
+          aria-pressed={pauseActive}
+          onclick={() => {
+            if (!pauseActive) controller.startPause();
+          }}
+        >
+          <Glyph name="pauseZ" />
+          {pauseActive && $parent.pause
+            ? $t("native.ui.pause.quietUntil", {
+                time: formatClock($parent.pause.untilWallMs, $locale),
+              })
+            : $t("native.ui.pause.chip")}
+        </button>
+        <!-- The one Stop entry: always in view and outlined, so it is secondary to Listen, Talk and
            Quiet; it only opens the confirmation. -->
-      <Button variant="outline-danger" block testid="parent_stop" onclick={() => (stopOpen = true)}>
-        {$t("native.ui.parent.stop")}
-      </Button>
+        <Button
+          variant="outline-danger"
+          block
+          testid="parent_stop"
+          onclick={() => (stopOpen = true)}
+        >
+          {$t("native.ui.parent.stop")}
+        </Button>
+      </div>
     </div>
     <BlackScreen bind:open={blackOpen} statusText={headlineText} />
   </div>

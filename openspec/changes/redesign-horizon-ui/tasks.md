@@ -57,9 +57,9 @@ Scenarios: `ui-appearance/quiet-night`, `ui-appearance/sound-above-the-alarm-lin
 
 Scenarios: `web-client/wide-window`, `web-client/narrow-window`, `web-client/sound-gate-in-a-wide-window-failure`
 
-- [ ] 6.1 Red: Playwright at 1280 px and 800 px viewports (column positions, the right column 320 px, the gate covering both columns).
-- [ ] 6.2 Green: the layout in `screens.css` and the parent screen from 960 px.
-- [ ] 6.3 Commit with the tests green.
+- [x] 6.1 Red: Playwright at 1280 px and 800 px viewports (column positions, the right column 320 px, the gate covering both columns).
+- [x] 6.2 Green: the layout in `screens.css` and the parent screen from 960 px.
+- [x] 6.3 Commit with the tests green.
 
 ## 7. Slice: start button on the baby role card
 
