@@ -13,19 +13,30 @@
 @layer reset, tokens, base, components;
 
 /*
- * Bundled typeface: Plus Jakarta Sans (SIL OFL 1.1), served from the own origin, never from Google
- * (CSP default-src 'self'; ui-appearance "Bundled typeface"). One variable file for 400 to 700,
- * subset to Latin (provenance and coverage: src/assets/fonts/README.md). `swap` shows the system
- * font first, so text is never invisible while the file loads. Other scripts fall back to the
- * system font through --gs-font. @font-face and font-display:
+ * Bundled typefaces (SIL OFL 1.1), served from the own origin, never from Google (CSP default-src
+ * 'self'; ui-appearance "Bundled typefaces"): Bricolage Grotesque for headlines and counters,
+ * Atkinson Hyperlegible Next for running text. One variable file each, subset to Latin (provenance
+ * and coverage: src/assets/fonts/README.md). `swap` shows the system font first, so text is never
+ * invisible while a file loads. Other scripts fall back to the system font through --gs-font and
+ * --gs-font-display. @font-face and font-display:
  * https://developer.mozilla.org/en-US/docs/Web/CSS/@font-face
  */
 @font-face {
-  font-family: "Plus Jakarta Sans";
+  font-family: "Atkinson Hyperlegible Next";
   font-style: normal;
   font-weight: 400 700;
   font-display: swap;
-  src: url("../../assets/fonts/plus-jakarta-sans-latin.woff2") format("woff2");
+  src: url("../../assets/fonts/atkinson-hyperlegible-next-latin.woff2") format("woff2");
+  unicode-range:
+    U+0020-007E, U+00A0-024F, U+1E00-1EFF, U+2000-206F, U+20AC, U+2122, U+2190-2193, U+2212, U+2215,
+    U+FEFF;
+}
+@font-face {
+  font-family: "Bricolage Grotesque";
+  font-style: normal;
+  font-weight: 700 800;
+  font-display: swap;
+  src: url("../../assets/fonts/bricolage-grotesque-latin.woff2") format("woff2");
   unicode-range:
     U+0020-007E, U+00A0-024F, U+1E00-1EFF, U+2000-206F, U+20AC, U+2122, U+2190-2193, U+2212, U+2215,
     U+FEFF;
@@ -119,7 +130,10 @@
     --gs-target: 3rem; /* 48 dp */
     --gs-target-large: 4.5rem; /* 72 dp, primary actions */
     --gs-font:
-      "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+      "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
+      Arial, "Noto Sans", sans-serif;
+    --gs-font-display:
+      "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
       "Noto Sans", sans-serif;
     --gs-font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
     --gs-duration: 160ms;
@@ -189,70 +203,70 @@
   :root,
   :root[data-scheme="dusk"] {
     color-scheme: dark;
-    --gs-bg: #141218;
-    --gs-surface: #211e27;
-    --gs-surface-low: #1a1820;
-    --gs-surface-variant: #29262f;
-    --gs-surface-highest: #322e39;
-    --gs-on-bg: #ece6ef;
-    --gs-on-surface-variant: #beb6c4;
-    --gs-outline: #8b8393;
-    --gs-border: #3b3642;
+    --gs-bg: #0d0b16;
+    --gs-surface: #231d3d;
+    --gs-surface-low: #17132a;
+    --gs-surface-variant: #231d3d;
+    --gs-surface-highest: #2f2757;
+    --gs-on-bg: #edeaf6;
+    --gs-on-surface-variant: #aba4c4;
+    --gs-outline: #857da6;
+    --gs-border: #2f2757;
     --gs-scrim: rgb(8 6 12 / 0.62);
-    --gs-primary: #c9bceb;
-    --gs-on-primary: #2a2148;
-    --gs-primary-container: #3a3354;
-    --gs-on-primary-container: #e7e0fa;
-    --gs-secondary-container: #3b3446;
-    --gs-on-secondary-container: #e4dcef;
-    /* Talk-back: its own colour, neither listen's primary nor an alarm red (design section 9). */
-    --gs-tertiary: #6fd8c8;
-    --gs-on-tertiary: #00201b;
-    --gs-tertiary-container: #0a3a33;
-    --gs-on-tertiary-container: #ffffff;
+    --gs-primary: #b7a6f5;
+    --gs-on-primary: #1b1440;
+    --gs-primary-container: #2f2757;
+    --gs-on-primary-container: #edeaf6;
+    --gs-secondary-container: #2f2757;
+    --gs-on-secondary-container: #edeaf6;
+    /* Talk-back: the accent family, never an alarm red. */
+    --gs-tertiary: #b7a6f5;
+    --gs-on-tertiary: #1b1440;
+    --gs-tertiary-container: #2f2757;
+    --gs-on-tertiary-container: #edeaf6;
     --gs-error: #ff948a;
     --gs-on-error: #3b0000;
     /* Text-level status colours (on the page background). */
     --gs-ok: #86cfa6;
     --gs-warn: #f0a774;
     --gs-bad: #ff948a;
-    --gs-chip: #29262f;
-    --gs-on-chip: #ece6ef;
+    --gs-chip: #231d3d;
+    --gs-on-chip: #edeaf6;
     --gs-role-baby-bg: var(--gs-secondary-container);
     --gs-role-baby-fg: var(--gs-on-secondary-container);
-    --gs-focus: #c9bceb;
+    --gs-focus: #b7a6f5;
   }
 
   :root[data-scheme="day"] {
     color-scheme: light;
-    --gs-bg: #faf7f4;
-    --gs-surface: #ffffff;
-    --gs-surface-low: #f3eeee;
-    --gs-surface-variant: #efe9ec;
-    --gs-surface-highest: #e5dee4;
-    --gs-on-bg: #1f1b23;
-    --gs-on-surface-variant: #4f4756;
-    --gs-outline: #7f7588;
-    --gs-border: #ddd3dd;
-    --gs-scrim: rgb(31 27 35 / 0.32);
-    --gs-primary: #5a4893;
+    --gs-bg: #f9f8fe;
+    --gs-surface: #eae7f8;
+    --gs-surface-low: #f1effb;
+    --gs-surface-variant: #eae7f8;
+    --gs-surface-highest: #dfdaf5;
+    --gs-on-bg: #1b1730;
+    --gs-on-surface-variant: #4d4766;
+    --gs-outline: #736c93;
+    --gs-border: #dfdaf5;
+    --gs-scrim: rgb(27 23 48 / 0.32);
+    --gs-primary: #55429e;
     --gs-on-primary: #ffffff;
-    --gs-primary-container: #e6def8;
-    --gs-on-primary-container: #21184a;
-    --gs-secondary-container: #ece6f3;
-    --gs-on-secondary-container: #2e2540;
-    --gs-tertiary: #00695c;
+    --gs-primary-container: #dfdaf5;
+    --gs-on-primary-container: #1b1730;
+    --gs-secondary-container: #dfdaf5;
+    --gs-on-secondary-container: #1b1730;
+    --gs-tertiary: #55429e;
     --gs-on-tertiary: #ffffff;
-    --gs-tertiary-container: #bdece3;
-    --gs-on-tertiary-container: #00201b;
+    --gs-tertiary-container: #dfdaf5;
+    --gs-on-tertiary-container: #1b1730;
     --gs-error: #b3261e;
     --gs-on-error: #ffffff;
     --gs-ok: #1c6b45;
     --gs-warn: #9a4510;
     --gs-bad: #b3261e;
-    --gs-chip: #efe9ec;
-    --gs-on-chip: #1f1b23;
-    --gs-focus: #5a4893;
+    --gs-chip: #eae7f8;
+    --gs-on-chip: #1b1730;
+    --gs-focus: #55429e;
   }
 
   /* Ember: night mode, red-shifted on black. The status colours ok, warn and bad are the fixed
@@ -355,12 +369,14 @@
   h1 {
     font-size: 1.5rem;
     line-height: 1.25;
-    font-weight: 600;
+    font-family: var(--gs-font-display);
+    font-weight: 700;
   }
   h2 {
     font-size: 1.25rem;
     line-height: 1.3;
-    font-weight: 600;
+    font-family: var(--gs-font-display);
+    font-weight: 700;
   }
   a {
     color: var(--gs-primary);

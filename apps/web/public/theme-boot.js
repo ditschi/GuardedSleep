@@ -39,5 +39,5 @@
   document.documentElement.dataset.theme = theme;
   document.documentElement.dataset.scheme = night ? "ember" : light ? "day" : "dusk";
   var meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute("content", night ? "#000000" : light ? "#faf7f4" : "#141218");
+  if (meta) meta.setAttribute("content", night ? "#000000" : light ? "#f9f8fe" : "#0d0b16");
 })();

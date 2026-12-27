@@ -167,68 +167,68 @@ val LocalAppColors = staticCompositionLocalOf { DuskApp }
 
 internal val DuskScheme =
     darkColorScheme(
-        primary = Color(0xFFC9BCEB),
-        onPrimary = Color(0xFF2A2148),
-        primaryContainer = Color(0xFF3A3354),
-        onPrimaryContainer = Color(0xFFE7E0FA),
-        secondary = Color(0xFFBEB6C4),
-        onSecondary = Color(0xFF141218),
-        secondaryContainer = Color(0xFF3B3446),
-        onSecondaryContainer = Color(0xFFE4DCEF),
-        tertiary = Color(0xFF6FD8C8),
-        onTertiary = Color(0xFF00201B),
-        tertiaryContainer = Color(0xFF0A3A33),
-        onTertiaryContainer = Color(0xFFFFFFFF),
-        background = Color(0xFF141218),
-        onBackground = Color(0xFFECE6EF),
-        surface = Color(0xFF141218),
-        onSurface = Color(0xFFECE6EF),
-        surfaceVariant = Color(0xFF29262F),
-        onSurfaceVariant = Color(0xFFBEB6C4),
-        surfaceContainerLow = Color(0xFF1A1820),
-        surfaceContainer = Color(0xFF211E27),
-        surfaceContainerHigh = Color(0xFF29262F),
-        surfaceContainerHighest = Color(0xFF322E39),
+        primary = Color(0xFFB7A6F5),
+        onPrimary = Color(0xFF1B1440),
+        primaryContainer = Color(0xFF2F2757),
+        onPrimaryContainer = Color(0xFFEDEAF6),
+        secondary = Color(0xFFABA4C4),
+        onSecondary = Color(0xFF0D0B16),
+        secondaryContainer = Color(0xFF2F2757),
+        onSecondaryContainer = Color(0xFFEDEAF6),
+        tertiary = Color(0xFFB7A6F5),
+        onTertiary = Color(0xFF1B1440),
+        tertiaryContainer = Color(0xFF2F2757),
+        onTertiaryContainer = Color(0xFFEDEAF6),
+        background = Color(0xFF0D0B16),
+        onBackground = Color(0xFFEDEAF6),
+        surface = Color(0xFF0D0B16),
+        onSurface = Color(0xFFEDEAF6),
+        surfaceVariant = Color(0xFF231D3D),
+        onSurfaceVariant = Color(0xFFABA4C4),
+        surfaceContainerLow = Color(0xFF17132A),
+        surfaceContainer = Color(0xFF231D3D),
+        surfaceContainerHigh = Color(0xFF231D3D),
+        surfaceContainerHighest = Color(0xFF2F2757),
         error = Color(0xFFFF948A),
         onError = Color(0xFF3B0000),
         errorContainer = Color(0xFF4A1B1C),
         onErrorContainer = Color(0xFFFFDAD6),
-        outline = Color(0xFF8B8393),
-        outlineVariant = Color(0xFF3B3642),
+        outline = Color(0xFF857DA6),
+        outlineVariant = Color(0xFF2F2757),
         scrim = Color(0xFF08060C),
     )
 
 internal val DayScheme =
     lightColorScheme(
-        primary = Color(0xFF5A4893),
+        primary = Color(0xFF55429E),
         onPrimary = Color(0xFFFFFFFF),
-        primaryContainer = Color(0xFFE6DEF8),
-        onPrimaryContainer = Color(0xFF21184A),
-        secondary = Color(0xFF4F4756),
+        primaryContainer = Color(0xFFDFDAF5),
+        onPrimaryContainer = Color(0xFF1B1730),
+        secondary = Color(0xFF4D4766),
         onSecondary = Color(0xFFFFFFFF),
-        secondaryContainer = Color(0xFFECE6F3),
-        onSecondaryContainer = Color(0xFF2E2540),
-        tertiary = Color(0xFF00695C),
+        secondaryContainer = Color(0xFFDFDAF5),
+        onSecondaryContainer = Color(0xFF1B1730),
+        tertiary = Color(0xFF55429E),
         onTertiary = Color(0xFFFFFFFF),
-        tertiaryContainer = Color(0xFFBDECE3),
-        onTertiaryContainer = Color(0xFF00201B),
-        background = Color(0xFFFAF7F4),
-        onBackground = Color(0xFF1F1B23),
-        surface = Color(0xFFFAF7F4),
-        onSurface = Color(0xFF1F1B23),
-        surfaceVariant = Color(0xFFEFE9EC),
-        onSurfaceVariant = Color(0xFF4F4756),
-        surfaceContainerLow = Color(0xFFF3EEEE),
-        surfaceContainer = Color(0xFFFFFFFF),
-        surfaceContainerHigh = Color(0xFFEFE9EC),
-        surfaceContainerHighest = Color(0xFFE5DEE4),
+        tertiaryContainer = Color(0xFFDFDAF5),
+        onTertiaryContainer = Color(0xFF1B1730),
+        background = Color(0xFFF9F8FE),
+        onBackground = Color(0xFF1B1730),
+        surface = Color(0xFFF9F8FE),
+        onSurface = Color(0xFF1B1730),
+        surfaceVariant = Color(0xFFEAE7F8),
+        onSurfaceVariant = Color(0xFF4D4766),
+        surfaceContainerLow = Color(0xFFF1EFFB),
+        surfaceContainer = Color(0xFFEAE7F8),
+        surfaceContainerHigh = Color(0xFFEAE7F8),
+        surfaceContainerHighest = Color(0xFFDFDAF5),
         error = Color(0xFFB3261E),
         onError = Color(0xFFFFFFFF),
         errorContainer = Color(0xFFFBDDD9),
         onErrorContainer = Color(0xFF410002),
-        outline = Color(0xFF7F7588),
-        outlineVariant = Color(0xFFDDD3DD),
-        scrim = Color(0xFF1F1B23),
+        outline = Color(0xFF736C93),
+        outlineVariant = Color(0xFFDFDAF5),
+        scrim = Color(0xFF1B1730),
     )
 
 /** Night mode: red-shifted on black; the dimness comes from the backlight, not from contrast. */
@@ -270,18 +270,18 @@ private val DuskApp =
         ok = Color(0xFF86CFA6),
         warn = Color(0xFFF0A774),
         bad = Color(0xFFFF948A),
-        neutralChip = Color(0xFF29262F),
-        onNeutralChip = Color(0xFFECE6EF),
-        secondaryText = Color(0xFFBEB6C4),
+        neutralChip = Color(0xFF231D3D),
+        onNeutralChip = Color(0xFFEDEAF6),
+        secondaryText = Color(0xFFABA4C4),
     )
 private val DayApp =
     AppColors(
         ok = Color(0xFF1C6B45),
         warn = Color(0xFF9A4510),
         bad = Color(0xFFB3261E),
-        neutralChip = Color(0xFFEFE9EC),
-        onNeutralChip = Color(0xFF1F1B23),
-        secondaryText = Color(0xFF4F4756),
+        neutralChip = Color(0xFFEAE7F8),
+        onNeutralChip = Color(0xFF1B1730),
+        secondaryText = Color(0xFF4D4766),
     )
 // Night mode never recolours a status: ok, warn and bad are the fixed Dusk safety values, so chips
 // and hints that read AppColors keep the colours of "Night mode never hides safety signals".
@@ -310,37 +310,46 @@ private fun AppScheme.appColors(): AppColors =
     }
 
 /**
- * The bundled typeface (SIL OFL 1.1, subset to Latin; `apps/web/src/assets/fonts/README.md` holds
- * the provenance). Scripts it lacks (Cyrillic, Arabic, Devanagari, CJK) fall back to the system
- * font.
+ * The bundled typefaces (SIL OFL 1.1, subset to Latin; `apps/web/src/assets/fonts/README.md` holds
+ * the provenance): Bricolage Grotesque for headlines and counters, Atkinson Hyperlegible Next for
+ * running text. Scripts they lack (Cyrillic, Arabic, Devanagari, CJK) fall back to the system font.
  */
-val PlusJakartaSans =
+private val Bricolage =
     FontFamily(
-        Font(R.font.plus_jakarta_sans_regular, FontWeight.Normal),
-        Font(R.font.plus_jakarta_sans_medium, FontWeight.Medium),
-        Font(R.font.plus_jakarta_sans_semibold, FontWeight.SemiBold),
-        Font(R.font.plus_jakarta_sans_bold, FontWeight.Bold),
+        Font(R.font.bricolage_grotesque_bold, FontWeight.Bold),
+        Font(R.font.bricolage_grotesque_extrabold, FontWeight.ExtraBold),
+    )
+
+private val Atkinson =
+    FontFamily(
+        Font(R.font.atkinson_hyperlegible_next_regular, FontWeight.Normal),
+        Font(R.font.atkinson_hyperlegible_next_medium, FontWeight.Medium),
+        Font(R.font.atkinson_hyperlegible_next_semibold, FontWeight.SemiBold),
+        Font(R.font.atkinson_hyperlegible_next_bold, FontWeight.Bold),
     )
 
 /**
  * Type scale of design section 10: 12 (caps labels) / 14 (floor for text) / 15 / 16 / 20 / 28 / 52.
  * Tabular numerals everywhere so counters and times do not jump.
  */
-internal fun appTypography(family: FontFamily = PlusJakartaSans): Typography {
+internal fun appTypography(): Typography {
     fun style(size: Int, line: Int, weight: FontWeight, caps: Boolean = false) =
         TextStyle(
-            fontFamily = family,
+            fontFamily = Atkinson,
             fontSize = size.sp,
             lineHeight = line.sp,
             fontWeight = weight,
             letterSpacing = if (caps) 1.1.sp else 0.sp,
             fontFeatureSettings = "tnum",
         )
+    fun headline(size: Int, line: Int, weight: FontWeight = FontWeight.Bold) =
+        style(size, line, weight).copy(fontFamily = Bricolage)
     return Typography(
-        displayMedium = style(52, 52, FontWeight.SemiBold),
-        headlineMedium = style(28, 34, FontWeight.Bold),
-        headlineSmall = style(20, 26, FontWeight.Bold),
-        titleLarge = style(20, 26, FontWeight.Bold),
+        displayMedium = headline(52, 52, FontWeight.ExtraBold),
+        displaySmall = headline(36, 44),
+        headlineMedium = headline(28, 34),
+        headlineSmall = headline(20, 26),
+        titleLarge = headline(20, 26),
         titleMedium = style(16, 22, FontWeight.SemiBold),
         titleSmall = style(14, 20, FontWeight.SemiBold),
         bodyLarge = style(15, 22, FontWeight.Normal),

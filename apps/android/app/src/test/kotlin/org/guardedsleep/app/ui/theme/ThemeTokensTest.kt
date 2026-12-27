@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.runComposeUiTest
+import kotlin.math.abs
 import org.guardedsleep.app.ui.common.Tone
 import org.guardedsleep.app.ui.common.container
 import org.guardedsleep.app.ui.common.onContainer
@@ -122,5 +123,115 @@ class ThemeTokensTest {
     @Test
     fun solidInfoFillCarriesReadableContent() {
         assertTrue(contrast(SafetyColors.onInfo, SafetyColors.info) >= 7.0)
+    }
+
+    // spec: ui-appearance/dusk-tokens
+    @Test
+    fun duskUsesTheHorizontTokensWithinTheContrastFloors() {
+        val dusk = AppScheme.DUSK.colorScheme()
+        assertEquals(Color(0xFF0D0B16), dusk.background)
+        assertEquals(Color(0xFFEDEAF6), dusk.onSurface)
+        assertEquals(Color(0xFFB7A6F5), dusk.primary)
+        for (scheme in listOf(AppScheme.DUSK, AppScheme.DAY)) {
+            val cs = scheme.colorScheme()
+            val surfaces =
+                listOf(
+                    cs.background,
+                    cs.surface,
+                    cs.surfaceVariant,
+                    cs.surfaceContainerLow,
+                    cs.surfaceContainer,
+                    cs.surfaceContainerHigh,
+                    cs.surfaceContainerHighest,
+                )
+            for (surface in surfaces) {
+                assertTrue("$scheme state words", contrast(cs.onSurface, surface) >= 7.0)
+                assertTrue("$scheme body", contrast(cs.onSurfaceVariant, surface) >= 4.5)
+            }
+            assertTrue("$scheme tertiary", contrast(cs.onTertiary, cs.tertiary) >= 4.5)
+            assertTrue(
+                "$scheme tertiaryContainer",
+                contrast(cs.onTertiaryContainer, cs.tertiaryContainer) >= 4.5,
+            )
+            assertTrue(
+                "$scheme secondaryContainer",
+                contrast(cs.onSecondaryContainer, cs.secondaryContainer) >= 4.5,
+            )
+        }
+    }
+
+    // spec: ui-appearance/horizont-hues-keep-away-from-safety-hues
+    @Test
+    fun noSchemeColourLiesWithinTwentyDegreesOfASafetyHue() {
+        for (scheme in listOf(AppScheme.DUSK, AppScheme.DAY)) {
+            assertEquals(
+                "$scheme",
+                emptyList<String>(),
+                nearSafetyHue(scheme.colorScheme().ownRoles()),
+            )
+        }
+    }
+
+    // spec: ui-appearance/a-scheme-colour-near-info-blue-failure
+    @Test
+    fun aSchemeColourNearInfoBlueFailsTheCheck() {
+        // Hue 200 degrees, 13 from info (213).
+        val roles = AppScheme.DUSK.colorScheme().ownRoles() + ("added" to Color(0xFF0088CC))
+        assertEquals(listOf("added: info"), nearSafetyHue(roles))
+    }
+
+    /** The colours the schemes set themselves; the error roles are safety colours. */
+    private fun ColorScheme.ownRoles(): Map<String, Color> =
+        mapOf(
+            "primary" to primary,
+            "onPrimary" to onPrimary,
+            "primaryContainer" to primaryContainer,
+            "onPrimaryContainer" to onPrimaryContainer,
+            "secondary" to secondary,
+            "onSecondary" to onSecondary,
+            "secondaryContainer" to secondaryContainer,
+            "onSecondaryContainer" to onSecondaryContainer,
+            "tertiary" to tertiary,
+            "onTertiary" to onTertiary,
+            "tertiaryContainer" to tertiaryContainer,
+            "onTertiaryContainer" to onTertiaryContainer,
+            "background" to background,
+            "onBackground" to onBackground,
+            "surface" to surface,
+            "onSurface" to onSurface,
+            "surfaceVariant" to surfaceVariant,
+            "onSurfaceVariant" to onSurfaceVariant,
+            "surfaceContainerLow" to surfaceContainerLow,
+            "surfaceContainer" to surfaceContainer,
+            "surfaceContainerHigh" to surfaceContainerHigh,
+            "surfaceContainerHighest" to surfaceContainerHighest,
+            "outline" to outline,
+            "outlineVariant" to outlineVariant,
+            "scrim" to scrim,
+        )
+
+    /**
+     * "role: safety name" for every colour within 20 degrees of a safety hue; greys have no hue.
+     */
+    private fun nearSafetyHue(roles: Map<String, Color>): List<String> =
+        roles.flatMap { (role, c) ->
+            val max = maxOf(c.red, c.green, c.blue)
+            val chroma = max - minOf(c.red, c.green, c.blue)
+            if (chroma < 4f / 255f) return@flatMap emptyList()
+            val sector =
+                when (max) {
+                    c.red -> (c.green - c.blue) / chroma
+                    c.green -> 2f + (c.blue - c.red) / chroma
+                    else -> 4f + (c.red - c.green) / chroma
+                }
+            val hue = (sector * 60f + 360f) % 360f
+            SAFETY_HUES.filterValues { abs((hue - it + 540f) % 360f - 180f) < 20f }
+                .keys
+                .map { "$role: $it" }
+        }
+
+    private companion object {
+        val SAFETY_HUES =
+            mapOf("info" to 213f, "warning" to 25f, "alert" to 5f, "caution" to 45f, "ok" to 146f)
     }
 }

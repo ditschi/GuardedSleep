@@ -605,7 +605,7 @@
         },
         "gain": "Extra luide meldingen: {percent}%",
         "version": "Versie {version} ({commit}, {date})",
-        "fontCredit": "Lettertype: Plus Jakarta Sans, SIL Open Font License 1.1",
+        "fontCredit": "Lettertypen: Bricolage Grotesque en Atkinson Hyperlegible Next, SIL Open Font License 1.1",
         "lastTest": "Laatste test: {time}",
         "neverTested": "Nog niet getest",
         "theme": {

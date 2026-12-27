@@ -420,6 +420,7 @@
     padding: var(--gs-space-1) var(--gs-space-4) 0;
   }
   .gs-headline {
+    font-family: var(--gs-font-display);
     padding-inline: var(--gs-space-1);
     font-size: 1.75rem;
     line-height: 1.25;
@@ -565,6 +566,7 @@
     color: var(--gs-primary);
   }
   .gs-sound-gate__title {
+    font-family: var(--gs-font-display);
     margin: 0;
     font-size: 1.5rem;
   }

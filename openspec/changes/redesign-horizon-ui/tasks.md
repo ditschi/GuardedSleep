@@ -10,24 +10,24 @@ These are briefs for the `implementer` sub-agent.
 
 ## 0. Preparation
 
-- [ ] 0.1 Check that Bricolage Grotesque and Atkinson Hyperlegible Next are under the SIL Open Font License and offer tabular numerals; record source, version and licence in `apps/web/src/assets/fonts/README.md`. If the headline face has no tabular numerals, counters use the body face (design D2). Verify: the README names both families with licence and the numeral finding.
+- [x] 0.1 Check that Bricolage Grotesque and Atkinson Hyperlegible Next are under the SIL Open Font License and offer tabular numerals; record source, version and licence in `apps/web/src/assets/fonts/README.md`. If the headline face has no tabular numerals, counters use the body face (design D2). Verify: the README names both families with licence and the numeral finding.
 - [ ] 0.2 Run the Critical Reviewer on the two `connection-status` changes (connected bar as a line, level 1 tint) and answer every `CRITICAL` and `IMPORTANT` finding in `design.md`. Verify: the review and the answers are in the change folder.
 
 ## 1. Slice: Dusk uses the Horizont tokens
 
 Scenarios: `ui-appearance/dusk-tokens`, `ui-appearance/horizont-hues-keep-away-from-safety-hues`, `ui-appearance/a-scheme-colour-near-info-blue-failure`
 
-- [ ] 1.1 Red: extend the Android token test and the web token test (Vitest on `theme.css`) with the three scenarios; the failure case feeds a colour of hue 200° into the check.
-- [ ] 1.2 Green: map the tokens of design D1 onto the Material slots in `Theme.kt` and the CSS variables in `theme.css`; derive Day from the same roles within the contrast floors; retire the teal `tertiary`. Add one test that compares the Kotlin and the CSS values, or generate both from one source, whichever is smaller.
-- [ ] 1.3 Re-record the screenshot baselines in the build image and commit with the tests green.
+- [x] 1.1 Red: extend the Android token test and the web token test (Vitest on `theme.css`) with the three scenarios; the failure case feeds a colour of hue 200° into the check.
+- [x] 1.2 Green: map the tokens of design D1 onto the Material slots in `Theme.kt` and the CSS variables in `theme.css`; derive Day from the same roles within the contrast floors; retire the teal `tertiary`. Add one test that compares the Kotlin and the CSS values, or generate both from one source, whichever is smaller.
+- [x] 1.3 Re-record the screenshot baselines in the build image and commit with the tests green.
 
 ## 2. Slice: two bundled typefaces
 
 Scenarios: `ui-appearance/headline-and-running-text`, `ui-appearance/script-the-typefaces-do-not-cover-failure`, `ui-appearance/web-client-offline`
 
-- [ ] 2.1 Red: a JVM resource test that the two families are bundled and Plus Jakarta Sans is gone; extend `apps/e2e/tests/33-web-font.spec.ts` for both families and the no-third-party request check; a snapshot in Japanese for the fallback.
-- [ ] 2.2 Green: add the font files to `res/font` and `apps/web/src/assets/fonts`, wire the type scale (headline and counter face, body face, tabular numerals), remove Plus Jakarta Sans. Report the APK size delta in the PR.
-- [ ] 2.3 Re-record baselines and commit with the tests green.
+- [x] 2.1 Red: a JVM resource test that the two families are bundled and Plus Jakarta Sans is gone; extend `apps/e2e/tests/33-web-font.spec.ts` for both families and the no-third-party request check; a snapshot in Japanese for the fallback.
+- [x] 2.2 Green: add the font files to `res/font` and `apps/web/src/assets/fonts`, wire the type scale (headline and counter face, body face, tabular numerals), remove Plus Jakarta Sans. Report the APK size delta in the PR.
+- [x] 2.3 Re-record baselines and commit with the tests green.
 
 ## 3. Slice: the connected bar is a line
 
@@ -63,7 +63,7 @@ Scenarios: `web-client/wide-window`, `web-client/narrow-window`, `web-client/sou
 
 ## 7. Slice: start button on the baby role card
 
-Scenarios: `device-setup/baby-only-device`, `device-setup/both-roles-with-the-parent-card-first`
+Scenarios: `device-setup/baby-only-device`, `device-setup/both-roles-with-the-parent-card-first`, `device-setup/microphone-missing-on-the-baby-card-failure`, `device-setup/no-parent-device-paired-failure`
 
 - [ ] 7.1 Check first, read only: that starting the baby role with one pairing serves every saved parent device the same way (`RoleHomeScreens.kt`, the controller's start call, `multi-parent-pairings`). If it does not, stop and report before building the button.
 - [ ] 7.2 Red: an acceptance DSL test that the button starts the baby role exactly as the row of the last used parent device does; a Compose test for the button on both Home variants.

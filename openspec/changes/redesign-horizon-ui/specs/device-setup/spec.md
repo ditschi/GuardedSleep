@@ -30,7 +30,7 @@ On Android, the first start SHALL show one permission screen before the role cho
 
 ### Requirement: Start button on the baby role card
 
-With at least one paired parent device, the baby role card on Home SHALL show a filled button "Start listening" under its header. A tap SHALL start the baby role exactly as a tap on the row of the last used parent device does. The rest of Home (role cards, favourite star, rows, automatic start of the parent role) SHALL stay unchanged, and the baby role SHALL have no automatic start.
+With at least one paired parent device, the baby role card on Home SHALL show a filled button "Start listening" under its header; while the microphone permission is missing it SHALL read "Allow microphone". A tap SHALL start the baby role exactly as a tap on the row of the last used parent device does. The rest of Home (role cards, favourite star, rows, automatic start of the parent role) SHALL stay unchanged, and the baby role SHALL have no automatic start.
 
 #### Scenario: Baby-only device
 
@@ -41,6 +41,16 @@ With at least one paired parent device, the baby role card on Home SHALL show a 
 
 - **WHEN** a device paired in both roles has the parent card as favourite
 - **THEN** the parent card is first and unchanged, and the baby card below it carries the same button
+
+#### Scenario: Microphone missing on the baby card (failure)
+
+- **WHEN** the microphone permission is missing on a device with a paired parent device
+- **THEN** the button reads "Allow microphone" and nothing starts until it is granted
+
+#### Scenario: No parent device paired (failure)
+
+- **WHEN** no parent device is paired
+- **THEN** the baby card shows no start button, only "Add parent device"
 
 ### Requirement: Permissions are allowed one by one
 
