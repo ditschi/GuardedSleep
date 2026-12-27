@@ -153,7 +153,7 @@ Playwright at 1280 px and 800 px viewports.
 
 ### Examples
 
-- confirmed: a device paired only as a baby device, with the parent devices "Anna's phone" (last used yesterday) and "Ben's phone", opens Home: the baby card shows the filled button "Start listening" under its header, and a tap starts the baby role exactly as a tap on the row "Anna's phone" does today.
+- confirmed: a device paired only as a baby device, with the parent devices "Anna's phone" (last used yesterday) and "Ben's phone", opens Home: the baby card shows the filled button "Start as baby device" under its header, and a tap starts the baby role exactly as a tap on the row "Anna's phone" does today.
 - confirmed: a device paired in both roles with the parent card as favourite: the parent card is first and unchanged, and the baby card below it carries the same button.
 - confirmed (failure): the microphone permission is missing: the button reads "Allow microphone" and nothing starts until it is granted.
 - confirmed (failure): no parent device is paired: the baby card shows no start button, only "Add parent device".
@@ -193,3 +193,15 @@ The owner answered "yes, all seven" to these, so that the change can be applied 
 - [x] Day is derived from the Horizont roles by the contrast rules; it is not drawn.
 - [x] Order if the night is too short: tokens and typefaces, status bar and level 1, monitor and dock, start button, permissions, Settings symbols and logo, web two-column layout.
 - [x] On an unclear point three independent agents are asked and their common line is taken; a point that touches alert behaviour or the security model is not built and waits for the owner.
+
+## Answers to the Critical Review (2026-12-27)
+
+Review: `review-critical.md` (no `CRITICAL` finding). The owner delegated these answers for the unattended run (decisions of 2026-12-26 above); each added example is confirmed under that rule and is listed in the morning report.
+
+- confirmed (I1): poor or slow link quality, and the other parent leaving, keep the bar in its connected state; the old wording "stays green" goes.
+- confirmed (I2, failure): the core reports `mic_silent` while connected: the largest text says the device can't hear the room, not "All quiet".
+- confirmed (I3): Quiet runs until 03:12 and the link has been down for 25 s: the tinted monitor still shows "Quiet until 03:12", its banners, More and "Stop monitoring"; only Listen and Talk are disabled.
+- confirmed (I4, failure): the tinted monitor and the baby battery alert are told apart by headline and symbol; the tinted monitor has no filled pinned action.
+- confirmed (I5): "Stop monitoring" stays visible below Quiet without scrolling, More opens from a button at the end of the status bar, and the "+1 min / Stop" line of a running Listen shows above the dock.
+- confirmed (I6): the start button on the baby card reads "Start as baby device", not "Start listening", because "Listen" already names the parent's control. Three independent agents were asked: two chose this label, one a longer form of it. Their second proposal, a confirmation before the start, is not built: it would add a step and waits for the owner.
+- M1: the tint adds no sound of its own; the built not-connected tones stay. M2, M3: wording fixed in the specs. M4: banners and cards go to the left column, Stop to the end of the right column (tasks). M5: the title "Allow all" stays because a MODIFIED requirement must keep its scenario titles.

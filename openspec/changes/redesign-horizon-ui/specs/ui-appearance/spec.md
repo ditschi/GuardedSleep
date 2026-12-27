@@ -70,19 +70,29 @@ While connected, the parent monitor SHALL show its state as the largest text on 
 - **WHEN** the sound rises above the alarm line
 - **THEN** the part above the line is a filled shape in the alert palette colour and the part below the line stays an outline
 
+#### Scenario: Microphone hears nothing under the new headline (failure)
+
+- **WHEN** the core reports `mic_silent` while the link is connected
+- **THEN** the largest text says that the device can't hear the room, not "All quiet"
+
 #### Scenario: No level data (failure)
 
 - **WHEN** the level is unknown
-- **THEN** the strip draws no line and no fill and says that no sound comes in
+- **THEN** the strip draws no line and no fill and shows the no-data state as built, and the largest text is not "All quiet"
 
 ### Requirement: Listen, Talk and Quiet keep their place
 
-On the parent monitor Listen SHALL sit at the bottom left, Talk at the bottom right and Quiet as a full-width bar below both. The three controls SHALL keep the same bounds on the calm monitor, during a noise alert and while Quiet runs; a state SHALL change how a control looks, never where it is.
+On the parent monitor Listen SHALL sit at the bottom left, Talk at the bottom right and Quiet as a full-width bar below both, with the outlined "Stop monitoring" under Quiet and More as a button at the end of the status bar. The three controls SHALL keep the same bounds on the calm monitor, during a noise alert and while Quiet runs; a state SHALL change how a control looks, never where it is.
 
 #### Scenario: Calm monitor dock
 
 - **WHEN** the calm monitor is shown
 - **THEN** Listen is bottom left, Talk bottom right and Quiet a full-width bar below both
+
+#### Scenario: Stop and More keep their own places
+
+- **WHEN** the calm monitor is shown at normal text size
+- **THEN** "Stop monitoring" is visible below Quiet without scrolling, More opens from the button at the end of the status bar, and the line with "+1 min" and "Stop" of a running Listen shows above the dock without moving the three controls
 
 #### Scenario: Dock during a noise alert
 
