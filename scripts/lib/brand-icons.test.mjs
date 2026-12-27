@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 import {
   farthest,
   normColor,
@@ -90,4 +93,27 @@ test("pathPoints handles H, V and Z and rejects relative commands", () => {
 
 test("farthest measures from the canvas centre (54, 54)", () => {
   assert.equal(farthest(normPath("M54,54L54,22")), 32);
+});
+
+const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const file = (path) => readFileSync(join(repo, path), "utf8");
+
+// spec: ui-appearance/mark-outside-the-app
+test("the master is variant A: crescent r 29 with a bite r 22.5 at (65.5, 43), on the night tile", () => {
+  const { paths, background } = parseSvg(file("docs/brand/logo.svg"));
+  const points = pathPoints(paths.find((p) => p.id === "crescent").d);
+  const from = (cx, cy) => points.map(([x, y]) => Math.hypot(x - cx, y - cy));
+  const outer = from(54, 54);
+  const bite = from(65.5, 43);
+  assert.ok(Math.max(...outer) < 29.1, "nothing outside the outer circle");
+  assert.ok(Math.min(...bite) > 22.4, "nothing inside the bite");
+  assert.ok(bite.filter((r) => Math.abs(r - 22.5) < 0.1).length > 20, "edge on the bite circle");
+  assert.equal(background, "#0D0B16");
+});
+
+// spec: ui-appearance/mark-outside-the-app
+test("the website copies are the brand sources", () => {
+  for (const name of ["logo.svg", "favicon.svg", "wordmark-dark.svg"]) {
+    assert.equal(file(`apps/site/public/${name}`), file(`docs/brand/${name}`), name);
+  }
 });
