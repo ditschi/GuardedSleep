@@ -22,8 +22,17 @@ Scenarios: `both-units-meet-on-the-baby-s-listener`, `pairing-by-qr-code-without
 
 - [x] 3.1 Security review of the diff
 - [x] 3.2 `just test-affected`, `just lint-code`, `just fmt-check`, `just spec-check`
-- [ ] 3.3 Owner confirms the examples
-- [ ] 3.4 Hardware: two phones connect and pair on a Wi-Fi without internet
+- [x] 3.3 Owner confirms the examples (2026-12-27)
+- [x] 3.4 Hardware: two phones connect and pair on a Wi-Fi without internet
+
+  2026-12-27, a debug build of `main` on two Android 10 phones, one with a 32-bit ARM build. The missing internet was simulated: a strict Private DNS host that does not exist, so no server name resolved while the Wi-Fi stayed up.
+
+  - Pairing by pasted text code: verified about 3 s after the tap, media directly over the LAN. The optical scan was not part of the test.
+  - Listening on the parent unit: audio packets sent by the baby unit and played by the parent unit.
+  - Baby unit's Wi-Fi off for about 20 s: connected again about 4 s after it was switched on, without pairing again. The phone got the same address, so a changed address is covered by automated tests only.
+  - Monitoring stopped: no listener left on ports 8787 and 8789.
+  - Baby unit alone: it logged the cause `server_unreachable` after 60 s while its listener was open.
+  - The laptop as baby unit is covered by automated tests only.
 
 ## 4. Slice: review leftovers
 
