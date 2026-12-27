@@ -53,6 +53,12 @@
 
 <div class="gs-screen" data-screen="role">
   <ScreenHeader>
+    {#snippet brand()}
+      <span class="gs-brand">
+        <img src="/logo.svg" width="28" height="28" alt="" data-testid="brand_mark" />
+        {$t("native.ui.common.appName")}
+      </span>
+    {/snippet}
     {#snippet actions()}
       <a
         class="gs-icon-btn"

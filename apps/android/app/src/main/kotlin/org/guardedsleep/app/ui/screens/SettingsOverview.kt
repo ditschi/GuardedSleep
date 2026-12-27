@@ -1,12 +1,16 @@
 package org.guardedsleep.app.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -50,8 +54,27 @@ private fun GroupHeading(text: String, tag: String) {
     )
 }
 
-/** What a row of the overview shows: title, optional summary and the test tag. */
-internal class NavItem(val title: String, val summary: String?, val tag: String)
+/** What a row of the overview shows: symbol, title, optional summary and the test tag. */
+internal class NavItem(
+    val glyph: Glyph,
+    val title: String,
+    val summary: String?,
+    val tag: String,
+)
+
+/** The symbol at the start of a row; decorative, the title next to it names the row. */
+@Composable
+private fun SymbolTile(glyph: Glyph, rowTag: String, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .size(36.dp)
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape)
+            .testTag("${rowTag}_symbol"),
+        contentAlignment = Alignment.Center,
+    ) {
+        GlyphIcon(glyph, MaterialTheme.colorScheme.primary, size = 20.dp)
+    }
+}
 
 /** What the overview can open: the set-up check and the page behind a row. */
 internal class OverviewNav(
@@ -64,7 +87,9 @@ internal class OverviewNav(
     val hasDeveloper: Boolean = false,
 )
 
-/** One row of the overview: title, optional summary, chevron; the whole row is the target. */
+/**
+ * One row of the overview: symbol, title, optional summary, chevron; the whole row is the target.
+ */
 @Composable
 internal fun NavRow(item: NavItem, onClick: () -> Unit) {
     Row(
@@ -75,6 +100,7 @@ internal fun NavRow(item: NavItem, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        SymbolTile(item.glyph, item.tag)
         Column(Modifier.weight(1f)) {
             Text(
                 item.title,
@@ -104,10 +130,16 @@ internal fun SettingsOverview(app: AppState, s: SettingsState, nav: OverviewNav)
         if (app.viewRole == Role.BABY) BabyDeviceRows(nav.onPage)
         else ParentDeviceRows(s, nav.onPage)
         CommonDeviceRows(app, s, nav)
-        DeviceNameRow(
-            DeviceNameUi(s.deviceName, nav.deviceNameSuggestion, nav.onDeviceName),
-            "settings_device_name",
-        )
+        // The symbol is added here: the set-up check shows the same field without one.
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SymbolTile(Glyph.PENCIL, "settings_device_name", Modifier.padding(top = 20.dp))
+            Box(Modifier.weight(1f)) {
+                DeviceNameRow(
+                    DeviceNameUi(s.deviceName, nav.deviceNameSuggestion, nav.onDeviceName),
+                    "settings_device_name",
+                )
+            }
+        }
     }
 }
 
@@ -145,6 +177,7 @@ internal fun DeviceNameRow(ui: DeviceNameUi, tag: String) {
 private fun BabyDeviceRows(onPage: (SettingsPage) -> Unit) {
     NavRow(
         NavItem(
+            Glyph.WAVE,
             stringResource(R.string.native_ui_settings_group_sound_detection),
             null,
             "settings_row_detection",
@@ -154,6 +187,7 @@ private fun BabyDeviceRows(onPage: (SettingsPage) -> Unit) {
     }
     NavRow(
         NavItem(
+            Glyph.ZZ,
             stringResource(R.string.native_ui_settings_group_silence),
             null,
             "settings_row_silence",
@@ -161,7 +195,14 @@ private fun BabyDeviceRows(onPage: (SettingsPage) -> Unit) {
     ) {
         onPage(SettingsPage.SILENCE)
     }
-    NavRow(NavItem(stringResource(R.string.native_ui_talk_baby_title), null, "settings_row_talk")) {
+    NavRow(
+        NavItem(
+            Glyph.MIC,
+            stringResource(R.string.native_ui_talk_baby_title),
+            null,
+            "settings_row_talk",
+        )
+    ) {
         onPage(SettingsPage.TALK)
     }
 }
@@ -170,6 +211,7 @@ private fun BabyDeviceRows(onPage: (SettingsPage) -> Unit) {
 private fun ParentDeviceRows(s: SettingsState, onPage: (SettingsPage) -> Unit) {
     NavRow(
         NavItem(
+            Glyph.BELL,
             stringResource(R.string.native_ui_settings_group_alerts),
             alarmToneName(s.connectionAlarmTone),
             "settings_row_alerts",
@@ -179,6 +221,7 @@ private fun ParentDeviceRows(s: SettingsState, onPage: (SettingsPage) -> Unit) {
     }
     NavRow(
         NavItem(
+            Glyph.MOON,
             stringResource(R.string.native_ui_settings_group_display),
             themeLabel(s.theme),
             "settings_row_display",
@@ -193,6 +236,7 @@ private fun ParentDeviceRows(s: SettingsState, onPage: (SettingsPage) -> Unit) {
 private fun CommonDeviceRows(app: AppState, s: SettingsState, nav: OverviewNav) {
     NavRow(
         NavItem(
+            Glyph.BOLT,
             stringResource(R.string.native_ui_settings_open_at_start_title),
             app.defaultRole?.let { roleTitle(it) },
             "settings_row_open_at_start",
@@ -202,6 +246,7 @@ private fun CommonDeviceRows(app: AppState, s: SettingsState, nav: OverviewNav) 
     }
     NavRow(
         NavItem(
+            Glyph.CHECK,
             stringResource(R.string.native_ui_settings_check_phone),
             null,
             "settings_row_check_setup",
@@ -211,6 +256,7 @@ private fun CommonDeviceRows(app: AppState, s: SettingsState, nav: OverviewNav) 
     val langs = rememberLanguageChoices()
     NavRow(
         NavItem(
+            Glyph.DOTS,
             stringResource(R.string.native_ui_settings_group_language),
             langs.firstOrNull { it.tag == s.language }?.endonym
                 ?: stringResource(R.string.native_ui_settings_lang_system),
@@ -220,12 +266,18 @@ private fun CommonDeviceRows(app: AppState, s: SettingsState, nav: OverviewNav) 
         nav.onPage(SettingsPage.LANGUAGE)
     }
     NavRow(
-        NavItem(stringResource(R.string.native_ui_settings_group_about), null, "settings_row_about")
+        NavItem(
+            Glyph.QUESTION,
+            stringResource(R.string.native_ui_settings_group_about),
+            null,
+            "settings_row_about",
+        )
     ) {
         nav.onPage(SettingsPage.ABOUT)
     }
     NavRow(
         NavItem(
+            Glyph.GEAR,
             stringResource(R.string.native_ui_settings_group_advanced),
             null,
             "settings_row_advanced",
@@ -236,6 +288,7 @@ private fun CommonDeviceRows(app: AppState, s: SettingsState, nav: OverviewNav) 
     if (nav.hasDeveloper) {
         NavRow(
             NavItem(
+                Glyph.SHIELD,
                 stringResource(R.string.native_ui_settings_developer_title),
                 null,
                 "settings_row_developer",
