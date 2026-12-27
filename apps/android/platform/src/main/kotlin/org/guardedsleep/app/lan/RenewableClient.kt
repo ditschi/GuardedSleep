@@ -67,12 +67,11 @@ internal class RenewableClient<C : Any>(
 
     companion object {
         // Each renewal leaves the old client behind with an idle thread of its own until the
-        // process
-        // ends, so up to 24 idle threads. Enough for eight silent names with three attempts each.
-        // After that the known clients are only gone round. If all of them are stuck, discovery on
-        // Android 13 and older finds nothing more until the process restarts. The stored LAN
-        // address
-        // and the other mailboxes are not affected: the core opens them without discovery.
+        // process ends, so up to 24 idle threads. Enough for eight silent names with three
+        // attempts each. After that the known clients are only gone round. If all of them are
+        // stuck, discovery on Android 13 and older finds nothing more until the process restarts.
+        // The stored LAN address and the other mailboxes are not affected: the core opens them
+        // without discovery.
         const val MAX_RENEWALS = 24
     }
 }
