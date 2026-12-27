@@ -48,7 +48,7 @@ In code: Android `SafetyColors` (a `CompositionLocal` independent of the scheme)
 
 > `STATUS: BUILT`
 
-- **Plus Jakarta Sans** (SIL OFL 1.1), bundled in the APK and served from the web client's own origin; never loaded from a third-party server. Subset to Latin and Latin Extended. Other scripts (Cyrillic for uk, Arabic, Devanagari, CJK, Hangul) use the system font; no second face is bundled.
+- **Bricolage Grotesque** for headlines and counters and **Atkinson Hyperlegible Next** for running text (both SIL OFL 1.1, both with tabular numerals), bundled in the APK and served from the web client's own origin; never loaded from a third-party server. Subset to Latin and Latin Extended. Other scripts (Cyrillic for uk, Arabic, Devanagari, CJK, Hangul) use the system font; no further face is bundled.
 - Tabular numerals for counters and times. Sizes 12 (caps labels) / 14 (floor for running text) / 15 / 16 / 20 / 28 / 52 (counters).
 - **Motif:** the horizon line: the logo, the hairline under the status bar and the Home header, and the monitor's sound strip (last minute of level history, dashed line "A sound above this line sends an alert").
 

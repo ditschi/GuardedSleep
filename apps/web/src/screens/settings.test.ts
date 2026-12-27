@@ -64,11 +64,11 @@ describe("S12 settings", () => {
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("light");
   });
 
-  it("credits the bundled typeface in the About group", async () => {
+  it("credits the bundled typefaces in the About group", async () => {
     open(c);
     await openSettingsPage("about");
     expect(await screen.findByTestId("settings_font_credit")).toHaveTextContent(
-      "Plus Jakarta Sans, SIL Open Font License 1.1",
+      "Bricolage Grotesque and Atkinson Hyperlegible Next, SIL Open Font License 1.1",
     );
   });
 

@@ -310,37 +310,46 @@ private fun AppScheme.appColors(): AppColors =
     }
 
 /**
- * The bundled typeface (SIL OFL 1.1, subset to Latin; `apps/web/src/assets/fonts/README.md` holds
- * the provenance). Scripts it lacks (Cyrillic, Arabic, Devanagari, CJK) fall back to the system
- * font.
+ * The bundled typefaces (SIL OFL 1.1, subset to Latin; `apps/web/src/assets/fonts/README.md` holds
+ * the provenance): Bricolage Grotesque for headlines and counters, Atkinson Hyperlegible Next for
+ * running text. Scripts they lack (Cyrillic, Arabic, Devanagari, CJK) fall back to the system font.
  */
-val PlusJakartaSans =
+private val Bricolage =
     FontFamily(
-        Font(R.font.plus_jakarta_sans_regular, FontWeight.Normal),
-        Font(R.font.plus_jakarta_sans_medium, FontWeight.Medium),
-        Font(R.font.plus_jakarta_sans_semibold, FontWeight.SemiBold),
-        Font(R.font.plus_jakarta_sans_bold, FontWeight.Bold),
+        Font(R.font.bricolage_grotesque_bold, FontWeight.Bold),
+        Font(R.font.bricolage_grotesque_extrabold, FontWeight.ExtraBold),
+    )
+
+private val Atkinson =
+    FontFamily(
+        Font(R.font.atkinson_hyperlegible_next_regular, FontWeight.Normal),
+        Font(R.font.atkinson_hyperlegible_next_medium, FontWeight.Medium),
+        Font(R.font.atkinson_hyperlegible_next_semibold, FontWeight.SemiBold),
+        Font(R.font.atkinson_hyperlegible_next_bold, FontWeight.Bold),
     )
 
 /**
  * Type scale of design section 10: 12 (caps labels) / 14 (floor for text) / 15 / 16 / 20 / 28 / 52.
  * Tabular numerals everywhere so counters and times do not jump.
  */
-internal fun appTypography(family: FontFamily = PlusJakartaSans): Typography {
+internal fun appTypography(): Typography {
     fun style(size: Int, line: Int, weight: FontWeight, caps: Boolean = false) =
         TextStyle(
-            fontFamily = family,
+            fontFamily = Atkinson,
             fontSize = size.sp,
             lineHeight = line.sp,
             fontWeight = weight,
             letterSpacing = if (caps) 1.1.sp else 0.sp,
             fontFeatureSettings = "tnum",
         )
+    fun headline(size: Int, line: Int, weight: FontWeight = FontWeight.Bold) =
+        style(size, line, weight).copy(fontFamily = Bricolage)
     return Typography(
-        displayMedium = style(52, 52, FontWeight.SemiBold),
-        headlineMedium = style(28, 34, FontWeight.Bold),
-        headlineSmall = style(20, 26, FontWeight.Bold),
-        titleLarge = style(20, 26, FontWeight.Bold),
+        displayMedium = headline(52, 52, FontWeight.ExtraBold),
+        displaySmall = headline(36, 44),
+        headlineMedium = headline(28, 34),
+        headlineSmall = headline(20, 26),
+        titleLarge = headline(20, 26),
         titleMedium = style(16, 22, FontWeight.SemiBold),
         titleSmall = style(14, 20, FontWeight.SemiBold),
         bodyLarge = style(15, 22, FontWeight.Normal),

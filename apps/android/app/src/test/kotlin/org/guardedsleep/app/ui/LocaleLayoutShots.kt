@@ -144,4 +144,13 @@ class LocaleLayoutShots : ShotBase() {
     @Test fun arabicPseudoRtl() = screens("ar-rXB")
 
     @Test fun englishPseudoAccented() = screens("en-rXA")
+
+    // Neither bundled typeface has Japanese glyphs: the whole line comes from the system font.
+    // spec: ui-appearance/script-the-typefaces-do-not-cover-failure
+    @Test
+    fun japaneseFallsBackToTheSystemFont() {
+        shot("locale_layout/role", ShotLook(locale = "ja", role = null)) {
+            RoleScreen(FakeAppController(app = AppState()))
+        }
+    }
 }

@@ -8,10 +8,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.runComposeUiTest
+import kotlin.math.abs
 import org.guardedsleep.app.ui.common.Tone
 import org.guardedsleep.app.ui.common.container
 import org.guardedsleep.app.ui.common.onContainer
-import kotlin.math.abs
 import org.guardedsleep.app.ui.model.Theme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
@@ -210,7 +210,9 @@ class ThemeTokensTest {
             "scrim" to scrim,
         )
 
-    /** "role: safety name" for every colour within 20 degrees of a safety hue; greys have no hue. */
+    /**
+     * "role: safety name" for every colour within 20 degrees of a safety hue; greys have no hue.
+     */
     private fun nearSafetyHue(roles: Map<String, Color>): List<String> =
         roles.flatMap { (role, c) ->
             val max = maxOf(c.red, c.green, c.blue)

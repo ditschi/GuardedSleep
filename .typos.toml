@@ -56,6 +56,8 @@ i18n = "i18n"
 fdroid = "fdroid"
 gradle = "gradle"
 Avent = "Avent"
+# OpenType width axis tag (font README)
+wdth = "wdth"
 
 [files]
 # typos only supports English locales. Non-English message JSON uses CSpell where a dictionary exists (cspell-i18n-*.json).

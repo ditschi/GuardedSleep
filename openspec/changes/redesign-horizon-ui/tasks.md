@@ -10,7 +10,7 @@ These are briefs for the `implementer` sub-agent.
 
 ## 0. Preparation
 
-- [ ] 0.1 Check that Bricolage Grotesque and Atkinson Hyperlegible Next are under the SIL Open Font License and offer tabular numerals; record source, version and licence in `apps/web/src/assets/fonts/README.md`. If the headline face has no tabular numerals, counters use the body face (design D2). Verify: the README names both families with licence and the numeral finding.
+- [x] 0.1 Check that Bricolage Grotesque and Atkinson Hyperlegible Next are under the SIL Open Font License and offer tabular numerals; record source, version and licence in `apps/web/src/assets/fonts/README.md`. If the headline face has no tabular numerals, counters use the body face (design D2). Verify: the README names both families with licence and the numeral finding.
 - [ ] 0.2 Run the Critical Reviewer on the two `connection-status` changes (connected bar as a line, level 1 tint) and answer every `CRITICAL` and `IMPORTANT` finding in `design.md`. Verify: the review and the answers are in the change folder.
 
 ## 1. Slice: Dusk uses the Horizont tokens
@@ -25,9 +25,9 @@ Scenarios: `ui-appearance/dusk-tokens`, `ui-appearance/horizont-hues-keep-away-f
 
 Scenarios: `ui-appearance/headline-and-running-text`, `ui-appearance/script-the-typefaces-do-not-cover-failure`, `ui-appearance/web-client-offline`
 
-- [ ] 2.1 Red: a JVM resource test that the two families are bundled and Plus Jakarta Sans is gone; extend `apps/e2e/tests/33-web-font.spec.ts` for both families and the no-third-party request check; a snapshot in Japanese for the fallback.
-- [ ] 2.2 Green: add the font files to `res/font` and `apps/web/src/assets/fonts`, wire the type scale (headline and counter face, body face, tabular numerals), remove Plus Jakarta Sans. Report the APK size delta in the PR.
-- [ ] 2.3 Re-record baselines and commit with the tests green.
+- [x] 2.1 Red: a JVM resource test that the two families are bundled and Plus Jakarta Sans is gone; extend `apps/e2e/tests/33-web-font.spec.ts` for both families and the no-third-party request check; a snapshot in Japanese for the fallback.
+- [x] 2.2 Green: add the font files to `res/font` and `apps/web/src/assets/fonts`, wire the type scale (headline and counter face, body face, tabular numerals), remove Plus Jakarta Sans. Report the APK size delta in the PR.
+- [x] 2.3 Re-record baselines and commit with the tests green.
 
 ## 3. Slice: the connected bar is a line
 

@@ -706,7 +706,7 @@
         },
         "gain": "Extra loud alerts: {percent}%",
         "version": "Version {version} ({commit}, {date})",
-        "fontCredit": "Typeface: Plus Jakarta Sans, SIL Open Font License 1.1",
+        "fontCredit": "Typefaces: Bricolage Grotesque and Atkinson Hyperlegible Next, SIL Open Font License 1.1",
         "sourceCode": "Source code (AGPL-3.0-or-later)",
         "lastTest": "Last test: {time}",
         "neverTested": "Not tested yet",
