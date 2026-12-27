@@ -49,7 +49,7 @@ class OwnListenerSignalingTest {
     @Test
     fun theBabyInsideTheProcessAndARealParentMeetOnTheListener() {
         val address = openRegistered()
-        val baby = Member(urlOf(address))
+        val baby = Member(address.wsUrl)
         baby.admit()
 
         val parent = parent(address.port)
@@ -75,7 +75,7 @@ class OwnListenerSignalingTest {
     @Test
     fun callbacksNeverRunInsideTheCallersCall() {
         val address = openRegistered()
-        val baby = Member(urlOf(address))
+        val baby = Member(address.wsUrl)
         baby.admit()
         assertNotNull(baby.threads.firstOrNull())
         assertTrue(
@@ -88,7 +88,7 @@ class OwnListenerSignalingTest {
     @Test
     fun socketsFromTheNetworkCannotEvictTheBabysOwnConnection() {
         val address = openRegistered()
-        val baby = Member(urlOf(address))
+        val baby = Member(address.wsUrl)
         val nonce = field(baby.awaitFrame("challenge"), "nonce")
         listOf("127.0.0.2", "127.0.0.3", "127.0.0.4", "127.0.0.5").forEach { ip ->
             repeat(3) { parent(address.port, ip) }
@@ -101,7 +101,7 @@ class OwnListenerSignalingTest {
     @Test
     fun closingTheListenerClosesTheBabysConnection() {
         val address = openRegistered()
-        val baby = Member(urlOf(address))
+        val baby = Member(address.wsUrl)
         baby.admit()
         listener.close()
         assertTrue("the baby hears it is closed", baby.awaitClosed())
@@ -112,7 +112,7 @@ class OwnListenerSignalingTest {
     fun aStaleOwnAddressReportsClosedAndNeverOpensASocket() {
         val address = openRegistered()
         listener.close()
-        val baby = Member(urlOf(address))
+        val baby = Member(address.wsUrl)
         assertTrue("closed", baby.awaitClosed())
         assertEquals(emptyList<String>(), network.urls)
     }
@@ -178,7 +178,7 @@ class OwnListenerSignalingTest {
         listOf("127.0.0.2", "127.0.0.3", "127.0.0.4", "127.0.0.5").forEach { ip ->
             repeat(2) { firstFrame(address.port, ip) }
         }
-        Member(urlOf(address)).admit()
+        Member(address.wsUrl).admit()
     }
 
     @Test
@@ -220,7 +220,7 @@ class OwnListenerSignalingTest {
     @Test
     fun forgettingThePairingClosesItsOwnConnection() {
         val address = openRegistered()
-        val baby = Member(urlOf(address))
+        val baby = Member(address.wsUrl)
         baby.admit()
         listener.unregister("pairing-1")
         assertTrue("the baby hears it is closed", baby.awaitClosed())
@@ -229,7 +229,7 @@ class OwnListenerSignalingTest {
     @Test
     fun ourOwnCloseReportsNothing() {
         val address = openRegistered()
-        val baby = Member(urlOf(address))
+        val baby = Member(address.wsUrl)
         baby.admit()
         baby.transport.close()
         assertFalse(baby.transport.send(SignalingFrame(SIGNAL_FROM_BABY)))
@@ -243,9 +243,9 @@ class OwnListenerSignalingTest {
         val old = openRegistered()
         host = "127.0.0.9"
         val moved = checkNotNull(listener.open())
-        val stale = Member(urlOf(old))
+        val stale = Member(old.wsUrl)
         assertTrue("closed", stale.awaitClosed())
-        Member(urlOf(moved)).admit()
+        Member(moved.wsUrl).admit()
         assertEquals(emptyList<String>(), network.urls)
     }
 
@@ -271,7 +271,7 @@ class OwnListenerSignalingTest {
     private fun registeredBabies(address: LanAddress): List<Pair<Member, ByteArray>> {
         val keys = (1..MAX_KEYS).map { n -> ByteArray(32) { (n * 3 + it).toByte() } }
         keys.forEachIndexed { i, key -> listener.register("pairing-${i + 1}", key) }
-        return keys.map { Member(urlOf(address)) to it }
+        return keys.map { Member(address.wsUrl) to it }
     }
 
     /** The first frame a new network socket from [from] gets. */
@@ -302,8 +302,6 @@ class OwnListenerSignalingTest {
         listener.register("pairing-1", psk)
         return address
     }
-
-    private fun urlOf(a: LanAddress) = "ws://${a.host}:${a.port}"
 
     private inner class Member(url: String) : SignalingListener {
         private val frames = LinkedBlockingQueue<String>()
