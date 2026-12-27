@@ -8,10 +8,12 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 JNI="$ROOT/apps/android/core-bindings/src/main/jniLibs"
 APK="${APK:-$ROOT/apps/android/app/build/outputs/apk/debug/guardedsleep-debug.apk}"
 CORE_MAX_BYTES="${CORE_MAX_BYTES:-15728640}"
-# Measured 2026-12-24: 38338786 bytes, and 47661522 bytes for the dev build with GS_SOUND=1 (sound
-# library and YAMNet model, job dev-apk-build); each limit leaves about 20 %.
+# Measured 2026-12-24: 38338786 bytes; the limit leaves about 20 %. The dev build with GS_SOUND=1
+# (sound library and YAMNet model, job dev-apk-build) measured 61906430 bytes in CI on 2026-12-27;
+# its first limit (58000000) came from a smaller local build and failed every CI build of that
+# job. Its limit leaves about 20 % too.
 apk_default=46000000
-[[ "${GS_SOUND:-0}" != "1" ]] || apk_default=58000000
+[[ "${GS_SOUND:-0}" != "1" ]] || apk_default=74000000
 APK_MAX_BYTES="${APK_MAX_BYTES:-$apk_default}"
 
 total=0
