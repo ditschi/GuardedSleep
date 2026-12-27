@@ -1,11 +1,18 @@
 package org.guardedsleep.app.ui.screens
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -14,11 +21,15 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import org.guardedsleep.app.R as AppR
 import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.ui.common.AppCard
 import org.guardedsleep.app.ui.common.Body
@@ -48,6 +59,18 @@ fun RoleScreen(controller: AppController, onSettings: () -> Unit = {}) {
         ScrollColumn(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             // The gear is the only way to the own relay, TURN and the only-local switch before
             // the first pairing (`device-setup` "Role choice").
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                BrandMark()
+                Text(
+                    stringResource(R.string.native_ui_common_app_name),
+                    Modifier.testTag("brand_name"),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Title(
                     stringResource(R.string.native_ui_role_title),
@@ -79,6 +102,29 @@ fun RoleScreen(controller: AppController, onSettings: () -> Unit = {}) {
             Body(stringResource(R.string.native_ui_role_order_hint), tag = "role_order_hint")
             PrivacyLine("role_privacy_note")
         }
+    }
+}
+
+/**
+ * The app's mark at 28 dp next to its name (`ui-appearance` "Brand mark"): the launcher foreground
+ * on the launcher background, so it cannot drift from the icon. The layer is the 108 dp adaptive
+ * canvas, of which 72 dp are visible, hence 42 dp. Decorative.
+ */
+@Composable
+private fun BrandMark(modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .size(28.dp)
+            .clip(RoundedCornerShape(7.dp))
+            .background(colorResource(AppR.color.ic_launcher_background))
+            .testTag("brand_mark"),
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(
+            painterResource(AppR.drawable.ic_launcher_foreground),
+            contentDescription = null,
+            Modifier.requiredSize(42.dp),
+        )
     }
 }
 
@@ -158,11 +204,10 @@ fun HomeScreen(
     ScreenRoot("home") {
         ScrollColumn(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Title(
-                    stringResource(R.string.native_ui_common_app_name),
-                    "home_title",
-                    Modifier.weight(1f),
-                )
+                BrandMark(Modifier.padding(end = 8.dp))
+                Box(Modifier.weight(1f).testTag("brand_name")) {
+                    Title(stringResource(R.string.native_ui_common_app_name), "home_title")
+                }
                 // The gear sits in the header; the whole 48 dp square is the target.
                 GlyphButton(GlyphLabel(Glyph.GEAR, settingsLabel, "settings_gear"), onSettings)
             }

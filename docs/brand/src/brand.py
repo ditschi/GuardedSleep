@@ -1,7 +1,7 @@
 # GuardedSleep A2b+ palette and SVG builders.
 from geo import build, poly_d, transform, scale_circles
 
-NIGHT = "#14202B"     # launcher background, dark tile
+NIGHT = "#0D0B16"     # launcher background, dark tile (Horizont sky)
 SAGE = "#5DBFA6"      # crescent on night
 CREAM = "#F6D79A"     # breath wave on night (warm cream)
 MINT = "#F2FAF5"      # light tile / light surfaces

@@ -30,6 +30,8 @@
   import Banner from "../lib/ui/Banner.svelte";
   import Button from "../lib/ui/Button.svelte";
   import Dialog from "../lib/ui/Dialog.svelte";
+  import Glyph from "../lib/ui/Glyph.svelte";
+  import type { GlyphName } from "../lib/ui/glyphs";
   import { formatClock } from "../lib/ui/format";
   import {
     NIGHT_MODE_CHOICES,
@@ -114,19 +116,19 @@
   type Page = "alerts" | "display" | "detection" | "talk" | "language" | "about" | "advanced";
   let page = $state<Page | null>(null);
 
-  const rows = $derived<ReadonlyArray<{ id: Page; label: MessageKey }>>([
+  const rows = $derived<ReadonlyArray<{ id: Page; label: MessageKey; icon: GlyphName }>>([
     ...($app.role === "baby"
       ? ([
-          { id: "detection", label: "native.ui.settings.group.soundDetection" },
-          { id: "talk", label: "webScreens.talk.settingsTitle" },
+          { id: "detection", label: "native.ui.settings.group.soundDetection", icon: "sound" },
+          { id: "talk", label: "webScreens.talk.settingsTitle", icon: "mic" },
         ] as const)
       : ([
-          { id: "alerts", label: "native.ui.settings.group.alerts" },
-          { id: "display", label: "native.ui.settings.group.display" },
+          { id: "alerts", label: "native.ui.settings.group.alerts", icon: "bell" },
+          { id: "display", label: "native.ui.settings.group.display", icon: "moon" },
         ] as const)),
-    { id: "language", label: "native.ui.settings.group.language" },
-    { id: "about", label: "native.ui.settings.group.about" },
-    { id: "advanced", label: "native.ui.settings.group.advanced" },
+    { id: "language", label: "native.ui.settings.group.language", icon: "more" },
+    { id: "about", label: "native.ui.settings.group.about", icon: "info" },
+    { id: "advanced", label: "native.ui.settings.group.advanced", icon: "settings" },
   ]);
 
   const pageTitle = $derived(rows.find((r) => r.id === page)?.label ?? null);
@@ -262,10 +264,11 @@
         <li>
           <button
             type="button"
-            class="gs-link-row"
+            class="gs-link-row gs-link-row--symbol"
             data-testid={`settings_row_${row.id}`}
             onclick={() => openRow(row.id)}
           >
+            <span class="gs-symbol-tile"><Glyph name={row.icon} /></span>
             <span>{$t(row.label)}</span>
           </button>
         </li>
@@ -273,7 +276,12 @@
     </ul>
 
     <div class="gs-stack gs-stack--tight">
-      <label for="settings-device-name" class="gs-group__title">
+      <label
+        for="settings-device-name"
+        class="gs-group__title gs-symbol-label"
+        data-testid="settings_device_name_label"
+      >
+        <span class="gs-symbol-tile"><Glyph name="edit" /></span>
         {$t("native.ui.settings.deviceName")}
       </label>
       <input
