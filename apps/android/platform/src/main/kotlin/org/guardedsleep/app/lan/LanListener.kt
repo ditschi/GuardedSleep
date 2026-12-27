@@ -496,8 +496,6 @@ internal class LanConnection(
     private companion object {
         const val HEAD_TIMEOUT_MS = 5_000L
         const val CLOSE_GRACE_MS = 2_000L
-        const val MAX_QUEUED_FRAMES = 64
-        const val MAX_QUEUED_BYTES = 256 * 1024
     }
 }
 

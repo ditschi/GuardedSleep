@@ -23,6 +23,10 @@ internal class OwnListenerSignaling(
         lan.ownTransport(url.raw, listener) ?: network.create(url, listener)
 }
 
+/** The bounds of one connection's queue, whether it is a socket or inside this process. */
+internal const val MAX_QUEUED_FRAMES = 64
+internal const val MAX_QUEUED_BYTES = 256 * 1024
+
 /** A connection as the listener's relay sees it: a network socket or the baby in this process. */
 internal interface RelayPeer {
     fun deliver(text: String)
@@ -145,10 +149,5 @@ internal class OwnConnection(
         class Message(val text: String, val bytes: Int) : Event
 
         data object Closed : Event
-    }
-
-    private companion object {
-        const val MAX_QUEUED_FRAMES = 64
-        const val MAX_QUEUED_BYTES = 256 * 1024
     }
 }
