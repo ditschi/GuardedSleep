@@ -37,11 +37,13 @@ import org.guardedsleep.app.ui.common.Clocks
 import org.guardedsleep.app.ui.common.OnOverKeyguard
 import org.guardedsleep.app.ui.common.ScreenRoot
 import org.guardedsleep.app.ui.common.StatusBar
+import org.guardedsleep.app.ui.common.StatusKind
 import org.guardedsleep.app.ui.common.TalkInterruptEffect
 import org.guardedsleep.app.ui.common.ToolRow
 import org.guardedsleep.app.ui.common.customPeerName
 import org.guardedsleep.app.ui.common.rememberElapsedNow
 import org.guardedsleep.app.ui.common.rememberWallNow
+import org.guardedsleep.app.ui.common.statusKindOf
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.AppState
 import org.guardedsleep.app.ui.model.Banner
@@ -52,6 +54,7 @@ import org.guardedsleep.app.ui.model.SettingsState
 import org.guardedsleep.app.ui.model.parentBanners
 import org.guardedsleep.app.ui.model.pausedAt
 import org.guardedsleep.app.ui.model.rankBanners
+import org.guardedsleep.app.ui.theme.LinkWarningTheme
 
 enum class ParentSheet {
     SILENCE,
@@ -95,6 +98,12 @@ internal class MonitorFrame(
     val runningAlertSetting = p.alertSetting ?: settings.defaultAlertSetting
     val clocks = Clocks(elapsed, wall)
     val paused = p.pausedAt(wall)
+
+    /** Level 1: the link is gone, the full-screen alert has not started yet. */
+    val linkWarned =
+        statusKindOf(p.link).let {
+            it == StatusKind.NOT_CONNECTED_YET || it == StatusKind.CANT_REACH
+        }
     val acknowledged = (p.link.acknowledgedUntilElapsedMs ?: 0L) > elapsed
     /** Verified once in this session: the link has had contact with the baby unit. */
     val verified = connected || p.link.lastAliveElapsedMs != null
@@ -157,13 +166,15 @@ fun ParentMonitorScreen(
     TalkInterruptEffect { controller.interruptTalk() }
     // A sheet or the rename dialog must not stay open on the locked phone.
     OnOverKeyguard { ui.sheet = null }
-    ScreenRoot("parent_monitor") {
-        Column(Modifier.fillMaxSize()) {
-            MonitorTopBars(frame, controller, ui, onSettings)
-            // Sheets and dialogs draw inside this box, so their scrim leaves the bar readable.
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                MonitorPanes(frame, controller, ui, bars)
-                MonitorSheets(frame, controller, ui)
+    LinkWarningTheme(frame.linkWarned) {
+        ScreenRoot("parent_monitor") {
+            Column(Modifier.fillMaxSize()) {
+                MonitorTopBars(frame, controller, ui, onSettings)
+                // Sheets and dialogs draw inside this box, so their scrim leaves the bar readable.
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    MonitorPanes(frame, controller, ui, bars)
+                    MonitorSheets(frame, controller, ui)
+                }
             }
         }
     }

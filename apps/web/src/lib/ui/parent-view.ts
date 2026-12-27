@@ -149,6 +149,16 @@ export function downForMs(link: LinkUi, nowElapsedMs: ElapsedMs): DurationMs {
   return start === null ? durationOf(0) : durationBetween(start, nowElapsedMs);
 }
 
+/**
+ * How long the link has been gone while the monitor is tinted (`connection-status` "Level 1 tints
+ * the monitor"), or null at every other stage. The stage is the bar's, so the two cannot differ.
+ */
+export function linkWarningOf(link: LinkUi, nowElapsedMs: ElapsedMs): DurationMs | null {
+  const kind = statusKindOf(link);
+  if (kind !== "not_connected_yet" && kind !== "cant_reach") return null;
+  return downForMs(link, nowElapsedMs);
+}
+
 /** The three stages of the full-screen connection alert. */
 export type AlertStage = "vibrating" | "loud" | "paused";
 

@@ -39,6 +39,7 @@
     connectionName,
     fullScreenOf,
     headlineOf,
+    linkWarningOf,
     pruneDismissed,
     silenceNotes,
     silenceStateKey,
@@ -155,6 +156,14 @@
 
   const connected = $derived($parent.link.phase === "connected");
   const headline = $derived(headlineOf($parent, $everySecond));
+  const linkWarning = $derived(linkWarningOf($parent.link, $everySecond.elapsedMs));
+  const linkWarned = $derived(linkWarning !== null);
+  // On the document, so the page behind the monitor and the status bar are tinted too.
+  $effect(() => {
+    if (!linkWarned) return;
+    document.documentElement.setAttribute("data-link-warning", "");
+    return () => document.documentElement.removeAttribute("data-link-warning");
+  });
   // The one line that says what this device does now; derived in `status-line.ts`, only worded here.
   const statusLine = $derived(
     statusLineOf($parent, $settings.defaultAlertSetting, $everySecond.wallMs),
@@ -420,6 +429,20 @@
       </p>
     {:else if statusLineText !== null}
       <p class="gs-status-line" data-testid="status_line">{statusLineText}</p>
+    {/if}
+
+    {#if linkWarning !== null}
+      <div class="gs-link-warning" data-testid="parent_warning">
+        <p class="gs-link-warning__line">
+          <Glyph name="alert" />
+          <span data-testid="parent_warning_line">{$t("native.ui.connAlert.cantHear")}</span>
+        </p>
+        <h2 class="gs-link-warning__headline">
+          <Glyph name="linkOff" />
+          <span data-testid="parent_warning_headline">{$t("native.ui.status.noConnection")}</span>
+        </h2>
+        <p data-testid="parent_warning_duration">{formatDurationWords($t, linkWarning)}</p>
+      </div>
     {/if}
 
     <BannerStack ontest={() => (probeOpen = true)} />

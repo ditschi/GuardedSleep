@@ -41,9 +41,9 @@ Scenarios: `connection-status/normal-night`, `connection-status/green-in-every-s
 
 Scenarios: `connection-status/outage-reaches-level-1`, `connection-status/outage-reaches-level-2`, `connection-status/level-1-at-night-failure`, `connection-status/link-back-during-level-1`, `connection-status/never-connected-in-this-run`, `connection-status/quiet-runs-when-level-1-starts`, `connection-status/tinted-monitor-next-to-the-battery-alert-failure`
 
-- [ ] 4.1 Red: acceptance DSL tests that drive the link to 25 s, 70 s and back at 40 s and read what the monitor model shows (add the verbs to `openspec/glossary/connection-status.md` and its `Acceptance` file); a Compose test for the palette in night mode; Vitest for the web view model.
-- [ ] 4.2 Green: add the warning monitor palette to the safety tokens (outside the schemes), the framed headline with the outage time, the dimmed Listen and Talk; add the copy keys for the headline in `locales/`. No sound, no vibration, no change to level 2.
-- [ ] 4.3 Web: the same in the Svelte parent screen. Commit with the tests green.
+- [x] 4.1 Red: acceptance DSL tests that drive the link to 25 s, 70 s and back at 40 s and read what the monitor model shows (add the verbs to `openspec/glossary/connection-status.md` and its `Acceptance` file); a Compose test for the palette in night mode; Vitest for the web view model.
+- [x] 4.2 Green: add the warning monitor palette to the safety tokens (outside the schemes), the framed headline with the outage time, the dimmed Listen and Talk; add the copy keys for the headline in `locales/`. No sound, no vibration, no change to level 2.
+- [x] 4.3 Web: the same in the Svelte parent screen. Commit with the tests green.
 
 ## 5. Slice: state words, sound strip and the fixed dock
 

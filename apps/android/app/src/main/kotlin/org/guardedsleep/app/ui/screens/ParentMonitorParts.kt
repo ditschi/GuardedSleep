@@ -2,6 +2,7 @@
 
 package org.guardedsleep.app.ui.screens
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -15,6 +16,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.guardedsleep.app.contract.R
@@ -45,12 +48,15 @@ import org.guardedsleep.app.ui.common.TalkStatusActions
 import org.guardedsleep.app.ui.common.TalkStatusView
 import org.guardedsleep.app.ui.common.TalkTile
 import org.guardedsleep.app.ui.common.formatClock
+import org.guardedsleep.app.ui.common.formatDurationWords
+import org.guardedsleep.app.ui.common.outageStartElapsedMs
 import org.guardedsleep.app.ui.common.peerDisplayName
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.ListenMode
 import org.guardedsleep.app.ui.model.OtherParentUi
 import org.guardedsleep.app.ui.model.SilenceStatus
+import org.guardedsleep.app.ui.theme.SafetyColors
 import org.guardedsleep.app.ui.theme.StateColors
 
 /**
@@ -71,12 +77,57 @@ internal fun ColumnScope.MonitorMiddle(
         ),
         tag = "monitor_monitored_name",
     )
+    if (frame.linkWarned) LinkWarningBox(frame)
     MiddleCards(frame, controller, ui)
     MiddleStatus(frame, ui, bars)
     ConnectionActions(frame, controller, ui)
     ManageEntry(frame.p.manageEntry, controller, ui)
     SensitivityEntry(frame.p.sensitivity, controller)
     InviteEntry(frame.p.inviteEntry, controller)
+}
+
+/** The framed headline of the tinted monitor (`connection-status` level 1). */
+@Composable
+private fun LinkWarningBox(frame: MonitorFrame) {
+    val palette = SafetyColors.linkWarning
+    val down =
+        (frame.elapsed - (frame.p.link.outageStartElapsedMs() ?: frame.elapsed)).coerceAtLeast(0L)
+    AppCard(
+        Modifier.border(2.dp, palette.accent, MaterialTheme.shapes.medium)
+            .testTag("parent_warning"),
+        container = palette.raised,
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            GlyphIcon(Glyph.EXCLAIM, palette.accent)
+            Text(
+                stringResource(R.string.native_ui_conn_alert_cant_hear),
+                Modifier.testTag("parent_warning_line"),
+                color = palette.text,
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        }
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            GlyphIcon(Glyph.BROKEN_LINK, palette.accent, Modifier.testTag("parent_warning_symbol"))
+            Text(
+                stringResource(R.string.native_ui_status_no_connection),
+                Modifier.testTag("parent_warning_headline").semantics { heading() },
+                color = palette.text,
+                style = MaterialTheme.typography.headlineMedium,
+            )
+        }
+        Text(
+            formatDurationWords(down),
+            Modifier.testTag("parent_warning_duration"),
+            color = palette.muted,
+            style = MaterialTheme.typography.titleMedium,
+        )
+    }
 }
 
 @Composable

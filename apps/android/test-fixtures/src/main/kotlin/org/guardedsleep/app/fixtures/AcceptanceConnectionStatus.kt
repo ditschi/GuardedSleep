@@ -1,12 +1,15 @@
 package org.guardedsleep.app.fixtures
 
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import org.guardedsleep.app.ui.model.CauseHint
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.OtherParentUi
 import org.guardedsleep.app.ui.model.ParentChipUi
 import org.guardedsleep.app.ui.model.ParentDevicesUi
+import org.guardedsleep.app.ui.model.TalkUi
+import org.guardedsleep.app.ui.model.TalkUnavailable
 
 /**
  * Acceptance verbs of the `connection-status` capability (Chain tones, the 5-minute prompt,
@@ -14,6 +17,38 @@ import org.guardedsleep.app.ui.model.ParentDevicesUi
  * `openspec/glossary/connection-status.md` only.
  */
 interface ConnectionStatusVerbs : DeviceContext {
+    /** The monitor is in its level 1 warning stage: the link is not up and escalation is 1. */
+    fun seesTheWarningStage() {
+        check(link.level == 1 && link.phase in OUTAGE_PHASES) {
+            "$role sees ${link.phase} at level ${link.level}, not the level 1 stage"
+        }
+    }
+
+    /** The outage the monitor counts has lasted [expected], within [OUTAGE_TOLERANCE]. */
+    fun seesTheOutageFor(expected: Duration) {
+        val start = link.downSinceElapsedMs ?: link.lastAliveElapsedMs
+        checkNotNull(start) { "$role counts no outage" }
+        val shown = (driver.elapsedMs() - start).milliseconds
+        check((shown - expected).absoluteValue <= OUTAGE_TOLERANCE) {
+            "$role counts an outage of $shown, not $expected"
+        }
+    }
+
+    /** Listen and Talk are off: the link is down and Talk says it is not connected. */
+    fun cannotListenOrTalk() {
+        check(link.phase != LinkPhase.CONNECTED) { "$role can listen" }
+        val talk = me.parent.value.talk
+        check(talk == TalkUi.Unavailable(TalkUnavailable.NOT_CONNECTED)) {
+            "$role sees talk $talk, not unavailable because not connected"
+        }
+    }
+
+    /** Parent: a Quiet is running. */
+    fun seesQuietRunning() {
+        val until = me.parent.value.pause?.untilWallMs
+        check(until != null && until > driver.wallMs()) { "$role runs no Quiet" }
+    }
+
     /**
      * Parent: taps "Stop monitoring" on the open prompt. The card button and the notification
      * action both call this one controller entry, with no confirmation in between.
@@ -186,3 +221,8 @@ interface ConnectionStatusVerbs : DeviceContext {
         const val CONNECTED_STEP_MS = 5_000L
     }
 }
+
+private val OUTAGE_PHASES = setOf(LinkPhase.CONNECTING, LinkPhase.RECONNECTING)
+
+/** The loss is noticed at the next heartbeat, so the counted outage may start a little late. */
+private val OUTAGE_TOLERANCE = 6.seconds

@@ -162,6 +162,13 @@
     --safety-kiosk-ok: #083320;
     --safety-kiosk-warn: #472400;
 
+    /* The level 1 tint of the parent monitor (`connection-status` "Level 1 tints the monitor"). */
+    --safety-monitor-bg: #1c1008;
+    --safety-monitor-ground: #2b190c;
+    --safety-monitor-raised: var(--safety-warn-container);
+    --safety-monitor-on: #fff3ea;
+    --safety-monitor-muted: #f0cdb2;
+
     --safety-noise-bg: #250a10;
     --safety-noise-surface: #35111a;
     --safety-noise-on: #fff0ee;
@@ -197,6 +204,39 @@
     --safety-battery-slab: #7a3d12;
     --safety-battery-on-slab: #ffe9d8;
     --safety-battery-slab-border: var(--safety-warn);
+  }
+
+  /* While the link is gone at level 1 the whole monitor takes the warning palette. The selector is
+     stronger than every scheme and theme rule, so night mode and Day leave it as it is. */
+  html[data-link-warning][data-scheme],
+  html[data-link-warning][data-theme],
+  html[data-link-warning]:root:root {
+    color-scheme: dark;
+    --gs-bg: var(--safety-monitor-bg);
+    --gs-surface: var(--safety-monitor-raised);
+    --gs-surface-low: var(--safety-monitor-ground);
+    --gs-surface-variant: var(--safety-monitor-raised);
+    --gs-surface-highest: var(--safety-monitor-raised);
+    --gs-on-bg: var(--safety-monitor-on);
+    --gs-on-surface-variant: var(--safety-monitor-muted);
+    --gs-outline: var(--safety-monitor-muted);
+    --gs-border: var(--safety-monitor-raised);
+    --gs-primary: var(--safety-warn);
+    --gs-on-primary: var(--safety-monitor-bg);
+    --gs-primary-container: var(--safety-monitor-raised);
+    --gs-on-primary-container: var(--safety-monitor-on);
+    --gs-secondary-container: var(--safety-monitor-raised);
+    --gs-on-secondary-container: var(--safety-monitor-on);
+    --gs-tertiary: var(--safety-warn);
+    --gs-on-tertiary: var(--safety-monitor-bg);
+    --gs-tertiary-container: var(--safety-monitor-raised);
+    --gs-on-tertiary-container: var(--safety-monitor-on);
+    --gs-ok: var(--safety-ok);
+    --gs-warn: var(--safety-warn);
+    --gs-bad: var(--safety-alert);
+    --gs-chip: var(--safety-monitor-raised);
+    --gs-on-chip: var(--safety-monitor-on);
+    --gs-focus: var(--safety-warn);
   }
 
   /* Dusk: dark, the default (also without the attribute). */

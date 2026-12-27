@@ -799,6 +799,34 @@
     margin: 0;
     font-weight: 600;
   }
+  /* The framed "No connection" block of a tinted monitor (`connection-status` level 1). */
+  .gs-link-warning {
+    display: grid;
+    gap: var(--gs-space-2);
+    padding: var(--gs-space-4);
+    border: 2px solid var(--safety-warn);
+    border-radius: var(--gs-radius-l);
+    background: var(--safety-monitor-raised);
+    color: var(--safety-monitor-on);
+  }
+  .gs-link-warning__line,
+  .gs-link-warning__headline {
+    display: flex;
+    align-items: center;
+    gap: var(--gs-space-2);
+    margin: 0;
+  }
+  .gs-link-warning__headline {
+    font-family: var(--gs-font-display);
+    font-size: 2rem;
+    line-height: 1.1;
+  }
+  .gs-link-warning .gs-glyph {
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    color: var(--safety-warn);
+  }
   .gs-tools {
     display: flex;
     flex-wrap: wrap;

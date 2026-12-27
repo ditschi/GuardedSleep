@@ -56,6 +56,20 @@ data class AlertPalette(
 )
 
 /**
+ * The palette the parent monitor takes at escalation level 1 (`connection-status` "Level 1 tints
+ * the monitor"): [background] behind everything, [ground] for panels and the dock, [raised] for
+ * tiles.
+ */
+data class WarningPalette(
+    val background: Color,
+    val ground: Color,
+    val raised: Color,
+    val text: Color,
+    val muted: Color,
+    val accent: Color,
+)
+
+/**
  * Safety roles and alert palettes (design section 10). They live outside every [ColorScheme]: Dusk,
  * Day and Ember (night mode) all provide this same object, so "orange" and "red" never change
  * meaning or brightness with the scheme. Values are the Dusk tokens of `mockup/gen_css.py`.
@@ -69,6 +83,15 @@ object SafetyColors {
     val warnContainer = Color(0xFF3E2719)
     val alert = Color(0xFFFF948A)
     val alertContainer = Color(0xFF4A1B1C)
+    val linkWarning =
+        WarningPalette(
+            background = Color(0xFF1C1008),
+            ground = Color(0xFF2B190C),
+            raised = warnContainer,
+            text = Color(0xFFFFF3EA),
+            muted = Color(0xFFF0CDB2),
+            accent = warn,
+        )
     val caution = Color(0xFFE3C978)
     val cautionContainer = Color(0xFF363019)
     /** Used as a dot or glyph only while everything is calm. */
@@ -387,6 +410,61 @@ fun GuardedSleepTheme(
         MaterialTheme(
             colorScheme = active.colorScheme(),
             typography = appTypography(),
+            content = content,
+        )
+    }
+}
+
+private val LinkWarningScheme =
+    with(SafetyColors.linkWarning) {
+        DuskScheme.copy(
+            primary = accent,
+            onPrimary = background,
+            primaryContainer = raised,
+            onPrimaryContainer = text,
+            secondary = muted,
+            onSecondary = background,
+            secondaryContainer = raised,
+            onSecondaryContainer = text,
+            tertiary = accent,
+            onTertiary = background,
+            tertiaryContainer = raised,
+            onTertiaryContainer = text,
+            background = background,
+            onBackground = text,
+            surface = background,
+            onSurface = text,
+            surfaceVariant = raised,
+            onSurfaceVariant = muted,
+            surfaceContainerLowest = background,
+            surfaceContainerLow = ground,
+            surfaceContainer = ground,
+            surfaceContainerHigh = raised,
+            surfaceContainerHighest = raised,
+            outline = muted,
+            outlineVariant = raised,
+        )
+    }
+
+private val LinkWarningApp =
+    with(SafetyColors.linkWarning) {
+        DuskApp.copy(neutralChip = raised, onNeutralChip = text, secondaryText = muted)
+    }
+
+/**
+ * While [active], the content takes the warning palette whatever the scheme is, night mode included
+ * (`connection-status` "Level 1 tints the monitor"). The call shape never changes, so the content
+ * keeps its state when the tint starts or ends.
+ */
+@Composable
+fun LinkWarningTheme(active: Boolean, content: @Composable () -> Unit) {
+    CompositionLocalProvider(
+        LocalAppColors provides if (active) LinkWarningApp else LocalAppColors.current
+    ) {
+        MaterialTheme(
+            colorScheme = if (active) LinkWarningScheme else MaterialTheme.colorScheme,
+            typography = MaterialTheme.typography,
+            shapes = MaterialTheme.shapes,
             content = content,
         )
     }

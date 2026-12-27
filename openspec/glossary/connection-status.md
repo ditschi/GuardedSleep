@@ -42,3 +42,7 @@ Rows of the acceptance vocabulary for this capability (see [`openspec/glossary.m
 | other-parent line             | `seesOtherParentLine`            | The parent's quiet line says another parent device is (not) connected.                      |
 | no other-parent line          | `seesNoOtherParentLine`          | The parent shows no other-parent line.                                                      |
 | stays connected               | `staysConnectedFor`              | The device shows Connected at every moment while the given time passes.                     |
+| level 1 stage                 | `seesTheWarningStage`            | The link is not up and the escalation level is 1.                                           |
+| outage time                   | `seesTheOutageFor`               | The outage the monitor counts has lasted the given time.                                    |
+| no listen or talk             | `cannotListenOrTalk`             | The link is down and Talk is unavailable because not connected.                             |
+| Quiet running                 | `seesQuietRunning`               | A Quiet is running on the parent device.                                                    |
