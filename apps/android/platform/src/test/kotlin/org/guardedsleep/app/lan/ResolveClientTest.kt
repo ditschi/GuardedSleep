@@ -12,7 +12,7 @@ import org.robolectric.annotation.Config
 
 /** The renewal of a stuck client relies on the framework making one `NsdManager` per context. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [29])
+@Config(sdk = [30])
 class ResolveClientTest {
     @Test
     fun theConfigurationContextGivesAnotherClientThanTheApplication() {
