@@ -256,6 +256,25 @@ fn a_platform_without_a_path_never_opens_its_own_address() {
 }
 
 #[test]
+fn an_own_ipv6_address_is_the_same_in_every_spelling() {
+    // spec: offline-lan/pc-baby-unit-keeps-off-its-own-address
+    let mut l = started_baby(vec![
+        relay("wss://relay.test"),
+        lan("ws://[fd00:0:0:0:0:0:0:1]:8787"),
+    ]);
+    let mut seen = l.handle(1, listener_at("fd00:0:0:0:0:0:0:1", false));
+    for now in (2_000..120_000).step_by(1_000) {
+        seen.extend(l.handle(now, LinkInput::Tick));
+    }
+    assert!(l.is_own_address("ws://[fd00::1]:8787"));
+    assert!(
+        opened(&seen).iter().all(|url| url == "wss://relay.test"),
+        "{:?}",
+        opened(&seen)
+    );
+}
+
+#[test]
 fn the_own_mailbox_opens_again_at_once_when_verification_is_lost() {
     // spec: offline-lan/both-units-meet-on-the-baby-s-listener
     let mut l = started_baby(vec![relay("wss://relay.test")]);

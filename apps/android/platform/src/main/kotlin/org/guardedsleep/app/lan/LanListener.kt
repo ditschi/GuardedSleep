@@ -43,15 +43,15 @@ class LanListener(
     private val random = SecureRandom()
     private var session: Session? = null
 
-    /** The URL last given out, and every one of this process: a stale own one opens no socket. */
-    private var currentUrl: String? = null
-    private val givenUrls = mutableSetOf<String>()
+    /** The address last given out, and every one of this process: a stale own one opens no socket. */
+    private var current: LanEndpoint? = null
+    private val given = mutableSetOf<LanEndpoint>()
 
     @Synchronized
     override fun open(): LanAddress? {
         val address = bound()
-        currentUrl = address?.wsUrl
-        currentUrl?.let { givenUrls += it }
+        current = address?.let { LanEndpoint.of(it.wsUrl) }
+        current?.let { given += it }
         return address
     }
 
@@ -61,8 +61,8 @@ class LanListener(
     /** The connection inside the process for an own [url]; null for any other address. */
     @Synchronized
     internal fun ownTransport(url: String, listener: SignalingListener): SignalingTransport? {
-        if (url !in givenUrls) return null
-        return OwnConnection(session?.takeIf { url == currentUrl }, listener)
+        val own = LanEndpoint.of(url)?.takeIf { it in given } ?: return null
+        return OwnConnection(session?.takeIf { own == current }, listener)
     }
 
     private fun bound(): LanAddress? {
@@ -101,7 +101,7 @@ class LanListener(
     override fun close() {
         val closing = session ?: return
         session = null
-        currentUrl = null
+        current = null
         advertiser.stop()
         closing.stop()
         locks.release()

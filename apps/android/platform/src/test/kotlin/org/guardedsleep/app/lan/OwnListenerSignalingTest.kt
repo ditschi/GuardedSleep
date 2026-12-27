@@ -249,6 +249,16 @@ class OwnListenerSignalingTest {
         assertEquals(emptyList<String>(), network.urls)
     }
 
+    // spec: offline-lan/both-units-meet-on-the-baby-s-listener
+    @Test
+    fun anIpv6AddressInTheCoresShortFormIsStillTheOwnOne() {
+        // Android reports every group; the core writes the address back compressed.
+        host = "fd00:0:0:0:0:0:0:1"
+        val address = openRegistered()
+        Member("ws://[fd00::1]:${address.port}").admit()
+        assertEquals("no socket for the own address", emptyList<String>(), network.urls)
+    }
+
     @Test
     fun everyOtherAddressGoesToTheNetworkFactory() {
         openRegistered()
