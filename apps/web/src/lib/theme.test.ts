@@ -417,29 +417,27 @@ describe("theme.css matches Theme.kt", () => {
     ["day", "DayScheme", "DayApp"],
     ["ember", "EmberScheme", "EmberApp"],
   ] as const;
-  const schemeMap: ReadonlyArray<readonly [string, string]> = [
-    ["--gs-bg", "background"],
-    ["--gs-surface", "surfaceContainer"],
-    ["--gs-surface-low", "surfaceContainerLow"],
-    ["--gs-surface-variant", "surfaceVariant"],
-    ["--gs-surface-highest", "surfaceContainerHighest"],
-    ["--gs-on-bg", "onBackground"],
-    ["--gs-on-surface-variant", "onSurfaceVariant"],
-    ["--gs-outline", "outline"],
-    ["--gs-border", "outlineVariant"],
-    ["--gs-primary", "primary"],
-    ["--gs-on-primary", "onPrimary"],
-    ["--gs-primary-container", "primaryContainer"],
-    ["--gs-on-primary-container", "onPrimaryContainer"],
-    ["--gs-secondary-container", "secondaryContainer"],
-    ["--gs-on-secondary-container", "onSecondaryContainer"],
-    ["--gs-tertiary", "tertiary"],
-    ["--gs-on-tertiary", "onTertiary"],
-    ["--gs-tertiary-container", "tertiaryContainer"],
-    ["--gs-on-tertiary-container", "onTertiaryContainer"],
-    ["--gs-error", "error"],
-    ["--gs-on-error", "onError"],
-  ];
+  // Tokens whose CSS name is not the Compose role name in kebab case.
+  const renamed = {
+    bg: "background",
+    surface: "surfaceContainer",
+    "surface-low": "surfaceContainerLow",
+    "surface-highest": "surfaceContainerHighest",
+    "on-bg": "onBackground",
+    border: "outlineVariant",
+  };
+  const sameName = [
+    "surface-variant on-surface-variant outline error on-error",
+    "primary on-primary primary-container on-primary-container",
+    "secondary-container on-secondary-container",
+    "tertiary on-tertiary tertiary-container on-tertiary-container",
+  ]
+    .join(" ")
+    .split(" ")
+    .map((token) => [token, token.replace(/-(\w)/g, (_, c: string) => c.toUpperCase())] as const);
+  const schemeMap = [...Object.entries(renamed), ...sameName].map(
+    ([token, name]) => [`--gs-${token}`, name] as const,
+  );
   const appMap: ReadonlyArray<readonly [string, string]> = [
     ["--gs-ok", "ok"],
     ["--gs-warn", "warn"],
