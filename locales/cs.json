@@ -1011,7 +1011,7 @@
       "permissions": {
         "title": "Povolte, co GuardedSleep potřebuje",
         "intro": "Udělejte to jednou teď a nic vás později nevyruší. Každou položku můžete odložit.",
-        "allowAll": "Povolit vše",
+        "count": "Povoleno: {allowed} z {total}",
         "mic": {
           "title": "Mikrofon",
           "why": "Dětské zařízení díky tomu slyší místnost a vy můžete z rodičovského zařízení mluvit na své dítě."

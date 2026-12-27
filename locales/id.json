@@ -1011,7 +1011,7 @@
       "permissions": {
         "title": "Izinkan yang dibutuhkan GuardedSleep",
         "intro": "Lakukan sekali sekarang agar tidak terganggu nanti. Setiap item boleh ditunda.",
-        "allowAll": "Izinkan semua",
+        "count": "{allowed} dari {total} diizinkan",
         "mic": {
           "title": "Mikrofon",
           "why": "Membuat perangkat bayi mendengar ruangan dan memungkinkan Anda berbicara dengan anak dari perangkat orang tua."

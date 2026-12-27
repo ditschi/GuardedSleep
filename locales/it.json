@@ -1011,7 +1011,7 @@
       "permissions": {
         "title": "Consenti ciò che serve a GuardedSleep",
         "intro": "Fallo una volta ora e nulla ti interromperà dopo. Puoi rimandare ogni voce.",
-        "allowAll": "Consenti tutto",
+        "count": "{allowed} di {total} consentiti",
         "mic": {
           "title": "Microfono",
           "why": "Permette al dispositivo del bambino di sentire la stanza e a te di parlare con tuo figlio dal dispositivo del genitore."

@@ -1011,7 +1011,7 @@
       "permissions": {
         "title": "GuardedSleep'in ihtiyaç duyduklarına izin verin",
         "intro": "Bunu şimdi bir kez yapın, sonra hiçbir şey sizi bölmesin. Her öğeyi sonraya bırakabilirsiniz.",
-        "allowAll": "Hepsine izin ver",
+        "count": "{total} izinden {allowed} tanesi verildi",
         "mic": {
           "title": "Mikrofon",
           "why": "Bebek cihazının odayı duymasını ve ebeveyn cihazından çocuğunuzla konuşmanızı sağlar."

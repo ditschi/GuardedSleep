@@ -5,11 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -31,7 +28,6 @@ import org.guardedsleep.app.ui.common.ScrollColumn
 import org.guardedsleep.app.ui.common.SecondaryButton
 import org.guardedsleep.app.ui.common.SystemSettings
 import org.guardedsleep.app.ui.common.Title
-import org.guardedsleep.app.ui.common.findActivity
 import org.guardedsleep.app.ui.common.rememberPermissionRequest
 import org.guardedsleep.app.ui.model.AppController
 
@@ -88,41 +84,6 @@ private fun settingsIntent(ctx: Context, row: PermissionRow): Intent =
         PermissionRow.BACKGROUND -> SystemSettings.batteryOptimization(ctx)
     }
 
-/** The special settings "Allow all" opens in turn (the runtime ones come first, in one dialog). */
-private val SpecialRows =
-    listOf(PermissionRow.FULL_SCREEN, PermissionRow.DND, PermissionRow.BACKGROUND)
-
-private const val APP_SETTINGS = "APP_SETTINGS"
-
-/** The special settings still to open after "Allow all", one by one as the user returns. */
-@Stable
-private class SpecialQueue(private val ctx: Context) {
-    private var queue by mutableStateOf(listOf<String>())
-
-    /** Whether one of the settings is open right now. */
-    var waiting by mutableStateOf(false)
-
-    fun set(items: List<String>) {
-        queue = items
-    }
-
-    fun advance() {
-        while (queue.isNotEmpty()) {
-            val next = queue.first()
-            queue = queue.drop(1)
-            val intent =
-                if (next == APP_SETTINGS) SystemSettings.appDetails(ctx)
-                else {
-                    val row = PermissionRow.valueOf(next)
-                    if (granted(ctx, row)) continue else settingsIntent(ctx, row)
-                }
-            waiting = true
-            SystemSettings.launch(ctx, intent)
-            return
-        }
-    }
-}
-
 /** What each row's "Allow" does: the runtime dialogs, or the matching system screen. */
 private class RowRequests(
     private val ctx: Context,
@@ -140,45 +101,24 @@ private class RowRequests(
     }
 }
 
-private fun specialRowNames(rows: List<PermissionRow>) =
-    SpecialRows.filter { it in rows }.map { it.name }
-
 /**
  * S01b: the first-start permission screen, shown once before the role choice (`device-setup`
- * "Permissions on first start"). "Allow all" asks for the runtime permissions in one dialog
- * sequence, then opens the remaining system settings one by one as the user returns; every row can
- * also be allowed alone or put off. Nothing blocks: Continue is always possible.
+ * "Permissions on first start"). Every row is allowed on its own or put off; there is no "allow
+ * all", because Android has no such request. Nothing blocks: Continue is always possible.
  */
 @Composable
 fun PermissionsScreen(controller: AppController) {
     val ctx = LocalContext.current
-    val activity = ctx.findActivity()
     val rows = remember { permissionRows() }
     var refresh by remember { mutableIntStateOf(0) }
     var later by rememberSaveable { mutableStateOf(setOf<String>()) }
-    val queue = remember { SpecialQueue(ctx) }
     LifecycleResumeEffect(Unit) {
         refresh++
-        if (queue.waiting) {
-            queue.waiting = false
-            queue.advance()
-        }
         onPauseOrDispose {}
     }
     val states =
         remember(refresh) {
             rows.associateWith { if (granted(ctx, it)) RowState.DONE else RowState.TODO }
-        }
-    val multi =
-        rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-            results ->
-            refresh++
-            // A refused runtime permission with no dialog left needs the app's settings.
-            val stuck = results.any { (p, ok) ->
-                !ok && activity != null && !activity.shouldShowRequestPermissionRationale(p)
-            }
-            queue.set((if (stuck) listOf(APP_SETTINGS) else emptyList()) + specialRowNames(rows))
-            queue.advance()
         }
     val mic = rememberPermissionRequest(Manifest.permission.RECORD_AUDIO) { refresh++ }
     val camera = rememberPermissionRequest(Manifest.permission.CAMERA) { refresh++ }
@@ -195,18 +135,6 @@ fun PermissionsScreen(controller: AppController) {
         states,
         later,
         PermissionActions(
-            onAllowAll = {
-                val missing =
-                    rows
-                        .filter { it in RuntimePermissions && states[it] != RowState.DONE }
-                        .map { RuntimePermissions.getValue(it) }
-                if (missing.isEmpty()) {
-                    queue.set(specialRowNames(rows))
-                    queue.advance()
-                } else {
-                    multi.launch(missing.toTypedArray())
-                }
-            },
             onAllow = requests::allow,
             onLater = { later = later + it.tag },
             onContinue = { controller.completePermissionsIntro() },
@@ -216,7 +144,6 @@ fun PermissionsScreen(controller: AppController) {
 
 /** What the permission screen's buttons do. */
 class PermissionActions(
-    val onAllowAll: () -> Unit,
     val onAllow: (PermissionRow) -> Unit,
     val onLater: (PermissionRow) -> Unit,
     val onContinue: () -> Unit,
@@ -238,17 +165,16 @@ fun PermissionsContent(
                 stringResource(R.string.native_ui_permissions_intro),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            Body(
+                stringResource(
+                    R.string.native_ui_permissions_count,
+                    rows.count { states[it] == RowState.DONE },
+                    rows.size,
+                ),
+                tag = "permissions_count",
+            )
             for (row in rows) {
                 PermissionRowCard(row, states[row] ?: RowState.TODO, row.tag in later, actions)
-            }
-            if (!allDone) {
-                PrimaryButton(
-                    ControlLabel(
-                        stringResource(R.string.native_ui_permissions_allow_all),
-                        "permissions_allow_all",
-                    ),
-                    actions.onAllowAll,
-                )
             }
             val label =
                 ControlLabel(

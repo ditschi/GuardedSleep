@@ -1011,7 +1011,7 @@
       "permissions": {
         "title": "Tillåt det GuardedSleep behöver",
         "intro": "Gör det en gång nu, så avbryts du inte senare. Du kan skjuta upp varje punkt.",
-        "allowAll": "Tillåt alla",
+        "count": "{allowed} av {total} tillåtna",
         "mic": {
           "title": "Mikrofon",
           "why": "Låter barnenheten höra rummet och låter dig tala med ditt barn från föräldraenheten."

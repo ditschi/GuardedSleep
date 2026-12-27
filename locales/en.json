@@ -1117,7 +1117,7 @@
       "permissions": {
         "title": "Allow what GuardedSleep needs",
         "intro": "Do this once now, so nothing interrupts you later. You can put any item off.",
-        "allowAll": "Allow all",
+        "count": "{allowed} of {total} allowed",
         "mic": {
           "title": "Microphone",
           "why": "Lets the baby device hear the room, and lets you talk to your child from the parent device."

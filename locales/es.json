@@ -1015,7 +1015,7 @@
       "permissions": {
         "title": "Permite lo que GuardedSleep necesita",
         "intro": "Hazlo una vez ahora y nada te interrumpirá después. Puedes dejar cualquier punto para más tarde.",
-        "allowAll": "Permitir todo",
+        "count": "{allowed} de {total} permitidos",
         "mic": {
           "title": "Micrófono",
           "why": "Permite que el dispositivo del bebé oiga la habitación y que hables con tu hijo desde el dispositivo de los padres."

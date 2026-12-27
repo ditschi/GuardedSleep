@@ -1011,7 +1011,7 @@
       "permissions": {
         "title": "Permite ce are nevoie GuardedSleep",
         "intro": "Fă asta o singură dată acum și nimic nu te va întrerupe mai târziu. Poți amâna oricare element.",
-        "allowAll": "Permite tot",
+        "count": "Permise: {allowed} din {total}",
         "mic": {
           "title": "Microfon",
           "why": "Permite dispozitivului copilului să audă camera și ție să vorbești cu copilul de pe dispozitivul părintelui."

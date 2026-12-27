@@ -1011,7 +1011,7 @@
       "permissions": {
         "title": "允许 GuardedSleep 所需的权限",
         "intro": "现在一次设置好，以后就不会被打断。任何一项都可以稍后再说。",
-        "allowAll": "全部允许",
+        "count": "已允许 {allowed}/{total} 项",
         "mic": {
           "title": "麦克风",
           "why": "让宝宝设备听到房间的声音，也让您能通过家长设备对孩子说话。"

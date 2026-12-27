@@ -74,9 +74,9 @@ Scenarios: `device-setup/baby-only-device`, `device-setup/both-roles-with-the-pa
 
 Scenarios: `device-setup/allow-all` (the kept title; it now asserts that the button is gone), `device-setup/one-row-at-a-time`, `device-setup/continue-with-rows-open-failure`
 
-- [ ] 8.1 Red: Compose tests of `PermissionsScreen` with a fake permission state: no control with the tag `permissions_allow_all`, a count line "2 of 6 allowed", one row opening only its own request, and Continue with four rows open.
-- [ ] 8.2 Green: remove "Allow all" and its sequence, add the count line and its copy key, keep the six rows, the order before the role choice and "Later". Remove the unused copy key from every locale.
-- [ ] 8.3 Commit with the tests green.
+- [x] 8.1 Red: Compose tests of `PermissionsScreen` with a fake permission state: no control with the tag `permissions_allow_all`, a count line "2 of 6 allowed", one row opening only its own request, and Continue with four rows open.
+- [x] 8.2 Green: remove "Allow all" and its sequence, add the count line and its copy key, keep the six rows, the order before the role choice and "Later". Remove the unused copy key from every locale.
+- [x] 8.3 Commit with the tests green.
 
 ## 9. Slice: Settings symbols and the brand mark
 

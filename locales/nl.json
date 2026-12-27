@@ -1011,7 +1011,7 @@
       "permissions": {
         "title": "Sta toe wat GuardedSleep nodig heeft",
         "intro": "Doe dit nu één keer, dan word je later niet onderbroken. Je kunt elk onderdeel uitstellen.",
-        "allowAll": "Alles toestaan",
+        "count": "{allowed} van {total} toegestaan",
         "mic": {
           "title": "Microfoon",
           "why": "Zodat het babyapparaat de kamer hoort en je vanaf het ouderapparaat tegen je kind kunt praten."
