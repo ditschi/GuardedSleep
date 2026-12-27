@@ -139,6 +139,25 @@
     background: var(--safety-grey-container);
     color: var(--safety-on-grey);
   }
+  /* "More" at the end of the monitor's bar. */
+  .gs-status-bar__more {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 3rem;
+    height: 3rem;
+    margin-inline-start: auto;
+    padding: 0;
+    border: 0;
+    border-radius: var(--gs-radius-full);
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+  }
+  .gs-status-bar__battery ~ .gs-status-bar__more {
+    margin-inline-start: 0;
+  }
   .gs-status-bar__text {
     display: flex;
     flex: 1;

@@ -23,6 +23,7 @@
   import { laptopGateStage } from "../lib/ui/laptop-gate";
   import ListenButton from "../lib/ui/ListenButton.svelte";
   import ListenLine from "../lib/ui/ListenLine.svelte";
+  import { monitorMore } from "../lib/ui/monitor-more";
   import RestoredCard from "../lib/ui/RestoredCard.svelte";
   import { CONNECTION_PATH_KEY, MB_PER_NIGHT_PER_KBPS } from "../lib/ui/night-choices";
   import SensitivityControl from "../lib/ui/SensitivityControl.svelte";
@@ -207,6 +208,20 @@
     if (end === "lost" && name === null) return $t("webScreens.parent.childLostNoName");
     return $t(CHILD_END_KEY[end], { name: name ?? $t("webScreens.parent.otherParent") });
   }
+  // On screen the state words lead and the time stands below; the black screen keeps one sentence.
+  const stateWords = $derived.by((): { words: string; since: string } | null => {
+    const key =
+      headline.kind === "all_quiet"
+        ? "native.ui.parent.allQuiet"
+        : headline.kind === "room_active"
+          ? "native.ui.parent.roomActive"
+          : headline.kind === "sound_since"
+            ? "native.ui.parent.soundDetected"
+            : null;
+    if (key === null || !("sinceWallMs" in headline)) return null;
+    const time = formatClock(headline.sinceWallMs, $locale);
+    return { words: $t(key), since: $t("native.ui.noiseAlert.counterLabel", { time }) };
+  });
   const headlineText = $derived.by(() => {
     const clock = (ms: number): string => formatClock(ms, $locale);
     switch (headline.kind) {
@@ -324,6 +339,12 @@
     }
   });
   let moreOpen = $state(false);
+  monitorMore.set(() => {
+    // The bar is outside the monitor, so its tap would not reach the first-tap unlock.
+    unlockOnFirstTap();
+    moreOpen = true;
+  });
+  onDestroy(() => monitorMore.set(null));
   let stopOpen = $state(false);
   let renameOpen = $state(false);
   let blackOpen = $state(false);
@@ -487,8 +508,11 @@
           class="gs-headline"
           data-testid={headline.kind === "room_active" ? "room_activity" : "parent_headline"}
         >
-          {headlineText}
+          {stateWords?.words ?? headlineText}
         </h1>
+        {#if stateWords}
+          <p class="gs-hero__since" data-testid="parent_headline_since">{stateWords.since}</p>
+        {/if}
         <p class="gs-hero__sub" data-testid="monitor_monitored_name">
           {$t("native.ui.monitor.monitoring", {
             name: connectionName($app.peerName) ?? $t("native.ui.common.babyUnitDefault"),
@@ -625,54 +649,50 @@
           onextend={() => controller.extendListen()}
           onstop={() => controller.setListen("off")}
         />
-      {:else}
-        <ListenButton
-          enabled={connected}
-          onstart={() => controller.setListen("on")}
-          testid="parent_listen"
-        />
       {/if}
-      <div class="gs-dock__tiles">
-        <TalkButton
-          talk={$parent}
-          web={$webTalk}
-          nowMs={$everySecond.elapsedMs}
-          nowWallMs={$everySecond.wallMs}
-          bind:hint={talkHint}
-          onpress={() => controller.setTalk(true)}
-          onrelease={() => controller.setTalk(false)}
-        />
-        <button
-          type="button"
-          class="gs-tile"
-          data-kind="pause"
-          data-paused={pauseActive || undefined}
-          data-testid="alert_pause_button"
-          aria-pressed={pauseActive}
-          onclick={() => {
-            if (!pauseActive) controller.startPause();
-          }}
-        >
-          <Glyph name="pauseZ" />
-          <span class="gs-tile__text">
-            <span class="gs-tile__label">{$t("native.ui.pause.chip")}</span>
-          </span>
-        </button>
-        <button
-          type="button"
-          class="gs-tile"
-          data-kind="more"
-          data-testid="parent_overflow"
-          onclick={() => (moreOpen = true)}
-        >
-          <Glyph name="more" />
-          <span class="gs-tile__text">
-            <span class="gs-tile__label">{$t("native.ui.common.more")}</span>
-          </span>
-        </button>
+      <div class="gs-dock__row">
+        <div class="gs-dock__cell">
+          <ListenButton
+            enabled={connected}
+            on={$parent.listen === "on"}
+            variant="dock"
+            onstart={() => controller.setListen("on")}
+            onstop={() => controller.setListen("off")}
+            testid="parent_listen"
+          />
+        </div>
+        <div class="gs-dock__cell">
+          <TalkButton
+            talk={$parent}
+            web={$webTalk}
+            nowMs={$everySecond.elapsedMs}
+            nowWallMs={$everySecond.wallMs}
+            bind:hint={talkHint}
+            onpress={() => controller.setTalk(true)}
+            onrelease={() => controller.setTalk(false)}
+          />
+        </div>
       </div>
-      <!-- The one Stop entry: always in view and outlined, so it is secondary to Listen and the
-           tiles; it only opens the confirmation. -->
+      <button
+        type="button"
+        class="gs-quiet"
+        data-paused={pauseActive || undefined}
+        data-urgent={$parent.noiseAlertActive || undefined}
+        data-testid="alert_pause_button"
+        aria-pressed={pauseActive}
+        onclick={() => {
+          if (!pauseActive) controller.startPause();
+        }}
+      >
+        <Glyph name="pauseZ" />
+        {pauseActive && $parent.pause
+          ? $t("native.ui.pause.quietUntil", {
+              time: formatClock($parent.pause.untilWallMs, $locale),
+            })
+          : $t("native.ui.pause.chip")}
+      </button>
+      <!-- The one Stop entry: always in view and outlined, so it is secondary to Listen, Talk and
+           Quiet; it only opens the confirmation. -->
       <Button variant="outline-danger" block testid="parent_stop" onclick={() => (stopOpen = true)}>
         {$t("native.ui.parent.stop")}
       </Button>

@@ -37,6 +37,7 @@ import org.guardedsleep.app.ui.common.Clocks
 import org.guardedsleep.app.ui.common.OnOverKeyguard
 import org.guardedsleep.app.ui.common.ScreenRoot
 import org.guardedsleep.app.ui.common.StatusBar
+import org.guardedsleep.app.ui.common.StatusBarEnd
 import org.guardedsleep.app.ui.common.StatusKind
 import org.guardedsleep.app.ui.common.TalkInterruptEffect
 import org.guardedsleep.app.ui.common.ToolRow
@@ -194,10 +195,14 @@ private fun MonitorTopBars(
         p.link,
         frame.name,
         backgroundProtection = frame.app.backgroundProtection,
-        babyBattery =
-            p.peer.batteryPct
-                .takeIf { frame.connected }
-                ?.let { BatteryReading(it, p.peer.charging == true) },
+        end =
+            StatusBarEnd(
+                babyBattery =
+                    p.peer.batteryPct
+                        .takeIf { frame.connected }
+                        ?.let { BatteryReading(it, p.peer.charging == true) },
+                onMore = { ui.sheet = ParentSheet.MORE },
+            ),
     )
     Spacer(Modifier.height(6.dp))
     ToolRow(

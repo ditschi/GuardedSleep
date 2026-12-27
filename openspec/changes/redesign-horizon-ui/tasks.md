@@ -49,9 +49,9 @@ Scenarios: `connection-status/outage-reaches-level-1`, `connection-status/outage
 
 Scenarios: `ui-appearance/quiet-night`, `ui-appearance/sound-above-the-alarm-line`, `ui-appearance/no-level-data-failure`, `ui-appearance/calm-monitor-dock`, `ui-appearance/dock-during-a-noise-alert`, `ui-appearance/dock-while-quiet-runs`, `ui-appearance/dock-at-200-text-failure`, `ui-appearance/stop-and-more-keep-their-own-places`, `ui-appearance/microphone-hears-nothing-under-the-new-headline-failure`
 
-- [ ] 5.1 Red: a Compose test that compares the bounds of the test tags of Listen, Talk and Quiet on the calm monitor, during a noise alert, while Quiet runs and at font scale 2.0; snapshots of the strip with fixed data (quiet, above the line, no data); Vitest for the strip's path builder.
-- [ ] 5.2 Green: restyle `SoundStrip` (full width, floor fill, labelled dashed line, filled shape above the line) and the monitor headline; rebuild the dock so the three controls keep their bounds; the child-state controls stay where they are; "Stop monitoring" stays an outlined button under Quiet and More moves to a button at the end of the status bar (monitor only).
-- [ ] 5.3 Web: the same strip and dock in the Svelte parent screen, with a Playwright bounds check. Commit with the tests green.
+- [x] 5.1 Red: a Compose test that compares the bounds of the test tags of Listen, Talk and Quiet on the calm monitor, during a noise alert, while Quiet runs and at font scale 2.0; snapshots of the strip with fixed data (quiet, above the line, no data); Vitest for the strip's path builder.
+- [x] 5.2 Green: restyle `SoundStrip` (full width, floor fill, labelled dashed line, filled shape above the line) and the monitor headline; rebuild the dock so the three controls keep their bounds; the child-state controls stay where they are; "Stop monitoring" stays an outlined button under Quiet and More moves to a button at the end of the status bar (monitor only).
+- [x] 5.3 Web: the same strip and dock in the Svelte parent screen, with a Playwright bounds check. Commit with the tests green.
 
 ## 6. Slice: two-column monitor in a wide browser window
 

@@ -3,12 +3,16 @@ package org.guardedsleep.app.ui.common
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -17,10 +21,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -81,6 +87,14 @@ private fun statusColors(style: StatusStyle): BarColors {
     }
 }
 
+/** What the bar holds at its right end besides the outage duration. */
+data class StatusBarEnd(
+    /** The baby device's battery, shown while it is known. */
+    val babyBattery: BatteryReading? = null,
+    /** Opens "More", a button at the end of the bar; only the monitor has one. */
+    val onMore: (() -> Unit)? = null,
+)
+
 /**
  * The parent's status bar: one component for every parent screen while monitoring
  * (`connection-status` "Parent ambient bar" and "Ambient bar per level"). Connected is a line on
@@ -96,9 +110,9 @@ fun StatusBar(
     modifier: Modifier = Modifier,
     backgroundProtection: Boolean = true,
     tag: String = "parent_bar",
-    /** The baby device's battery, shown on the right while it is known. */
-    babyBattery: BatteryReading? = null,
+    end: StatusBarEnd = StatusBarEnd(),
 ) {
+    val (babyBattery, onMore) = end
     val view = statusPresentation(link, name, backgroundProtection)
     val colors = statusColors(view.style)
     val shape = RoundedCornerShape(16.dp)
@@ -118,7 +132,12 @@ fun StatusBar(
                 else Modifier
             )
             .heightIn(min = 52.dp)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .padding(
+                start = 14.dp,
+                end = if (onMore == null) 14.dp else 4.dp,
+                top = if (onMore == null) 8.dp else 2.dp,
+                bottom = if (onMore == null) 8.dp else 2.dp,
+            ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(11.dp),
     ) {
@@ -126,6 +145,22 @@ fun StatusBar(
         StatusBarWords(view, colors.words, Modifier.weight(1f))
         if (babyBattery != null) BabyBatteryLabel(babyBattery, colors.words)
         if (view.loud) OutageDuration(link, colors.words)
+        if (onMore != null) MoreButton(colors.words, onMore)
+    }
+}
+
+@Composable
+private fun MoreButton(fg: Color, onClick: () -> Unit) {
+    val label = stringResource(R.string.native_ui_common_more)
+    Box(
+        Modifier.size(48.dp)
+            .clip(CircleShape)
+            .clickable(role = Role.Button, onClick = gatedFor("parent_overflow", onClick))
+            .semantics { contentDescription = label }
+            .testTag("parent_overflow"),
+        contentAlignment = Alignment.Center,
+    ) {
+        GlyphIcon(Glyph.DOTS, fg, size = 24.dp)
     }
 }
 

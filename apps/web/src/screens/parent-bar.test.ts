@@ -41,7 +41,8 @@ describe("parent bar, connected", () => {
   it("shows one status symbol, no second dot beside it", async () => {
     open("/parent", c);
     const bar = await screen.findByTestId("parent_bar");
-    expect(bar.querySelectorAll(".gs-glyph")).toHaveLength(1);
+    // The "More" button at the end carries its own glyph.
+    expect(bar.querySelectorAll(":scope > .gs-glyph")).toHaveLength(1);
     expect(bar.querySelector(".gs-status-bar__dot")).toBeNull();
   });
 

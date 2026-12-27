@@ -18,7 +18,7 @@ test("monitoring screens with fake media: content, a11y, listen, stop", async ()
     await expectNoAxeViolations(baby);
 
     // ---- parent device
-    await expect(parent.getByTestId("parent_headline")).toContainText(/All quiet since|Monitoring/);
+    await expect(parent.getByTestId("parent_headline")).toContainText(/All quiet|Monitoring/);
     await expect(parent.getByTestId("parent_meter")).toBeVisible();
     // The green parent bar: the state is an attribute and words, one symbol, no colour needed.
     // spec: connection-status/normal-night
@@ -63,8 +63,18 @@ test("monitoring screens with fake media: content, a11y, listen, stop", async ()
     await parent.getByTestId("listen_stop_button").click();
     await expect(parent.getByTestId("parent_listen")).toBeVisible();
 
-    // One tap starts Quiet (no Undo), then the chip ends it again.
+    // One tap starts Quiet (no Undo), then the chip ends it again. The three controls keep their
+    // bounds while it runs.
+    // spec: ui-appearance/calm-monitor-dock
+    const dock = () =>
+      Promise.all(
+        ["parent_listen", "parent_talk", "alert_pause_button"].map((id) =>
+          parent.getByTestId(id).boundingBox(),
+        ),
+      );
+    const calm = await dock();
     await pauseThenEnd(parent, async () => {
+      expect(await dock()).toEqual(calm);
       await expect(parent.getByTestId("parent_pause_snackbar")).toHaveCount(0);
       await expectNoAxeViolations(parent);
     });

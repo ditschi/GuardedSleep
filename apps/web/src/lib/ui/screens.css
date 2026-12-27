@@ -650,7 +650,7 @@
     color: var(--alert-on, inherit);
   }
 
-  /* The dock: Listen, then three tiles; it stays at the bottom while the middle scrolls. */
+  /* The dock: Listen and Talk in one row, Quiet below; it stays at the bottom while the middle scrolls. */
   .gs-dock {
     min-width: 0;
     max-width: 100%;
@@ -663,11 +663,65 @@
     padding-block: var(--gs-space-2) var(--gs-space-3);
     background: var(--gs-bg);
   }
-  /* Three tiles in a row; at large text they wrap to 2 + 1 instead of clipping their labels. */
-  .gs-dock__tiles {
-    display: flex;
-    flex-wrap: wrap;
+  /* Fixed places: two equal columns, whatever the labels and states say. */
+  .gs-dock__row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--gs-space-2);
+  }
+  .gs-dock__cell {
+    display: flex;
+    gap: var(--gs-space-2);
+    min-width: 0;
+  }
+  .gs-dock__cell > .gs-tile,
+  .gs-dock__cell > .gs-listen {
+    min-height: 6rem;
+  }
+  .gs-listen[data-variant="dock"] {
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--gs-space-1);
+    padding-inline: var(--gs-space-2);
+    text-align: center;
+  }
+  .gs-listen[data-variant="dock"] .gs-listen__title {
+    font-size: 1rem;
+  }
+  .gs-listen[data-variant="dock"] .gs-listen__sub {
+    min-height: 2lh;
+  }
+  .gs-listen[data-listen="on"] {
+    border-color: var(--gs-primary);
+    background: var(--gs-primary-container);
+    color: var(--gs-on-primary-container);
+  }
+  .gs-listen[data-listen="on"] .gs-listen__sub {
+    color: inherit;
+  }
+  .gs-quiet {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--gs-space-2);
+    width: 100%;
+    min-height: var(--gs-target-large);
+    padding: var(--gs-space-2) var(--gs-space-4);
+    border: 0.125rem solid transparent;
+    border-radius: var(--gs-radius-m);
+    background: var(--gs-surface-variant);
+    color: var(--gs-on-bg);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .gs-quiet[data-urgent] {
+    background: var(--gs-primary);
+    color: var(--gs-on-primary);
+  }
+  .gs-quiet[data-paused] {
+    border-color: var(--safety-info);
+    background: var(--safety-info-container);
+    color: var(--safety-info);
   }
   .gs-tile {
     display: flex;
@@ -771,11 +825,6 @@
     color: var(--gs-on-bg);
     cursor: default;
   }
-  .gs-tile[data-kind="pause"][data-paused] {
-    border-color: var(--safety-info);
-    background: var(--safety-info-container);
-    color: var(--safety-info);
-  }
   .gs-talk-status {
     display: flex;
     flex-direction: column;
@@ -861,6 +910,13 @@
     flex-direction: column;
     gap: var(--gs-space-1);
   }
+  .gs-hero .gs-headline {
+    font-size: 2.25rem;
+  }
+  .gs-hero__since {
+    padding-inline: var(--gs-space-1);
+    font-size: 1.25rem;
+  }
   .gs-hero__sub {
     padding-inline: var(--gs-space-1);
     color: var(--gs-on-surface-variant);
@@ -895,14 +951,45 @@
     border-radius: 1px 1px 0 0;
     background: var(--gs-on-surface-variant);
   }
-  .gs-strip__bar[data-above] {
-    background: var(--safety-warn);
-  }
   .gs-strip__line {
     position: absolute;
     inset-inline: 0;
     height: 0;
     border-top: 0.125rem dashed var(--gs-primary);
+  }
+  .gs-strip[data-state="live"] {
+    padding-inline: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+  .gs-strip__plot {
+    position: relative;
+    height: 7.5rem;
+    border-bottom: 0.125rem solid var(--gs-outline);
+  }
+  .gs-strip__plot svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .gs-strip__floor {
+    fill: var(--gs-surface);
+  }
+  .gs-strip__outline {
+    fill: none;
+    stroke: var(--gs-primary);
+    stroke-width: 2px;
+    vector-effect: non-scaling-stroke;
+  }
+  .gs-strip__above {
+    fill: var(--safety-noise-accent);
+  }
+  .gs-strip__alarm {
+    position: absolute;
+    inset-inline-start: var(--gs-space-2);
+    color: var(--gs-on-surface-variant);
+    font-size: 0.8125rem;
+    font-weight: 600;
   }
   .gs-strip[data-state="mic_silent"],
   .gs-strip[data-state="unknown"] {
