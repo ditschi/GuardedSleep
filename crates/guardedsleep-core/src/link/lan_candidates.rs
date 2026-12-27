@@ -49,13 +49,8 @@ impl Link {
         let Some(m) = self.mb.get(id) else {
             return false;
         };
-        // The baby hosts its own listener address. Unless the platform offers a path into it
-        // (then it is the listener's mailbox), the baby keeps off it: a PC already waits on the
-        // same relay over loopback.
-        match m.listener {
-            ListenerRole::Former => return false,
-            ListenerRole::None if self.is_own_address(&m.url) => return false,
-            _ => {}
+        if m.listener == ListenerRole::Former || self.keeps_closed(m) {
+            return false;
         }
         // A candidate that joined but proved nothing is no working path: it must not hold the
         // others back (a rogue advertiser could stay joined for ever).

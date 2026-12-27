@@ -7,7 +7,7 @@ use super::event::{LinkEvent, emit};
 use super::rng::SplitMix64;
 use super::secret::SecretBytes;
 use super::state::{Link, Mode};
-use crate::mailbox::{ListenerRole, MailboxState};
+use crate::mailbox::MailboxState;
 use crate::protocol::{DataMessage, Role, SignalPayload};
 
 impl Link {
@@ -65,12 +65,7 @@ impl Link {
         *self = fresh;
         self.show_check_code(entropy, out);
         for id in self.relay_ids() {
-            // The own address without a path into the listener stays closed, see `may_open`.
-            let kept_off = self
-                .mb
-                .get(id)
-                .is_some_and(|m| m.listener == ListenerRole::None && self.is_own_address(&m.url));
-            if !kept_off {
+            if !self.mb.get(id).is_some_and(|m| self.keeps_closed(m)) {
                 self.open_relay(id, out);
             }
         }

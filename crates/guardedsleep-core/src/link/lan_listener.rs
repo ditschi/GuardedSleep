@@ -6,6 +6,7 @@ use super::LinkAction;
 use super::lan_candidates::lan_entry;
 use super::state::Link;
 use crate::invite::{InviteMailbox, MAX_MAILBOXES};
+use crate::mailbox::{ListenerRole, Mailbox};
 use crate::protocol::Role;
 
 impl Link {
@@ -70,6 +71,13 @@ impl Link {
 
     pub(super) fn is_own_address(&self, url: &str) -> bool {
         self.own_lan.as_ref().is_some_and(|own| own.url == url)
+    }
+
+    /// The baby hosts its own address. Unless the platform offers a path into it (then it is the
+    /// listener's mailbox), its socket stays closed: a PC already waits on the same relay over
+    /// loopback.
+    pub(super) fn keeps_closed(&self, m: &Mailbox) -> bool {
+        m.listener == ListenerRole::None && self.is_own_address(&m.url)
     }
 
     /// Without a path into the listener, `may_open` refuses its address: a socket the pairing's
