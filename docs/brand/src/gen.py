@@ -33,9 +33,9 @@ def rrect(x, y, w, h, r):
 
 
 def main_crescent_scaled(cx, cy, r):
-    # same proportions as the launcher crescent (outer 29, bite 19 at +12.5,-12.5)
+    # same proportions as the launcher crescent (outer 29, bite 22.5 at +11.5,-11)
     s = r / 29.0
-    return crescent((cx, cy), r, (cx + 12.5 * s, cy - 12.5 * s), 19.0 * s)
+    return crescent((cx, cy), r, (cx + 11.5 * s, cy - 11.0 * s), 22.5 * s)
 
 
 HDR = ("<!-- GuardedSleep logo A2b+ (final). 108 dp adaptive-icon canvas; everything inside the 66 dp "
@@ -50,7 +50,7 @@ W("logo-light.svg", svg(f'<rect width="108" height="108" fill="{MINT}"/>\n' + LI
                         comment="<!-- light-surface variant (docs, store graphics); not a launcher layer -->\n"))
 W("launcher-foreground.svg", svg(COL, comment=HDR))
 W("launcher-background.svg", svg(f'<rect width="108" height="108" fill="{NIGHT}"/>',
-                                 comment="<!-- adaptive icon background: night #14202B -->\n"))
+                                 comment="<!-- adaptive icon background: night #0D0B16 -->\n"))
 mc, mw = mark_paths(SW, GAP_MONO)
 MONO = f'<path id="mark" d="{mc} {mw}" fill="#000"/>'
 W("launcher-monochrome.svg", svg(MONO, comment=(

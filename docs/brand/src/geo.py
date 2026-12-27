@@ -5,10 +5,10 @@ from shapely.geometry import Point, LineString, Polygon, MultiPolygon
 from shapely import affinity
 
 OUTER = (54.0, 54.0, 29.0)      # moon outline
-BITE = (66.5, 41.5, 19.0)       # bite circle (fuller crescent)
+BITE = (65.5, 43.0, 22.5)       # bite circle (variant A: slimmer crescent)
 WAVE_Y = 66.0                   # LOW position
 AMP = 5.8                       # calm small-big-small breath
-PAST = 3.0                      # dp the wave runs past the moon outline on each side
+PAST = 4.0                      # dp the wave runs past the moon outline on each side
 SAFE_R = 33.0                   # 66 dp safe circle, centre 54,54
 
 

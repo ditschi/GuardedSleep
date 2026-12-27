@@ -9,11 +9,13 @@
     backTestid?: string;
     /** Left-aligned text beside the back button, e.g. the app name or the device role. */
     title?: string;
+    /** The app's mark and name, at the start of the header. */
+    brand?: Snippet;
     /** Trailing actions, e.g. the settings button. */
     actions?: Snippet;
   };
 
-  let { onback, backTestid, title, actions }: Props = $props();
+  let { onback, backTestid, title, brand, actions }: Props = $props();
 </script>
 
 <header class="gs-screen-header">
@@ -28,6 +30,7 @@
       <Glyph name="back" />
     </button>
   {/if}
+  {#if brand}{@render brand()}{/if}
   {#if title}<span class="gs-screen-header__title">{title}</span>{/if}
   <span class="gs-screen-header__spacer"></span>
   {#if actions}{@render actions()}{/if}

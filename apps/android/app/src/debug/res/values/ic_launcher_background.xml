@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Dev launcher colour: the night tile #14202B of the release app (docs/brand/README.md); the amber DEV pill of
+<!-- Dev launcher colour: the night tile #0D0B16 of the release app (docs/brand/README.md); the amber DEV pill of
      ic_launcher_foreground.xml tells a dev build from the alpha and release apps. Launcher colour, not user copy: no locale key. -->
 <resources>
-    <color name="ic_launcher_background">#14202B</color>
+    <color name="ic_launcher_background">#0D0B16</color>
 </resources>
