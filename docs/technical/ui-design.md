@@ -21,13 +21,13 @@
 
 > `STATUS: BUILT`
 
-One token set for both clients (values in the mockup's token panel, source `mockup/gen_css.py`):
+One token set ("Horizont", change [`redesign-horizon-ui`](../../openspec/changes/redesign-horizon-ui/design.md)) for both clients, as built in `ui/theme/Theme.kt` (Android) and `apps/web/src/lib/ui/theme.css` (web); the full table is in [`docs/brand/palette.md`](../brand/palette.md):
 
-| Scheme | Use                      | Key values                                                                                 |
-| ------ | ------------------------ | ------------------------------------------------------------------------------------------ |
-| Dusk   | dark, default            | background `#141218`, primary `#C9BCEB`                                                    |
-| Day    | light                    | white cards with a 1 px `#E0D8DF` border on `#FAF7F4`                                      |
-| Ember  | night mode (parent only) | black background, text `#D19586` (7.9:1), variant `#A87365` (5.0:1); dim through backlight |
+| Scheme | Use                      | Key values                                                                                                                             |
+| ------ | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Dusk   | dark, default            | sky `#0D0B16`, ground `#17132A`, raised `#231D3D`, tonal `#2F2757`, ink `#EDEAF6`, muted `#ABA4C4`, accent `#B7A6F5` (on it `#1B1440`) |
+| Day    | light                    | sky `#F9F8FE`, ground `#F1EFFB`, raised `#EAE7F8`, tonal `#DFDAF5`, ink `#1B1730`, muted `#4D4766`, accent `#55429E`                   |
+| Ember  | night mode (parent only) | black background, text `#D19586`, muted `#A87365`, accent `#D08A6C`; dim through backlight                                             |
 
 Body text reaches at least 4.5:1 in every scheme, text in the main monitoring states at least 7:1. The old dark-theme setting maps to Dusk or Day.
 
@@ -51,6 +51,7 @@ In code: Android `SafetyColors` (a `CompositionLocal` independent of the scheme)
 - **Bricolage Grotesque** for headlines and counters and **Atkinson Hyperlegible Next** for running text (both SIL OFL 1.1, both with tabular numerals), bundled in the APK and served from the web client's own origin; never loaded from a third-party server. Subset to Latin and Latin Extended. Other scripts (Cyrillic for uk, Arabic, Devanagari, CJK, Hangul) use the system font; no further face is bundled.
 - Tabular numerals for counters and times. Sizes 12 (caps labels) / 14 (floor for running text) / 15 / 16 / 20 / 28 / 52 (counters).
 - **Motif:** the horizon line: the logo, the hairline under the status bar and the Home header, and the monitor's sound strip (last minute of level history, dashed line "A sound above this line sends an alert").
+- **Mark:** variant A of the night crescent (crescent r 29 at (54, 54), bite r 22.5 at (65.5, 43) in the 108 viewport, breath wave with rounded ends across it, sage and cream on the sky colour; [`docs/brand/`](../brand/README.md)). It is the launcher, PWA and website icon, and Home and the role-choice screen show it at 28 dp next to the name. The monitor and the alerts show no mark.
 
 ## 4. Navigation
 
@@ -64,7 +65,7 @@ Monitor: status bar · tool row [Alert chip][night][gear] · hero line · sound 
 ```
 
 - **One Home with both roles** ("Parent device", "Baby device"), each with its saved connections. Starting a connection chooses the role. The first start shows two large choices without "Use as default".
-- **Settings** is one flat list with at most 2 levels: a Connection block (project server disclosure), then the rows of the device role. Parent: Alerts, Display, Open at start, Name of this device, Check setup, Language, About, Advanced. Baby: Sound detection, Quiet mode, Talk-back, Open at start, Name of this device, Check setup, Language, About, Advanced (no Display). Connections are renamed and forgotten on Home (pencil and trash in each row; the ⋮ holds only "Connect automatically"). Risky settings stay in Advanced, behind one warning dialog. The connection alarm tone is an inline list on Alerts.
+- **Settings** is one flat list with at most 2 levels, each row with a leading symbol in a round tonal tile (decorative for screen readers): a Connection block (project server disclosure), then the rows of the device role. Parent: Alerts, Display, Open at start, Name of this device, Check setup, Language, About, Advanced. Baby: Sound detection, Quiet mode, Talk-back, Open at start, Name of this device, Check setup, Language, About, Advanced (no Display). Connections are renamed and forgotten on Home (pencil and trash in each row; the ⋮ holds only "Connect automatically"). Risky settings stay in Advanced, behind one warning dialog. The connection alarm tone is an inline list on Alerts.
 - **Open at start**: _Ask every time_ (default), _Baby unit_, _Parent unit_, and the parent's automatic-start connection, which starts monitoring once per app start. "Choose another connection" stops that start and shows Home.
 - **No switching while monitoring.** The way out is Stop monitoring (confirm) → Home → choose. The stop confirmation silences and acknowledges nothing.
 - **Back:** monitor → app to background (monitoring continues); full-screen alert → nothing; sheet → closes; Settings → monitor. Web: confirm before leaving while monitoring.
