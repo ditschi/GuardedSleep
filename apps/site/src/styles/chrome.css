@@ -176,7 +176,7 @@
 /* footer */
 footer {
   border-top: 1px solid var(--line);
-  background: var(--deep);
+  background: var(--night); /* the wordmark asset carries this colour as its own background */
   padding: 48px 0 56px;
   color: var(--mist);
   font-size: 15px;
