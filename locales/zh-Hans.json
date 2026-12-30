@@ -775,7 +775,8 @@
           "noisePausedYou": "你说话时，噪音提醒已暂停。",
           "noisePausedOther": "另一台家长设备正在说话。结束后将恢复噪音提醒。"
         },
-        "idle": "按住说话",
+        "idle": "说话",
+        "holdCue": "按住",
         "requesting": "请稍候…",
         "speaking": "请说话",
         "releaseIn": "松开停止 · {seconds} 秒",

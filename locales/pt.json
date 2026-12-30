@@ -775,7 +775,8 @@
           "noisePausedYou": "Os alertas de ruído estão em pausa enquanto fala.",
           "noisePausedOther": "O outro aparelho dos pais está a falar. Os alertas de ruído retomam depois."
         },
-        "idle": "Mantenha para falar",
+        "idle": "Falar",
+        "holdCue": "segurar",
         "requesting": "Um momento…",
         "speaking": "Fale agora",
         "releaseIn": "Solte para parar · {seconds} s",

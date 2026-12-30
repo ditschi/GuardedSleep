@@ -124,9 +124,15 @@ private fun talkLook(talk: TalkUi, clocks: Clocks): TalkLook {
     val againAt = retryAt?.let { formatTime(elapsedToWall(it, clocks.elapsedMs, clocks.wallMs)) }
     val status = againAt != null
     val (container, content) = talkColors(talk, status)
+    val label = talkLabel(talk, clocks, againAt)
+    // The hold cue belongs to the idle words only; a second line never wraps or cuts the label.
+    val cue =
+        stringResource(R.string.native_ui_talk_hold_cue).takeIf {
+            label == stringResource(R.string.native_ui_talk_idle)
+        }
     return TalkLook(
-        talkLabel(talk, clocks, againAt),
-        againAt?.let { stringResource(R.string.native_ui_talk_again_at, it) },
+        label,
+        againAt?.let { stringResource(R.string.native_ui_talk_again_at, it) } ?: cue,
         container,
         content,
         status,
@@ -263,6 +269,7 @@ private fun StopButton(modifier: Modifier, onStop: () -> Unit) {
 private fun TalkTileText(look: TalkLook) {
     Text(
         look.label,
+        modifier = Modifier.testTag("parent_talk_label"),
         style = MaterialTheme.typography.labelLarge,
         fontWeight = FontWeight.Bold,
         color = look.content,
@@ -274,6 +281,7 @@ private fun TalkTileText(look: TalkLook) {
     if (look.sub != null) {
         Text(
             look.sub,
+            modifier = Modifier.testTag("parent_talk_sub"),
             style = MaterialTheme.typography.labelMedium,
             color = look.content,
             textAlign = TextAlign.Center,

@@ -775,7 +775,8 @@
           "noisePausedYou": "Gli avvisi di rumore sono in pausa mentre parli.",
           "noisePausedOther": "L'altro dispositivo dei genitori sta parlando. Gli avvisi di rumore riprendono dopo."
         },
-        "idle": "Tieni premuto per parlare",
+        "idle": "Parla",
+        "holdCue": "tieni premuto",
         "requesting": "Un attimo…",
         "speaking": "Parla ora",
         "releaseIn": "Rilascia per fermare · {seconds} s",

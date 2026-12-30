@@ -775,7 +775,8 @@
           "noisePausedYou": "Konuşurken gürültü uyarıları duraklatılır.",
           "noisePausedOther": "Diğer ebeveyn cihazı konuşuyor. Bittiğinde gürültü uyarıları devam eder."
         },
-        "idle": "Konuşmak için basılı tutun",
+        "idle": "Konuş",
+        "holdCue": "basılı tutun",
         "requesting": "Bir saniye…",
         "speaking": "Şimdi konuşun",
         "releaseIn": "Durdurmak için bırakın · {seconds} sn",

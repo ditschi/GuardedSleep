@@ -830,7 +830,8 @@
           "noisePausedYou": "Geräusch-Alarme pausieren, solange du sprichst.",
           "noisePausedOther": "Das andere Elterngerät spricht. Geräusch-Alarme gelten danach wieder."
         },
-        "idle": "Sprechen (halten)",
+        "idle": "Sprechen",
+        "holdCue": "halten",
         "requesting": "Einen Moment …",
         "speaking": "Jetzt sprechen",
         "releaseIn": "Loslassen zum Beenden · {seconds} s",

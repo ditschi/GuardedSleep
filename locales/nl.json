@@ -775,7 +775,8 @@
           "noisePausedYou": "Geluidsmeldingen staan in pauze terwijl je praat.",
           "noisePausedOther": "Het andere ouderapparaat praat. Geluidsmeldingen gaan daarna weer door."
         },
-        "idle": "Houd ingedrukt om te praten",
+        "idle": "Praten",
+        "holdCue": "vasthouden",
         "requesting": "Even geduld…",
         "speaking": "Praat nu",
         "releaseIn": "Laat los om te stoppen · {seconds} s",

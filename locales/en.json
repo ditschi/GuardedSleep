@@ -881,7 +881,8 @@
           "noisePausedYou": "Noise alerts paused while you talk.",
           "noisePausedOther": "The other parent device is talking. Noise alerts resume when it ends."
         },
-        "idle": "Hold to talk",
+        "idle": "Talk",
+        "holdCue": "hold",
         "requesting": "One moment…",
         "speaking": "Speak now",
         "releaseIn": "Release to stop · {seconds} s",

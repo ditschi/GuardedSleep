@@ -775,7 +775,8 @@
           "noisePausedYou": "말하는 동안 소음 알림이 일시 중지됩니다.",
           "noisePausedOther": "다른 부모 기기가 말하고 있습니다. 끝나면 소음 알림이 다시 시작됩니다."
         },
-        "idle": "길게 눌러 말하기",
+        "idle": "말하기",
+        "holdCue": "길게 누르기",
         "requesting": "잠시만요…",
         "speaking": "지금 말하세요",
         "releaseIn": "놓으면 중지 · {seconds}초",

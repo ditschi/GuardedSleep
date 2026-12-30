@@ -79,7 +79,7 @@ class TalkListeningTileTests : ShotBase() {
                 }
             }
         }
-        onNodeWithText("Hold to talk", useUnmergedTree = true).assertIsDisplayed()
+        onNodeWithText("Talk", useUnmergedTree = true).assertIsDisplayed()
         onNodeWithText("Listening, 60 s", useUnmergedTree = true).assertIsDisplayed()
     }
 
@@ -104,7 +104,7 @@ class TalkListeningTileTests : ShotBase() {
     @Test
     fun anIdleTileDuringTheListenReadsHoldToTalk() = runComposeUiTest {
         tile(listening(), nowMs = 62_000)
-        onNodeWithText("Hold to talk", useUnmergedTree = true).assertIsDisplayed()
+        onNodeWithText("Talk", useUnmergedTree = true).assertIsDisplayed()
     }
 
     // spec: talk-back/release-near-the-end-of-a-listen
