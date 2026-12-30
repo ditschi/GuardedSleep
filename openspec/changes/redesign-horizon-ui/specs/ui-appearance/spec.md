@@ -28,7 +28,7 @@ Night mode SHALL NOT apply to full-screen alerts, to the status bar in any state
 #### Scenario: Orange stage at night (failure)
 
 - **WHEN** night mode is on and the link reaches level 1
-- **THEN** the status bar shows the fixed orange safety colour with outline, symbol and words, while the rest of the screen stays in night colours
+- **THEN** the status bar shows the fixed orange safety colour with outline, symbol and words, and the rest of the monitor takes the level 1 warning palette of `connection-status`, not night colours
 
 #### Scenario: Green bar at night
 
@@ -58,7 +58,7 @@ The Dusk scheme SHALL use the Horizont tokens: background `#0D0B16`, text `#EDEA
 
 ### Requirement: The monitor leads with the state words
 
-While connected, the parent monitor SHALL show its state as the largest text on the screen, with the time below it, and the last minute of sound as a full-width strip with a dashed line labelled "Alarm". Sound above that line SHALL be drawn as a filled shape in the alert palette colour and sound below it as an outline, so that noise is told by shape and not by colour alone.
+While connected, the parent monitor SHALL show its state as the largest text on the screen, with the time below it, and the last minute of sound as a full-width strip with a dashed line labelled "Alarm". Sound above that line SHALL be drawn as a filled shape in the accent colour of the noise alert and sound below it as an outline, so that noise is told by shape and not by colour alone.
 
 #### Scenario: Quiet night
 
@@ -78,20 +78,20 @@ While connected, the parent monitor SHALL show its state as the largest text on 
 #### Scenario: No level data (failure)
 
 - **WHEN** the level is unknown
-- **THEN** the strip draws no line and no fill and shows the no-data state as built, and the largest text is not "All quiet"
+- **THEN** the strip draws no alarm line and no level fill and shows the no-data state as built, and the largest text is not "All quiet"
 
 ### Requirement: Listen, Talk and Quiet keep their place
 
-On the parent monitor Listen SHALL sit at the bottom left, Talk at the bottom right and Quiet as a full-width bar below both, with the outlined "Stop monitoring" under Quiet and More as a button at the end of the status bar. The three controls SHALL keep the same bounds on the calm monitor, during a noise alert and while Quiet runs; a state SHALL change how a control looks, never where it is.
+In the single-column layout of the parent monitor Listen SHALL sit at the bottom left, Talk at the bottom right and Quiet as a full-width bar below both, with the outlined "Stop monitoring" under Quiet and More as a button at the end of the status bar. The three controls SHALL keep the same bounds when calm, during a noise alert and while Quiet runs. A wide layout (Android landscape or 600 dp, web 960 px) SHALL keep this order in its right column.
 
 #### Scenario: Calm monitor dock
 
-- **WHEN** the calm monitor is shown
+- **WHEN** the calm monitor is shown in the single-column layout
 - **THEN** Listen is bottom left, Talk bottom right and Quiet a full-width bar below both
 
 #### Scenario: Stop and More keep their own places
 
-- **WHEN** the calm monitor is shown at normal text size
+- **WHEN** the calm monitor is shown in the single-column layout at normal text size
 - **THEN** "Stop monitoring" is visible below Quiet without scrolling, More opens from the button at the end of the status bar, and the line with "+1 min" and "Stop" of a running Listen shows above the dock without moving the three controls
 
 #### Scenario: Dock during a noise alert

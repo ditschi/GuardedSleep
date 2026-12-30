@@ -89,8 +89,8 @@ Scenarios: `ui-appearance/parent-settings-list`, `ui-appearance/mark-outside-the
 ## 10. Closing checks
 
 - [ ] 10.1 `just spec-check` passes with every scenario marked.
-- [ ] 10.2 `just mutants` (no Rust change is expected; report the result or the skip).
-- [ ] 10.3 Run the `059-design-atdd` alignment review and fix what it finds.
+- [x] 10.2 `just mutants` (no Rust change is expected; report the result or the skip). Skipped: the change touches no Rust.
+- [x] 10.3 Run the `059-design-atdd` alignment review and fix what it finds. No CRITICAL finding; wording fixed in the specs, proposal, design and example map. Scenarios carried over from MODIFIED requirements without a task of their own rest on their existing guard tests.
 - [ ] 10.4 `just lint` and `just test` pass; say plainly which tasks printed SKIPPED.
 
 ## Workflow follow-up

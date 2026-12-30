@@ -18,7 +18,7 @@ Mockup: the private design canvas "GuardedSleep – Design-Auffrischung", page "
 - **Fixed dock:** Listen and Talk sit side by side, Quiet sits below them over the full width; none of the three moves between the calm, alert and Quiet states.
 - **Level 1 is hard to miss:** when the baby device cannot be reached, the whole monitor takes the warning palette with a framed headline and the outage time, in addition to the status bar. It stays a monitor (no sound, no full-screen alert; those start at level 2 as today).
 - **Status bar:** the connected state becomes a quiet line (green symbol and word), so the filled bar is kept for the states that need attention.
-- **Home:** keeps its two role cards, the favourite star, the row tap that starts and the automatic start, in the new look. One addition: the baby card gets a filled button "Start listening", because today a baby device starts only by a tap on a row that is named after a parent device.
+- **Home:** keeps its two role cards, the favourite star, the row tap that starts and the automatic start, in the new look. One addition: the baby card gets a filled button "Start as baby device", because today a baby device starts only by a tap on a row that is named after a parent device.
 - **First start:** the permission screen stays before the role choice and keeps all six rows for both roles; the "Allow all" button goes, each row is allowed on its own and a line counts the progress.
 - **Settings:** each row gets a leading symbol.
 - **Logo:** the refined mark "variant A" (same crescent and wave idea, cleaner geometry) replaces the mark in `docs/brand`, the launcher, the PWA and the website; the mark appears on Home and on the role screen.
