@@ -6,6 +6,7 @@ import {
   parentController,
   resetScreenAfterEach,
 } from "../test/screen-fixtures";
+import { GLYPHS } from "../lib/ui/glyphs";
 
 resetScreenAfterEach();
 
@@ -34,6 +35,11 @@ describe("Settings rows carry a leading symbol", () => {
         rows.map((id) => `settings_row_${id}`),
       );
       found.forEach(expectSymbol);
+      // The language row shows a globe, not the "more" dots.
+      expect(screen.getByTestId("settings_row_language").querySelector("path")).toHaveAttribute(
+        "d",
+        GLYPHS.globe,
+      );
       expectSymbol(screen.getByTestId("settings_device_name_label"));
     });
   }

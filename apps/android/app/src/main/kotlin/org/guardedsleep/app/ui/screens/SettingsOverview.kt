@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role as SemRole
+import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -62,6 +63,9 @@ internal class NavItem(
     val tag: String,
 )
 
+/** Which symbol a row's tile draws; the drawing itself leaves no trace in the semantics tree. */
+internal val SymbolGlyph = SemanticsPropertyKey<Glyph>("SymbolGlyph")
+
 /** The symbol at the start of a row; decorative, the title next to it names the row. */
 @Composable
 private fun SymbolTile(glyph: Glyph, rowTag: String, modifier: Modifier = Modifier) {
@@ -69,7 +73,8 @@ private fun SymbolTile(glyph: Glyph, rowTag: String, modifier: Modifier = Modifi
         modifier
             .size(36.dp)
             .background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape)
-            .testTag("${rowTag}_symbol"),
+            .testTag("${rowTag}_symbol")
+            .semantics { this[SymbolGlyph] = glyph },
         contentAlignment = Alignment.Center,
     ) {
         GlyphIcon(glyph, MaterialTheme.colorScheme.primary, size = 20.dp)
@@ -256,7 +261,7 @@ private fun CommonDeviceRows(app: AppState, s: SettingsState, nav: OverviewNav) 
     val langs = rememberLanguageChoices()
     NavRow(
         NavItem(
-            Glyph.DOTS,
+            Glyph.GLOBE,
             stringResource(R.string.native_ui_settings_group_language),
             langs.firstOrNull { it.tag == s.language }?.endonym
                 ?: stringResource(R.string.native_ui_settings_lang_system),
