@@ -92,6 +92,7 @@ class LevelOneMonitorTests : ShotBase() {
     }
 
     // spec: connection-status/level-1-at-night-failure
+    // spec: ui-appearance/orange-stage-at-night-failure
     @Test
     fun nightModeDoesNotChangeTheWarningPalette() = runComposeUiTest {
         show(FakeAppController(app, parent = monitor(down(1, 25_000))), AppScheme.EMBER)

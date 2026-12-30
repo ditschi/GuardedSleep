@@ -19,4 +19,4 @@ From a window width of 960 px the browser parent monitor SHALL use two columns: 
 #### Scenario: Sound gate in a wide window (failure)
 
 - **WHEN** sound is not unlocked in a 1280 px window
-- **THEN** the sound gate covers both columns and leaves the status bar visible
+- **THEN** the sound gate spans both columns above their content and leaves the status bar visible

@@ -191,6 +191,14 @@ class LinkControllerTest : LinkHarness() {
         assertTrue(net.fakeAttempts.all { it.talkMic.isEmpty() })
     }
 
+    // spec: device-setup/everything-allowed-up-front
+    @Test
+    fun aPressWithTheMicrophoneAllowedUpFrontTalksWithoutAskingAgain() {
+        val (parent, sent) = pressTalkBehind(talkGate(mic = true, unlocked = true))
+        assertEquals(TalkPermission.NONE, parent.controller.parent.value.talkPermission)
+        await("the talk request goes out") { sent.any { it.contains("talk_request") } }
+    }
+
     // spec: talk-back/locked-device-with-a-screen-reader-failure (every path ends in the same gate)
     @Test
     fun aLockedDeviceSendsNothing() {

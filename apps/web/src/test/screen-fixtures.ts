@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/sve
 import { afterEach, expect } from "vitest";
 import App from "../App.svelte";
 import { defaultLinkUi, type LinkUi, type Role } from "../lib/contract";
+import type { AppController } from "../lib/contract";
 import { createFakeController, type FakeController } from "../lib/contract/fake-controller";
 import { locale } from "../lib/i18n/store";
 import { keepOpenDismissed } from "../lib/ui/browser-notes";
@@ -9,7 +10,7 @@ import { elapsedAt } from "../lib/time";
 
 /** Shared fixtures of the monitor screen tests: open a route, build a baby or parent controller. */
 
-export function open(path: string, controller: FakeController) {
+export function open(path: string, controller: AppController) {
   window.history.replaceState(null, "", path);
   return render(App, { controller });
 }
