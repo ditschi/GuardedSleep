@@ -1,32 +1,35 @@
 /* Brand tokens: docs/brand/palette.md. The safety colours (--s-*) are used only for the alarm story and the connection diagram. */
 :root {
-  /* brand tokens: docs/brand/palette.md */
-  --night: #14202b;
-  --deep: #0e1822;
-  --surface: #1a2b38;
-  --surface2: #203443;
-  --line: #2a3e4f;
-  --line2: #3a5367;
-  --snow: #e8eff5;
-  --mist: #a8bac8; /* brand mist #8FA3B3, lifted one notch for body text on night (round 2) */
-  --sage: #5dbfa6;
-  --cream: #f6d79a;
-  --mint: #f2faf5;
-  --ink: #1e3a55;
-  --inksub: #4f6476;
-  --sage-d: #3a9a84;
-  --amber-d: #b8741f;
-  --sage-text: #2a7562;
-  --amber-text: #8f5710;
-  --warm: #fbf1dc;
-  /* safety colours: only for the alarm story and the diagram */
-  --s-warn: #f2d27a;
-  --s-esc: #f2a65a;
-  --s-red: #ff6b5e;
-  --serif:
-    "GS Serif", "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
-  --sans: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
-  --mono: "GS Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  /* "Horizont" look of the app: values from apps/web/src/lib/ui/theme.css (Dusk dark, Day light) */
+  --night: #0d0b16; /* sky: page background */
+  --deep: #17132a; /* ground: footer and recessed areas */
+  --surface: #231d3d;
+  --surface2: #2f2757;
+  --line: #2f2757;
+  --line2: color-mix(in srgb, #857da6 55%, #2f2757);
+  --snow: #edeaf6; /* ink on dark */
+  --mist: #aba4c4; /* muted on dark */
+  --accent: #b7a6f5;
+  --accent-high: #d3c8fa; /* link and button hover */
+  --on-accent: #1b1440;
+  /* light bands (Day) */
+  --paper: #f9f8fe;
+  --paper-ground: #f1effb;
+  --ink: #1b1730;
+  --inksub: #4d4766;
+  --accent-day: #55429e;
+  /* safety colours (--safety-* of theme.css): only for the alarm story and the diagram */
+  --s-ok: #86cfa6;
+  --s-warn: #e3c978;
+  --s-esc: #f0a774;
+  --s-red: #ff948a;
+  --display:
+    "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    "Noto Sans", sans-serif;
+  --sans:
+    "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
+    Arial, "Noto Sans", sans-serif;
+  --code: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   --r: 14px;
   --nav: 58px;
   color-scheme: dark;
