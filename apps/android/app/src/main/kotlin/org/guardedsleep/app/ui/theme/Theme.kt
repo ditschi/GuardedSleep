@@ -299,9 +299,9 @@ private val DuskApp =
     )
 private val DayApp =
     AppColors(
-        ok = Color(0xFF1C6B45),
-        warn = Color(0xFF9A4510),
-        bad = Color(0xFFB3261E),
+        ok = Color(0xFF12492F),
+        warn = Color(0xFF6E3008),
+        bad = Color(0xFF7F1A15),
         neutralChip = Color(0xFFEAE7F8),
         onNeutralChip = Color(0xFF1B1730),
         secondaryText = Color(0xFF4D4766),

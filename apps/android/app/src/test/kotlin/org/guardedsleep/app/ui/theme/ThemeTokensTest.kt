@@ -121,6 +121,32 @@ class ThemeTokensTest {
     }
 
     @Test
+    fun dayStatusColoursReachSevenOnEveryDayBackground() = runComposeUiTest {
+        var colors: AppColors? = null
+        setContent {
+            GuardedSleepTheme(Theme.LIGHT, scheme = AppScheme.DAY) {
+                colors = LocalAppColors.current
+            }
+        }
+        waitForIdle()
+        val cs = AppScheme.DAY.colorScheme()
+        val backgrounds =
+            listOf(
+                cs.background,
+                cs.surfaceContainerLow,
+                cs.surfaceContainer,
+                cs.surfaceContainerHighest,
+            )
+        val c = colors!!
+        for ((name, status) in listOf("ok" to c.ok, "warn" to c.warn, "bad" to c.bad)) {
+            for (background in backgrounds) {
+                val ratio = contrast(status, background)
+                assertTrue("$name on $background is $ratio", ratio >= 7.0)
+            }
+        }
+    }
+
+    @Test
     fun solidInfoFillCarriesReadableContent() {
         assertTrue(contrast(SafetyColors.onInfo, SafetyColors.info) >= 7.0)
     }
