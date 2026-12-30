@@ -17,6 +17,22 @@ and ADR-020 §10 in the [decision archive](../../openspec/changes/archive/README
   [`.github/workflows-disabled/`](../../.github/workflows-disabled/) until then; `just release-preview`
   shows what it would do (maintainer, needs a GitHub token).
 
+## When to release
+
+A merge to `main` is not a reason to release. Release when parents notice the difference or are at risk without the
+update; without such a reason there is no release.
+
+| Reason                                                                                             | When                                                       |
+| -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| An alarm fails, a lost connection goes unnoticed, a crash, or a security hole that affects the app | At once, with only that fix                                |
+| A change that old and new versions cannot run together                                             | Avoid it; otherwise plan it and announce it in the notes   |
+| New features or several fixes that users notice                                                    | Bundled, at most every two weeks; later about once a month |
+| Google Play requirements (target API level, policies)                                              | In time before the deadline                                |
+| Refactoring, tests, docs, website, server                                                          | No app release                                             |
+
+During the 14-day closed test: one start version, at most one bundled update after about a week, otherwise only fixes
+from the first row. Dev builds of `main` still reach developers through the dev F-Droid repository.
+
 ## Cutting an alpha release
 
 The workflow is [`android-release.yml`](../../.github/workflows/android-release.yml) (spec `distribution`).

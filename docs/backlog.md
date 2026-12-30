@@ -13,15 +13,16 @@ Owner, 2026-12-08: `alpha-connection-model`, `quiet-link-no-rtp` and `add-androi
 
 ## Planned
 
-### libwebrtc CVE decision by 2026-11-19
+### libwebrtc CVE decision (was due 2026-11-19)
 
-`PLANNED` (deadline 2026-11-19, owner: project owner) Chrome 156 (156.0.8078.47, 2026-10-20) fixed **CVE-2026-113303**, a critical memory corruption in WebRTC (Chrome Releases post and NVD agree; the subcomponent is not public, so whether our audio/DTLS/SRTP/SCTP/ICE/SDP path is affected is unknown). `io.github.webrtc-sdk:android` 150.7871.01 (2026-08-31) predates it, and the vendor has published nothing newer. Per the libwebrtc patch policy (dev-toolchain spec; check recorded in the `swap-webrtc-sdk` design, which moves to `openspec/changes/archive/` on archive): if no vendor build carries the fix by 2026-11-19, propose a change that switches vendor, patch-builds libwebrtc, or disables the affected feature.
+`PLANNED` (overdue since 2026-11-19, owner: project owner) Chrome 156 (156.0.8078.47, 2026-10-20) fixed **CVE-2026-113303**, a critical memory corruption in WebRTC (Chrome Releases post and NVD agree; the subcomponent is not public, so whether our audio/DTLS/SRTP/SCTP/ICE/SDP path is affected is unknown). `io.github.webrtc-sdk:android` 150.7871.01 (2026-08-31) predates it. The app uses 150.7871.10 (2026-12-08) since 2026-12-31, but its release notes and commits name no backport of this fix, so the item stays open. Per the libwebrtc patch policy (dev-toolchain spec; check recorded in the `swap-webrtc-sdk` design, which moves to `openspec/changes/archive/` on archive): if no vendor build carries the fix by 2026-11-19, propose a change that switches vendor, patch-builds libwebrtc, or disables the affected feature.
 
 The adoption check (2026-10-22) covered M151–M156: no other critical or exploited WebRTC CVE, so no earlier deadline applies. Seven High WebRTC fixes from M152–M156 are also missing from 150.7871.01; they do not trigger the policy but should weigh in the decision.
 
 **CVE watch log** (monthly, `docs/ci-gates.md`): record each check here as one line (date, Chrome stable version, new critical/exploited WebRTC CVEs with fix date + 30 days, newest webrtc-sdk release).
 
 - 2026-10-22: Chrome 156.0.8078.47; new trigger CVE-2026-113303 (due 2026-11-19); webrtc-sdk 150.7871.01.
+- 2026-12-31: Chrome 159.0.8154.112; a web search found no new critical or exploited WebRTC CVE in the December posts, only High ones (CVE-2026-141858, CVE-2026-148124); the November posts were not checked; CVE-2026-113303 is overdue; webrtc-sdk 150.7871.10, no backport named.
 
 ### Baby-unit self-tests
 
