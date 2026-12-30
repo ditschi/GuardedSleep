@@ -1,22 +1,16 @@
-/* Self-hosted, same-origin fonts (subset woff2 in src/fonts, licences in apps/site/LICENSES.md). */
+/* The app's two faces, referenced from apps/web (Latin subset, OFL-1.1, see the README there), so
+   the site serves them from its own origin. Licences: apps/site/LICENSES.md. */
 @font-face {
-  font-family: "GS Serif";
+  font-family: "Bricolage Grotesque";
   font-style: normal;
-  font-weight: 400 600;
+  font-weight: 700 800;
   font-display: swap;
-  src: url(../fonts/C059-Roman.woff2) format("woff2");
+  src: url(../../../web/src/assets/fonts/bricolage-grotesque-latin.woff2) format("woff2");
 }
 @font-face {
-  font-family: "GS Serif";
-  font-style: italic;
-  font-weight: 400 600;
-  font-display: swap;
-  src: url(../fonts/C059-Italic.woff2) format("woff2");
-}
-@font-face {
-  font-family: "GS Mono";
+  font-family: "Atkinson Hyperlegible Next";
   font-style: normal;
   font-weight: 400 700;
   font-display: swap;
-  src: url(../fonts/Fira-Medium.woff2) format("woff2");
+  src: url(../../../web/src/assets/fonts/atkinson-hyperlegible-next-latin.woff2) format("woff2");
 }
