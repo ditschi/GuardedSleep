@@ -126,7 +126,7 @@
           { id: "alerts", label: "native.ui.settings.group.alerts", icon: "bell" },
           { id: "display", label: "native.ui.settings.group.display", icon: "moon" },
         ] as const)),
-    { id: "language", label: "native.ui.settings.group.language", icon: "more" },
+    { id: "language", label: "native.ui.settings.group.language", icon: "globe" },
     { id: "about", label: "native.ui.settings.group.about", icon: "info" },
     { id: "advanced", label: "native.ui.settings.group.advanced", icon: "settings" },
   ]);

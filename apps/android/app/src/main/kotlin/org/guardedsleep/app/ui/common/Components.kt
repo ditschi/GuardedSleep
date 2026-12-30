@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import org.guardedsleep.app.ui.theme.BehindSystemBars
 import org.guardedsleep.app.ui.theme.LocalAppColors
 
 /** Inside [AdaptiveButtonRow] labels stay on one line (no mid-word wrapping). */
@@ -102,6 +103,7 @@ fun ScreenRoot(
     background: Color = MaterialTheme.colorScheme.background,
     content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit,
 ) {
+    BehindSystemBars(background)
     Box(
         modifier
             .fillMaxSize()

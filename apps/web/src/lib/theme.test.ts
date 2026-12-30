@@ -478,6 +478,22 @@ describe("theme.css matches Theme.kt", () => {
   });
 });
 
+describe("Day status colours", () => {
+  // spec: ui-appearance "text in the main monitoring states reaches 7:1"
+  it.each(["--gs-ok", "--gs-warn", "--gs-bad"])(
+    "%s reaches 7:1 on every Day background",
+    (name) => {
+      const t = tokens(':root[data-scheme="day"]');
+      for (const surface of ["bg", "surface-low", "surface", "surface-highest"]) {
+        expect(
+          contrast(t.get(name)!, t.get(`--gs-${surface}`)!),
+          `${name} on ${surface}`,
+        ).toBeGreaterThanOrEqual(7);
+      }
+    },
+  );
+});
+
 describe("storeThemeSetting", () => {
   it("writes the setting under the key the boot script reads", () => {
     const set = vi.fn();

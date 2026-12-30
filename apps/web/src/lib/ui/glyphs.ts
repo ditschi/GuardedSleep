@@ -30,6 +30,9 @@ export const GLYPHS = {
   lock: "M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4",
   headphones: "M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v6H4zM17 14h3v6h-3z",
   more: "M5 12h.01M12 12h.01M19 12h.01",
+  // The language row: a circle, one meridian ellipse and the equator.
+  globe:
+    "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 3c2.5 2.4 3.8 5.5 3.8 9s-1.3 6.6-3.8 9c-2.5-2.4-3.8-5.5-3.8-9s1.3-6.6 3.8-9zM3 12h18",
   shield: "M12 3L4.5 6v5.5c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V6z",
   stop: "M7 7h10v10H7z",
   bolt: "M13 2L4 14h7l-1 8 9-12h-7z",

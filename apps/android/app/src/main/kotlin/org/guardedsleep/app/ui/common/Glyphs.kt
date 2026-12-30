@@ -57,6 +57,7 @@ enum class Glyph {
     STAR,
     STAR_OUTLINE,
     PLUS,
+    GLOBE,
 }
 
 @Composable
@@ -99,10 +100,15 @@ private val GlyphDrawers: Map<Glyph, GlyphPen.() -> Unit> =
         Glyph.STAR to GlyphPen::star,
         Glyph.STAR_OUTLINE to GlyphPen::starOutline,
         Glyph.PLUS to GlyphPen::plus,
+        Glyph.GLOBE to GlyphPen::globe,
     )
 
 private const val STAR_PATH =
     "M12 3 L14.6 9 L21 9.6 L16.2 13.9 L17.6 20.2 L12 17 L6.4 20.2 L7.8 13.9 L3 9.6 L9.4 9 Z"
+
+private const val GLOBE_PATH =
+    "M12 21a9 9 0 1 0 0-18a9 9 0 0 0 0 18z " +
+        "M12 3c2.5 2.4 3.8 5.5 3.8 9s-1.3 6.6-3.8 9c-2.5-2.4-3.8-5.5-3.8-9s1.3-6.6 3.8-9z M3 12h18"
 
 /** Parsed path data per SVG path string, so a draw does not parse again. */
 private val parsedNodes = HashMap<String, List<PathNode>>()
@@ -221,6 +227,9 @@ private class GlyphPen(scope: DrawScope, private val c: Color) : DrawScope by sc
         line(Offset(12f, 5f), Offset(12f, 19f), 2.6f)
         line(Offset(5f, 12f), Offset(19f, 12f), 2.6f)
     }
+
+    /** The language row: a circle, one meridian ellipse and the equator. */
+    fun globe() = outline(GLOBE_PATH, st)
 
     fun cross() {
         line(Offset(6f, 6f), Offset(18f, 18f), 2.6f)

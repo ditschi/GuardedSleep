@@ -17,7 +17,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.runAndroidComposeUiTest
 import androidx.compose.ui.unit.dp
+import org.guardedsleep.app.ui.common.Glyph
 import org.guardedsleep.app.ui.common.LocalUiEnv
+import org.guardedsleep.app.ui.screens.SymbolGlyph
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -72,6 +74,9 @@ class SettingsSymbolsTests : ShotBase() {
                     }
                 )
         }
+        // The language row shows a globe, not the "more" dots.
+        onNodeWithTag("settings_row_language_symbol", useUnmergedTree = true)
+            .assert(SemanticsMatcher.expectValue(SymbolGlyph, Glyph.GLOBE))
         // Order, read after all rows were visited: unscrolled bounds are relative to the root.
         rows.forEach { row ->
             val top = onNodeWithTag(row).getUnclippedBoundsInRoot().top
