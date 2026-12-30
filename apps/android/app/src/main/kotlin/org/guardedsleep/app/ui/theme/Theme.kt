@@ -8,14 +8,25 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.MutableIntState
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowInsetsControllerCompat
 import org.guardedsleep.app.R
+import org.guardedsleep.app.ui.common.findActivity
 import org.guardedsleep.app.ui.model.Theme
 
 /**
@@ -356,32 +367,65 @@ private val Atkinson =
  * Tabular numerals everywhere so counters and times do not jump.
  */
 internal fun appTypography(): Typography {
-    fun style(size: Int, line: Int, weight: FontWeight, caps: Boolean = false) =
+    fun style(size: TextUnit, line: TextUnit, weight: FontWeight, caps: Boolean = false) =
         TextStyle(
             fontFamily = Atkinson,
-            fontSize = size.sp,
-            lineHeight = line.sp,
+            fontSize = size,
+            lineHeight = line,
             fontWeight = weight,
             letterSpacing = if (caps) 1.1.sp else 0.sp,
             fontFeatureSettings = "tnum",
         )
-    fun headline(size: Int, line: Int, weight: FontWeight = FontWeight.Bold) =
+    fun headline(size: TextUnit, line: TextUnit, weight: FontWeight = FontWeight.Bold) =
         style(size, line, weight).copy(fontFamily = Bricolage)
     return Typography(
-        displayMedium = headline(52, 52, FontWeight.ExtraBold),
-        displaySmall = headline(36, 44),
-        headlineMedium = headline(28, 34),
-        headlineSmall = headline(20, 26),
-        titleLarge = headline(20, 26),
-        titleMedium = style(16, 22, FontWeight.SemiBold),
-        titleSmall = style(14, 20, FontWeight.SemiBold),
-        bodyLarge = style(15, 22, FontWeight.Normal),
-        bodyMedium = style(14, 20, FontWeight.Normal),
-        bodySmall = style(14, 20, FontWeight.Normal),
-        labelLarge = style(14, 20, FontWeight.SemiBold),
-        labelMedium = style(12, 16, FontWeight.Bold, caps = true),
-        labelSmall = style(12, 16, FontWeight.Bold, caps = true),
+        displayMedium = headline(52.sp, 52.sp, FontWeight.ExtraBold),
+        displaySmall = headline(36.sp, 44.sp),
+        headlineMedium = headline(28.sp, 34.sp),
+        headlineSmall = headline(20.sp, 26.sp),
+        titleLarge = headline(20.sp, 26.sp),
+        titleMedium = style(16.sp, 22.sp, FontWeight.SemiBold),
+        titleSmall = style(14.sp, 20.sp, FontWeight.SemiBold),
+        bodyLarge = style(15.sp, 22.sp, FontWeight.Normal),
+        bodyMedium = style(14.sp, 20.sp, FontWeight.Normal),
+        bodySmall = style(14.sp, 20.sp, FontWeight.Normal),
+        labelLarge = style(14.sp, 20.sp, FontWeight.SemiBold),
+        labelMedium = style(12.sp, 16.sp, FontWeight.Bold, caps = true),
+        labelSmall = style(12.sp, 16.sp, FontWeight.Bold, caps = true),
     )
+}
+
+/**
+ * Whether the system bar icons must be dark ("light bars"): only on a light surface behind them.
+ * targetSdk 36 draws the app edge to edge, so that surface is the app's own background.
+ */
+internal fun darkSystemBarIcons(behindBars: Color): Boolean = behindBars.luminance() > 0.5f
+
+/** How many composed screens put a dark background behind the bars, whatever the scheme says. */
+private val LocalDarkSurfaces = staticCompositionLocalOf<MutableIntState?> { null }
+
+/** A screen root reports its [background]; a dark one turns the bar icons light while composed. */
+@Composable
+internal fun BehindSystemBars(background: Color) {
+    val darkSurfaces = LocalDarkSurfaces.current ?: return
+    val dark = !darkSystemBarIcons(background)
+    DisposableEffect(darkSurfaces, dark) {
+        if (dark) darkSurfaces.intValue++
+        onDispose { if (dark) darkSurfaces.intValue-- }
+    }
+}
+
+/** The one writer of the window's system bar appearance. */
+@Composable
+private fun SystemBarIcons(darkSurfaces: MutableIntState, schemeBackground: Color) {
+    val view = LocalView.current
+    val window = LocalContext.current.findActivity()?.window ?: return
+    val dark = darkSurfaces.intValue == 0 && darkSystemBarIcons(schemeBackground)
+    SideEffect {
+        val bars = WindowInsetsControllerCompat(window, view)
+        bars.isAppearanceLightStatusBars = dark
+        bars.isAppearanceLightNavigationBars = dark
+    }
 }
 
 /**
@@ -403,9 +447,12 @@ fun GuardedSleepTheme(
                 Theme.SYSTEM -> isSystemInDarkTheme()
             }
     val active = scheme ?: if (dark) AppScheme.DUSK else AppScheme.DAY
+    val darkSurfaces = remember { mutableIntStateOf(0) }
+    SystemBarIcons(darkSurfaces, active.colorScheme().background)
     CompositionLocalProvider(
         LocalAppColors provides active.appColors(),
         LocalSafetyColors provides SafetyColors,
+        LocalDarkSurfaces provides darkSurfaces,
     ) {
         MaterialTheme(
             colorScheme = active.colorScheme(),
