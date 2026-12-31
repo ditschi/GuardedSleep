@@ -65,8 +65,8 @@ grep -q 'start_mclient' <<<"$OUT" || fail "TURN allocation check produced no res
 # no counter with logging off, so count the bound UDP ports of the relay range (coturn runs on the host
 # network). WARN at 80 % of --total-quota; the check still passes, the allocation itself works.
 MIN_PORT="${TURN_MIN_PORT:-$(dotenv TURN_MIN_PORT)}"; MIN_PORT="${MIN_PORT:-49160}"
-MAX_PORT="${TURN_MAX_PORT:-$(dotenv TURN_MAX_PORT)}"; MAX_PORT="${MAX_PORT:-49359}"
-QUOTA="${TURN_TOTAL_QUOTA:-$(dotenv TURN_TOTAL_QUOTA)}"; QUOTA="${QUOTA:-200}"
+MAX_PORT="${TURN_MAX_PORT:-$(dotenv TURN_MAX_PORT)}"; MAX_PORT="${MAX_PORT:-49559}"
+QUOTA="${TURN_TOTAL_QUOTA:-$(dotenv TURN_TOTAL_QUOTA)}"; QUOTA="${QUOTA:-400}"
 if command -v ss >/dev/null 2>&1; then
 	LIVE="$(ss -H -u -a -n "sport >= :$MIN_PORT and sport <= :$MAX_PORT" | wc -l)"
 	if (( LIVE * 100 >= QUOTA * 80 )); then

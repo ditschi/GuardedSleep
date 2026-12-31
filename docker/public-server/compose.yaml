@@ -119,7 +119,7 @@ services:
       - --relay-ip=${TURN_IPV6}
       - --listening-port=3478
       - --min-port=${TURN_MIN_PORT:-49160}
-      - --max-port=${TURN_MAX_PORT:-49359}
+      - --max-port=${TURN_MAX_PORT:-49559}
       # turns: on 5349 is terminated by the reverse proxy (Traefik, README "turns: through Traefik"), which
       # forwards plain TURN-over-TCP to 3478: coturn needs no certificate, so TLS stays off (--no-tls; DTLS is off
       # unless --dtls is given, and coturn 4.18 has no --no-dtls option, scripts/poc/public-server-turns-traefik.sh).
@@ -136,15 +136,16 @@ services:
       - --no-tcp-relay
       # Abuse limits (design section 7): the quota is per credential (every credential has its own
       # user name), allocations die after two minutes without a refresh, one relay port per allocation.
-      # The server hands out at most TURN_MAX_LIVE_PER_ADDR (16) live credentials per client address, and a
-      # call needs one UDP allocation per credential (a second one for an ICE restart overlap), so 6 is
-      # enough and bounds one address to 96 allocations instead of 192 (a quota of 12). coturn has no
+      # The server hands out at most TURN_MAX_LIVE_PER_ADDR (16) live credentials per client address. One
+      # peer connection asks for up to 12 allocations at once (libwebrtc opens one per local network,
+      # address and URL; measured by the gate check CONN-6), so 12. One address can then hold 192
+      # allocations, just under half of --total-quota: raise neither without the other. coturn has no
       # per-address quota; --total-quota (the relay range size) is the only global cap, so a /48 of IPv6
       # keys can still fill it (follow-up: group IPv6 client addresses by /64 in the relay, Rust change).
       # Options: https://github.com/coturn/coturn/blob/master/docker/coturn/turnserver.conf
-      - --user-quota=6
+      - --user-quota=12
       - --max-allocate-lifetime=120
-      - --total-quota=${TURN_TOTAL_QUOTA:-200}
+      - --total-quota=${TURN_TOTAL_QUOTA:-400}
       # Bytes per second per session (125000 = 1 Mbit/s); audio needs far less.
       - --max-bps=${TURN_MAX_BPS:-125000}
       - --stale-nonce=600
