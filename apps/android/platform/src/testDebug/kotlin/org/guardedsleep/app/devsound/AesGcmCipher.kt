@@ -12,7 +12,7 @@ import org.guardedsleep.app.pairing.gcmOpen
 
 /**
  * AES-256-GCM with a random 96-bit IV in front of the ciphertext. Production passes the Keystore
- * key `gs_devsound_v1` through [KeystorePairingCipher]; this class lets tests inject a plain key.
+ * key `gs_devsound_v2` through [KeystorePairingCipher]; this class lets tests inject a plain key.
  */
 class AesGcmCipher(private val key: () -> SecretKey) : PairingCipher {
     private val random = SecureRandom()
