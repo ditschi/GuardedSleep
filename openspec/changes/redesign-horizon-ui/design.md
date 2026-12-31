@@ -24,16 +24,16 @@ Everything here lives in the **UI layer**. State, Platform, Bindings and Core ar
 
 ### D1 Scheme tokens "Horizont" for Dusk
 
-| Token     | Value     | Use                       | Contrast of ink / muted |
-| --------- | --------- | ------------------------- | ----------------------- |
-| sky       | `#0D0B16` | background                | 16.4 / 8.2              |
-| ground    | `#17132A` | strip floor, sheets       | 15.2 / 7.6              |
-| raised    | `#231D3D` | tiles, rows               | 13.5 / 6.7              |
-| tonal     | `#2F2757` | Quiet bar, symbol tiles   | 11.4 / 5.7              |
-| ink       | `#EDEAF6` | text                      |                         |
-| muted     | `#ABA4C4` | secondary text            |                         |
-| accent    | `#B7A6F5` | lilac: line, symbols, CTA | on-accent `#1B1440` 8.0 |
-| threshold | `#6E668F` | dashed alarm line         |                         |
+| Token     | Value     | Use                       | Contrast of ink / muted                            |
+| --------- | --------- | ------------------------- | -------------------------------------------------- |
+| sky       | `#0D0B16` | background                | 16.4 / 8.2                                         |
+| ground    | `#17132A` | strip floor, sheets       | 15.2 / 7.6                                         |
+| raised    | `#231D3D` | tiles, rows               | 13.5 / 6.7                                         |
+| tonal     | `#2F2757` | Quiet bar, symbol tiles   | 11.4 / 5.7                                         |
+| ink       | `#EDEAF6` | text                      |                                                    |
+| muted     | `#ABA4C4` | secondary text            |                                                    |
+| accent    | `#B7A6F5` | lilac: line, symbols, CTA | on-accent `#1B1440` 8.0                            |
+| threshold | `#6E668F` | reserved; not used        | the built dashed alarm line takes the muted colour |
 
 All scheme hues lie at 250–255°; the nearest safety hue is info blue at 213° (37° away), so the 20° rule holds. Ratios are computed (WCAG); the token test asserts them.
 

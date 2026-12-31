@@ -18,12 +18,14 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.runAndroidComposeUiTest
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.test.core.app.ApplicationProvider
+import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.fixtures.ConnectionUi
 import org.guardedsleep.app.ui.common.LocalUiEnv
 import org.guardedsleep.app.ui.common.StatusBar
@@ -91,12 +93,22 @@ class NightModeTests : ShotBase() {
 
     // ---- safety colours stay -------------------------------------------------------------------
 
+    // spec: ui-appearance/orange-stage-at-night-failure
     @Test
     fun theBarAtLevelOneKeepsTheSafetyOrangeInNightMode() = runComposeUiTest {
+        val app = ApplicationProvider.getApplicationContext<Application>()
         showEmber { StatusBar(bar(LinkPhase.RECONNECTING, 1, 25_000), "Nursery") }
         val shown = barColor()
         assertSameColor(SafetyColors.warnContainer, shown)
         assertNotEquals(EmberScheme.surfaceContainer.toArgb(), shown.toArgb())
+        // Outline: the frame pixel at the bar's left edge, not only the fill.
+        val image = onNodeWithTag("parent_bar").captureToImage().toPixelMap()
+        assertSameColor(SafetyColors.warn, image[1, image.height / 2])
+        val symbol = onNodeWithTag("parent_bar_symbol", useUnmergedTree = true)
+        assertTrue("the symbol is not the safety orange", symbol.hasPixel(SafetyColors.warn))
+        val state = app.getString(R.string.native_ui_status_cant_reach)
+        onNodeWithText(app.getString(R.string.native_ui_status_with_name, state, "Nursery"))
+            .assertIsDisplayed()
     }
 
     @Test

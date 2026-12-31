@@ -3,8 +3,8 @@
   position: absolute;
   left: -999px;
   top: 8px;
-  background: var(--cream);
-  color: var(--night);
+  background: var(--accent);
+  color: var(--on-accent);
   padding: 10px 16px;
   border-radius: 8px;
   z-index: 100;
@@ -30,8 +30,8 @@
 .alphabar {
   display: block;
   padding: 0;
-  background: var(--cream);
-  color: var(--night);
+  background: var(--accent);
+  color: var(--on-accent);
   font-size: 15px;
   line-height: 1.4;
 }
@@ -49,7 +49,7 @@
   font-weight: 700;
 }
 .alphabar a {
-  color: var(--night);
+  color: var(--on-accent);
   font-weight: 600;
   display: inline-flex;
   align-items: center;
@@ -57,7 +57,7 @@
   min-height: 44px;
 }
 .alphabar a:hover {
-  color: #000;
+  color: var(--night);
 }
 
 /* nav */
@@ -66,7 +66,7 @@
   top: 0;
   z-index: 50;
   height: var(--nav);
-  background: rgba(14, 24, 34, 0.9);
+  background: rgba(13, 11, 22, 0.9);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--line);
@@ -125,7 +125,7 @@
 .menu summary {
   list-style: none;
   cursor: pointer;
-  font: 500 13.5px var(--mono);
+  font: 500 13.5px var(--sans);
   letter-spacing: 0.06em;
   min-height: 44px;
   color: var(--snow);
@@ -176,7 +176,7 @@
 /* footer */
 footer {
   border-top: 1px solid var(--line);
-  background: var(--deep);
+  background: var(--night); /* the wordmark asset carries this colour as its own background */
   padding: 48px 0 56px;
   color: var(--mist);
   font-size: 15px;
@@ -204,7 +204,7 @@ footer a:hover {
 }
 footer h4 {
   margin: 0 0 8px;
-  font: 500 13px var(--mono);
+  font: 500 13px var(--sans);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--snow);
@@ -216,7 +216,7 @@ footer .legal {
   font-size: 14px;
 }
 footer .legal strong {
-  color: var(--cream);
+  color: var(--accent);
   font-weight: 600;
 }
 @media (max-width: 800px) {
@@ -306,7 +306,7 @@ footer .legal strong {
 .nav .lang summary {
   list-style: none;
   cursor: pointer;
-  font: 500 13.5px var(--mono);
+  font: 500 13.5px var(--sans);
   letter-spacing: 0.06em;
   min-height: 44px;
   display: inline-flex;
