@@ -10,8 +10,16 @@ import org.json.JSONObject
 
 data class StoreCounts(val entries: Int, val snippets: Int)
 
-/** One stored report entry with its decrypted snippet WAV, when audio was kept. */
-class StoredItem(val base: String, val entry: JSONObject, val wav: ByteArray?)
+/**
+ * One stored report entry with its decrypted snippet WAV, when audio was kept. [snippetMs] is the
+ * snippet's playing time (0 without one), read from the file size, so listing decrypts no audio.
+ */
+class StoredItem(
+    val base: String,
+    val entry: JSONObject,
+    val wav: ByteArray?,
+    val snippetMs: Long = 0L,
+)
 
 /**
  * The encrypted local store of report entries (`.rep`, JSON) and snippets (`.snd`, WAV). Files are
@@ -65,7 +73,8 @@ class DevSoundStore(
         bases().mapNotNull { base ->
             try {
                 val json = JSONObject(String(cipher.decrypt(File(dir, "$base$REP").readBytes())))
-                StoredItem(base, json, null)
+                // The seal adds a few bytes, which is under 1 ms of audio.
+                StoredItem(base, json, null, Wav.lengthMs(File(dir, "$base$SND").length()))
             } catch (_: Exception) {
                 null
             }

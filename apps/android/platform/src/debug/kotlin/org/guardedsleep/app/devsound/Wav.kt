@@ -19,6 +19,9 @@ internal object Wav {
         return b.array()
     }
 
+    /** The playing time of a WAV of [bytes] bytes. */
+    fun lengthMs(bytes: Long): Long = maxOf(0L, bytes - HEADER_BYTES) * 1000 / (RATE * 2)
+
     /** The samples of a WAV [encode] wrote (mono 16-bit little endian after the header). */
     fun decode(wav: ByteArray): ShortArray {
         val n = maxOf(0, wav.size - HEADER_BYTES) / 2
