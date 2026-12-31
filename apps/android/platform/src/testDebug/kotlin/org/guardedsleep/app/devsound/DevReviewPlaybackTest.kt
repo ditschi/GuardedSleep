@@ -2,7 +2,6 @@ package org.guardedsleep.app.devsound
 
 import java.io.File
 import org.guardedsleep.app.ui.model.ReviewLabel
-import org.guardedsleep.app.ui.model.ReviewPlayBlock
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -54,14 +53,14 @@ class DevReviewPlaybackTest {
         val (r, base) = rigWithSnippet()
         r.dev.onMonitoringStart()
         r.settle()
-        assertEquals(ReviewPlayBlock.MONITORING, r.dev.review.value.playBlock)
+        assertTrue(r.dev.review.value.playBlocked)
         r.dev.play(base)
         r.settle()
         assertTrue(r.player.played.isEmpty())
         assertNull(r.dev.review.value.playing)
         r.dev.onMonitoringStop()
         r.settle()
-        assertNull(r.dev.review.value.playBlock)
+        assertFalse(r.dev.review.value.playBlocked)
         r.dev.play(base)
         r.settle()
         assertEquals(1, r.player.played.size)
@@ -78,14 +77,25 @@ class DevReviewPlaybackTest {
         assertNull(r.dev.review.value.playing)
     }
 
-    // spec: sound-classification/playback-is-refused-while-classify-is-on-failure
+    // spec: sound-classification/playback-works-while-classify-is-on
     @Test
-    fun playIsRefusedWhileClassifyIsOn() {
+    fun playWorksWhileClassifyIsOnAndCollectsNothing() {
         val (r, base) = rigWithSnippet(classifyOn = true)
-        assertEquals(ReviewPlayBlock.CLASSIFY_ON, r.dev.review.value.playBlock)
+        val before = r.counts()
+        assertFalse(r.dev.review.value.playBlocked)
         r.dev.play(base)
         r.settle()
-        assertTrue(r.player.played.isEmpty())
+        assertEquals(1, r.player.played.size)
+        assertEquals(before, r.counts())
+    }
+
+    // spec: sound-classification/recording-shows-the-length-of-its-audio
+    @Test
+    fun theLengthIsThatOfTheStoredAudioNotOfTheLoudPeriod() {
+        val (r, base) = rigWithSnippet()
+        val audioMs = Wav.decode(r.store.wav(base)!!).size * 1000L / Wav.RATE
+        assertTrue(audioMs > 0)
+        assertEquals(audioMs, r.dev.review.value.items.single().lengthMs)
     }
 
     // spec: sound-classification/leaving-the-review-stops-playback
@@ -97,12 +107,12 @@ class DevReviewPlaybackTest {
         r.dev.reviewClose()
         assertTrue(r.player.stops > 0)
         assertNull(r.dev.review.value.playing)
-        assertTrue(r.dev.review.value.queue.isEmpty())
+        assertTrue(r.dev.review.value.items.isEmpty())
     }
 
-    // spec: sound-classification/stats-show-missed-children-first
+    // spec: sound-classification/a-wrong-rating-can-be-corrected
     @Test
-    fun aLabelShowsInTheStatsAndLeavesTheQueue() {
+    fun aLabelShowsInTheStatsAndCanBeChanged() {
         val (r, base) = rigWithSnippet()
         assertEquals(0, r.dev.review.value.stats.labelled)
         r.dev.label(base, ReviewLabel.UNSURE)
@@ -110,7 +120,11 @@ class DevReviewPlaybackTest {
         val st = r.dev.review.value.stats
         assertEquals(1, st.labelled)
         assertEquals(1, st.unsureLabelled)
-        assertTrue(r.dev.review.value.queue.none { it.base == base })
+        assertEquals(ReviewLabel.UNSURE, r.dev.review.value.items.single().label)
+        r.dev.label(base, ReviewLabel.NOT_CHILD)
+        r.settle()
+        assertEquals(ReviewLabel.NOT_CHILD, r.dev.review.value.items.single().label)
+        assertEquals("notChild", r.store.entries().single().entry.getString("label"))
     }
 
     // spec: sound-classification/labels-are-deleted-with-the-collected-data
@@ -142,7 +156,7 @@ class DevReviewPlaybackTest {
                 "cacheDir",
                 "ShareCompat",
             )
-        val names = listOf("DevSound.kt", "ReviewQueue.kt", "PcmPlayer.kt")
+        val names = listOf("DevSound.kt", "ReviewList.kt", "PcmPlayer.kt")
         for (n in names) {
             val text = File("src/debug/kotlin/org/guardedsleep/app/devsound/$n").readText()
             for (b in banned) assertFalse("$n uses $b", text.contains(b))

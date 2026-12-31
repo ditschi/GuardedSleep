@@ -177,19 +177,19 @@ Once the developer has labelled a snippet, its report entry SHALL hold two more 
 - **WHEN** the developer labels a snippet Unsure at 03:41
 - **THEN** its entry holds the label unsure and the time 03:41 in addition to the allowed fields, and its name and retention date are unchanged
 
-### Requirement: Review queue and labels
+### Requirement: Review list and labels
 
-The dev build SHALL offer a review screen, reachable only from the developer settings, on which the developer labels one stored snippet at a time Child, Not child or Unsure. The queue SHALL hold entries with a snippet and no label: unclear ones first (a noise event was sent and the highest group score is not baby/child), newest first, then every 5th clear entry (counted oldest first over all clear entries) as a control sample. Unsure SHALL be stored apart from Child.
+The dev build SHALL offer a review screen, reachable only from the developer settings, that lists every entry with a snippet, newest first. Each recording SHALL have its own play and rating controls (Child, Not child, Unsure), and a rating SHALL be changeable while the recording is stored. Unsure SHALL be stored apart from Child.
 
-#### Scenario: Review queue puts unclear snippets first
+#### Scenario: Review lists every recording newest first
 
-- **WHEN** four unlabelled entries with snippets exist: A (alert sent, top group music/TV, 03:00), B (alert sent, top group baby/child, 03:10), C (no alert, top group adult speech, 03:20), D (alert sent, top group door/knock, 03:30)
-- **THEN** the queue is D, then A
+- **WHEN** three recordings from 03:00, 03:10 and 03:20 are stored, the one from 03:10 is labelled, and a fourth entry has no snippet
+- **THEN** the list is 03:20, 03:10, 03:00
 
-#### Scenario: Every fifth clear snippet is a control sample
+#### Scenario: A wrong rating can be corrected
 
-- **WHEN** ten clear entries with snippets exist and none is labelled
-- **THEN** the queue holds the 5th and the 10th, oldest first counted, after any unclear entries
+- **WHEN** "Not rated" is picked, the developer rates a recording Child by mistake and then taps Not child on it
+- **THEN** the recording is still in place after the first tap, its rating is Not child, and it is listed under "Rated"
 
 #### Scenario: Labelled entries stay ciphertext
 
@@ -200,6 +200,20 @@ The dev build SHALL offer a review screen, reachable only from the developer set
 
 - **WHEN** a relabel stops after its sealed tmp file was written and before the rename
 - **THEN** the old entry is intact and the next sweep deletes the tmp file
+
+### Requirement: Review list details and filters
+
+Each listed recording SHALL show its date and time, the length of the stored audio, the classifier's group with the highest score, whether an alert was sent, and its rating or that it is not rated. The list SHALL have one filter for rated or not rated and one for the classifier's group, and both SHALL apply together.
+
+#### Scenario: Filters combine rating and group
+
+- **WHEN** recordings A (not rated, music/TV), B (rated, music/TV) and C (not rated, baby/child) exist and the developer picks "Not rated" and "Music or TV"
+- **THEN** only A is shown
+
+#### Scenario: Recording shows the length of its audio
+
+- **WHEN** a snippet of 18.9 s is stored, made of a 2 s lead and a loud period of 16.9 s
+- **THEN** its length is shown as 0:18
 
 ### Requirement: Labels follow the entry's retention
 
@@ -250,21 +264,21 @@ The review screen SHALL say that its numbers can show the classifier is not good
 
 ### Requirement: Review playback is manual and blocked while monitoring
 
-Playback SHALL start only on a tap, play one snippet at normal speed from memory with no temp file, and stop when the screen is left. The debug implementation SHALL refuse to play while monitoring runs or "Classify noise" is on, whatever the screen does.
+Playback SHALL start only on a tap, play one snippet at normal speed from memory with no temp file, and stop when the screen is left. The debug implementation SHALL refuse to play while monitoring runs, whatever the screen does. "Classify noise" alone SHALL NOT block playback, because nothing is collected while monitoring is stopped.
 
 #### Scenario: Playback is refused while monitoring (failure)
 
 - **WHEN** monitoring runs on the baby device and the developer taps "Play" or the play call is made
-- **THEN** no player is created and no sound plays
+- **THEN** no player is created, no sound plays and the screen says why
 
-#### Scenario: Playback is refused while Classify is on (failure)
+#### Scenario: Playback works while Classify is on
 
 - **WHEN** "Classify noise" is on and monitoring is stopped
-- **THEN** play is refused and the screen says why
+- **THEN** a tap on "Play" plays the snippet and the store gains no entry
 
 #### Scenario: Playback starts only on a tap and writes no file
 
-- **WHEN** the developer opens the review screen with monitoring stopped and Classify off
+- **WHEN** the developer opens the review screen with monitoring stopped
 - **THEN** nothing plays; after a tap on "Play" the snippet plays once at normal speed from memory and no file is written
 
 #### Scenario: Leaving the review stops playback

@@ -1,8 +1,8 @@
 package org.guardedsleep.app.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
@@ -17,46 +17,34 @@ import org.guardedsleep.app.ui.common.SecondaryButton
 import org.guardedsleep.app.ui.common.SecureWindow
 import org.guardedsleep.app.ui.common.findActivity
 import org.guardedsleep.app.ui.model.DevSettings
-import org.guardedsleep.app.ui.model.ReviewItem
-import org.guardedsleep.app.ui.model.ReviewLabel
-import org.guardedsleep.app.ui.model.ReviewPlayBlock
-import org.guardedsleep.app.ui.model.ReviewState
 import org.guardedsleep.app.ui.model.ReviewStats
 
 /**
- * The review of stored sound snippets (`sound-label-review`, debug builds only): listen to one
- * snippet at a time, label it, read the statistics. The window carries the secure flag while it is
+ * The review of stored sound snippets (`sound-classification`, debug builds only): the statistics
+ * and the list of every recording ([DevReviewList]). The window carries the secure flag while it is
  * shown, nothing starts by itself, and there is no share or send control. The playback block lives
  * in the debug implementation of [DevSettings]; the disabled button only mirrors it.
  */
 @Composable
 internal fun DevReviewScreen(settings: DevSettings, onBack: () -> Unit) {
     SecureWindowWhileShown()
+    // Innermost handler: system back leaves the review, not the developer page.
+    BackHandler(onBack = onBack)
     DisposableEffect(settings) {
         settings.reviewOpen()
         onDispose { settings.reviewClose() }
     }
     val state = settings.review.collectAsState().value
-    Section(R.string.native_dev_review_title, "dev_review_section") {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        SecondaryButton(
+            ControlLabel(stringResource(R.string.native_dev_review_back), "dev_review_back"),
+            onBack,
+        )
+        Section(R.string.native_dev_review_title, "dev_review_section") {
             Body(stringResource(R.string.native_dev_review_limit), tag = "dev_review_limit")
-            Body(
-                stringResource(R.string.native_dev_review_plays_room),
-                tag = "dev_review_plays_room",
-            )
-            ReviewStatsLines(state.stats)
-            state.playBlock?.let { Body(blockText(it), tag = "dev_review_blocked") }
-            val item = state.queue.firstOrNull()
-            if (item == null) {
-                Body(stringResource(R.string.native_dev_review_empty), tag = "dev_review_empty")
-            } else {
-                ReviewItemCard(item, state, settings)
-            }
-            SecondaryButton(
-                ControlLabel(stringResource(R.string.native_dev_review_back), "dev_review_back"),
-                onBack,
-            )
+            if (!state.loading) ReviewStatsLines(state.stats)
         }
+        DevReviewList(state, settings)
     }
 }
 
@@ -70,15 +58,6 @@ private fun SecureWindowWhileShown() {
         onDispose { window?.let { SecureWindow.release(it, "dev-review") } }
     }
 }
-
-@Composable
-private fun blockText(block: ReviewPlayBlock): String =
-    stringResource(
-        when (block) {
-            ReviewPlayBlock.MONITORING -> R.string.native_dev_review_block_monitoring
-            ReviewPlayBlock.CLASSIFY_ON -> R.string.native_dev_review_block_classify
-        }
-    )
 
 /** Counts first, a percentage only where the stats object has one (30 or more labels). */
 @Composable
@@ -137,48 +116,3 @@ private fun ReviewStatsLines(stats: ReviewStats) {
 @Composable
 private fun percentSuffix(percent: Int?): String =
     if (percent == null) "" else " " + stringResource(R.string.native_dev_review_percent, percent)
-
-@Composable
-private fun ReviewItemCard(item: ReviewItem, state: ReviewState, settings: DevSettings) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        val seconds = (item.durationMs / 1000).toInt()
-        Body(
-            stringResource(
-                if (item.alertSent) R.string.native_dev_review_item_alert
-                else R.string.native_dev_review_item_no_alert,
-                seconds,
-            ),
-            tag = "dev_review_item",
-        )
-        if (state.playing == item.base) {
-            SecondaryButton(
-                ControlLabel(stringResource(R.string.native_dev_review_stop), "dev_review_stop"),
-                settings::stopPlayback,
-            )
-        } else {
-            SecondaryButton(
-                ControlLabel(stringResource(R.string.native_dev_review_play), "dev_review_play"),
-                { settings.play(item.base) },
-                enabled = state.playBlock == null,
-            )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (choice in LabelChoice.entries) {
-                SecondaryButton(
-                    ControlLabel(stringResource(choice.text), choice.tag),
-                    { settings.label(item.base, choice.label) },
-                )
-            }
-        }
-    }
-}
-
-private enum class LabelChoice(val label: ReviewLabel, val text: Int, val tag: String) {
-    CHILD(ReviewLabel.CHILD, R.string.native_dev_review_child, "dev_review_label_child"),
-    NOT_CHILD(
-        ReviewLabel.NOT_CHILD,
-        R.string.native_dev_review_not_child,
-        "dev_review_label_not_child",
-    ),
-    UNSURE(ReviewLabel.UNSURE, R.string.native_dev_review_unsure, "dev_review_label_unsure"),
-}

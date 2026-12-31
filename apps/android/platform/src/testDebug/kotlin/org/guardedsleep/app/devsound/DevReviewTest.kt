@@ -4,6 +4,7 @@ import java.io.File
 import org.guardedsleep.app.FakeClock
 import org.guardedsleep.app.ui.model.ReviewLabel
 import org.guardedsleep.app.ui.model.ReviewStats
+import org.guardedsleep.app.ui.model.SoundGroup
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -13,7 +14,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
-/** The review's store, queue and stats (`sound-label-review`, slice 1). */
+/** The review's store, list and stats (`sound-label-review`, slice 1). */
 class DevReviewTest {
     @get:Rule val tmp = TemporaryFolder()
 
@@ -139,47 +140,23 @@ class DevReviewTest {
         assertNull(runCatching { s.readAll().single().entry.getString("label") }.getOrNull())
     }
 
-    // spec: sound-classification/review-queue-puts-unclear-snippets-first
+    // spec: sound-classification/review-lists-every-recording-newest-first
     @Test
-    fun unclearSnippetsComeFirstNewestFirst() {
+    fun everyRecordingIsListedNewestFirstLabelledOnesToo() {
         val s = store()
-        write(s, entry(1, alert = true, top = "music_tv"))
-        val b = write(s, entry(2, alert = true, top = "baby_child", child = 0.9))
-        val c = write(s, entry(3, alert = false, top = "adult_speech"))
-        write(s, entry(4, alert = true, top = "door_knock"))
-        val q = reviewQueue(records(s)).map { it.startMs }
-        assertEquals(listOf(4L, 1L), q)
-        assertFalse(q.contains(2L) || q.contains(3L))
-        assertTrue(b.isNotEmpty() && c.isNotEmpty())
-    }
-
-    // spec: sound-classification/review-queue-puts-unclear-snippets-first
-    @Test
-    fun anEntryWithoutASnippetNeverQueues() {
-        val s = store()
-        write(s, entry(1, alert = true, top = "music_tv"), snippet = false)
-        assertEquals(emptyList<Long>(), reviewQueue(records(s)).map { it.startMs })
-    }
-
-    // spec: sound-classification/every-fifth-clear-snippet-is-a-control-sample
-    @Test
-    fun everyFifthClearSnippetIsAControlAfterTheUnclearOnes() {
-        val s = store()
-        repeat(10) { write(s, entry(it + 1L, alert = false, top = "adult_speech")) }
-        write(s, entry(99, alert = true, top = "music_tv"))
-        val q = reviewQueue(records(s)).map { it.startMs }
-        assertEquals(listOf(99L, 10L, 5L), q)
-    }
-
-    // spec: sound-classification/every-fifth-clear-snippet-is-a-control-sample
-    @Test
-    fun labellingDoesNotMoveTheControlPositionsAndLeavesTheQueue() {
-        val s = store()
-        val bases =
-            (1..10).map { write(s, entry(it.toLong(), alert = false, top = "adult_speech")) }
-        s.setLabel(bases[4], ReviewLabel.NOT_CHILD)
-        s.setLabel(bases[0], ReviewLabel.NOT_CHILD)
-        assertEquals(listOf(10L), reviewQueue(records(s)).map { it.startMs })
+        write(s, entry(1, top = "music_tv"))
+        val b = write(s, entry(2, top = "baby_child", child = 0.9))
+        write(s, entry(3, alert = false, top = "adult_speech"))
+        write(s, entry(4), snippet = false)
+        s.setLabel(b, ReviewLabel.CHILD)
+        val items = reviewItems(records(s))
+        assertEquals(listOf(3L, 2L, 1L), items.map { it.startMs })
+        assertEquals(listOf(null, ReviewLabel.CHILD, null), items.map { it.label })
+        assertEquals(listOf(false, true, true), items.map { it.alertSent })
+        assertEquals(
+            listOf(SoundGroup.ADULT_SPEECH, SoundGroup.BABY_CHILD, SoundGroup.MUSIC_TV),
+            items.map { it.group },
+        )
     }
 
     private fun rec(
@@ -187,7 +164,7 @@ class DevReviewTest {
         alert: Boolean = true,
         child: Double = 0.5,
         snippet: Boolean = true,
-    ) = ReviewRecord("b", 1, alert, child, "music_tv", snippet, label, 0L)
+    ) = ReviewRecord("b", 1, alert, child, SoundGroup.MUSIC_TV, snippet, label)
 
     // spec: sound-classification/unsure-is-stored-apart-and-counted-as-child
     @Test

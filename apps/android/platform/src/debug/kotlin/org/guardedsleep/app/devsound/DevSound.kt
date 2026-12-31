@@ -9,6 +9,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.link.Clock
@@ -16,9 +17,7 @@ import org.guardedsleep.app.link.ElapsedMs
 import org.guardedsleep.app.media.PcmSink
 import org.guardedsleep.app.ui.model.DevSettings
 import org.guardedsleep.app.ui.model.DevSettingsState
-import org.guardedsleep.app.ui.model.ReviewItem
 import org.guardedsleep.app.ui.model.ReviewLabel
-import org.guardedsleep.app.ui.model.ReviewPlayBlock
 import org.guardedsleep.app.ui.model.ReviewState
 
 /**
@@ -77,6 +76,9 @@ class DevSound(
     /** True from the start of a baby run to its stop: playback is refused meanwhile. */
     @Volatile private var monitoring = false
     @Volatile private var reviewOpen = false
+    private val reviewLock = Any()
+    /** The records the open review shows; guarded by [reviewLock]. */
+    private var reviewed = emptyList<ReviewRecord>()
     /** When the core sent a noise event, recent ones only; guarded by [gateLock]. */
     private val noticeTimes = ArrayDeque<ElapsedMs>()
     @Volatile private var exportedAtMs: Long? = null
@@ -124,11 +126,8 @@ class DevSound(
     override fun setClassify(on: Boolean) {
         launchTracked {
             if (on) enableClassify() else disableClassify()
-            // Classify on takes playback away at once, whatever the review screen shows.
-            if (classify) stopPlayback()
             publish()
             persist()
-            rebuildReview()
         }
     }
 
@@ -160,7 +159,7 @@ class DevSound(
             exportedAtMs = null
             refreshCounts()
             persist()
-            rebuildReview()
+            reloadReview()
         }
     }
 
@@ -168,19 +167,22 @@ class DevSound(
 
     override fun reviewOpen() {
         reviewOpen = true
-        launchTracked { rebuildReview() }
+        _review.value = ReviewState(loading = true, playBlocked = monitoring)
+        launchTracked { reloadReview() }
     }
 
     override fun reviewClose() {
         reviewOpen = false
         stopPlayback()
+        // Without the lock: the UI thread must not wait for a reload that is decrypting entries.
         _review.value = ReviewState()
     }
 
     override fun label(base: String, label: ReviewLabel) {
         launchTracked {
-            store.setLabel(base, label)
-            rebuildReview()
+            if (!store.setLabel(base, label)) return@launchTracked reloadReview()
+            // Patched in memory: reading every sealed entry again would delay each tap.
+            showReview { all -> all.map { if (it.base == base) it.copy(label = label) else it } }
         }
     }
 
@@ -189,14 +191,11 @@ class DevSound(
      * starts: the screen's disabled button is not the guard. Nothing is decrypted before it passes.
      */
     override fun play(base: String) {
-        if (blockNow() != null) {
-            launchTracked { rebuildReview() }
-            return
-        }
+        if (monitoring) return
         launchTracked {
             val wav = store.wav(base) ?: return@launchTracked
             val pcm = Wav.decode(wav)
-            if (blockNow() != null) return@launchTracked
+            if (monitoring) return@launchTracked
             _review.value = _review.value.copy(playing = base)
             val started = player.play(pcm, Wav.RATE) { onPlayed(base) }
             if (!started) _review.value = _review.value.copy(playing = null)
@@ -216,27 +215,24 @@ class DevSound(
         if (_review.value.playing == base) _review.value = _review.value.copy(playing = null)
     }
 
-    private fun blockNow(): ReviewPlayBlock? =
-        when {
-            monitoring -> ReviewPlayBlock.MONITORING
-            classify -> ReviewPlayBlock.CLASSIFY_ON
-            else -> null
-        }
+    /** Reads the stored entries again; the review shows every recording. */
+    private fun reloadReview() {
+        if (reviewOpen) showReview { reviewRecords(store.entries()) }
+    }
 
-    private fun rebuildReview() {
-        if (!reviewOpen) return
-        val records = reviewRecords(store.entries())
-        val queue =
-            reviewQueue(records).map {
-                ReviewItem(it.base, it.startMs, it.durationMs, it.alertSent, it.label)
+    /** Publishes the review after [change] to its records; nothing while the screen is closed. */
+    private fun showReview(change: (List<ReviewRecord>) -> List<ReviewRecord>) {
+        synchronized(reviewLock) {
+            if (!reviewOpen) return
+            reviewed = change(reviewed)
+            val stats = reviewStats(reviewed)
+            val items = reviewItems(reviewed)
+            _review.update {
+                ReviewState(stats, items, playing = it.playing, playBlocked = monitoring)
             }
-        _review.value =
-            ReviewState(
-                stats = reviewStats(records),
-                queue = queue,
-                playing = _review.value.playing,
-                playBlock = blockNow(),
-            )
+            // Closed while this ran: the closed screen's state is empty.
+            if (!reviewOpen) _review.value = ReviewState()
+        }
     }
 
     private fun enableClassify(): Boolean {
@@ -439,13 +435,13 @@ class DevSound(
     override fun onMonitoringStart() {
         monitoring = true
         stopPlayback()
-        launchTracked { rebuildReview() }
+        launchTracked { reloadReview() }
         sweep()
     }
 
     override fun onMonitoringStop() {
         monitoring = false
-        launchTracked { rebuildReview() }
+        launchTracked { reloadReview() }
     }
 
     override fun sweep() {

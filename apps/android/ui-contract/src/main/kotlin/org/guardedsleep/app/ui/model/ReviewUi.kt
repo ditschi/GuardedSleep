@@ -14,14 +14,25 @@ enum class ReviewLabel {
  */
 const val REVIEW_MIN_FOR_PERCENT = 30
 
+/** The classifier's groups; a snippet sits in the one with the highest score. */
+enum class SoundGroup {
+    BABY_CHILD,
+    ADULT_SPEECH,
+    MUSIC_TV,
+    DOOR_KNOCK,
+    OTHER,
+}
+
 /**
- * One snippet in the review queue. [startMs] is the loud period's start, [durationMs] its length.
+ * One recording in the review list. [startMs] is the loud period's start, [lengthMs] the length of
+ * the stored audio (with its 2 s lead, so it can be longer than the loud period).
  */
 data class ReviewItem(
     val base: String,
     val startMs: Long,
-    val durationMs: Long,
+    val lengthMs: Long,
     val alertSent: Boolean,
+    val group: SoundGroup,
     val label: ReviewLabel?,
 )
 
@@ -55,16 +66,13 @@ data class ReviewStats(
         if (whole >= REVIEW_MIN_FOR_PERCENT) Math.round(100f * part / whole) else null
 }
 
-/** The review screen's state: the stats and the queue, the snippet playing now and a refusal. */
+/** The review screen's state: the stats, every recording (newest first) and the one playing now. */
 data class ReviewState(
     val stats: ReviewStats = ReviewStats(),
-    val queue: List<ReviewItem> = emptyList(),
+    val items: List<ReviewItem> = emptyList(),
+    /** True until the stored entries have been read once. */
+    val loading: Boolean = false,
     val playing: String? = null,
-    /** Why playing is refused right now, or null when it is allowed. */
-    val playBlock: ReviewPlayBlock? = null,
+    /** True while monitoring runs: playing is refused. */
+    val playBlocked: Boolean = false,
 )
-
-enum class ReviewPlayBlock {
-    MONITORING,
-    CLASSIFY_ON,
-}

@@ -1,7 +1,9 @@
 package org.guardedsleep.app.devsound
 
+import org.guardedsleep.app.ui.model.ReviewItem
 import org.guardedsleep.app.ui.model.ReviewLabel
 import org.guardedsleep.app.ui.model.ReviewStats
+import org.guardedsleep.app.ui.model.SoundGroup
 
 /**
  * The shipping model's validation cutoff on the child group score (`spike-sound-classification`).
@@ -10,25 +12,17 @@ const val CHILD_CUTOFF = 4.7e-4
 
 const val CHILD_GROUP = "baby_child"
 
-/** Every n-th clear entry joins the queue as a control, so the stats see more than the alerts. */
-private const val CONTROL_EVERY = 5
-
 /** What the review reads from one stored entry; the entry itself stays in the store. */
 data class ReviewRecord(
     val base: String,
     val startMs: Long,
     val alertSent: Boolean,
     val childScore: Double,
-    val topGroup: String,
+    val group: SoundGroup,
     val hasSnippet: Boolean,
     val label: ReviewLabel?,
-    val labelledAtMs: Long,
-    val durationMs: Long = 0L,
+    val lengthMs: Long = 0L,
 ) {
-    /** The model said "not a child" although an alert went out: the cases worth a listen. */
-    val unclear: Boolean
-        get() = alertSent && topGroup != CHILD_GROUP
-
     val scoredNotChild: Boolean
         get() = childScore < CHILD_CUTOFF
 }
@@ -42,29 +36,19 @@ fun reviewRecords(items: List<StoredItem>): List<ReviewRecord> = items.mapNotNul
         startMs = e.optLong("startMs"),
         alertSent = e.optBoolean("noiseEventSent"),
         childScore = scores.optDouble(CHILD_GROUP, 0.0),
-        topGroup = top,
+        group = groupOf(top),
         hasSnippet = e.has("snippetFile"),
         label = labelOf(e.optString("label")),
-        labelledAtMs = e.optLong("labelledAtMs"),
-        durationMs = e.optLong("durationMs"),
+        lengthMs = item.snippetMs,
     )
 }
 
-/**
- * Unlabelled snippets: unclear ones first (newest first), then every 5th clear snippet, counted
- * oldest first over all clear snippets including labelled ones, so a label never moves a position.
- */
-fun reviewQueue(records: List<ReviewRecord>): List<ReviewRecord> {
-    val withSnippet = records.filter { it.hasSnippet }.sortedBy { it.base }
-    val unclear = withSnippet.filter { it.unclear && it.label == null }.asReversed()
-    val controls =
-        withSnippet
-            .filterNot { it.unclear }
-            .filterIndexed { i, _ -> (i + 1) % CONTROL_EVERY == 0 }
-            .filter { it.label == null }
-            .asReversed()
-    return unclear + controls
-}
+/** Every recording, labelled or not, newest first. */
+fun reviewItems(records: List<ReviewRecord>): List<ReviewItem> =
+    records
+        .filter { it.hasSnippet }
+        .sortedByDescending { it.base }
+        .map { ReviewItem(it.base, it.startMs, it.lengthMs, it.alertSent, it.group, it.label) }
 
 fun reviewStats(records: List<ReviewRecord>): ReviewStats {
     val snip = records.filter { it.hasSnippet }
@@ -94,3 +78,12 @@ internal fun labelName(label: ReviewLabel): String =
 
 private fun labelOf(name: String): ReviewLabel? =
     ReviewLabel.entries.firstOrNull { labelName(it) == name }
+
+private fun groupOf(name: String): SoundGroup =
+    when (name) {
+        CHILD_GROUP -> SoundGroup.BABY_CHILD
+        "adult_speech" -> SoundGroup.ADULT_SPEECH
+        "music_tv" -> SoundGroup.MUSIC_TV
+        "door_knock" -> SoundGroup.DOOR_KNOCK
+        else -> SoundGroup.OTHER
+    }

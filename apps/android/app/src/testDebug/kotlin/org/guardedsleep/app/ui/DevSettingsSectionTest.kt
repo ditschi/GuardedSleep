@@ -9,23 +9,27 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.runComposeUiTest
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.guardedsleep.app.ui.common.LocalUiEnv
+import org.guardedsleep.app.ui.common.ScrollColumn
 import org.guardedsleep.app.ui.common.findActivity
 import org.guardedsleep.app.ui.model.DevSettings
 import org.guardedsleep.app.ui.model.DevSettingsState
 import org.guardedsleep.app.ui.model.ReviewItem
 import org.guardedsleep.app.ui.model.ReviewLabel
-import org.guardedsleep.app.ui.model.ReviewPlayBlock
 import org.guardedsleep.app.ui.model.ReviewState
 import org.guardedsleep.app.ui.model.ReviewStats
+import org.guardedsleep.app.ui.model.SoundGroup
 import org.guardedsleep.app.ui.model.Theme
 import org.guardedsleep.app.ui.screens.DevSettingsSection
 import org.guardedsleep.app.ui.theme.GuardedSleepTheme
@@ -87,12 +91,16 @@ class DevSettingsSectionTest : ShotBase() {
 
         override fun label(base: String, label: ReviewLabel) {
             calls += "label=$base:$label"
+            val now = reviewFlow.value
+            val items = now.items.map { if (it.base == base) it.copy(label = label) else it }
+            reviewFlow.value = now.copy(items = items)
         }
     }
 
     private fun androidx.compose.ui.test.ComposeUiTest.show(dev: DevSettings?) = setContent {
         CompositionLocalProvider(LocalUiEnv provides TestEnv) {
-            GuardedSleepTheme(Theme.DARK) { DevSettingsSection(dev) }
+            // The settings page scrolls, so the test does too.
+            GuardedSleepTheme(Theme.DARK) { ScrollColumn { DevSettingsSection(dev) } }
         }
     }
 
@@ -129,11 +137,15 @@ class DevSettingsSectionTest : ShotBase() {
 
     private fun review(
         stats: ReviewStats = ReviewStats(),
-        queue: List<ReviewItem> = emptyList(),
-        block: ReviewPlayBlock? = null,
-    ) = ReviewState(stats = stats, queue = queue, playBlock = block)
+        items: List<ReviewItem> = emptyList(),
+        blocked: Boolean = false,
+    ) = ReviewState(stats = stats, items = items, playBlocked = blocked)
 
-    private fun item(base: String = "b1") = ReviewItem(base, 1_000, 12_000, true, null)
+    private fun item(
+        base: String = "b1",
+        group: SoundGroup = SoundGroup.MUSIC_TV,
+        label: ReviewLabel? = null,
+    ) = ReviewItem(base, 1_000, 18_900, true, group, label)
 
     private fun androidx.compose.ui.test.ComposeUiTest.openReview(dev: FakeDev) {
         show(dev)
@@ -208,26 +220,96 @@ class DevSettingsSectionTest : ShotBase() {
             onNodeWithTag("dev_review_stat_unsure").assertIsDisplayed()
         }
 
+    private fun androidx.compose.ui.test.ComposeUiTest.tap(tag: String) {
+        onNodeWithTag(tag).performScrollTo().performClick()
+        waitForIdle()
+    }
+
+    private fun androidx.compose.ui.test.ComposeUiTest.assertListed(vararg bases: String) {
+        for (b in listOf("b1", "b2", "b3")) {
+            val node = onNodeWithTag("dev_review_item_$b")
+            if (b in bases) node.assertExists() else node.assertDoesNotExist()
+        }
+    }
+
     // spec: sound-classification/playback-starts-only-on-a-tap-and-writes-no-file
+    // spec: sound-classification/recording-shows-the-length-of-its-audio
     @Test
-    fun theQueueShowsOneSnippetAndPlayAndLabelsGoThroughTheContract() = runComposeUiTest {
+    fun everyRecordingHasItsOwnPlayRatingAndLength() = runComposeUiTest {
         val dev = FakeDev(DevSettingsState())
-        dev.reviewFlow.value = review(queue = listOf(item("b1"), item("b2")))
+        dev.reviewFlow.value = review(items = listOf(item("b1"), item("b2")))
         openReview(dev)
-        onNodeWithTag("dev_review_item").assertIsDisplayed()
-        onNodeWithTag("dev_review_play").performClick()
-        onNodeWithTag("dev_review_label_unsure").performClick()
-        assertEquals(listOf("reviewOpen", "play=b1", "label=b1:UNSURE"), dev.calls)
+        assertTrue(textOf("dev_review_length_b2").contains("0:18"))
+        tap("dev_review_play_b2")
+        tap("dev_review_label_unsure_b1")
+        assertEquals(listOf("reviewOpen", "play=b2", "label=b1:UNSURE"), dev.calls)
+        onNodeWithTag("dev_review_label_unsure_b1").assertIsSelected()
+        onNodeWithTag("dev_review_label_unsure_b2").assertIsNotSelected()
+    }
+
+    // spec: sound-classification/filters-combine-rating-and-group
+    @Test
+    fun theRatingAndTheGroupFilterApplyTogether() = runComposeUiTest {
+        val dev = FakeDev(DevSettingsState())
+        dev.reviewFlow.value =
+            review(
+                items =
+                    listOf(
+                        item("b1"),
+                        item("b2", label = ReviewLabel.CHILD),
+                        item("b3", group = SoundGroup.BABY_CHILD),
+                    )
+            )
+        openReview(dev)
+        assertListed("b1", "b2", "b3")
+        tap("dev_review_filter_not_rated")
+        assertListed("b1", "b3")
+        tap("dev_review_group_music_tv")
+        assertListed("b1")
+        tap("dev_review_filter_rated")
+        assertListed("b2")
+        tap("dev_review_group_baby_child")
+        assertListed()
+        onNodeWithTag("dev_review_empty").assertExists()
+        onNodeWithTag("dev_review_group_door_knock").assertDoesNotExist()
+    }
+
+    // spec: sound-classification/a-wrong-rating-can-be-corrected
+    @Test
+    fun aRecordingStaysInPlaceAfterRatingUntilTheFilterIsChosenAgain() = runComposeUiTest {
+        val dev = FakeDev(DevSettingsState())
+        dev.reviewFlow.value = review(items = listOf(item("b1"), item("b2")))
+        openReview(dev)
+        tap("dev_review_filter_not_rated")
+        tap("dev_review_label_child_b1")
+        assertListed("b1", "b2")
+        tap("dev_review_label_not_child_b1")
+        onNodeWithTag("dev_review_label_not_child_b1").assertIsSelected()
+        tap("dev_review_filter_not_rated")
+        assertListed("b2")
+        tap("dev_review_filter_rated")
+        assertListed("b1")
+    }
+
+    @Test
+    fun aLongListIsShownInPages() = runComposeUiTest {
+        val dev = FakeDev(DevSettingsState())
+        dev.reviewFlow.value = review(items = List(30) { item("r$it") })
+        openReview(dev)
+        onNodeWithTag("dev_review_item_r25").assertDoesNotExist()
+        tap("dev_review_more")
+        onNodeWithTag("dev_review_item_r29").assertExists()
+        onNodeWithTag("dev_review_more").assertDoesNotExist()
     }
 
     // spec: sound-classification/playback-is-refused-while-monitoring-failure
     @Test
     fun whilePlaybackIsBlockedTheButtonIsOffAndTheReasonShows() = runComposeUiTest {
         val dev = FakeDev(DevSettingsState())
-        dev.reviewFlow.value = review(queue = listOf(item()), block = ReviewPlayBlock.MONITORING)
+        dev.reviewFlow.value = review(items = listOf(item()), blocked = true)
         openReview(dev)
-        onNodeWithTag("dev_review_blocked").assertIsDisplayed()
-        onNodeWithTag("dev_review_play").assertIsNotEnabled()
+        onNodeWithTag("dev_review_blocked").performScrollTo().assertIsDisplayed()
+        onNodeWithTag("dev_review_play_b1").assertIsNotEnabled()
     }
 
     // spec: sound-classification/review-screen-blocks-screenshots
@@ -251,7 +333,8 @@ class DevSettingsSectionTest : ShotBase() {
         waitForIdle()
         assertEquals(0, activity!!.window.attributes.flags and secure)
         val src =
-            File("src/debug/kotlin/org/guardedsleep/app/ui/screens/DevReviewScreen.kt").readText()
+            File("src/debug/kotlin/org/guardedsleep/app/ui/screens/DevReviewScreen.kt").readText() +
+                File("src/debug/kotlin/org/guardedsleep/app/ui/screens/DevReviewList.kt").readText()
         for (banned in listOf("ACTION_SEND", "ShareCompat", "startActivity", "Intent(")) {
             assertFalse(banned, src.contains(banned))
         }

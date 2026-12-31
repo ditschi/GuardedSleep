@@ -36,7 +36,7 @@ interface DevSettings {
     /** Deletes every stored report entry, snippet and label. */
     fun deleteAll()
 
-    /** The review screen (`sound-label-review`): stats, queue, playback state. */
+    /** The review screen (`sound-label-review`): stats, recordings, playback state. */
     val review: StateFlow<ReviewState>
 
     /** The review screen was opened or left; leaving stops playback. */
@@ -44,10 +44,11 @@ interface DevSettings {
 
     fun reviewClose()
 
-    /** Plays one snippet; refused while monitoring runs or Classify is on. */
+    /** Plays one snippet; refused while monitoring runs. */
     fun play(base: String)
 
     fun stopPlayback()
 
+    /** Rates one snippet; a second call replaces the first rating. */
     fun label(base: String, label: ReviewLabel)
 }
