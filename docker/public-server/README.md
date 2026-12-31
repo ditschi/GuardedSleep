@@ -49,12 +49,12 @@ Inbound, IPv4 and IPv6 alike, everything else dropped:
 | 80, 443     | tcp      | Traefik (ACME and the WebSocket)                                     |
 | 3478        | udp, tcp | STUN and TURN                                                        |
 | 5349        | tcp      | `turns:` (TLS, terminated by Traefik; with lego by coturn itself)    |
-| 49160-49359 | udp      | relay ports (`TURN_MIN_PORT` to `TURN_MAX_PORT`; one per allocation) |
+| 49160-49559 | udp      | relay ports (`TURN_MIN_PORT` to `TURN_MAX_PORT`; one per allocation) |
 
 ```bash
 ufw default deny incoming
 ufw allow 22/tcp && ufw allow 80/tcp && ufw allow 443/tcp
-ufw allow 3478 && ufw allow 5349/tcp && ufw allow 49160:49359/udp
+ufw allow 3478 && ufw allow 5349/tcp && ufw allow 49160:49559/udp
 ufw logging off   # the default writes blocked source addresses to the kernel log
 ufw enable
 ```
@@ -113,8 +113,8 @@ tls:
 **Only `turns:` goes through Traefik; coturn stays on host networking.** STUN, TURN over UDP and TCP on 3478 and the relay ports reach coturn directly, for four reasons:
 
 - STUN answers "which public address do you see me at"; behind a proxy coturn would see the proxy and hand out a wrong server-reflexive address, which breaks direct internet paths. For `turns:` this does not matter, because only relayed traffic uses it.
-- The relay ports (49160–49359/udp) are allocated per allocation on coturn's public address and announced to the peer, which then sends there directly; a proxy cannot route ports it does not know in advance, and Traefik's UDP routing has no notion of an allocation.
-- Publishing 200 UDP ports through Docker is slow and can lose the client address; coturn's own image documentation recommends host networking.
+- The relay ports (49160–49559/udp) are allocated per allocation on coturn's public address and announced to the peer, which then sends there directly; a proxy cannot route ports it does not know in advance, and Traefik's UDP routing has no notion of an allocation.
+- Publishing 400 UDP ports through Docker is slow and can lose the client address; coturn's own image documentation recommends host networking.
 - With its public addresses on the interface, coturn listens and relays on them without `--external-ip` and can deny them as relay peers, so TURN never reaches services on the host.
 
 **A file route, not Docker labels.** For a container on host networking, Traefik's Docker provider targets the host as Traefik sees it (`host.docker.internal` or the bridge gateway), and a TCP service label can set only the port, not the address. coturn would then have to listen on the Docker bridge too, which ties it to Docker internals and adds an address only for routing. The default store's `defaultGeneratedCert` exists only in the file provider anyway, and the `turns` entrypoint and its published port live in the Traefik configuration, so the router sits next to them.
@@ -187,7 +187,7 @@ Uptime Kuma on the owner's Oracle host. Nothing about users is collected.
 
    The script pushes `up` or `down` itself; its exit status is 0 or 1 for any other scheduler. It reads only `.env` and `turnserver.conf` (no `docker inspect`); the push URL (a token) is never printed.
 
-3. **Allocation count (abuse):** coturn logs nothing and has no counter in this profile; one relay port is bound per allocation, so the count of bound relay ports is the allocation count: `ss -H -u -a -n 'sport >= :49160 and sport <= :49359' | wc -l`. Near 200 (`--total-quota`) means exhaustion; lower `TURN_MAX_LIVE_PER_ADDR` or the quotas. `check-turn.sh` does this count and warns at 80 % of the quota.
+3. **Allocation count (abuse):** coturn logs nothing and has no counter in this profile; one relay port is bound per allocation, so the count of bound relay ports is the allocation count: `ss -H -u -a -n 'sport >= :49160 and sport <= :49559' | wc -l`. Near 400 (`--total-quota`) means exhaustion; lower `TURN_MAX_LIVE_PER_ADDR` or the quotas. `check-turn.sh` does this count and warns at 80 % of the quota.
 
 ## Secret rotation
 
