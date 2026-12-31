@@ -2,6 +2,7 @@ package org.guardedsleep.app.link
 
 import org.guardedsleep.app.pairing.LastUsedDay
 import org.guardedsleep.app.pairing.PairingStore
+import org.guardedsleep.app.pairing.PairingSummary
 import org.guardedsleep.app.pairing.RolePairings
 import org.guardedsleep.app.settings.SettingsRepository
 import org.guardedsleep.app.ui.model.ConnectionId
@@ -82,8 +83,9 @@ internal class ConnectionBook(
     /** Whether the pairing Settings shows names the project server among its mailboxes. */
     fun viewedPairingNamesProjectServer(): Boolean {
         val role = viewRole() ?: return false
-        val mailboxes = pairings.store(role, activeId(role)).load()?.mailboxes ?: return false
-        return mailboxes.any { isProjectHost(it.url) }
+        val store = pairings.store(role, activeId(role))
+        val summary = store.summary ?: store.load()?.let(PairingSummary::of) ?: return false
+        return summary.mailboxUrls.any(::isProjectHost)
     }
 
     /** The saved connections of [role] as the screens list them; the session's one is selected. */

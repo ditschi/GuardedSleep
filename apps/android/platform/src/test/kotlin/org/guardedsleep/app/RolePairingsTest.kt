@@ -232,29 +232,6 @@ class RolePairingsTest {
         assertEquals(ConnectionId("2"), busy.defaultId(Role.PARENT))
     }
 
-    /** Holds the first decrypt after [arm] until [release], so a second writer can interleave. */
-    private class GateCipher : org.guardedsleep.app.pairing.PairingCipher {
-        private val inner = FakeCipher()
-        private val armed = java.util.concurrent.atomic.AtomicBoolean(false)
-        val inLoad = java.util.concurrent.CountDownLatch(1)
-        val release = java.util.concurrent.CountDownLatch(1)
-
-        fun arm() = armed.set(true)
-
-        override fun encrypt(plain: ByteArray) = inner.encrypt(plain)
-
-        override fun decrypt(sealed: ByteArray): ByteArray {
-            val plain = inner.decrypt(sealed)
-            if (armed.compareAndSet(true, false)) {
-                inLoad.countDown()
-                check(release.await(10, java.util.concurrent.TimeUnit.SECONDS))
-            }
-            return plain
-        }
-
-        override fun deleteKey() = inner.deleteKey()
-    }
-
     @Test
     fun aRenameNeverOverwritesAConcurrentParentSecret() {
         val cipher = GateCipher()
@@ -272,10 +249,10 @@ class RolePairingsTest {
         val store = rp.store(Role.PARENT, ConnectionId("1"))
         store.save(pairing("one"))
 
-        cipher.arm()
+        cipher.armDecrypt()
         val renamer = Thread { rp.rename(Role.PARENT, ConnectionId("1"), "Home") }
         renamer.start()
-        assertTrue(cipher.inLoad.await(10, java.util.concurrent.TimeUnit.SECONDS))
+        assertTrue(cipher.held.await(10, java.util.concurrent.TimeUnit.SECONDS))
         // The core thread writes the secret while the rename sits between its load and its save.
         val writer = Thread { store.setParentSecret("secret-b64", 123L) }
         writer.start()
