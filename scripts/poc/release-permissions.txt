@@ -5,7 +5,7 @@ android.permission.ACCESS_NOTIFICATION_POLICY
 android.permission.CHANGE_WIFI_MULTICAST_STATE
 android.permission.CAMERA
 android.permission.FOREGROUND_SERVICE
-android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK
+android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE
 android.permission.FOREGROUND_SERVICE_MICROPHONE
 android.permission.INTERNET
 android.permission.MODIFY_AUDIO_SETTINGS

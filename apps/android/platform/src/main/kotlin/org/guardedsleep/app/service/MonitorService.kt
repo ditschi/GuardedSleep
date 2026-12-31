@@ -37,7 +37,7 @@ import org.guardedsleep.app.wiring.platformServices
 
 /**
  * Keeps monitoring alive in the background. The baby runs as a `microphone` foreground service, the
- * parent as `mediaPlayback`; both hold a partial wake lock because the core's timers must keep
+ * parent as `connectedDevice`; both hold a partial wake lock because the core's timers must keep
  * ticking with the screen off. Both are sticky: the parent resumes from the stored pairing. A baby
  * restarted by the OS cannot start a microphone service from the background (Android 14+), so it
  * posts a "Tap to resume monitoring" notification instead (ADR-017 §9).
@@ -89,7 +89,7 @@ class MonitorService : Service() {
             val wanted = foregroundType(role)
             // A refused microphone type is no reason to stop monitoring: the base type holds.
             currentType =
-                ServiceTypes.startWithFallback(wanted, ServiceTypes.MEDIA) { type ->
+                ServiceTypes.startWithFallback(wanted, ServiceTypes.DEVICE) { type ->
                     ServiceCompat.startForeground(
                         this,
                         StatusNotifier.ID_STATUS,
@@ -184,7 +184,7 @@ class MonitorService : Service() {
             ) ?: return
         try {
             currentType =
-                ServiceTypes.startWithFallback(target, ServiceTypes.MEDIA) { type ->
+                ServiceTypes.startWithFallback(target, ServiceTypes.DEVICE) { type ->
                     ServiceCompat.startForeground(
                         this,
                         StatusNotifier.ID_STATUS,
