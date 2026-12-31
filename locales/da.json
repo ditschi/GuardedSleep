@@ -775,7 +775,8 @@
           "noisePausedYou": "Lydalarmer er sat på pause, mens du taler.",
           "noisePausedOther": "Den anden forælderenhed taler. Lydalarmer genoptages bagefter."
         },
-        "idle": "Hold for at tale",
+        "idle": "Tal",
+        "holdCue": "hold",
         "requesting": "Et øjeblik …",
         "speaking": "Tal nu",
         "releaseIn": "Slip for at stoppe · {seconds} s",

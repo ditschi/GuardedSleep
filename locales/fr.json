@@ -779,7 +779,8 @@
           "noisePausedYou": "Alertes de bruit en pause pendant que vous parlez.",
           "noisePausedOther": "L'autre appareil parent parle. Les alertes de bruit reprennent ensuite."
         },
-        "idle": "Maintenir pour parler",
+        "idle": "Parler",
+        "holdCue": "maintenir",
         "requesting": "Un instant…",
         "speaking": "Parlez maintenant",
         "releaseIn": "Relâcher pour arrêter · {seconds} s",

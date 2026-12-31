@@ -775,7 +775,8 @@
           "noisePausedYou": "Peringatan suara dijeda saat Anda berbicara.",
           "noisePausedOther": "Perangkat orang tua lainnya sedang berbicara. Peringatan suara berlanjut setelahnya."
         },
-        "idle": "Tahan untuk bicara",
+        "idle": "Bicara",
+        "holdCue": "tahan",
         "requesting": "Sebentar…",
         "speaking": "Bicara sekarang",
         "releaseIn": "Lepas untuk berhenti · {seconds} dtk",

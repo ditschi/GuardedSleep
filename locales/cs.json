@@ -775,7 +775,8 @@
           "noisePausedYou": "Upozornění na hluk jsou při mluvení pozastavena.",
           "noisePausedOther": "Mluví druhé rodičovské zařízení. Upozornění na hluk se poté obnoví."
         },
-        "idle": "Podržte pro mluvení",
+        "idle": "Mluvit",
+        "holdCue": "podržet",
         "requesting": "Okamžik…",
         "speaking": "Mluvte",
         "releaseIn": "Pusťte pro ukončení · {seconds} s",

@@ -775,7 +775,8 @@
           "noisePausedYou": "Ljudaviseringar är pausade medan du pratar.",
           "noisePausedOther": "Den andra föräldraenheten pratar. Ljudaviseringar återupptas efteråt."
         },
-        "idle": "Håll för att tala",
+        "idle": "Prata",
+        "holdCue": "håll",
         "requesting": "Ett ögonblick …",
         "speaking": "Tala nu",
         "releaseIn": "Släpp för att sluta · {seconds} s",

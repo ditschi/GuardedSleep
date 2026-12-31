@@ -775,7 +775,8 @@
           "noisePausedYou": "話している間は、音の通知が一時停止されます。",
           "noisePausedOther": "もう一方の保護者端末が話しています。終わると音の通知が再開します。"
         },
-        "idle": "長押しで話す",
+        "idle": "話す",
+        "holdCue": "長押し",
         "requesting": "少々お待ちください…",
         "speaking": "今すぐ話してください",
         "releaseIn": "離すと停止 · {seconds} 秒",

@@ -775,7 +775,8 @@
           "noisePausedYou": "Alertele de zgomot sunt în pauză cât timp vorbești.",
           "noisePausedOther": "Celălalt dispozitiv de părinte vorbește. Alertele de zgomot reiau după aceea."
         },
-        "idle": "Ține apăsat pentru a vorbi",
+        "idle": "Vorbește",
+        "holdCue": "ține apăsat",
         "requesting": "Un moment…",
         "speaking": "Vorbește acum",
         "releaseIn": "Eliberează pentru a opri · {seconds} s",

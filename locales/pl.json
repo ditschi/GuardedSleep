@@ -775,7 +775,8 @@
           "noisePausedYou": "Alerty o hałasie są wstrzymane, gdy mówisz.",
           "noisePausedOther": "Drugie urządzenie rodzica mówi. Alerty o hałasie wrócą po zakończeniu."
         },
-        "idle": "Przytrzymaj, by mówić",
+        "idle": "Mów",
+        "holdCue": "przytrzymaj",
         "requesting": "Chwileczkę…",
         "speaking": "Mów teraz",
         "releaseIn": "Puść, by zakończyć · {seconds} s",
