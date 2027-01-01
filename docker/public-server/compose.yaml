@@ -30,10 +30,10 @@ services:
       STUN_URLS: "${STUN_URLS:?set STUN_URLS}"
       TURN_SECRET: "${TURN_SECRET:?set TURN_SECRET, generate with: openssl rand -hex 32}"
       TURN_TTL_S: "${TURN_TTL_S:-600}"
-      # Live credentials per client address; 16 covers 2 trusted rooms, 1 answering room, the overlap
-      # of renewals and a reconnect burst of one household behind one NAT (14), see
-      # openspec/changes/baby-hub-five-parents/design.md section 7. Older template value: 8.
-      TURN_MAX_LIVE_PER_ADDR: "${TURN_MAX_LIVE_PER_ADDR:-16}"
+      # Counted credentials per client address. 8 covers 2 trusted rooms with both sides behind one NAT
+      # (4) and one reconnect of all of them; further rooms get no TURN until one expires. The server's
+      # own default is 16 (5 rooms of one baby device need 10), but see --user-quota below.
+      TURN_MAX_LIVE_PER_ADDR: "${TURN_MAX_LIVE_PER_ADDR:-8}"
     networks:
       - traefik
     read_only: true
@@ -136,10 +136,11 @@ services:
       - --no-tcp-relay
       # Abuse limits (design section 7): the quota is per credential (every credential has its own
       # user name), allocations die after two minutes without a refresh, one relay port per allocation.
-      # The server hands out at most TURN_MAX_LIVE_PER_ADDR (16) live credentials per client address. One
-      # peer connection asks for up to 12 allocations at once (libwebrtc opens one per local network,
-      # address and URL; measured by the gate check CONN-6), so 12. One address can then hold 192
-      # allocations, just under half of --total-quota: raise neither without the other. coturn has no
+      # One peer connection asks for up to 12 allocations at once (libwebrtc opens one per local network,
+      # address and URL; measured by the gate check CONN-6), so 12. The server counts at most
+      # TURN_MAX_LIVE_PER_ADDR (8) credentials per client address, but a renewed one stays valid in
+      # coturn until it expires, so 16 can be valid with normal renewals: 192 allocations, 48 % of
+      # --total-quota. Raise none of the three alone (16 counted credentials would be 384). coturn has no
       # per-address quota; --total-quota (the relay range size) is the only global cap, so a /48 of IPv6
       # keys can still fill it (follow-up: group IPv6 client addresses by /64 in the relay, Rust change).
       # Options: https://github.com/coturn/coturn/blob/master/docker/coturn/turnserver.conf
