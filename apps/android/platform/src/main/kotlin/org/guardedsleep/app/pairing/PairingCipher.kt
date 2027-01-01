@@ -39,8 +39,15 @@ internal fun gcmOpen(key: () -> SecretKey, sealed: ByteArray): ByteArray {
     return cipher.doFinal(sealed, GCM_IV_BYTES, sealed.size - GCM_IV_BYTES)
 }
 
-/** AES-256-GCM with a non-exportable AndroidKeyStore key (StrongBox when the device has it). */
-class KeystorePairingCipher(private val alias: String = KEY_ALIAS) : PairingCipher {
+/**
+ * AES-256-GCM with a non-exportable AndroidKeyStore key, in StrongBox when the device has it.
+ * [preferStrongBox] false asks for the ordinary Keystore backing: StrongBox is slow, too slow for
+ * bulk data. It counts only when the key is created; an existing key keeps its backing.
+ */
+class KeystorePairingCipher(
+    private val alias: String = KEY_ALIAS,
+    private val preferStrongBox: Boolean = true,
+) : PairingCipher {
     override fun encrypt(plain: ByteArray): ByteArray {
         val cipher = Cipher.getInstance(GCM_TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, key())
@@ -54,13 +61,19 @@ class KeystorePairingCipher(private val alias: String = KEY_ALIAS) : PairingCiph
     }
         .getOrDefault(false)
 
+    /**
+     * Whether the key exists; never creates it. Throws when the Keystore cannot tell right now
+     * (`containsAlias` would report that as a missing key).
+     */
+    fun hasKey(): Boolean = keyStore().getKey(alias, null) != null
+
     private fun keyStore(): KeyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
 
     private fun key(): SecretKey {
         (keyStore().getKey(alias, null) as? SecretKey)?.let {
             return it
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        if (preferStrongBox && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             try {
                 return generate(strongBox = true)
             } catch (_: StrongBoxUnavailableException) {

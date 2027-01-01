@@ -12,7 +12,10 @@ import org.guardedsleep.app.pairing.KeystorePairingCipher
 /** Debug builds: the real collector. The release source set has a twin that returns null. */
 object DevSoundFactory {
     /** Keystore alias of the store key; its own key, apart from the pairing key. */
-    const val KEY_ALIAS = "gs_devsound_v1"
+    const val KEY_ALIAS = "gs_devsound_v2"
+
+    /** The alias before, probably in StrongBox: only opened while it exists, never created. */
+    private const val OLD_KEY_ALIAS = "gs_devsound_v1"
 
     fun create(context: Context): DevSoundHook? =
         try {
@@ -20,7 +23,7 @@ object DevSoundFactory {
             val store =
                 DevSoundStore(
                     File(context.filesDir, "devsound"),
-                    KeystorePairingCipher(KEY_ALIAS),
+                    storeCipher(),
                     SystemClockSource,
                 )
             // adb pull reaches the external files folder; without one the export stays private.
@@ -45,6 +48,16 @@ object DevSoundFactory {
         } catch (_: Throwable) {
             null
         }
+
+    /** Without StrongBox: an export decrypts every snippet and would hold up the pairing keys. */
+    private fun storeCipher(): RekeyedCipher {
+        val old = KeystorePairingCipher(OLD_KEY_ALIAS)
+        return RekeyedCipher(
+            KeystorePairingCipher(KEY_ALIAS, preferStrongBox = false),
+            old,
+            oldKeyExists = old::hasKey,
+        )
+    }
 
     private fun appVersion(context: Context): String =
         try {

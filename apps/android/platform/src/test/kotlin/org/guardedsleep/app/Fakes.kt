@@ -1,5 +1,9 @@
 package org.guardedsleep.app
 
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import org.guardedsleep.app.fixtures.FakeCipher
 import org.guardedsleep.app.link.Clock
 import org.guardedsleep.app.link.ElapsedMs
@@ -8,6 +12,9 @@ import org.guardedsleep.app.media.AlarmVolume
 import org.guardedsleep.app.media.StreamVolume
 import org.guardedsleep.app.media.VolumeMemory
 import org.guardedsleep.app.pairing.PairingCipher
+import org.guardedsleep.app.pairing.PairingStore
+import org.guardedsleep.app.pairing.RolePairings
+import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.wiring.EntryPoints
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -50,6 +57,55 @@ class FlakyCipher(var failures: Int, private val error: () -> Exception) : Pairi
             failures--
             throw error()
         }
+        return inner.decrypt(sealed)
+    }
+
+    override fun deleteKey() = inner.deleteKey()
+}
+
+/**
+ * Holds the first decrypt (or encrypt) after it was armed until [release], like a slow Keystore.
+ * The hold is bounded, so a test that never releases it fails instead of hanging.
+ */
+class GateCipher : PairingCipher {
+    private val inner = FakeCipher()
+    private val decryptArmed = AtomicBoolean(false)
+    private val encryptArmed = AtomicBoolean(false)
+    val held = CountDownLatch(1)
+    val release = CountDownLatch(1)
+
+    fun armDecrypt() = decryptArmed.set(true)
+
+    fun armEncrypt() = encryptArmed.set(true)
+
+    override fun encrypt(plain: ByteArray): ByteArray {
+        holdIf(encryptArmed)
+        return inner.encrypt(plain)
+    }
+
+    override fun decrypt(sealed: ByteArray): ByteArray {
+        holdIf(decryptArmed)
+        return inner.decrypt(sealed)
+    }
+
+    override fun deleteKey() = inner.deleteKey()
+
+    private fun holdIf(armed: AtomicBoolean) {
+        if (!armed.compareAndSet(true, false)) return
+        held.countDown()
+        check(release.await(10, TimeUnit.SECONDS)) { "the gate was never released" }
+    }
+}
+
+/** Counts the decrypts: each one is a Keystore call on a phone. */
+class CountingCipher : PairingCipher {
+    private val inner = FakeCipher()
+    val decrypts = AtomicInteger()
+
+    override fun encrypt(plain: ByteArray) = inner.encrypt(plain)
+
+    override fun decrypt(sealed: ByteArray): ByteArray {
+        decrypts.incrementAndGet()
         return inner.decrypt(sealed)
     }
 
@@ -212,3 +268,13 @@ class VolumeRig(val stream: FakeStream, val memory: FakeMemory, val volume: Alar
         assertEquals(9, stream.value)
     }
 }
+
+/** All slots of both roles in [dir], sealed with the one [cipher]. */
+fun pairingsSealedWith(cipher: PairingCipher, dir: java.io.File) =
+    RolePairings(
+        Role.entries.associateWith { role ->
+            (1..RolePairings.capOf(role)).map {
+                PairingStore(java.io.File(dir, "p-${role.name.lowercase()}-$it.bin"), cipher)
+            }
+        }
+    )

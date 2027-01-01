@@ -2,6 +2,7 @@ package org.guardedsleep.app.pairing
 
 import java.io.File
 import java.security.SecureRandom
+import java.util.concurrent.ConcurrentHashMap
 import org.guardedsleep.app.ui.model.ConnectionCap
 import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.ConnectionUi
@@ -189,6 +190,35 @@ object ConnectionName {
     }
 }
 
+/**
+ * The fields of a saved pairing that the lists show, none of them a secret: the PSK, the parent
+ * secret and the TURN credentials stay in the sealed record. Kept in memory by [PairingStore], so
+ * the main thread lists the pairings without a Keystore call.
+ */
+class PairingSummary
+private constructor(
+    val connectionName: String?,
+    val lastUsedDay: Int?,
+    val manager: Boolean,
+    val addedAtMs: Long?,
+    val mailboxUrls: List<String>,
+) {
+    // A name, a date and a mailbox address never reach logs through string templates.
+    override fun toString(): String = "PairingSummary(<redacted>)"
+
+    companion object {
+        /** The values as a load of the record returns them (see [PairingStore.loadResult]). */
+        fun of(pairing: StoredPairing) =
+            PairingSummary(
+                pairing.connectionName?.ifEmpty { null },
+                pairing.lastUsedDay?.takeIf { it >= LastUsedDay.MIN },
+                pairing.manager,
+                pairing.addedAtMs?.takeIf { it >= 0 },
+                pairing.mailboxes.map { it.url },
+            )
+    }
+}
+
 /** The outcome of [PairingStore.loadResult]. */
 sealed interface PairingLoad {
     /** No pairing (never saved, or unrecoverable and deleted). */
@@ -207,6 +237,15 @@ sealed interface PairingLoad {
 class PairingStore(file: File, cipher: PairingCipher) {
     private val sealed = SealedJsonFile(file, cipher)
 
+    /**
+     * What the lists show of the record, read without the store lock (another thread may hold it
+     * during a slow Keystore call). Null until the record was read or saved once, and when there is
+     * none; [loadResult] then tells which. Written under the store lock only.
+     */
+    @Volatile
+    var summary: PairingSummary? = null
+        private set
+
     /** The pairing, or null when there is none or it cannot be read right now (never cleared). */
     @Synchronized fun load(): StoredPairing? = (loadResult() as? PairingLoad.Loaded)?.pairing
 
@@ -215,7 +254,17 @@ class PairingStore(file: File, cipher: PairingCipher) {
      * deleted ([PairingLoad.Absent]); a transient failure keeps it ([PairingLoad.Unreadable]).
      */
     @Synchronized
-    fun loadResult(): PairingLoad {
+    fun loadResult(): PairingLoad =
+        readRecord().also {
+            when (it) {
+                PairingLoad.Absent -> summary = null
+                is PairingLoad.Loaded -> summary = PairingSummary.of(it.pairing)
+                // A passing condition says nothing about the record: what is known stays.
+                PairingLoad.Unreadable -> Unit
+            }
+        }
+
+    private fun readRecord(): PairingLoad {
         val o =
             when (val r = sealed.read()) {
                 SealedRead.Absent,
@@ -311,6 +360,8 @@ class PairingStore(file: File, cipher: PairingCipher) {
         // A caller that sends the parent secret to the baby after `save` returned must find it
         // again after a crash; `write` syncs before the rename and throws on failure.
         sealed.write(o)
+        // Only now: a write that threw left the old record in place.
+        summary = PairingSummary.of(pairing)
     }
 
     /**
@@ -354,10 +405,17 @@ class PairingStore(file: File, cipher: PairingCipher) {
         }
     }
 
-    @Synchronized fun exists(): Boolean = sealed.exists()
+    /** Takes no lock: a write replaces the file in one step, so it never looks missing. */
+    fun exists(): Boolean = sealed.exists()
 
     /** Deletes the file and the key alias; true when both are gone. */
-    @Synchronized fun clear(): Boolean = sealed.clear()
+    @Synchronized
+    fun clear(): Boolean =
+        try {
+            sealed.clear()
+        } finally {
+            summary = null
+        }
 }
 
 /**
@@ -371,7 +429,7 @@ interface DefaultPairingMarker {
 
     /** Kept in memory only (tests). */
     class InMemory : DefaultPairingMarker {
-        private val ids = mutableMapOf<Role, ConnectionId>()
+        private val ids = ConcurrentHashMap<Role, ConnectionId>()
 
         override fun get(role: Role): ConnectionId? = ids[role]
 
@@ -392,7 +450,16 @@ interface DefaultPairingMarker {
             ?.let(::ConnectionId)
 
         override fun set(role: Role, id: ConnectionId?) {
-            runCatching { if (id == null) file(role).delete() else file(role).writeText(id.value) }
+            runCatching {
+                if (id == null) {
+                    file(role).delete()
+                } else {
+                    // Replaced in one step: a read takes no lock and must not see an empty file.
+                    val tmp = File(dir, "${file(role).name}.tmp")
+                    tmp.writeText(id.value)
+                    tmp.renameTo(file(role))
+                }
+            }
         }
     }
 }
@@ -488,6 +555,10 @@ class SavedPairing(
  * own Keystore key, so forgetting one never touches another. The slot index is the stable local id
  * ("1", "2"). The first slot is the file of the one-pairing layout, so an update keeps it as the
  * first entry. Only the pairings of the session role are used.
+ *
+ * The reads the main thread makes ([savedIds], [freeId], [defaultId], [markedDefaultId], [list])
+ * take no lock, so a slow Keystore call of another thread never blocks them; changes of several
+ * steps hold the lock.
  */
 class RolePairings(
     private val slots: Map<Role, List<PairingStore>>,
@@ -521,37 +592,46 @@ class RolePairings(
     }
 
     /** The ids of the slots that hold a pairing (readable or not), in slot order. */
-    @Synchronized
     fun savedIds(role: Role): List<ConnectionId> = ids(role).filter { store(role, it).exists() }
 
     /** The first free slot, null at the cap. */
-    @Synchronized
     fun freeId(role: Role): ConnectionId? = ids(role).firstOrNull { !store(role, it).exists() }
 
-    /** The pairings of [role] that are saved, with their names (null while unreadable or unset). */
-    @Synchronized
+    /**
+     * The pairings of [role] that are saved, with their names (null while unreadable or unset).
+     * Only a record that was never read since the app started is opened here.
+     */
     fun list(role: Role): List<SavedPairing> {
         // The parent shows only the user's marker (never an implied default); the baby unit keeps
         // using the first saved pairing when none is marked.
         val default = if (role == Role.PARENT) markedDefaultId(role) else defaultId(role)
-        return savedIds(role).map {
-            val stored = store(role, it).load()
-            SavedPairing(
-                it,
-                stored?.connectionName,
-                it == default,
-                stored?.lastUsedDay,
-                stored?.manager == true,
-                stored?.addedAtMs,
-            )
-        }
+        return savedIds(role).mapNotNull { row(role, it, it == default) }
+    }
+
+    /** The row of [id]; null when the record went away after its slot was seen as saved. */
+    private fun row(role: Role, id: ConnectionId, isDefault: Boolean): SavedPairing? {
+        val store = store(role, id)
+        val summary =
+            store.summary
+                ?: when (val r = store.loadResult()) {
+                    PairingLoad.Absent -> return null
+                    PairingLoad.Unreadable -> null
+                    is PairingLoad.Loaded -> PairingSummary.of(r.pairing)
+                }
+        return SavedPairing(
+            id,
+            summary?.connectionName,
+            isDefault,
+            summary?.lastUsedDay,
+            summary?.manager == true,
+            summary?.addedAtMs,
+        )
     }
 
     /**
      * The default pairing of [role]: the one the user marked while it is still saved, else the
      * first saved one. Null when there is no pairing. Reads no sealed record.
      */
-    @Synchronized
     fun defaultId(role: Role): ConnectionId? {
         val saved = savedIds(role)
         return defaults.get(role)?.takeIf { it in saved } ?: saved.firstOrNull()
@@ -561,7 +641,6 @@ class RolePairings(
      * The pairing the user marked as default while it is still saved; no fallback. The parent's
      * automatic start and the "default" flag of the lists use this one, never the implied default.
      */
-    @Synchronized
     fun markedDefaultId(role: Role): ConnectionId? =
         defaults.get(role)?.takeIf { it in savedIds(role) }
 
