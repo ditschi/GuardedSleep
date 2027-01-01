@@ -13,15 +13,22 @@ Owner, 2026-12-08: `alpha-connection-model`, `quiet-link-no-rtp` and `add-androi
 
 ## Planned
 
-### libwebrtc CVE decision by 2026-11-19
+### Next libwebrtc milestone
 
-`PLANNED` (deadline 2026-11-19, owner: project owner) Chrome 156 (156.0.8078.47, 2026-10-20) fixed **CVE-2026-113303**, a critical memory corruption in WebRTC (Chrome Releases post and NVD agree; the subcomponent is not public, so whether our audio/DTLS/SRTP/SCTP/ICE/SDP path is affected is unknown). `io.github.webrtc-sdk:android` 150.7871.01 (2026-08-31) predates it, and the vendor has published nothing newer. Per the libwebrtc patch policy (dev-toolchain spec; check recorded in the `swap-webrtc-sdk` design, which moves to `openspec/changes/archive/` on archive): if no vendor build carries the fix by 2026-11-19, propose a change that switches vendor, patch-builds libwebrtc, or disables the affected feature.
+`PLANNED` — target: the first `io.github.webrtc-sdk:android` release that is based on M156 or newer, or that names the two fixes below. Until then the app stays on 150.7871.10; no vendor switch and no own build.
 
-The adoption check (2026-10-22) covered M151–M156: no other critical or exploited WebRTC CVE, so no earlier deadline applies. Seven High WebRTC fixes from M152–M156 are also missing from 150.7871.01; they do not trigger the policy but should weigh in the decision.
+**CVE-2026-113303 does not trigger the libwebrtc patch policy** (checked 2026-12-31; the item was due 2026-11-19). The fix of its issue 574041825 is [Chromium change 8591863](https://chromium-review.googlesource.com/c/chromium/src/+/8591863) (2026-10-16), which touches only `third_party/blink/renderer/modules/webrtc/` and a test next to it. That is browser code, not part of libwebrtc, and the arm64 library of 150.7871.10 contains no string of those classes.
+
+The High "WebRTC" CVEs of Chrome M150 to M159 known here, by the place of the public fix:
+
+- Browser code only (Blink, network service), not in the app: CVE-2026-15121, CVE-2026-79187, CVE-2026-110137, CVE-2026-113161, CVE-2026-141858, CVE-2026-148124.
+- libwebrtc, video paths the audio-only app does not negotiate: CVE-2026-79027 (video packet buffer), CVE-2026-103631 (video RTP packetizers).
+- libwebrtc, SDP negotiation, a path the app uses: CVE-2026-106268 ([change 505661](https://webrtc-review.googlesource.com/c/src/+/505661)) and CVE-2026-106357 ([change 506421](https://webrtc-review.googlesource.com/c/src/+/506421)). No commit title of the vendor branch `m150_release` names them. They are High, not critical or known as exploited, so the policy does not apply; signaling reaches the app only in envelopes sealed with the pairing key.
 
 **CVE watch log** (monthly, `docs/ci-gates.md`): record each check here as one line (date, Chrome stable version, new critical/exploited WebRTC CVEs with fix date + 30 days, newest webrtc-sdk release).
 
 - 2026-10-22: Chrome 156.0.8078.47; new trigger CVE-2026-113303 (due 2026-11-19); webrtc-sdk 150.7871.01.
+- 2026-12-31: Chrome 159.0.8154.112; a web search found no new critical or exploited WebRTC CVE in the December posts, only High ones (CVE-2026-141858, CVE-2026-148124); the November posts were not checked; CVE-2026-113303 is fixed in browser code, so it is no trigger (see above); webrtc-sdk 150.7871.10.
 
 ### Baby-unit self-tests
 

@@ -28,7 +28,7 @@ internal fun rawAudioSource(context: Context): Int =
 /**
  * Raw room sound (design §2): no voice-call source and no hardware AEC/NS, so the parent hears the
  * room as it is and the noise gate sees honest levels. API:
- * `JavaAudioDeviceModule.Builder.setAudioSource` / `setUseHardware*` in webrtc-sdk 150.7871.01,
+ * `JavaAudioDeviceModule.Builder.setAudioSource` / `setUseHardware*` in webrtc-sdk 150.7871.10,
  * https://github.com/webrtc-sdk/webrtc (sdk/android/api/org/webrtc/audio/
  * JavaAudioDeviceModule.java).
  */

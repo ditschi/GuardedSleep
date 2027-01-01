@@ -11,12 +11,17 @@ import android.content.pm.ServiceInfo
  */
 @SuppressLint("InlinedApi")
 internal object ServiceTypes {
-    const val MEDIA = ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+    /**
+     * The parent keeps the link to the paired baby device; Google Play names a baby monitor as an
+     * example of this type. Its precondition is `CHANGE_WIFI_MULTICAST_STATE` in the manifest.
+     * https://developer.android.com/develop/background-work/services/fgs/service-types#connected-device
+     */
+    const val DEVICE = ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
     const val MIC = ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
 
     /** The parent's type for the setting and the permission as they are now. */
     fun parent(adaptOn: Boolean, micPermitted: Boolean): Int =
-        if (adaptOn && micPermitted) MEDIA or MIC else MEDIA
+        if (adaptOn && micPermitted) DEVICE or MIC else DEVICE
 
     /** The type to switch a running service to, or null: unchanged, or an alert is in flight. */
     fun restartTarget(current: Int, wanted: Int, alertActive: Boolean): Int? =

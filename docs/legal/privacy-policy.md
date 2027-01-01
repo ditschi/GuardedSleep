@@ -68,15 +68,16 @@ We do not collect or store personal information of children, and no server can r
 
 ## 5. Permissions
 
-| Permission                              | Why                                                                                                                          | When                                                |
-| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| **Microphone**                          | Audio monitoring on baby unit; on the parent unit only the room measurement below and talk-back while held                   | Baby mode; parent as listed below                   |
-| **Camera**                              | QR code scanning for device pairing                                                                                          | Only during pairing                                 |
-| **Notifications**                       | Alert parent when baby is detected awake                                                                                     | Always (baby monitor function)                      |
-| **DND Override**                        | Ensure alerts play even in silent mode                                                                                       | Optional, user grants explicitly                    |
-| **Foreground Service**                  | Keep monitoring active in background                                                                                         | When monitoring is active                           |
-| **Foreground service, type microphone** | Parent unit measures the room for about 1 s when an alert starts, to set the alert volume (optional setting, off by default) | Only with the setting on and the microphone allowed |
-| **Internet**                            | Signaling, STUN/TURN and the connection between the devices                                                                  | While pairing and monitoring                        |
+| Permission                                    | Why                                                                                                                          | When                                                |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| **Microphone**                                | Audio monitoring on baby unit; on the parent unit only the room measurement below and talk-back while held                   | Baby mode; parent as listed below                   |
+| **Camera**                                    | QR code scanning for device pairing                                                                                          | Only during pairing                                 |
+| **Notifications**                             | Alert parent when baby is detected awake                                                                                     | Always (baby monitor function)                      |
+| **DND Override**                              | Ensure alerts play even in silent mode                                                                                       | Optional, user grants explicitly                    |
+| **Foreground Service**                        | Keep monitoring active in background                                                                                         | When monitoring is active                           |
+| **Foreground service, type connected device** | Parent unit keeps the link to the paired baby unit                                                                           | When monitoring is active                           |
+| **Foreground service, type microphone**       | Parent unit measures the room for about 1 s when an alert starts, to set the alert volume (optional setting, off by default) | Only with the setting on and the microphone allowed |
+| **Internet**                                  | Signaling, STUN/TURN and the connection between the devices                                                                  | While pairing and monitoring                        |
 
 ## 6. Data Storage and Security
 

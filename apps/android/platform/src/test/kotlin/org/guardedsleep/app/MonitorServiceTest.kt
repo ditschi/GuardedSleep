@@ -2,7 +2,9 @@ package org.guardedsleep.app
 
 import android.app.Application
 import android.app.NotificationManager
+import android.content.ComponentName
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import androidx.test.core.app.ApplicationProvider
 import org.guardedsleep.app.alerts.StatusNotifier
 import org.guardedsleep.app.service.MonitorService
@@ -130,17 +132,33 @@ class MonitorServiceTest : LinkHarness() {
     }
 
     @Test
+    fun theServiceKeepsTheLinkToThePairedDeviceAndDeclaresNoMediaPlayback() {
+        // Play names a baby monitor under connectedDevice; mediaPlayback is for users' own media.
+        val info =
+            app.packageManager.getServiceInfo(ComponentName(app, MonitorService::class.java), 0)
+        assertEquals(
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE or
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE,
+            info.foregroundServiceType,
+        )
+        assertEquals(
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE,
+            typeOf(parentService(adapt = false, permitted = true).second),
+        )
+    }
+
+    @Test
     fun theParentServiceHasTheMicrophoneTypeWithSettingAndPermission() {
         // spec: parent-alerts/service-type-follows-setting-and-permission
         val (_, service) = parentService(adapt = true, permitted = true)
-        assertEquals(ServiceTypes.MEDIA or ServiceTypes.MIC, typeOf(service))
+        assertEquals(ServiceTypes.DEVICE or ServiceTypes.MIC, typeOf(service))
     }
 
     @Test
     fun theParentServiceHasNoMicrophoneTypeWithoutThePermission() {
         // spec: parent-alerts/service-type-follows-setting-and-permission
         assertEquals(
-            ServiceTypes.MEDIA,
+            ServiceTypes.DEVICE,
             typeOf(parentService(adapt = true, permitted = false).second),
         )
     }
@@ -149,7 +167,7 @@ class MonitorServiceTest : LinkHarness() {
     fun theParentServiceHasNoMicrophoneTypeWithTheSettingOff() {
         // spec: parent-alerts/service-type-follows-setting-and-permission
         assertEquals(
-            ServiceTypes.MEDIA,
+            ServiceTypes.DEVICE,
             typeOf(parentService(adapt = false, permitted = true).second),
         )
     }
@@ -158,12 +176,12 @@ class MonitorServiceTest : LinkHarness() {
     fun aGrantMadeInTheSystemSettingsIsPickedUpWhenTheAppComesBack() {
         // spec: parent-alerts/permission-granted-later
         val (parent, service) = parentService(adapt = true, permitted = false)
-        assertEquals(ServiceTypes.MEDIA, typeOf(service))
+        assertEquals(ServiceTypes.DEVICE, typeOf(service))
         shadowOf(app).grantPermissions(android.Manifest.permission.RECORD_AUDIO)
         parent.controller.onForeground()
         await("the microphone type came") {
             org.robolectric.shadows.ShadowLooper.idleMainLooper()
-            typeOf(service) == (ServiceTypes.MEDIA or ServiceTypes.MIC)
+            typeOf(service) == (ServiceTypes.DEVICE or ServiceTypes.MIC)
         }
     }
 
@@ -171,11 +189,11 @@ class MonitorServiceTest : LinkHarness() {
     fun turningTheSettingOffWhileRunningDropsTheMicrophoneType() {
         // spec: parent-alerts/setting-turned-off-while-running
         val (parent, service) = parentService(adapt = true, permitted = true)
-        assertEquals(ServiceTypes.MEDIA or ServiceTypes.MIC, typeOf(service))
+        assertEquals(ServiceTypes.DEVICE or ServiceTypes.MIC, typeOf(service))
         parent.controller.setAdaptStartVolume(false)
         await("the type fell back") {
             org.robolectric.shadows.ShadowLooper.idleMainLooper()
-            typeOf(service) == ServiceTypes.MEDIA
+            typeOf(service) == ServiceTypes.DEVICE
         }
     }
 
